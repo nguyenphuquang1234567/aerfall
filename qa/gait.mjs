@@ -15,7 +15,7 @@ try {
   })
   page.on('pageerror', (err) => errors.push(err.message))
   page.on('requestfailed', (r) => errors.push(r.url().slice(0, 90)))
-  await page.goto('http://127.0.0.1:5177/')
+  await page.goto('http://127.0.0.1:5177/?mode=training')
   await page.waitForFunction(() => window.qa && !document.querySelector('#load'))
   await page.evaluate(() => qa.sample('', 0))
   await page.keyboard.down('w')
@@ -112,7 +112,7 @@ try {
     }
   }
   if (!process.argv.includes('--quick')) {
-    await page.goto(pathToFileURL('Aerfall.html').href)
+    await page.goto(pathToFileURL('Aerfall.html').href + '?mode=training')
     await page.waitForFunction(() => !document.querySelector('#load'))
     await page.waitForTimeout(400)
     await page.evaluate(() => {

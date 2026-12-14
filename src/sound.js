@@ -1,6 +1,8 @@
 import { resource } from './files'
+export const fieldCues =
+  'meadow rapids pine basalt bells grunt clack flap cap owl snarl stormcall rift fault bruise evade clear'
 export class Sound {
-  constructor() {
+  constructor(field = false) {
     this.muted = false
     this.buffers = {}
     this.active = new Set()
@@ -16,7 +18,10 @@ export class Sound {
     this.output = limiter
     this.mix.connect(limiter).connect(this.ctx.destination)
     this.ready = Promise.all(
-      'cut arc strike burst fall air chime charge step stepR plume peal wind draw silk clang gale bloom eclipse sunder crash rill pearl foam surge carp current oracle undertow deluge harp lyre prism strum flutter whisper snap timpani halo reverse coda glint dew sap thorn briar fume molt coil sigil wyrm eclipseRise ruin nectar'
+      (
+        'cut arc strike burst fall air chime charge step stepR plume peal wind draw silk clang gale bloom eclipse sunder crash rill pearl foam surge carp current oracle undertow deluge harp lyre prism strum flutter whisper snap timpani halo reverse coda glint dew sap thorn briar fume molt coil sigil wyrm eclipseRise ruin nectar' +
+        (field ? ' ' + fieldCues : '')
+      )
         .split(' ')
         .map(async (k) => {
           const response = await fetch(resource('./sfx/' + k + '.wav'))
@@ -50,7 +55,8 @@ export class Sound {
       pan
     )
       p.pan.linearRampToValueAtTime(-pan, ctx.currentTime + (k === 'surge' ? 0.83 : 0.22) / rate)
-    if (loop) this.windLevel = gain.gain
+    if (k === 'wind') this.windLevel = gain.gain
+    if (loop) src.level = gain.gain
     gain.gain.value = vol
     src.connect(gain).connect(p).connect(this.mix)
     src.start()
@@ -62,6 +68,17 @@ export class Sound {
       p.disconnect()
     }
     return src
+  }
+  biome(key) {
+    if (!this.ambience || this.bed?.key === key) return
+    const t = this.ctx.currentTime
+    if (this.bed) {
+      this.bed.level.setTargetAtTime(0, t, 0.42)
+      this.bed.stop(t + 2)
+    }
+    this.bed = this.play(key, 0, 1, 0, true)
+    this.bed.key = key
+    this.bed.level.setTargetAtTime(0.32, t, 0.56)
   }
   focus(on) {
     if (!this.windLevel) return

@@ -16,6 +16,10 @@ mix.update(dew=(0,.34,.7,.085),sap=(.092,.88,.91,.18),thorn=(.055,.59,.76,.16),
            briar=(.01,2.08,.84,.37),fume=(.38,2.97,.78,.34),molt=(.084,.998,.83,.16),
            coil=(.085,1.84,.74,.39),sigil=(.093,2.12,.65,.33),wyrm=(.026,3.41,.84,.72),
            eclipseRise=(.471,1.513,.86,.038),ruin=(0,3.79,.91,.84),nectar=(0,2.33,.7,.67))
+mix.update(meadow=(0,9.6,.45,1),rapids=(0,9.6,.42,1),pine=(0,10,.44,1),basalt=(0,8.9,.47,1),bells=(2.36,8,.6,1),
+           grunt=(.10,1.55,.83,.18),clack=(.04,1.09,.88,.16),flap=(.16,.84,.85,.15),cap=(.01,.91,.75,.16),
+           owl=(.08,2,.77,.31),snarl=(.12,2.6,.83,.42),stormcall=(0,4.2,.9,.69),rift=(.05,2.18,.85,.3),
+           fault=(0,2.99,.86,.47),bruise=(.183,.91,.88,.2),evade=(.104,.91,.77,.18),clear=(.03,2.37,.7,.45))
 demo=[]
 for k,(start,end,vol,release) in mix.items():
  if sys.argv[1:] and k not in sys.argv[1:]:continue
@@ -26,7 +30,7 @@ for k,(start,end,vol,release) in mix.items():
   a=a[int(sr*start):int(sr*end)].copy()
   t=np.arange(len(a))/sr
   a*=np.minimum(1.0,np.minimum(t/.002, (len(a)/sr-t)/release)).reshape(-1,1)
-  if k=='wind':
+  if k in ('wind','meadow','rapids','pine','basalt','bells'):
    n=round(sr*release);a[:n]*=np.linspace(0,1,n).reshape(-1,1);a[:n]+=a[-n:];a=a[:-n]
   a*=vol/np.max(abs(a))
   with wave.open(str(out/(k+'.wav')),'wb') as o:

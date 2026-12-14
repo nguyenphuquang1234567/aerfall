@@ -777,7 +777,7 @@ export function makeFX(scene, world, hero, pipe) {
             rush,
             i,
             g.x + 0.47 * x,
-            0.15 + v * 1.29,
+            (g.field?.elevation ?? 0) + 0.15 + v * 1.29,
             g.z + z * 0.45,
             -sin(a.dir),
             0.08 * y,

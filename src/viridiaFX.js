@@ -350,7 +350,7 @@ export function makeViridiaFX({ make, put, hero, world, glow, wave, waveGeo, gem
     }
     if (f) {
       const w = env(t, 0.103, 0.398, 1.247, 1.739)
-      here.set(g.x, 0.017, g.z)
+      here.set(g.x, 0.017 + (g.field?.elevation ?? 0), g.z)
       petals(t, w, 1.417, 3.21, -1, here, 0.866)
       bud.count = 22
       for (let i = 0; i < bud.count; i++) {

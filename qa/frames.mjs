@@ -6,7 +6,7 @@ try {
     if (['warning', 'error'].includes(m.type())) console.log(m.text().slice(0, 1700))
   })
   page.on('pageerror', (e) => console.log(e.message, e.stack?.slice(0, 400)))
-  await page.goto('http://127.0.0.1:5177/')
+  await page.goto('http://127.0.0.1:5177/?mode=training')
   await page.waitForFunction(() => window.qa !== undefined, null, { timeout: 18000 })
   await page.waitForTimeout(500)
   for (const item of process.argv.slice(2)) {

@@ -195,6 +195,7 @@ export class Combat {
     let id = key === 'attack' ? ['a', 'b', 'c'][this.time < this.chainUntil ? this.chain : 0] : key
     let move = this.moves[id]
     if (!move) return
+    this.field?.aim(this, id, move)
     if (move.cool) this.cd[id] = move.cool
     if (id === 'dash') for (const kit of this.kits) kit.dash = move.cool
     let dir = id === 'dash' ? (this.moveDir ?? this.yaw) : Math.atan2(-this.x, -this.z)
@@ -266,7 +267,7 @@ export class Combat {
         if (before >= mark || a.t < mark) return
         const at = this.time - (a.t - mark)
         this.venom.advance(at, this)
-        if (this.distance > m.reach || this.restore) {
+        if (this.distance > m.reach || this.restore || (this.field && !this.field.canHit(this, m))) {
           this.emit('miss', a)
           return
         }
@@ -289,9 +290,9 @@ export class Combat {
               (1 + 0.015 * Math.min(12, this.hits)),
           )
         if (spent) a.spent = spent
-        this.damage(power)
+        const dealt = this.damage(power, a, i) ?? power
         this.stop = rapid ? 0.013 : big ? 0.092 : a.id === 'a' || a.id === 'b' ? 0.043 : 0.063
-        this.emit('hit', { a, i, power, rapid, big, spent })
+        this.emit('hit', { a, i, power: dealt, rapid, big, spent })
       })
       if (a.t >= m.length) {
         this.action = null
@@ -300,17 +301,20 @@ export class Combat {
       }
     } else {
       const d = 1 - Math.exp(-dt * (moving ? 14 : 20))
-      this.vx = lerp(this.vx, dx * runSpeed, d)
-      this.vz = lerp(this.vz, dz * runSpeed, d)
+      this.vx = lerp(this.vx, dx * (this.field?.speed ?? runSpeed), d)
+      this.vz = lerp(this.vz, dz * (this.field?.speed ?? runSpeed), d)
       if (moving) this.yaw = turn(this.yaw, this.moveDir, 1 - Math.exp(-dt * 18))
       this.x += this.vx * dt
       this.z += this.vz * dt
     }
     if (this.venom.stacks) this.venom.advance(this.time, this)
-    let r = this.distance,
-      s = clamp(r, 1.29, 10.9) / Math.max(0.00001, r)
-    this.x *= s
-    this.z *= s
+    if (this.field) this.field.resolve(this)
+    else {
+      let r = this.distance,
+        s = clamp(r, 1.29, 10.9) / Math.max(0.00001, r)
+      this.x *= s
+      this.z *= s
+    }
     const travel = a ? 0 : Math.hypot(this.x - startX, this.z - startZ)
     this.gait.advance(travel, dt, moving, this.emit)
     return dt

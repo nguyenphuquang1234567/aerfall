@@ -1,3 +1,4 @@
+import { rigCreature } from './creature-rig.mjs'
 import { graftHands } from './finger-rig.mjs'
 import { NodeIO, getBounds } from '@gltf-transform/core'
 import { prune, dedup, join, textureCompress, resample } from '@gltf-transform/functions'
@@ -69,9 +70,9 @@ for (const name of process.argv.slice(2)) {
         )
     }
   }
-  const size = ['rig', 'nightbloom', 'tideglass', 'vesper', 'viridia'].includes(name)
+  const size = ['rig', 'nightbloom', 'tideglass', 'vesper', 'viridia', 'tempest'].includes(name)
     ? 2048
-    : name === 'dummy'
+    : ['dummy', 'hydra', 'warden', 'spire', 'windmill', 'arcade'].includes(name)
       ? 1536
       : 1024
   await src.transform(
@@ -85,5 +86,6 @@ for (const name of process.argv.slice(2)) {
       resize: [size, size],
     }),
   )
+  rigCreature(src, name)
   await io.write('public/assets/' + name + '.glb', src)
 }

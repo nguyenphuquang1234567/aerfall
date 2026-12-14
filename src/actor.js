@@ -1,3 +1,5 @@
+import { lastStand, alignToGround } from './lastStand'
+import { vanish } from './vanish'
 import { makeViridia, viridiaPose } from './viridiaPose'
 import { makeVesper, vesperPose } from './vesperPose'
 import { makeTideglass, tidePose } from './tidePose'
@@ -164,7 +166,7 @@ function leg(nodes, left, pose) {
   const upper = nodes[limb + 'UpLeg'],
     lower = nodes[limb + 'Leg'],
     foot = nodes[limb + 'Foot']
-  const floating = pose[19],
+  const floating = pose?.[19] || 0,
     lift = left ? floating : 0.12 * floating
   upper.getWorldPosition(hip)
   const d = pose[0]
@@ -224,6 +226,7 @@ export function makeHero(asset, scene, weapon, catalyst, lyre, orchid) {
   ctrl.add(model)
   obj.add(ctrl)
   scene.add(obj)
+  const fade = vanish(model, 0xffcf75)
   const run = sampleRun(
     asset.animations.find((a) => a.name === 'Run'),
     nodes,
@@ -236,6 +239,12 @@ export function makeHero(asset, scene, weapon, catalyst, lyre, orchid) {
     tide = makeTideglass(catalyst, obj, nodes),
     viridia = makeViridia(orchid, ctrl),
     vesper = makeVesper(lyre, ctrl, nodes)
+  let fallen = false,
+    lastSpin = 0,
+    spinAtHit = 0,
+    side = 1
+  const props = [blade.sword, tide.focus, viridia.focus, vesper.focus]
+  const baseScales = props.map((m) => m.scale.clone())
   const qArm = new T.Quaternion(),
     qFore = new T.Quaternion()
   let lastKit = null
@@ -255,21 +264,32 @@ export function makeHero(asset, scene, weapon, catalyst, lyre, orchid) {
     update(g, dt) {
       const a = g.action,
         t = g.time
-      if (last !== a || lastKit !== g.kit) {
+      const down = g.field?.down || 0
+      if (down && !fallen) {
+        spinAtHit = Math.atan2(sin(lastSpin), cos(lastSpin))
+        side = sin(g.field.hurtDir - g.yaw) < 0 ? -1 : 1
+      }
+      if (fallen && !down) {
+        crossfade = runAmount = 0
+        for (let i = 0; i < props.length; i++) props[i].scale.copy(baseScales[i])
+      }
+      if (last !== a || lastKit !== g.kit || (down && !fallen)) {
         lastKit = g.kit
         last = a
         crossfade = a?.id === 'dash' ? 0.045 : 0.09
         prev.forEach((v, i) => from[i].copy(v))
         fromHip.copy(prevHip)
       }
+      fallen = !!down
+      fade.value = smooth(2.08, 2.705, down)
       if (g.tide) tidePose(a?.id === 'dash' ? null : a, t, p)
       if (g.viridia) viridiaPose(a?.id === 'dash' ? null : a, t, p)
       if (g.vesper) vesperPose(a?.id === 'dash' ? null : a, t, p)
       if ((!g.tide && !g.vesper && !g.viridia) || a?.id === 'dash') evaluate(a, t, p, g.sword)
       // Solve in model coordinates before reapplying the player's world transform.
       obj.position.set(0, 0, 0)
-      obj.rotation.y = 0
-      ctrl.rotation.y = 0
+      obj.rotation.set(0, 0, 0)
+      ctrl.rotation.set(0, 0, 0)
       for (const n of bones) {
         n.quaternion.copy(n.base)
         n.position.copy(n.basePos)
@@ -304,6 +324,21 @@ export function makeHero(asset, scene, weapon, catalyst, lyre, orchid) {
         arm.quaternion.slerp(oldArm, 1 - runAmount)
         fore.quaternion.slerp(oldFore, 1 - runAmount)
       }
+      const flying = smooth(0, 3, g.field?.lift || 0)
+      if (flying) {
+        for (const sign of [-1, 1]) {
+          const side = sign === -1 ? 'Right' : 'Left'
+          for (const name of ['Arm', 'ForeArm']) {
+            const bone = nodes[side + name],
+              base = qArm.copy(bone.quaternion)
+            point(bone, vec.set(sign, -0.13 + 0.09 * sin(3 * t + sign), -0.38))
+            bone.quaternion.slerp(base, 1 - flying)
+          }
+        }
+        nodes.Spine.rotation.x += 0.34 * flying
+        nodes.LeftUpLeg.rotation.x += 0.31 * flying
+        nodes.RightUpLeg.rotation.x -= 0.18 * flying
+      }
       if (crossfade > 0) {
         crossfade -= dt
         let w = smooth(0, a?.id === 'dash' ? 0.045 : 0.09, crossfade)
@@ -312,23 +347,49 @@ export function makeHero(asset, scene, weapon, catalyst, lyre, orchid) {
       }
       blade.pose(g, p, runAmount, dt)
       vesper.pose(g, p, runAmount, dt)
+      if (down) {
+        runAmount = 0
+        lastStand(nodes, down, point, setWorld, vec, side)
+        const prevWeight = 1 - smooth(0, 0.183, down)
+        if (prevWeight) {
+          bones.forEach((b, i) => b.quaternion.slerp(from[i], prevWeight))
+          nodes.Hips.position.lerp(fromHip, prevWeight)
+        }
+      }
       bones.forEach((b, i) => prev[i].copy(b.quaternion))
       prevHip.copy(nodes.Hips.position)
-      obj.position.set(g.x, 0, g.z)
+      obj.position.set(g.x, g.field?.elevation ?? 0, g.z)
       obj.rotation.y = g.yaw
-      ctrl.rotation.y = p[18] * rad
+      if (g.field) {
+        const recoil = Math.exp(-10 * (g.field.clock - g.field.lastWound)) * (down ? 0.18 : 1)
+        obj.rotation.x = Math.cos(g.field.hurtDir) * recoil * 0.27
+        obj.rotation.z = -Math.sin(g.field.hurtDir) * recoil * 0.27
+        style.flash.value = recoil
+      }
+      lastSpin = down ? spinAtHit * (1 - smooth(0, 0.27, down)) : p[18] * rad
+      alignToGround(ctrl, g, down, lastSpin)
       obj.updateMatrixWorld(true)
       blade.update()
       vesper.update()
       viridia.update(g, dt, p, runAmount)
       tide.update(g, dt, p, runAmount)
-      scarf(t, dt, g.yaw + p[18] * rad, speed / runSpeed, a)
+      const recoil = g.field ? 1 - smooth(0.012, 0.39, g.field.clock - g.field.lastWound) : 0
+      if (down) {
+        const k = 1 - smooth(0.014, 0.3, down)
+        const i = g.sword ? 0 : g.tide ? 1 : g.viridia ? 2 : g.vesper ? 3 : -1
+        if (i >= 0) {
+          const prop = props[i]
+          prop.scale.copy(baseScales[i]).multiplyScalar(Math.max(0.0001, k))
+          prop.visible = k > 0.005
+        }
+      } else if (g.sword) blade.sword.visible = true
+      scarf(t, dt, g.yaw + lastSpin, speed / runSpeed, a, recoil, down, g.field?.elevation || 0)
       style.rim.value =
         a?.id === 'r'
           ? 0.55 * smooth(0.35, 0.98, a.t) * (1 - smooth(2.8, 3.7, a.t))
           : a?.id === 'e'
             ? 0.21
-            : 0
+            : recoil * 0.26
     },
   }
 }
@@ -359,14 +420,14 @@ function streamers(scene, skin) {
     m.name = 'ScarfTail' + s
     m.frustumCulled = false
     geo.attributes.position.setUsage(T.DynamicDrawUsage)
-    strands.push({ s, geo, pts: Array.from({ length: 29 }, () => new V()) })
+    strands.push({ m, s, geo, pts: Array.from({ length: 29 }, () => new V()) })
   }
   function vertex(i, p) {
     skin.getVertexPosition(i, p).applyMatrix4(skin.matrixWorld)
   }
   let first = true,
     lift = 0
-  return (t, dt, yaw, speed, a) => {
+  return (t, dt, yaw, speed, a, recoil, down, ground) => {
     vertex(23402, edgeL)
     vertex(23540, edgeR)
     vertex(23391, top)
@@ -375,7 +436,8 @@ function streamers(scene, skin) {
     vertical.subVectors(top, base).normalize()
     back.crossVectors(vertical, right).normalize()
     lift = lerp(lift, a ? 1 : clamp(speed), 1 - Math.exp(-dt * 10))
-    for (const { s, geo, pts } of strands) {
+    for (const { m, s, geo, pts } of strands) {
+      m.visible = down < 2.445
       const attr = geo.attributes.position,
         length = s === 1 ? 0.98 : 0.77
       origin.lerpVectors(edgeL, edgeR, s === 1 ? 0.12 : 0.88)
@@ -384,7 +446,11 @@ function streamers(scene, skin) {
         const u = i / 28,
           free = smooth(0.045, 0.44, u),
           flow = smooth(0, 0.56, u)
-        const w = (0.019 + 0.024 * smooth(0, 0.19, u)) * (1 - 0.36 * u) * (1 - smooth(0.86, 1, u))
+        const w =
+          (1 - smooth(2.08, 2.445, down)) *
+          (0.019 + 0.024 * smooth(0, 0.19, u)) *
+          (1 - 0.36 * u) *
+          (1 - smooth(0.86, 1, u))
         const angle = yaw + s * (0.26 + 0.51 * u) + 0.15 * sin(4 * t - u * 6)
         const radius = u * length * (0.46 + 0.48 * lift)
         goal
@@ -392,8 +458,10 @@ function streamers(scene, skin) {
           .addScaledVector(back, 0.14 * (1 - Math.exp(-9 * u)))
           .addScaledVector(right, -s * u * 0.09)
         goal.x -= sin(angle) * radius * flow
-        goal.y += u * length * (-0.81 + 0.71 * lift) + u * 0.087 * sin(6 * t - u * 8 + s)
+        goal.y +=
+          u * length * (-0.81 + 0.71 * lift + 0.66 * recoil * free) + u * 0.087 * sin(6 * t - u * 8 + s)
         goal.z -= cos(angle) * radius * flow
+        if (down) goal.y = Math.max(goal.y, ground + 0.049)
         const pt = pts[i]
         pt.lerp(goal, reset || i === 0 ? 1 : 1 - free * Math.exp(-dt * (38 - 28 * u)))
         if (i > 0) {

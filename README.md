@@ -1,15 +1,48 @@
-# Aerfall · Cloudspire Terrace
+# Aerfall · Expeditions
 
-Open **Aerfall.html** directly in Chrome for the self-contained game. Audio starts with the first input. Watch [Viridia](Aerfall-Viridia.mp4), [Vesper](Aerfall-Vesper.mp4), [Tideglass](Aerfall-Tideglass.mp4) or [Nightbloom](Aerfall-Nightbloom.mp4) with live stereo audio. The [glove close-up and two half-speed views of the sword combo](Aerfall-Grip.mp4) are silent.
+Open **Aerfall.html** in Chrome or start the dev server and play [Expeditions](http://127.0.0.1:5177/?mode=expeditions). The first input starts audio. The [gameplay reel](Aerfall-Expeditions.mp4) uses an instrumented Chrome session with live Web Audio. The recorder moves Liora between selected encounters to show the different regions quickly.
+
+### The Shattered Choir
+
+The island is roughly 380 metres across. Its roads form loops, and you can leave them. Press **G** or click the compass to pause and open the atlas. Click anywhere on land to pin a destination. The five waystones support instant travel outside combat. White chevrons mark paired wind currents. Press **X** near one to ride over a ridge, then press **X** again to drop early.
+
+| Region | Field notes |
+| --- | --- |
+| Larkspur Downs | Watch for a Briarback lowering its head. Bait the charge into hard scenery to stun it. Mirthcaps can heal a nearby pack. |
+| Petalwater Vale | Frostclaws strike twice and reach farther when stamping in water. Deal 2,200 damage during the Thorn Matriarch's bloom to interrupt its heal and expose it. |
+| Rimeglass Pass | Use the pines to redirect charges. A flanking dash can break the Ivory Watcher's frontal guard during its windup. |
+| Saffron Rift | Cinderfins circle the mesas and drop a staggered fan of fire. Keep moving until the third impact. |
+| Choir of Storms | Walk north from the waystone. **T** at the court summons Vael early. The boss also wakes on a timer. Watch the ground for lightning lanes, alternating inner and outer rings and targeted storms. The second phase brings reinforcements. |
+
+**Move the mouse to look around** while idle, running or holding left click. Click the scene or press **WASD** to capture the cursor. Releasing the last movement key keeps mouse look active. Hold **Alt** (**Option** on Mac) to use the interface. Opening the map or pausing also releases the cursor. If the browser denies pointer lock, free look works up to the screen edge. **Tab** toggles tracking. **C** selects another nearby enemy. Right-drag releases the lock. Dodge through an impact with **Space** to recover one second on the active style's four skills. **V** cycles through all five styles immediately or queues a swap until recovery ends. Venom stays on each affected creature. Damage spreads to nearby enemies according to the move. Health recovers after six seconds out of combat. Defeat returns Liora to a regional waystone.
+
+Event notices on the right can be selected to track them. Hold a sky breach for nine cumulative seconds, defeat the ambushers, intercept a rogue elite or repel two waves of an invasion. Events are optional and expire. The population starts with 87 normal creatures and four elite patrols across five habitats. New expeditions reroll patrols, timing and event locations. The landscape and principal landmarks are fixed. There is no saved progression or item economy.
+
+The terrain, navigation samples and route definitions live in [atlas.js](src/expedition/atlas.js). [field.js](src/expedition/field.js) runs encounters and translates between the island and each ability's local coordinate system. The camera and hero use the same elevation samples. [landscape.js](src/expedition/landscape.js) lays out the habitats. [garden.js](src/expedition/garden.js) builds the branch and foliage geometry, batches plants by distance and shades the ground around their roots. Walking, dashing and knockback sweep against the same scaled trunks. [creature-rig.mjs](work/creature-rig.mjs) adds 7–32 weighted joints per creature to the seven Meshy source meshes during packing. The originals stay in work/meshy. [motion.js](src/expedition/motion.js) poses the exported skeletons in real time. The GLBs contain skins and bind poses. The movement and attacks are authored in JavaScript. [wildlife.js](src/expedition/wildlife.js) manages the actor pool and terrain warnings.
+
+[See Briarback and Frostclaw move and Liora fall in close-up](Aerfall-Motion.mp4) or [watch the encounters, all seven creature falls and Vael’s attacks](Aerfall-Falls.mp4) with live game audio. The [animation notes](qa/expeditions/falls.md) cover the staged encounters, foot contacts, controls and test conditions.
+
+Compare [all five regions](qa/expeditions/world-comparison.jpg) and [all seven creature effects](qa/expeditions/combat-comparison.jpg) side by side. Watch the earlier [creature and mouse-look reel](Aerfall-Monsters.mp4) with live audio. It stages one enemy at a time in its habitat. The [motion and effects notes](qa/expeditions/creatures.md) cover attack timing, render diagnostics and test scope.
+
+Meshy T2.5 with N1 2K produced seven creatures and three buildings for 150 credits. Original references and prompts are in work/art, source GLBs and [task IDs](work/meshy/tasks.json) in work/meshy. Repack with `node work/pack.mjs briarhog puffcap iceclaw cinderfin warden hydra tempest windmill spire arcade`. Stable Audio 3 Medium generated 17 new stereo recordings locally with MLX, seeds 125634–125650. Each region has a loop. Events, creature tells and impacts play on the encounter timeline.
+
+Run `npm test` to check both modes and `node qa/ground-motion.mjs` to measure foot contact on the animated models. With Vite running, `node qa/field.mjs` captures each region and boss camera. `node qa/field-soak.mjs --timing` measures a boss encounter with a nearby sky breach and scripted phase changes. `node qa/field-offline.mjs` verifies the offline file with keyboard and emulated touch controls. Check free look with `node qa/mouse-look.mjs`, interrupted skills and falls with `node qa/falls.mjs` and boss motion with `node qa/vael-motion.mjs`. Record the animation reel with `sh qa/field-video.sh --falls`. Run `node qa/trunks.mjs` to verify rendered tree positions and hit a real trunk on foot and mid-dash. Capture the creature snapshots with `node qa/monster-motion.mjs`, `--no-bloom` or `--touch`. Record with `sh qa/field-video.sh` for the world or `sh qa/field-video.sh --creatures` for the monster reel. Use `npm run offline` to update the standalone file.
+
+## Cloudspire Terrace
+
+Open the pause menu or world map and choose **Training Grounds**. The [training link](http://127.0.0.1:5177/?mode=training) and legacy style-only links load the original terrace.
+
+Watch [Viridia](Aerfall-Viridia.mp4), [Vesper](Aerfall-Vesper.mp4), [Tideglass](Aerfall-Tideglass.mp4) or [Nightbloom](Aerfall-Nightbloom.mp4) with live stereo audio. The [glove close-up and two half-speed views of the sword combo](Aerfall-Grip.mp4) are silent.
 
 Liora trains against a clockwork fox that automatically restores its 40,000 HP after defeat. Its arms turn with the target. It never attacks. The green health bar stays full during training. The thin gold bar shows ultimate recovery.
 
 | Input | Action |
 |---|---|
 | V or top-right style button | Cycle Viridia → Vesper → Tideglass → Nightbloom → Skyweaver → Viridia |
-| WASD | Camera-relative movement |
+| WASD + mouse | Move and steer the camera |
 | Left click or J | Hold for the active three-hit combo |
-| Right drag, wheel | Orbit and zoom |
+| Mouse, wheel | Look around and zoom. Right drag releases tracking. |
+| Hold Alt or Option | Show the cursor for menus and buttons |
 | Tab | Toggle target tracking |
 | Space or Shift | Dash along movement or facing direction |
 | Q or 1 | Adderkiss / Triplet / Twin Tides / Rift Waltz / Slipstream |
@@ -19,7 +52,7 @@ Liora trains against a clockwork fox that automatically restores its 40,000 HP a
 | Esc, H or P | Pause, controls, reset, reduced camera motion |
 | M | Mute |
 
-Viridia is selected when the game opens. To start with a different style, append `?style=vesper`, `?style=tideglass`, `?style=nightbloom` or `?style=skyweaver` to the game URL. Use the style button or press V during an action to switch at the end of recovery. Press again before the action ends to cancel the swap. Skill cooldowns run separately. Dash is shared. Reset keeps the current style. Open the pause menu for the active moves.
+Viridia is selected by default. To start training with a different style, append `?style=vesper`, `?style=tideglass`, `?style=nightbloom` or `?style=skyweaver` to the game URL. Use the style button or press V during an action to switch at the end of recovery. Press again before the action ends to cancel the swap. Skill cooldowns run separately. Dash is shared. Reset keeps the current style. Open the pause menu for the active moves.
 
 On touch screens, move with the left thumbstick, drag the scene to turn and tap the combat icons. The larger blue icon attacks. Landscape gives the widest view of the wings.
 

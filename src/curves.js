@@ -1,4 +1,4 @@
-import { clamp } from './combat'
+import { clamp } from './combat.js'
 // Monotone Hermite tangents in seconds. Keep momentum through a strike or
 // revolution, with a true zero velocity at reversals and holds.
 export function prepareCurves(tracks) {

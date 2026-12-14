@@ -1,0 +1,65 @@
+{
+  "environment": "Chrome headless, Metal, 1280x720, deviceScaleFactor 1",
+  "command": "node qa/field-soak.mjs --timing",
+  "scenario": "Scripted boss phases with a concurrent sky breach. Units are milliseconds except for FPS, counts and HP.",
+  "before": {
+    "frames": 956,
+    "slow": [
+      [
+        66.70000000000005,
+        91,
+        803631,
+        0,
+        "idle",
+        0.49999999999999994,
+        0.49999999999999994
+      ]
+    ],
+    "fps": 59.8,
+    "p95": 16.700000000000728,
+    "p99": 16.800000000000182,
+    "max": 66.70000000000005,
+    "over33": 1,
+    "peakCalls": 161,
+    "peakTris": 1203342,
+    "peakTells": 12,
+    "bossPhase": 3,
+    "bossHP": 9586,
+    "player": 10340,
+    "damage": 95054
+  },
+  "after": [
+    {
+      "frames": 959,
+      "slow": [],
+      "fps": 60,
+      "p95": 16.700000000000728,
+      "p99": 16.800000000000182,
+      "max": 16.80000000000109,
+      "over33": 0,
+      "peakCalls": 159,
+      "peakTris": 1204382,
+      "peakTells": 12,
+      "bossPhase": 3,
+      "bossHP": 9586,
+      "player": 10340,
+      "damage": 96954
+    },
+    {
+      "frames": 959,
+      "slow": [],
+      "fps": 60,
+      "p95": 16.700000000000728,
+      "p99": 16.80000000000109,
+      "max": 16.80000000000109,
+      "over33": 0,
+      "peakCalls": 159,
+      "peakTris": 1222818,
+      "peakTells": 10,
+      "bossPhase": 3,
+      "bossHP": 9586,
+      "player": 10170,
+      "damage": 93494
+    }
+  ]
+}

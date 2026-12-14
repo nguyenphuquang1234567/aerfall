@@ -18,7 +18,7 @@ try {
     page.on('requestfailed', (r) => errors.push(r.url().slice(0, 100)))
     await page.context().setOffline(true)
     const capture = (name) => page.screenshot({ path: 'qa/' + label + name + '.jpg', quality: 93 })
-    await page.goto(pathToFileURL('Aerfall.html').href)
+    await page.goto(pathToFileURL('Aerfall.html').href+'?mode=training')
     await page.waitForSelector('#load', { state: 'detached', timeout: 9500 })
     assert.equal(await page.evaluate(() => Object.keys(window.AERFALL_ASSETS).length), 0)
     await capture('')

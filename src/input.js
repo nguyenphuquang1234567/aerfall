@@ -15,13 +15,58 @@ export function bindInput(canvas, state, cam, sfx, pipe, hud) {
   motion.checked = matchMedia('(prefers-reduced-motion: reduce)').matches
   reduce()
   motion.onchange = reduce
+  // Relative motion continues across the transition from run to idle.
+  // Before the first gesture, browsers allow only ordinary pointer movement.
+  const alt = new Set()
+  let freeCursor = false
+  const walking = () => keys.has('KeyW') || keys.has('KeyS') || keys.has('KeyA') || keys.has('KeyD')
+  const wantsLook = () => !freeCursor && !alt.size && !state.paused && !document.hidden
+  const captured = () => document.pointerLockElement === canvas
+  let pending = false
+  function unlockMouse() {
+    if (captured()) document.exitPointerLock()
+  }
+  function captureMouse() {
+    if (
+      !wantsLook() ||
+      captured() ||
+      pending ||
+      !canvas.requestPointerLock ||
+      !matchMedia('(pointer: fine)').matches
+    )
+      return
+    pending = true
+    try {
+      canvas.requestPointerLock()?.catch(() => {
+        pending = false
+      })
+    } catch {
+      pending = false
+    }
+  }
+  document.addEventListener('pointerlockchange', () => {
+    pending = false
+    if (captured() && !wantsLook()) unlockMouse()
+    if (!captured() && !state.paused && !alt.size) {
+      // Native Escape can unlock without dispatching a key event.
+      freeCursor = true
+      drag = hold = null
+    }
+  })
+  document.addEventListener('pointerlockerror', () => {
+    pending = false
+  })
   function release() {
+    unlockMouse()
+    alt.clear()
+    freeCursor = false
     keys.clear()
     hold = drag = joy = null
     wx = wz = 0
     puck.style.transform = ''
   }
   function pause(val) {
+    state.closeMap?.()
     state.paused = val
     release()
     hud.menu(val, state.g)
@@ -49,16 +94,21 @@ export function bindInput(canvas, state, cam, sfx, pipe, hud) {
   }
   function pointerDown(e) {
     if (state.paused) return
+    if (e.currentTarget === canvas && e.pointerType === 'mouse' && !alt.size) {
+      freeCursor = false
+      captureMouse()
+    }
     const move = e.currentTarget.dataset.move
     if (e.button === 2 || e.button === 1 || (!move && e.pointerType === 'touch')) {
       drag = { id: e.pointerId, x: e.clientX, y: e.clientY }
       state.lock = false
+      if (state.g.field) state.g.field.locked = null
       hud.hideHints()
     } else if (!move || move === 'attack') {
       hold = e.pointerId
       act('attack')
     } else act(move)
-    e.currentTarget.setPointerCapture(e.pointerId)
+    if (!captured() && !pending) e.currentTarget.setPointerCapture(e.pointerId)
     e.preventDefault()
   }
   canvas.addEventListener('contextmenu', (e) => e.preventDefault())
@@ -93,11 +143,31 @@ export function bindInput(canvas, state, cam, sfx, pipe, hud) {
   })
   window.addEventListener('pointermove', (e) => {
     if (joy === e.pointerId) steer(e)
+    if (e.pointerType === 'mouse' && wantsLook()) {
+      if (!captured()) look(e)
+      return
+    }
     if (e.pointerId !== drag?.id) return
     cam.orbit(e.clientX - drag.x, e.clientY - drag.y)
     drag.x = e.clientX
     drag.y = e.clientY
   })
+  // Browsers may suppress compatibility mousemove after a canceled pointerdown.
+  // Use pointermove outside pointer lock, never consume both events.
+  window.addEventListener('mousemove', (e) => {
+    if (captured()) look(e)
+  })
+  function look(e) {
+    if (!captured() && e.target !== canvas && !walking() && !drag && hold === null) return
+    if (!wantsLook() || (!e.movementX && !e.movementY) || joy !== null) return
+    if (state.g.action?.id === 'r') return
+    if (drag) {
+      drag.x = e.clientX
+      drag.y = e.clientY
+    }
+    // Explicit lock stays on until Tab or a right drag cancels it.
+    if (!state.lock && !state.g.field?.locked) cam.orbit(e.movementX, e.movementY)
+  }
   function up(e) {
     if (hold === e.pointerId) hold = null
     if (drag?.id === e.pointerId) drag = null
@@ -109,6 +179,10 @@ export function bindInput(canvas, state, cam, sfx, pipe, hud) {
     }
   }
   window.addEventListener('pointerup', up)
+  window.addEventListener('mouseup', (e) => {
+    if (e.button === 0 && hold === 1) hold = null
+    if (e.button === 2 || e.button === 1) drag = null
+  })
   window.addEventListener('pointercancel', up)
   const hotkeys = {
     KeyV: 'swap',
@@ -125,7 +199,20 @@ export function bindInput(canvas, state, cam, sfx, pipe, hud) {
     ShiftRight: 'dash',
   }
   window.addEventListener('keydown', (e) => {
+    if (e.code === 'AltLeft' || e.code === 'AltRight') {
+      if (!state.paused) {
+        e.preventDefault()
+        alt.add(e.code)
+        hold = drag = null
+        unlockMouse()
+      }
+      return
+    }
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return
+    if (state.mapKey?.(e.code)) {
+      e.preventDefault()
+      return
+    }
     if (e.code === 'Escape' || e.code === 'KeyH' || e.code === 'KeyP') {
       e.preventDefault()
       pause(!state.paused)
@@ -133,8 +220,10 @@ export function bindInput(canvas, state, cam, sfx, pipe, hud) {
     }
     if (state.paused) return
     if (e.code === 'KeyM') audio()
+    if (e.code === 'KeyC' && state.g.field) state.g.field.lock(state.g, true)
     if (e.code === 'Tab') {
-      state.lock = !state.lock
+      if (state.g.field) state.g.field.lock(state.g)
+      else state.lock = !state.lock
       e.preventDefault()
     }
     if (hotkeys[e.code]) {
@@ -143,9 +232,19 @@ export function bindInput(canvas, state, cam, sfx, pipe, hud) {
     }
     if (e.code === 'KeyJ') act('attack')
     keys.add(e.code)
-    if (['KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code)) hud.hideHints()
+    if (['KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code)) {
+      freeCursor = false
+      captureMouse()
+      hud.hideHints()
+    }
   })
-  window.addEventListener('keyup', (e) => keys.delete(e.code))
+  window.addEventListener('keyup', (e) => {
+    keys.delete(e.code)
+    if (alt.delete(e.code) && !alt.size) {
+      freeCursor = false
+      captureMouse()
+    }
+  })
   window.addEventListener('blur', release)
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) pause(true)
@@ -166,6 +265,10 @@ export function bindInput(canvas, state, cam, sfx, pipe, hud) {
   )
   return {
     pause,
+    release,
+    get walking() {
+      return walking()
+    },
     get lock() {
       return state.lock && !drag
     },

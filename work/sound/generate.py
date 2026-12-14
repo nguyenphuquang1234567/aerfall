@@ -57,6 +57,23 @@ cues={
 'eclipseRise':(3,'A dramatic low cinematic tension rise with a reverse roar of a great wind sucking everything towards the center. A rapid crescendo to a very sudden cutoff and silence, stereo sound effect.'),
 'ruin':(4,'Instant very heavy cinematic thunder slam bursting into a huge rolling bass boom with a cracking rocky surface and rattling fragments falling after the impact. Single deep resonant stereo explosion with long reverberation.'),
 'nectar':(3,'One sudden loud wet burst of liquid with a sharp crack followed by sizzling droplets and tiny sparkling bell tinkles scattered across the stereo field. Punchy magical fantasy game sound effect.'),
+'meadow':(10,'Open summer meadow ambience. A few distant melodic songbirds chirping and trilling, breezy grass softly rustling in warm air. Spacious tranquil outdoor stereo field recording.'),
+'rapids':(10,'A gentle brook rushing over wet stones, droplets trickling and bubbling, peaceful flowing water in a forest, clean stereo field recording.'),
+'pine':(10,'Dark windy snowy alpine forest ambience with whistling mountain wind gusts blowing softly through tall pine trees and occasional distant creak, immersive clean stereo.'),
+'basalt':(9,'Distant volcanic lava rumbling in the depths, subtle crackling of a campfire, low hot wind gusts. Stereo fantasy cave ambience.'),
+'bells':(9,'Distant gentle delicate bronze hanging wind chimes ringing irregularly in a soft breeze in a mountain temple. Tranquil stereo nature recording.'),
+'grunt':(2,'Aggressive wild boar grunting then a sharp snort, deep animal grunt, isolated close field recording.'),
+'clack':(2,'Two massive hard shell claws snapping together, clack clack, sharp woody and crunchy high metallic textures, game sound.'),
+'flap':(2,'One very large wing flapping forcefully, deep gusty whoomp with a leathery rustling flutter, close dry stereo sound effect.'),
+'cap':(2,'A small cute cartoon magical frog creature cooing then squeaking once. Short high pitched chirrup and rubbery pop, isolated game sound.'),
+'owl':(3,'A low ominous owl hoot fused with an ancient metallic mechanism winding up, a deep resonant metallic toll, stone temple reverb.'),
+'snarl':(3,'A vicious hissing and snarling monstrous wildcat with a brief guttural roar and rustling leaves, punchy stereo fantasy monster sound effect.'),
+'stormcall':(5,'A colossal enraged ancient sky dragon unleashes one prolonged resonant roar, deep wild lion roar with thunderous sub bass and rolling mountain echoes, cinematic game monster sound.'),
+'rift':(3,'Magical portal opening suddenly, space warping with a deep sucking whoosh then shimmering swirling ethereal high crystals falling, stereo video game effect.'),
+'fault':(3,'Thunderclap cracking overhead immediately, followed by heavy rolling thunder shaking loose small stones, immersive stereo recording.'),
+'bruise':(2,'Single hard blunt body impact with armor rattling, fast bassy thump followed by a short metallic scraping texture. Crisp short game impact.'),
+'evade':(2,'A swift airy whistling magical swish panning left to right, brief bright metallic bell ring tail, instant fantasy game effect.'),
+'clear':(3,'Three distinct bright resonant ascending struck glass bell notes in quick succession, sparkling long reverb tail. Fantasy game positive success chime.'),
 }
 for i,(name,(length,prompt)) in enumerate(cues.items()):
  out=folder/(name+'.wav')

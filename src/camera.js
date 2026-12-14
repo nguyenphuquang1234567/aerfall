@@ -1,3 +1,4 @@
+import { height } from './expedition/atlas'
 import * as T from 'three'
 import { V, sin, cos } from './mesh'
 import { clamp, turn, lerp, smooth } from './combat'
@@ -8,6 +9,8 @@ export function director(camera) {
     kick = 0,
     clock = 0,
     shake = 0,
+    bossWeight = 0,
+    manualUntil = -1,
     reduced = false
   const anchor = new V(),
     pivot = new V(),
@@ -17,6 +20,15 @@ export function director(camera) {
     look = new V()
   let first = true
   return {
+    fly(dir) {
+      yaw = dir + Math.PI
+      pitch = 0.28
+      first = true
+    },
+    rebase(dx, dz) {
+      anchor.x += dx
+      anchor.z += dz
+    },
     get yaw() {
       return yaw
     },
@@ -24,6 +36,7 @@ export function director(camera) {
       reduced = v
     },
     orbit(dx, dy) {
+      manualUntil = clock + 1.15
       yaw -= dx * 0.005
       pitch = clamp(pitch + dy * 0.004, -0.095, 1.12)
     },
@@ -35,12 +48,14 @@ export function director(camera) {
       kick = n
     },
     reset() {
+      manualUntil = -1
+      kick = shake = bossWeight = 0
       yaw = 0
       pitch = 0.146
       radius = 4.48
       first = true
     },
-    update(g, dt, locked) {
+    update(g, dt, locked, walking = false) {
       const { x, z, action: a } = g,
         id = a?.id,
         t = a?.t || 0,
@@ -52,8 +67,19 @@ export function director(camera) {
         id === 'r' && !reduced && t >= 0.16 && ((a.vesper && t < 1.068) || (a.viridia && t < 1.063))
       const portrait = camera.aspect < 1.1,
         slider = portrait ? 0.36 : 0.78
-      const auto = locked || attack
-      if (auto) pitch = lerp(pitch, 0.16, 1 - Math.exp(-dt * 4))
+      const field = g.field
+      const down = smooth(0.075, 1.05, field?.down || 0)
+      const boss =
+        (field?.boss?.aggro ||
+          (field?.fallenBoss &&
+            Math.hypot(field.fallenBoss.x - field.x, field.fallenBoss.z - field.z) < 24)) &&
+        !field.down
+      bossWeight = lerp(bossWeight, boss ? 1 : 0, 1 - Math.exp(-dt * 4.2))
+      const flight = smooth(0, 10, field?.lift || 0)
+      const steering = (clock < manualUntil || walking) && !locked && id !== 'r'
+      if (!steering && field?.flight) pitch = lerp(pitch, 0.44, 1 - Math.exp(-dt * 2.4))
+      const auto = locked || (attack && !steering)
+      if (auto) pitch = lerp(pitch, field ? 0.28 : 0.16, 1 - Math.exp(-dt * 4))
       if (auto)
         yaw = turn(
           yaw,
@@ -68,7 +94,7 @@ export function director(camera) {
         first = false
       }
       anchor.lerp(pivot, 1 - Math.exp(-dt * (id === 'q' ? 16 : 11)))
-      let r = radius + (portrait ? 1.65 : 0),
+      let r = radius + 3 * flight + (field ? 1.42 + bossWeight * 2.23 : 0) + (portrait ? 1.65 : 0),
         offset = slider + 0.11
       if (auto) offset = slider
       const up =
@@ -77,7 +103,7 @@ export function director(camera) {
           : id === 'f'
             ? (a.sword ? 0.66 : 0.38) * Math.sin(t * 1.49)
             : 0
-      let fov = portrait ? 51 : 43
+      let fov = 12 * flight + (portrait ? 51 : 43) + (field ? 7 + bossWeight * 5 : 0)
       const wide = id === 'e' ? smooth(0, 0.53, t) * (1 - smooth(0.85, 1.33, t)) : 0
       fov += wide * 6
       if (a?.sword && (id === 'e' || id === 'f')) {
@@ -114,17 +140,25 @@ export function director(camera) {
       r = lerp(r, portrait ? 8.5 : 7.5, steady)
       fov = lerp(fov, portrait ? 72 : 60, steady)
       offset *= 1 - steady
+      if (down) {
+        offset *= 1 - 0.81 * down
+        if (!reduced) r = lerp(r, Math.min(3.46, r), down)
+      }
       target.copy(anchor)
       target.x += dz * offset - dx * 0.87
-      target.y = 1.08 + up + steady * 2.18
+      target.y = 1.08 + up + steady * 2.18 + bossWeight * 1.1 - 0.79 * down
       target.z -= dx * offset + dz * 0.87
+      if (down) {
+        target.x -= sin(g.yaw) * 0.57 * down
+        target.z -= cos(g.yaw) * 0.57 * down
+      }
       eye.copy(target)
       eye.x += dx * cos(pitch) * (r + 0.87)
-      eye.y += sin(pitch) * (r + 0.87)
+      eye.y += sin(pitch) * (r + 0.87) + (reduced ? 0 : 1.04 * down)
       eye.z += dz * cos(pitch) * (r + 0.87)
       eye.y = Math.max(0.33, eye.y)
       // Keep the channel visible in profile instead of aiming along the jet.
-      if ((a?.vesper || a?.viridia) && (id === 'q' || id === 'f') && !reduced) {
+      if ((a?.vesper || a?.viridia) && (id === 'q' || id === 'f') && !reduced && !field && !steering) {
         const moving = id === 'q'
         const w = moving
           ? smooth(0.015, 0.335, t) * (1 - smooth(0.87, 1.21, t))
@@ -144,7 +178,7 @@ export function director(camera) {
         target.lerp(look, w)
         fov = lerp(fov, portrait ? 64 : moving ? 47 : a.viridia ? 53 : 48, w)
       }
-      if (a?.tide && id === 'f' && !reduced) {
+      if (a?.tide && id === 'f' && !reduced && !field && !steering) {
         const w = smooth(0.025, 0.55, t) * (1 - smooth(1.61, 2.024, t))
         const az = a.dir + Math.PI + (portrait ? 0.57 : 1.1) + 0.13 * sin(2.8 * t)
         const near = Math.min(3.32, g.distance * 0.489)
@@ -333,13 +367,36 @@ export function director(camera) {
         roll *= f
       }
       // Keep the cutaway within the garden, with a high crane shot when the player is near a wall.
-      if (id === 'r' && !reduced) {
+      if (!field && id === 'r' && !reduced) {
         let distance = Math.hypot(eye.x, eye.z),
           u = smooth(9.3, 13, distance) * smooth(1.35, 1.65, t) * (1 - smooth(3.2, 3.79, t))
         if (u > 0) {
           eye.y += u * (1.6 + Math.max(0, g.distance - 6) * 0.9)
           eye.x = lerp(eye.x, (eye.x * 8.68) / distance, u)
           eye.z = lerp(eye.z, (eye.z * 8.68) / distance, u)
+        }
+      }
+      if (field) {
+        const ground = field.elevation
+        const blend = attack
+          ? smooth(0, 0.34, t) * (1 - smooth(g.moves[id].length - 0.45, g.moves[id].length, t))
+          : 0
+        if (field.target?.boss && id === 'r' && !reduced) {
+          const extra = blend * smooth(0.89, 1.39, t)
+          eye.lerp(target, -0.36 * extra)
+          eye.y += extra * 1.65
+          target.y += extra * 0.88
+          fov += extra * 5.4
+        }
+        const follow = (v) =>
+          ground * (1 - blend * clamp(Math.hypot(v.x - x, v.z - z) / Math.max(3, g.distance)))
+        eye.y += id === 'r' ? follow(eye) : ground
+        target.y += id === 'r' ? follow(target) : ground * (auto ? 0.78 : 1)
+        eye.y = Math.max(eye.y, height(eye.x + field.ox, eye.z + field.oz) - field.oy + 0.46)
+        for (let j = 1; j < 6; j++) {
+          const k = j / 6,
+            h = height(lerp(x, eye.x, k) + field.ox, lerp(z, eye.z, k) + field.oz) - field.oy
+          eye.y = Math.max(eye.y, ground + 1 + (h - ground - 0.74) / k)
         }
       }
       if (!reduced) {

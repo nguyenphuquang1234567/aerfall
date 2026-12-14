@@ -58,7 +58,7 @@ export function makeHUD() {
  <article><div class="name">Liora <span>Lv. 80</span></div>
  <div class="health"><i></i></div><div class="charge"></div><div class="points">18,640 <span>/ 18,640</span></div></article></section>
  <div class="abilities">${entries.map(([k, n]) => ability(k, n, k.toUpperCase())).join('')}</div>
- <div class="hints"><kbd>WASD</kbd> Move <kbd class="mouse"></kbd> Attack <kbd>Space</kbd> Dash <kbd class="mouse right"></kbd> Orbit</div>
+ <div class="hints"><kbd>WASD</kbd> Move · Mouse to look <kbd class="mouse"></kbd> Attack <kbd>Space</kbd> Dash <kbd>Alt</kbd> Cursor</div>
  <div class="mobile">${ability('dash', 'Dash', '')}${ability('attack', 'Attack', '')}<div class="stick"><b></b></div></div>
  <div class="bar top"></div><div class="bar bottom"></div>
  <div class="detonation"><small></small><strong></strong></div>
@@ -67,7 +67,7 @@ export function makeHUD() {
   <div class="rule">${icon('star')}</div><h1>Training Grounds</h1>
   <div class="stats">Total damage <strong></strong></div>
   ${entries.map(([k, n, desc]) => `<div class="row">${icon(k)}<kbd>${k.toUpperCase()}</kbd><div><b>${n}</b><p>${desc}</p></div></div>`).join('')}
-  <div class="reference">WASD · Move &nbsp; / &nbsp; Hold left click · Combo &nbsp; / &nbsp; Space · Dash<br>Drag right click · Orbit &nbsp; / &nbsp; Scroll · Zoom &nbsp; / &nbsp; Tab · Lock on &nbsp; / &nbsp; V · Switch style</div>
+  <div class="reference">WASD · Move &nbsp; / &nbsp; Mouse · Look &nbsp; / &nbsp; Hold left click · Combo &nbsp; / &nbsp; Space · Dash<br>Hold Alt · Cursor &nbsp; / &nbsp; Scroll · Zoom &nbsp; / &nbsp; Tab · Lock on &nbsp; / &nbsp; V · Switch style</div>
   <label><input id="motion" type="checkbox"> Reduce camera motion</label>
   <div class="choices"><button id="reset">Reset training</button><button id="resume">Resume</button></div>
  </div></div>`

@@ -12,7 +12,7 @@ try {
     if (['warning', 'error'].includes(m.type())) failures.push(m.text().slice(0, 1300))
   })
   page.on('pageerror', (e) => failures.push(e.message))
-  await page.goto('http://127.0.0.1:5177/')
+  await page.goto('http://127.0.0.1:5177/?mode=training')
   await page.waitForFunction(() => !!window.qa && !document.querySelector('#load'), null, {
     timeout: 15000,
   })

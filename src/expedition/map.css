@@ -1,0 +1,405 @@
+#hud.field [hidden],
+.field .target,
+.chart > :not(#atlas) {
+  display: none !important;
+}
+.mode-switch,
+#atlas .foot button {
+  background: #ffe4aa;
+  color: #243246;
+  letter-spacing: 0.02em;
+  border-radius: 2em;
+  padding: 0.52em 1.2em;
+  margin: 0.74em auto 0;
+  font-weight: 800;
+}
+.place .mode-switch {
+  margin: 0;
+}
+.field .health i,
+#bars i,
+#crown i {
+  transform-origin: left;
+}
+#compass,
+#objectives,
+#red,
+#heading,
+#crown,
+#toast,
+#updraft,
+#awake,
+#bars > div,
+#atlas {
+  position: absolute;
+}
+#compass {
+  left: 2.12em;
+  top: 1.72em;
+  display: flex;
+  gap: 1.12em;
+}
+#atlasBtn {
+  position: relative;
+  width: 8.38em;
+  height: 8.38em;
+  border-radius: 50%;
+  border: 2px solid #ffe1a6;
+  box-shadow:
+    0 0 0 4px #1e2d40ad,
+    0 0 0 5px #ffe6a499,
+    0 4px 15px #10192670;
+}
+#atlasBtn canvas {
+  width: 100%;
+  border-radius: 50%;
+}
+#atlasBtn em {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  font: 800 1em/1 'Nunito Sans';
+  color: #fff4cb;
+  text-shadow:
+    0 0 3px #000,
+    0 1px 3px #000;
+}
+#atlasBtn kbd {
+  position: absolute;
+  bottom: -0.66em;
+  right: 1em;
+}
+.where {
+  margin-top: 0.33em;
+}
+.where small,
+#crown small,
+#atlas small {
+  font: 800 0.72em 'Nunito Sans';
+  letter-spacing: 0.18em;
+  color: var(--gold);
+}
+.where b {
+  display: block;
+  font: 700 1.59em/1.2 var(--font);
+}
+#objectives {
+  top: 5.9em;
+  right: 2.1em;
+  display: grid;
+  gap: 0.66em;
+  justify-items: end;
+}
+#objectives button {
+  display: flex;
+  text-align: right;
+  gap: 0.86em;
+  background: linear-gradient(90deg, transparent, #132c4bad);
+  border-right: 2px solid var(--gold);
+  padding: 0.45em 0.78em;
+  text-shadow: var(--shade);
+}
+#objectives span {
+  color: #ffdf94;
+  font-size: 1.19em;
+}
+#objectives b {
+  font: 700 1.15em/1.1 var(--font);
+}
+#objectives small {
+  display: block;
+  color: #ffeac3;
+}
+#bars > div {
+  left: 0;
+  top: 0;
+  text-align: center;
+  white-space: nowrap;
+  font-size: 0.82em;
+  color: #fff9e7;
+  line-height: 1.3;
+  text-shadow:
+    0 1px 3px #141728,
+    0 1px 5px #141728;
+}
+#bars > div:not(.focus, .elite) {
+  opacity: 0.88;
+  font-size: 0.69em;
+}
+#bars .elite b,
+#bars small {
+  color: #ffe089;
+}
+#bars > div > div,
+#crown > div {
+  background: #1c2131cf;
+  height: 0.42em;
+  border: 1px solid #332d35;
+  box-shadow: 0 0 1px 1px #fff6;
+  border-radius: 1em;
+  width: 7.26em;
+  margin: 0.12em auto;
+  overflow: hidden;
+}
+#bars .focus > div {
+  width: 9em;
+  height: 0.54em;
+}
+#bars i,
+#crown i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #e63745, #ff865c);
+}
+#bars .elite i {
+  background: linear-gradient(90deg, #ff7e23, #ffd270);
+}
+#bars small {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 1em;
+}
+#crown,
+#heading,
+#toast,
+#updraft,
+#awake {
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+}
+#crown {
+  top: 1.32em;
+  width: min(33vw, 29em);
+  background: radial-gradient(ellipse, #1b2a4399, transparent 72%);
+}
+#crown strong {
+  display: block;
+  font: 700 1.55em/1.12 var(--font);
+}
+#crown > div {
+  width: 96%;
+  height: 0.65em;
+  border-color: #ffe1a5;
+  margin: 0.32em auto;
+}
+#crown b {
+  font-size: 0.8em;
+}
+#heading {
+  top: 8em;
+  color: #fff4b0;
+}
+#heading i {
+  display: inline-block;
+  font-size: 1.83em;
+  line-height: 1;
+  font-style: normal;
+}
+#updraft,
+#awake {
+  bottom: 22%;
+  display: flex;
+  align-items: center;
+  gap: 0.74em;
+  border-radius: 2em;
+  background: #132539d9;
+  border: 1px solid var(--gold);
+  padding: 0.51em 1.37em;
+}
+#red {
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(ellipse, transparent 54%, #ba0715a6);
+}
+#toast {
+  top: 24%;
+  opacity: 0;
+  white-space: nowrap;
+  font: 700 1.45em var(--font);
+  background: linear-gradient(90deg, transparent, #142b49ad 22%, #142b49ad 78%, transparent);
+  padding: 0.17em 3em;
+  color: #ffeaba;
+}
+#toast.show {
+  opacity: 1;
+}
+#atlas {
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3em;
+  pointer-events: auto;
+  background: #0b1b2dcf;
+  backdrop-filter: blur(10px);
+}
+#atlas article {
+  position: relative;
+  width: min(61vw, 85vh);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid var(--gold);
+  box-shadow:
+    0 0 0 0.36em #12293c,
+    0 0 0 0.44em #c9a877,
+    0 1em 4em #07122288;
+}
+#atlas article canvas {
+  width: 100%;
+  border-radius: 50%;
+  cursor: crosshair;
+}
+.north {
+  position: absolute;
+  top: -0.8em;
+  left: 48%;
+  color: #ffdfa1;
+}
+#atlas aside {
+  width: min(22em, 31vw);
+  max-height: 94dvh;
+  overflow: auto;
+  touch-action: pan-y;
+  padding: 0.35em;
+}
+#atlas h1 {
+  font: 700 2.14em/1.14 var(--font);
+  margin: 0.18em 0;
+  color: white;
+}
+#atlas p,
+#forecast,
+#record,
+.legend {
+  font-size: 0.86em;
+  color: #bdd1e0;
+}
+#record {
+  color: #ffdfa1;
+}
+#stones {
+  border-top: 1px solid #f3ce895c;
+}
+#stones button {
+  display: flex;
+  align-items: center;
+  gap: 0.78em;
+  width: 100%;
+  border-bottom: 1px solid #f3ce895c;
+  padding: 0.65em 0.58em;
+  font: 700 1.16em/1 var(--font);
+}
+#stones button:hover {
+  background: #fff1;
+}
+#stones button:disabled {
+  opacity: 0.54;
+  cursor: default;
+}
+#stones button i {
+  color: #6de7ec;
+}
+#stones button span {
+  margin-left: auto;
+  color: #ffdfa1;
+}
+.legend {
+  margin: 1.25em 0;
+}
+.legend b {
+  color: #ff7654;
+}
+.legend b:nth-child(2) {
+  color: #ffbf3c;
+}
+.legend b:last-child {
+  color: #dc80ff;
+}
+#atlas .foot {
+  display: flex;
+  gap: 0.59em;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  font-size: 0.86em;
+  margin-top: 1em;
+}
+#atlas .foot button {
+  margin: 0;
+}
+#atlas #training {
+  background: none;
+  border: 1px solid #ffe4aa;
+  color: #ffe4aa;
+}
+@media (max-width: 960px), (max-height: 550px) {
+  #compass {
+    font-size: 0.77em;
+    left: 1.5em;
+    top: 1.45em;
+  }
+  #objectives {
+    font-size: 0.87em;
+    right: 1.12em;
+  }
+  #atlas {
+    gap: 1.52em;
+  }
+  #atlas aside {
+    width: 39vw;
+  }
+  #atlas article {
+    width: min(51vw, 85vh);
+  }
+  .field .combo {
+    top: 40%;
+  }
+  #crown {
+    font-size: 0.82em;
+  }
+}
+@media (max-height: 480px), (max-width: 740px) {
+  .where {
+    display: none;
+  }
+  #atlas aside {
+    font-size: 0.88em;
+  }
+  #objectives {
+    top: 5.66em;
+  }
+  #toast {
+    top: 29%;
+    font-size: 1em;
+  }
+  #bars {
+    font-size: 0.87em;
+  }
+}
+@media (orientation: portrait) {
+  #atlas {
+    flex-direction: column;
+  }
+  #atlas article {
+    width: min(85vw, 48vh);
+  }
+  #atlas aside {
+    width: 86vw;
+    max-height: 43vh;
+  }
+  #crown {
+    top: 8em;
+    width: 62vw;
+  }
+  #objectives {
+    top: 6em;
+    font-size: 0.71em;
+  }
+  .place .mode-switch {
+    font-size: 0.78em;
+    position: absolute;
+    top: 3.2em;
+    width: 10em;
+  }
+}

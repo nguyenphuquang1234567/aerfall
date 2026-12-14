@@ -10,7 +10,7 @@ try {
     if (['warning', 'error'].includes(m.type())) console.log(m.text().slice(0, 2400))
   })
   page.on('pageerror', (e) => console.log(e.message, e.stack?.slice(0, 400)))
-  await page.goto('http://127.0.0.1:5177/')
+  await page.goto('http://127.0.0.1:5177/?mode=training')
   await page.waitForFunction(() => window.qa !== undefined, null, { timeout: 15000 })
   await page.waitForTimeout(740)
   console.log(

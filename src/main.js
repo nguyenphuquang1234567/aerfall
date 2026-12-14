@@ -9,12 +9,20 @@ import { Combat, kits } from './combat'
 import { runSpeed } from './gait.js'
 import { director } from './camera'
 import { makeFX } from './effects'
-import { Sound } from './sound'
+import { Sound, fieldCues } from './sound'
 import { makeHUD } from './hud'
 import { bindInput } from './input'
+import { Expedition, species } from './expedition/field'
+import { makeLandscape } from './expedition/landscape'
+import { expeditionHUD } from './expedition/map'
+import { altar, regions, waterAt } from './expedition/atlas'
 import { icon } from './icons'
+const params = new URLSearchParams(location.search)
+const expedition = params.get('mode') === 'expeditions' || (!params.has('mode') && !params.has('style'))
+const modeTitle = expedition ? 'Expeditions' : 'Cloudspire Terrace'
+document.title = 'Aerfall • ' + modeTitle
 const load = document.querySelector('#load')
-load.innerHTML = '<div>' + icon('place') + 'Cloudspire Terrace</div>'
+load.innerHTML = '<div>' + icon('place') + modeTitle + '</div>'
 const canvas = document.querySelector('#game')
 const renderer = new T.WebGLRenderer({ canvas, powerPreference: 'high-performance' })
 renderer.shadowMap.enabled = true
@@ -26,8 +34,10 @@ const pipe = pipeline(renderer, scene, effects, camera),
   cam = director(camera)
 const loader = new GLTFLoader(),
   texture = new T.TextureLoader(),
-  sfx = new Sound()
-const glbs = ['rig', 'dummy', 'island', 'gate', 'nightbloom', 'tideglass', 'vesper', 'viridia']
+  sfx = new Sound(expedition)
+const glbs = ['rig', 'island', 'gate', 'nightbloom', 'tideglass', 'vesper', 'viridia']
+if (expedition) glbs.push(...Object.keys(species), 'windmill', 'spire', 'arcade')
+else glbs.push('dummy')
 const assets = {}
 await Promise.all(
   [...glbs, 'sky', 'stone'].map(async (name) => {
@@ -37,7 +47,14 @@ await Promise.all(
     )
   }),
 )
-const world = makeWorld(scene, assets)
+// Mode switches reload the page. Release only the unrequested mode's embedded source bytes.
+if (window.AERFALL_ASSETS) {
+  const extra = expedition ? ['dummy'] : [...Object.keys(species), 'windmill', 'spire', 'arcade']
+  for (const k of extra) delete window.AERFALL_ASSETS['./assets/' + k + '.glb']
+  if (!expedition)
+    for (const k of fieldCues.split(' ')) delete window.AERFALL_ASSETS['./sfx/' + k + '.wav']
+}
+const world = expedition ? makeLandscape(scene, assets, effects, pipe) : makeWorld(scene, assets)
 const hero = makeHero(
   assets.rig,
   scene,
@@ -46,18 +63,40 @@ const hero = makeHero(
   assets.vesper,
   assets.viridia,
 )
-const dummy = new T.Group(),
-  doll = fit(assets.dummy.scene, 2.12),
-  dye = paint(doll, 1.14)
-dummy.add(doll)
-scene.add(dummy)
+const dummy = new T.Group()
+if (!expedition) {
+  dummy.add(fit(assets.dummy.scene, 2.12))
+  scene.add(dummy)
+}
+const dye = paint(dummy, 1.14)
 const fx = makeFX(effects, scene, hero, pipe)
 const hud = makeHUD()
 let kick = 0,
   angle = 0,
   elapsed = 0,
   hitAt = 0
+let explorer
 function dispatch(event, data) {
+  if (expedition) {
+    if (event === 'wind') {
+      cam.fly(data)
+      sfx.play('plume', 0.76)
+      sfx.play('gale', 0.75, 0.72)
+    }
+    if (event === 'wound') {
+      cam.impact(0.72)
+      pipe.impact(0.56, true)
+      sfx.play('bruise', 0.86)
+      sfx.thud(0.55)
+    }
+    if (event === 'travel') {
+      cam.reset()
+      fx.reset()
+      sfx.play('rift', 0.48)
+    }
+    if (event === 'step' && waterAt(g.field.x, g.field.z)) return sfx.play('rill', 0.18, 1.58)
+    explorer?.event(event, data)
+  }
   if (
     (event === 'start' || event === 'end') &&
     (data.sword || data.tide || data.vesper || data.viridia) &&
@@ -113,7 +152,12 @@ function dispatch(event, data) {
   }
 }
 const style = new URLSearchParams(location.search).get('style')
-let g = new Combat(dispatch, kits.includes(style) ? style : 'viridia')
+function start(kit) {
+  const game = expedition ? new Expedition(dispatch, kit) : new Combat(dispatch, kit)
+  if (game.field) game.field.rebase = cam.rebase
+  return game
+}
+let g = start(kits.includes(style) ? style : 'viridia')
 const state = {
   paused: false,
   lock: false,
@@ -121,7 +165,7 @@ const state = {
     return g
   },
   reset() {
-    g = new Combat(dispatch, g.kit)
+    g = start(g.kit)
     fx.reset()
     cam.reset()
     hud.reset()
@@ -134,9 +178,11 @@ const state = {
   },
 }
 const input = bindInput(canvas, state, cam, sfx, pipe, hud)
+explorer = expeditionHUD(state, cam, camera, input, expedition)
 const frame = (dt, draw = true) => {
   if (state.paused) return
   elapsed += dt
+  if (g.field) g.field.view = cam.yaw
   const sim = g.tick(dt, ...input.read())
   // An impact can hold the same pose over multiple display frames. Keep
   // camera recoil and exposure running, reuse the skinned pose, FX buffers
@@ -153,9 +199,19 @@ const frame = (dt, draw = true) => {
     'XZY',
   )
   dummy.scale.y = g.restore ? 0.83 : 1 - 0.068 * kick
-  scene.userData.contact.value.set(g.x, Math.max(0, hero.nodes.Hips.matrixWorld.elements[13] - 1.08), g.z)
-  if (!held) world(g.time)
-  cam.update(g, dt, input.lock)
+  if (!expedition)
+    scene.userData.contact.value.set(
+      g.x,
+      Math.max(0, hero.nodes.Hips.matrixWorld.elements[13] - 1.08),
+      g.z,
+    )
+  if (!held && !expedition) world(g.time)
+  if (g.field) state.lock = !!g.field.locked
+  cam.update(g, dt, input.lock, input.walking)
+  if (expedition) {
+    world(g, camera, cam.reverseAngle, dt)
+    sfx.biome(regions[g.field.zone].sound)
+  }
   dummy.visible = !cam.reverseAngle
   if (!held) fx.update(g, sim)
   pipe.advance(dt)
@@ -163,6 +219,7 @@ const frame = (dt, draw = true) => {
     renderer.shadowMap.autoUpdate = !held
     pipe.draw(dt, g)
     hud.update(g, camera, state.lock)
+    explorer?.update(g)
   }
 }
 let last = performance.now()
@@ -187,8 +244,14 @@ if (import.meta.env.DEV)
     hero,
     pipe,
     scene,
+    effects,
     camera,
     sfx,
+    state,
+    input,
+    freeze() {
+      manual = true
+    },
     sample(id, t) {
       manual = true
       state.reset()
@@ -211,7 +274,60 @@ canvas.addEventListener('webglcontextrestored', () => {
   state.reset()
   input.pause(false)
 })
-await Promise.all([sfx.ready, fx.warmup(camera, renderer), renderer.compileAsync(scene, camera)])
+// Warm first-use GL resources behind the loading screen. The staging field has a
+// separate seed, clock and event sink and never advances the player's expedition.
+async function prepareField() {
+  for (const key of glbs)
+    assets[key].scene.traverse((o) => {
+      if (o.material?.map) renderer.initTexture(o.material.map)
+    })
+  const sample = new Expedition(() => {}, g.kit, 1)
+  const f = sample.field
+  f.travel(sample, { x: altar.x, z: altar.z + 12 })
+  f.awaken()
+  f.event('Sky breach', { x: altar.x + 5, z: altar.z + 2 })
+  f.attack(f.boss)
+  f.clock = 1.52
+  const eye = new T.PerspectiveCamera(68, 1, 0.06, 180)
+  eye.position.set(0, 4, 16)
+  eye.lookAt(0, 2, 0)
+  eye.updateMatrixWorld()
+  world(sample, eye, false, 0)
+  await renderer.compileAsync(scene, eye)
+  // Resolve the combat shaders before the first encounter.
+  const batches = []
+  effects.traverse((o) => {
+    if (o.name.startsWith('WildFX.') && o.isInstancedMesh) {
+      batches.push([o, o.visible, o.count])
+      o.visible = true
+      o.count = 1
+    }
+  })
+  try {
+    pipe.primeEffects()
+  } finally {
+    for (const [o, visible, count] of batches) {
+      o.visible = visible
+      o.count = count
+    }
+  }
+  const tiny = new T.WebGLRenderTarget(4, 4, {
+    type: renderer.extensions.has('EXT_color_buffer_float') ? T.HalfFloatType : T.UnsignedByteType,
+  })
+  const previous = renderer.getRenderTarget()
+  try {
+    renderer.setRenderTarget(tiny)
+    renderer.render(scene, eye)
+  } finally {
+    renderer.setRenderTarget(previous)
+    tiny.dispose()
+  }
+}
+await Promise.all([
+  sfx.ready,
+  fx.warmup(camera, renderer),
+  expedition ? prepareField() : renderer.compileAsync(scene, camera),
+])
 frame(0)
 load.style.opacity = '0'
 load.style.pointerEvents = 'none'

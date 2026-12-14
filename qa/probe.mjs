@@ -2,7 +2,7 @@ import { chromium } from 'playwright'
 const b = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal'] })
 try {
   const page = await b.newPage({ viewport: { width: 960, height: 540 } })
-  await page.goto('http://127.0.0.1:5177/')
+  await page.goto('http://127.0.0.1:5177/?mode=training')
   await page.waitForFunction(() => window.qa && !document.querySelector('#load'))
   console.log(
     await page.evaluate(() => {

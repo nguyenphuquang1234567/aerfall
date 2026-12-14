@@ -34,6 +34,9 @@ export function pipeline(renderer, scene, effects, camera) {
     b = target(),
     c = target()
   const depth = { value: opaque.depthTexture },
+    heroView = { value: new V() },
+    pulse = { value: new T.Vector4() },
+    thermal = { value: 0 },
     size = { value: new T.Vector2() },
     center = { value: new T.Vector2() },
     night = { value: 0 },
@@ -119,16 +122,32 @@ export function pipeline(renderer, scene, effects, camera) {
   const bx = blur(a.texture, 6, 0),
     by = blur(b.texture, 0, 6)
   const grade = screen(
-    `uniform sampler2D soft;uniform float flash,wave,bloom;uniform vec2 center,size;
+    `uniform sampler2D soft;uniform float flash,wave,bloom,thermal;uniform vec4 pulse;uniform vec2 center,size;
  void main(){
   vec2 diff=v-center;
   float d=length(diff*vec2(size.x/size.y,1.));
   float w=max(0.,1.-abs(d-wave*.99)*8.)*(1.-wave)*step(.002,wave);
   vec2 p=v-diff*w*.068;
+  float exposure=1.;
+  if(pulse.w>.001){
+    vec2 offset=v-pulse.xy;
+    float r=length(offset*vec2(size.x/size.y,1.));
+    float age=pulse.z;
+    float local=pulse.w*(1.-smoothstep(.04,.36,r));
+    float dip=smoothstep(-.095,-.058,age)*(1.-smoothstep(-.046,0.,age));
+    float kick=smoothstep(-.01,.006,age)*(1.-smoothstep(.011,.049,age));
+    float shock=1.-smoothstep(.0,.052,abs(r-.034-1.86*age));
+    p-=offset*local*shock*smoothstep(-.02,.0,age)*.143;
+    exposure+=local*(kick*.38-dip*.39);
+    if(thermal>.5){
+      float haze=smoothstep(.0,.076,age)*(1.-smoothstep(.17,.54,age))*local;
+      p.x+=.006*haze*sin(v.y*134.-29.*age+3.*sin(v.x*63.+age*17.));
+    }
+  }
   vec3 col=texture2D(base,p).rgb;
   if(w>.001){col.r=texture2D(base,p-diff*w*.027).r;col.b=texture2D(base,p+diff*w*.023).b;}
   col=safeColor(col)+safeColor(texture2D(soft,p).rgb)*.34*bloom;
-  col*=1.035-.43*dot(v-.5,v-.5);
+  col*=exposure*(1.035-.43*dot(v-.5,v-.5));
   col=mix(vec3(dot(col,vec3(.2126,.7152,.0722))),col,1.10);
   col+=flash*vec3(.62,.48,.32)+w*vec3(.14,.08,.03);
   col=max(vec3(0.),col);
@@ -137,16 +156,43 @@ export function pipeline(renderer, scene, effects, camera) {
   gl_FragColor=vec4(col,1.);
   #include <colorspace_fragment>
  }`,
-    { base: { value: combined.texture }, soft: { value: c.texture }, size, flash, wave, center, bloom },
+    {
+      base: { value: combined.texture },
+      soft: { value: c.texture },
+      size,
+      flash,
+      wave,
+      center,
+      bloom,
+      pulse,
+      thermal,
+    },
   )
   renderer.autoClear = false
   renderer.info.autoReset = false
   let age = 1,
     strength = 0,
+    incoming = false,
     reduced = false,
     stats = { calls: 0, tris: 0 }
   let view = new V()
+  const focus = new V()
+  let impulse = 0
   const pipe = {
+    resetPulse() {
+      impulse = 0
+    },
+    // One local impact per frame. Keep the largest nearby release and clear
+    // the weight on every new field frame, including cinematic cutaways.
+    focusImpact(x, y, z, elapsed, power, fire) {
+      if (power <= impulse || reduced) return
+      focus.set(x, y, z).project(camera)
+      if (focus.z > 1 || focus.z < -1 || Math.abs(focus.x) > 1.16 || Math.abs(focus.y) > 1.16) return
+      pulse.value.set(focus.x * 0.5 + 0.5, focus.y * 0.5 + 0.5, elapsed, power)
+      thermal.value = fire && !touch ? 1 : 0
+      impulse = power
+    },
+    heroView,
     depth,
     size,
     stats,
@@ -154,7 +200,8 @@ export function pipeline(renderer, scene, effects, camera) {
     reduce(val) {
       reduced = val
     },
-    impact(force) {
+    impact(force, wound = false) {
+      incoming = wound
       age = 0
       strength = force
     },
@@ -192,6 +239,7 @@ export function pipeline(renderer, scene, effects, camera) {
       age += dt
     },
     draw(dt, g) {
+      pulse.value.w = !g.field || reduced ? 0 : impulse
       renderer.info.reset()
       const t = g.action?.id === 'r' ? g.action.t : 0
       night.value = smooth(0.12, 0.85, t) * (1 - smooth(g.sword ? 2.97 : 2.45, g.sword ? 4.33 : 3.68, t))
@@ -205,7 +253,12 @@ export function pipeline(renderer, scene, effects, camera) {
       eclipse.value = g.sword ? night.value : 0
       flash.value = strength * (1 - smooth(0, 0.085, age)) * (reduced ? 0.026 : 0.2)
       wave.value = age < 0.52 && strength > 0.4 && !reduced ? Math.sqrt(age / 0.52) : 0
-      view.set(0, 1, 0).project(camera)
+      heroView.value
+        .set(g.x, 0.94 + (g.field?.elevation || 0), g.z)
+        .applyMatrix4(camera.matrixWorldInverse)
+      if (incoming) view.set(g.x, 1 + (g.field?.elevation || 0), g.z).project(camera)
+      else view.set(0, 1, 0).project(camera)
+      if (view.z > 1 || view.z < -1) wave.value = 0
       center.value.set(0.5 + 0.5 * view.x, 0.5 + 0.5 * view.y)
       renderer.setRenderTarget(opaque)
       renderer.clear()
@@ -215,6 +268,7 @@ export function pipeline(renderer, scene, effects, camera) {
       const before = renderer.info.render.calls
       renderer.render(effects, camera)
       stats.fx = renderer.info.render.calls - before
+      stats.depth = !!opaque.depthTexture
       if (bloom.value) {
         renderer.setRenderTarget(a)
         down.render(renderer)

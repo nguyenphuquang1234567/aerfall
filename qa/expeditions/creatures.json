@@ -1,0 +1,54 @@
+{
+  "soak": {
+    "frames": 959,
+    "slow": [],
+    "fps": 60,
+    "p95": 16.799999999999272,
+    "p99": 16.80000000000109,
+    "max": 16.80000000000291,
+    "over33": 0,
+    "peakCalls": 102,
+    "peakFx": 20,
+    "peakTris": 1089703,
+    "peakTells": 10,
+    "bossPhase": 3,
+    "bossHP": 9586,
+    "player": 12320,
+    "damage": 96954
+  },
+  "desktop": {
+    "captures": 41,
+    "maxFxPassCalls": 8,
+    "maxCalls": 92,
+    "maxTriangles": 977887,
+    "badMatrices": 0
+  },
+  "desktopNoBloom": {
+    "captures": 41,
+    "maxFxPassCalls": 8,
+    "maxCalls": 89,
+    "maxTriangles": 978000,
+    "badMatrices": 0
+  },
+  "touchEmulated": {
+    "captures": 41,
+    "maxFxPassCalls": 8,
+    "maxCalls": 94,
+    "maxTriangles": 895681,
+    "badMatrices": 0
+  },
+  "field": {
+    "start": {
+      "calls": 87,
+      "tris": 834621,
+      "fx": 0
+    },
+    "renderedTrees": 369,
+    "matchedTrunks": 369,
+    "clearanceMeters": 0.0001,
+    "approachHz": [
+      60,
+      20
+    ]
+  }
+}
