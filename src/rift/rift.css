@@ -1,0 +1,439 @@
+nav .rift-entry {
+  border-radius: 4em;
+  width: auto;
+  padding: 0 0.92em;
+  display: flex;
+  gap: 0.4em;
+  align-items: center;
+  color: #ffe7b6;
+  border-color: #f4cc8d;
+}
+.rift-entry span {
+  font: 1.45em var(--font);
+}
+.theatre .target,
+.theatre .place,
+.theatre:not([data-play='duel']) > :not(.vignette, .menu, #playbill, #overture, #endscreen),
+.theatre:not([data-play='ready']) #playbill,
+.theatre:not([data-play='intro']) #overture {
+  display: none !important;
+}
+.theatre .health i,
+.boss-life i,
+.resolve i,
+#instruction i {
+  transform-origin: left;
+}
+#playbill,
+#overture,
+#endscreen {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+}
+#playbill {
+  display: flex;
+  align-items: center;
+  background:
+    linear-gradient(90deg, #0b0d20eb, #111128aa 27%, transparent 64%),
+    linear-gradient(0deg, #100f2366, transparent 33%);
+  color: #fff4dc;
+}
+#playbill article {
+  text-align: center;
+  margin-left: 6.5vw;
+  width: 37vw;
+  font-size: clamp(13px, min(1.3vw, 2.3vh), 28px);
+}
+.bill-sign,
+.bill-rule {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1em;
+  color: #ffda94;
+}
+.bill-sign svg {
+  width: 4.6em;
+  filter: drop-shadow(0 0.12em 0.4em #583640);
+}
+.bill-sign i,
+.bill-rule i {
+  height: 1px;
+  width: 4em;
+  background: linear-gradient(90deg, transparent, #ffce8b);
+}
+.bill-sign i:last-child,
+.bill-rule i:last-child {
+  transform: rotate(180deg);
+}
+.bill-over,
+#movement small,
+#overture small {
+  text-transform: uppercase;
+  letter-spacing: 0.42em;
+  padding-left: 0.42em;
+  font-weight: 800;
+  color: #ffda94;
+}
+.bill-over {
+  font-size: 0.9em;
+  margin: 1.25em auto 0.25em;
+}
+#playbill h1,
+#endscreen b,
+#overture b {
+  display: block;
+  font: 600 7.25em/0.96 var(--font);
+  margin: 0 0 0.17em;
+  text-shadow: 0 0.03em 0.18em #120e21a8;
+  color: #fff8eb;
+}
+.bill-sub {
+  font: 600 1.62em/1.23 var(--font);
+}
+.bill-rule {
+  font-size: 0.96em;
+  gap: 0.64em;
+  margin: 1.25em auto;
+}
+.bill-rule i {
+  width: 7.4em;
+}
+#playbill p,
+#endscreen p {
+  font: 600 1.13em/1.55 var(--font);
+  color: #f3e2db;
+  margin: 0.8em auto 2.2em;
+}
+#enter-rift,
+#retry {
+  position: relative;
+  color: #391c20;
+  min-width: 12.9em;
+  margin: auto;
+  font-size: 1.07em;
+  background: linear-gradient(106deg, #ffd48e, #fff5cb, #f5c781);
+  border-radius: 3em;
+  box-shadow:
+    0 0 0 3px #2b1624,
+    0 0 0 4px #f8d49a,
+    0 0.4em 1.7em #2a0b21ad;
+  padding: 0.79em 2.3em;
+}
+#enter-rift span + span {
+  position: absolute;
+  right: 0.92em;
+  font: 1.8em/0.8 var(--font);
+  top: 0.28em;
+}
+#return,
+#skip-rift {
+  position: absolute;
+  top: 2.25em;
+  left: 2.65em;
+  text-shadow: var(--shade);
+  font-size: 0.9em;
+  letter-spacing: 0.06em;
+}
+#skip-rift {
+  left: auto;
+  right: 2.4em;
+  top: 3vh;
+}
+#overture {
+  background: linear-gradient(#090814 8%, transparent 8%, transparent 92%, #090814 92%);
+}
+.title-shot {
+  position: absolute;
+  left: 16%;
+  top: 44%;
+  text-align: center;
+  transition: opacity 0.34s;
+}
+#overture small {
+  font-size: 0.77em;
+}
+#overture b {
+  font-size: 5.42em;
+}
+#endscreen {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  opacity: 0;
+  background: radial-gradient(#0e0b21aa, #0a0d21dd);
+  visibility: hidden;
+}
+#endscreen.result {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 0.72s;
+}
+#endscreen b {
+  font-size: 4.72em;
+}
+#leave-rift {
+  margin-top: 1.62em;
+  text-shadow: var(--shade);
+  color: var(--gold);
+}
+#movement,
+#instruction,
+#applause {
+  position: absolute;
+  left: 50%;
+  text-align: center;
+  transform: translateX(-50%);
+}
+#movement {
+  top: 2.4vh;
+  width: min(36vw, 37em);
+  line-height: 1.04;
+}
+#movement b {
+  display: block;
+  font: 700 1.85em/1.16 var(--font);
+}
+#movement small {
+  font-size: 0.64em;
+}
+.boss-life,
+.resolve {
+  position: relative;
+  margin: 0.31em 0;
+  background: #1a1029df;
+  border: 1px solid #ffc884;
+  padding: 1px;
+  height: 0.72em;
+  box-shadow: 0 0.12em 0.4em #140e27ac;
+}
+.boss-life:before,
+.boss-life:after {
+  content: '';
+  display: block;
+  width: 0.68em;
+  height: 0.68em;
+  border: 2px solid #ffdfa1;
+  background: #761735;
+  transform: rotate(45deg);
+  position: absolute;
+  left: -0.79em;
+  top: -0.19em;
+}
+.boss-life:after {
+  left: auto;
+  right: -0.79em;
+}
+.boss-life i,
+.resolve i,
+#instruction i {
+  height: 100%;
+  display: block;
+  background: linear-gradient(90deg, #c02a56, #ff695c, #ffb586);
+}
+.resolve {
+  width: 70%;
+  margin: auto;
+  height: 0.22em;
+  padding: 0;
+  border: none;
+}
+.resolve i {
+  background: #ffdfa1;
+}
+#movement em {
+  position: absolute;
+  left: 0;
+  top: 100%;
+  font: 800 0.72em 'Nunito Sans';
+  letter-spacing: 0.07em;
+  color: #bcffce;
+}
+#instruction {
+  top: max(6.35em, 13%);
+  opacity: 0;
+  padding: 0.18em 2.4em 0.54em;
+  min-width: 18em;
+  background: linear-gradient(90deg, transparent, #180e27b5 18%, #180e27b5 82%, transparent);
+  color: #ffdb99;
+}
+#instruction.jade {
+  color: #88ffe4;
+}
+#instruction b {
+  display: block;
+  font: 700 1.36em var(--font);
+}
+#instruction span {
+  display: block;
+  font-size: 0.86em;
+  color: white;
+}
+#instruction i {
+  margin: 0.36em 0 0;
+  height: 2px;
+  background: currentColor;
+}
+#applause {
+  opacity: 0;
+  bottom: 24%;
+  color: #99ffe3;
+  font: 1.6em var(--font);
+}
+#instruction.active,
+#applause.active {
+  opacity: 1;
+}
+.theatre .sealed {
+  filter: grayscale(0.9);
+  opacity: 0.67;
+}
+@media (max-width: 1040px) {
+  .theatre nav {
+    top: 1em;
+    right: 1em;
+    gap: 0.45em;
+  }
+  .theatre #swap b {
+    display: none;
+  }
+  .theatre #swap {
+    min-width: 0;
+    padding: 0 0.73em;
+  }
+  .theatre .hints {
+    display: none;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  #playbill {
+    align-items: end;
+    background: linear-gradient(0deg, #0c0c20 7%, #121533b0 36%, transparent 59%);
+  }
+  #playbill article {
+    margin: 0 auto 7vh;
+    width: 95vw;
+  }
+  #playbill h1 {
+    font-size: 5.1em;
+  }
+  #playbill p,
+  #playbill .bill-sign {
+    display: none;
+  }
+  #movement {
+    top: 4.68em;
+    width: 76vw;
+  }
+  #instruction {
+    top: 10.4em;
+  }
+  .title-shot {
+    left: 0;
+    right: 0;
+    top: 70%;
+  }
+}
+@media (max-height: 540px) {
+  #playbill p,
+  #playbill .bill-sign {
+    display: none;
+  }
+  #playbill h1 {
+    font-size: 4.72em;
+  }
+  #movement {
+    top: 1vh;
+    font-size: 0.85em;
+  }
+  #instruction {
+    top: 5.6em;
+    font-size: 0.82em;
+  }
+}
+
+/* Keep both mode choices within reach on narrow screens. */
+@media (max-width: 660px) {
+  nav .rift-entry {
+    font-size: 0.8em;
+    position: fixed;
+    right: 2.2em;
+    top: 5.8em;
+    height: 2.7em;
+  }
+  .field nav .rift-entry {
+    top: 6.8em;
+  }
+}
+.theatre .menu {
+  z-index: 8;
+}
+.theatre:not([data-play='duel']) .menu .stats {
+  display: none;
+}
+
+/* The space over the conductor belongs to the suspended bells and the sun. */
+@media (min-aspect-ratio: 1/1) {
+  .rift-aria #instruction {
+    left: 1.7vw;
+    top: 3.1vh;
+    transform: none;
+    min-width: 0;
+    max-width: 30vw;
+    padding: 0.32em 1.38em 0.52em;
+    font-size: min(1em, 1.36vw);
+  }
+}
+
+#change-rift {
+  position: absolute;
+  top: 1.5em;
+  right: 2.1em;
+  font: 700 1.19em var(--font);
+  letter-spacing: 0.025em;
+  background: linear-gradient(135deg, #402240f2, #211933d9);
+  border: 1px solid #ffd5a1;
+  color: #ffeccb;
+  border-radius: 3em;
+  padding: 0.37em 1.12em;
+  box-shadow: 0 0.15em 0.72em #30192e66;
+}
+#change-rift:hover,
+#change-rift:focus-visible {
+  background: #6e3352;
+}
+.clockrose .bill-sign,
+.clockrose .bill-over,
+.clockrose .bill-rule,
+.clockrose #overture small {
+  color: #ffbdd7;
+}
+.clockrose #enter-rift,
+.clockrose #retry {
+  background: linear-gradient(104deg, #ffadc9, #fff2de, #ffb2cc);
+  color: #551b44;
+}
+.clockrose #playbill {
+  background:
+    linear-gradient(90deg, #221733ec, #3b203fb8 30%, transparent 65%),
+    linear-gradient(0deg, #1b14394f, transparent 45%);
+}
+.clockrose #instruction {
+  color: #ffccd6;
+}
+.clockrose #instruction.jade {
+  color: #89ffe1;
+}
+.clockrose .resolve i {
+  background: #7ff4f7;
+}
+@media (max-aspect-ratio: 1/1) {
+  .clockrose #playbill {
+    background: linear-gradient(0deg, #25142eed 6%, #311f49b8 36%, transparent 59%);
+  }
+  #change-rift {
+    font-size: 1em;
+    right: 1em;
+  }
+}

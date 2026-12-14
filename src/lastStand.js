@@ -166,7 +166,7 @@ export function lastStand(nodes, t, point, setWorld, dir, sign) {
 
 export function alignToGround(ctrl, g, down, spin) {
   const w = smooth(0.28, 0.97, down)
-  if (!w) {
+  if (!w || g.field?.rift) {
     ctrl.rotation.set(0, spin, 0, 'YXZ')
     return
   }

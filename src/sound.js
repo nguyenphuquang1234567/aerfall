@@ -2,7 +2,9 @@ import { resource } from './files'
 export const fieldCues =
   'meadow rapids pine basalt bells grunt clack flap cap owl snarl stormcall rift fault vaelcast bruise evade clear'
 export class Sound {
-  constructor(field = false) {
+  constructor(field = false, rift = false, garden = false) {
+    this.rift = rift
+    this.bedName = garden ? 'm_conservatory' : rift ? 'hall' : 'wind'
     this.muted = false
     this.buffers = {}
     this.active = new Set()
@@ -20,7 +22,13 @@ export class Sound {
     this.ready = Promise.all(
       (
         'cut arc strike burst fall air chime charge step stepR plume peal wind draw silk clang gale bloom eclipse sunder crash rill pearl foam surge carp current oracle undertow deluge harp lyre prism strum flutter whisper snap timpani halo reverse coda glint dew sap thorn briar fume molt coil sigil wyrm eclipseRise ruin nectar' +
-        (field ? ' ' + fieldCues : '')
+        (field
+          ? ' ' + fieldCues
+          : garden
+            ? ' m_briar m_bud m_butterfly m_carillon m_chrysalis m_conservatory m_curtsy m_diadem m_flit m_glassfall m_imprint m_midnight m_pin m_roundel m_unspool m_watch m_windup m_wings m_zip'
+            : rift
+              ? ' battuta cathedral column curtain drown finale fracture hall organ rainkey reprise rushline shiver string sun undertone undertowBell unfold'
+              : '')
       )
         .split(' ')
         .map(async (k) => {
@@ -31,7 +39,7 @@ export class Sound {
   }
   unlock() {
     if (this.ctx.state !== 'running') this.ctx.resume()
-    if (!this.ambience) this.ambience = this.play('wind', 0.21, 1, 0, true)
+    if (!this.ambience) this.ambience = this.play(this.bedName, 0.21, 1, 0, true)
   }
   play(k, vol = 1, rate = 1, pan = 0, loop = false) {
     const ctx = this.ctx
@@ -55,7 +63,7 @@ export class Sound {
       pan
     )
       p.pan.linearRampToValueAtTime(-pan, ctx.currentTime + (k === 'surge' ? 0.83 : 0.22) / rate)
-    if (k === 'wind') this.windLevel = gain.gain
+    if (k === this.bedName) this.windLevel = gain.gain
     if (loop) src.level = gain.gain
     gain.gain.value = vol
     src.connect(gain).connect(p).connect(this.mix)

@@ -1,3 +1,8 @@
+import { Clockrose } from './clockrose/garden'
+import { makeGarden } from './clockrose/stage'
+import { BossRift } from './rift/duel'
+import { makeTheatre } from './rift/stage'
+import { riftUI, riftEntry } from './rift/ui'
 import { resource } from './files'
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
@@ -9,7 +14,7 @@ import { Combat, kits } from './combat'
 import { runSpeed } from './gait.js'
 import { director } from './camera'
 import { makeFX } from './effects'
-import { Sound, fieldCues } from './sound'
+import { Sound } from './sound'
 import { makeHUD } from './hud'
 import { bindInput } from './input'
 import { Expedition, species } from './expedition/field'
@@ -19,7 +24,9 @@ import { altar, regions, waterAt } from './expedition/atlas'
 import { icon } from './icons'
 const params = new URLSearchParams(location.search)
 const expedition = params.get('mode') === 'expeditions' || (!params.has('mode') && !params.has('style'))
-const modeTitle = expedition ? 'Expeditions' : 'Cloudspire Terrace'
+const garden = params.get('mode') === 'clockrose'
+const rift = garden || ['rift', 'boss-rift'].includes(params.get('mode'))
+const modeTitle = rift ? 'Boss Rift' : expedition ? 'Expeditions' : 'Cloudspire Terrace'
 document.title = 'Aerfall • ' + modeTitle
 const load = document.querySelector('#load')
 load.innerHTML = '<div>' + icon('place') + modeTitle + '</div>'
@@ -34,13 +41,15 @@ const pipe = pipeline(renderer, scene, effects, camera),
   cam = director(camera)
 const loader = new GLTFLoader(),
   texture = new T.TextureLoader(),
-  sfx = new Sound(expedition)
-const glbs = ['rig', 'island', 'gate', 'nightbloom', 'tideglass', 'vesper', 'viridia']
+  sfx = new Sound(expedition, rift, garden)
+const glbs = ['rig', 'nightbloom', 'tideglass', 'vesper', 'viridia']
+if (rift) glbs.push(garden ? 'mirelle' : 'ilyra')
+else glbs.push('island', 'gate')
 if (expedition) glbs.push(...Object.keys(species), 'windmill', 'spire', 'arcade')
-else glbs.push('dummy')
+else if (!rift) glbs.push('dummy')
 const assets = {}
 await Promise.all(
-  [...glbs, 'sky', 'stone'].map(async (name) => {
+  [...glbs, garden ? 'clockrose' : rift ? 'nocturne' : 'sky', 'stone'].map(async (name) => {
     const model = glbs.includes(name)
     assets[name] = await (model ? loader : texture).loadAsync(
       resource('./assets/' + name + (model ? '.glb' : '.jpg')),
@@ -49,12 +58,17 @@ await Promise.all(
 )
 // Mode switches reload the page. Release only the unrequested mode's embedded source bytes.
 if (window.AERFALL_ASSETS) {
-  const extra = expedition ? ['dummy'] : [...Object.keys(species), 'windmill', 'spire', 'arcade']
-  for (const k of extra) delete window.AERFALL_ASSETS['./assets/' + k + '.glb']
-  if (!expedition)
-    for (const k of fieldCues.split(' ')) delete window.AERFALL_ASSETS['./sfx/' + k + '.wav']
+  // Sound requests synchronously take their embedded bytes before fetch.
+  // At this point every asset for this mode has its own blob URL.
+  for (const path of Object.keys(window.AERFALL_ASSETS)) delete window.AERFALL_ASSETS[path]
 }
-const world = expedition ? makeLandscape(scene, assets, effects, pipe) : makeWorld(scene, assets)
+const world = garden
+  ? makeGarden(scene, assets, effects, pipe)
+  : rift
+    ? makeTheatre(scene, assets, effects, pipe)
+    : expedition
+      ? makeLandscape(scene, assets, effects, pipe)
+      : makeWorld(scene, assets)
 const hero = makeHero(
   assets.rig,
   scene,
@@ -64,12 +78,12 @@ const hero = makeHero(
   assets.viridia,
 )
 const dummy = new T.Group()
-if (!expedition) {
+if (!expedition && !rift) {
   dummy.add(fit(assets.dummy.scene, 2.12))
   scene.add(dummy)
 }
 const dye = paint(dummy, 1.14)
-const fx = makeFX(effects, scene, hero, pipe)
+const fx = makeFX(effects, scene, hero, pipe, rift && matchMedia('(pointer: coarse)').matches)
 const hud = makeHUD()
 let kick = 0,
   angle = 0,
@@ -77,6 +91,33 @@ let kick = 0,
   hitAt = 0
 let explorer
 function dispatch(event, data) {
+  if (rift) {
+    if (event === 'begin') {
+      input.release()
+      cam.reset()
+    }
+    if (event === 'finish') {
+      input.release()
+      fx.reset()
+      sfx.focus(false)
+    }
+    if (event === 'wound') {
+      cam.impact(0.73)
+      pipe.impact(0.57, true)
+      sfx.thud(0.69)
+      sfx.play(garden ? 'm_pin' : 'battuta', 0.47, 0.74)
+    }
+    if (event === 'broken') {
+      cam.impact(0.61)
+      pipe.impact(0.47)
+    }
+    if (event === 'accent') {
+      const force = data.a.ultimate ? 1.02 : 0.32
+      cam.impact(force)
+      pipe.impact(force)
+      sfx.thud(force * 0.65)
+    }
+  }
   if (expedition) {
     if (event === 'wind') {
       cam.fly(data)
@@ -153,7 +194,13 @@ function dispatch(event, data) {
 }
 const style = new URLSearchParams(location.search).get('style')
 function start(kit) {
-  const game = expedition ? new Expedition(dispatch, kit) : new Combat(dispatch, kit)
+  const game = garden
+    ? new Clockrose(dispatch, kit)
+    : rift
+      ? new BossRift(dispatch, kit)
+      : expedition
+        ? new Expedition(dispatch, kit)
+        : new Combat(dispatch, kit)
   if (game.field) game.field.rebase = cam.rebase
   return game
 }
@@ -178,7 +225,8 @@ const state = {
   },
 }
 const input = bindInput(canvas, state, cam, sfx, pipe, hud)
-explorer = expeditionHUD(state, cam, camera, input, expedition)
+explorer = rift ? riftUI(state, input) : expeditionHUD(state, cam, camera, input, expedition)
+if (!rift) riftEntry(state)
 const frame = (dt, draw = true) => {
   if (state.paused) return
   elapsed += dt
@@ -199,15 +247,16 @@ const frame = (dt, draw = true) => {
     'XZY',
   )
   dummy.scale.y = g.restore ? 0.83 : 1 - 0.068 * kick
-  if (!expedition)
+  if (!expedition && !rift)
     scene.userData.contact.value.set(
       g.x,
       Math.max(0, hero.nodes.Hips.matrixWorld.elements[13] - 1.08),
       g.z,
     )
-  if (!held && !expedition) world(g.time)
+  if (!held && !expedition && !rift) world(g.time)
   if (g.field) state.lock = !!g.field.locked
   cam.update(g, dt, input.lock, input.walking)
+  if (rift) world(g, camera, cam, sim)
   if (expedition) {
     world(g, camera, cam.reverseAngle, dt)
     sfx.biome(regions[g.field.zone].sound)
@@ -322,6 +371,15 @@ async function prepareField() {
     renderer.setRenderTarget(previous)
     tiny.dispose()
   }
+}
+if (rift) {
+  // Precompile the instanced materials behind the loading veil.
+  effects.traverse((o) => {
+    if (o.name.startsWith('RiftFX.')) {
+      o.visible = true
+      o.count = 1
+    }
+  })
 }
 await Promise.all([
   sfx.ready,

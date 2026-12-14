@@ -1,0 +1,137 @@
+import * as T from 'three'
+import { V } from '../mesh'
+import { lerp, smooth } from '../combat'
+import { princess } from './mirelle'
+import { palace } from './palace'
+import { magic } from './magic'
+const { sin, cos, exp, abs, max } = Math
+export function makeGarden(scene, assets, effects, pipe) {
+  const garden = palace(scene, assets),
+    boss = princess(scene, assets.mirelle.scene)
+  const sky = new T.HemisphereLight(0xffeeeb, 0xb0a1f5, 1.53),
+    sun = new T.DirectionalLight(0xffe0b5, 2.28),
+    fill = new T.DirectionalLight(0xffb3e2, 1.62)
+  sun.position.set(-5, 9, 4)
+  fill.position.set(4, 3, -6)
+  scene.add(sky, sun, fill)
+  scene.fog = new T.FogExp2(0xf5bddd, 0.019)
+  const fx = magic(scene, effects, pipe)
+  const save = new V(),
+    rotation = new T.Quaternion()
+  function frame(c, cam, g) {
+    const f = g.field,
+      a = f.cast,
+      t = f.intro,
+      small = c.aspect < 0.96
+    function cut(x, y, z, X, Y, Z, angle, bank = 0) {
+      c.position.set(x, y, z)
+      c.lookAt(X, Y, Z)
+      c.rotateZ(cam.reduced ? 0 : bank)
+      c.fov = angle
+    }
+    if (f.state === 'ready')
+      cut(
+        -0.28,
+        1.41,
+        small ? 4.51 : 3.39,
+        small ? 0 : -0.361 * c.aspect,
+        small ? 0.75 : 1.14,
+        0,
+        small ? 41 : 36,
+      )
+    else if (f.state === 'intro') {
+      if (cam.reduced) cut(-1.1, 1.57, 4.8, 0, 1.12, 0, 33)
+      else if (t < 2.35) {
+        const u = smooth(-0.79, 2.68, t)
+        cut(
+          -9.4 + u * 7.3,
+          7.1 - 6.35 * u,
+          11.7 - 6.58 * u,
+          0,
+          2.75 - 1.51 * u,
+          0,
+          48 - 12 * u,
+          0.065 - 0.091 * u,
+        )
+      } else if (t < 3.68) {
+        const p = boss.jewel,
+          u = (t - 2.35) / 1.33
+        const k = smooth(0, 1, u)
+        const mid = boss.focus
+        cut(
+          p.x - 0.14 + k * 0.75,
+          p.y - 0.07,
+          p.z + 2.51 - k * 0.21,
+          lerp(p.x, mid.x, small ? 0.5 : 0.34),
+          lerp(p.y, mid.y, 0.21) - (small ? 0.24 : 0.067),
+          p.z,
+          small ? Math.max(38, (360 / Math.PI) * Math.atan(0.298 / c.aspect)) : 31,
+          -0.047 + 0.064 * k,
+        )
+      } else if (t < 5.08) {
+        const u = (t - 3.68) / 1.4,
+          p = boss.focus
+        cut(
+          p.x + 0.41 - 0.44 * u,
+          p.y + 0.08 - 0.046 * u,
+          p.z + 1.06 + 0.24 * u,
+          p.x,
+          p.y - 0.014,
+          p.z,
+          (small ? Math.max(31, (360 / Math.PI) * Math.atan(0.183 / c.aspect)) : 29) + u * 1.8,
+          0.026,
+        )
+      } else if (t < 6.96) {
+        const u = (t - 5.08) / 1.88
+        cut(
+          -3.2 + 3.68 * u,
+          0.73 + 0.12 * u,
+          3.64 + 1.28 * u,
+          0.11,
+          1.31 + 0.76 * sin(u * 3),
+          0,
+          48,
+          -0.064 + 0.11 * u,
+        )
+      } else {
+        const u = smooth(6.96, 8.4, t)
+        cut(2.4 - 1.52 * u, 1.48 + u * 2.19, 11 + 4.5 * u, 0, 1.21, 5.85 * u, 49 + u * 2)
+      }
+    } else if (f.state === 'won') {
+      const angle = f.yaw + 0.7 - 0.24 * smooth(0, 2.5, f.result)
+      cut(sin(angle) * 3.8, 1.51, cos(angle) * 3.8, 0, 0.91, 0, 33)
+    } else if (a?.ultimate) {
+      const h = a.id === 'dial',
+        w = smooth(0, h ? 1.54 : 1.05, a.t) * (1 - smooth(a.length - 1.48, a.length, a.t))
+      const theatre = cam.reduced ? 0 : smooth(0.16, 1.2, a.t) * (1 - smooth(3.61, 5.12, a.t))
+      const dist = h ? 11.5 : 10.9 + 4.8 * theatre,
+        x = g.x * (h ? 0.58 : 0.55),
+        z = g.z * (h ? 0.58 : 0.55)
+      save.copy(c.position)
+      rotation.copy(c.quaternion)
+      c.position.set(x + sin(cam.yaw) * dist, h ? 16.94 : 7.25 + 2.75 * theatre, z + cos(cam.yaw) * dist)
+      c.lookAt(x, h ? 0.94 : 2.22 + 1.12 * theatre, z)
+      c.quaternion.slerp(rotation, 1 - w)
+      c.position.lerp(save, 1 - w)
+      c.fov = lerp(c.fov, small ? 76 : h ? 64 : 57, w)
+    }
+    c.updateProjectionMatrix()
+    c.updateMatrixWorld()
+  }
+  return (g, c, cam) => {
+    const f = g.field,
+      a = f.cast
+    let pulse = 0
+    if (a) for (const b of a.beats) pulse = max(pulse, exp(-abs(a.t - b) * 7.5))
+    const dusk = a?.ultimate ? smooth(0, 1.33, a.t) * (1 - smooth(a.length - 1.38, a.length, a.t)) : 0
+    sky.intensity = 1.41 - 0.65 * dusk
+    sun.intensity = 2.15 - 1.35 * dusk
+    fill.intensity = 1.58 + pulse * 2.18
+    scene.fog.color.setRGB(0.83 - 0.63 * dusk, 0.5 - 0.37 * dusk, 0.72 - 0.24 * dusk)
+    boss.animate(f, cam.reverseAngle)
+    frame(c, cam, g)
+    garden(f, c, dusk, pulse, boss.root.position.y)
+    pipe.resetPulse()
+    fx(g, boss, cam)
+  }
+}

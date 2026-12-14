@@ -70,7 +70,16 @@ for (const name of process.argv.slice(2)) {
         )
     }
   }
-  const size = ['rig', 'nightbloom', 'tideglass', 'vesper', 'viridia', 'tempest'].includes(name)
+  const size = [
+    'mirelle',
+    'ilyra',
+    'rig',
+    'nightbloom',
+    'tideglass',
+    'vesper',
+    'viridia',
+    'tempest',
+  ].includes(name)
     ? 2048
     : ['dummy', 'hydra', 'warden', 'spire', 'windmill', 'arcade'].includes(name)
       ? 1536
@@ -82,7 +91,7 @@ for (const name of process.argv.slice(2)) {
     textureCompress({
       encoder: sharp,
       targetFormat: 'jpeg',
-      quality: name === 'rig' ? 96 : 90,
+      quality: ['mirelle', 'ilyra', 'rig'].includes(name) ? 96 : 90,
       resize: [size, size],
     }),
   )

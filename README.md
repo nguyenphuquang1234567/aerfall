@@ -1,4 +1,44 @@
-# Aerfall · Expeditions
+# Aerfall
+
+## Boss Rift · The Clockrose Garden
+
+[Enter Mirelle’s garden](http://127.0.0.1:5177/?mode=clockrose) · [Watch a full duel with sound](Aerfall-Mirelle.mp4) · [View the shots](qa/clockrose/reel.jpg) · [See the timings and tests](qa/clockrose/notes.md)
+
+Mirelle stole a minute from midnight to keep her roses in bloom. Her butterfly key winds the entire garden, including the floor under your feet.
+
+Open **Aerfall.html**, choose **Boss Rift**, then **Mirelle** at the top right. Use **Ilyra** in the same place to go back. **Enter** starts the scene and **Space** skips it. In combat, use **WASD** and the mouse, **Tab** to track the boss, **Space** to dash, **J** or left click for the combo, **Q E F R** for skills and **V** to switch between all five styles.
+
+| Attack | How to respond |
+| --- | --- |
+| Papillon Parade | Step into the gap between butterflies. Mirelle aims the second flock again. |
+| Wind-up Kiss | Wait for the gold lane to lock, then sidestep the key. |
+| Inside Out | Leave the rose, then return to the inner circle before the thorns erupt. |
+| Keepsake | Keep moving as she marks five of your positions. Avoid retracing your steps while they detonate in reverse. |
+| The Thirteenth Hour | At 68% HP, change sectors on each of three bells. Get inside the centre ring before the fourth. |
+| One Last Wish | At 34% HP, hit Mirelle for 4,600 damage within 6.75 seconds. Breaking the cocoon gives you a 2.75 second opening with 48% extra damage. An intact cocoon hits the whole stage for 10,500 through a dash. |
+
+Player ultimates pause the attack clock. Save yours for an opening between Mirelle’s leaps, phase gates and ultimates. You can switch styles while she is in the cocoon.
+
+## Boss Rift · The Sunken Opera
+
+[Enter Boss Rift](http://127.0.0.1:5177/?mode=rift) or open **Aerfall.html** and choose **Boss Rift** in the top bar. Hold **Alt** or **Option** to free the cursor if you are already playing. Switching modes starts a fresh session and carries over your selected style. The arena has its own stage, audio, boss, camera and encounter state.
+
+[Watch the encounter with sound](Aerfall-Rift.mp4) · [Compare Ilyra’s face and grip](qa/rift/portrait-comparison.png) · [Review the shots](qa/rift/reel.jpg) · [Read the timing and test notes](qa/rift/notes.md)
+
+Press **Enter** for the opening scene. **Space** skips it. Move with **WASD**, look with the mouse, hold left click or **J** for a combo, and press **Tab** to track Ilyra. **V** cycles through all five styles. Use **Q**, **E**, **F** and **R** to attack. Use your ultimate between Ilyra’s leaps, phase transitions and ultimates. Press **Space** to dash. A precise dodge restores up to 560 HP. It also drains her guard during normal attacks. Hit during her recovery to break that guard faster. A broken guard gives you 2.75 seconds to deal 48% more damage.
+
+| Ilyra's move | Response |
+| --- | --- |
+| Silk Reprise | Move behind her. She reverses the fan on the second sweep. |
+| Crossed Strings | Step between the three lanes, then cross the gap on the other axis. |
+| Falling Keys | Keep moving. Each descending key locks a new position. |
+| Riptide | Dash toward the moving crest as it reaches you. |
+| Cathedral of Echoes | At 68% HP she drops bells through shifting lanes of stained glass. Change aisles after each toll. |
+| The Drowned Sun | At 34% HP she drops a star. Stay inside one of the three jade canopies at impact. This hit ignores dash invulnerability. |
+
+Press **P** for pause and the camera motion setting. After victory or defeat, **Fight again** skips the opening scene. **Return to Expeditions** starts a fresh trip.
+
+## Expeditions
 
 Open **Aerfall.html** in Chrome or start the dev server and play [Expeditions](http://127.0.0.1:5177/?mode=expeditions). The first input starts audio. The [gameplay reel](Aerfall-Expeditions.mp4) uses an instrumented Chrome session with live Web Audio. The recorder moves Liora between selected encounters to show the different regions quickly.
 
@@ -26,7 +66,7 @@ Compare [all five regions](qa/expeditions/world-comparison.jpg) and [all seven c
 
 Meshy T2.5 with N1 2K produced seven creatures and three buildings for 150 credits. Original references and prompts are in work/art, source GLBs and [task IDs](work/meshy/tasks.json) in work/meshy. Repack with `node work/pack.mjs briarhog puffcap iceclaw cinderfin warden hydra tempest windmill spire arcade`. Stable Audio 3 Medium generated 17 new stereo recordings locally with MLX, seeds 125634–125650. Each region has a loop. Events, creature tells and impacts play on the encounter timeline.
 
-Run `npm test` to check both modes and `node qa/ground-motion.mjs` to measure foot contact on the animated models. With Vite running, `node qa/field.mjs` captures each region and boss camera. `node qa/field-soak.mjs --timing` measures a boss encounter with a nearby sky breach and scripted phase changes. `node qa/field-offline.mjs` verifies the offline file with keyboard and emulated touch controls. Check free look with `node qa/mouse-look.mjs`, interrupted skills and falls with `node qa/falls.mjs` and boss motion with `node qa/vael-motion.mjs`. Record the animation reel with `sh qa/field-video.sh --falls`. Run `node qa/trunks.mjs` to verify rendered tree positions and hit a real trunk on foot and mid-dash. Capture the creature snapshots with `node qa/monster-motion.mjs`, `--no-bloom` or `--touch`. Record with `sh qa/field-video.sh` for the world or `sh qa/field-video.sh --creatures` for the monster reel. Use `npm run offline` to update the standalone file.
+Run `npm test` to check all three modes and `node qa/ground-motion.mjs` to measure foot contact on the animated models. With Vite running, `node qa/field.mjs` captures each region and boss camera. `node qa/field-soak.mjs --timing` measures a boss encounter with a nearby sky breach and scripted phase changes. `node qa/field-offline.mjs` verifies the offline file with keyboard and emulated touch controls. Check free look with `node qa/mouse-look.mjs`, interrupted skills and falls with `node qa/falls.mjs` and boss motion with `node qa/vael-motion.mjs`. Record the animation reel with `sh qa/field-video.sh --falls`. Run `node qa/trunks.mjs` to verify rendered tree positions and hit a real trunk on foot and mid-dash. Capture the creature snapshots with `node qa/monster-motion.mjs`, `--no-bloom` or `--touch`. Record with `sh qa/field-video.sh` for the world or `sh qa/field-video.sh --creatures` for the monster reel. Use `npm run offline` to update the standalone file.
 
 ## Cloudspire Terrace
 
@@ -176,4 +216,4 @@ Run `node qa/hand-motion.mjs` to measure per-frame hand rotation and prop drift 
 
 Run `node qa/gait.mjs` to check pose continuity, boot height at each footstep and offline frame times. The running and stopping demo [Aerfall-Run.mp4](Aerfall-Run.mp4) can be recorded again with `sh qa/video.sh --running`.
 
-The game is a single training arena. The character model and animation are original prototype assets. The cinematic uses the same playable rig and runtime effects. Performance varies with resolution and device. Touch checks use browser emulation.
+The character model and animation are original prototype assets. The cinematic uses the same playable rig and runtime effects. Performance varies with resolution and device. Touch checks use browser emulation.

@@ -1,0 +1,165 @@
+import { sealPower } from '../clockrose/garden'
+import { vitality, maxLife } from './duel'
+import './rift.css'
+const $ = (s) => document.querySelector(s)
+function travel(state, mode) {
+  const url = new URL(location.href)
+  url.searchParams.set('mode', mode)
+  url.searchParams.set('style', state.g.kit)
+  location.assign(url.href)
+}
+export function riftEntry(state) {
+  const go = document.createElement('button')
+  go.className = 'mode-switch rift-portal'
+  go.textContent = 'Boss Rift   ›'
+  go.onclick = () => travel(state, 'rift')
+  $('.panel').append(go)
+  const entrance = go.cloneNode(true)
+  entrance.className = 'rift-entry'
+  entrance.setAttribute('aria-label', 'Boss Rift')
+  entrance.innerHTML = '<span>♢</span> Boss Rift'
+  entrance.onclick = go.onclick
+  $('nav').prepend(entrance)
+}
+const fan = `<svg viewBox="0 0 102 58" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M1 33 Q10 4 51 1 Q92 4 101 33 L51 53 Z M7 32 Q51 -18 95 32 L51 51Z"/>${Array.from({ length: 11 }, (_, i) => `<path transform="rotate(${12 * i - 60} 51 53)" d="M51 53L47 20L51 9L55 20Z" />`).join('')}<path d="M40 53L51 47L62 53L51 57Z" fill="currentColor"/></svg>`
+const fmt = new Intl.NumberFormat('en-US').format
+export function riftUI(state, input) {
+  const hud = $('#hud')
+  const garden = !!state.g.field.clockrose
+  const title = garden ? 'Mirelle' : 'Ilyra'
+  const alternate = garden ? 'Ilyra' : 'Mirelle'
+  const emblem = garden
+    ? `<svg viewBox="0 0 110 68" fill="none" stroke="currentColor" stroke-width="2"><path d="M55 42 Q36 2 3 4 Q6 36 37 40 Q14 47 26 62 Q46 64 55 42 Q69 66 84 62 Q96 44 73 40 Q102 37 107 4 Q77 2 55 42Z M55 42L16 15M55 42L94 15M54 35L43 9M56 35L67 9"/><path fill="currentColor" d="M55 22L62 37L55 54L48 37Z"/></svg>`
+    : fan
+  hud.classList.toggle('clockrose', garden)
+  hud.classList.add('theatre')
+  $('#reset').textContent = 'Leave duel'
+  $('.reference').insertAdjacentHTML(
+    'beforeend',
+    garden
+      ? '<br>Dash at impact to recover health. Leave the coral areas.<br>When time stops, attack Mirelle to shatter the cocoon.'
+      : '<br>Dash at impact to recover health and break her guard.<br>Amber marks danger. Jade marks shelter.',
+  )
+  $('.panel').insertAdjacentHTML(
+    'beforeend',
+    '<button id="retreat" class="mode-switch">Expeditions ›</button>',
+  )
+  hud.insertAdjacentHTML(
+    'beforeend',
+    `
+ <section id="playbill">
+ <button id="return">‹ &nbsp; Expeditions</button>
+ <button id="change-rift">${alternate} &nbsp; ›</button>
+ <article>
+ <div class="bill-sign"><i></i>${emblem}<i></i></div>
+ <div class="bill-over">Boss Rift</div>
+ <h1>${title}</h1>
+ <div class="bill-sub">${garden ? 'Keeper of the Last Wish' : 'Conductor of the Drowned Sun'}</div>
+ <div class="bill-rule"><i></i>✦<i></i></div>
+ <p>${garden ? 'She stole a minute from midnight.<br>Every rose has bloomed in it ever since.' : 'The tide has taken the orchestra.<br>She still conducts the final movement.'}</p>
+ <button id="enter-rift"><span>Enter Rift</span> <span>›</span></button>
+ </article></section>
+ <div id="overture"><div class="title-shot"><small>${garden ? 'THE CLOCKROSE GARDEN' : 'THE SUNKEN OPERA'}</small><b>${title}</b></div><button id="skip-rift">Skip &nbsp; »</button></div>
+ <div id="movement"><small></small><b>${title}</b>
+ <div class="boss-life"><i></i></div><div class="resolve"><i></i></div><em></em></div>
+ <div id="instruction"><b></b><span></span><i></i></div>
+ <div id="applause"><strong></strong></div>
+ <div id="endscreen"><div class="bill-sign"><i></i>${emblem}<i></i></div><div class="bill-over">Boss Rift</div><b></b><p></p><button id="retry">Fight again</button><button id="leave-rift">Return to Expeditions</button></div>`,
+  )
+  $('#change-rift').onclick = () => travel(state, garden ? 'rift' : 'clockrose')
+  const home = () => travel(state, 'expeditions')
+  $('#return').onclick = $('#retreat').onclick = $('#leave-rift').onclick = home
+  function advance() {
+    if (state.paused) return
+    const g = state.g,
+      f = g.field
+    if (f.state === 'ready') {
+      input.release()
+      f.enter(g)
+    } else if (f.state === 'intro') f.begin(g)
+    else if (f.result > 1.7) {
+      state.reset()
+      state.g.field.begin(state.g)
+    }
+  }
+  for (const id of ['#enter-rift', '#skip-rift', '#retry']) $(id).onclick = advance
+  state.mapKey = (k) => {
+    const f = state.g.field
+    if (state.paused || f.state === 'duel') return false
+    if (k === 'Enter' || (k === 'Space' && f.state === 'intro')) {
+      advance()
+      return true
+    }
+    return !['KeyM', 'KeyH', 'KeyP', 'Escape'].includes(k)
+  }
+  const show = (selector, value) => {
+    const el = $(selector)
+    if (el.textContent !== value) el.textContent = value
+  }
+  return {
+    update(g) {
+      const f = g.field,
+        a = f.cast
+      hud.classList.toggle('rift-aria', !!a?.ultimate)
+      if (hud.dataset.play !== f.state) hud.dataset.play = f.state
+      $('.title-shot').style.opacity = f.intro > 5.05 && f.intro < 6.93 ? 1 : 0
+      $('#endscreen').classList.toggle('result', f.result > 1.7)
+      if (f.result) {
+        show('#endscreen b', f.life ? 'Rift Cleared' : 'Defeat')
+        show(
+          '#endscreen p',
+          fmt(g.total) +
+            ' damage   ·   ' +
+            Math.floor(f.fightTime / 60) +
+            ':' +
+            String(Math.floor(f.fightTime % 60)).padStart(2, '0'),
+        )
+      }
+      if (f.state !== 'duel') return
+      $('.health i').style.transform = 'scaleX(' + f.life / vitality + ')'
+      show('.points', fmt(f.life) + ' / 18,640')
+      show('#movement small', (garden ? 'HOUR  ' : 'MOVEMENT  ') + ['I', 'II', 'III'][f.phase - 1])
+      $('.boss-life i').style.transform = 'scaleX(' + g.hp / maxLife + ')'
+      $('.resolve i').style.transform =
+        'scaleX(' +
+        (a?.id === 'cocoon' ? a.seal / sealPower : f.open ? f.open / 2.75 : f.poise / 10300) +
+        ')'
+      show(
+        '#movement em',
+        [
+          a?.id === 'cocoon' && !a.broken && a.t < a.beats[0]
+            ? 'Cocoon ' + fmt(a.seal)
+            : f.hpGate
+              ? 'Guarded'
+              : g.venom.stacks
+                ? 'Venom ×' + g.venom.stacks
+                : '',
+          f.locked ? '◆ Locked' : '',
+        ]
+          .filter(Boolean)
+          .join('   '),
+      )
+      const beat = a?.beats.findIndex((b) => a.t < b)
+      const warn = a?.broken || beat >= 0 || (a?.id === 'surge' && a.t < 3.2)
+      $('#instruction').classList.toggle('active', !!(warn || f.open || (f.hpGate && !a)))
+      $('#instruction').classList.toggle('jade', !!(f.open || f.shelter))
+      show('#instruction b', f.open ? 'Guard broken' : a?.name || 'Interlude')
+      show(
+        '#instruction span',
+        f.open
+          ? 'Strike now  ·  +48%'
+          : f.hint
+            ? f.hint
+            : f.shelter
+              ? 'Sheltered'
+              : a?.cue || 'Next movement',
+      )
+      const prev = beat > 0 ? a.beats[beat - 1] : 0
+      $('#instruction i').style.transform =
+        'scaleX(' + (beat >= 0 ? (a.t - prev) / (a.beats[beat] - prev) : 0) + ')'
+      $('#applause').classList.toggle('active', f.clock - f.dodge < 0.73)
+      show('#applause strong', 'Perfect dodge')
+      $('.skill.r').classList.toggle('sealed', !!(a?.ultimate || f.flightPlan || f.hpGate))
+    },
+  }
+}

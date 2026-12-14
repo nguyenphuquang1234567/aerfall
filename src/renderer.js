@@ -39,6 +39,7 @@ export function pipeline(renderer, scene, effects, camera) {
     thermal = { value: 0 },
     size = { value: new T.Vector2() },
     center = { value: new T.Vector2() },
+    aria = { value: 0 },
     night = { value: 0 },
     eclipse = { value: 0 },
     jungle = { value: 0 },
@@ -49,7 +50,7 @@ export function pipeline(renderer, scene, effects, camera) {
     wave = { value: 0 },
     bloom = { value: 1 }
   const copy = screen(
-    `uniform float night,eclipse,ocean,dusk,jungle,time;uniform sampler2D depthMap; uniform vec2 size;
+    `uniform float aria,night,eclipse,ocean,dusk,jungle,time;uniform sampler2D depthMap; uniform vec2 size;
  float zAt(vec2 uv){return 10.8/max(.001,180.-texture2D(depthMap,uv).r*179.94);}
  void main(){
   vec3 col=safeColor(texture2D(base,v).rgb);
@@ -59,6 +60,7 @@ export function pipeline(renderer, scene, effects, camera) {
   float adjacent=min(min(zAt(v+vec2(px.x,0.)),zAt(v-vec2(px.x,0.))),min(zAt(v+vec2(0.,px.y)),zAt(v-vec2(0.,px.y))));
   float ink=smoothstep(.038,.17,(z-adjacent)/max(.1,adjacent))*(1.-smoothstep(6.,13.,adjacent));
   col=mix(col,vec3(.037,.024,.063),ink*.57);
+  col*=mix(vec3(1.),vec3(.29,.31,.57),aria*smoothstep(2.,9.,z));
   col*=mix(vec3(1.),vec3(.068,.125,.29),night*.83+dark*.17);
   float portrait=smoothstep(1.42,2.6,z);
   col*=mix(vec3(2.55,2.04,1.45),vec3(.62,.44,.86),portrait)*eclipse+(1.-eclipse);
@@ -102,7 +104,18 @@ export function pipeline(renderer, scene, effects, camera) {
     col*=mix(vec3(1.),mix(vec3(2.91,2.02,1.38),vec3(.68,1.,1.),portrait),ocean);
   }
   gl_FragColor=vec4(col,1.);}`,
-    { base: { value: opaque.texture }, night, eclipse, ocean, dusk, jungle, time, depthMap: depth, size },
+    {
+      base: { value: opaque.texture },
+      aria,
+      night,
+      eclipse,
+      ocean,
+      dusk,
+      jungle,
+      time,
+      depthMap: depth,
+      size,
+    },
   )
   const down = screen(
     `void main(){vec3 s=safeColor(texture2D(base,v).rgb);float lum=max(max(s.g,s.b),s.r);gl_FragColor=vec4(s*smoothstep(1.05,1.55,lum),1.);}`,
@@ -251,7 +264,14 @@ export function pipeline(renderer, scene, effects, camera) {
       ocean.value = g.tide ? night.value : 0
       time.value = g.time
       eclipse.value = g.sword ? night.value : 0
-      flash.value = strength * (1 - smooth(0, 0.085, age)) * (reduced ? 0.026 : 0.2)
+      const cast = g.field?.rift && g.field.cast
+      aria.value = cast
+        ? (cast.ultimate ? 0.79 : 0.39) *
+          smooth(0, 0.43, cast.t) *
+          (1 - smooth(cast.length - 0.61, cast.length, cast.t)) *
+          (1 - night.value)
+        : 0
+      flash.value = strength * (1 - smooth(0, 0.085, age)) * (reduced ? 0.026 : cast ? 0.1 : 0.2)
       wave.value = age < 0.52 && strength > 0.4 && !reduced ? Math.sqrt(age / 0.52) : 0
       heroView.value
         .set(g.x, 0.94 + (g.field?.elevation || 0), g.z)

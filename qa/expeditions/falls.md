@@ -1,6 +1,6 @@
 # Expeditions · Footwork, falls and Vael
 
-[Watch the close-ups](../../Aerfall-Motion.mp4) · [Watch the recording with game audio](../../Aerfall-Falls.mp4) · [Open the field](http://127.0.0.1:5177/?mode=expeditions)
+[Watch Briarback and Frostclaw land](../../Aerfall-Landings.mp4) · [Watch the gait close-ups](../../Aerfall-Motion.mp4) · [Watch the recording with game audio](../../Aerfall-Falls.mp4) · [Open the field](http://127.0.0.1:5177/?mode=expeditions)
 
 Move the mouse over the game while standing still. The first click on the scene or WASD key captures the cursor for continuous turning. Hold Alt or Option to operate the interface. Tab toggles target tracking. Right drag also breaks tracking. The ultimate keeps its own camera. With pointer lock denied, looking around works inside the window.
 
@@ -9,8 +9,8 @@ Move the mouse over the game while standing still. The first click on the scene 
 | Character | Ground contact in seconds | End in seconds | Motion |
 | --- | ---: | ---: | --- |
 | Liora | 0.66, 1.02 | 2.75 | Fall backward onto the hip, roll the shoulders down and turn the head. One leg trails the other. Hold the supine pose from 1.39 to 2.08, then dissolve and return to the regional waystone. |
-| Briarback | 0.52 | 1.67 | Front legs buckle before the hip rolls sideways |
-| Frostclaw | 0.52 | 1.67 | Open the pincers, fold the legs and lower the shell |
+| Briarback | 0.52 | 1.67 | Forelegs buckle first. The belly and chin settle against the ground with the head turned to one side. |
+| Frostclaw | 0.52 | 1.67 | Legs spread as the shell drops. The pincers open and settle independently. |
 | Cinderfin | 0.58 | 1.67 | Lose lift, bank and land with a trailing tail |
 | Mirthcap | 0.58 | 1.67 | Spin down onto the cap and settle on one side |
 | Ivory Watcher | 0.84 | 2.14 | Pitch forward with the arms trailing, then settle the crest |
@@ -20,6 +20,8 @@ Move the mouse over the game while standing still. The first click on the scene 
 The times are measured from the lethal hit on the animation clock. A hit pause can extend the wall time. Defeat cancels pending actions. A fallen creature cannot deal damage or be hit again. Ground contact plays a timed cue from the existing Stable Audio 3 library. The material and shadow share a noise cutout that follows the skin. The field's particle batches supply dust and rising sparks.
 
 Vael uses the original Meshy model with 32 locally authored joints. [The controller](../../src/expedition/vael.js) keeps foot targets in island coordinates, solves each leg from hip to ankle and delays the wing tips, mane and tail. The stomp raises the forepaws before impact. The storm folds and spreads the wings twice or three times depending on phase. The volley follows the projectile releases. Phase three allows the last expanding ring to finish before the next cast.
+
+Both creatures dissolve from the top down. The material and its depth pass use the same plane, aligned with the ground under the skinned pose. The [silent close-up](../../Aerfall-Landings.mp4) shows both falls at game speed, then replays each from the opposite side at reduced speed. The camera and lethal hits are staged.
 
 ## Footwork
 
@@ -39,7 +41,8 @@ The test covers patrol, chase, strafe, a half turn, a slope and two attacks at 3
 Use the Vite server on port 5177 for the browser checks.
 
 - `npm test` passed all 58 checks. Nearby creatures returning from a charge turn toward Liora and wait until the waystone transition before crossing her position. Interrupted skills, movement lock, the return to the waystone and the next attack were exercised for all five styles at 30, 60 and 120 simulation steps per second.
-- `node qa/falls.mjs` interrupted skill E with a swap pending for each style in Chrome. It verified joint matrices, hidden and restored equipment, health and recovery. It also sampled all seven skinned creatures during a fatal interruption. At two samples after landing, the lowest point relative to local terrain ranged from −1.52 to +1.35 cm across the models. Vael's four paw meshes have individual contact checks.
+- `node qa/falls.mjs` interrupted skill E with a swap pending for each style in Chrome. It verified joint matrices, hidden and restored equipment, health and recovery. It also sampled all seven skinned creatures during a fatal interruption. At two samples after landing, the lowest point relative to the interpolated navigation grid ranged from −3.40 to +1.35 cm across the models. Vael's four paw meshes have individual contact checks.
+- `node qa/ground-motion.mjs` also checks 160 placements per creature against the rendered terrain triangles. It tracks the trunk separately from the head, pincers and feet. At rest, the lowest torso point was at or below the surface for Briarback. The worst central shell gap for Frostclaw was 2.2 cm. Across all 320 placements, at least 100 mesh vertices per pose were within 4 cm of the surface. Local penetration reached 2.5 cm.
 - `node qa/vael-motion.mjs` checked a 7.57 m approach, idle and all three casts. On the flat court, both hind ankle targets moved less than 1 mm horizontally during each stationary cast. The two front paws reached approximately 70 and 51 cm above ground during the stomp. The controller produced matching bone orientations at 0.1 s intervals for the stomp at 30, 60 and 120 simulation steps per second. These are pose comparisons. Display frame timing is measured separately.
 - `node qa/mouse-look.mjs` checked idle before the first click, movement, attacks, key release, cursor release and menus in both game modes and a simulated pointer-lock failure.
 - `node qa/monster-motion.mjs` checked 41 attack snapshots for finite transforms and expected effects. `node qa/trunks.mjs` retested walking and dashing into a tree.

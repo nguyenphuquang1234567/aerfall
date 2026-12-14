@@ -20,7 +20,12 @@ export function bindInput(canvas, state, cam, sfx, pipe, hud) {
   const alt = new Set()
   let freeCursor = false
   const walking = () => keys.has('KeyW') || keys.has('KeyS') || keys.has('KeyA') || keys.has('KeyD')
-  const wantsLook = () => !freeCursor && !alt.size && !state.paused && !document.hidden
+  const wantsLook = () =>
+    (!state.g.field?.rift || state.g.field.state === 'duel') &&
+    !freeCursor &&
+    !alt.size &&
+    !state.paused &&
+    !document.hidden
   const captured = () => document.pointerLockElement === canvas
   let pending = false
   function unlockMouse() {

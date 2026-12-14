@@ -32,6 +32,9 @@ export function director(camera) {
     get yaw() {
       return yaw
     },
+    get reduced() {
+      return reduced
+    },
     reduce(v) {
       reduced = v
     },
@@ -74,7 +77,11 @@ export function director(camera) {
           (field?.fallenBoss &&
             Math.hypot(field.fallenBoss.x - field.x, field.fallenBoss.z - field.z) < 24)) &&
         !field.down
-      bossWeight = lerp(bossWeight, boss ? 1 : 0, 1 - Math.exp(-dt * 4.2))
+      bossWeight = lerp(bossWeight, boss ? (field.rift ? 0.42 : 1) : 0, 1 - Math.exp(-dt * 4.2))
+      if (field?.rift && !field.introCamera && field.state === 'duel') {
+        pitch = 0.295
+        field.introCamera = true
+      }
       const flight = smooth(0, 10, field?.lift || 0)
       const steering = (clock < manualUntil || walking) && !locked && id !== 'r'
       if (!steering && field?.flight) pitch = lerp(pitch, 0.44, 1 - Math.exp(-dt * 2.4))
@@ -376,7 +383,7 @@ export function director(camera) {
           eye.z = lerp(eye.z, (eye.z * 8.68) / distance, u)
         }
       }
-      if (field) {
+      if (field && !field.rift) {
         const ground = field.elevation
         const blend = attack
           ? smooth(0, 0.34, t) * (1 - smooth(g.moves[id].length - 0.45, g.moves[id].length, t))

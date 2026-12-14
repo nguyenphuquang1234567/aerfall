@@ -177,7 +177,7 @@ function put(batch, i, x, y, z, dx, dy, dz, w, h, d, twist = 0) {
 }
 const ease = (t) => 1 - (1 - clamp(t)) ** 3
 const range = (a, b, t) => clamp((t - a) / (b - a))
-export function makeFX(scene, world, hero, pipe) {
+export function makeFX(scene, world, hero, pipe, singleLight = false) {
   const clock = { value: 0 },
     hand = new V(),
     left = new V(),
@@ -351,7 +351,7 @@ export function makeFX(scene, world, hero, pipe) {
     return { o, v, prev: Array.from({ length: 18 }, () => new V()), primed: false }
   })
   const glow = new T.PointLight(0x70fffa, 0, 3.2, 1.8)
-  world.add(glow)
+  if (!singleLight) world.add(glow)
   function wave(o, time, duration, radius, h, palette) {
     const u = time / duration
     if (u < 0 || u > 1) return
