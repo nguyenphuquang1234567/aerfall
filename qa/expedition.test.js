@@ -403,3 +403,31 @@ test('A returning Briarback gives the falling player space after a lethal rush',
   run(g, 1.64)
   assert.ok(dist(e.hx, e.hz, e) < 1.5)
 })
+
+test('Pagoda spires and windmills block movement along their full rotated footprint', () => {
+  const { f } = setup()
+  f.installSolids([])
+  const spire = f.solids.find((o) => o.hx && Math.hypot(o.x + 88, o.z + 119) < 1)
+  assert.ok(spire && spire.hx > 6 && spire.hz > 8)
+  // Approach the long Z wall from outside and verify we stop outside the wall, not at r=5.
+  const start = {
+    x: spire.x + spire.s * (spire.hz + 2),
+    z: spire.z + spire.c * (spire.hz + 2),
+  }
+  const hit = f.moveSolid(start, spire.x, spire.z, 0.36)
+  assert.ok(hit)
+  const dx = start.x - spire.x,
+    dz = start.z - spire.z
+  const lz = dx * spire.s + dz * spire.c
+  assert.ok(lz >= spire.hz + 0.35, `expected lz >= ${spire.hz + 0.35}, got ${lz}`)
+  // Windmill footprint also blocks a dash aimed at its corner.
+  const mill = f.solids.find((o) => o.hx && Math.hypot(o.x + 17, o.z - 82) < 2)
+  assert.ok(mill && mill.hx > 5 && mill.hz > 3)
+  const p = {
+    x: mill.x + mill.c * (mill.hx + 1.5),
+    z: mill.z - mill.s * (mill.hx + 1.5),
+  }
+  assert.ok(f.moveSolid(p, mill.x, mill.z, 0.36))
+  const lx = (p.x - mill.x) * mill.c - (p.z - mill.z) * mill.s
+  assert.ok(lx >= mill.hx + 0.35, `expected lx >= ${mill.hx + 0.35}, got ${lx}`)
+})

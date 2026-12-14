@@ -120,6 +120,27 @@ export class Expedition extends Combat {
     return sim
   }
 }
+const buildingFootprints = {
+  spire: { ox: 0, oz: 0.007, hx: 0.23, hz: 0.308 },
+  windmill: { ox: 0.056, oz: -0.009, hx: 0.394, hz: 0.233 },
+}
+const solidFromLandmark = ([name, x, z, h, yaw, r]) => {
+  const fp = buildingFootprints[name]
+  if (!fp) return { x, z, r }
+  const c = cos(yaw),
+    s = sin(yaw),
+    hx = fp.hx * h,
+    hz = fp.hz * h
+  return {
+    x: x + fp.ox * h * c + fp.oz * h * s,
+    z: z - fp.ox * h * s + fp.oz * h * c,
+    hx,
+    hz,
+    c,
+    s,
+    r: hypot(hx, hz),
+  }
+}
 export class Field {
   constructor(g, seed = (Math.random() * 4294967296) >>> 0) {
     this.random = rng(seed)
@@ -138,7 +159,7 @@ export class Field {
     this.hazards = []
     this.events = []
     this.sparks = []
-    this.solids = landmarks.filter((l) => l[5]).map(([, x, z, , , r]) => ({ x, z, r }))
+    this.solids = landmarks.filter((l) => l[5]).map(solidFromLandmark)
     this.nextEvent = 12
     this.nextBoss = 105 + this.random() * 32
     this.round = 0
@@ -221,9 +242,75 @@ export class Field {
       const cell = Math.floor(p.x / 12) * 128 + Math.floor(p.z / 12)
       const objects = this.cells && length2 <= (2 - radius) ** 2 ? this.cells.get(cell) : this.solids
       let limit = 1,
-        nearest = null
+        nearest = null,
+        hitNx = 0,
+        hitNz = 0
       if (objects)
         for (const o of objects) {
+          if (o.hx) {
+            const ox = p.x - o.x,
+              oz = p.z - o.z
+            const lx = ox * o.c - oz * o.s,
+              lz = ox * o.s + oz * o.c
+            const ldx = dx * o.c - dz * o.s,
+              ldz = dx * o.s + dz * o.c
+            const ex = o.hx + radius,
+              ez = o.hz + radius
+            let t0 = 0,
+              t1 = limit,
+              hitAxis = 0
+            if (Math.abs(ldx) < 1e-9) {
+              if (lx < -ex || lx > ex) continue
+            } else {
+              const a = (-ex - lx) / ldx,
+                b = (ex - lx) / ldx,
+                lo = Math.min(a, b),
+                hi = Math.max(a, b)
+              if (lo > t0) {
+                t0 = lo
+                hitAxis = ldx > 0 ? -1 : 1
+              }
+              if (hi < t1) t1 = hi
+            }
+            if (Math.abs(ldz) < 1e-9) {
+              if (lz < -ez || lz > ez) continue
+            } else {
+              const a = (-ez - lz) / ldz,
+                b = (ez - lz) / ldz,
+                lo = Math.min(a, b),
+                hi = Math.max(a, b)
+              if (lo > t0) {
+                t0 = lo
+                hitAxis = ldz > 0 ? -2 : 2
+              }
+              if (hi < t1) t1 = hi
+            }
+            if (t0 > t1 || t0 >= limit) continue
+            if (!hitAxis) {
+              const px = ex - Math.abs(lx),
+                pz = ez - Math.abs(lz)
+              if (px < pz) {
+                const sgn = lx < 0 ? -1 : 1
+                if (ldx * sgn >= 0) continue
+                hitAxis = sgn
+              } else {
+                const sgn = lz < 0 ? -1 : 1
+                if (ldz * sgn >= 0) continue
+                hitAxis = sgn * 2
+              }
+            }
+            limit = t0
+            nearest = o
+            if (hitAxis === 1 || hitAxis === -1) {
+              hitNx = hitAxis * o.c
+              hitNz = -hitAxis * o.s
+            } else {
+              const sgn = hitAxis * 0.5
+              hitNx = sgn * o.s
+              hitNz = sgn * o.c
+            }
+            continue
+          }
           const ox = p.x - o.x,
             oz = p.z - o.z,
             reach = radius + o.r
@@ -242,13 +329,23 @@ export class Field {
       p.z += dz * limit
       if (!nearest) break
       hit = true
-      const nx = p.x - nearest.x,
-        nz = p.z - nearest.z
-      const normal = 1 / Math.max(0.0001, hypot(nx, nz))
-      p.x = nearest.x + nx * normal * (nearest.r + radius + 0.0001)
-      p.z = nearest.z + nz * normal * (nearest.r + radius + 0.0001)
+      let nx, nz
+      if (nearest.hx) {
+        nx = hitNx
+        nz = hitNz
+        p.x += nx * 0.0001
+        p.z += nz * 0.0001
+      } else {
+        const rx = p.x - nearest.x,
+          rz = p.z - nearest.z,
+          inv = 1 / Math.max(0.0001, hypot(rx, rz))
+        nx = rx * inv
+        nz = rz * inv
+        p.x = nearest.x + nx * (nearest.r + radius + 0.0001)
+        p.z = nearest.z + nz * (nearest.r + radius + 0.0001)
+      }
       if (!slide) break
-      const dot = (dx * nx + dz * nz) * normal * normal
+      const dot = dx * nx + dz * nz
       dx = (dx - nx * dot) * (1 - limit)
       dz = (dz - nz * dot) * (1 - limit)
     }
@@ -265,6 +362,33 @@ export class Field {
         dz = p.z - o.z,
         b = o.r + r
       if (Math.abs(dx) > b || Math.abs(dz) > b) continue
+      if (o.hx) {
+        const lx = dx * o.c - dz * o.s,
+          lz = dx * o.s + dz * o.c
+        const cx = clamp(lx, -o.hx, o.hx),
+          cz = clamp(lz, -o.hz, o.hz)
+        const rx = lx - cx,
+          rz = lz - cz,
+          d2 = rx * rx + rz * rz
+        if (d2 >= r * r) continue
+        collided = true
+        let nlx = lx,
+          nlz = lz
+        if (d2 > 0) {
+          const d = Math.sqrt(d2),
+            push = r - d
+          nlx += (rx / d) * push
+          nlz += (rz / d) * push
+        } else {
+          const px = o.hx - Math.abs(lx),
+            pz = o.hz - Math.abs(lz)
+          if (px < pz) nlx = (lx < 0 ? -1 : 1) * (o.hx + r)
+          else nlz = (lz < 0 ? -1 : 1) * (o.hz + r)
+        }
+        p.x = o.x + nlx * o.c + nlz * o.s
+        p.z = o.z - nlx * o.s + nlz * o.c
+        continue
+      }
       const d = hypot(dx, dz)
       if (d < b) {
         collided = true
