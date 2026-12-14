@@ -101,7 +101,33 @@ export function storm(root, payload, pipe) {
     const b = f.boss
     if (b && !hidden) {
       const y = height(b.x, b.z)
-      glow.position.set(b.x, y + 3.6, b.z)
+      glow.position.set(b.x, y + 3.6 + (b.airY || 0), b.z)
+      const swoopAir = b.air || 0
+      const landAge = f.clock - (b.landAt ?? -10)
+      if (swoopAir > 0.06 && actor) {
+        glow.intensity = Math.max(glow.intensity, 18 * swoopAir)
+        for (const side of [-1, 1]) {
+          const tip = actor.joints['Pinion' + side] || actor.joints['Wing' + side]
+          if (!tip) continue
+          tip.getWorldPosition(from).sub(root.position)
+          to.set(
+            b.x + Math.sin(f.clock * 7 + side * 2) * 2.4,
+            y + 0.15,
+            b.z + Math.cos(f.clock * 7 + side * 2) * 2.4,
+          )
+          arc(from, to, 0.055 * swoopAir, 1.35)
+        }
+      }
+      if (landAge >= 0 && landAge < 0.42) {
+        const power = Math.exp(-landAge * 7.5)
+        glow.intensity = Math.max(glow.intensity, 32 * power)
+        for (let j = 0; j < 6; j++) {
+          const a = (TAU * j) / 6 + landAge * 2.4
+          from.set(b.x + Math.sin(a) * 1.4, y + 1.4, b.z + Math.cos(a) * 1.4)
+          to.set(b.x + Math.sin(a) * 6.4, y + 0.15, b.z + Math.cos(a) * 6.4)
+          arc(from, to, 0.065 * power, 1.45)
+        }
+      }
       for (const h of f.hazards) {
         if (h.owner !== b) continue
         const age = f.clock - h.end

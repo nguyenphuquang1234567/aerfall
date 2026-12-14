@@ -86,6 +86,10 @@ function follow(e, now, t) {
       roll: 0,
       guard: 0,
       spin: 0,
+      air: 0,
+      airY: 0,
+      wingPhase: e.id * 0.87,
+      tailPhase: e.id * 0.87,
     }
     states.set(e, v)
   }
@@ -108,12 +112,19 @@ function follow(e, now, t) {
     v.spin = lerp(v.spin, clamp(delta * (wind ? 15 : 10), -speed, speed), 1 - exp(-dt * 27))
     v.yaw += v.spin * dt
   }
-  v.bank = lerp(v.bank, clamp(delta, -0.68, 0.68), k)
-  v.pace = lerp(v.pace, min(e.pace, 6), 1 - exp(-dt * 14))
+  v.bank = lerp(v.bank, clamp(delta * (e.boss ? 0.9 : 1), -0.55, 0.55), 1 - exp(-dt * 5.2))
+  v.pace = lerp(v.pace, min(e.pace, e.boss ? 14 : 6), 1 - exp(-dt * 8))
+  v.air = lerp(v.air ?? 0, e.air || 0, 1 - exp(-dt * 12))
+  v.airY = lerp(v.airY ?? 0, e.airY || 0, 1 - exp(-dt * 14))
+  if (e.boss) {
+    const wNorm = clamp(v.pace / 4.2)
+    v.wingPhase = (v.wingPhase ?? 0) + dt * (1.85 + 1.05 * wNorm + 5.6 * v.air)
+    v.tailPhase = (v.tailPhase ?? 0) + dt * (1.75 + 0.8 * wNorm + 2.4 * v.air)
+  }
   v.stun = lerp(v.stun, +(e.mode === 'broken'), k)
   v.graze = lerp(v.graze, +(e.mode === 'graze' || e.mode === 'drink'), k)
   v.guard = lerp(v.guard, +e.guard, step)
-  if (e.boss) v.phase += TAU * dt * min(3.65, v.pace / 3.65)
+  if (e.boss) v.phase += TAU * dt * min(3.4, v.pace / 4.6)
   const x = sin(v.yaw),
     z = cos(v.yaw),
     r = e.boss ? 1.77 : 0.59

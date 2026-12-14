@@ -445,3 +445,32 @@ test('Pagoda spires and windmills block movement along their full rotated footpr
   const lx = (p.x - mill.x) * mill.c - (p.z - mill.z) * mill.s
   assert.ok(lx >= mill.hx + 0.35, `expected lx >= ${mill.hx + 0.35}, got ${lx}`)
 })
+
+test('Vael prowls dynamically and executes aerial storm swoops with clean touchdown', () => {
+  const { g, f } = setup()
+  f.travel(g, { x: altar.x, z: altar.z + 10 })
+  f.awaken()
+  const b = f.boss
+  b.aggro = true
+  b.ready = f.clock + 8
+  b.nextSwoop = f.clock + 0.1
+  const sx = b.x,
+    sz = b.z
+  let peakAir = 0,
+    sawSwoop = false
+  for (let i = 0; i < 150; i++) {
+    run(g, 1 / 60)
+    if (b.swoop) sawSwoop = true
+    if ((b.airY || 0) > peakAir) peakAir = b.airY
+  }
+  assert.ok(sawSwoop, 'Vael should trigger an aerial storm swoop')
+  assert.ok(peakAir > 3.2, `expected Vael flight height > 3.2m, got ${peakAir}`)
+  assert.equal(b.swoop, null, 'Vael should finish swoop and touch down')
+  assert.equal(b.air, 0)
+  assert.ok(Math.hypot(b.x - sx, b.z - sz) > 3.5, 'Vael should reposition significantly')
+  // After landing, Vael keeps prowling around the challenger instead of standing frozen.
+  const lx = b.x,
+    lz = b.z
+  run(g, 0.8)
+  assert.ok(Math.hypot(b.x - lx, b.z - lz) > 1.5, 'Vael should prowl continuously between casts')
+})

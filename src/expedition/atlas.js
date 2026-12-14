@@ -305,6 +305,21 @@ for (let z = -H; z <= H; z++)
     }
     grid[id] = y - 7 * smooth(rim - 1, rim + 10, r)
   }
+// Level a gentle foundation pad under solid buildings so sloped hills never clip into walls or float a corner.
+for (const [name, lx, lz, lh] of landmarks) {
+  if (name !== 'spire' && name !== 'windmill') continue
+  const cy = grid[(Math.round(lz) + H) * N + Math.round(lx) + H]
+  const inner = lh * (name === 'spire' ? 0.38 : 0.42),
+    outer = inner + Math.max(6, lh * 0.28)
+  const r = Math.ceil(outer)
+  for (let z = Math.max(-H, Math.floor(lz) - r); z <= Math.min(H, Math.ceil(lz) + r); z++)
+    for (let x = Math.max(-H, Math.floor(lx) - r); x <= Math.min(H, Math.ceil(lx) + r); x++) {
+      const d = hypot(x - lx, z - lz)
+      if (d >= outer) continue
+      const id = (z + H) * N + x + H
+      grid[id] = lerp(grid[id], cy, 1 - smooth(inner, outer, d))
+    }
+}
 function sample(g, x, z) {
   const u = clamp(x + H, 0, N - 1.001),
     v = clamp(z + H, 0, N - 1.001),

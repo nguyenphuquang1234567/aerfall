@@ -51,7 +51,7 @@ export const species = {
     name: 'Vael, Crown of Thunder',
     hp: 96500,
     size: 6.35,
-    speed: 3.1,
+    speed: 6.4,
     range: 17,
     voice: 'stormcall',
     boss: true,
@@ -573,6 +573,9 @@ export class Field {
       this.burst(e.x, e.z, 0xffd270, e.elite ? 2.3 : e.boss ? 4 : 1)
       this.send('cue', [e.boss ? 'stormcall' : e.elite ? 'bloom' : 'glint', e.boss ? 0.76 : 0.33, 0.94])
       if (e.boss) {
+        e.swoop = null
+        e.air = 0
+        e.airY = 0
         this.fallenBoss = e
         this.boss = null
         this.nextBoss = now + 190
@@ -784,7 +787,7 @@ export class Field {
     // Ease into a patrol, brake before the waypoint and bank through strafe reversals.
     if (this.clock - e.lastStep > dt + 0.001) e.vx = e.vz = 0
     e.lastStep = this.clock
-    const gain = 1 - Math.exp(-dt * (e.boss ? 5 : e.elite ? 8 : 11))
+    const gain = 1 - Math.exp(-dt * (e.boss ? 7.5 : e.elite ? 8 : 11))
     const desired = Math.min(speed, d * 3.4)
     e.vx += ((dx / d) * desired - e.vx) * gain
     e.vz += ((dz / d) * desired - e.vz) * gain
@@ -831,6 +834,9 @@ export class Field {
     if (e.boss && e.phase < 3 && e.hp / e.max < [0, 0.68, 0.32][e.phase]) {
       e.phase++
       e.phaseAt = now
+      e.swoop = null
+      e.air = 0
+      e.airY = 0
       e.mode = 'recover'
       e.ready = now + 2.62
       e.finish = now
@@ -840,6 +846,55 @@ export class Field {
         this.send('notice', 'Storm II  ·  The brood descends')
       } else this.send('notice', 'Storm III  ·  Eye of the tempest')
       this.burst(e.x, e.z, 0x8adfff, 4)
+      return
+    }
+    if (e.boss && e.swoop) {
+      const sw = e.swoop
+      const u = clamp((now - sw.start) / sw.dur)
+      const ease = u * u * (3 - 2 * u)
+      const arc = Math.sin(Math.PI * u)
+      const smoothArc = arc * arc
+      const bx = sw.ex - sw.sx,
+        bz = sw.ez - sw.sz,
+        blen = Math.max(0.01, hypot(bx, bz))
+      const bow = sw.bow * smoothArc
+      const nx = sw.sx + bx * ease + (-bz / blen) * bow,
+        nz = sw.sz + bz * ease + (bx / blen) * bow
+      const oldX = e.x,
+        oldZ = e.z
+      e.x = nx
+      e.z = nz
+      this.pushOut(e, 1.1)
+      const step = hypot(e.x - oldX, e.z - oldZ)
+      e.vx = dt > 0 ? (e.x - oldX) / dt : 0
+      e.vz = dt > 0 ? (e.z - oldZ) / dt : 0
+      e.pace = dt > 0 ? Math.min(14, step / dt) : 0
+      e.air = smoothArc
+      e.airY = sw.peak * smoothArc
+      e.swoopU = u
+      e.mode = 'swoop'
+      const moveYaw = step > 0.01 ? atan2(e.vx, e.vz) : sw.heading
+      sw.heading = moveYaw
+      const toHero = atan2(this.x - e.x, this.z - e.z)
+      const faceBlend = smooth(0.45, 0.92, u)
+      const desiredYaw = turn(moveYaw, toHero, faceBlend)
+      e.yaw = turn(e.yaw, desiredYaw, 1 - Math.exp(-dt * 4.8))
+      if (!sw.mid && u >= 0.46) {
+        sw.mid = true
+        this.burst(e.x, e.z, 0x8adfff, 1.8)
+      }
+      if (u >= 1) {
+        e.swoop = null
+        e.air = 0
+        e.airY = 0
+        e.swoopU = 1
+        e.landAt = now
+        e.nextSwoop = now + (5.4 - 0.65 * e.phase)
+        e.orbitDir = -(e.orbitDir || 1)
+        e.mode = 'chase'
+        this.sound(e, 'crash', 0.68, 0.68)
+        this.burst(e.x, e.z, 0x8adfff, 2.8)
+      }
       return
     }
     if (e.mode === 'wind' || e.mode === 'mend' || e.mode === 'channel') {
@@ -943,7 +998,7 @@ export class Field {
       const gap = hypot(e.tx - e.x, e.tz - e.z)
       e.mode = gap > 0.25 ? 'patrol' : waterAt(e.x, e.z) ? 'drink' : 'graze'
       if (e.mode === 'drink' && e.hp < e.max) e.hp = Math.min(e.max, e.hp + dt * 325)
-      if (gap > 0.25) this.walk(e, e.tx, e.tz, dt, e.elite ? 1.9 : 1.2)
+      if (gap > 0.25) this.walk(e, e.tx, e.tz, dt, e.boss ? 3.6 : e.elite ? 1.9 : 1.2)
       return
     }
     e.mode = 'chase'
@@ -957,12 +1012,77 @@ export class Field {
       this.attack(e)
       return
     }
-    if (this.target === e && g.action && g.action.id !== 'dash') return
+    if (!e.boss && this.target === e && g.action && g.action.id !== 'dash') return
+    if (e.boss) {
+      const followDone = now >= (e.followThrough ?? 0)
+      const timeToCast = e.ready - now
+      // Launch a winged storm swoop to flank or close distance between casts.
+      if (
+        followDone &&
+        now > (e.nextSwoop ?? 0) &&
+        (timeToCast >= 1.45 || d > 13.5 || d < 4.5)
+      ) {
+        const dir = e.orbitDir || (this.random() < 0.5 ? 1 : -1)
+        e.orbitDir = dir
+        const toBoss = atan2(e.x - this.x, e.z - this.z)
+        const swing = toBoss + dir * (0.95 + this.random() * 0.55)
+        const wantR = 9 + this.random() * 2.2
+        let ex = this.x + sin(swing) * wantR,
+          ez = this.z + cos(swing) * wantR
+        const ah = hypot(ex - e.hx, ez - e.hz)
+        if (ah > 14.5) {
+          ex = e.hx + ((ex - e.hx) * 14.5) / ah
+          ez = e.hz + ((ez - e.hz) * 14.5) / ah
+        }
+        const dest = { x: ex, z: ez }
+        this.pushOut(dest, 1.2)
+        if (hypot(dest.x - e.x, dest.z - e.z) > 4.5) {
+          e.swoop = {
+            start: now,
+            dur: 1.42 - 0.12 * e.phase,
+            sx: e.x,
+            sz: e.z,
+            ex: dest.x,
+            ez: dest.z,
+            peak: 3.6 + 0.4 * e.phase,
+            bow: dir * (1.8 + this.random() * 1.1),
+            heading: e.yaw,
+            mid: false,
+          }
+          e.swoopU = 0
+          this.sound(e, 'flap', 0.88, 0.72)
+          this.sound(e, 'gale', 0.54, 0.8)
+          this.burst(e.x, e.z, 0x8adfff, 2.2)
+          return
+        }
+      }
+      if (!followDone) {
+        e.yaw = turn(e.yaw, yaw, 1 - Math.exp(-dt * 4.2))
+        return
+      }
+      // Smooth predatory stalking arc: walk naturally along body heading (no sideways crab-walking),
+      // then square up smoothly onto Liora as the next cast approaches.
+      const dir = (e.orbitDir ||= 1)
+      const commit = clamp((e.ready - now - 0.25) / 0.75)
+      if (commit < 0.08 && d <= 12.5) {
+        e.yaw = turn(e.yaw, yaw, 1 - Math.exp(-dt * 4.8))
+        return
+      }
+      const arcAngle = yaw + dir * (d > 12 ? 0.32 : d < 6.8 ? 1.15 : 0.74)
+      let gx = e.x + sin(arcAngle) * 5.5,
+        gz = e.z + cos(arcAngle) * 5.5
+      const nextHome = hypot(gx - e.hx, gz - e.hz)
+      if (nextHome > 14.5) {
+        e.orbitDir = -dir
+        gx = e.hx + ((gx - e.hx) * 13.5) / nextHome
+        gz = e.hz + ((gz - e.hz) * 13.5) / nextHome
+      }
+      const prowlSpeed = (d > 13 ? e.speed : 3.9 + 0.45 * e.phase) * (d > 12.5 ? 1 : commit)
+      this.walk(e, gx, gz, dt, prowlSpeed)
+      return
+    }
     if (d > e.range * 0.85) this.walk(e, this.x, this.z, dt, e.speed)
-    else if (e.boss) {
-      // Follow the challenger during recovery, then commit to the cast heading.
-      e.yaw = turn(e.yaw, yaw, 1 - Math.exp(-dt * 4.6))
-    } else if (e.type === 'briarhog') {
+    else if (e.type === 'briarhog') {
       // Approach in an arc, then square up before committing to the lane.
       // A boar tracks with its snout rather than shuffling sideways.
       const step = clamp((e.ready - now - 0.13) / 0.51)
@@ -990,6 +1110,7 @@ export class Field {
     this.boss.mode = 'recover'
     this.boss.release = this.clock
     this.boss.ready = this.clock + 2
+    this.boss.nextSwoop = this.clock + 2.8
     this.boss.expires = this.clock + 240
     this.send('cue', ['stormcall', 0.79])
     this.send('notice', 'Vael awakens  ·  Choir of Storms')

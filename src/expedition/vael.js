@@ -60,7 +60,9 @@ export function solveFeet(obj, e, v, dy, lift, reach, fold = 0) {
   const B = obj.joints,
     scale = obj.model.scale.x,
     baseY = height(e.x, e.z)
-  const stride = clamp(v.pace / 2.1),
+  const air = v.air || 0,
+    swoopU = e.swoopU ?? 1
+  const stride = clamp(v.pace / 4.2),
     s = sin(v.yaw),
     c = cos(v.yaw)
   if (!v.feet)
@@ -75,6 +77,9 @@ export function solveFeet(obj, e, v, dy, lift, reach, fold = 0) {
   v.lastFeet = v.now
   const dt = clamp(v.now - previous, 0, 0.06)
   inv.copy(B.Body.quaternion).invert()
+  // Tuck limbs cleanly in flight, then extend front paws to brace before touchdown.
+  const brace = air * smooth(0.68, 0.96, swoopU)
+  const tuck = air * (1 - smooth(0.7, 0.95, swoopU))
   for (let i = 0; i < 4; i++) {
     const upper = B['Hip' + i],
       knee = B['Knee' + i],
@@ -85,53 +90,55 @@ export function solveFeet(obj, e, v, dy, lift, reach, fold = 0) {
       z = (upper.position.z + rest.z + sole.z) * scale
     const tx = e.x + x * c + z * s,
       tz = e.z + z * c - x * s
-    if (!foot.init || fold) {
+    if (!foot.init || fold || air > 0.08) {
       foot.plant.set(tx, 0, tz)
       foot.init = true
       foot.active = false
     }
     const error = hypot(foot.plant.x - tx, foot.plant.z - tz)
-    const turn = clamp(Math.abs(v.spin) * 0.46)
+    const turn = clamp(Math.abs(v.spin) * 0.42)
     const urgency = max(turn, stride)
-    const front = i < 2,
-      delay = i % 2 ? 0.067 : 0
+    const front = i < 2
+    // Diagonal gait coupling: [0,3] vs [1,2] prevents crippled single-leg shuffling.
+    const diagPair = i === 0 || i === 3 ? 0 : 1
+    const otherSameEnd = v.feet[i ^ 1].active
+    const otherSideSamePair = v.feet[3 - i].active
+    const threshold = (0.42 + 0.36 * urgency) * (otherSideSamePair ? 0.72 : 1)
     const raised = front ? lift * (i === 0 ? 0.95 : 0.71) : 0
-    if (
-      !foot.active &&
-      error > 0.25 + (i === 0 || i === 3 ? 0.105 : 0.242) * urgency &&
-      (!v.feet[i ^ 1].active || error > 0.84)
-    ) {
+    if (air <= 0.08 && !foot.active && error > threshold && (!otherSameEnd || error > 1.25)) {
       foot.start.copy(foot.plant)
-      const anticipation = 0.205 * urgency
-      const lead = clamp(v.spin * anticipation, -0.17, 0.17)
+      const anticipation = 0.24 + 0.14 * urgency
+      const lead = clamp(v.spin * anticipation, -0.22, 0.22)
       foot.end.set(
         tx + (e.pace ? e.vx : 0) * anticipation + (z * c - x * s) * lead,
         0,
         tz + (e.pace ? e.vz : 0) * anticipation - (x * c + z * s) * lead,
       )
       foot.elapsed = 0
-      foot.duration = 0.32 - 0.102 * urgency + delay * 0.34
+      foot.duration = 0.36 - 0.14 * urgency + diagPair * 0.025
       foot.active = true
-      foot.height = 0.14 + 0.25 * urgency
+      foot.height = 0.24 + 0.42 * urgency
     }
     let flex = 0
     if (foot.active) {
       foot.elapsed += dt
       const u = clamp(foot.elapsed / foot.duration)
-      flex = sin(PI * u) ** 2
+      flex = sin(PI * u) ** 1.65
       foot.plant.lerpVectors(foot.start, foot.end, smooth(0, 1, u))
       if (u >= 1) foot.active = false
     }
     const dx = foot.plant.x - e.x,
       dz = foot.plant.z - e.z
-    const slope = clamp(height(foot.plant.x, foot.plant.z) - baseY, -0.68, 0.68)
+    const slope = air > 0.08 ? 0 : clamp(height(foot.plant.x, foot.plant.z) - baseY, -0.68, 0.68)
+    const tuckLift = tuck * (front ? 1.15 : 1.05) + brace * (front ? 0.28 : 0.45)
+    const tuckFore = tuck * (front ? -0.45 : -0.75) + brace * (front ? 0.85 : -0.35)
     goal.set(
-      (dx * c - dz * s + (i % 2 ? -1 : 1) * fold * 0.167) / scale,
+      (dx * c - dz * s + (i % 2 ? -1 : 1) * (fold * 0.167 + tuck * 0.18)) / scale,
       upper.position.y +
         rest.y +
         sole.y +
-        (slope - clearance + (foot.height || 0) * flex + raised - dy) / scale,
-      (dx * s + dz * c + (front ? reach : -0.218 * fold)) / scale,
+        (slope - clearance + (foot.height || 0) * flex + raised + tuckLift - dy * (1 - air * 0.7)) / scale,
+      (dx * s + dz * c + (front ? reach : -0.218 * fold) + tuckFore) / scale,
     )
     goal.applyQuaternion(inv).sub(upper.position)
     const len = max(0.001, goal.length())
@@ -145,7 +152,7 @@ export function solveFeet(obj, e, v, dy, lift, reach, fold = 0) {
     const d =
       len > limit ? limit + buffer * (1 - exp((limit - len) / buffer)) : max(Math.abs(L - R) + 0.001, len)
     const root = (d * d + L * L - R * R) / (2 * d)
-    pole.set(i % 2 ? -0.43 : 0.43, 0.1 + (i === 2 ? 0.37 * fold : 0), front ? 1 : -1)
+    pole.set(i % 2 ? -0.43 : 0.43, 0.1 + (i === 2 ? 0.37 * fold : 0) + tuck * 0.32, front ? 1 : -1)
     bend.copy(pole).addScaledVector(goal, -pole.dot(goal)).normalize()
     a.copy(goal)
       .multiplyScalar(root)
@@ -155,7 +162,7 @@ export function solveFeet(obj, e, v, dy, lift, reach, fold = 0) {
     local.setFromUnitVectors(pole.copy(sole).normalize(), b.normalize())
     knee.quaternion.copy(upper.quaternion).invert().multiply(local)
     paw.quaternion.copy(local).invert().multiply(inv)
-    paw.rotateX(-0.25 * flex + 0.38 * raised)
+    paw.rotateX(-0.32 * flex + 0.38 * raised + 0.65 * tuck - 0.32 * brace)
     paw.rotateOnWorldAxis(axis, 0.062 * flex * (i % 2 ? -1 : 1))
     // Permit a small amount of stretch during the last part of stance.
     const extend = clamp(len / d, 0.86, 1.2)
@@ -168,10 +175,17 @@ export function vael(obj, e, v, fl) {
   const B = obj.joints,
     t = v.now,
     clock = t + e.id * 0.87
-  const w = clamp(v.pace / 2.1),
-    stride = v.phase
-  const cycle = sin(clock * 1.77),
-    rise = sin(clock * 1.77 - 0.66)
+  const w = clamp(v.pace / 4.2),
+    stride = v.phase,
+    air = v.air || 0,
+    swoopU = e.swoopU ?? 1
+  const land = gate(t - (e.landAt ?? -20), 0, 0.08, 0.2, 0.68)
+  const climb = air * (1 - smooth(0.32, 0.68, swoopU))
+  const dive = air * smooth(0.42, 0.88, swoopU)
+  const wingPhase = v.wingPhase ?? clock * 1.85,
+    tailPhase = v.tailPhase ?? clock * 1.75
+  const cycle = sin(clock * 1.8),
+    rise = sin(clock * 1.8 - 0.66)
   const age = t - (e.castAt ?? -20),
     attack = e.castType
   const track = attack === 1 ? mantle : attack === 2 ? shower : stomp
@@ -211,82 +225,104 @@ export function vael(obj, e, v, fl) {
     }
   }
   const [lower, pitch, neck, lid, sweep, roll, lift, reach, twist] = pose
-  const dy = -0.132 + 0.053 * cycle + lower + 0.065 * w * cos(stride * 2 - 0.35) - 0.068 * change
-  obj.group.position.set(e.x, height(e.x, e.z) + dy, e.z)
+  const dy =
+    -0.132 +
+    0.055 * cycle +
+    lower +
+    0.105 * w * (1 - air) * cos(stride * 2 - 0.35) -
+    0.068 * change -
+    0.38 * land
+  obj.group.position.set(e.x, height(e.x, e.z) + dy + (v.airY || 0), e.z)
   obj.group.rotation.set(0, v.yaw, 0)
   obj.group.scale.setScalar(1)
   B.Body.rotation.set(
-    0.38 * v.lean + 0.017 * rise + 0.026 * pitch + 0.019 * w * cos(stride * 2),
-    0.043 * w * sin(stride) + twist * 0.15,
-    0.34 * v.roll + 0.034 * w * sin(stride) + roll * 0.34,
+    0.38 * v.lean * (1 - air) +
+      0.02 * rise +
+      0.03 * pitch +
+      0.038 * w * (1 - air) * cos(stride * 2) -
+      0.22 * climb +
+      0.16 * dive +
+      0.16 * land,
+    0.065 * w * (1 - air) * sin(stride) + twist * 0.15,
+    0.34 * v.roll * (1 - air) + 0.052 * w * (1 - air) * sin(stride) + roll * 0.34 - v.bank * (0.24 + 0.34 * air),
   )
   B.Chest.rotation.set(
-    pitch - 0.047 * fl - 0.024 * cycle - 0.11 * change,
-    twist - 0.063 * v.bank,
-    roll - 0.091 * v.bank + 0.014 * sin(clock * 1.36),
+    pitch - 0.047 * fl - 0.028 * cycle - 0.11 * change + 0.08 * w * (1 - air) - 0.12 * climb + 0.18 * land,
+    twist - 0.11 * v.bank,
+    roll - 0.13 * v.bank + 0.02 * sin(clock * 1.36),
   )
   B.Neck.rotation.set(
-    neck + 0.034 * rise + 0.11 * bark - 0.182 * change,
-    scan + v.bank * 0.43 + 0.06 * sin(clock * 1.12),
-    -0.33 * roll + 0.038 * sin(clock * 1.6),
+    neck + 0.038 * rise + 0.11 * bark - 0.182 * change + 0.09 * w * (1 - air) - 0.14 * air - 0.2 * land,
+    scan + v.bank * 0.48 + 0.06 * sin(clock * 1.12),
+    -0.33 * roll + 0.04 * sin(clock * 1.6),
   )
   B.Head.rotation.set(
-    -0.057 * fl + 0.029 * sin(clock * 1.92 - 1.49) + 0.063 * bark - 0.24 * pitch,
-    0.074 * sin(clock * 0.92 - 0.7) - 0.36 * twist + 0.16 * v.bank,
+    -0.057 * fl + 0.032 * sin(clock * 1.92 - 1.49) + 0.063 * bark - 0.24 * pitch + 0.12 * air + 0.15 * land,
+    0.075 * sin(clock * 0.92 - 0.7) - 0.36 * twist + 0.2 * v.bank,
     -0.046 * rise - 0.25 * roll,
   )
-  const lash = 0.27 * sin(clock * 1.61) - 0.37 * v.bank - 0.25 * twist
-  B.Tail.rotation.set(-0.105 + 0.041 * rise, lash * 0.56, 0.132 + 0.041 * cycle - 0.195 * lower)
+  const lash = (0.3 + 0.18 * w + 0.28 * air) * sin(tailPhase) - 0.44 * v.bank - 0.25 * twist
+  B.Tail.rotation.set(
+    -0.105 + 0.05 * rise - 0.24 * air + 0.18 * land,
+    lash * 0.58,
+    0.132 + 0.05 * cycle - 0.195 * lower,
+  )
   B.TailTip.rotation.set(
-    0.053 * cos(clock * 1.61 - 0.57),
-    0.156 * sin(clock * 1.61 - 0.69) + 0.23 * twist,
-    0.074 + 0.036 * rise,
+    0.07 * cos(tailPhase - 0.57) - 0.14 * air,
+    0.2 * sin(tailPhase - 0.69) + 0.26 * twist,
+    0.074 + 0.042 * rise,
   )
-  B.Curl.rotation.set(0.109 * sin(clock * 1.61 - 1.05), -0.226 * cos(clock * 1.26 - 0.44), 0.109 * rise)
+  B.Curl.rotation.set(0.12 * sin(tailPhase - 1.05), -0.24 * cos(tailPhase - 0.44), 0.11 * rise)
   B.Plume.rotation.set(
-    0.21 * cos(clock * 1.61 - 1.66),
-    0.23 * sin(clock * 1.42 - 1.62),
-    -0.151 * cos(clock * 1.5 - 0.55),
+    0.22 * cos(tailPhase - 1.66),
+    0.25 * sin(tailPhase - 1.62),
+    -0.16 * cos(tailPhase - 0.55),
   )
+  const brakeFlare = air * smooth(0.66, 0.96, swoopU)
   for (const side of sides) {
-    const time = clock * 1.77 + side * 0.29
+    const time = wingPhase + side * 0.24
     const lag = 0.096 + 0.028 * side
     sampleCurve(track, age - lag, delayed)
-    const hinge = 0.047 * sin(time - 0.27) + lid + 0.13 * change + 0.024 * spread
-    const elbow = lerp(lid, delayed[3], 0.64)
-    const sail = lerp(sweep, delayed[4], 0.61)
+    const beat = sin(time - 0.27),
+      beatLag1 = sin(time - 0.95),
+      beatLag2 = sin(time - 1.62)
+    const wingAmp = 0.09 + 0.11 * w * (1 - air) + 0.48 * air
+    const airSweep = air * (-0.3 * beat + 0.22 - 0.42 * brakeFlare)
+    const hinge = wingAmp * beat + 0.24 * air + 0.28 * brakeFlare + lid + 0.15 * change + 0.024 * spread + 0.32 * land
+    const elbow = lerp(lid, delayed[3], 0.64) + air * (0.4 * beatLag1 + 0.18 * brakeFlare) + 0.2 * land
+    const sail = lerp(sweep, delayed[4], 0.61) + airSweep - 0.12 * w * (1 - air) - 0.24 * land
     B['Wing' + side].rotation.set(
-      -0.087 * cycle - 0.083 * lid,
-      side * (sweep + 0.12 + 0.041 * cos(time)),
-      side * (0.085 + hinge - 0.137 * lower) - 0.11 * v.bank,
+      -0.1 * cycle - 0.083 * lid - 0.15 * air * beat + 0.12 * land,
+      side * (sweep + airSweep + 0.14 - 0.1 * w * (1 - air) + 0.05 * cos(time) - 0.22 * land),
+      side * (0.11 + hinge - 0.137 * lower) - (0.14 + 0.18 * air) * v.bank,
     )
     B['Elbow' + side].rotation.set(
-      0.051 * rise + 0.19 * elbow,
-      side * (0.085 + 0.51 * sail + 0.09 * change),
-      side * (0.051 + 0.042 * sin(time - 1.07) + elbow * 0.46),
+      0.06 * rise + 0.21 * elbow,
+      side * (0.09 + 0.52 * sail + 0.1 * change),
+      side * (0.06 + 0.05 * beatLag1 + elbow * 0.5),
     )
     sampleCurve(track, age - lag * 1.81, delayed)
     B['Feather' + side].rotation.set(
-      -0.08 * sin(time - 1.43),
-      side * (0.091 - 0.32 * sail),
-      side * (0.084 + 0.06 * sin(time - 1.64) + 0.37 * delayed[3] - 0.19 * elbow),
+      -0.085 * sin(time - 1.43) - 0.18 * air * beatLag2,
+      side * (0.09 - 0.33 * sail),
+      side * (0.09 + 0.07 * beatLag2 + 0.37 * delayed[3] - 0.19 * elbow + 0.38 * air * beatLag2),
     )
     B['Fan' + side].rotation.set(
-      0.138 * sin(time - 1.17) - 0.41 * elbow,
-      side * (0.04 + 0.21 * sail),
-      side * (0.115 + 0.067 * sin(time - 1.61)),
+      0.14 * sin(time - 1.17) - 0.41 * elbow,
+      side * (0.045 + 0.22 * sail),
+      side * (0.12 + 0.08 * beatLag2 + 0.28 * air * beatLag2),
     )
     B['Pinion' + side].rotation.set(
-      0.087 * sin(time - 2.03),
-      side * (0.083 * cos(time - 2.19) - 0.21 * delayed[4]),
-      side * (0.044 + 0.104 * sin(time - 2.09) + 0.28 * (delayed[3] - lid)),
+      0.09 * sin(time - 2.03),
+      side * (0.085 * cos(time - 2.19) - 0.22 * delayed[4]),
+      side * (0.05 + 0.11 * sin(time - 2.09) + 0.28 * (delayed[3] - lid) + 0.32 * air * beatLag2),
     )
     B['Mane' + side].rotation.set(
-      0.083 * sin(time - 1.24) - 0.35 * neck,
-      0.09 * side * rise,
-      0.074 * side * cos(time - 0.77) + 0.068 * fl,
+      0.09 * sin(time - 1.24) - 0.35 * neck + 0.2 * air + 0.18 * land,
+      0.11 * side * rise,
+      0.085 * side * cos(time - 0.77) + 0.068 * fl + 0.14 * side * air,
     )
   }
   solveFeet(obj, e, v, dy, lift, reach)
-  obj.tint.rim.value = 0.46 * max(0, lid) + 0.36 * change + 0.12 * bark
+  obj.tint.rim.value = 0.46 * max(0, lid) + 0.36 * change + 0.12 * bark + 0.72 * air + 0.65 * land
 }
