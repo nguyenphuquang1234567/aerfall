@@ -19,7 +19,7 @@ mix.update(dew=(0,.34,.7,.085),sap=(.092,.88,.91,.18),thorn=(.055,.59,.76,.16),
 mix.update(meadow=(0,9.6,.45,1),rapids=(0,9.6,.42,1),pine=(0,10,.44,1),basalt=(0,8.9,.47,1),bells=(2.36,8,.6,1),
            grunt=(.10,1.55,.83,.18),clack=(.04,1.09,.88,.16),flap=(.16,.84,.85,.15),cap=(.01,.91,.75,.16),
            owl=(.08,2,.77,.31),snarl=(.12,2.6,.83,.42),stormcall=(0,4.2,.9,.69),rift=(.05,2.18,.85,.3),
-           fault=(0,2.99,.86,.47),bruise=(.183,.91,.88,.2),evade=(.104,.91,.77,.18),clear=(.03,2.37,.7,.45))
+           fault=(0,2.75,.88,.45),vaelcast=(0,1.55,.82,.22),bruise=(.183,.91,.88,.2),evade=(.104,.91,.77,.18),clear=(.03,2.37,.7,.45))
 demo=[]
 for k,(start,end,vol,release) in mix.items():
  if sys.argv[1:] and k not in sys.argv[1:]:continue

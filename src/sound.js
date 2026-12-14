@@ -1,6 +1,6 @@
 import { resource } from './files'
 export const fieldCues =
-  'meadow rapids pine basalt bells grunt clack flap cap owl snarl stormcall rift fault bruise evade clear'
+  'meadow rapids pine basalt bells grunt clack flap cap owl snarl stormcall rift fault vaelcast bruise evade clear'
 export class Sound {
   constructor(field = false) {
     this.muted = false

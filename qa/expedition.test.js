@@ -407,22 +407,36 @@ test('A returning Briarback gives the falling player space after a lethal rush',
 test('Pagoda spires and windmills block movement along their full rotated footprint', () => {
   const { f } = setup()
   f.installSolids([])
-  const spire = f.solids.find((o) => o.hx && Math.hypot(o.x + 88, o.z + 119) < 1)
-  assert.ok(spire && spire.hx > 6 && spire.hz > 8)
-  // Approach the long Z wall from outside and verify we stop outside the wall, not at r=5.
-  const start = {
-    x: spire.x + spire.s * (spire.hz + 2),
-    z: spire.z + spire.c * (spire.hz + 2),
+  const spireBoxes = f.solids.filter((o) => o.hx && Math.hypot(o.x + 88, o.z + 119) < 10)
+  assert.equal(spireBoxes.length, 2)
+  const mainBox = spireBoxes.find((o) => o.hx > 6)
+  const stairBox = spireBoxes.find((o) => o.hx < 4)
+  assert.ok(mainBox && stairBox)
+  // Flanking the front staircase lets Liora walk right up to the front railing without an invisible wall.
+  const c = mainBox.c,
+    s = mainBox.s
+  const sideStart = {
+    x: -88 + 4.5 * c + 8.5 * s,
+    z: -119 - 4.5 * s + 8.5 * c,
   }
-  const hit = f.moveSolid(start, spire.x, spire.z, 0.36)
-  assert.ok(hit)
-  const dx = start.x - spire.x,
-    dz = start.z - spire.z
-  const lz = dx * spire.s + dz * spire.c
-  assert.ok(lz >= spire.hz + 0.35, `expected lz >= ${spire.hz + 0.35}, got ${lz}`)
-  // Windmill footprint also blocks a dash aimed at its corner.
+  const sideTarget = {
+    x: -88 + 4.5 * c + 5.8 * s,
+    z: -119 - 4.5 * s + 5.8 * c,
+  }
+  f.moveSolid(sideStart, sideTarget.x, sideTarget.z, 0.36)
+  const sideLocalZ = (sideStart.x + 88) * s + (sideStart.z + 119) * c
+  assert.ok(sideLocalZ < 6.2, `expected player to reach railing (~5.9m), got ${sideLocalZ}`)
+  // Center approach stops tightly at the front staircase.
+  const stairStart = {
+    x: stairBox.x + s * (stairBox.hz + 2),
+    z: stairBox.z + c * (stairBox.hz + 2),
+  }
+  assert.ok(f.moveSolid(stairStart, stairBox.x, stairBox.z, 0.36))
+  const stairLz = (stairStart.x - stairBox.x) * s + (stairStart.z - stairBox.z) * c
+  assert.ok(stairLz >= stairBox.hz + 0.35, `expected stairLz >= ${stairBox.hz + 0.35}, got ${stairLz}`)
+  // Windmill footprint also blocks a dash aimed at its wall.
   const mill = f.solids.find((o) => o.hx && Math.hypot(o.x + 17, o.z - 82) < 2)
-  assert.ok(mill && mill.hx > 5 && mill.hz > 3)
+  assert.ok(mill && mill.hx > 5 && mill.hz > 2.5)
   const p = {
     x: mill.x + mill.c * (mill.hx + 1.5),
     z: mill.z - mill.s * (mill.hx + 1.5),

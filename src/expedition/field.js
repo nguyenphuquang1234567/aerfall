@@ -121,25 +121,30 @@ export class Expedition extends Combat {
   }
 }
 const buildingFootprints = {
-  spire: { ox: 0, oz: 0.007, hx: 0.23, hz: 0.308 },
-  windmill: { ox: 0.056, oz: -0.009, hx: 0.394, hz: 0.233 },
+  spire: [
+    { ox: 0, oz: -0.045, hx: 0.22, hz: 0.23 },
+    { ox: 0, oz: 0.24, hx: 0.08, hz: 0.055 },
+  ],
+  windmill: [{ ox: 0.06, oz: 0, hx: 0.37, hz: 0.2 }],
 }
-const solidFromLandmark = ([name, x, z, h, yaw, r]) => {
-  const fp = buildingFootprints[name]
-  if (!fp) return { x, z, r }
+const solidsFromLandmark = ([name, x, z, h, yaw, r]) => {
+  const parts = buildingFootprints[name]
+  if (!parts) return [{ x, z, r }]
   const c = cos(yaw),
-    s = sin(yaw),
-    hx = fp.hx * h,
-    hz = fp.hz * h
-  return {
-    x: x + fp.ox * h * c + fp.oz * h * s,
-    z: z - fp.ox * h * s + fp.oz * h * c,
-    hx,
-    hz,
-    c,
-    s,
-    r: hypot(hx, hz),
-  }
+    s = sin(yaw)
+  return parts.map((fp) => {
+    const hx = fp.hx * h,
+      hz = fp.hz * h
+    return {
+      x: x + fp.ox * h * c + fp.oz * h * s,
+      z: z - fp.ox * h * s + fp.oz * h * c,
+      hx,
+      hz,
+      c,
+      s,
+      r: hypot(hx, hz),
+    }
+  })
 }
 export class Field {
   constructor(g, seed = (Math.random() * 4294967296) >>> 0) {
@@ -159,7 +164,7 @@ export class Field {
     this.hazards = []
     this.events = []
     this.sparks = []
-    this.solids = landmarks.filter((l) => l[5]).map(solidFromLandmark)
+    this.solids = landmarks.filter((l) => l[5]).flatMap(solidsFromLandmark)
     this.nextEvent = 12
     this.nextBoss = 105 + this.random() * 32
     this.round = 0
@@ -675,8 +680,7 @@ export class Field {
       })
     }
     if (e.boss) {
-      this.sound(e, 'flap', 0.71, 0.62)
-      this.sound(e, 'owl', 0.52, 0.74)
+      this.sound(e, 'vaelcast', 0.78, 0.96 + this.random() * 0.08)
     } else this.sound(e, e.voice, 0.56, 0.92 + this.random() * 0.16)
     let wait = 1.08
     switch (e.type) {
