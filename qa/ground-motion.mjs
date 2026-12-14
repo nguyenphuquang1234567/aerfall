@@ -3,7 +3,7 @@ import { NodeIO } from '@gltf-transform/core'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { Group, Texture, Vector3 } from 'three'
 import { actor, animate } from '../src/expedition/motion.js'
-import { height } from '../src/expedition/atlas.js'
+import { height, terrainY } from '../src/expedition/atlas.js'
 import { Expedition } from '../src/expedition/field.js'
 import assert from 'node:assert/strict'
 const io = new NodeIO()
@@ -147,4 +147,57 @@ for (const name of ['briarhog', 'iceclaw']) {
         )
     }
   }
+
+  // A single touching claw can mask a suspended shell. Check each
+  // contact region on the actual skin, including when a slot is reused.
+  const field = new Expedition(() => {}, 'viridia', 4).field
+  field.enemies = []
+  const point = new Vector3()
+  const supports = crab ? ['Claw-1', 'Claw1'] : ['Head']
+  const zones = bones.map((b) => (b.name === 'Body' ? 0 : supports.indexOf(b.name) + 1 || -1))
+  let high = -Infinity,
+    low = Infinity,
+    minCount = Infinity
+  const cases = 160
+  for (let i = 0; i < cases; i++) {
+    const x = i < 4 ? [-75, 0, -105, 48][i] : Math.sin(i * 2.332) * 136
+    const z = i < 4 ? [-94, 107, 13, -97][i] : Math.sin(i * 7.54) * 107
+    const e = field.spawn(name, x, z)
+    e.yaw = i * 0.731
+    animate(obj, e, 0, 0)
+    for (const b of obj.joints.Body.children) {
+      assert.ok(
+        b.position.distanceTo(obj.fall.rest[obj.fall.bones.indexOf(b)]) < 0.00001,
+        b.name + ' still displaced',
+      )
+    }
+    field.defeat(e, 0)
+    e.fallSide = i % 2 ? 1 : -1
+    for (const t of i < 4 ? [0.65, 1, 1.36] : [1]) {
+      animate(obj, e, t, t)
+      root.updateMatrixWorld(true)
+      let count = 0,
+        floor = Infinity
+      const gaps = Array(supports.length + 1).fill(Infinity)
+      for (let j = 0; j < position.count; j++) {
+        skin.getVertexPosition(j, point).applyMatrix4(skin.matrixWorld)
+        const d = point.y - terrainY(point.x, point.z)
+        const zone = zones[skinIndex.getX(j)]
+        floor = Math.min(floor, d)
+        if (d < 0.04) count++
+        if (zone === 0 && crab && Math.hypot(point.x - e.x, point.z - e.z) > 0.55) continue
+        if (zone >= 0) gaps[zone] = Math.min(gaps[zone], d)
+      }
+      const detail = JSON.stringify({ name, i, t, floor, gaps, count })
+      assert.ok(floor > -0.045 && gaps[0] < 0.04 && count >= 60, detail)
+      assert.ok(
+        gaps.slice(1).every((d) => d < 0.06),
+        detail,
+      )
+      high = Math.max(high, gaps[0])
+      low = Math.min(low, floor)
+      minCount = Math.min(minCount, count)
+    }
+  }
+  console.log(name, 'fall', { cases, high, low, minCount })
 }

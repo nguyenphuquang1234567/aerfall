@@ -314,6 +314,22 @@ function sample(g, x, z) {
   return lerp(lerp(g[i], g[i + 1], u - a), lerp(g[i + N], g[i + N + 1], u - a), v - b)
 }
 export const height = (x, z) => sample(grid, x, z)
+// The rendered grid splits each square along the (0,0) to (1,1) diagonal.
+// Use the actual triangles for stationary, wide contacts on uneven ground.
+export function terrainY(x, z) {
+  const u = clamp(x + H, 0, N - 1.001),
+    v = clamp(z + H, 0, N - 1.001),
+    a = u | 0,
+    b = v | 0,
+    i = b * N + a,
+    dx = u - a,
+    dz = v - b
+  return (
+    grid[i] * (1 - Math.max(dx, dz)) +
+    grid[i + N + 1] * Math.min(dx, dz) +
+    (dx > dz ? grid[i + 1] * (dx - dz) : grid[i + N] * (dz - dx))
+  )
+}
 export const roadAt = (x, z) => sample(trail, x, z)
 export const blendAt = (x, z) => 5 * ((Math.round(z) + H) * N + Math.round(x) + H)
 export const inside = (x, z) => hypot(x, z) < radius(x, z) - 2

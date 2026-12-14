@@ -2,7 +2,7 @@ import * as T from 'three'
 
 // A sweep in bind space keeps the broken edge attached while a limb is still
 // moving. Clip the same fragments in the shadow map so no silhouette lingers.
-export function vanish(model, color) {
+export function vanish(model, color, sweep = null) {
   const amount = { value: 0 },
     edge = { value: new T.Color(color) }
   model.traverse((m) => {
@@ -15,7 +15,7 @@ export function vanish(model, color) {
     function inject(mat, shadow) {
       const old = mat.onBeforeCompile,
         signature = mat.customProgramCacheKey()
-      mat.customProgramCacheKey = () => signature + 'ash' + shadow
+      mat.customProgramCacheKey = () => signature + 'ash' + shadow + (sweep ? 'down' : '')
       mat.onBeforeCompile = (s, r) => {
         old.call(mat, s, r)
         Object.assign(s.uniforms, { amount, edgeTint: edge, domain })
@@ -25,7 +25,19 @@ export function vanish(model, color) {
             '#include <begin_vertex>',
             '#include <begin_vertex>\n ashPoint=(position-vec3(0.,domain.x,0.))*domain.y;',
           )
+        if (sweep) {
+          // Read the skinned height after the legs fold. Keep the underside
+          // and its shadow intact while the top breaks up.
+          s.uniforms.ashPlane = { value: sweep }
+          s.vertexShader =
+            'varying float ashDepth; uniform vec4 ashPlane;\n' +
+            s.vertexShader.replace(
+              '#include <skinning_vertex>',
+              '#include <skinning_vertex>\n ashDepth=dot(ashPlane,vec4(transformed,1.));',
+            )
+        }
         s.fragmentShader =
+          (sweep ? 'varying float ashDepth;\n' : '') +
           `varying vec3 ashPoint;uniform float amount;uniform vec3 edgeTint;
         float ashHash(vec3 p){
           p=fract(p*.1031);
@@ -46,7 +58,7 @@ export function vanish(model, color) {
           float burn=1.;
           if(amount>0.){
             float ash=ashNoise(ashPoint*9.)*.67+ashNoise(ashPoint*31.)*.33;
-            burn=.61*ashPoint.y+.39*ash-1.13*amount+.056;
+            burn=${sweep ? '.81*clamp(ashDepth,0.,1.)+.19*ash' : '.61*ashPoint.y+.39*ash'}-1.13*amount+.056;
             if(burn<0.)discard;
           }
         `,

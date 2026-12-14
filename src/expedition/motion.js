@@ -150,6 +150,13 @@ export function animate(obj, e, t, now) {
 }
 function pose(obj, e, t, now, v) {
   const { group, tint, joints: B } = obj
+  // Contact corrections on a collapsed animal belong to that life only.
+  const { grounded, bones, rest: bind } = obj.fall
+  if (grounded?.relaxed) {
+    for (let i = 0; i < bones.length; i++) bones[i].position.copy(bind[i])
+    grounded.relaxed = false
+    grounded.settled = null
+  }
   const stride = clamp(v.pace / 1.35),
     rest = v.graze
   const offset = e.type === 'puffcap' && e.attack % 3 !== 2 ? 0.36 : 0

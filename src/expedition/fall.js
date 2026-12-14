@@ -1,12 +1,14 @@
-import { Quaternion, Vector3 } from 'three'
+import { Quaternion, Vector3, Vector4 } from 'three'
 import { smooth, clamp, lerp } from '../combat.js'
-import { height } from './atlas.js'
+import { height, terrainY } from './atlas.js'
 import { solveFeet } from './vael.js'
 import { vanish } from '../vanish.js'
 
 const { sin, cos, exp, min, max, PI } = Math
 const sides = [-1, 1],
   heads = [-1, 0, 1]
+const up = new Vector3(0, 1, 0),
+  identity = new Quaternion()
 const rotation = new Quaternion(),
   offset = new Vector3(),
   probe = new Vector3()
@@ -27,7 +29,7 @@ function supportVertices(geometry, type) {
   // wing can touch the slope before the old lowest point of the bind pose.
   const { position: p, skinIndex } = geometry.attributes
   const cells = new Map()
-  const density = type === 'warden' || type === 'tempest' ? 16 : 10
+  const density = type === 'warden' || type === 'tempest' || type === 'briarhog' ? 16 : 10
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i),
       y = p.getY(i),
@@ -53,13 +55,36 @@ function supportVertices(geometry, type) {
   hulls.set(geometry, support)
   return support
 }
+// Bucket hull samples by the first joint below the trunk. This also
+// separates the head from the hindquarters, and the two claws from the shell.
+function contactGroups(skin, joints, support, bones) {
+  const body = joints.Body
+  const limbs = body.children.filter((b) => b.isBone)
+  const index = skin.skeleton.bones.map((bone) => {
+    while (bone !== body && bone.parent !== body) bone = bone.parent
+    return limbs.indexOf(bone) + 1
+  })
+  const { skinIndex } = skin.geometry.attributes
+  const legs = bones.map((bone) => (/^(Hip|Knee|Paw)/.test(bone.name) ? +bone.name.slice(-1) : -1))
+  return {
+    limbs,
+    legs,
+    relaxed: false,
+    settled: null,
+    slots: Uint8Array.from(support, (i) => index[skinIndex.getX(i)]),
+    gaps: new Float32Array(limbs.length + 1),
+  }
+}
 export function fallingRig(model, joints, type) {
   const skin = model.getObjectByProperty('isSkinnedMesh', true)
   const bones = Object.values(joints)
   const rest = bones.map((n) => n.position.clone())
   const support = supportVertices(skin.geometry, type)
-  const fade = vanish(model, colors[type])
-  return { skin, rest, bones, support, fade }
+  const grounded =
+    type === 'briarhog' || type === 'iceclaw' ? contactGroups(skin, joints, support, bones) : null
+  const sweep = grounded ? new Vector4() : null
+  const fade = vanish(model, colors[type], sweep)
+  return { skin, rest, bones, support, fade, grounded, sweep }
 }
 
 // Capture before a pooled slot can be assigned to a different creature.
@@ -79,17 +104,95 @@ export function remember(obj, v) {
 }
 const pulse = (t, a, b, c) => smooth(a, b, t) * (1 - smooth(b, c, t))
 const wobble = (t, f) => (t > 0 ? sin(t * f) * exp(-9 * t) : 0)
-function bendLegs(B, front, rear, crab) {
+// Local hip/knee/ankle angles fitted to the four individual Meshy limbs.
+// The meshes start in asymmetric stances. Mirroring one side leaves one
+// hoof (or the tip of one ice leg) bearing the weight of the entire body.
+const boarLegs = [
+  [0.293, 0.168, -1.04, -0.324, -0.424, 0],
+  [0.497, -0.273, -0.968, 0.335, -0.265, 0],
+  [0.162, 0.242, 0.654, 0.199, 0.619, 0],
+  [0.336, -0.277, 0.788, -0.241, 0.665, 0],
+]
+const crabLegs = [
+  [0.143, -0.296, 0.153, -0.47, 0.08, 0.12],
+  [0.242, 0.295, 0.143, 0.393, 0.08, -0.208],
+  [0.129, 0.272, 0.142, 0.455, 0.08, -0.128],
+  [-0.069, -0.239, -0.089, -0.494, 0.08, 0.064],
+]
+function fold(B, legs) {
   for (let i = 0; i < 4; i++) {
-    const u = i < 2 ? front : rear
-    const s = crab ? (i === 0 || i === 3 ? -1 : 1) : i % 2 ? -1 : 1
-    B['Hip' + i].rotation.set((i < 2 ? -0.61 : 0.62) * u, 0.08 * s * u, (crab ? 0.18 : 0.47) * s * u)
-    B['Knee' + i].rotation.set((i < 2 ? 1.31 : -1.23) * u, 0, (crab ? 0.68 : 0.28) * s * u)
+    const [hx, hz, kx, kz, ax, az] = legs[i]
+    B['Hip' + i].rotation.set(hx, 0, hz)
+    B['Knee' + i].rotation.set(kx, 0, kz)
+    B['Paw' + i].rotation.set(ax, 0, az)
   }
+}
+function slump(B, crab, t, hit, side, back) {
+  // End the residual motion before the dissolve. Tilt around the trunk,
+  // keeping the root under it rather than orbiting around a ground pivot.
+  const weight = smooth(0.165, hit, t)
+  const recoil = wobble(t - hit, 27) * (1 - smooth(hit + 0.1, hit + 0.34, t))
+  const give = pulse(t, 0.15, 0.315, hit)
+  if (crab) {
+    fold(B, crabLegs)
+    B.Body.rotation.set(
+      -0.052 * weight - 0.048 * back + 0.024 * give,
+      0,
+      0.005 * weight + side * 0.037 * give,
+    )
+    // Pincers recoil, open out, then land a few frames apart.
+    for (const s of sides) {
+      const release = smooth(0.135, hit + (s === side ? 0.085 : 0), t)
+      const wide = pulse(t, 0.055, 0.284, hit + 0.137)
+      B['Pincer' + s].rotation.set(
+        (s < 0 ? -0.614 : -0.525) - 0.36 * wide + 0.013 * recoil,
+        s * (0.51 * release + 0.16 * wide),
+        s * (s < 0 ? 0.659 : 0.722) * release,
+      )
+      B['Claw' + s].rotation.set(
+        (s < 0 ? -0.228 : -0.34) * release - 0.112 * wide,
+        -0.18 * s * release,
+        s * (0.32 * wide - (s < 0 ? 0.198 : 0.176) * release),
+      )
+      B['Jaw' + s].rotation.set(
+        (s < 0 ? 0.008 : 0.068) * release + 0.24 * wide,
+        0.03 * s * release,
+        0.1 * s * release,
+      )
+    }
+    return 1 - 0.056 * weight - 0.044 * recoil
+  }
+  const front = smooth(0.065, hit - 0.101, t)
+  const rear = smooth(0.203, hit, t)
+  const head = smooth(0.24, hit + 0.066, t)
+  const trail = smooth(0.273, hit + 0.165, t)
+  fold(B, boarLegs)
+  B.Body.rotation.set(
+    -0.028 * weight - 0.057 * back + 0.125 * give,
+    0,
+    0.012 * weight + 0.048 * side * give,
+  )
+  B.Withers.rotation.set(0.025 * front + 0.043 * give, 0.084 * side * give, 0)
+  B.Haunch.rotation.set(-0.45 * rear, 0, -0.06 * rear)
+  B.Neck.rotation.set(
+    (side > 0 ? 0.354 : 0.223) * head - 0.151 * back - 0.031 * recoil,
+    0.42 * side * head,
+    (side > 0 ? 0.091 : -0.045) * head,
+  )
+  B.Head.rotation.set(
+    (side > 0 ? 0.221 : 0.148) * head,
+    0.17 * side * head,
+    (side > 0 ? 0.414 : -0.358) * head,
+  )
+  B.Tail.rotation.set(-0.13 * trail + 0.56 * give, 0.19 * side * give, -0.05 * trail)
+  B.TailTip.rotation.set(-0.26 * trail, -0.18 * trail - 0.26 * side * recoil, 0)
+  B.Tuft.rotation.x = -0.2 * give + 0.18 * recoil
+  for (const s of sides) B['Ear' + s].rotation.z = s * (0.31 * head + 0.17 * recoil)
+  return 1 - 0.09 * weight - 0.032 * recoil
 }
 export function fall(obj, e, v, elapsed) {
   const { group, tint, joints: B } = obj
-  const { bones, rest, skin, support, fade } = obj.fall
+  const { bones, rest, skin, support, fade, grounded, sweep } = obj.fall
   const duration = e.fallDuration,
     t = max(0, elapsed),
     frame = v.frame
@@ -102,7 +205,20 @@ export function fall(obj, e, v, elapsed) {
   const drop = smooth(0.132 * slow, hit, t)
   const inertia = wobble(t - hit, 22)
   const late = smooth(hit - 0.084, hit + 0.295 * slow, t)
-  const drift = 0.17 * back + 0.107 * drop
+  fade.value = smooth(duration - (e.boss ? 1.19 : 0.65), duration, t)
+  tint.flash.value = 0.34 * exp(-14 * t)
+  tint.rim.value = 0.16 * back + 0.29 * sin(fade.value * PI)
+  tint.shade.value = 0.21 * drop
+  if (grounded) {
+    // The remainder is a material dissolve. Reuse the resting pose only
+    // while this render slot still belongs to the same individual.
+    const still = t >= hit + 0.34
+    if (still && grounded.settled === v) return
+    grounded.settled = still ? v : null
+    grounded.relaxed = true
+  }
+  const drift = grounded ? 0.082 * smooth(0, 0.24, t) + 0.029 * back : 0.17 * back + 0.107 * drop
+  let compression = 1
   let pitch = 0,
     roll = 0,
     yaw = 0,
@@ -113,30 +229,9 @@ export function fall(obj, e, v, elapsed) {
     bones[i].scale.setScalar(1)
   }
   switch (e.type) {
-    case 'briarhog': {
-      const fore = smooth(0.106, 0.423, t)
-      bendLegs(B, fore, drop, false)
-      pitch = -0.19 * back + 0.24 * fore - 0.096 * drop - 0.064 * inertia
-      roll = side * (0.1 * fore + 1.19 * drop + 0.15 * inertia - 0.14 * late)
-      B.Neck.rotation.set(-0.19 * back + 0.26 * fore, -0.31 * side * drop, 0)
-      B.Head.rotation.set(0.21 * late, 0.18 * side * late, 0.14 * side * inertia)
-      B.Tail.rotation.set(-0.59 * back + 0.28 * drop, 0.19 * inertia, 0)
-      B.TailTip.rotation.y = 0.53 * sin(11 * t) * exp(-2 * t)
-      break
-    }
+    case 'briarhog':
     case 'iceclaw': {
-      bendLegs(B, drop, drop, true)
-      pitch = -0.17 * back + 0.1 * drop
-      roll = side * (0.186 * back - 0.061 * drop + 0.1 * inertia)
-      for (const s of sides) {
-        const release = smooth(0.21 + 0.09 * s, 0.59 + 0.091 * s, t)
-        B['Pincer' + s].rotation.set(
-          -0.67 * back + 0.31 * release,
-          s * (0.41 * back - 0.67 * release),
-          s * 0.38 * release,
-        )
-        B['Claw' + s].rotation.set(-0.18 * release, 0.46 * s * release, s * (0.49 * back - 0.31 * late))
-      }
+      compression = slump(B, e.type === 'iceclaw', t, hit, side, back)
       break
     }
     case 'puffcap':
@@ -245,14 +340,35 @@ export function fall(obj, e, v, elapsed) {
       break
     }
   }
-  // Ease out of the actual last animated pose, even for a mid-air defeat.
+  // Blend each leg directly from the last walk or attack pose. Passing
+  // through a straight bind leg can lift the torso during a collapse.
   for (let i = 0; i < bones.length; i++) {
-    bones[i].quaternion.slerp(rotation.fromArray(frame, i * 7), 1 - blend)
-    bones[i].position.lerp(offset.fromArray(frame, i * 7 + 4), 1 - blend)
+    const foot = grounded ? grounded.legs[i] : -1
+    let k = blend
+    if (foot >= 0) {
+      if (e.type === 'iceclaw') k = smooth(0.073 + 0.012 * foot, hit, t)
+      else k = foot < 2 ? smooth(0.048, hit - 0.085, t) : smooth(0.092, hit, t)
+    }
+    bones[i].quaternion.slerp(rotation.fromArray(frame, i * 7), 1 - k)
+    bones[i].position.lerp(offset.fromArray(frame, i * 7 + 4), 1 - k)
   }
-  B.Body.scale.y = lerp(frame[j + 6], 1, blend)
+  B.Body.scale.y = lerp(frame[j + 6], compression, blend)
   group.scale.set(1, lerp(frame[j + 5], 1, blend), 1)
-  group.rotation.set(pitch + v.lean, v.yaw + yaw, roll + v.roll, 'YXZ')
+  if (grounded) {
+    // Sample the slope even if the creature died on its first frame.
+    const dx = sin(v.yaw) * 0.87,
+      dz = cos(v.yaw) * 0.87
+    const grade = (u, w) => (terrainY(e.x + u, e.z + w) - terrainY(e.x - u, e.z - w)) / 1.74
+    rotation.setFromUnitVectors(up, offset.set(-grade(dz, -dx), 1, -grade(dx, dz)).normalize())
+    // Measure the dissolve plane along the grade in the local skin space.
+    const crab = e.type === 'iceclaw'
+    const span = crab ? 0.85 : 1.05
+    const dir = -obj.model.scale.x / span
+    sweep.set(offset.x * dir, offset.y * dir, offset.z * dir, 1 - (crab ? 0.246 : 0.418) / span)
+    rotation.slerp(identity, 1 - blend)
+    B.Body.quaternion.premultiply(rotation)
+    group.rotation.set(0, v.yaw, 0)
+  } else group.rotation.set(pitch + v.lean, v.yaw + yaw, roll + v.roll, 'YXZ')
   group.quaternion.slerp(rotation.fromArray(frame, j), 1 - blend)
   const x = e.x - sin(v.yaw) * drift,
     z = e.z - cos(v.yaw) * drift
@@ -262,14 +378,34 @@ export function fall(obj, e, v, elapsed) {
   group.updateMatrixWorld(true)
   const origin = group.matrixWorld.elements
   let lowest = 1e4
+  const gaps = grounded?.gaps
+  if (gaps) gaps.fill(1e4)
+  const surface = grounded ? terrainY : height
   for (let i = 0; i < support.length; i++) {
     skin.getVertexPosition(support[i], probe).applyMatrix4(skin.matrixWorld)
     const y = probe.y - origin[13] + group.position.y
-    lowest = min(lowest, y - height(probe.x - origin[12] + x, probe.z - origin[14] + z))
+    const gap = y - surface(probe.x - origin[12] + x, probe.z - origin[14] + z)
+    lowest = min(lowest, gap)
+    if (gaps) {
+      const slot = grounded.slots[i]
+      gaps[slot] = min(gaps[slot], gap)
+    }
   }
-  group.position.y = lerp(frame[j + 4], group.position.y - lowest + air - 0.012, blend)
-  fade.value = smooth(duration - (e.boss ? 1.19 : 0.65), duration, t)
-  tint.flash.value = 0.34 * exp(-14 * t)
-  tint.rim.value = 0.16 * back + 0.29 * sin(fade.value * PI)
-  tint.shade.value = 0.21 * drop
+  if (grounded && t > hit - 0.11) {
+    // Once the belly bears the weight, let the relaxed limbs conform to
+    // local bumps. A lone raised foot must never prop the torso up again.
+    const load = smooth(hit - 0.11, hit + 0.032, t)
+    const base = min(gaps[0], lowest + 0.22)
+    offset.copy(up).applyQuaternion(rotation.copy(B.Body.quaternion).invert()).divide(B.Body.scale)
+    for (let i = 0; i < grounded.limbs.length; i++) {
+      const dy = clamp(base - gaps[i + 1], -0.19, 0.22)
+      grounded.limbs[i].position.addScaledVector(offset, (dy * load) / obj.model.scale.x)
+    }
+    lowest = lerp(lowest, base, load)
+  }
+  group.position.y = lerp(
+    frame[j + 4],
+    group.position.y - lowest + air - (grounded ? 0.007 : 0.012),
+    grounded ? smooth(0, 0.081, t) : blend,
+  )
 }
