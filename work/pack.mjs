@@ -69,7 +69,7 @@ for (const name of process.argv.slice(2)) {
         )
     }
   }
-  const size = ['rig', 'nightbloom', 'tideglass', 'vesper'].includes(name)
+  const size = ['rig', 'nightbloom', 'tideglass', 'vesper', 'viridia'].includes(name)
     ? 2048
     : name === 'dummy'
       ? 1536

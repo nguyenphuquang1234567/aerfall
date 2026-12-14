@@ -16,7 +16,7 @@ export class Sound {
     this.output = limiter
     this.mix.connect(limiter).connect(this.ctx.destination)
     this.ready = Promise.all(
-      'cut arc strike burst fall air chime charge step stepR plume peal wind draw silk clang gale bloom eclipse sunder crash rill pearl foam surge carp current oracle undertow deluge harp lyre prism strum flutter whisper snap timpani halo reverse coda glint'
+      'cut arc strike burst fall air chime charge step stepR plume peal wind draw silk clang gale bloom eclipse sunder crash rill pearl foam surge carp current oracle undertow deluge harp lyre prism strum flutter whisper snap timpani halo reverse coda glint dew sap thorn briar fume molt coil sigil wyrm eclipseRise ruin nectar'
         .split(' ')
         .map(async (k) => {
           const response = await fetch(resource('./sfx/' + k + '.wav'))
@@ -39,7 +39,16 @@ export class Sound {
     src.playbackRate.value = rate
     p.pan.value = pan
     // Follow the leading edge across the stereo image during a moving cut.
-    if ((k === 'whisper' || k === 'flutter' || k === 'silk' || k === 'rill' || k === 'surge') && pan)
+    if (
+      (k === 'thorn' ||
+        k === 'molt' ||
+        k === 'whisper' ||
+        k === 'flutter' ||
+        k === 'silk' ||
+        k === 'rill' ||
+        k === 'surge') &&
+      pan
+    )
       p.pan.linearRampToValueAtTime(-pan, ctx.currentTime + (k === 'surge' ? 0.83 : 0.22) / rate)
     if (loop) this.windLevel = gain.gain
     gain.gain.value = vol
@@ -61,6 +70,29 @@ export class Sound {
     this.windLevel.setTargetAtTime(on ? 0.024 : 0.21, now, on ? 0.16 : 0.57)
   }
   // Drive contact layers from confirmed hits, so a miss only plays the air cue.
+  venomPulse(enhanced, count) {
+    this.play('dew', enhanced ? 0.235 : 0.155, 1.12 + 0.079 * count, count % 2 ? 0.19 : -0.19)
+  }
+  viridiaHit({ a, i, big, rapid, spent }) {
+    const side = i % 2 ? 0.37 : -0.37
+    this.play(
+      'sap',
+      big ? 0.87 : rapid ? 0.47 : 0.71,
+      (big ? 0.69 : rapid ? 1.33 : 1.1) + 0.097 * i,
+      side,
+    )
+    if (big) {
+      this.play('ruin', 1, 0.94)
+      this.play('briar', 0.66, 0.84)
+      this.play('nectar', 0.25 + 0.067 * spent, 0.62)
+      return
+    }
+    if (a.id === 'e' || a.id === 'r') this.play('briar', rapid ? 0.42 : 0.57, 1.46 - i * 0.17, -side)
+    if (!rapid) this.play('strike', a.id === 'f' ? 0.66 : 0.37, a.id === 'c' ? 0.86 : 1.07)
+    if (a.id === 'q' || a.id === 'f' || a.id === 'c')
+      this.play('nectar', rapid ? 0.104 : 0.257, 1.14 + i * 0.17, -side)
+    else this.play('dew', 0.24, 1.15 + i * 0.24, -side)
+  }
   vesperHit({ a, i, big, rapid }) {
     const id = a.id
     const side = i % 2 ? 0.37 : -0.37

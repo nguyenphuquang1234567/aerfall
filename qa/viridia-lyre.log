@@ -1,0 +1,33 @@
+desktop {
+  count: 878,
+  collar: 2.1291728660241352e-7,
+  fx: 17,
+  cues: [
+    'whisper', 'lyre',
+    'snap',    'prism',
+    'timpani', 'reverse',
+    'flutter', 'strum',
+    'burst',   'glint',
+    'halo',    'gale',
+    'plume',   'coda',
+    'air'
+  ],
+  contacts: 21
+}
+touch {
+  count: 878,
+  collar: 2.1291728660241352e-7,
+  fx: 17,
+  cues: [
+    'whisper', 'lyre',
+    'snap',    'prism',
+    'timpani', 'reverse',
+    'flutter', 'strum',
+    'burst',   'glint',
+    'halo',    'gale',
+    'plume',   'coda',
+    'air'
+  ],
+  contacts: 21
+}
+{ errors: [] }

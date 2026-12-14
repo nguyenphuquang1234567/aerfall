@@ -158,6 +158,8 @@ test('Style request waits for ultimate, preserves cooldowns, can be withdrawn an
   run(g, 1.26)
   assert.ok(!g.sword && g.cd.q > 0)
   g.press('swap')
+  assert.ok(g.viridia && g.cd.r === 0)
+  g.press('swap')
   assert.ok(g.vesper && g.cd.r === 0)
   g.press('swap')
   assert.ok(g.tide && g.cd.r === 0)
@@ -241,6 +243,8 @@ test('Tideglass ranged combo and style changes retain cooldowns and share dash',
   g.press('dash')
   g.press('swap')
   run(g, 0.49)
+  assert(g.viridia && g.cd.dash > 0)
+  g.press('swap')
   assert(g.vesper && g.cd.dash > 0)
   g.press('swap')
   assert(g.tide && g.cd.dash > 0 && g.cd.r > 0)
@@ -283,7 +287,7 @@ for (const hz of [30, 60, 144]) {
     }
   })
 }
-test('Vesper combo, queue, four separate cooldowns and common dash', () => {
+test('Vesper combo, queue, five separate cooldowns and common dash', () => {
   const events = []
   const g = new Combat((event, data) => {
     if (event === 'start') events.push(data.id)
@@ -298,7 +302,7 @@ test('Vesper combo, queue, four separate cooldowns and common dash', () => {
   assert(!g.pendingSwap)
   g.press('swap')
   run(g, 5.04)
-  for (const kit of ['tideglass', 'nightbloom', 'skyweaver']) {
+  for (const kit of ['tideglass', 'nightbloom', 'skyweaver', 'viridia']) {
     assert.equal(g.kit, kit)
     assert.equal(g.cd.r, 0)
     g.press('swap')
@@ -308,4 +312,84 @@ test('Vesper combo, queue, four separate cooldowns and common dash', () => {
   g.press('swap')
   run(g, 0.52)
   assert(g.tide && g.cd.dash > 0)
+})
+
+for (const hz of [30, 60, 144]) {
+  test('Viridia contact timing, six stacks, empowered ticks and detonation at ' + hz + ' Hz', () => {
+    for (const distance of [1.3, 10.89]) {
+      const log = []
+      const g = new Combat((event, d) => {
+        if (event === 'hit') log.push([d.a.id, d.a.t, d.i, d.spent])
+        if (event === 'poison') log.push(['tick', d.power, d.enhanced])
+      }, 'viridia')
+      g.x = 0
+      g.z = distance
+      const play = (id) => {
+        g.press(id)
+        for (let i = 0; i < 6 * hz && g.action; i++) g.tick(1 / hz, 0, 0, false)
+        const hits = log.filter((row) => row[0] === id)
+        assert.equal(hits.length, g.moves[id].hit.length)
+        for (const [, t, i] of hits) assert.ok(Math.abs(t - g.moves[id].hit[i]) <= 1 / hz + 1e-6)
+      }
+      play('q')
+      assert.equal(g.venom.stacks, 2)
+      play('e')
+      assert.equal(g.venom.stacks, 3)
+      play('f')
+      assert(g.distance >= 4.599)
+      assert.equal(g.venom.stacks, 6)
+      play('r')
+      assert(log.some(([k, v, boost]) => k === 'tick' && v === 768 && boost))
+      assert.equal(g.venom.stacks, 0)
+      assert.equal(log.at(-1)[3], 6)
+      assert.equal(g.hp, maxHP - g.total)
+      const sum = g.total
+      run(g, 5, false, 0, 0, hz)
+      assert.equal(g.total, sum)
+    }
+  })
+  test('Viridia periodic damage is independent of hitstop and persists on swap at ' + hz + ' Hz', () => {
+    const dots = []
+    const g = new Combat((event, data) => {
+      if (event === 'poison') dots.push(data.power)
+    }, 'viridia')
+    g.press('a')
+    g.press('swap')
+    run(g, 1, false, 0, 0, hz)
+    assert(g.vesper && g.venom.stacks === 1)
+    const t = g.time
+    g.tick(0, 0, 0, false)
+    assert.equal(g.time, t)
+    run(g, 5, false, 0, 0, hz)
+    assert.deepEqual(dots, Array(6).fill(64))
+    assert.equal(g.venom.stacks, 0)
+    assert.equal(g.total, 312 + 384)
+  })
+}
+test('Viridia cannot damage the next dummy or carry stacks between resets', () => {
+  const g = new Combat(() => {}, 'viridia')
+  g.hp = 320
+  g.press('a')
+  run(g, 1.3)
+  assert.ok(g.restore && !g.venom.stacks && !g.venom.wellUntil)
+  run(g, 5)
+  assert.equal(g.hp, maxHP)
+  g.press('r')
+  run(g, 5.75)
+  assert(!g.venom.stacks && g.total > 10000)
+})
+test('Six-stack cap, no application on missed casts and no tick drift on refresh', () => {
+  const g = new Combat(() => {}, 'viridia')
+  g.x = 20
+  g.press('a')
+  g.tick(0.35, 0, 0, false)
+  assert.equal(g.venom.stacks, 0)
+  run(g, 0.4)
+  g.press('q')
+  run(g, 0.57)
+  const next = g.venom.next
+  run(g, 0.343)
+  assert.equal(g.venom.next, next)
+  run(g, 5, true)
+  assert.equal(g.venom.stacks, 6)
 })

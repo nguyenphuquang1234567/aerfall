@@ -9,11 +9,18 @@ fs.mkdirSync(dir, { recursive: true })
 try {
   const page = await b.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 })
   page.on('pageerror', (e) => console.error(e))
+  const viridia = process.argv.includes('--viridia')
   const vesper = process.argv.includes('--vesper')
   const tide = process.argv.includes('--tide')
   await page.goto(
     'http://127.0.0.1:5177/' +
-      (vesper ? '?style=vesper' : tide ? '?style=tideglass' : '?style=nightbloom'),
+      (viridia
+        ? '?style=viridia'
+        : vesper
+          ? '?style=vesper'
+          : tide
+            ? '?style=tideglass'
+            : '?style=nightbloom'),
   )
   await page.waitForFunction(() => !!window.qa && !document.querySelector('#load'))
   const session = await page.context().newCDPSession(page),
@@ -27,7 +34,7 @@ try {
   const wait = (t) => page.waitForTimeout(t),
     key = (k) => page.keyboard.press(k)
   const blade = process.argv.includes('--sword')
-  if (!vesper && !tide && !blade && !process.argv.includes('--running')) await key('v')
+  if (!viridia && !vesper && !tide && !blade && !process.argv.includes('--running')) await key('v')
   await page.evaluate(async () => {
     const sfx = qa.sfx
     await sfx.ctx.resume()
@@ -83,10 +90,12 @@ try {
       await key('v')
       await wait(605)
       await key('v')
+      await wait(605)
+      await key('v')
       await wait(880)
     } else await wait(1150)
     await page.keyboard.down('w')
-    await wait(tide || vesper ? 214 : 300)
+    await wait(viridia || tide || vesper ? 214 : 300)
     await page.keyboard.up('w')
     await page.mouse.move(605, 397)
     await page.mouse.down()
@@ -94,18 +103,18 @@ try {
     await page.mouse.up()
     const done = () => page.waitForFunction(() => !qa.g.action)
     await done()
-    await page.keyboard.down(tide || vesper ? 'a' : 's')
+    await page.keyboard.down(viridia || tide || vesper ? 'a' : 's')
     await wait(150)
     await key('Space')
     await wait(270)
-    await page.keyboard.up(tide || vesper ? 'a' : 's')
+    await page.keyboard.up(viridia || tide || vesper ? 'a' : 's')
     await done()
     await wait(160)
     for (let k of ['q', 'e', 'f', 'r']) {
       await key(k)
       await wait(100)
       await done()
-      await wait(k === 'r' ? 1800 : tide || vesper ? 525 : blade ? 520 : 250)
+      await wait(k === 'r' ? 1800 : viridia || tide || vesper ? 525 : blade ? 520 : 250)
       if (blade && k === 'q') {
         await page.keyboard.down('s')
         await wait(407)

@@ -20,7 +20,7 @@ try {
       low = {},
       jerk = {},
       old = p.clone()
-    for (const kit of ['nightbloom', 'skyweaver', 'vesper', 'tideglass']) {
+    for (const kit of ['nightbloom', 'skyweaver', 'viridia', 'vesper', 'tideglass']) {
       for (const id of ['a', 'b', 'c', 'q', 'e', 'f', 'r', 'dash']) {
         qa.sample('', 0)
         if (qa.g.kit !== kit) qa.g.press('swap')

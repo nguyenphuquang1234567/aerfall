@@ -1,0 +1,212 @@
+
+> aerfall@1.0.0 test
+> node --test qa/combat.test.js
+
+TAP version 13
+# Subtest: Hit counts and hitstop at 30 Hz
+ok 1 - Hit counts and hitstop at 30 Hz
+  ---
+  duration_ms: 2.312875
+  type: 'test'
+  ...
+# Subtest: Hit counts and hitstop at 60 Hz
+ok 2 - Hit counts and hitstop at 60 Hz
+  ---
+  duration_ms: 1.904583
+  type: 'test'
+  ...
+# Subtest: Hit counts and hitstop at 144 Hz
+ok 3 - Hit counts and hitstop at 144 Hz
+  ---
+  duration_ms: 3.883042
+  type: 'test'
+  ...
+# Subtest: Hold to chain three distinct attacks
+ok 4 - Hold to chain three distinct attacks
+  ---
+  duration_ms: 0.699541
+  type: 'test'
+  ...
+# Subtest: Out-of-range attacks miss, movement and dash cannot cross the boundary
+ok 5 - Out-of-range attacks miss, movement and dash cannot cross the boundary
+  ---
+  duration_ms: 0.94025
+  type: 'test'
+  ...
+# Subtest: Recovery and cooldown are independent and queued input never interrupts ultimate
+ok 6 - Recovery and cooldown are independent and queued input never interrupts ultimate
+  ---
+  duration_ms: 2.185084
+  type: 'test'
+  ...
+# Subtest: Heavenfall crosses the arena from the far boundary before the wing reveal ends
+ok 7 - Heavenfall crosses the arena from the far boundary before the wing reveal ends
+  ---
+  duration_ms: 1.307625
+  type: 'test'
+  ...
+# Subtest: Footfalls follow the running cycle and stop at the rim at 30 Hz
+ok 8 - Footfalls follow the running cycle and stop at the rim at 30 Hz
+  ---
+  duration_ms: 0.34175
+  type: 'test'
+  ...
+# Subtest: Footfalls follow the running cycle and stop at the rim at 60 Hz
+ok 9 - Footfalls follow the running cycle and stop at the rim at 60 Hz
+  ---
+  duration_ms: 0.720458
+  type: 'test'
+  ...
+# Subtest: Footfalls follow the running cycle and stop at the rim at 144 Hz
+ok 10 - Footfalls follow the running cycle and stop at the rim at 144 Hz
+  ---
+  duration_ms: 1.419625
+  type: 'test'
+  ...
+# Subtest: No running sounds during dash, recovery or while idle
+ok 11 - No running sounds during dash, recovery or while idle
+  ---
+  duration_ms: 0.562916
+  type: 'test'
+  ...
+# Subtest: Pushing directly against the boundary cannot produce footsteps
+ok 12 - Pushing directly against the boundary cannot produce footsteps
+  ---
+  duration_ms: 0.259667
+  type: 'test'
+  ...
+# Subtest: Nightbloom hits and audio markers once per swing at 30 Hz
+ok 13 - Nightbloom hits and audio markers once per swing at 30 Hz
+  ---
+  duration_ms: 1.385583
+  type: 'test'
+  ...
+# Subtest: Nightbloom hits and audio markers once per swing at 60 Hz
+ok 14 - Nightbloom hits and audio markers once per swing at 60 Hz
+  ---
+  duration_ms: 2.355459
+  type: 'test'
+  ...
+# Subtest: Nightbloom hits and audio markers once per swing at 144 Hz
+ok 15 - Nightbloom hits and audio markers once per swing at 144 Hz
+  ---
+  duration_ms: 5.069959
+  type: 'test'
+  ...
+# Subtest: Style request waits for ultimate, preserves cooldowns, can be withdrawn and shares dash
+ok 16 - Style request waits for ultimate, preserves cooldowns, can be withdrawn and shares dash
+  ---
+  duration_ms: 2.186792
+  type: 'test'
+  ...
+# Subtest: Nightbloom three-hit chain and long-distance contact
+ok 17 - Nightbloom three-hit chain and long-distance contact
+  ---
+  duration_ms: 4.80325
+  type: 'test'
+  ...
+# Subtest: Tideglass hit and audio timing at close and far range at 30 Hz
+ok 18 - Tideglass hit and audio timing at close and far range at 30 Hz
+  ---
+  duration_ms: 3.531834
+  type: 'test'
+  ...
+# Subtest: Tideglass hit and audio timing at close and far range at 60 Hz
+ok 19 - Tideglass hit and audio timing at close and far range at 60 Hz
+  ---
+  duration_ms: 3.754
+  type: 'test'
+  ...
+# Subtest: Tideglass hit and audio timing at close and far range at 144 Hz
+ok 20 - Tideglass hit and audio timing at close and far range at 144 Hz
+  ---
+  duration_ms: 4.54825
+  type: 'test'
+  ...
+# Subtest: Tideglass ranged combo and style changes retain cooldowns and share dash
+ok 21 - Tideglass ranged combo and style changes retain cooldowns and share dash
+  ---
+  duration_ms: 2.020166
+  type: 'test'
+  ...
+# Subtest: Vesper casts, notes and hits at 30 Hz
+ok 22 - Vesper casts, notes and hits at 30 Hz
+  ---
+  duration_ms: 4.363375
+  type: 'test'
+  ...
+# Subtest: Vesper casts, notes and hits at 60 Hz
+ok 23 - Vesper casts, notes and hits at 60 Hz
+  ---
+  duration_ms: 5.064791
+  type: 'test'
+  ...
+# Subtest: Vesper casts, notes and hits at 144 Hz
+ok 24 - Vesper casts, notes and hits at 144 Hz
+  ---
+  duration_ms: 4.592459
+  type: 'test'
+  ...
+# Subtest: Vesper combo, queue, five separate cooldowns and common dash
+ok 25 - Vesper combo, queue, five separate cooldowns and common dash
+  ---
+  duration_ms: 0.81925
+  type: 'test'
+  ...
+# Subtest: Viridia contact timing, six stacks, empowered ticks and detonation at 30 Hz
+ok 26 - Viridia contact timing, six stacks, empowered ticks and detonation at 30 Hz
+  ---
+  duration_ms: 2.117708
+  type: 'test'
+  ...
+# Subtest: Viridia periodic damage is independent of hitstop and persists on swap at 30 Hz
+ok 27 - Viridia periodic damage is independent of hitstop and persists on swap at 30 Hz
+  ---
+  duration_ms: 0.253792
+  type: 'test'
+  ...
+# Subtest: Viridia contact timing, six stacks, empowered ticks and detonation at 60 Hz
+ok 28 - Viridia contact timing, six stacks, empowered ticks and detonation at 60 Hz
+  ---
+  duration_ms: 3.781125
+  type: 'test'
+  ...
+# Subtest: Viridia periodic damage is independent of hitstop and persists on swap at 60 Hz
+ok 29 - Viridia periodic damage is independent of hitstop and persists on swap at 60 Hz
+  ---
+  duration_ms: 0.430375
+  type: 'test'
+  ...
+# Subtest: Viridia contact timing, six stacks, empowered ticks and detonation at 144 Hz
+ok 30 - Viridia contact timing, six stacks, empowered ticks and detonation at 144 Hz
+  ---
+  duration_ms: 5.405083
+  type: 'test'
+  ...
+# Subtest: Viridia periodic damage is independent of hitstop and persists on swap at 144 Hz
+ok 31 - Viridia periodic damage is independent of hitstop and persists on swap at 144 Hz
+  ---
+  duration_ms: 0.3505
+  type: 'test'
+  ...
+# Subtest: Viridia cannot damage the next dummy or carry stacks between resets
+ok 32 - Viridia cannot damage the next dummy or carry stacks between resets
+  ---
+  duration_ms: 2.25275
+  type: 'test'
+  ...
+# Subtest: Six-stack cap, no application on missed casts and no tick drift on refresh
+ok 33 - Six-stack cap, no application on missed casts and no tick drift on refresh
+  ---
+  duration_ms: 1.075041
+  type: 'test'
+  ...
+1..33
+# tests 33
+# suites 0
+# pass 33
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 114.061625

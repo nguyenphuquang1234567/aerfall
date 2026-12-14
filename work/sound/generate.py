@@ -45,6 +45,18 @@ cues={
 'reverse':(2,'Quick intense reversed crash cymbal swell with rising pitch, dramatic sucking air crescendo to a hard stop. Cinematic transition sound effect.'),
 'coda':(4,'Massive sudden magical impact, deep cinematic sub bass drop, bright glassy cracking thunder over a giant orchestral drum, lingering shimmering crystalline reverb trail. Single powerful stereo game sound effect.'),
 'glint':(2,'Single short upward fairy magic twinkle, a little sparkling crystalline fleck of light pinging high up with delicate rapidly decaying glittering chimes. Clean stereo fantasy game sound effect.'),
+'dew':(2,'One small glossy thick viscous liquid bubble popping with a high hollow pitched glassy bloop and a tiny fizz. Very crisp plop, isolated game sound effect.'),
+'sap':(2,'A single very tight heavy wet thwack and squelching splash of thick sticky green slime hitting a stone with a deep bass punch, immediate stereo impact game sample.'),
+'thorn':(2,'One sharp fast rising zipping magical whistling whoosh through the air, high and airy, very short with a brief crack at the end, isolated stereo dry fantasy game sound design.'),
+'briar':(3,'Thick giant tree roots suddenly twisting and cracking through the earth very quickly. A dense sound of dry wood splintering accompanied by tumbling pebbles, close up attack, stereo field recording.'),
+'fume':(3,'A mass of small liquid bubbles boiling and fizzing, bubbling up out of a swamp, airy hissing pops with low gurgles. Close stereo sound effect.'),
+'molt':(2,'A fast powerful whipping swishing sound of large silken leaves cutting through the air with a dry rustling tail. Instant attack and crisp layered stereo swoosh.'),
+'coil':(3,'A very large rattlesnake hissing with dry rattling scales, intense close hissing breath rising in stereo then fading away. Realistic natural isolated field recording.'),
+'sigil':(3,'A clear magical haunting single glass harmonica tone, a crystal goblet being rubbed, high ethereal shimmering pitched resonance swelling up then fading. Magical stereo game effect.'),
+'wyrm':(4,'A single deep gigantic mythical serpent dragon growling, a threatening hiss building into a massive raspy roar, canyon echo, terrifying scale, stereo cinematic creature sound.'),
+'eclipseRise':(3,'A dramatic low cinematic tension rise with a reverse roar of a great wind sucking everything towards the center. A rapid crescendo to a very sudden cutoff and silence, stereo sound effect.'),
+'ruin':(4,'Instant very heavy cinematic thunder slam bursting into a huge rolling bass boom with a cracking rocky surface and rattling fragments falling after the impact. Single deep resonant stereo explosion with long reverberation.'),
+'nectar':(3,'One sudden loud wet burst of liquid with a sharp crack followed by sizzling droplets and tiny sparkling bell tinkles scattered across the stereo field. Punchy magical fantasy game sound effect.'),
 }
 for i,(name,(length,prompt)) in enumerate(cues.items()):
  out=folder/(name+'.wav')

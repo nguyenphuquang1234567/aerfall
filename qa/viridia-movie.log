@@ -1,0 +1,15 @@
+frames 1116 duration 18.59911799430847 fps 60.002845314573946 audio offset 0.02597522735595703 total damage 37844
+Input #0, mov,mp4,m4a,3gp,3g2,mj2, from 'Aerfall-Viridia.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf63.16.100
+  Duration: 00:00:18.57, start: 0.000000, bitrate: 26573 kb/s
+  Stream #0:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuvj420p(pc, bt470bg/unknown/unknown, progressive), 1280x720 [SAR 1:1 DAR 16:9], 26377 kb/s, 60 fps, 60 tbr, 15360 tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+      encoder         : Lavc63.24.100 libx264
+  Stream #0:1[0x2](eng): Audio: aac (LC) (mp4a / 0x6134706D), 48000 Hz, stereo, fltp, 192 kb/s (default)
+    Metadata:
+      handler_name    : SoundHandler

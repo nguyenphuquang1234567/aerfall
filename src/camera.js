@@ -48,7 +48,8 @@ export function director(camera) {
       clock += dt
       // The shot between the two hard cuts looks back at the player from
       // the dummy's position. Omit its mesh only for that reverse angle.
-      this.lyrePortrait = a?.vesper && id === 'r' && !reduced && t >= 0.16 && t < 1.068
+      this.reverseAngle =
+        id === 'r' && !reduced && t >= 0.16 && ((a.vesper && t < 1.068) || (a.viridia && t < 1.063))
       const portrait = camera.aspect < 1.1,
         slider = portrait ? 0.36 : 0.78
       const auto = locked || attack
@@ -84,7 +85,7 @@ export function director(camera) {
         r += spread * 0.84
         fov += spread * 7
       }
-      if (a?.vesper && id !== 'dash') {
+      if ((a?.vesper || a?.viridia) && id !== 'dash') {
         const span =
           smooth(0.02, 0.38, t) * (1 - smooth(g.moves[id].cancel - 0.36, g.moves[id].cancel, t))
         r += span * (id === 'f' ? 1.61 : id === 'e' ? 1.05 : 0.65)
@@ -105,8 +106,8 @@ export function director(camera) {
           ? smooth(0.16, 1.15, t) *
             (1 -
               smooth(
-                a.vesper ? 3.87 : a.tide ? 3.4 : a.sword ? 2.95 : 2.1,
-                a.vesper ? 5.12 : a.tide ? 4.8 : a.sword ? 4.41 : 3.68,
+                a.viridia ? 4.12 : a.vesper ? 3.87 : a.tide ? 3.4 : a.sword ? 2.95 : 2.1,
+                a.viridia ? 5.26 : a.vesper ? 5.12 : a.tide ? 4.8 : a.sword ? 4.41 : 3.68,
                 t,
               ))
           : 0
@@ -123,15 +124,17 @@ export function director(camera) {
       eye.z += dz * cos(pitch) * (r + 0.87)
       eye.y = Math.max(0.33, eye.y)
       // Keep the channel visible in profile instead of aiming along the jet.
-      if (a?.vesper && (id === 'q' || id === 'f') && !reduced) {
+      if ((a?.vesper || a?.viridia) && (id === 'q' || id === 'f') && !reduced) {
         const moving = id === 'q'
         const w = moving
           ? smooth(0.015, 0.335, t) * (1 - smooth(0.87, 1.21, t))
           : smooth(0.067, 0.63, t) * (1 - smooth(1.74, 2.188, t))
         const az = a.dir + Math.PI + (moving ? 0.943 : 0.682) + (moving ? -0.326 : 0.286) * sin(3.42 * t)
         const mid = Math.min(g.distance * 0.58, 4.46)
-        look.set(x + sin(a.dir) * mid, moving ? 1.487 : 1.894, z + cos(a.dir) * mid)
-        const dist = (portrait ? 9.21 : moving ? 4.67 : 6.88) + Math.max(0, g.distance - 4.2) * 0.676
+        look.set(x + sin(a.dir) * mid, moving ? 1.487 : a.viridia ? 2.37 : 1.894, z + cos(a.dir) * mid)
+        const dist =
+          (portrait ? 9.21 : moving ? 4.67 : a.viridia ? 7.96 : 6.88) +
+          Math.max(0, g.distance - 4.2) * 0.676
         path.set(
           look.x + sin(az) * dist,
           moving ? 1.834 + 0.437 * cos(t * 4.22) : 2.38 + 0.605 * cos(t * 3.88),
@@ -139,7 +142,7 @@ export function director(camera) {
         )
         eye.lerp(path, w)
         target.lerp(look, w)
-        fov = lerp(fov, portrait ? 64 : moving ? 47 : 48, w)
+        fov = lerp(fov, portrait ? 64 : moving ? 47 : a.viridia ? 53 : 48, w)
       }
       if (a?.tide && id === 'f' && !reduced) {
         const w = smooth(0.025, 0.55, t) * (1 - smooth(1.61, 2.024, t))
@@ -154,13 +157,15 @@ export function director(camera) {
       }
       let roll = 0
       if (id === 'r' && !reduced) {
-        const f = a.vesper
-            ? 1 - smooth(4.19, 5.18, t)
-            : a.tide
-              ? 1 - smooth(3.99, 4.96, t)
-              : a.sword
-                ? 1 - smooth(3.39, 4.48, t)
-                : 1 - smooth(3.0, 3.85, t),
+        const f = a.viridia
+            ? 1 - smooth(4.21, 5.32, t)
+            : a.vesper
+              ? 1 - smooth(4.19, 5.18, t)
+              : a.tide
+                ? 1 - smooth(3.99, 4.96, t)
+                : a.sword
+                  ? 1 - smooth(3.39, 4.48, t)
+                  : 1 - smooth(3.0, 3.85, t),
           angle = a.dir
         function local(at, side, height, front) {
           at.set(
@@ -173,6 +178,37 @@ export function director(camera) {
           path.copy(eye).lerp(target, 0.25 * smooth(0, 0.16, t))
           look.copy(target)
           look.y += 0.08
+        } else if (a.viridia) {
+          const d = g.distance
+          if (t < 1.063) {
+            const u = smooth(0.12, 1.11, t)
+            local(path, -0.73 + 1.09 * u, 1.25 + 0.41 * u, 1.881 - 0.216 * u)
+            local(look, -0.181 - 0.067 * u, 1.31 + 0.164 * u, 0.184)
+            fov = lerp(43, 36, u) + (portrait ? 24 : 0)
+            roll = 0.103 - 0.175 * u
+          } else if (t < 3.074) {
+            const rise = smooth(1.063, 2.264, t),
+              turn = smooth(1.02, 3.125, t),
+              push = smooth(2.173, 3.1, t)
+            const angle = 0.873 - 0.488 * turn
+            const r = 8.9 + rise * 1.27 - 1.964 * push + (portrait ? 4.45 : 0)
+            local(path, sin(angle) * r, 0.846 + 3.29 * turn, d - cos(angle) * r)
+            local(look, -0.327 + 0.747 * turn, 1.45 + 2.034 * rise + push * 1.297, d + 0.263)
+            fov = (portrait ? 74 : 52) + 5 * rise - 10 * push
+            roll = -0.111 + 0.194 * turn
+          } else {
+            const strike = smooth(3.157, 3.581, t),
+              crane = smooth(3.463, 4.949, t)
+            local(
+              path,
+              -4.95 + 6.45 * crane,
+              3.14 + strike + 6.981 * crane,
+              d - 8.96 - 2.652 * strike - (portrait ? 4.72 : 0),
+            )
+            local(look, 0, 3.457 - 2.01 * strike - 0.91 * crane, d)
+            fov = lerp(fov, (portrait ? 71 : 53) + 7 * strike, f)
+            roll = -0.134 + 0.243 * crane
+          }
         } else if (a.vesper) {
           if (t < 1.068) {
             const u = smooth(0.129, 1.12, t)

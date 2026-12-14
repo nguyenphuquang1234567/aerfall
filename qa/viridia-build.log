@@ -1,0 +1,24 @@
+
+> aerfall@1.0.0 offline
+> npm run build && node work/standalone.mjs
+
+
+> aerfall@1.0.0 build
+> vite build
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 43 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                            0.90 kB │ gzip:   0.54 kB
+dist/assets/nunito-sans-latin-800-normal-MgCk9Q3Y.woff2   13.88 kB
+dist/assets/nunito-sans-latin-800-normal-DOf_K5Iw.woff    17.52 kB
+dist/assets/alegreya-latin-700-normal-Vpz_43wJ.woff2      24.35 kB
+dist/assets/alegreya-latin-600-normal-BeiX5Wwc.woff2      24.45 kB
+dist/assets/alegreya-latin-700-normal-BS7r-qZs.woff       29.55 kB
+dist/assets/alegreya-latin-600-normal-BWmAhYVc.woff       29.67 kB
+dist/assets/index-CcPQZ4qg.css                            16.32 kB │ gzip:   5.29 kB
+dist/assets/index-BTGtFIb2.js                            757.12 kB │ gzip: 224.69 kB
+✓ built in 607ms
+Wrote Aerfall.html with 64 embedded resources

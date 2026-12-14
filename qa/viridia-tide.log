@@ -1,0 +1,33 @@
+desktop {
+  count: 832,
+  collar: 2.1424465403567556e-7,
+  fx: 16,
+  cues: [
+    'rill',   'pearl',
+    'foam',   'strike',
+    'harp',   'gale',
+    'burst',  'current',
+    'carp',   'surge',
+    'air',    'undertow',
+    'peal',   'oracle',
+    'deluge'
+  ],
+  contacts: 19
+}
+touch {
+  count: 832,
+  collar: 2.1424465403567556e-7,
+  fx: 16,
+  cues: [
+    'rill',   'pearl',
+    'foam',   'strike',
+    'harp',   'gale',
+    'burst',  'current',
+    'carp',   'surge',
+    'air',    'undertow',
+    'peal',   'oracle',
+    'deluge'
+  ],
+  contacts: 19
+}
+{ errors: [] }

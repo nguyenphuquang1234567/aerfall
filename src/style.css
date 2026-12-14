@@ -70,7 +70,7 @@ button:focus-visible {
 #hud > * {
   transition: opacity 0.21s;
 }
-#hud.cinematic > :not(.bar, .callout, .menu, .vignette),
+#hud.cinematic > :not(.bar, .callout, .detonation, .menu, .vignette),
 #hud.paused > :not(.menu) {
   opacity: 0;
   pointer-events: none;
@@ -927,4 +927,116 @@ label {
   box-shadow:
     0 0 0.56em #ffda85c2,
     inset 0 0 0.67em #fff4a993;
+}
+.viridia #swap {
+  background: linear-gradient(110deg, #1d1236f5, #36694bf2);
+}
+.viridia .skill.q {
+  background: radial-gradient(ellipse at 50% 90%, #bcff46, #327d36 58%, #102735);
+}
+.viridia .skill.e {
+  background: radial-gradient(ellipse at 50% 90%, #7bffb2, #047460 58%, #102233);
+}
+.viridia .skill.f {
+  background: radial-gradient(ellipse at 50% 90%, #eb8cff, #98286e 58%, #2c0c44);
+}
+.viridia .skill.r {
+  background: radial-gradient(ellipse at 50% 90%, #fffca2, #9fd835 35%, #246252 62%, #2f083d);
+  box-shadow:
+    0 0.17em 0.74em #23283595,
+    0 0 1.3em #bdfa6999;
+}
+.viridia .skill.r:before {
+  box-shadow:
+    0 0 0.6em #e0ff70b0,
+    inset 0 0 0.6em #f0f8a698;
+}
+.viridia .skill svg {
+  filter: drop-shadow(0 0 0.18em #fff7a9ad);
+}
+.venom:not([hidden]) {
+  display: flex;
+}
+.venom {
+  --toxin: #b5ff6c;
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  gap: 0.61em;
+  margin: 0 auto 0.25em;
+  padding: 0.24em 0.68em 0.37em;
+  overflow: hidden;
+  color: var(--toxin);
+  font-size: 0.81em;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  width: max-content;
+  border-radius: 1em;
+  background: linear-gradient(100deg, #122225bc, #251a33ed, #122225bc);
+}
+.venom.enhanced {
+  --toxin: #ffed88;
+}
+.venom > div {
+  display: flex;
+  gap: 0.34em;
+}
+.venom > div i {
+  width: 0.54em;
+  height: 0.68em;
+  transform: rotate(38deg);
+  border: 1px solid #cedfb790;
+  border-radius: 75% 0 75% 35%;
+}
+.venom i.active {
+  background: var(--toxin);
+  box-shadow: 0 0 0.35em #baff468e;
+}
+.venom > i {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  background: var(--toxin);
+  height: 2px;
+  width: 100%;
+  transform-origin: left;
+}
+.venom small {
+  font-size: 1em;
+  color: white;
+}
+.numbers span.tick {
+  font-size: 1.46em;
+  animation-duration: 0.68s;
+  -webkit-text-stroke: 1.6px #19472c;
+  text-shadow: 0 2px 4px #092324;
+}
+
+.detonation {
+  position: absolute;
+  right: 6%;
+  bottom: 13%;
+  text-align: right;
+  opacity: 0;
+  transform: translateY(0.6em);
+  text-shadow:
+    0 2px 5px #162513,
+    0 0 12px #172c2e;
+  transition:
+    opacity 0.15s,
+    transform 0.26s ease-out !important;
+}
+.detonation small {
+  font-size: 0.93em;
+  letter-spacing: 0.22em;
+  color: #e1ff91;
+}
+.detonation strong {
+  display: block;
+  font: 700 italic 2.31em/1.12 var(--font);
+  color: #fff8cc;
+}
+.detonation.visible {
+  opacity: 1;
+  transform: none;
 }

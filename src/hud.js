@@ -1,3 +1,4 @@
+import { venomLife, maxVenom, venomBonus } from './viridia.js'
 import { icon } from './icons'
 import { V } from './mesh'
 import { maxHP, clamp } from './combat'
@@ -28,7 +29,14 @@ const vesperEntries = [
   ['f', 'Silkstorm', 'Rise into a spiral of wings and slam the storm shut.'],
   ['r', 'Midnight Aria', 'Play the twilight refrain and call down the empress of moths.'],
 ]
+const viridiaEntries = [
+  ['q', 'Adderkiss', 'Send two coils of sap. Each hit adds a stack of Venom.'],
+  ['e', 'Briarwell', 'Root the target in a pool that doubles Venom damage for 4s.'],
+  ['f', 'Molting Veil', 'Vault away and double Venom on impact, up to six stacks.'],
+  ['r', 'Reign of the Basilisk', 'Refresh Venom, then consume it for 985 bonus damage per stack.'],
+]
 const titles = {
+  viridia: 'Viridia',
   vesper: 'Vesper',
   skyweaver: 'Skyweaver',
   nightbloom: 'Nightbloom',
@@ -44,7 +52,7 @@ export function makeHUD() {
  <div class="vignette"></div>
  <section class="place"><div>${icon('place')}</div><aside>Cloudspire Terrace<small>Training Grounds</small></aside></section>
  <nav><button id="swap" title="Switch style (V)"><span></span><b></b><kbd>V</kbd></button><button id="audio" aria-label="Mute" title="Audio (M)">${icon('sound')}</button><button id="help" aria-label="Controls" title="Controls (H)">${icon('help')}</button><button id="pause" aria-label="Pause" title="Pause (Esc)">${icon('pause')}</button></nav>
- <div class="target"><div><span>Lv. 80</span> Training Dummy</div><div class="hp" role="meter" aria-label="Dummy HP" aria-valuemin="0" aria-valuemax="${maxHP}"><i></i><b></b></div><em></em></div>
+ <div class="target"><aside class="venom" hidden><b>Venom</b><div></div><small></small><i></i></aside><div><span>Lv. 80</span> Training Dummy</div><div class="hp" role="meter" aria-label="Dummy HP" aria-valuemin="0" aria-valuemax="${maxHP}"><i></i><b></b></div><em></em></div>
  <div class="numbers"></div><div class="combo"><b></b> Hits<small></small></div>
  <section class="player"><div class="portrait"><div></div></div>
  <article><div class="name">Liora <span>Lv. 80</span></div>
@@ -53,6 +61,7 @@ export function makeHUD() {
  <div class="hints"><kbd>WASD</kbd> Move <kbd class="mouse"></kbd> Attack <kbd>Space</kbd> Dash <kbd class="mouse right"></kbd> Orbit</div>
  <div class="mobile">${ability('dash', 'Dash', '')}${ability('attack', 'Attack', '')}<div class="stick"><b></b></div></div>
  <div class="bar top"></div><div class="bar bottom"></div>
+ <div class="detonation"><small></small><strong></strong></div>
  <div class="callout"><small>LIORA</small>Heavenfall</div>
  <div class="menu" hidden><div class="panel">
   <div class="rule">${icon('star')}</div><h1>Training Grounds</h1>
@@ -63,7 +72,10 @@ export function makeHUD() {
   <div class="choices"><button id="reset">Reset training</button><button id="resume">Resume</button></div>
  </div></div>`
   const ui = Object.fromEntries(
-    ['target', 'numbers', 'combo', 'menu', 'callout', 'hints', 'charge'].map((n) => [n, $('.' + n)]),
+    ['target', 'numbers', 'combo', 'menu', 'callout', 'detonation', 'hints', 'charge'].map((n) => [
+      n,
+      $('.' + n),
+    ]),
   )
   const skills = Array.from(document.querySelectorAll('.skill')).map((el) => [
     el.dataset.move,
@@ -76,19 +88,30 @@ export function makeHUD() {
     kit = g.kit
     $('#hud').classList.toggle('blade', g.sword)
     $('#hud').classList.toggle('tide', g.tide)
+    $('#hud').classList.toggle('viridia', g.viridia)
     $('#hud').classList.toggle('vesper', g.vesper)
     const title = titles[kit]
-    $('#swap span').innerHTML = icon(g.vesper ? 'lyre' : g.tide ? 'compass' : g.sword ? 'blade' : 'r')
+    $('#swap span').innerHTML = icon(
+      g.viridia ? 'orchid' : g.vesper ? 'lyre' : g.tide ? 'compass' : g.sword ? 'blade' : 'r',
+    )
     $('#swap b').textContent = title
     const next = 'Switch to ' + titles[g.nextKit]
     $('#swap').setAttribute('aria-label', next)
     $('#swap').title = next + ' (V)'
     $('.menu h1').textContent = title
-    const list = g.vesper ? vesperEntries : g.tide ? tideEntries : g.sword ? bladeEntries : entries
+    const list = g.viridia
+      ? viridiaEntries
+      : g.vesper
+        ? vesperEntries
+        : g.tide
+          ? tideEntries
+          : g.sword
+            ? bladeEntries
+            : entries
     $('.callout').innerHTML = '<small>LIORA</small>' + list[3][1]
     const rows = document.querySelectorAll('.row')
     list.forEach(([k, n, description], i) => {
-      const art = icon((g.vesper ? 'v' : g.tide ? 't' : g.sword ? 's' : '') + k),
+      const art = icon((g.viridia ? 'p' : g.vesper ? 'v' : g.tide ? 't' : g.sword ? 's' : '') + k),
         el = $('.skill.' + k)
       el.title = n
       el.setAttribute('aria-label', n)
@@ -97,7 +120,7 @@ export function makeHUD() {
         art + '<kbd>' + k.toUpperCase() + '</kbd><div><b>' + n + '</b><p>' + description + '</p></div>'
     })
     $('.mobile .attack span').innerHTML = icon(
-      g.vesper ? 'lyre' : g.tide ? 'compass' : g.sword ? 'blade' : 'attack',
+      g.viridia ? 'orchid' : g.vesper ? 'lyre' : g.tide ? 'compass' : g.sword ? 'blade' : 'attack',
     )
   }
   let showUntil = 0,
@@ -109,7 +132,12 @@ export function makeHUD() {
     hint = $('.target em'),
     hits = $('.combo b'),
     total = $('.combo small')
-  function float(text, color, big = false) {
+  const venom = $('.venom'),
+    pipBox = venom.querySelector('div'),
+    gauge = venom.querySelector('i'),
+    venomCount = venom.querySelector('small')
+  pipBox.innerHTML = '<i></i>'.repeat(maxVenom)
+  function float(text, color, big = false, tick = false) {
     let el = document.createElement('span')
     const j = seen++ % 4
     el.style.cssText =
@@ -121,6 +149,7 @@ export function makeHUD() {
       Math.round((-point.y * 0.5 + 0.5) * innerHeight + 83 + (j % 3) * 24) +
       'px'
     if (big) el.className = 'crit'
+    if (tick) el.className = 'tick'
     el.textContent = text
     ui.numbers.appendChild(el)
     el.addEventListener('animationend', () => el.remove())
@@ -144,23 +173,36 @@ export function makeHUD() {
       damage = 0
       seen = 0
     },
-    hit({ a, power, big, i }, g) {
+    poison({ power, enhanced }, g) {
+      if (g.hits === 1) damage = 0
+      damage += power
+      if (g.action?.id !== 'r') float(damageText(power), enhanced ? '#faff96' : '#b7ff78', false, true)
+      hits.textContent = g.hits
+      total.textContent = damageText(damage) + ' DMG'
+    },
+    hit({ a, power, big, i, spent }, g) {
+      if (spent) {
+        ui.detonation.querySelector('small').textContent = 'VENOM  × ' + spent
+        ui.detonation.querySelector('strong').textContent = '+' + damageText(spent * venomBonus) + ' DMG'
+      }
       if (g.hits === 1) damage = 0
       damage += power
       if (!big && a.id !== 'r')
         float(
           damageText(power),
-          a.vesper
-            ? '#ffcef9'
-            : a.tide
-              ? '#93fff4'
-              : a.sword
-                ? '#f1c6ff'
-                : a.id === 'e'
-                  ? '#95ebff'
-                  : a.id === 'f'
-                    ? '#ffca68'
-                    : '#fff2b4',
+          a.viridia
+            ? '#ceff9a'
+            : a.vesper
+              ? '#ffcef9'
+              : a.tide
+                ? '#93fff4'
+                : a.sword
+                  ? '#f1c6ff'
+                  : a.id === 'e'
+                    ? '#95ebff'
+                    : a.id === 'f'
+                      ? '#ffca68'
+                      : '#fff2b4',
           a.id === 'c' || i === 6,
         )
       hits.textContent = g.hits
@@ -180,8 +222,9 @@ export function makeHUD() {
         t = a?.id === 'r' ? a.t : 0
       $('#hud').classList.toggle(
         'cinematic',
-        t > 0.02 && t < (g.vesper ? 4.48 : g.tide ? 4.24 : g.sword ? 3.9 : 3.36),
+        t > 0.02 && t < (g.viridia ? 4.62 : g.vesper ? 4.48 : g.tide ? 4.24 : g.sword ? 3.9 : 3.36),
       )
+      ui.detonation.classList.toggle('visible', !!a?.spent && t > 3.53 && t < 4.485)
       ui.callout.classList.toggle('visible', t > 0.22 && t < 1.73)
       point.set(0, 2.27, 0).project(camera)
       const on =
@@ -193,6 +236,21 @@ export function makeHUD() {
         'px,' +
         Math.round((-point.y * 0.5 + 0.5) * innerHeight) +
         'px)'
+      const status = g.venom
+      if (venom.hidden !== !status.stacks) venom.hidden = !status.stacks
+      if (status.stacks) {
+        if (venom.dataset.count !== String(status.stacks)) {
+          venom.dataset.count = String(status.stacks)
+          venomCount.textContent = status.stacks + '/' + maxVenom
+          Array.from(pipBox.children).forEach((o, i) => o.classList.toggle('active', i < status.stacks))
+        }
+        const enhanced = status.wellUntil > g.time
+        if (venom.classList.contains('enhanced') !== enhanced) {
+          venom.classList.toggle('enhanced', enhanced)
+          venom.querySelector('b').textContent = enhanced ? 'Venom ×2' : 'Venom'
+        }
+        gauge.style.transform = 'scaleX(' + clamp((status.until - g.time) / venomLife) + ')'
+      }
       if (previousHP !== g.hp) {
         previousHP = g.hp
         delayed.style.transform = hp.style.transform = 'scaleX(' + g.hp / maxHP + ')'

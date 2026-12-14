@@ -27,7 +27,7 @@ const pipe = pipeline(renderer, scene, effects, camera),
 const loader = new GLTFLoader(),
   texture = new T.TextureLoader(),
   sfx = new Sound()
-const glbs = ['rig', 'dummy', 'island', 'gate', 'nightbloom', 'tideglass', 'vesper']
+const glbs = ['rig', 'dummy', 'island', 'gate', 'nightbloom', 'tideglass', 'vesper', 'viridia']
 const assets = {}
 await Promise.all(
   [...glbs, 'sky', 'stone'].map(async (name) => {
@@ -38,7 +38,14 @@ await Promise.all(
   }),
 )
 const world = makeWorld(scene, assets)
-const hero = makeHero(assets.rig, scene, assets.nightbloom, assets.tideglass, assets.vesper)
+const hero = makeHero(
+  assets.rig,
+  scene,
+  assets.nightbloom,
+  assets.tideglass,
+  assets.vesper,
+  assets.viridia,
+)
 const dummy = new T.Group(),
   doll = fit(assets.dummy.scene, 2.12),
   dye = paint(doll, 1.14)
@@ -53,19 +60,21 @@ let kick = 0,
 function dispatch(event, data) {
   if (
     (event === 'start' || event === 'end') &&
-    (data.sword || data.tide || data.vesper) &&
+    (data.sword || data.tide || data.vesper || data.viridia) &&
     data.id === 'r'
   )
     sfx.focus(event === 'start')
   if (event === 'swap')
     sfx.play(
-      data === 'vesper'
-        ? 'lyre'
-        : data === 'tideglass'
-          ? 'pearl'
-          : data === 'nightbloom'
-            ? 'draw'
-            : 'chime',
+      data === 'viridia'
+        ? 'sigil'
+        : data === 'vesper'
+          ? 'lyre'
+          : data === 'tideglass'
+            ? 'pearl'
+            : data === 'nightbloom'
+              ? 'draw'
+              : 'chime',
       0.47,
       data === 'nightbloom' ? 1.17 : 1.61,
     )
@@ -75,6 +84,10 @@ function dispatch(event, data) {
     const left = data === 'left'
     const level = 0.09 + Math.min(1, g.gait.speed / runSpeed) * 0.11
     sfx.play(left ? 'step' : 'stepR', level, 1 + 0.036 * Math.sin(elapsed * 7), left ? -0.095 : 0.095)
+  }
+  if (event === 'poison') {
+    hud.poison(data, g)
+    sfx.venomPulse(data.enhanced, g.venom.stacks)
   }
   if (event === 'hit') {
     fx.hit(data)
@@ -87,6 +100,7 @@ function dispatch(event, data) {
     cam.impact(kick)
     pipe.impact(kick)
     if (!rapid) sfx.thud(big ? 0.85 : 0.52)
+    if (a.viridia) return sfx.viridiaHit(data)
     if (a.vesper) return sfx.vesperHit(data)
     if (a.tide) return sfx.tideHit(data)
     if (a.sword) return sfx.swordHit(data, g.hits)
@@ -99,7 +113,7 @@ function dispatch(event, data) {
   }
 }
 const style = new URLSearchParams(location.search).get('style')
-let g = new Combat(dispatch, kits.includes(style) ? style : 'vesper')
+let g = new Combat(dispatch, kits.includes(style) ? style : 'viridia')
 const state = {
   paused: false,
   lock: false,
@@ -142,7 +156,7 @@ const frame = (dt, draw = true) => {
   scene.userData.contact.value.set(g.x, Math.max(0, hero.nodes.Hips.matrixWorld.elements[13] - 1.08), g.z)
   if (!held) world(g.time)
   cam.update(g, dt, input.lock)
-  dummy.visible = !cam.lyrePortrait
+  dummy.visible = !cam.reverseAngle
   if (!held) fx.update(g, sim)
   pipe.advance(dt)
   if (draw) {

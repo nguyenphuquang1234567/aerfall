@@ -1,3 +1,4 @@
+import { Venom, viridiaMoves, venomLife, venomBonus } from './viridia.js'
 import { vesperMoves } from './vesper.js'
 import { tideMoves } from './tideglass.js'
 import { swordMoves } from './nightbloom.js'
@@ -117,9 +118,9 @@ export const moves = {
     ],
   },
 }
-vesperMoves.dash = swordMoves.dash = tideMoves.dash = moves.dash
-export const kits = ['skyweaver', 'nightbloom', 'tideglass', 'vesper']
-const moveSets = [moves, swordMoves, tideMoves, vesperMoves]
+viridiaMoves.dash = vesperMoves.dash = swordMoves.dash = tideMoves.dash = moves.dash
+export const kits = ['skyweaver', 'nightbloom', 'tideglass', 'vesper', 'viridia']
+const moveSets = [moves, swordMoves, tideMoves, vesperMoves, viridiaMoves]
 export const maxHP = 40000
 export class Combat {
   constructor(emit, kit = 'skyweaver') {
@@ -132,10 +133,24 @@ export class Combat {
     this.hp = maxHP
     this.time = this.stop = this.chain = this.hits = this.total = this.lastHit = this.restore = 0
     this.gait = new Gait()
+    this.venom = new Venom()
     this.action = null
     this.next = null
     this.kits = kits.map(() => ({ q: 0, e: 0, f: 0, r: 0, dash: 0 }))
     this.pendingSwap = false
+  }
+  get viridia() {
+    return this.kit === 'viridia'
+  }
+  damage(power) {
+    this.hp = Math.max(0, this.hp - power)
+    this.hits++
+    this.total += power
+    this.lastHit = this.time
+    if (this.hp === 0) {
+      this.restore = this.time + 1.6
+      this.venom.clear()
+    }
   }
   get sword() {
     return this.kit === 'nightbloom'
@@ -187,8 +202,10 @@ export class Combat {
       this.chain = ('abc'.indexOf(id) + 1) % 3
       this.chainUntil = this.time + move.length + 0.42
     } else this.chain = 0
+    if (this.viridia && id === 'r' && this.venom.stacks) this.venom.until = this.time + venomLife
     this.action = {
       id,
+      viridia: this.viridia,
       sword: this.sword,
       tide: this.tide,
       vesper: this.vesper,
@@ -197,11 +214,14 @@ export class Combat {
       from: this.yaw,
       x: this.x,
       z: this.z,
-      travel: move.retreat
-        ? Math.min(0, this.distance - move.retreat)
-        : id === 'dash'
-          ? move.move[2]
-          : Math.min(move.move?.[2] || 0, Math.max(0, this.distance - (id === 'r' ? 2.68 : 1.46))),
+      travel:
+        this.viridia && id === 'r'
+          ? this.distance - 3.74
+          : move.retreat
+            ? Math.min(0, this.distance - move.retreat)
+            : id === 'dash'
+              ? move.move[2]
+              : Math.min(move.move?.[2] || 0, Math.max(0, this.distance - (id === 'r' ? 2.68 : 1.46))),
     }
     this.emit('start', this.action)
   }
@@ -244,30 +264,34 @@ export class Combat {
         if ((before < mark || before === 0) && a.t >= mark) this.emit('cue', cue)
       m.hit.forEach((mark, i) => {
         if (before >= mark || a.t < mark) return
+        const at = this.time - (a.t - mark)
+        this.venom.advance(at, this)
         if (this.distance > m.reach || this.restore) {
           this.emit('miss', a)
           return
         }
-        const big = a.id === 'r' && (!(a.sword || a.tide || a.vesper) || i === m.hit.length - 1),
-          rapid = a.vesper
-            ? i < (m.rapidUntil ?? 0)
-            : a.tide
-              ? a.id === 'f' && i < 7
-              : a.sword
-                ? (a.id === 'e' && i < 6) || (a.id === 'f' && i < 3)
-                : a.id === 'f' && i < 6
-        const power = Math.round(
-          m.power *
-            (m.mult?.[i] ?? (i === 6 ? 2.25 : big && i === 0 ? 1.6 : 1)) *
-            (1 + 0.015 * Math.min(12, this.hits)),
-        )
-        this.hp = Math.max(0, this.hp - power)
-        this.hits++
-        this.total += power
-        this.lastHit = this.time
+        const big =
+            a.id === 'r' && (!(a.sword || a.tide || a.vesper || a.viridia) || i === m.hit.length - 1),
+          rapid =
+            a.vesper || a.viridia
+              ? i < (m.rapidUntil ?? 0)
+              : a.tide
+                ? a.id === 'f' && i < 7
+                : a.sword
+                  ? (a.id === 'e' && i < 6) || (a.id === 'f' && i < 3)
+                  : a.id === 'f' && i < 6
+        const spent = a.viridia ? this.venom.apply(a, i, at) : 0
+        const power =
+          spent * venomBonus +
+          Math.round(
+            m.power *
+              (m.mult?.[i] ?? (i === 6 ? 2.25 : big && i === 0 ? 1.6 : 1)) *
+              (1 + 0.015 * Math.min(12, this.hits)),
+          )
+        if (spent) a.spent = spent
+        this.damage(power)
         this.stop = rapid ? 0.013 : big ? 0.092 : a.id === 'a' || a.id === 'b' ? 0.043 : 0.063
-        if (this.hp === 0) this.restore = this.time + 1.6
-        this.emit('hit', { a, i, power, rapid, big })
+        this.emit('hit', { a, i, power, rapid, big, spent })
       })
       if (a.t >= m.length) {
         this.action = null
@@ -282,6 +306,7 @@ export class Combat {
       this.x += this.vx * dt
       this.z += this.vz * dt
     }
+    if (this.venom.stacks) this.venom.advance(this.time, this)
     let r = this.distance,
       s = clamp(r, 1.29, 10.9) / Math.max(0.00001, r)
     this.x *= s

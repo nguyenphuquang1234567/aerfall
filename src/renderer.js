@@ -38,6 +38,7 @@ export function pipeline(renderer, scene, effects, camera) {
     center = { value: new T.Vector2() },
     night = { value: 0 },
     eclipse = { value: 0 },
+    jungle = { value: 0 },
     dusk = { value: 0 },
     ocean = { value: 0 },
     time = { value: 0 },
@@ -45,7 +46,7 @@ export function pipeline(renderer, scene, effects, camera) {
     wave = { value: 0 },
     bloom = { value: 1 }
   const copy = screen(
-    `uniform float night,eclipse,ocean,dusk,time;uniform sampler2D depthMap; uniform vec2 size;
+    `uniform float night,eclipse,ocean,dusk,jungle,time;uniform sampler2D depthMap; uniform vec2 size;
  float zAt(vec2 uv){return 10.8/max(.001,180.-texture2D(depthMap,uv).r*179.94);}
  void main(){
   vec3 col=safeColor(texture2D(base,v).rgb);
@@ -58,6 +59,19 @@ export function pipeline(renderer, scene, effects, camera) {
   col*=mix(vec3(1.),vec3(.068,.125,.29),night*.83+dark*.17);
   float portrait=smoothstep(1.42,2.6,z);
   col*=mix(vec3(2.55,2.04,1.45),vec3(.62,.44,.86),portrait)*eclipse+(1.-eclipse);
+  if(jungle>.001){
+    vec2 p=v*vec2(size.x/size.y,1.);
+    float curtain=sin(4.*p.x+1.56*v.y+time*.51)+.23*cos(11.*p.x-time);
+    float aurora=exp(-3.5*abs((v.y-.62)*1.74+curtain*.42));
+    float streams=pow(.5+.5*cos(52.*p.x+6.*curtain-time*1.31),4.);
+    vec3 sky=mix(vec3(.115,.018,.127),vec3(.002,.037,.062),v.y);
+    sky+=vec3(.097,.326,.097)*aurora*(.57+.38*streams);
+    vec2 grid=p*57.+vec2(.68*curtain,time*.53);
+    float stars=fract(739.65*sin(dot(floor(grid),vec2(21.13,47.46))));
+    sky+=vec3(1.45,1.91,.39)*step(.915,stars)*exp(-117.*dot(fract(grid)-.5,fract(grid)-.5));
+    col=mix(col,col*vec3(.24,.44,.51)+sky,jungle*smoothstep(7.4,26.,z));
+    col*=mix(vec3(1.),mix(vec3(3.07,2.86,2.39),vec3(1.03,1.43,.96),portrait),jungle);
+  }
   if(dusk>.001){
     float deep=smoothstep(7.,27.,z);
     vec2 f=v*vec2(size.x/size.y,1.);
@@ -85,7 +99,7 @@ export function pipeline(renderer, scene, effects, camera) {
     col*=mix(vec3(1.),mix(vec3(2.91,2.02,1.38),vec3(.68,1.,1.),portrait),ocean);
   }
   gl_FragColor=vec4(col,1.);}`,
-    { base: { value: opaque.texture }, night, eclipse, ocean, dusk, time, depthMap: depth, size },
+    { base: { value: opaque.texture }, night, eclipse, ocean, dusk, jungle, time, depthMap: depth, size },
   )
   const down = screen(
     `void main(){vec3 s=safeColor(texture2D(base,v).rgb);float lum=max(max(s.g,s.b),s.r);gl_FragColor=vec4(s*smoothstep(1.05,1.55,lum),1.);}`,
@@ -183,6 +197,8 @@ export function pipeline(renderer, scene, effects, camera) {
       night.value = smooth(0.12, 0.85, t) * (1 - smooth(g.sword ? 2.97 : 2.45, g.sword ? 4.33 : 3.68, t))
       if (g.tide) night.value = smooth(0.1, 0.83, t) * (1 - smooth(3.34, 4.78, t))
       if (g.vesper) night.value = smooth(0.117, 0.69, t) * (1 - smooth(3.692, 5.07, t))
+      if (g.viridia) night.value = smooth(0.109, 0.584, t) * (1 - smooth(3.91, 5.22, t))
+      jungle.value = g.viridia ? night.value : 0
       dusk.value = g.vesper ? night.value : 0
       ocean.value = g.tide ? night.value : 0
       time.value = g.time

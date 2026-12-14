@@ -1,3 +1,5 @@
+import { makeViridiaFX, venom } from './viridiaFX'
+import { viridiaShader } from './viridiaShader'
 import { makeVesperFX, iris } from './vesperFX'
 import { flutterVertex, vesperShader } from './vesperShader'
 import { waterShader } from './waterShader'
@@ -148,6 +150,7 @@ void main(){
   a=smoothstep(.04,.39,pigment)*smoothstep(phase-.07,phase+.33,u)*(1.-smoothstep(.98,1.,y));
  ${waterShader}
  ${vesperShader}
+ ${viridiaShader}
  #else
   float turbulence=noise(vec2(u*14.-clock*4.,y*6.+clock*.81));
   float thin=abs(y-.5);
@@ -740,12 +743,13 @@ export function makeFX(scene, world, hero, pipe) {
     gold,
     glow,
   })
+  const viridiaFX = makeViridiaFX({ make, put, hero, world, glow, wave, waveGeo, gem })
   const vesperFX = makeVesperFX({ make, put, hero, wave, waveGeo, gem, gold, glow })
   const tideFX = makeTideFX({ make, put, world, hero, wave, waveGeo, gem, gold, glow })
   function update(g, dt) {
     const a = g.action,
       t = a?.t || 0,
-      id = (a?.sword || a?.tide || a?.vesper) && a.id !== 'dash' ? null : a?.id,
+      id = (a?.sword || a?.tide || a?.vesper || a?.viridia) && a.id !== 'dash' ? null : a?.id,
       sim = g.time
     clock.value = sim
     sfx.forEach((o) => (o.visible = false))
@@ -900,6 +904,7 @@ export function makeFX(scene, world, hero, pipe) {
     if (g.sword) nightFX(g, dt)
     tideFX(g, dt)
     vesperFX(g)
+    viridiaFX(g)
     impactAge += dt
     flashLight.intensity = impactScale * 32 * Math.exp(-impactAge * 11)
   }
@@ -921,17 +926,19 @@ export function makeFX(scene, world, hero, pipe) {
     hit({ a, big, rapid, i }) {
       impactAge = 0
       impactScale = big ? 1.75 : rapid ? 0.34 : 0.73
-      const palette = a.vesper
-        ? iris
-        : a.tide
-          ? ocean
-          : a.sword
-            ? violet
-            : a.id === 'r' || a.id === 'f'
-              ? fire
-              : a.id === 'e'
-                ? ice
-                : gold
+      const palette = a.viridia
+        ? venom
+        : a.vesper
+          ? iris
+          : a.tide
+            ? ocean
+            : a.sword
+              ? violet
+              : a.id === 'r' || a.id === 'f'
+                ? fire
+                : a.id === 'e'
+                  ? ice
+                  : gold
       flashLight.position.set(-sin(a.dir) * 0.55, 1.35, -cos(a.dir) * 0.55)
       flashLight.color.set(palette[1])
       burst(impactScale, palette, -sin(a.dir) * 0.44, 1.12, -cos(a.dir) * 0.44)

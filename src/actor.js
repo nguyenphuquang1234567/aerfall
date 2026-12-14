@@ -1,3 +1,4 @@
+import { makeViridia, viridiaPose } from './viridiaPose'
 import { makeVesper, vesperPose } from './vesperPose'
 import { makeTideglass, tidePose } from './tidePose'
 import { poses, sampleSword } from './swordPose'
@@ -200,7 +201,7 @@ function arm(nodes, left, p) {
     i += 3
   }
 }
-export function makeHero(asset, scene, weapon, catalyst, lyre) {
+export function makeHero(asset, scene, weapon, catalyst, lyre, orchid) {
   const obj = new T.Group(),
     model = asset.scene,
     ctrl = new T.Group()
@@ -233,6 +234,7 @@ export function makeHero(asset, scene, weapon, catalyst, lyre) {
   const scarf = streamers(scene, model.getObjectByProperty('isSkinnedMesh', true))
   const blade = makeSword(weapon, nodes),
     tide = makeTideglass(catalyst, obj, nodes),
+    viridia = makeViridia(orchid, ctrl),
     vesper = makeVesper(lyre, ctrl, nodes)
   const qArm = new T.Quaternion(),
     qFore = new T.Quaternion()
@@ -247,6 +249,7 @@ export function makeHero(asset, scene, weapon, catalyst, lyre) {
     blade,
     tide,
     vesper,
+    viridia,
     nodes,
     style,
     update(g, dt) {
@@ -260,8 +263,9 @@ export function makeHero(asset, scene, weapon, catalyst, lyre) {
         fromHip.copy(prevHip)
       }
       if (g.tide) tidePose(a?.id === 'dash' ? null : a, t, p)
+      if (g.viridia) viridiaPose(a?.id === 'dash' ? null : a, t, p)
       if (g.vesper) vesperPose(a?.id === 'dash' ? null : a, t, p)
-      if ((!g.tide && !g.vesper) || a?.id === 'dash') evaluate(a, t, p, g.sword)
+      if ((!g.tide && !g.vesper && !g.viridia) || a?.id === 'dash') evaluate(a, t, p, g.sword)
       // Solve in model coordinates before reapplying the player's world transform.
       obj.position.set(0, 0, 0)
       obj.rotation.y = 0
@@ -316,6 +320,7 @@ export function makeHero(asset, scene, weapon, catalyst, lyre) {
       obj.updateMatrixWorld(true)
       blade.update()
       vesper.update()
+      viridia.update(g, dt, p, runAmount)
       tide.update(g, dt, p, runAmount)
       scarf(t, dt, g.yaw + p[18] * rad, speed / runSpeed, a)
       style.rim.value =

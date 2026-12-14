@@ -1,0 +1,33 @@
+desktop {
+  count: 837,
+  collar: 2.1587561899871687e-7,
+  fx: 13,
+  cues: [
+    'thorn',       'sap',
+    'strike',      'dew',
+    'molt',        'coil',
+    'nectar',      'sigil',
+    'briar',       'fume',
+    'eclipseRise', 'gale',
+    'wyrm',        'ruin',
+    'air'
+  ],
+  contacts: 15
+}
+touch {
+  count: 837,
+  collar: 2.1587561899871687e-7,
+  fx: 13,
+  cues: [
+    'thorn',       'sap',
+    'strike',      'dew',
+    'molt',        'coil',
+    'nectar',      'sigil',
+    'briar',       'fume',
+    'eclipseRise', 'gale',
+    'wyrm',        'ruin',
+    'air'
+  ],
+  contacts: 15
+}
+{ errors: [] }

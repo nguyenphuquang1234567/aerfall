@@ -1,5 +1,6 @@
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
+const viridia = process.argv.includes('--viridia')
 const vesper = process.argv.includes('--vesper')
 const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal'] })
 const errors = []
@@ -14,12 +15,15 @@ try {
     page.on('console', (m) => {
       if (m.type() === 'error') errors.push(m.text().slice(0, 500))
     })
-    await page.goto('http://127.0.0.1:5177/?style=' + (vesper ? 'vesper' : 'tideglass'))
+    await page.goto(
+      'http://127.0.0.1:5177/?style=' + (viridia ? 'viridia' : vesper ? 'vesper' : 'tideglass'),
+    )
     await page.waitForFunction(() => window.qa && !document.querySelector('#load'))
     const stats = await page.evaluate(() => {
       const { hero, pipe, scene, sfx } = qa
       const vesper = qa.g.vesper,
-        prop = vesper ? hero.vesper : hero.tide
+        viridia = qa.g.viridia,
+        prop = viridia ? hero.viridia : vesper ? hero.vesper : hero.tide
       const stats = { count: 0, collar: 0, fx: 0, cues: [], contacts: 0 }
       const skin = hero.obj.getObjectByProperty('isSkinnedMesh', true)
       const p = hero.obj.position.clone(),
@@ -31,7 +35,7 @@ try {
       const play = sfx.play.bind(sfx)
       sfx.play = function (key, ...args) {
         if (!sfx.buffers[key]) throw Error('Missing ' + key)
-        if (key === (vesper ? 'snap' : 'foam')) stats.contacts++
+        if (key === (viridia ? 'sap' : vesper ? 'snap' : 'foam')) stats.contacts++
         if (!stats.cues.includes(key)) stats.cues.push(key)
         return play(key, ...args)
       }
@@ -68,12 +72,12 @@ try {
     })
     console.log(mobile ? 'touch' : 'desktop', stats)
     assert(stats.collar < 0.0001)
-    assert.equal(stats.contacts, vesper ? 21 : 19)
+    assert.equal(stats.contacts, viridia ? 15 : vesper ? 21 : 19)
     assert(stats.fx <= (mobile ? 20 : 45))
     for (const [tag, id, t] of [
       ['raw', 'r', 2.59],
       ['reduced', 'r', 2.54],
-      [vesper ? 'storm' : 'beam', 'f', 1.08],
+      [viridia ? 'molt' : vesper ? 'storm' : 'beam', 'f', 1.08],
     ]) {
       await page.evaluate(
         ([tag, id, t]) => {
@@ -86,7 +90,11 @@ try {
       )
       await page.waitForTimeout(117)
       await page.screenshot({
-        path: (vesper ? 'qa/vesper-' : 'qa/tide-') + tag + (mobile ? '-touch' : '') + '.jpg',
+        path:
+          (viridia ? 'qa/viridia-' : vesper ? 'qa/vesper-' : 'qa/tide-') +
+          tag +
+          (mobile ? '-touch' : '') +
+          '.jpg',
         quality: 94,
       })
     }
