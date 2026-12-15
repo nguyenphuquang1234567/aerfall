@@ -2,3 +2,4 @@ node_modules/
 dist/
 work/record/
 .DS_Store
+*.mp4
