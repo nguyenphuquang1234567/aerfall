@@ -1,3 +1,4 @@
+import { complexion } from '../rift/complexion'
 import * as T from 'three'
 import { smooth } from '../combat'
 
@@ -20,24 +21,11 @@ function enamel(closed) {
     c.ellipse(x, y, r, h, 0, 0, Math.PI * 2)
     c.fill()
   }
-  function wash(x, y, w, h, col) {
-    c.save()
-    c.translate(x, y)
-    c.scale(w, h)
-    const g = c.createRadialGradient(0, 0, 0.46, 0, 0, 1)
-    g.addColorStop(0, col)
-    g.addColorStop(1, '#ffccbd00')
-    dot(0, 0, 1, 1, g)
-    c.restore()
-  }
   for (const s of [-1, 1]) {
     c.save()
     c.scale(s, 1)
-    wash(36, 0, 36, 26, '#ffdfcc')
-    wash(33, 0, 32, 21, '#ffe0cf')
-    wash(42, 16, 22, 9, '#f07f80ab')
     path('M16 -13 Q33 -26 52 -19 Q34 -23 17 -11Z', '#912d49')
-    path('M15 -3 Q31 -23 54 -12 Q32 -20 15 -3', '#ac4561')
+    path('M19 -3 Q33 -16 51 -12 Q34 -14.4 19 -3', '#ab595b8a')
     const lid = 'M12 6 Q28 -13 56 -7 Q53 9 33 10 Q19 11 12 6'
     if (!closed) {
       path(lid, '#fff8f1')
@@ -76,33 +64,19 @@ export function eyes(model, ink) {
   mat.customProgramCacheKey = () => 'Mirelle-Porcelain'
   mat.onBeforeCompile = (shader) => {
     base(shader)
-    Object.assign(shader.uniforms, { openEye, lashes, blink, lift })
+    shader.uniforms.lift = lift
     shader.vertexShader =
-      'varying vec3 restCoord;uniform float lift;\n' +
+      'uniform float lift;\n' +
       shader.vertexShader.replace(
         '#include <begin_vertex>',
         `
  #include <begin_vertex>
- restCoord=position;
+
  float hem=smoothstep(.25,.42,length(position.xz))*(1.-smoothstep(1.08,1.28,position.y))*smoothstep(.8,.99,position.y);
  transformed.y+=hem*lift*(.08+.023*sin(9.*atan(position.z,position.x+.00001)));
  `,
       )
-    shader.fragmentShader =
-      'varying vec3 restCoord;uniform sampler2D openEye,lashes;uniform float blink;\n' +
-      shader.fragmentShader.replace(
-        '#include <map_fragment>',
-        `
- #include <map_fragment>
- vec3 p=restCoord*1000.;
- if(abs(p.x)<68.&&abs(p.y-1737.)<39.&&p.z>61.&&p.z<95.){
-   vec2 uv=vec2(.5+p.x/160.,.5+(p.y-1737.)/80.);
-   vec4 paint=mix(texture2D(openEye,uv),texture2D(lashes,uv),blink);
-   float outside=1.-smoothstep(57.,67.,abs(p.x));
-   diffuseColor.rgb=mix(diffuseColor.rgb,paint.rgb,paint.a*outside);
- }
- `,
-      )
+    complexion(shader, true, openEye.value, lashes.value, blink)
   }
   return (f, v) => {
     const t = (f.clock + 1.57) % 3.78

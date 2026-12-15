@@ -1,3 +1,5 @@
+import { Eaves } from './sayo/duel'
+import { silentRoof } from './sayo/stage'
 import { Clockrose } from './clockrose/garden'
 import { makeGarden } from './clockrose/stage'
 import { BossRift } from './rift/duel'
@@ -25,7 +27,8 @@ import { icon } from './icons'
 const params = new URLSearchParams(location.search)
 const expedition = params.get('mode') === 'expeditions' || (!params.has('mode') && !params.has('style'))
 const garden = params.get('mode') === 'clockrose'
-const rift = garden || ['rift', 'boss-rift'].includes(params.get('mode'))
+const rooftop = params.get('mode') === 'sayo'
+const rift = rooftop || garden || ['rift', 'boss-rift'].includes(params.get('mode'))
 const modeTitle = rift ? 'Boss Rift' : expedition ? 'Expeditions' : 'Cloudspire Terrace'
 document.title = 'Aerfall • ' + modeTitle
 const load = document.querySelector('#load')
@@ -41,20 +44,22 @@ const pipe = pipeline(renderer, scene, effects, camera),
   cam = director(camera)
 const loader = new GLTFLoader(),
   texture = new T.TextureLoader(),
-  sfx = new Sound(expedition, rift, garden)
+  sfx = new Sound(expedition, rift, garden, rooftop)
 const glbs = ['rig', 'nightbloom', 'tideglass', 'vesper', 'viridia']
-if (rift) glbs.push(garden ? 'mirelle' : 'ilyra')
+if (rift) glbs.push(rooftop ? 'sayo' : garden ? 'mirelle' : 'ilyra')
 else glbs.push('island', 'gate')
 if (expedition) glbs.push(...Object.keys(species), 'windmill', 'spire', 'arcade')
 else if (!rift) glbs.push('dummy')
 const assets = {}
 await Promise.all(
-  [...glbs, garden ? 'clockrose' : rift ? 'nocturne' : 'sky', 'stone'].map(async (name) => {
-    const model = glbs.includes(name)
-    assets[name] = await (model ? loader : texture).loadAsync(
-      resource('./assets/' + name + (model ? '.glb' : '.jpg')),
-    )
-  }),
+  [...glbs, rooftop ? 'eaves' : garden ? 'clockrose' : rift ? 'nocturne' : 'sky', 'stone'].map(
+    async (name) => {
+      const model = glbs.includes(name)
+      assets[name] = await (model ? loader : texture).loadAsync(
+        resource('./assets/' + name + (model ? '.glb' : '.jpg')),
+      )
+    },
+  ),
 )
 // Mode switches reload the page. Release only the unrequested mode's embedded source bytes.
 if (window.AERFALL_ASSETS) {
@@ -62,13 +67,15 @@ if (window.AERFALL_ASSETS) {
   // At this point every asset for this mode has its own blob URL.
   for (const path of Object.keys(window.AERFALL_ASSETS)) delete window.AERFALL_ASSETS[path]
 }
-const world = garden
-  ? makeGarden(scene, assets, effects, pipe)
-  : rift
-    ? makeTheatre(scene, assets, effects, pipe)
-    : expedition
-      ? makeLandscape(scene, assets, effects, pipe)
-      : makeWorld(scene, assets)
+const world = rooftop
+  ? silentRoof(scene, assets, effects, pipe)
+  : garden
+    ? makeGarden(scene, assets, effects, pipe)
+    : rift
+      ? makeTheatre(scene, assets, effects, pipe)
+      : expedition
+        ? makeLandscape(scene, assets, effects, pipe)
+        : makeWorld(scene, assets)
 const hero = makeHero(
   assets.rig,
   scene,
@@ -92,6 +99,7 @@ let kick = 0,
 let explorer
 function dispatch(event, data) {
   if (rift) {
+    if (event === 'hush') sfx.focus(data)
     if (event === 'begin') {
       input.release()
       cam.reset()
@@ -105,7 +113,7 @@ function dispatch(event, data) {
       cam.impact(0.73)
       pipe.impact(0.57, true)
       sfx.thud(0.69)
-      sfx.play(garden ? 'm_pin' : 'battuta', 0.47, 0.74)
+      sfx.play(rooftop ? 's_cut' : garden ? 'm_pin' : 'battuta', 0.47, 0.74)
     }
     if (event === 'broken') {
       cam.impact(0.61)
@@ -194,13 +202,15 @@ function dispatch(event, data) {
 }
 const style = new URLSearchParams(location.search).get('style')
 function start(kit) {
-  const game = garden
-    ? new Clockrose(dispatch, kit)
-    : rift
-      ? new BossRift(dispatch, kit)
-      : expedition
-        ? new Expedition(dispatch, kit)
-        : new Combat(dispatch, kit)
+  const game = rooftop
+    ? new Eaves(dispatch, kit)
+    : garden
+      ? new Clockrose(dispatch, kit)
+      : rift
+        ? new BossRift(dispatch, kit)
+        : expedition
+          ? new Expedition(dispatch, kit)
+          : new Combat(dispatch, kit)
   if (game.field) game.field.rebase = cam.rebase
   return game
 }

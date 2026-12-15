@@ -21,6 +21,12 @@
   "spire": "01a2757f-e19c-70c6-8e1c-c3b1e431a2c2",
   "ilyraBase": "01a27670-fd3c-752a-bf4c-16bead6eea34",
   "ilyra": "01a27674-ae73-7726-ab36-075e86ef65b3",
-  "mirelleBase": "01a276aa-5101-77bf-b187-6ab6c2004b11",
-  "mirelle": "01a276ab-8443-7526-aab7-926853efabc8"
+  "mirelleBase": "01a2772c-44f5-70c8-9ac0-6140254a53f9",
+  "mirelle": "01a2772d-d08c-7535-9284-6993d369718d",
+  "sayoBase": "01a2772c-3c80-701a-b2bc-de3ebb45b199",
+  "sayo": "01a2772d-d193-70c7-9448-fb5f2a5885e2",
+  "sayoT25Base": "01a276db-d84d-7179-aa04-dcdb929552a5",
+  "sayoT25": "01a276dd-2313-73e0-9868-ab0f7f9a66b8",
+  "mirelleT25Base": "01a276aa-5101-77bf-b187-6ab6c2004b11",
+  "mirelleT25": "01a276ab-8443-7526-aab7-926853efabc8"
 }

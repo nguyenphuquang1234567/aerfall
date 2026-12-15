@@ -2,9 +2,9 @@ import { resource } from './files'
 export const fieldCues =
   'meadow rapids pine basalt bells grunt clack flap cap owl snarl stormcall rift fault vaelcast bruise evade clear'
 export class Sound {
-  constructor(field = false, rift = false, garden = false) {
+  constructor(field = false, rift = false, garden = false, rooftop = false) {
     this.rift = rift
-    this.bedName = garden ? 'm_conservatory' : rift ? 'hall' : 'wind'
+    this.bedName = rooftop ? 's_eaves' : garden ? 'm_conservatory' : rift ? 'hall' : 'wind'
     this.muted = false
     this.buffers = {}
     this.active = new Set()
@@ -24,11 +24,13 @@ export class Sound {
         'cut arc strike burst fall air chime charge step stepR plume peal wind draw silk clang gale bloom eclipse sunder crash rill pearl foam surge carp current oracle undertow deluge harp lyre prism strum flutter whisper snap timpani halo reverse coda glint dew sap thorn briar fume molt coil sigil wyrm eclipseRise ruin nectar' +
         (field
           ? ' ' + fieldCues
-          : garden
-            ? ' m_briar m_bud m_butterfly m_carillon m_chrysalis m_conservatory m_curtsy m_diadem m_flit m_glassfall m_imprint m_midnight m_pin m_roundel m_unspool m_watch m_windup m_wings m_zip'
-            : rift
-              ? ' battuta cathedral column curtain drown finale fracture hall organ rainkey reprise rushline shiver string sun undertone undertowBell unfold'
-              : '')
+          : rooftop
+            ? ' s_breath s_call s_cut s_dawn s_eaves s_feint s_flock s_gong s_heart s_ink s_line s_moon s_roof s_shard s_snap s_step s_storm s_twill s_vault s_vow s_wing'
+            : garden
+              ? ' m_briar m_bud m_butterfly m_carillon m_chrysalis m_conservatory m_curtsy m_diadem m_flit m_glassfall m_imprint m_midnight m_pin m_roundel m_unspool m_watch m_windup m_wings m_zip'
+              : rift
+                ? ' battuta cathedral column curtain drown finale fracture hall organ rainkey reprise rushline shiver string sun undertone undertowBell unfold'
+                : '')
       )
         .split(' ')
         .map(async (k) => {

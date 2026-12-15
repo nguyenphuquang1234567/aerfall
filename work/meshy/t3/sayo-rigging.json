@@ -1,0 +1,10 @@
+{
+  "id": "01a2772d-d193-70c7-9448-fb5f2a5885e2",
+  "source": "sayo-base.glb",
+  "sha256": "90e4ea3135678fbbc4f3c9f3d806031835f0f4eb2d395b2d39f742c7e6b432d2",
+  "options": {
+    "height_meters": 1.91,
+    "skeleton_template": "meshyrig",
+    "include_fingers": true
+  }
+}

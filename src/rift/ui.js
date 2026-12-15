@@ -1,3 +1,4 @@
+import { holdTime } from '../sayo/duel'
 import { sealPower } from '../clockrose/garden'
 import { vitality, maxLife } from './duel'
 import './rift.css'
@@ -26,19 +27,25 @@ const fmt = new Intl.NumberFormat('en-US').format
 export function riftUI(state, input) {
   const hud = $('#hud')
   const garden = !!state.g.field.clockrose
-  const title = garden ? 'Mirelle' : 'Ilyra'
-  const alternate = garden ? 'Ilyra' : 'Mirelle'
-  const emblem = garden
-    ? `<svg viewBox="0 0 110 68" fill="none" stroke="currentColor" stroke-width="2"><path d="M55 42 Q36 2 3 4 Q6 36 37 40 Q14 47 26 62 Q46 64 55 42 Q69 66 84 62 Q96 44 73 40 Q102 37 107 4 Q77 2 55 42Z M55 42L16 15M55 42L94 15M54 35L43 9M56 35L67 9"/><path fill="currentColor" d="M55 22L62 37L55 54L48 37Z"/></svg>`
-    : fan
+  const night = !!state.g.field.sayo
+  const title = night ? 'Sayo' : garden ? 'Mirelle' : 'Ilyra'
+  const alternate = night ? 'Ilyra' : garden ? 'Ilyra' : 'Mirelle'
+  const emblem = night
+    ? `<svg viewBox="0 0 110 65" fill="currentColor"><path d="M75 4A32 32 0 1 0 84 47A28 28 0 0 1 75 4Z"/><path d="M43 37Q61 11 93 12L76 22 83 22 56 33 66 33 42 42 22 57Z"/></svg>`
+    : garden
+      ? `<svg viewBox="0 0 110 68" fill="none" stroke="currentColor" stroke-width="2"><path d="M55 42 Q36 2 3 4 Q6 36 37 40 Q14 47 26 62 Q46 64 55 42 Q69 66 84 62 Q96 44 73 40 Q102 37 107 4 Q77 2 55 42Z M55 42L16 15M55 42L94 15M54 35L43 9M56 35L67 9"/><path fill="currentColor" d="M55 22L62 37L55 54L48 37Z"/></svg>`
+      : fan
   hud.classList.toggle('clockrose', garden)
+  hud.classList.toggle('sayo', night)
   hud.classList.add('theatre')
   $('#reset').textContent = 'Leave duel'
   $('.reference').insertAdjacentHTML(
     'beforeend',
-    garden
-      ? '<br>Dash at impact to recover health. Leave the coral areas.<br>When time stops, attack Mirelle to shatter the cocoon.'
-      : '<br>Dash at impact to recover health and break her guard.<br>Amber marks danger. Jade marks shelter.',
+    night
+      ? '<br>Vermilion warns of danger. Silver marks an opening.<br>When the rain stops, stand still outside the shadow.'
+      : garden
+        ? '<br>Dash at impact to recover health. Leave the coral areas.<br>When time stops, attack Mirelle to shatter the cocoon.'
+        : '<br>Dash at impact to recover health and break her guard.<br>Amber marks danger. Jade marks shelter.',
   )
   $('.panel').insertAdjacentHTML(
     'beforeend',
@@ -49,24 +56,25 @@ export function riftUI(state, input) {
     `
  <section id="playbill">
  <button id="return">‹ &nbsp; Expeditions</button>
- <button id="change-rift">${alternate} &nbsp; ›</button>
+ <div class="rivals"><button id="other-rift">${night ? 'Mirelle' : 'Sayo'} &nbsp; ›</button><button id="change-rift">${alternate} &nbsp; ›</button></div>
  <article>
  <div class="bill-sign"><i></i>${emblem}<i></i></div>
  <div class="bill-over">Boss Rift</div>
  <h1>${title}</h1>
- <div class="bill-sub">${garden ? 'Keeper of the Last Wish' : 'Conductor of the Drowned Sun'}</div>
+ <div class="bill-sub">${night ? 'The Last Nightjar' : garden ? 'Keeper of the Last Wish' : 'Conductor of the Drowned Sun'}</div>
  <div class="bill-rule"><i></i>✦<i></i></div>
- <p>${garden ? 'She stole a minute from midnight.<br>Every rose has bloomed in it ever since.' : 'The tide has taken the orchestra.<br>She still conducts the final movement.'}</p>
+ <p>${night ? 'The rain stopped for a single breath.<br>Only her shadow crossed the roof.' : garden ? 'She stole a minute from midnight.<br>Every rose has bloomed in it ever since.' : 'The tide has taken the orchestra.<br>She still conducts the final movement.'}</p>
  <button id="enter-rift"><span>Enter Rift</span> <span>›</span></button>
  </article></section>
- <div id="overture"><div class="title-shot"><small>${garden ? 'THE CLOCKROSE GARDEN' : 'THE SUNKEN OPERA'}</small><b>${title}</b></div><button id="skip-rift">Skip &nbsp; »</button></div>
+ <div id="overture"><div class="title-shot"><small>${night ? 'THE SILENT EAVES' : garden ? 'THE CLOCKROSE GARDEN' : 'THE SUNKEN OPERA'}</small><b>${title}</b></div><button id="skip-rift">Skip &nbsp; »</button></div>
  <div id="movement"><small></small><b>${title}</b>
  <div class="boss-life"><i></i></div><div class="resolve"><i></i></div><em></em></div>
  <div id="instruction"><b></b><span></span><i></i></div>
  <div id="applause"><strong></strong></div>
  <div id="endscreen"><div class="bill-sign"><i></i>${emblem}<i></i></div><div class="bill-over">Boss Rift</div><b></b><p></p><button id="retry">Fight again</button><button id="leave-rift">Return to Expeditions</button></div>`,
   )
-  $('#change-rift').onclick = () => travel(state, garden ? 'rift' : 'clockrose')
+  $('#other-rift').onclick = () => travel(state, night ? 'clockrose' : 'sayo')
+  $('#change-rift').onclick = () => travel(state, night || garden ? 'rift' : 'clockrose')
   const home = () => travel(state, 'expeditions')
   $('#return').onclick = $('#retreat').onclick = $('#leave-rift').onclick = home
   function advance() {
@@ -118,7 +126,10 @@ export function riftUI(state, input) {
       if (f.state !== 'duel') return
       $('.health i').style.transform = 'scaleX(' + f.life / vitality + ')'
       show('.points', fmt(f.life) + ' / 18,640')
-      show('#movement small', (garden ? 'HOUR  ' : 'MOVEMENT  ') + ['I', 'II', 'III'][f.phase - 1])
+      show(
+        '#movement small',
+        (night ? 'WATCH  ' : garden ? 'HOUR  ' : 'MOVEMENT  ') + ['I', 'II', 'III'][f.phase - 1],
+      )
       $('.boss-life i').style.transform = 'scaleX(' + g.hp / maxLife + ')'
       $('.resolve i').style.transform =
         'scaleX(' +
@@ -140,7 +151,11 @@ export function riftUI(state, input) {
           .join('   '),
       )
       const beat = a?.beats.findIndex((b) => a.t < b)
-      const warn = a?.broken || beat >= 0 || (a?.id === 'surge' && a.t < 3.2)
+      const warn =
+        (night && a?.id === 'dive' && a.t < 3.74) ||
+        a?.broken ||
+        beat >= 0 ||
+        (a?.id === 'surge' && a.t < 3.2)
       $('#instruction').classList.toggle('active', !!(warn || f.open || (f.hpGate && !a)))
       $('#instruction').classList.toggle('jade', !!(f.open || f.shelter))
       show('#instruction b', f.open ? 'Guard broken' : a?.name || 'Interlude')
@@ -155,8 +170,17 @@ export function riftUI(state, input) {
               : a?.cue || 'Next movement',
       )
       const prev = beat > 0 ? a.beats[beat - 1] : 0
-      $('#instruction i').style.transform =
-        'scaleX(' + (beat >= 0 ? (a.t - prev) / (a.beats[beat] - prev) : 0) + ')'
+      const freeze = a?.id === 'silence' && beat >= 0
+      const stop = freeze ? a.beats[beat] - holdTime : 0
+      const fraction = freeze
+        ? a.t < stop
+          ? (a.t - prev) / (stop - prev)
+          : (a.t - stop) / holdTime
+        : beat >= 0
+          ? (a.t - prev) / (a.beats[beat] - prev)
+          : 0
+      $('#instruction').classList.toggle('freeze', freeze && a.t >= stop)
+      $('#instruction i').style.transform = 'scaleX(' + fraction + ')'
       $('#applause').classList.toggle('active', f.clock - f.dodge < 0.73)
       show('#applause strong', 'Perfect dodge')
       $('.skill.r').classList.toggle('sealed', !!(a?.ultimate || f.flightPlan || f.hpGate))

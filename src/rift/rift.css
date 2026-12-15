@@ -386,10 +386,14 @@ nav .rift-entry {
   }
 }
 
-#change-rift {
+.rivals {
   position: absolute;
   top: 1.5em;
   right: 2.1em;
+  display: flex;
+  gap: 0.6em;
+}
+.rivals button {
   font: 700 1.19em var(--font);
   letter-spacing: 0.025em;
   background: linear-gradient(135deg, #402240f2, #211933d9);
@@ -399,8 +403,7 @@ nav .rift-entry {
   padding: 0.37em 1.12em;
   box-shadow: 0 0.15em 0.72em #30192e66;
 }
-#change-rift:hover,
-#change-rift:focus-visible {
+.rivals button:is(:hover, :focus-visible) {
   background: #6e3352;
 }
 .clockrose .bill-sign,
@@ -432,8 +435,59 @@ nav .rift-entry {
   .clockrose #playbill {
     background: linear-gradient(0deg, #25142eed 6%, #311f49b8 36%, transparent 59%);
   }
-  #change-rift {
+  .rivals {
     font-size: 1em;
     right: 1em;
+  }
+}
+
+.sayo #playbill {
+  background:
+    linear-gradient(90deg, #030716ed, #0a132bc2 27%, transparent 61%),
+    linear-gradient(0deg, #08092161, transparent 47%);
+}
+.sayo .bill-sign,
+.sayo .bill-over,
+.sayo .bill-rule,
+.sayo #overture small {
+  color: #ff997f;
+}
+.sayo #enter-rift,
+.sayo #retry {
+  color: #3c0e1a;
+  background: linear-gradient(110deg, #f78867, #ffe1be, #fe7856);
+}
+.sayo .resolve i {
+  background: #94f2ff;
+}
+.sayo #instruction {
+  color: #ffb39b;
+}
+.sayo #instruction.jade {
+  color: #affffd;
+}
+.sayo #instruction.freeze b {
+  color: inherit;
+}
+.sayo .rivals button {
+  background: #08162bd9;
+  border-color: #c8eaff88;
+}
+.sayo .rivals button:hover {
+  background: #482133;
+}
+@media (max-aspect-ratio: 1/1) {
+  .sayo #playbill {
+    background: linear-gradient(0deg, #05081cfc, #0a1729ad 35%, transparent 62%);
+  }
+}
+@media (max-width: 510px) {
+  .rivals {
+    top: 1.7em;
+    gap: 0.3em;
+  }
+  .rivals button {
+    padding: 0.45em 0.7em;
+    font-size: 1em;
   }
 }

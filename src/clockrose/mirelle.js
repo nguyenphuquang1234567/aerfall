@@ -3,7 +3,6 @@ import { V, paint, TAU } from '../mesh'
 import { clamp, smooth, lerp, turn } from '../combat'
 import { eyes } from './face'
 import { butterflyKey } from './craft'
-import { tailor } from './gloves'
 const { sin, cos, PI, exp, max, min, sqrt, abs } = Math
 // Chest-space directions to the elbow and wrist, then palm flexion,
 // finger closure and pronation about the forearm. Left is the reference.
@@ -195,7 +194,6 @@ export function princess(scene, model) {
   const key = butterflyKey(root)
   const dye = paint(model, 1.16),
     expression = eyes(model, dye)
-  tailor(model, dye)
   const bones = {},
     sides = [],
     Q = T.Quaternion,
@@ -221,6 +219,32 @@ export function princess(scene, model) {
     jewel = new V(),
     tip = new V(),
     left = new V()
+  const keyNormal = new V(),
+    keySpace = new Q(),
+    samplePoint = new V()
+  // Measure clearance along the key's own normal. Its wings curve back
+  // farther than the shaft. Feather the correction at the edges and as
+  // the key turns away during the throw.
+  function clearGlove(hand) {
+    keyNormal.copy(zAxis).applyQuaternion(key.quaternion)
+    if (keyNormal.z <= 0.5) return
+    keySpace.copy(key.quaternion).invert()
+    hand.updateWorldMatrix(false, true)
+    let shift = 0
+    for (const joint of rightGlove) {
+      const p = samplePoint
+        .setFromMatrixPosition(joint.matrixWorld)
+        .sub(key.position)
+        .applyQuaternion(keySpace)
+        .divideScalar(key.scale.x)
+      const wings = smooth(-0.31, -0.18, p.y)
+      const width = 0.15 + 0.21 * wings
+      const near = (1 - smooth(width, width + 0.1, abs(p.x))) * smooth(-0.86, -0.74, p.y)
+      const gap = p.z + 0.068 + 0.08 * wings
+      shift = max(shift, gap * near)
+    }
+    key.position.addScaledVector(keyNormal, key.scale.x * shift * smooth(0.5, 0.82, keyNormal.z))
+  }
   model.updateMatrixWorld(true)
   model.traverse((n) => {
     if (n.isMesh) {
@@ -261,6 +285,10 @@ export function princess(scene, model) {
     const neutral = new Q().setFromUnitVectors(fore.axis, zAxis)
     sides.push({ s, leg, shin, ankle, arm, fore, hand, fingers, yaw: 0, neutral, sleeve: bone('Sleeve') })
   }
+  const rightGlove = []
+  bones.RightHand.traverse((b) => {
+    if (b.isBone) rightGlove.push(b)
+  })
   function set(b, q) {
     b.quaternion.copy(b.parent.getWorldQuaternion(inv).invert().multiply(q))
     b.updateWorldMatrix(false, false)
@@ -343,7 +371,7 @@ export function princess(scene, model) {
     const pelvis = bones.Hips
     pelvis.position.copy(pelvis.start)
     pelvis.position.x += 0.028 * sin(1.81 * time) - 0.21 * bank
-    pelvis.position.y -= dip + 0.006 * sin(2.6 * time)
+    pelvis.position.y -= dip + 0.014 + 0.006 * sin(2.6 * time)
     pelvis.position.z -= 0.07 * fall
     pelvis.parent.worldToLocal(pelvis.position)
     orient(pelvis, pitch * 0.16, yaw * 0.28, bank * 0.32)
@@ -430,9 +458,13 @@ export function princess(scene, model) {
           j === 0
             ? (0.043 + curl * 0.24) * (k === 1 ? 1 : 0.57)
             : (0.042 + 0.022 * j + curl * (0.38 + 0.114 * j)) * (k === 1 ? 0.77 : k === 2 ? 1 : 0.54)
-        b.quaternion
-          .copy(q)
-          .multiply(rot.setFromEuler(e.set(0, k === 1 ? s * spread : 0, -s * amount, 'YZX')))
+        b.quaternion.copy(q).multiply(
+          rot
+            .copy(b.bind)
+            .invert()
+            .multiply(bend.setFromEuler(e.set(0, k === 1 ? s * spread : 0, -s * amount, 'YZX')))
+            .multiply(b.bind),
+        )
       }
       hand.getWorldPosition(v)
       if (s === 1) left.copy(v).addScaledVector(dir, 0.173)
@@ -465,6 +497,7 @@ export function princess(scene, model) {
           'YXZ',
         )
         key.scale.setScalar((1 - 0.25 * title + 0.23 * beat) * (1 - 0.94 * fall))
+        clearGlove(hand)
         key.material.emissive.setRGB(0.07 + beat * 0.59, 0.007 + beat * 0.23, 0.031 + 0.22 * beat)
       }
     }
@@ -472,7 +505,7 @@ export function princess(scene, model) {
     root.position.y = leap * (flight ? 1.59 : 0.33) + hover * (id === 'dial' ? 2.26 : 0.91)
     root.updateMatrixWorld(true)
     bones.Head.getWorldPosition(focus)
-    focus.y += 0.086
+    focus.y += 0.064
     key.getWorldPosition(jewel)
     key.localToWorld(tip.set(0, -0.71, 0))
     left.applyMatrix4(root.matrixWorld)

@@ -15,6 +15,25 @@ const butterfly = (u, v) => {
     0.14 * w + 0.24 * x * x + 0.1 * sin(PI * v),
   ]
 }
+// Cast brass escapement. Each tooth has a flat top and two sloping
+// shoulders. Sweep a beveled section around the entire rim.
+const brass = (u, v) => {
+  const a = u * TAU
+  const tooth = Math.min(1, max(0, 2.06 * cos(24 * a) + 0.47))
+  const outer = 0.89 + 0.11 * tooth
+  const [r, h] = [
+    [0.684, -0.035],
+    [0.71, -0.061],
+    [outer - 0.03, -0.061],
+    [outer, -0.038],
+    [outer, 0.038],
+    [outer - 0.03, 0.061],
+    [0.71, 0.061],
+    [0.684, 0.035],
+    [0.684, -0.035],
+  ][Math.round(v * 8)]
+  return [sin(a) * r, h, cos(a) * r]
+}
 const petal = (u, v) => {
   const w = pow(max(0, sin(u * PI)), 0.56),
     d = v * 2 - 1
@@ -81,6 +100,9 @@ void main(){
  p.xy+=vec2(.11,.13)*sin(3.14159*uv.x)*sin(uv.x*12.-time*9.+uv.y);
  #elif KIND==7
  p.xz*=.92+.08*sin(p.y*9.+time*3.3+p.x*5.);
+ #elif KIND==8
+ float phase=time*sign(paint.g-.53)*.47+instanceMatrix[3].y*.12;
+ p.xz=mat2(cos(phase),sin(phase),-sin(phase),cos(phase))*p.xz;
  #endif
  vec4 q=modelViewMatrix*instanceMatrix*vec4(p,1.);
  eye=-q.xyz;gl_Position=projectionMatrix*q;
@@ -154,6 +176,17 @@ void main(){
   float seams=line(ribs-.46,.018)+line(abs(fract(u*5.+.43*ribs)-.5)-.46,.026);
   col=mix(dark,base,.19+.46*f.x)+seams*vec3(.73,.95,1.29);
   alpha*=.46+.21*seams+.11*f.y;
+ #elif KIND==8
+  float band=abs(v-.5);
+  float lace=abs(fract(u*24.)-.5);
+  float rim=line(band-.129,.009)+line(band-.253,.008);
+  float bevel=1.-smoothstep(.04,.061,abs(band-.19));
+  float jewels=abs(fract(u*12.+.5)-.5)+abs(band-.193)*2.6;
+  float glint=pow(max(0.,cos(12.56637*u+time*3.)),14.);
+  col=mix(base*.28,dark,.67)*(light+.3);
+  col+=hot*(.074+rim*.26+.12*bevel+.055*line(lace-.21,.016))*(.46+light);
+  col=mix(col,base*(.49+.41*light),1.-smoothstep(.095,.112,jewels));
+  col+=hot*(.28*line(jewels-.125,.009)+glint*(.11+.51*bevel+.25*rim));
  #else
   col=mix(vec3(.038,.011,.091),base,.33+.34*f.x);
   alpha*=smoothstep(.31,.78,f.x+.1*f.y)*smoothstep(0.,.26,v)*(1.-smoothstep(.58,1.,v));
@@ -217,6 +250,7 @@ export function workshop(effects, pipe, mobile) {
     hand: make(5, 20, 'Escapement', surface(64, 10, needle)),
     shell: make(6, 4, 'Chrysalis', surface(24, 64, husk)),
     mist: make(7, 34, 'Haze', surface(16, 8, sculpt)),
+    gear: make(8, 16, 'Clockwork', surface(192, 8, brass)),
     begin(t) {
       for (const o of list) o.count = 0
       U.time.value = t

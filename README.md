@@ -1,5 +1,26 @@
 # Aerfall
 
+[Boss Rift · T3 Preview](qa/t3/notes.md) · [Compare T2.5 and T3](qa/t3/faces.jpg) · [Orbit the faces](qa/polish/Profiles.mp4) · [Both introductions](qa/t3/Openings.mp4) · [Compare effects](qa/polish/vfx.jpg) · [Watch the highlights](qa/polish/Showcase.mp4)
+
+## Boss Rift · The Silent Eaves
+
+[Challenge Sayo](http://127.0.0.1:5177/?mode=sayo) · [Opening scene](qa/sayo/Sayo-Intro.mp4) · [Full duel with sound](Aerfall-Sayo.mp4) · [Frame sheet](qa/sayo/reel.jpg) · [Build and playtest notes](qa/sayo/notes.md)
+
+The Last Nightjar guards a bell that only rings when rain stands still. Watch the red seams on the tiles. A silver passage opens between the wings of her flock.
+
+Open **Aerfall.html**, then select **Boss Rift → Sayo** at the top right. Press **Enter** to begin or **Space** to skip the scene. Move with **WASD**, look with the mouse, lock on with **Tab**, dash with **Space**, attack with **J** or left click, and use **Q E F R** for abilities. **V** switches between all five styles. The pause menu includes reduced camera motion.
+
+| Attack | Counterplay |
+| --- | --- |
+| Red Afterimage | Step across the first seam. Move back into it as the two flanking cuts form. |
+| Half-Light | Circle behind her first sweep and cross back before she pivots. |
+| Silken Prison | Hold a gap between the three threads. Leave the central strip when the threads retract. |
+| Broken Eave | Leave the landing mark. Dash through the expanding water ridge. |
+| Ten Thousand Wings | At 68% health, follow three moving openings in the flock. Return to the centre strip for the collapse. |
+| A Moon Without Sound | At 34%, leave the marked shadow, then stop for the last 0.82 seconds. Repeat for the second mark. A late dash triggers the strike. Both clean escapes leave Sayo exposed for 2.75 seconds. |
+
+A perfect dash through an ordinary hit restores up to 560 HP and damages her guard. Strike during her recovery to break it faster. A broken guard grants 48% extra damage. Save your ultimate for an opening between leaps, phase transitions and her two finishers.
+
 ## Boss Rift · The Clockrose Garden
 
 [Enter Mirelle’s garden](http://127.0.0.1:5177/?mode=clockrose) · [Watch a full duel with sound](Aerfall-Mirelle.mp4) · [View the shots](qa/clockrose/reel.jpg) · [See the timings and tests](qa/clockrose/notes.md)

@@ -17,7 +17,7 @@ export function magic(scene, effects, pipe) {
   const mobile = matchMedia('(pointer:coarse)').matches,
     mark = stencil(scene)
   const shop = workshop(effects, pipe, mobile),
-    { wing, flower, thorn, shard, fleck, ribbon, hand, shell, mist } = shop
+    { wing, flower, thorn, shard, fleck, ribbon, hand, shell, mist, gear } = shop
   const light = new T.PointLight(0xff8888, 0, 10, 1.71)
   if (!mobile) scene.add(light)
   const random = rng(4392)
@@ -135,6 +135,20 @@ export function magic(scene, effects, pipe) {
           z0 = z + cos(q) * (final ? 5.43 : 0)
         const height = 0.096 + (1 - hit) * (1.58 + 0.41 * cos(a.t * 4 + j))
         const length = final ? 8.24 : 13.68
+        // Rim teeth track the four threatening sectors. Leave the gaps
+        // between hands and the safe centre of the last strike unobstructed.
+        if (!final || j % 2 === 0) {
+          const distance = final ? 9.48 : 9.02
+          const spread = (final ? 3.09 : 2.48) * u
+          const cx = x + sin(q) * distance,
+            cz = z + cos(q) * distance
+          const lift = 0.21 + 0.43 * height + 1.4 * (1 - fade)
+          gear(cx, lift, cz, spread, 1.87, spread, q, 0.2 * (1 - hit), 0.07 * fade, gold, u * fade)
+          if (!final) {
+            const size = spread * 0.53
+            gear(cx, lift + 0.12, cz, size, 1.71, size, q, 0.37 * (1 - hit), -0.17 * fade, rose, u * fade)
+          }
+        }
         hand(
           x0,
           height,
@@ -202,6 +216,43 @@ export function magic(scene, effects, pipe) {
       s = sin(q),
       tint = crack ? teal : rose
     const width = stay * (5.36 + 2.6 * swell)
+    // The two opposing rims frame the cocoon. The flower follows the
+    // actual break timestamp, even if the player interrupts it early.
+    for (let j = 0; j < 2; j++) {
+      const radius = (j ? 3.72 : 4.88) * stay
+      const depth = 2.32 + 0.47 * j
+      gear(
+        x - depth * s,
+        h - 0.49,
+        z - depth * c,
+        radius,
+        2.42,
+        radius,
+        q,
+        PI * 0.5 - 0.16 + 0.21 * j,
+        0.15 * sin(2 * t + j * PI),
+        j ? tint : gold,
+        stay,
+      )
+    }
+    for (let j = 0; j < 18; j++) {
+      const angle = (j * TAU) / 18 + t * 0.31
+      const span = stay * (2.49 + swell * 1.7 + 0.26 * sin(t * 3 + j))
+      flower(
+        x + 1.02 * sin(angle),
+        0.06,
+        z + 1.02 * cos(angle),
+        span * 0.62,
+        span,
+        span * 0.62,
+        angle,
+        1.24 + 0.21 * cos(j * PI) + 0.11 * sin(2 * t + j),
+        0.18,
+        j % 2 ? tint : lilac,
+        stay * 0.89,
+      )
+    }
+    bloom(x, z, d, crack ? 4.28 : 8.73, tint, mobile ? 14 : 21, q)
     wing(
       x - s * 1.5,
       h,
@@ -487,7 +538,7 @@ export function magic(scene, effects, pipe) {
         const p = a.id === 'echo' ? footprint(a, i) : null
         const x = p ? p.x - f.ox : 0,
           z = p ? p.z - f.oz : 0
-        pipe.focusImpact(x, 0.71, z, d, a.ultimate ? 1 : 0.51, a.id === 'cocoon')
+        pipe.focusImpact(x, 0.71, z, d, a.ultimate ? 0.82 : 0.51, false)
         light.position.set(x, 1.66, z)
         light.intensity = (a.ultimate ? 15 : 6) * exp(-abs(d) * 9)
         light.color.set(a.id === 'echo' || a.broken ? 0x79eaff : 0xff5987)

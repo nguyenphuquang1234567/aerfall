@@ -1,0 +1,188 @@
+{
+  "capture": "Aerfall-Sayo.mp4",
+  "run": {
+    "ready": {
+      "frames": 70,
+      "calls": 28,
+      "fx": 2,
+      "tris": 378524,
+      "first": 0
+    },
+    "intro": {
+      "frames": 504,
+      "calls": 31,
+      "fx": 5,
+      "tris": 413024,
+      "first": 1.1620001792907715
+    },
+    "duel": {
+      "frames": 1910,
+      "calls": 38,
+      "fx": 12,
+      "tris": 583031,
+      "first": 9.561000108718872
+    },
+    "sever": {
+      "frames": 354,
+      "calls": 42,
+      "fx": 15,
+      "tris": 493389,
+      "first": 11.630000114440918
+    },
+    "rake": {
+      "frames": 487,
+      "calls": 39,
+      "fx": 12,
+      "tris": 475594,
+      "first": 15.160000085830688
+    },
+    "wire": {
+      "frames": 723,
+      "calls": 39,
+      "fx": 12,
+      "tris": 583159,
+      "first": 19.260000228881836
+    },
+    "dive": {
+      "frames": 1272,
+      "calls": 46,
+      "fx": 19,
+      "tris": 617199,
+      "first": 23.594000101089478
+    },
+    "murder": {
+      "frames": 563,
+      "calls": 36,
+      "fx": 9,
+      "tris": 507476,
+      "first": 52.491000175476074
+    },
+    "silence": {
+      "frames": 535,
+      "calls": 36,
+      "fx": 10,
+      "tris": 444216,
+      "first": 85.42400002479553
+    },
+    "won": {
+      "frames": 180,
+      "calls": 26,
+      "fx": 0,
+      "tris": 367604,
+      "first": 106.95500016212463
+    }
+  },
+  "isolated": {
+    "desktop": {
+      "result": {
+        "idle": {
+          "calls": 26,
+          "fx": 0,
+          "tris": 373386,
+          "lit": 0
+        },
+        "rake": {
+          "calls": 34,
+          "fx": 7,
+          "tris": 391102,
+          "lit": 1
+        },
+        "sever": {
+          "calls": 38,
+          "fx": 11,
+          "tris": 418874,
+          "lit": 1
+        },
+        "dive": {
+          "calls": 34,
+          "fx": 7,
+          "tris": 407810,
+          "lit": 1
+        },
+        "wire": {
+          "calls": 35,
+          "fx": 8,
+          "tris": 473030,
+          "lit": 1
+        },
+        "murder": {
+          "calls": 36,
+          "fx": 9,
+          "tris": 513258,
+          "lit": 1
+        },
+        "silence": {
+          "calls": 36,
+          "fx": 10,
+          "tris": 449998,
+          "lit": 1
+        }
+      },
+      "lights": 3,
+      "excess": false,
+      "hdr": true,
+      "depth": true,
+      "coarse": false,
+      "gl": 0
+    },
+    "touch": {
+      "result": {
+        "idle": {
+          "calls": 26,
+          "fx": 0,
+          "tris": 350166,
+          "lit": 0
+        },
+        "rake": {
+          "calls": 34,
+          "fx": 7,
+          "tris": 363666,
+          "lit": 0
+        },
+        "sever": {
+          "calls": 38,
+          "fx": 11,
+          "tris": 392414,
+          "lit": 0
+        },
+        "dive": {
+          "calls": 34,
+          "fx": 7,
+          "tris": 377170,
+          "lit": 0
+        },
+        "wire": {
+          "calls": 35,
+          "fx": 8,
+          "tris": 448514,
+          "lit": 0
+        },
+        "murder": {
+          "calls": 36,
+          "fx": 9,
+          "tris": 480310,
+          "lit": 0
+        },
+        "silence": {
+          "calls": 36,
+          "fx": 10,
+          "tris": 411434,
+          "lit": 0
+        }
+      },
+      "lights": 1,
+      "excess": false,
+      "hdr": true,
+      "depth": true,
+      "coarse": true,
+      "gl": 0
+    }
+  },
+  "bots": [
+    "skyweaver won 84.2 14730 110000 sever,rake,wire,dive,murder,silence silent counter true",
+    "nightbloom won 86.8 17200 110000 sever,rake,wire,dive,murder,silence silent counter true",
+    "tideglass won 87.1 18640 110000 sever,rake,wire,dive,murder,silence silent counter true",
+    "vesper won 90.8 16920 110000 sever,rake,wire,dive,murder,silence silent counter true",
+    "viridia won 91.1 18640 110000 sever,rake,wire,dive,murder,silence silent counter true"
+  ]
+}
