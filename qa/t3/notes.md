@@ -1,19 +1,19 @@
 # Sayo and Mirelle · T3 Preview
 
-[Before and after](faces.jpg) · [Five-second camera orbit](../polish/Profiles.mp4) · [Both introductions](Openings.mp4) · [Fight highlights](../polish/Showcase.mp4) · [Sayo](../../Aerfall-Sayo.mp4) · [Mirelle](../../Aerfall-Mirelle.mp4)
+[Mirelle manga comparison](../clockrose/Mirelle-Manga.png) · [Previous comparison](faces.jpg) · [Five-second camera orbit](../polish/Profiles.mp4) · [Both introductions](Openings.mp4) · [Fight highlights](../polish/Showcase.mp4) · [Sayo](../../Aerfall-Sayo.mp4) · [Mirelle](../../Aerfall-Mirelle.mp4)
 
-Both models use the original character concepts, Meshy T3 Preview with a 15,000 face target, Meshy 7 at 4096 × 4096, and Meshy finger rigging. The two model jobs used 40 credits and the two rigs used 10. [Job records](../../work/meshy/t3/) include the rig inputs and their SHA-256 hashes. The previous sources remain available under [work/meshy](../../work/meshy/) and their task IDs use the T25 suffix in [tasks.json](../../work/meshy/tasks.json).
+Both models use Meshy T3 Preview with a 15,000 face target, Meshy 7 at 4096 × 4096 and finger rigging. The [original jobs](../../work/meshy/t3/) remain archived. [Mirelle’s manga revision](../../work/meshy/mirelle-manga/) used 20 credits for generation and 5 for rigging.
 
 | Boss | Editable FBX | Quads | Triangles in FBX | Runtime GLB | Runtime triangles | Joints |
 | --- | --- | ---: | ---: | --- | ---: | ---: |
-| Sayo | [Fitted skeleton](../../work/meshy/t3/editable/sayo-quad-rig.fbx) | 12,605 | 2,475 | [Sayo](../../public/assets/sayo.glb) | 48,056 | 66 |
-| Mirelle | [Fitted skeleton](../../work/meshy/t3/editable/mirelle-quad-rig.fbx) | 11,849 | 3,085 | [Mirelle](../../public/assets/mirelle.glb) | 39,308 | 68 |
+| Sayo | [Fitted skeleton](../../work/meshy/t3/editable/sayo-quad-rig.fbx) | 12,605 | 2,475 | [Sayo](../../public/assets/sayo.glb) | 27,646 | 66 |
+| Mirelle | [Fitted skeleton](../../work/meshy/mirelle-manga/editable/mirelle-quad-rig.fbx) | 13,241 | 2,800 | [Mirelle](../../public/assets/mirelle.glb) | 29,282 | 68 |
 
 ## Files and motion
 
 Meshy rejected direct finger rigging on the quad job, so the rigging inputs were the GLBs from those same two jobs. The original FBX files keep the mix of quads and triangles. The editable copies transfer the fitted skeleton and weights back onto the original surface and retain the original texture and UVs. The 3D assets contain the skeleton and base appearance. Eyelids, eye details, lighting and the boss choreography run in Three.js.
 
-Sayo’s automatic rig omitted both index fingers. The packer restores three bending joints and an end marker on each hand. It also places the elbows and wrists and reweights the original glove surfaces on both bosses. Mirelle has two extra sleeve pivots so her cuffs can follow her arms independently of wrist rotation. The game uses the denser face surface and [local facial shading](../../src/rift/complexion.js). The editable FBX keeps the original polygon layout outside [Mirelle’s repaired toe seam](../clockrose/notes.md#boot-repair). The unmodified source FBX has 11,871 quads and 3,061 triangles.
+Sayo’s automatic rig omitted both index fingers. The packer restores three bending joints and an end marker on each hand. It also places the elbows and wrists and reweights the original glove surfaces on Sayo. Mirelle has two extra sleeve pivots so her cuffs can follow her arms independently of wrist rotation. Mirelle retains the new Meshy face and [animates the eyelids](../../src/clockrose/face.js). Sayo keeps the T3 triangle layout and 4K texture with depth adjustments inside the eye sockets and [animated lids and local cleanup](../../src/sayo/lids.js). The manga FBX retains the original polygon layout, including both separate boots.
 
 ## Rebuild and verify
 

@@ -1,16 +1,17 @@
-import { separateBoots } from './mirelle-boots.mjs'
+import { fitNemi } from './nemi-rig.mjs'
+import { fitMirelle } from './mirelle-manga.mjs'
 import { fitT3 } from './t3-rig.mjs'
-import { refineFace, smoothHead } from './refine-face.mjs'
+import { smoothHead } from './refine-face.mjs'
 import { rigCreature } from './creature-rig.mjs'
 import { graftHands } from './finger-rig.mjs'
 import { NodeIO, getBounds } from '@gltf-transform/core'
-import { weld, prune, dedup, join, textureCompress, resample } from '@gltf-transform/functions'
+import { prune, dedup, join, textureCompress, resample } from '@gltf-transform/functions'
 import sharp from 'sharp'
 const io = new NodeIO()
 for (const name of process.argv.slice(2)) {
-  const t3 = name === 'sayo' || name === 'mirelle'
-  const quadSource = t3 || name === 'nemi'
-  const src = await io.read('work/meshy/' + (quadSource ? 't3/' : '') + name + '.glb'),
+  const quadSource = ['sayo', 'mirelle', 'nemi'].includes(name)
+  const folder = name === 'mirelle' ? 'mirelle-manga/' : quadSource ? 't3/' : ''
+  const src = await io.read('work/meshy/' + folder + name + '.glb'),
     root = src.getRoot()
   console.log(
     name,
@@ -89,20 +90,17 @@ for (const name of process.argv.slice(2)) {
     join(),
     prune(),
     // These T3 rigs already carry the original Meshy 4K JPEG.
-    ...(name === 'nemi' || name === 'sayo' ? [] : [textureCompress({
+    ...(quadSource ? [] : [textureCompress({
       encoder: sharp,
       targetFormat: 'jpeg',
-      quality: ['mirelle', 'ilyra', 'rig', 'cindermaw'].includes(name) ? 96 : 90,
+      quality: ['ilyra', 'rig', 'cindermaw'].includes(name) ? 96 : 90,
       resize: [size, size],
     })]),
   )
   rigCreature(src, name)
-  if (t3) fitT3(src, name)
-  if (name === 'nemi' || name === 'sayo') smoothHead(src,name)
-  if (name === 'mirelle') {
-    separateBoots(root.listMeshes()[0].listPrimitives()[0])
-    refineFace(src, name)
-    await src.transform(weld(), prune())
-  }
+  if (name === 'sayo') fitT3(src, name)
+  if (name === 'nemi') fitNemi(src)
+  if (name === 'mirelle') fitMirelle(src)
+  if (quadSource) smoothHead(src, name)
   await io.write('public/assets/' + name + '.glb', src)
 }

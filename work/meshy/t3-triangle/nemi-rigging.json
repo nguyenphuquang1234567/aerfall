@@ -1,0 +1,10 @@
+{
+  "id": "01a2786d-da7b-706e-8011-67885a76c6b8",
+  "options": {
+    "input_task_id": "01a2786c-13bb-766e-92ec-128d2f56a9c4",
+    "skeleton_template": "meshyrig",
+    "height_meters": 1.98,
+    "include_fingers": true
+  },
+  "source": "nemi-base.glb"
+}

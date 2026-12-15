@@ -1,0 +1,9 @@
+{
+  "id": "01a2787e-55fe-76f8-a21a-f754629088dd",
+  "options": {
+    "skeleton_template": "meshyrig",
+    "height_meters": 1.97,
+    "include_fingers": true
+  },
+  "source": "mirelle-base.glb"
+}

@@ -17,7 +17,7 @@ try {
       const p = gloves.geometry.attributes.position
       const glovePoints = []
       for (let j = 0; j < p.count; j++)
-        if (Math.abs(p.getX(j)) > 0.36 && p.getY(j) > 1.42) glovePoints.push(j)
+        if (Math.abs(p.getX(j)) > 0.36 && p.getY(j) > 1.37) glovePoints.push(j)
       if (glovePoints.length < 250) throw Error('Missing T3 sleeve or fingers')
       const sides = ['Left', 'Right'].map((side) => {
         const palm = bone(side + 'Hand'),
@@ -84,7 +84,7 @@ try {
           for (i = 0; i < len * 60; i++) {
             frame(1 / 60, false)
             projection.copy(key.matrixWorld).invert()
-            eye.set(0, 1.737, 0.1) // T3 bind-space midpoint on the eye line
+            eye.set(0, 1.719, 0.08) // T3 bind-space midpoint on the eye line
             eye.sub(head.start).applyQuaternion(q.copy(head.bind).invert())
             head.localToWorld(eye)
             const mask = name === 'ready' || (name === 'intro' && f.intro > 2.35 && f.intro < 5.08)

@@ -12,9 +12,9 @@ const down = [0.51, -1, 0.13, 0.29, -0.71, 0.72, 0.105, 0.38, -1.17],
   float = [0.72, -0.75, 0.26, 0.76, 0.43, 0.67, 0.25, 0.17, -2.24],
   sweep = [1, 0.04, 0.2, 0.89, 0.21, 0.48, 0.22, 0.24, -0.51],
   draw = [0.56, -0.69, 0.55, -0.77, 0.33, 0.51, 0.17, 0.64, -2.46],
-  high = [0.71, 0.83, 0.29, 0.04, 1, 0.24, -0.17, 0.22, -1.48],
+  high = [0.71, 0.83, 0.36, 0.04, 1, 0.34, -0.17, 0.22, -1.48],
   point = [0.46, 0.06, 0.86, -0.28, 0.04, 1, -0.094, 0.04, -0.65],
-  arc = [0.82, 0.73, 0.09, -0.36, 0.81, 0.29, 0.24, 0.17, -1.25],
+  arc = [0.82, 0.73, 0.29, -0.28, 0.81, 0.61, 0.24, 0.17, -1.25],
   low = [0.6, -0.74, -0.12, 0.88, -0.4, 0.25, 0.17, 0.22, -0.66],
   toss = [0.81, 0.16, 0.38, 0.43, 0.82, 0.64, -0.18, 0.12, -1.28],
   // A quiet flourish below the neckline while the key winds.
@@ -463,7 +463,7 @@ export function princess(scene, model) {
     root.position.y = height
     root.updateMatrixWorld(true)
     bones.Head.getWorldPosition(focus)
-    focus.y += 0.064
+    focus.y += 0.094
     key.getWorldPosition(jewel)
     key.localToWorld(tip.set(0, -0.71, 0))
     left.applyMatrix4(root.matrixWorld)

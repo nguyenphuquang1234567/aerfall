@@ -1,0 +1,18 @@
+{
+  "id": "01a27864-2a48-70e3-9d1a-a12f3c5391b9",
+  "options": {
+    "ai_model": "meshy-t2.5",
+    "model_type": "smart-topology",
+    "target_polycount": 30000,
+    "texture_model": "meshy-n1",
+    "texture_resolution": "2k",
+    "should_texture": true,
+    "pose_mode": "t-pose",
+    "target_formats": [
+      "glb",
+      "fbx"
+    ],
+    "image_enhancement": false
+  },
+  "source": "work/art/nemi.png"
+}

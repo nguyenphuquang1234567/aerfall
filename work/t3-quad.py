@@ -9,7 +9,6 @@ import bmesh
 from mathutils import Vector
 from mathutils.kdtree import KDTree
 
-root = Path('work/meshy/t3').resolve()
 scratch = Path(sys.argv[-1])
 
 
@@ -22,26 +21,6 @@ def bounds(obj):
 
 def topology(mesh):
     return Counter(len(f.vertices) for f in mesh.data.polygons)
-
-
-def separate_boots(mesh):
-    # Same bind-space cut as the GLB. Blender's vertical axis is Z.
-    bm = bmesh.new()
-    bm.from_mesh(mesh)
-    strip = [v for v in bm.verts if v.co.z < .12 and abs(v.co.x) < .003]
-    bmesh.ops.delete(bm, geom=strip, context='VERTS')
-    rim = [e for e in bm.edges if e.is_boundary and max(v.co.z for v in e.verts) < .12]
-    walls = bmesh.ops.holes_fill(bm, edges=rim, sides=0)['faces']
-    assert len(walls) == 2
-    uv = bm.loops.layers.uv.active
-    for face in walls:
-        for loop in face.loops:
-            p = loop.vert.co
-            loop[uv].uv = ((1829 - 535 * p.z) / 4096, 1 - (1230 - 230 * p.y) / 4096)
-    bmesh.ops.triangulate(bm, faces=walls, ngon_method='BEAUTY')
-    bm.normal_update()
-    bm.to_mesh(mesh)
-    bm.free()
 
 
 def check_boots(obj):
@@ -67,6 +46,7 @@ def read_fbx(path):
 for name in ['sayo', 'mirelle']:
     if not (scratch / (name + '.glb')).exists():
         continue
+    root = Path('work/meshy', 'mirelle-manga' if name == 'mirelle' else 't3').resolve()
     # Work on a copy so importing embedded textures can't modify the sources.
     base = read_fbx(copyfile(root / (name + '-base.fbx'), scratch / (name + '-base.fbx')))
     counts = topology(base)
@@ -94,9 +74,6 @@ for name in ['sayo', 'mirelle']:
             if g.weight > 0:
                 groups[g.group].add([v.index], g.weight, 'REPLACE')
     assert max_error < 0.00001, max_error
-    if name == 'mirelle':
-        separate_boots(base.data)
-        counts = topology(base)
     base.matrix_world.identity()
     base.parent = arm
     base.matrix_parent_inverse = arm.matrix_world.inverted()

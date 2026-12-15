@@ -1,0 +1,18 @@
+{
+  "id": "01a2787c-499f-7487-ad1d-39ae5ed78656",
+  "options": {
+    "ai_model": "meshy-t3-preview",
+    "texture_model": "meshy-7",
+    "texture_resolution": "4k",
+    "model_type": "smart-topology",
+    "topology": "quad",
+    "target_polycount": 15000,
+    "should_texture": true,
+    "pose_mode": "t-pose",
+    "target_formats": [
+      "glb",
+      "fbx"
+    ]
+  },
+  "source": "work/art/mirelle-manga.png"
+}

@@ -226,22 +226,107 @@ export function refineFace(doc, name) {
 // normal across coincident head corners while keeping hard brim edges.
 export function smoothHead(doc, name) {
   const prim = doc.getRoot().listMeshes()[0].listPrimitives()[0]
-  const positions=prim.getAttribute('POSITION')
-  const {nodes} = adjacency(positions.getArray(), prim.getIndices().getArray())
+  const positions = prim.getAttribute('POSITION')
+  const posArr = positions.getArray()
+  const index = prim.getIndices().getArray()
+  const { ids, nodes } = adjacency(posArr, index)
   const normals = prim.getAttribute('NORMAL').getArray()
   const sayo = name === 'sayo'
   if (sayo) {
-    const mask = new Float32Array(positions.getCount())
-    for(const node of markFace(nodes,false)) {
-      for(const i of node.indices) mask[i]=node.weight
+    // Collapse the deep 10mm Meshy T3 eye-socket overhang pocket so the upper eyelid
+    // and recessed iris sit on one continuous smooth surface (no horizontal shear line),
+    // while leaving protruding bangs (z > targetZ + 3.5) and the original 4K eye texture untouched.
+    const socket = []
+    for (const node of nodes) {
+      const ax = Math.abs(node.point.x) * 1000,
+        y = node.point.y * 1000,
+        z = node.point.z * 1000
+      const targetZ = 82.0 + (y - 1741) * 0.24 - 0.0052 * ax * ax
+      if (ax < 12 || ax > 58 || y < 1727 || y > 1762 || z < 56 || z > targetZ + 3.5) continue
+      const w =
+        smooth(12, 19, ax) *
+        (1 - smooth(50, 58, ax)) *
+        smooth(1727, 1734, y) *
+        (1 - smooth(1755, 1762, y))
+      if (w <= 0.001) continue
+      if (z < targetZ) {
+        node.point.z = (z + (targetZ - z) * w * 0.92) * 0.001
+      }
+      socket.push({ node, w })
     }
-    prim.setAttribute('_CHEEK',doc.createAccessor().setType('SCALAR').setArray(mask).setBuffer(doc.getRoot().listBuffers()[0]))
+    const socketSet = new Set(socket.map((s) => s.node))
+    for (let pass = 0; pass < 6; pass++) {
+      const nextZ = socket.map(({ node, w }) => {
+        let sum = 0,
+          cnt = 0
+        for (const nid of node.adj) {
+          const nb = nodes[nid]
+          if (Math.abs(nb.point.z - node.point.z) < 0.009 || socketSet.has(nb)) {
+            sum += nb.point.z
+            cnt++
+          }
+        }
+        return cnt ? node.point.z + (sum / cnt - node.point.z) * 0.5 * w : node.point.z
+      })
+      socket.forEach(({ node }, k) => {
+        node.point.z = nextZ[k]
+      })
+    }
+    for (const { node } of socket) {
+      for (const i of node.indices) posArr[3 * i + 2] = node.point.z
+    }
+    positions.setArray(posArr)
+
+    const mask = new Float32Array(positions.getCount())
+    for (const node of markFace(nodes, false)) {
+      for (const i of node.indices) mask[i] = node.weight
+    }
+    prim.setAttribute(
+      '_CHEEK',
+      doc.createAccessor().setType('SCALAR').setArray(mask).setBuffer(doc.getRoot().listBuffers()[0]),
+    )
   }
-  for (const {point, normal, indices} of nodes) {
-    if (point.y < (sayo ? 1.635 : 1.48) || normal.lengthSq() < 1e-20) continue
-    normal.normalize()
-    for(const i of indices){
-      if (sayo || point.y < 1.68 || vec(normals,i).dot(normal) > .42) normal.toArray(normals, 3*i)
+  // Collect incident area-weighted face normals per welded position so we smooth
+  // the entire body (face, arms, torso, legs, hair) while keeping sharp creases (>75°).
+  for (const node of nodes) node.normal.set(0, 0, 0)
+  const faces = nodes.map(() => [])
+  for (let i = 0; i < index.length; i += 3) {
+    const a = ids[index[i]],
+      b = ids[index[i + 1]],
+      c = ids[index[i + 2]]
+    if (a === b || b === c || c === a) continue
+    const fn = nodes[b].point.clone().sub(nodes[a].point).cross(nodes[c].point.clone().sub(nodes[a].point))
+    const len = fn.length()
+    if (len < 1e-12) continue
+    nodes[a].normal.add(fn)
+    nodes[b].normal.add(fn)
+    nodes[c].normal.add(fn)
+    const entry = { fn, unit: fn.clone().multiplyScalar(1 / len) }
+    faces[a].push(entry)
+    faces[b].push(entry)
+    faces[c].push(entry)
+  }
+  const acc = new Vector3(),
+    orig = new Vector3()
+  for (let nIdx = 0; nIdx < nodes.length; nIdx++) {
+    const { point, normal, indices } = nodes[nIdx]
+    const headZone = point.y >= (sayo ? 1.635 : 1.48)
+    const unitAll = normal.lengthSq() >= 1e-20 ? normal.clone().normalize() : null
+    const inc = faces[nIdx]
+    for (const i of indices) {
+      orig.fromArray(normals, 3 * i)
+      const origLen = orig.length()
+      if (origLen > 1e-12) orig.multiplyScalar(1 / origLen)
+      if (headZone && unitAll && (sayo || point.y < 1.68 || orig.dot(unitAll) > 0.42)) {
+        unitAll.toArray(normals, 3 * i)
+        continue
+      }
+      acc.set(0, 0, 0)
+      for (const { fn, unit } of inc) {
+        if (origLen <= 1e-12 || unit.dot(orig) > 0.25) acc.add(fn)
+      }
+      if (acc.lengthSq() >= 1e-20) acc.normalize().toArray(normals, 3 * i)
+      else if (unitAll) unitAll.toArray(normals, 3 * i)
     }
   }
 }

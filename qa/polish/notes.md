@@ -4,14 +4,14 @@
 
 ## Faces
 
-The game uses [T3 Preview rigs](../t3/notes.md) for both bosses. `node work/pack.mjs sayo mirelle` reprocesses the rigs under work/meshy/t3 and fits the hands before refining each face. It applies two local subdivision passes, stitches the transitions to the coarse mesh, softens the locks at cheek height, reshapes the lips in profile and recomputes normals. Matching UV boundaries share the geometric stencil. New vertices interpolate skin weights and UVs. The face receives a mask for head-relative shading, painted features and timed eyelids. Hair, earrings, clothing and the rest of the cast keep their own shading.
+The game uses [T3 Preview rigs](../t3/notes.md) for both bosses. `node work/pack.mjs sayo mirelle` reads Sayo from work/meshy/t3 and Mirelle from work/meshy/mirelle-manga. Sayo keeps the original 4K image, triangle indices and UVs. Packing adjusts only the depth of recessed eye vertices. Her runtime material repairs the overlapping iris and fringe colours in head space and animates a continuous upper lash line. For [Mirelle](../clockrose/notes.md) the packer preserves the 4K texture, indices, rest positions and UVs from the new rig. The face follows the head. Blink and defeat expressions run in the material.
 
-`node qa/polish/geometry.mjs` compares the packed assets to the source meshes after the same join step, accounting for Mirelle’s 76 mm origin adjustment. It checks attributes, index bounds, source joint order, added joints, inverse bind matrices, all thirty finger influences, bone weight sums, subdivision coverage, the repaired toe seam and the remaining body positions. Edge lengths in this table are the 95th percentile of triangle edges with both ends in the same volume around the lower face in bind pose. The measurement includes any strands in that volume. It describes mesh density, not a rating of the artwork.
+`node qa/polish/geometry.mjs` compares the packed assets to the source meshes after the same join step. It checks attributes, index bounds, source joint order, added joints, inverse bind matrices, all thirty finger influences, bone weight sums, rigid facial weights, separate shoes and the remaining body positions. Edge lengths in this table are the 95th percentile of triangle edges with both ends in the same volume around the lower face in bind pose. The measurement includes any strands in that volume. It describes mesh density, not a rating of the artwork.
 
 | Actor | Triangles before | Triangles after | Joints | Edge length before | Edge length after |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Sayo | 27,646 | 48,056 | 66 | 11.84 mm | 3.85 mm |
-| Mirelle | 26,784 | 39,308 | 68 | 18.11 mm | 4.32 mm |
+| Sayo | 27,646 | 27,646 | 66 | 11.84 mm | 11.84 mm |
+| Mirelle | 29,282 | 29,282 | 68 | 15.00 mm | 15.00 mm |
 
 ## Effects
 

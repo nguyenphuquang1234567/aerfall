@@ -1,0 +1,9 @@
+{
+  "id": "01a27865-e0d9-73d7-b18d-2977001dacee",
+  "options": {
+    "input_task_id": "01a27864-2a48-70e3-9d1a-a12f3c5391b9",
+    "skeleton_template": "meshyrig",
+    "height_meters": 1.98,
+    "include_fingers": true
+  }
+}
