@@ -1,3 +1,4 @@
+import { impression, secondPrint } from './impression'
 import * as T from 'three'
 import { mesh, cos, sin } from '../mesh'
 import { pickupRadius } from './duel'
@@ -6,6 +7,7 @@ import { clamp } from '../combat'
 // Project the current imprint directly on the marble. The outside pages
 // invert the signed distance to the crease. A contracting line is the timer.
 const fragmentShader = `
+${impression}
 uniform vec4 place,form,bookmarks;
 uniform float safe,clock;
 varying vec2 p;
@@ -15,6 +17,10 @@ void main(){
  float u=dot(d,place.zw),v=dot(d,vec2(-place.w,place.z));
  float r=length(d),k=form.x,w=form.y,inner=form.z,t=form.w;
  float q=(k==1.||k==4.)?abs(u)-w:k==2.?w-abs(u):k==3.?max(inner-r,r-w):r-w;
+ if(hitAge>=0.){
+   gl_FragColor=impression(q,vec2(u,v));
+   return;
+ }
  float extent=k==2.?8.:k==3.?.5*(w-inner):w;
  float thick=edge(q,.059);
  float inset=edge(q+.154,.017);
@@ -53,6 +59,7 @@ void main(){
 }`
 export function marks(scene) {
   const U = {
+    hitAge: { value: -1 },
     place: { value: new T.Vector4() },
     form: { value: new T.Vector4() },
     bookmarks: { value: new T.Vector4() },
@@ -75,14 +82,25 @@ export function marks(scene) {
     scene,
   )
   label.name = 'Folio · projected warning'
+  const hit = secondPrint(scene, label)
+  function place(obj, f, m) {
+    obj.position.set(-f.ox, 0.014, -f.oz)
+    const uniforms = obj.material.uniforms
+    uniforms.place.value.set(m.x, m.z, cos(m.yaw), -sin(m.yaw))
+    uniforms.form.value.set(m.shape, m.w, m.inner, clamp((f.cast.t - m.start) / f.cast.lead))
+  }
   return (f) => {
     const a = f.cast,
-      m = a?.marks[a.fired]
+      m = a?.extra ? null : a?.marks[a.fired]
+    const prev = a && !a.extra && a.id !== 'whale' && a.marks[a.fired - 1]
+    hit.visible = !!prev && a.t - prev.at < 0.29
+    if (hit.visible) {
+      place(hit, f, prev)
+      hit.material.uniforms.hitAge.value = a.t - prev.at
+    }
     label.visible = !!m
     if (!m) return
-    label.position.set(-f.ox, 0.014, -f.oz)
-    U.place.value.set(m.x, m.z, cos(m.yaw), -sin(m.yaw))
-    U.form.value.set(m.shape, m.w, m.inner, clamp((a.t - m.start) / a.lead))
+    place(label, f, m)
     U.clock.value = f.clock
     U.safe.value = +a.saved
     if (a.spots.length) U.bookmarks.value.set(a.spots[0].x, a.spots[0].z, a.spots[1].x, a.spots[1].z)

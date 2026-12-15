@@ -1,10 +1,12 @@
 import { holdTime } from '../sayo/duel'
 import { sealPower } from '../clockrose/garden'
-import { vitality, maxLife } from './duel'
+import { hardMoves, repertoire, threat } from './hard/score'
+import { vitality } from './duel'
 import './rift.css'
 const $ = (s) => document.querySelector(s)
 function travel(state, mode) {
   const url = new URL(location.href)
+  if (mode === 'expeditions') url.searchParams.delete('difficulty')
   url.searchParams.set('mode', mode)
   url.searchParams.set('style', state.g.kit)
   location.assign(url.href)
@@ -70,6 +72,12 @@ export function riftUI(state, input) {
  <div class="bill-sub">${folio ? 'Witch of the Unwritten' : night ? 'The Last Nightjar' : garden ? 'Keeper of the Last Wish' : 'Conductor of the Drowned Sun'}</div>
  <div class="bill-rule"><i></i>✦<i></i></div>
  <p>${folio ? 'She drew a sea across the sky.<br>Now something stirs beneath the ink.' : night ? 'The rain stopped for a single breath.<br>Only her shadow crossed the roof.' : garden ? 'She stole a minute from midnight.<br>Every rose has bloomed in it ever since.' : 'The tide has taken the orchestra.<br>She still conducts the final movement.'}</p>
+ <p class="signature"></p>
+ <div class="difficulty" role="group" aria-label="Rift difficulty">
+ <button id="normal" aria-pressed="true">Normal</button>
+ <button id="hard" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1L15 8 21 5 17 17 12 23 7 17 3 5 9 8Z M12 10L9 14 12 19 15 14Z" fill="currentColor" fill-rule="evenodd"/></svg> Hard</button>
+ </div>
+ <div id="risk" aria-live="polite"></div>
  <button id="enter-rift"><span>Enter Rift</span> <span>›</span></button>
  </article></section>
  <div id="overture"><div class="title-shot"><small>${folio ? 'THE FLOATING LIBRARY' : night ? 'THE SILENT EAVES' : garden ? 'THE CLOCKROSE GARDEN' : 'THE SUNKEN OPERA'}</small><b>${title}</b></div><button id="skip-rift">Skip &nbsp; »</button></div>
@@ -79,6 +87,38 @@ export function riftUI(state, input) {
  <div id="applause"><strong></strong></div>
  <div id="endscreen"><div class="bill-sign"><i></i>${emblem}<i></i></div><div class="bill-over">Boss Rift</div><b></b><p></p><button id="retry">Fight again</button><button id="leave-rift">Return to Expeditions</button></div>`,
   )
+  const names = repertoire(state.g.field)
+    .map((id) => hardMoves[id].name)
+    .join('  ·  ')
+  function syncDifficulty() {
+    const hard = state.g.hard
+    hud.classList.toggle('hard', hard)
+    $('#normal').setAttribute('aria-pressed', String(!hard))
+    $('#hard').setAttribute('aria-pressed', String(hard))
+    $('#risk').textContent = hard ? '+50% HP  ·  +30% DMG  ·  2 new moves' : '4 abilities  ·  2 ultimates'
+    $('#playbill p').hidden = hard
+    $('#playbill .signature').hidden = !hard
+    $('#playbill .signature').textContent = names
+    $('#endscreen .bill-over').textContent = hard ? 'Boss Rift · Hard' : 'Boss Rift'
+  }
+  function choose(hard) {
+    if (state.g.field.state !== 'ready' || state.g.hard === hard) return
+    const url = new URL(location.href)
+    if (hard) url.searchParams.set('difficulty', 'hard')
+    else url.searchParams.delete('difficulty')
+    // file:// restricts history changes in some browsers.
+    try {
+      history.replaceState(history.state, '', url.href)
+    } catch {
+      location.replace(url.href)
+      return
+    }
+    state.g.setHard(hard)
+    syncDifficulty()
+  }
+  $('#normal').onclick = () => choose(false)
+  $('#hard').onclick = () => choose(true)
+  syncDifficulty()
   $('#folio-rift').onclick = () => travel(state, folio ? 'rift' : 'nemi')
   $('#other-rift').onclick = () => travel(state, night ? 'clockrose' : 'sayo')
   $('#change-rift').onclick = () => travel(state, night || garden ? 'rift' : 'clockrose')
@@ -101,6 +141,10 @@ export function riftUI(state, input) {
   state.mapKey = (k) => {
     const f = state.g.field
     if (state.paused || f.state === 'duel') return false
+    if (f.state === 'ready' && (k === 'ArrowLeft' || k === 'ArrowRight')) {
+      choose(k === 'ArrowRight')
+      return true
+    }
     if (k === 'Enter' || (k === 'Space' && f.state === 'intro')) {
       advance()
       return true
@@ -135,10 +179,11 @@ export function riftUI(state, input) {
       show('.points', fmt(f.life) + ' / 18,640')
       show(
         '#movement small',
-        (folio ? 'CHAPTER  ' : night ? 'WATCH  ' : garden ? 'HOUR  ' : 'MOVEMENT  ') +
+        (g.hard ? 'HARD  ·  ' : '') +
+          (folio ? 'CHAPTER  ' : night ? 'WATCH  ' : garden ? 'HOUR  ' : 'MOVEMENT  ') +
           ['I', 'II', 'III'][f.phase - 1],
       )
-      $('.boss-life i').style.transform = 'scaleX(' + g.hp / maxLife + ')'
+      $('.boss-life i').style.transform = 'scaleX(' + g.hp / g.maxLife + ')'
       $('.resolve i').style.transform =
         'scaleX(' +
         (a?.id === 'cocoon' ? a.seal / sealPower : f.open ? f.open / 2.75 : f.poise / 10300) +
@@ -165,17 +210,22 @@ export function riftUI(state, input) {
         beat >= 0 ||
         (a?.id === 'surge' && a.t < 3.2)
       $('#instruction').classList.toggle('active', !!(warn || f.open || (f.hpGate && !a)))
-      $('#instruction').classList.toggle('jade', !!(f.open || f.shelter))
+      $('#instruction').classList.toggle(
+        'jade',
+        !!(f.open || f.shelter || (a?.extra && beat >= 0 && threat(a, beat, f.x, f.z) > 0)),
+      )
       show('#instruction b', f.open ? 'Guard broken' : a?.name || 'Interlude')
       show(
         '#instruction span',
         f.open
           ? 'Strike now  ·  +48%'
-          : f.hint
-            ? f.hint
-            : f.shelter
-              ? 'Sheltered'
-              : a?.cue || 'Next movement',
+          : a?.extra
+            ? a.cue
+            : f.hint
+              ? f.hint
+              : f.shelter
+                ? 'Sheltered'
+                : a?.cue || 'Next movement',
       )
       const prev = beat > 0 ? a.beats[beat - 1] : 0
       const freeze = a?.id === 'silence' && beat >= 0

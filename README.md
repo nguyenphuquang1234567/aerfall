@@ -2,6 +2,12 @@
 
 [Boss Rift · T3 Preview](qa/t3/notes.md) · [Compare T2.5 and T3](qa/t3/faces.jpg) · [Orbit the faces](qa/polish/Profiles.mp4) · [Both introductions](qa/t3/Openings.mp4) · [Compare effects](qa/polish/vfx.jpg) · [Watch the highlights](qa/polish/Showcase.mp4)
 
+## Boss Rift · Hard
+
+[Challenge Ilyra](http://127.0.0.1:5177/?mode=rift&difficulty=hard) · [Mirelle](http://127.0.0.1:5177/?mode=clockrose&difficulty=hard) · [Sayo](http://127.0.0.1:5177/?mode=sayo&difficulty=hard) · [Nemi](http://127.0.0.1:5177/?mode=nemi&difficulty=hard) · [Watch all eight moves](qa/hard/Boss-Rift-Hard.mp4) · [Attack guide](qa/hard/notes.md)
+
+Choose **Hard** on any boss title card for 50% more boss health and 30% more incoming damage. Each boss opens with a new attack and casts an extra ultimate at 51% health. All six styles remain available. Pick **Normal** to play the original encounter.
+
 ## Boss Rift · The Floating Library
 
 [Challenge Nemi](http://127.0.0.1:5177/?mode=nemi) · [Duel with sound](Aerfall-Nemi.mp4) · [Frames from the duel](qa/folio/reel.jpg) · [Spells without bloom](qa/folio/no-bloom.jpg) · [Art, sound and checks](qa/folio/notes.md)

@@ -1,4 +1,5 @@
-import { BossRift, Theatre, maxLife, rim } from '../rift/duel.js'
+import { hardMoves, conductExtra, selectExtra, playExtra } from '../rift/hard/score.js'
+import { BossRift, Theatre, rim } from '../rift/duel.js'
 import { smooth, turn, clamp } from '../combat.js'
 const { cos, sin, hypot, atan2, PI, abs, min, max } = Math
 export const sealPower = 4600
@@ -176,6 +177,7 @@ class Conservatory extends Theatre {
     return a?.cue
   }
   conduct(g, id) {
+    if (Object.hasOwn(hardMoves, id)) return conductExtra(this, g, id)
     const yaw = atan2(g.x, g.z)
     const a = (this.cast = {
       ...moves[id],
@@ -214,7 +216,7 @@ class Conservatory extends Theatre {
     const k = min(1, (rim - 1.34) / (hypot(x, z) || 1))
     x *= k
     z *= k
-    if (moves[id].ultimate) x = z = 0
+    if ((moves[id] ?? hardMoves[id]).ultimate) x = z = 0
     if (hypot(x - this.ox, z - this.oz) < 0.48) return this.conduct(g, id)
     this.flightPlan = {
       x: this.ox,
@@ -229,7 +231,7 @@ class Conservatory extends Theatre {
   }
   step(g, dt) {
     this.clock += dt
-    this.hpGate = this.phase < 3 && g.hp <= Math.round(maxLife * (this.phase === 1 ? 0.68 : 0.34))
+    this.hpGate = this.phase < 3 && g.hp <= g.gateHP
     const p = this.flightPlan
     if (p) {
       p.t += dt
@@ -258,10 +260,11 @@ class Conservatory extends Theatre {
       g.emit('broken')
       return
     }
+    if (this.cast?.extra) return playExtra(this, g, dt)
     if (!this.cast) {
       this.yaw = turn(this.yaw, atan2(g.x, g.z), 1 - Math.exp(-dt * 8))
       this.idle -= dt
-      if (this.idle > 0) return
+      if (this.idle > 0 || selectExtra(this, g)) return
       const pattern = dances[this.phase - 1]
       let id = this.hpGate
         ? this.phase === 1

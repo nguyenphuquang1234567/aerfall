@@ -1,4 +1,5 @@
-import { BossRift, Theatre, maxLife, rim } from '../rift/duel.js'
+import { hardMoves, conductExtra, selectExtra, playExtra } from '../rift/hard/score.js'
+import { BossRift, Theatre, rim } from '../rift/duel.js'
 import { smooth, turn } from '../combat.js'
 const { cos, sin, PI, hypot, atan2, abs, max, min } = Math
 // Markers in simulation seconds. Each windup selects its target once. The
@@ -192,6 +193,7 @@ class Library extends Theatre {
     return a.cue
   }
   conduct(g, id) {
+    if (Object.hasOwn(hardMoves, id)) return conductExtra(this, g, id)
     const a = (this.cast = {
       ...spells[id],
       id,
@@ -225,7 +227,7 @@ class Library extends Theatre {
     const dir = atan2(g.x, g.z) + (this.serial % 2 ? 1 : -1) * 0.94
     let x = 0,
       z = 0
-    if (!spells[id].ultimate) {
+    if (!(spells[id] ?? hardMoves[id]).ultimate) {
       const range = id === 'keep' ? 4.42 : 7.83
       x = this.x - range * sin(dir)
       z = this.z - range * cos(dir)
@@ -247,7 +249,7 @@ class Library extends Theatre {
   }
   step(g, dt) {
     this.clock += dt
-    this.hpGate = this.phase < 3 && g.hp <= Math.round(maxLife * (this.phase === 1 ? 0.68 : 0.34))
+    this.hpGate = this.phase < 3 && g.hp <= g.gateHP
     const p = this.flightPlan
     if (p) {
       p.t += dt
@@ -276,9 +278,10 @@ class Library extends Theatre {
       g.emit('broken')
       return
     }
+    if (this.cast?.extra) return playExtra(this, g, dt)
     if (!this.cast) {
       this.idle -= dt
-      if (this.idle > 0) return
+      if (this.idle > 0 || selectExtra(this, g)) return
       const plan = plans[this.phase - 1]
       const combo = !!this.chain && !this.hpGate
       let id = this.hpGate

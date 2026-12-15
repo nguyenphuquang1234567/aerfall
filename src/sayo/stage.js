@@ -1,3 +1,4 @@
+import { hardShow, hardLens } from '../rift/hard/show'
 import * as T from 'three'
 import { V } from '../mesh'
 import { smooth, lerp } from '../combat'
@@ -117,7 +118,7 @@ export function silentRoof(scene, assets, effects, pipe) {
       const k = smooth(0.37, 1.07, a.t) * (1 - smooth(2.05, 2.78, a.t))
       c.translateZ((cam.reduced ? 1.12 : 2.02) * k)
       c.fov += 5.41 * k
-    } else if (a?.ultimate) {
+    } else if (a?.ultimate && !a.extra) {
       const ravens = a.id === 'murder',
         w = smooth(0, 1.13, a.t) * (1 - smooth(a.length - 1.1, a.length, a.t))
       const peak = cam.reduced ? 0 : smooth(0.1, 1.14, a.t) * (1 - smooth(3.63, 5.31, a.t))
@@ -140,6 +141,7 @@ export function silentRoof(scene, assets, effects, pipe) {
     c.updateProjectionMatrix()
     c.updateMatrixWorld()
   }
+  const hard = hardShow(scene, effects, pipe, 'sayo')
   return (g, c, cam) => {
     const f = g.field,
       a = f.cast
@@ -153,8 +155,10 @@ export function silentRoof(scene, assets, effects, pipe) {
     scene.fog.color.setRGB(0.022 + dusk * 0.06, 0.075 - 0.059 * dusk, 0.183 - 0.09 * dusk)
     boss.animate(f, cam.reverseAngle)
     lens(c, cam, g)
+    hardLens(g, c, cam)
     ground(f, c, dusk, pulse, boss.root.position.y)
     pipe.resetPulse()
     fx(g, boss, cam)
+    hard(g, boss, cam)
   }
 }

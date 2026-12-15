@@ -37,6 +37,37 @@ const loose=[.336,-1,.668,-.138,-.65,1,-1.66,.367]
 const knees = pose(.671, .018, .36, -.048, loose, loose,-.004)
 const { hare, fold, keep, quill, whale, final } = spells
 const tracks = {
+  starpost: [
+    [0, idle],
+    [0.46, pose(0.16, -0.54, 0.22, -0.11, read, draw, -0.044)],
+    [1.02, pose(0.082, -0.37, -0.08, -0.16, tip, sky, -0.054)],
+    [1.32, pose(0.062, 0.53, 0.18, 0.14, back, flick, 0.066)],
+    [1.59, pose(0.13, 0.69, 0.28, 0.16, down, sweep, 0.055)],
+    [2.22, pose(0.19, 0.35, 0.34, 0.1, bend, point, 0.04)],
+    [2.57, pose(0.042, -0.38, -0.14, -0.11, flick, spread, -0.056)],
+    [2.86, pose(0.046, -0.42, -0.095, -0.13, sky, tip, -0.037)],
+    [3.54, idle],
+  ],
+  mosaic: [
+    [0, idle],
+    [0.6, close],
+    [1.21, pose(0.07, -0.3, -0.12, -0.04, tip, sky)],
+    [2.26, pose(0.04, -0.56, -0.12, -0.19, sky, spread, -0.046)],
+    [2.61, pose(0.18, 0.23, 0.32, 0.14, point, sweep, 0.042)],
+    [2.81, pose(0.16, 0.47, 0.35, 0.13, brace, down)],
+    [3.79, pose(0.047, 0.56, -0.13, 0.17, spread, sky, 0.053)],
+    [4.14, pose(0.14, -0.21, 0.27, -0.11, sweep, point, -0.039)],
+    [4.41, turnPage],
+    [5.32, pose(0.056, -0.05, -0.17, 0, sky, sky)],
+    [5.63, gather],
+    [5.86, close],
+    [6.48, open],
+    [7.0, lift],
+    [7.28, drop],
+    [7.55, pose(0.235, 0.24, 0.47, 0.07, down, point)],
+    [8.09, welcome],
+    [8.72, idle],
+  ],
   intro: [
     [0, welcome],
     [0.97, idle],
@@ -272,11 +303,13 @@ export function witch(scene, model) {
 
     const leap = flight ? arcHeight(t, 0.168, 0.86) : id === 'intro' ? arcHeight(t, 4.58, 6.51) : 0
     const hover =
-      id === 'whale'
-        ? smooth(0.45, 1.65, t) * (1 - smooth(5.18, 5.89, t))
-        : id === 'final'
-          ? smooth(0.51, 2.09, t) * (1 - smooth(5.59, 5.96, t))
-          : 0
+      id === 'mosaic'
+        ? smooth(0.7, 1.86, t) * (1 - smooth(6.86, 7.28, t))
+        : id === 'whale'
+          ? smooth(0.45, 1.65, t) * (1 - smooth(5.18, 5.89, t))
+          : id === 'final'
+            ? smooth(0.51, 2.09, t) * (1 - smooth(5.59, 5.96, t))
+            : 0
     const pirouette = id === 'intro' ? smooth(4.63, 5.64, t) : 0
     const fall = won ? smooth(.42,1.135,t) : 0
     const sunk = won ? smooth(1.09,2.1,t) : 0
@@ -442,7 +475,8 @@ export function witch(scene, model) {
       : id === 'intro'
         ? (1 - smooth(1.31, 1.69, t)) * 0.92
         : 0
-    tome.update(time, beat, closeBook)
+    const stamp = id === 'mosaic' ? 0.79 * beat : id === 'starpost' ? 0.44 * beat : 0
+    tome.update(time, beat, closeBook + stamp)
     o.scale.setScalar(.932*(1-fall))
     o.visible=fall<.998
     root.rotation.y = stance.yaw + spin

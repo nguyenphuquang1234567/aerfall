@@ -1,3 +1,4 @@
+import { hardMoves, conductExtra, selectExtra, playExtra } from './hard/score.js'
 import { Combat, smooth, turn } from '../combat.js'
 export const vitality = 18640,
   maxLife = 110000,
@@ -136,11 +137,23 @@ const boundary = (p, r) => {
 export class BossRift extends Combat {
   constructor(emit, kit, field = new Theatre()) {
     super(emit, kit)
-    this.hp = maxLife
+    this.setHard(false)
     this.x = 0
     this.z = 9
     this.yaw = PI
     this.field = field
+  }
+  setHard(hard) {
+    if (this.field?.state && this.field.state !== 'ready') return
+    this.hard = !!hard
+    this.maxLife = hard ? 165000 : maxLife
+    this.hp = this.maxLife
+  }
+  get gateHP() {
+    const f = this.field
+    return Math.round(
+      this.maxLife * (f.phase === 1 ? 0.68 : f.phase === 2 ? (this.hard && !f.encore ? 0.51 : 0.34) : 0),
+    )
   }
   press(key) {
     const f = this.field
@@ -165,9 +178,9 @@ export class BossRift extends Combat {
   damage(power, a) {
     const f = this.field
     if (f.state !== 'duel') return 0
-    const cap = f.phase === 1 ? maxLife * 0.68 : f.phase === 2 ? maxLife * 0.34 : 0
+    const cap = this.gateHP
     const bonus = f.open > 0 ? 1.48 : 1
-    const dealt = min(max(0, this.hp - Math.round(cap)), Math.round(power * bonus))
+    const dealt = min(max(0, this.hp - cap), Math.round(power * bonus))
     if (!dealt) return 0
     this.hp -= dealt
     this.hits++
@@ -248,6 +261,8 @@ export class Theatre {
   reentry = 0
   cast = null
   flightPlan = null
+  nextExtra = 1
+  encore = false
   serial = 0
   x = 0
   z = 6
@@ -328,13 +343,14 @@ export class Theatre {
   approach(g, id) {
     let dst = { x: 0, z: 0 }
     const yaw = atan2(g.x, g.z)
-    if (!score[id].ultimate) {
+    if (!(score[id] ?? hardMoves[id]).ultimate) {
       const retreat = id === 'reprise' ? 2.85 : id === 'surge' ? 5.7 : 7.5
       const dir = yaw + (id === 'reprise' ? 0 : (this.serial % 2 ? 1 : -1) * 0.85)
       dst = { x: this.x - sin(dir) * retreat, z: this.z - cos(dir) * retreat }
       boundary(dst, rim - 1.65)
     }
-    if (!score[id].ultimate && hypot(dst.x - this.ox, dst.z - this.oz) < 1.7) return this.conduct(g, id)
+    if (!(score[id] ?? hardMoves[id]).ultimate && hypot(dst.x - this.ox, dst.z - this.oz) < 1.7)
+      return this.conduct(g, id)
     this.flightPlan = {
       t: 0,
       id,
@@ -347,6 +363,7 @@ export class Theatre {
     cue(g, 'reprise', 0.44, 1.3)
   }
   conduct(g, id) {
+    if (Object.hasOwn(hardMoves, id)) return conductExtra(this, g, id)
     const yaw = atan2(g.x, g.z)
     const a = (this.cast = {
       ...score[id],
@@ -386,6 +403,7 @@ export class Theatre {
       cue(g, this.sounds.perfect, 0.69, 1.42)
       return
     }
+    if (g.hard) n = Math.round(n * 1.3)
     this.hurtDir = atan2(g.x, g.z)
     this.life = max(0, this.life - n)
     this.lastWound = this.clock
@@ -394,8 +412,7 @@ export class Theatre {
   }
   step(g, dt) {
     this.clock += dt
-    const threshold = this.phase === 1 ? 0.68 : 0.34
-    this.hpGate = this.phase < 3 && g.hp <= Math.round(maxLife * threshold)
+    this.hpGate = this.phase < 3 && g.hp <= g.gateHP
     if (this.flightPlan) {
       const p = this.flightPlan
       p.t += dt
@@ -424,9 +441,10 @@ export class Theatre {
       g.emit('broken')
       return
     }
+    if (this.cast?.extra) return playExtra(this, g, dt)
     if (!this.cast) {
       this.idle -= dt
-      if (this.idle > 0) return
+      if (this.idle > 0 || selectExtra(this, g)) return
       const set = sets[this.phase - 1]
       let id = this.hpGate
         ? this.phase === 1

@@ -1,13 +1,19 @@
+import { evade } from '../hard/evade.mjs'
 import assert from 'node:assert/strict'
 import { BossRift } from '../../src/rift/duel.js'
 import { kits } from '../../src/combat.js'
 for (const kit of kits) {
   const g = new BossRift(() => {}, kit),
     f = g.field
+  const hard = process.argv.includes('--hard')
+  if (hard) g.setHard(true)
   f.begin(g)
+  const seen = new Set()
   let dodge = 0,
     prior = 0
   for (let i = 0; i < 120 * 60 && f.state === 'duel'; i++) {
+    if (f.cast) seen.add(f.cast.id)
+    if (hard && evade(g)) continue
     const a = f.cast,
       k = a?.id
     let dx = -g.x / g.distance,
@@ -48,7 +54,8 @@ for (const kit of kits) {
       dodge++
     }
   }
+  if (hard) assert.ok(seen.has('cadence') && seen.has('requiem'))
   assert.equal(f.state, 'won', kit)
-  assert.equal(g.total, 110000)
+  assert.equal(g.total, hard ? 165000 : 110000)
   console.log(kit, f.state, g.time.toFixed(2), f.life, g.hp, dodge - 1)
 }

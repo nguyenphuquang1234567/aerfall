@@ -1,3 +1,4 @@
+import { hardShow, hardLens } from '../rift/hard/show'
 import * as T from 'three'
 import { V, sin, cos } from '../mesh'
 import { smooth, lerp } from '../combat'
@@ -89,7 +90,7 @@ function director(boss) {
       const follow=lerp(boss.focus.y-.034,.683-.052*settle,pull)
       cut(d*sin(yaw),lerp(boss.focus.y-.083,.69-.124*settle,pull),d*cos(yaw),
         offset*cos(yaw),follow,-offset*sin(yaw),small?44:lerp(28,34,pull))
-    } else if (a?.ultimate) {
+    } else if (a?.ultimate && !a.extra) {
       const final = a.id === 'final',
         u = smooth(0, 1.19, a.t) * (1 - smooth(a.length - 1.12, a.length, a.t))
       const k = cam.reduced
@@ -134,6 +135,7 @@ export function makeLibrary(scene, assets, effects, pipe) {
   rim.position.set(2, 4, -7)
   scene.add(sky, key, rim)
   scene.fog = new T.FogExp2(0xffbfaa, 0.024)
+  const hard = hardShow(scene, effects, pipe, 'nemi')
   return (g, c, cam) => {
     const f = g.field,
       a = f.cast
@@ -153,8 +155,10 @@ export function makeLibrary(scene, assets, effects, pipe) {
     )
     boss.animate(f, cam.reverseAngle)
     lens(c, cam, g)
+    hardLens(g, c, cam)
     stage(f, c, sea, night, pulse, boss.root.position.y)
     pipe.resetPulse()
     draw(g, boss, cam)
+    hard(g, boss, cam)
   }
 }

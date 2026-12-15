@@ -42,6 +42,35 @@ const ready = pose(0.035, -0.28, -0.012, 0.078, frame, float),
   tuck = pose(0.07, -0.45, -0.1, 0.11, arc, frame),
   land = pose(0.232, 0.31, 0.34, -0.08, sweep, down)
 const book = {
+  pendulum: [
+    [0, rest],
+    [0.48, pose(0.066, -0.42, 0.09, -0.12, offer, cradle)],
+    [1.11, pose(0.17, -0.69, 0.25, -0.17, sweep, draw)],
+    [1.36, pose(0.068, 0.33, -0.04, 0.07, cradle, sweep)],
+    [1.62, pose(0.048, 0.59, -0.12, 0.15, draw, toss)],
+    [2.31, pose(0.123, 0.64, 0.14, 0.17, cradle, arc)],
+    [2.62, pose(0.21, -0.36, 0.3, -0.11, point, low)],
+    [2.83, pose(0.179, -0.52, 0.24, -0.13, sweep, down)],
+    [3.58, rest],
+  ],
+  hourglass: [
+    [0, rest],
+    [0.55, pose(0.215, 0.09, 0.31, 0.04, draw, cradle)],
+    [1.18, pose(0.043, -0.3, -0.07, -0.06, arc, offer)],
+    [2.23, pose(0.04, -0.53, -0.16, -0.14, high, toss)],
+    [2.54, pose(0.14, 0.12, 0.18, 0.04, low, sweep)],
+    [2.84, pose(0.118, 0.4, 0.24, 0.13, offer, point)],
+    [3.57, pose(0.039, 0.34, -0.12, 0.09, sweep, high)],
+    [3.96, crown],
+    [4.27, pose(0.17, -0.19, 0.26, -0.03, cradle, cradle)],
+    [4.58, pose(0.15, -0.4, 0.16, -0.08, draw, frame)],
+    [5.23, pose(0.05, -0.27, -0.09, 0.02, arc, high)],
+    [5.79, pose(0.055, 0.17, -0.16, 0.12, toss, toss)],
+    [6.08, pose(0.225, 0.36, 0.32, 0.14, sweep, low)],
+    [6.28, land],
+    [6.96, curtsy],
+    [7.65, rest],
+  ],
   intro: [
     [0, ready],
     [0.52, curtsy],
@@ -306,17 +335,21 @@ export function princess(scene, model) {
     const [dip, yaw, pitch] = P
     const leap = flight ? arcHeight(t, 0.19, 0.82) : id === 'lunge' ? arcHeight(t, 0.89, 1.18) : 0
     const hover =
-      id === 'dial'
-        ? smooth(0.96, 1.72, t) * (1 - smooth(6.22, 6.59, t))
-        : id === 'intro'
-          ? arcHeight(t, 4.99, 6.55)
-          : 0
-    const pirouette =
-      id === 'intro'
-        ? smooth(5.07, 6.42, t)
+      id === 'hourglass'
+        ? smooth(0.61, 1.8, t) * (1 - smooth(5.66, 6.08, t))
         : id === 'dial'
-          ? smooth(2.32, 3.52, t) + smooth(3.86, 4.96, t)
-          : 0
+          ? smooth(0.96, 1.72, t) * (1 - smooth(6.22, 6.59, t))
+          : id === 'intro'
+            ? arcHeight(t, 4.99, 6.55)
+            : 0
+    const pirouette =
+      id === 'hourglass'
+        ? -smooth(2.77, 4.28, t)
+        : id === 'intro'
+          ? smooth(5.07, 6.42, t)
+          : id === 'dial'
+            ? smooth(2.32, 3.52, t) + smooth(3.86, 4.96, t)
+            : 0
     const fall = won ? smooth(0.42, 1.41, t) : 0,
       { air, height, spin } = landMotion(
         id,
@@ -445,13 +478,18 @@ export function princess(scene, model) {
         const flourish = id === 'intro' ? smooth(2.48, 3.21, t) * (1 - smooth(3.33, 4.19, t)) : 0
         key.position.y += flourish * 0.058
         const dart = id === 'lunge' ? smooth(0.71, 1.07, t) * (1 - smooth(1.25, 1.87, t)) : 0
+        const invert = id === 'hourglass' ? TAU * smooth(2.7, 4.29, t) : 0
+        const swing =
+          id === 'pendulum'
+            ? 0.89 * sin((t - 1.36) * 2.49) * smooth(0, 0.56, t) * (1 - smooth(2.8, 3.56, t))
+            : 0
         key.rotation.set(
-          0.04 - 0.16 * sin(2.8 * time) - dart * 1.49,
+          invert + 0.04 - 0.16 * sin(2.8 * time) - dart * 1.49,
           0.21 +
             0.34 * cos(2 * time) -
             0.46 * flourish +
             TAU * (id === 'echo' ? smooth(1.59, 3.81, t) : 0),
-          -0.46 + bank + 0.11 * sin(time * 3.4) + 0.13 * flourish + dart * 0.45,
+          -0.46 + bank + swing + 0.11 * sin(time * 3.4) + 0.13 * flourish + dart * 0.45,
           'YXZ',
         )
         key.scale.setScalar((1 - 0.25 * title + 0.23 * beat) * (1 - 0.94 * fall))

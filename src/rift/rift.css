@@ -534,3 +534,107 @@ nav .rift-entry {
     background: linear-gradient(90deg, #0d1135ef, #141636c4 37%, #14163623 65%, transparent);
   }
 }
+
+/* Keep the selector on the title card so changing difficulty never
+   interferes with movement or with the player's active attack. */
+#playbill p {
+  margin: 0.6em auto 1.28em;
+}
+#playbill .signature {
+  color: #ffd7b4;
+  font-style: italic;
+  max-width: 19em;
+  min-height: 3.1em;
+  text-wrap: balance;
+  align-content: center;
+}
+.difficulty {
+  display: inline-flex;
+  padding: 0.24em;
+  background: #100e20c9;
+  border: 1px solid #ffe6b387;
+  border-radius: 2.2em;
+  gap: 0.24em;
+}
+.difficulty button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.28em;
+  color: #ece1da;
+  font: 700 1em/1.2 var(--font);
+  letter-spacing: 0.035em;
+  background: transparent;
+  border: 0;
+  border-radius: 2em;
+  padding: 0.55em 0.9em;
+  width: 7.3em;
+  min-height: 32px;
+}
+.difficulty svg {
+  width: 1.02em;
+  height: 1.02em;
+  color: #ff9874;
+}
+.difficulty button:hover {
+  background: #ffead623;
+}
+.difficulty button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+#normal[aria-pressed='true'] {
+  background: linear-gradient(120deg, #fff3da, #e6bb89);
+  color: #39283b;
+}
+#hard[aria-pressed='true'] {
+  background: linear-gradient(116deg, #af233d, #7d152f);
+  color: #fff5db;
+  box-shadow: inset 0 0 0 1px #ffa273;
+}
+#hard[aria-pressed='true'] svg {
+  color: #ffdf91;
+}
+#risk {
+  font-size: 0.83em;
+  margin: 0.65em auto 1.65em;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: #f2ddce;
+}
+.hard #risk,
+.hard .bill-over,
+.hard #movement small {
+  color: #ffc69a;
+}
+.hard #enter-rift {
+  color: #fff4d3;
+  background: linear-gradient(110deg, #8f1436, #c53842, #891431);
+  box-shadow:
+    0 0 0 3px #38132a,
+    0 0 0 4px #ffcd87,
+    0 0.35em 2em #ff523549;
+}
+@media (max-height: 540px) {
+  #playbill .bill-rule {
+    margin: 0.55em auto;
+  }
+  #risk {
+    margin: 0.4em auto 0.95em;
+  }
+  #playbill article {
+    margin-top: 2em;
+  }
+}
+@media (max-height: 360px) {
+  #playbill .bill-rule,
+  #playbill .bill-over {
+    display: none;
+  }
+  #playbill h1 {
+    font-size: 3em;
+  }
+  .difficulty {
+    margin-top: 0.7em;
+  }
+}

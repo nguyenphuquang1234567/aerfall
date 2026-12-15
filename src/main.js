@@ -224,6 +224,7 @@ function start(kit) {
           : expedition
             ? new Expedition(dispatch, kit)
             : new Combat(dispatch, kit)
+  if (rift) game.setHard(new URLSearchParams(location.search).get('difficulty') === 'hard')
   if (game.field) game.field.rebase = cam.rebase
   return game
 }

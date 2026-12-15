@@ -1,3 +1,4 @@
+import { hardShow, hardLens } from '../rift/hard/show'
 import * as T from 'three'
 import { V } from '../mesh'
 import { lerp, smooth } from '../combat'
@@ -100,7 +101,7 @@ export function makeGarden(scene, assets, effects, pipe) {
     } else if (f.state === 'won') {
       const angle = f.yaw + 0.7 - 0.24 * smooth(0, 2.5, f.result)
       cut(sin(angle) * 3.8, 1.51, cos(angle) * 3.8, 0, 0.91, 0, 33)
-    } else if (a?.ultimate) {
+    } else if (a?.ultimate && !a.extra) {
       const h = a.id === 'dial',
         w = smooth(0, h ? 1.54 : 1.05, a.t) * (1 - smooth(a.length - 1.48, a.length, a.t))
       const theatre = cam.reduced ? 0 : smooth(0.16, 1.2, a.t) * (1 - smooth(3.61, 5.12, a.t))
@@ -118,6 +119,7 @@ export function makeGarden(scene, assets, effects, pipe) {
     c.updateProjectionMatrix()
     c.updateMatrixWorld()
   }
+  const hard = hardShow(scene, effects, pipe, 'mirelle')
   return (g, c, cam) => {
     const f = g.field,
       a = f.cast
@@ -130,8 +132,10 @@ export function makeGarden(scene, assets, effects, pipe) {
     scene.fog.color.setRGB(0.83 - 0.63 * dusk, 0.5 - 0.37 * dusk, 0.72 - 0.24 * dusk)
     boss.animate(f, cam.reverseAngle)
     frame(c, cam, g)
+    hardLens(g, c, cam)
     garden(f, c, dusk, pulse, boss.root.position.y)
     pipe.resetPulse()
     fx(g, boss, cam)
+    hard(g, boss, cam)
   }
 }

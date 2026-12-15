@@ -1,3 +1,4 @@
+import { repertoire } from './rift/hard/score'
 import { resource } from './files'
 export const fieldCues =
   'meadow rapids pine basalt bells grunt clack flap cap owl snarl stormcall rift fault vaelcast bruise evade clear'
@@ -27,6 +28,12 @@ export class Sound {
     limiter.release.value = 0.19
     this.output = limiter
     this.mix.connect(limiter).connect(this.ctx.destination)
+    const extra = rift
+      ? repertoire({ folio, sayo: rooftop, clockrose: garden }).flatMap((id) => [
+          'h_' + id + '_rise',
+          'h_' + id + '_hit',
+        ])
+      : []
     this.ready = Promise.all(
       (
         'cut arc strike burst fall air chime charge step stepR plume peal wind draw silk clang gale bloom eclipse sunder crash rill pearl foam surge carp current oracle undertow deluge harp lyre prism strum flutter whisper snap timpani halo reverse coda glint dew sap thorn briar fume molt coil sigil wyrm eclipseRise ruin nectar c_puff c_punch c_drum c_sizzle c_rush c_draw c_lion c_sun c_charm c_clasp c_fault' +
@@ -43,6 +50,7 @@ export class Sound {
                   : '')
       )
         .split(' ')
+        .concat(extra)
         .map(async (k) => {
           const response = await fetch(resource('./sfx/' + k + '.wav'))
           this.buffers[k] = await this.ctx.decodeAudioData(await response.arrayBuffer())

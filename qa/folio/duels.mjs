@@ -1,3 +1,4 @@
+import { evade } from '../hard/evade.mjs'
 import { Folio } from '../../src/folio/duel.js'
 import { kits } from '../../src/combat.js'
 import { maxLife, rim } from '../../src/rift/duel.js'
@@ -8,12 +9,15 @@ import assert from 'node:assert/strict'
 for (const kit of kits) {
   const g = new Folio(() => {}, kit)
   const f = g.field
+  const hard = process.argv.includes('--hard')
+  if (hard) g.setHard(true)
   f.begin(g)
   const seen = new Set()
   let saved = false
   for (let i = 0; i < 60 * 210 && f.state === 'duel'; i++) {
     const a = f.cast
     if (a) seen.add(a.id)
+    if (hard && evade(g)) continue
     let x = -g.x,
       z = -g.z,
       stop = 2.31
@@ -48,7 +52,8 @@ for (const kit of kits) {
     assert.ok(Math.hypot(f.x, f.z) <= rim + 0.0001)
   }
   console.log(kit, f.state, g.time.toFixed(1), f.life, g.total, [...seen], saved)
+  if (hard) assert.ok(seen.has('starpost') && seen.has('mosaic'))
   assert.equal(f.state, 'won')
-  assert.equal(g.total, maxLife)
+  assert.equal(g.total, hard ? 165000 : maxLife)
   assert.ok(seen.has('whale') && seen.has('final') && saved)
 }

@@ -1,3 +1,5 @@
+import { seaSpell } from './tide'
+import { rim } from '../rift/duel'
 import { TAU, sin, cos, rng, V } from '../mesh'
 import { smooth, clamp, lerp } from '../combat'
 import { marks } from './marks'
@@ -113,13 +115,17 @@ export function magic(scene, effects, pipe, mobile) {
       c = cos(m.yaw),
       x = m.x - f.ox,
       z = m.z - f.oz
-    const draw = smooth(-0.21, 0.16, t),
-      along = lerp(-10, 10, draw)
-    const show = windowed(t, -0.92, -0.52, 0.076, 0.32)
+    const axis = m.x * c - m.z * s,
+      span = sqrt(max(0, rim * rim - axis * axis))
+    const draw = smooth(-0.337, 0, t)
+    const centerX = axis * c - f.ox,
+      centerZ = -axis * s - f.oz
+    const along = span * (2 * draw - 1)
+    const show = windowed(t, -0.92, -0.52, -0.09, 0.031)
     const length = 1.263 * show,
       v = 1 - smooth(-0.68, -0.237, t)
-    const X = x + s * along + v * 3 * c,
-      Z = z + c * along - v * 3 * s
+    const X = centerX + s * along + v * 3 * c,
+      Z = centerZ + c * along - v * 3 * s
     quill(
       X,
       0.15 + 1.73 * v,
@@ -132,37 +138,37 @@ export function magic(scene, effects, pipe, mobile) {
       length,
       white,
     )
-    const span = windowed(t, -0.19, 0.063, 0.14, 0.56)
-    const d = (draw - 1) * 12
-    slash(x + d * s, 0.19, z + d * c, m.yaw, 0, 0, m.w, 0.55, 27 * draw, ink, span)
+    const opacity = windowed(t, -0.337, -0.14, 0.033, 0.28)
+    const d = (draw - 1) * span
+    slash(centerX + d * s, 0.19, centerZ + d * c, m.yaw, 0, 0, m.w, 0.55, 2 * span * draw, ink, opacity)
     for (const sign of signs) {
       const offset = sign * m.w * 0.71
       slash(
-        x + d * s + c * offset,
+        centerX + d * s + c * offset,
         0.446 + draw * 0.16,
-        z + d * c - s * offset,
+        centerZ + d * c - s * offset,
         m.yaw,
         0.031 * sign,
         sign * 0.24,
         0.32,
         0.71,
-        26 * draw,
+        2 * span * draw,
         sign > 0 ? violet : gold,
-        span,
+        opacity,
       )
     }
-    crush(x, z, t, 1.85, 2.04, violet, 0.88)
+    if (t > -0.1 && t < 0.51) pipe.focusImpact(x, 0.4, z, t, 0.72, false)
     if (t > -0.18 && t < 0.61) {
       for (let j = 0; j < 28; j++) {
-        const u = clamp((t + 0.18 - seed[j] * 0.316) * 2.42),
-          q = (seed[j] - 0.5) * 24
+        const u = clamp((t + 0.337 - seed[j] * 0.337) * 2.42),
+          q = (smooth(0, 1, seed[j]) - 0.5) * span * 2
         if (!u || u >= 1) continue
         const h = sin(u * PI) * seed[85 + j],
-          o = (j % 2 ? 1 : -1) * (0.11 + u * 2.21)
+          o = (j % 2 ? 1 : -1) * (0.11 + u * (m.w - 0.11))
         star(
-          x + s * q + c * o,
+          centerX + s * q + c * o,
           h * 2.39,
-          z + c * q - s * o,
+          centerZ + c * q - s * o,
           m.yaw,
           0,
           1.3 * u,
@@ -174,73 +180,65 @@ export function magic(scene, effects, pipe, mobile) {
       }
     }
   }
+  const leafData = new Float32Array(3)
   function fold(m, i, a, f) {
     const t = a.t - m.at,
-      x = m.x - f.ox,
-      z = m.z - f.oz,
-      s = sin(m.yaw),
-      c = cos(m.yaw)
-    const fade = windowed(t, -1.18, -0.65, 0.09, 0.441)
-    const land = smooth(-0.341, 0.012, t)
-    const width = i ? m.w : 10.74
+      c = cos(m.yaw),
+      s = sin(m.yaw)
+    const axis = m.x * c - m.z * s
+    const fade = windowed(t, i ? -1.03 : -1.18, -0.65, 0.05, 0.31)
+    const land = smooth(-0.36, 0, t),
+      rebound = 0.16 * sin(PI * clamp(t / 0.29))
     for (const side of signs) {
-      const d = side * m.w
-      const angle = (i ? -1 : 1) * side
-      // The pivot is the safe line itself. Outer leaves unfold, then the
-      // two inside leaves slap together along the blank spine.
-      const roll = angle * ((i ? 1.71 : 0.91) * (1 - land) + 0.22 * smooth(0.02, 0.35, t))
-      page(
-        x + c * d,
-        0.106,
-        z - s * d,
+      const hinge = axis + side * m.w
+      const end = i ? axis : side * rim
+      if (!i && side * hinge >= rim) continue
+      const roll = side * (i ? -1 : 1) * ((i ? 1.49 : 1.01) * (1 - land) + rebound)
+      leafData[0] = hinge
+      leafData[1] = end
+      leafData[2] = (i ? 1 : -1) * (2 - land + rebound)
+      pool.leaf(
+        c * hinge - f.ox,
+        0.107,
+        -s * hinge - f.oz,
         m.yaw,
         0,
         roll,
-        width * angle,
-        0.88,
-        12.75,
-        i ? white : velvet,
-        fade * (0.35 + 0.45 * land),
+        1,
+        1,
+        1,
+        leafData,
+        fade * (0.42 + 0.46 * land),
       )
-      const r = d + width * angle * cos(roll)
-      slash(
-        x + c * r,
-        width * abs(sin(roll)) + 0.18,
-        z - s * r,
-        m.yaw,
-        0,
-        roll,
-        0.176,
-        0.61,
-        25,
-        gold,
-        fade,
-      )
-      if (t >= 0 && t < 0.62) {
-        const shift = i ? 0 : d + side * t * 8
-        slash(
-          x + c * shift,
-          0.28 + 1.31 * t,
-          z - s * shift,
-          m.yaw,
-          0,
-          0.22 * side,
-          0.44,
-          0.92,
-          25,
-          coral,
-          1 - smooth(0, 0.61, t),
-        )
+      if (t >= 0 && t < 0.4) {
+        const u = lerp(hinge, end, 0.16)
+        const dist = sqrt(max(0, rim * rim - u * u))
+        for (let j = 0; j < 12; j++) {
+          const v = (seed[j] * 2 - 1) * dist
+          const h = sin((PI * t) / 0.4)
+          star(
+            c * u + s * v - f.ox,
+            0.11 + h * (0.65 + seed[30 + j]),
+            c * v - s * u - f.oz,
+            m.yaw,
+            0,
+            t * side * 5,
+            h * 0.086,
+            h * 0.25,
+            0.12,
+            gold,
+          )
+        }
       }
     }
-    crush(x, z, t, i ? 2.36 : 4.85, 1.78, gold, 0.91)
+    if (t > -0.1 && t < 0.46) pipe.focusImpact(m.x - f.ox, 0.4, m.z - f.oz, t, 0.75, true)
   }
   function keep(m, i, a, f, cam) {
     const t = a.t - m.at,
       x = m.x - f.ox,
       z = m.z - f.oz
     const count = i ? 6 : 18,
-      radius = i ? 1.73 : 5.29
+      radius = i ? m.w * 0.5 : (m.inner + m.w) * 0.5
     const u = smooth(-0.109, 0.092, t)
     for (let k = 0; k < count; k++) {
       const b = (k * TAU) / count + m.yaw + 0.34 * (1 - u)
@@ -262,48 +260,10 @@ export function magic(scene, effects, pipe, mobile) {
         white,
       )
     }
-    crush(x, z, t, m.w, 2.54, coral, 0.87)
+    if (i) crush(x, z, t, m.w, 2.54, coral, 0.87)
+    else if (t > -0.1 && t < 0.53) pipe.focusImpact(x, 0.4, z, t, 0.73, true)
   }
-  function sea(m, i, a, f) {
-    const t = a.t - m.at,
-      s = sin(m.yaw),
-      c = cos(m.yaw),
-      x = m.x - f.ox,
-      z = m.z - f.oz
-    const u = clamp((t + 1.49) / 1.92)
-    const travel = 19 * (u - 1.49 / 1.92)
-    const X = x + s * travel,
-      Z = z + c * travel,
-      Y = -1.78 + 7.68 * sin(PI * u)
-    const k = windowed(t, -1.66, -1.18, 0.087, 0.52)
-    whale(X, Y, Z, m.yaw, -0.848 * cos(PI * u), 0.174 * sin(5 * u), 1.36 * k, 1.3 * k, 1.39 * k, white)
-    for (const sign of signs) {
-      const q = 2.26 * sign
-      const fade = windowed(t, -1.72, -1.03, -0.083, 0.56)
-      trail(X + c * q, Y - 0.84, Z - s * q, t * 4, 0.98, sign * 0.46, 1.24, 6.17, 1.73, foam, fade)
-      const o = (2.79 + 2.3 * smooth(0, 0.67, t)) * sign
-      const h = windowed(t, -0.23, 0.038, 0.149, 0.77)
-      slash(x + c * o, 0.24 + 1.41 * h, z - s * o, m.yaw, 0, sign * 1.24, 2 * h, 1.92, 26, foam, h)
-      for (let j = 0; j < 3; j++) {
-        const d = j * 7 - 7,
-          L = windowed(t, -0.146, 0.21, 0.297, 0.846)
-        crest(
-          x + s * d + c * o,
-          -0.59,
-          z + c * d - s * o,
-          sign * t * 2,
-          0.27 * sign,
-          0,
-          1.66,
-          4.07 * L,
-          3.71,
-          foam,
-          0.7 * L,
-        )
-      }
-    }
-    crush(x, z, t, 5.68, 4.96, foam, 1.21)
-  }
+  const sea = seaSpell(pool, pipe, mobile, white)
   function last(a, f, g) {
     const t = a.t - a.beats[0],
       time = f.clock,
@@ -418,7 +378,7 @@ export function magic(scene, effects, pipe, mobile) {
   const attacks = { hare: leap, quill: stroke, fold, keep, whale: sea }
   return (g, boss, cam) => {
     const f = g.field,
-      a = f.cast,
+      a = f.cast?.extra ? null : f.cast,
       t = f.clock,
       p = boss.book
     pool.begin(t)

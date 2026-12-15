@@ -156,7 +156,7 @@ export function magic(scene, effects, pipe) {
   }
   return (g, boss, cam) => {
     const f = g.field,
-      a = f.cast,
+      a = f.cast?.extra ? null : f.cast,
       time = f.clock,
       t = a?.t ?? f.intro
     pool.begin(time)

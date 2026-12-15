@@ -1,3 +1,4 @@
+import { tideVertex, tideFragment, tideGroups } from './tide'
 import * as T from 'three'
 import { surface } from '../mesh'
 import { brocade, advection } from '../rift/lacquer'
@@ -37,7 +38,7 @@ const vertexShader = `
     p.y+=.13*sin(uv.x*17.+time*8.+uv.y*5.);
   #elif INK==8
     p.xz*=1.+.016*sin(7.*uv.x*6.283+time*6.+uv.y*6.);
-  #endif
+  ${tideVertex}
   local=p;
   vec4 q=modelViewMatrix*instanceMatrix*vec4(p,1.);
   eye=-q.xyz;
@@ -76,7 +77,10 @@ const fragmentShader = `
    c*=.7*shading+.63*field.r;
    c+=vec3(.076,.82,1.41)*(fresnel+.47*smoothstep(.73,.99,field.r)*field.g);
    c+=vec3(1.6,1.07,.66)*pow(field.g,14.)*pow(field.x,4.);
- #elif INK==3
+ #elif INK==3 || INK==12
+   #if INK==12
+     c=dye.z>0.?vec3(.94,.68,.38):vec3(.24,.108,.59);
+   #endif
    vec2 tex=flow(st*.81,time*.37);
    float edge=min(min(u,1.-u),min(v,1.-v));
    float borders=line(edge-.058,.006)+line(edge-.083,.003);
@@ -109,6 +113,7 @@ const fragmentShader = `
    alpha*=.12+.69*fresnel+.24*latt+.14*tex.y;
    c*=.47+fresnel+.42*tex.r;
    c+=vec3(.69,.57,.22)*latt;
+ ${tideFragment}
  #else
    c*=shading+.16;
    c+=vec3(.44,.256,.22)*fresnel;
@@ -178,6 +183,7 @@ export function inks(scene, effects, pipe, mobile) {
         o.geometry.attributes.paint.needsUpdate = true
       }
     },
+    ...tideGroups(group, mobile),
     rabbit: group('Margin', rabbit(), 0, 3, true),
     whale: group('Leviathan', whale(), 1, 2, true),
     quill: group('Quill', quill(), 2, 3, true),

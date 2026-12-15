@@ -47,6 +47,38 @@ const ready = pose(
   fold = pose(0.151, -0.14, 0.23, 0.04, guard, guard),
   falling = pose(0.16, 0.47, 0.51, 0.18, slack, pin)
 const book = {
+  knot: [
+    [0, rest],
+    [0.32, pose(0.095, -0.1, 0.07, 0.06, mark, wind)],
+    [0.85, pose(0.163, 0.67, 0.23, 0.12, back, guard)],
+    [1.075, pose(0.21, 0.83, 0.32, 0.16, fan, mark)],
+    [1.34, pose(0.116, -0.54, 0.29, -0.12, cut, back)],
+    [1.56, pose(0.19, -0.91, 0.35, -0.18, thrust, wind)],
+    [2.28, pose(0.257, -0.94, 0.5, -0.13, guard, wind)],
+    [2.55, pose(0.122, 0.63, 0.16, 0.13, back, thrust)],
+    [2.74, finish],
+    [3.46, rest],
+  ],
+  moonfall: [
+    [0, rest],
+    [0.51, pose(0.28, 0.06, 0.45, 0.01, pin, guard)],
+    [1.25, pose(0.05, -0.68, -0.13, -0.12, mark, high)],
+    [1.96, pose(0.09, -0.93, 0.09, -0.17, guard, high)],
+    [2.24, strike],
+    [2.52, finish],
+    [3.34, pose(0.14, 0.96, 0.22, 0.12, high, wind)],
+    [3.67, pose(0.12, -0.8, 0.25, -0.14, cut, back)],
+    [3.92, pose(0.17, -1, 0.3, -0.17, fan, wind)],
+    [4.69, pose(0.047, -0.25, -0.13, -0.06, high, high)],
+    [5.02, pose(0.21, 0.48, 0.47, 0.13, slack, pin)],
+    [5.36, pose(0.2, 0.75, 0.28, 0.13, back, guard)],
+    [6.04, pose(0.079, 0.05, -0.06, 0, fan, fan)],
+    [6.41, pose(0.09, -0.26, 0.09, -0.08, cast, cast)],
+    [6.66, pose(0.32, -0.04, 0.58, 0, cut, cut)],
+    [6.9, kneel],
+    [7.61, oath],
+    [8.24, rest],
+  ],
   intro: [
     [0, ready],
     [0.94, pose(0.068, -0.89, 0.16, -0.1, wind, slack)],
@@ -314,8 +346,20 @@ export function assassin(scene, model) {
             : id === 'intro'
               ? arcHeight(t, 5.36, 6.71)
               : 0
-    const hover = id === 'murder' ? smooth(0.9, 1.68, t) * (1 - smooth(7.75, 8.13, t)) : 0
-    const pirouette = id === 'intro' ? smooth(5.41, 6.36, t) : id === 'dive' ? smooth(0.58, 1.39, t) : 0
+    const hover =
+      id === 'moonfall'
+        ? smooth(0.52, 1.44, t) * (1 - smooth(6.19, 6.66, t))
+        : id === 'murder'
+          ? smooth(0.9, 1.68, t) * (1 - smooth(7.75, 8.13, t))
+          : 0
+    const pirouette =
+      id === 'moonfall'
+        ? smooth(5.07, 6.58, t)
+        : id === 'intro'
+          ? smooth(5.41, 6.36, t)
+          : id === 'dive'
+            ? smooth(0.58, 1.39, t)
+            : 0
     const fall = won ? smooth(0.6, 1.58, t) : 0,
       { air, height, spin } = landMotion(
         id,

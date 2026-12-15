@@ -92,7 +92,7 @@ export function stencil(scene) {
   return (f) => {
     const a = f.cast
     ground.visible = false
-    if (!a) return
+    if (!a || a.extra) return
     const { id, t, beats } = a
     let i = beats.findIndex((b) => t < b)
     if (id === 'wire' && t < 2.35) i = 0

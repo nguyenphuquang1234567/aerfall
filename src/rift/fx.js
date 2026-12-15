@@ -1,3 +1,6 @@
+import { riptide, surfWarp, surfInk } from './riptide'
+import { echoes, echoInk } from './cathedral'
+import { solarBurst, eruptionInk, eruptionWarp, eruptionVaryings } from './solarBurst'
 import {
   brocade,
   advection,
@@ -8,18 +11,18 @@ import {
   profile,
   fault,
   canopy,
-  cathedral,
   inferno,
 } from './lacquer'
 import * as T from 'three'
 import { V, surface, TAU, rng } from '../mesh'
 import { smooth, clamp } from '../combat'
-import { waveRadius } from './duel'
+import { rim } from './duel'
 import { warning } from './telegraph'
 const { PI, sin, cos, abs, max, min, exp, sqrt } = Math
 const glsl = `
  uniform vec3 heroView;uniform mat4 projectionMatrix;uniform sampler2D depthMap;uniform float time;uniform vec2 size;
  varying vec3 viewP;varying vec4 dye;varying vec2 st;varying float depth;varying vec3 localP;
+ ${eruptionVaryings}
  ${advection}
  float hash(vec2 p){vec3 a=fract(vec3(p.xyx)*vec3(.1031,.103,.0973));a+=dot(a,a.yxz+33.33);return fract((a.x+a.y)*a.z);}
  float noise(vec2 p){
@@ -72,17 +75,21 @@ const glsl = `
     c+=vec3(1.7,.145,.012)*cracks*hot+.13*ember.y*vec3(1.,.04,.03);
     c+=vec3(4.2,1.43,.15)*smoothstep(.39,.89,horizon+.12*ember.x);
   ${pigments}
+  ${surfInk}
+  ${echoInk}
+  ${eruptionInk}
   #else
     float fold=1.-abs(v-.5)*2.;
     c*=.45+fold*.67+line(v-.5,.047)*.96;
   #endif
-  #if FORM!=8
+  #if FORM!=8 && FORM!=18 && FORM<20
     float contact=(1.-smoothstep(.03,.34,behind-depth))*step(.001,behind-depth);
     c+=contact*min(vec3(1.72),.31*dye.rgb+vec3(.11,.042,.027));
   #endif
   gl_FragColor=vec4(clamp(c,vec3(0.),vec3(6.)),clamp(alpha,0.,1.));
  }`
 const vertex = `
+ ${eruptionVaryings}
  attribute vec4 paint;uniform float time;
  varying vec3 viewP;varying vec4 dye;varying vec2 st;varying float depth;varying vec3 localP;
  void main(){
@@ -103,6 +110,8 @@ const vertex = `
    #elif FORM==13
      p.x+=uv.y*(.053*sin(uv.y*16.+time*11.)+.043*sin(uv.x*7.+time*8.));
    #endif
+   ${surfWarp}
+   ${eruptionWarp}
    vec4 mv=modelViewMatrix*instanceMatrix*vec4(p,1.);
    gl_Position=projectionMatrix*mv;
    viewP=mv.xyz;depth=-mv.z;st=uv;dye=paint;localP=p;
@@ -135,11 +144,6 @@ function sphere(u, v) {
     r = sin(PI * v)
   return [r * cos(a), cos(PI * v), r * sin(a)]
 }
-function arcLine(u, v) {
-  const a = 1.3 * u + v * 0.06,
-    r = (0.27 + 0.53 * u) * u
-  return [r * sin(a), u - 0.27 * u * u + sin(PI * u) * (v - 0.5) * 0.12, r * cos(a)]
-}
 function filament(u, v) {
   const a = TAU * u,
     r = 1 + (0.12 + 0.04 * sin(8 * a)) * v
@@ -151,32 +155,42 @@ function string(u, v) {
 export function overture(effects, scene, pipe) {
   const touch = matchMedia('(pointer:coarse)').matches
   const cloth = { value: brocade(touch) }
-  const mark = warning(scene),
+  const mark = warning(scene, cloth),
     pools = [],
     clock = { value: 0 },
+    eruption = { value: new T.Vector2() },
+    shelters = { value: Array.from({ length: 3 }, () => new T.Vector2()) },
     tmp = new T.Object3D()
   const random = rng(178),
     seeds = Array.from({ length: 172 }, () => [random(), random(), random(), random()])
-  function pool(name, geo, count, form, solid = false) {
+  function pool(name, geo, count, form, solid = false, order = form === 8 ? 0 : solid ? 1 : 2) {
     const data = new T.InstancedBufferAttribute(new Float32Array(count * 4), 4).setUsage(
       T.DynamicDrawUsage,
     )
     geo.setAttribute('paint', data)
     const material = new T.ShaderMaterial({
       defines: { FORM: form },
-      uniforms: { cloth, time: clock, heroView: pipe.heroView, depthMap: pipe.depth, size: pipe.size },
+      uniforms: {
+        cloth,
+        eruption,
+        shelters,
+        time: clock,
+        heroView: pipe.heroView,
+        depthMap: pipe.depth,
+        size: pipe.size,
+      },
       vertexShader: vertex,
       fragmentShader: glsl,
       depthTest: false,
       depthWrite: false,
-      side: form === 4 ? T.FrontSide : T.DoubleSide,
+      side: form === 4 || form === 14 || form === 19 ? T.FrontSide : T.DoubleSide,
       transparent: true,
       forceSinglePass: true,
       blending: solid ? T.NormalBlending : T.AdditiveBlending,
     })
     const batch = new T.InstancedMesh(geo, material, count)
     batch.name = 'RiftFX.' + name
-    batch.renderOrder = form === 8 ? 0 : solid ? 1 : 2
+    batch.renderOrder = order
     batch.instanceMatrix.setUsage(T.DynamicDrawUsage)
     batch.frustumCulled = false
     batch.count = 0
@@ -225,44 +239,14 @@ export function overture(effects, scene, pipe) {
     2,
     true,
   )
-  const bell = pool(
-    'Belfry',
-    profile(
-      [
-        [0, 0.001],
-        [0.25, 0.103],
-        [0.26, 0.21],
-        [0.17, 0.24],
-        [0.14, 0.31],
-        [0.36, 0.31],
-        [0.87, 0.18],
-        [1, 0.21],
-        [0.94, 0.26],
-        [0.81, 0.29],
-        [0.67, 0.39],
-        [0.57, 0.59],
-        [0.49, 0.7],
-        [0.31, 0.77],
-        [0.21, 0.79],
-        [0.23, 0.83],
-        [0.15, 0.89],
-        [0.07, 0.96],
-        [0, 1],
-      ],
-      24,
-    ),
-    32,
-    9,
-    true,
-  )
-  const lancet = pool('Lancet', surface(10, 22, cathedral), 56, 12, true)
+  const surf = riptide(pool, touch, seeds)
+  const peal = echoes(pool, touch, seeds)
   const feather = pool('Quill', surface(17, 7, plumage), 142, 6, true)
   const dust = pool('Silt', surface(14, 8, relief), 60, 8, true)
   const scar = pool('Fault', surface(45, 6, fault), 74, 11, true)
   const flare = pool('Fire', surface(11, 17, inferno), 44, 13, true)
   const ink = pool('Scarlet', arch(0.48, 2.88), 5, 10, true)
   const shield = pool('Canopy', surface(108, 17, canopy), 3, 3)
-  const branch = pool('Stem', surface(26, 6, arcLine), 42, 0)
   const orb = pool('Sun', surface(108, 62, sphere), 1, 4, true)
   const lantern = new T.PointLight(0xff9b44, 0, 12, 1.55)
   if (!touch) scene.add(lantern)
@@ -396,7 +380,9 @@ export function overture(effects, scene, pipe) {
     lantern.color.setRGB(...c)
     lantern.intensity = intensity
   }
-  function animate(g, ilyra) {
+  const detonate = solarBurst(pool, touch, seeds, light, spark)
+  let lastSun = null
+  function animate(g, ilyra, cam) {
     const f = g.field,
       a = f.cast,
       t = a?.t ?? f.clock
@@ -435,7 +421,7 @@ export function overture(effects, scene, pipe) {
       burst(x, 0.06, z, q - 0.11, rose, 27, 1.7, 0.59)
       burst(0, 0.065, 0, q - 0.75, ivory, 16, 1.72, 0.68)
     }
-    if (!a) return
+    if (!a || a.extra) return
     const m = a.id,
       Y = a.yaw,
       c = cos(Y),
@@ -462,12 +448,12 @@ export function overture(effects, scene, pipe) {
         const d = t - a.beats[i],
           k = i ? -1 : 1
         if (d < -0.41 || d > 0.85) continue
-        const u = smooth(-0.222, 0.024, d),
+        const u = smooth(-0.222, 0, d),
           fade = 1 - smooth(0.044, 0.53, d),
           yaw = Y + k * (0.44 + 1.41 * (u - 1) + 0.25 * d)
         // A pleated fan unfurls along the swing. Each quill leads into the
         // next, then detaches after impact and falls under gravity.
-        const radius = 0.59 + 4.19 * u
+        const radius = 0.59 + 4.26 * u
         ink(0, 0.89, 0, radius, 1.38, radius, yaw, 0.084, k * 0.147, rose, fade * u)
         slice(
           0,
@@ -509,208 +495,92 @@ export function overture(effects, scene, pipe) {
         smoke(s * 3.2, c * 3.2, d, 2.04, 9, wine, 0.54)
       }
     }
-    if (m === 'strings' || m === 'cathedral') {
-      const great = m === 'cathedral'
+    if (m === 'strings') {
       for (let i = 0; i < a.beats.length; i++) {
         const age = t - a.beats[i],
-          duration = i === 0 ? (great ? 2.6 : 1.21) : great ? 1.35 : 0.91
+          duration = i === 0 ? 1.21 : 0.91
         if (age < -duration || age > 1.19) continue
         const tension = smooth(-duration, -0.09, age),
           release = smooth(-0.096, 0.054, age),
           fade = 1 - smooth(0.055, 0.56, age)
-        const yaw = Y + (!great && i ? PI / 2 : 0),
+        const yaw = Y + (i ? PI / 2 : 0),
           ax = cos(yaw),
           az = -sin(yaw)
-        const count = great ? 3 : 1
-        for (let j = -count; j <= count; j++) {
-          const off = j * (great ? 5 : 4.6) + (great && i === 1 ? 2.5 : 0)
+        for (let j = -1; j <= 1; j++) {
+          const off = j * 4.6
           const x = X + ax * off,
             z = Z + az * off
           const lateral = (x + f.ox) * ax + (z + f.oz) * az
-          if (abs(lateral) > 14.39) continue
+          if (abs(lateral) >= rim) continue
           const along = (x + f.ox) * sin(yaw) + (z + f.oz) * cos(yaw)
           const xx = x - sin(yaw) * along,
             zz = z - cos(yaw) * along
-          const width = sqrt(max(0.01, 14.1 ** 2 - lateral ** 2))
-          if (!great) {
-            // The tuning strings bend toward one another, collide at the marked
-            // centreline and send a serrated crack down the marble.
-            for (let l = -1; l <= 1; l++) {
-              const dx = l * 1.04 * (1 - release),
-                rise = tension * (1 - release)
-              thread(
-                xx + ax * dx,
-                0.13 + rise * (0.93 + l * 0.59),
-                zz + az * dx,
-                0.071 + 0.26 * release,
-                0.42,
-                width * 2,
-                yaw,
-                0,
-                t * 0.58 + l * 0.74,
-                l === 0 ? ivory : rose,
-                tension * fade * (l ? 0.37 : 0.62),
+          const width = sqrt(max(0.01, rim ** 2 - lateral ** 2))
+
+          // The tuning strings bend toward one another, collide at the marked
+          // centreline and send a serrated crack down the marble.
+          for (let l = -1; l <= 1; l++) {
+            const dx = l * 1.04 * (1 - release),
+              rise = tension * (1 - release)
+            thread(
+              xx + ax * dx,
+              0.13 + rise * (0.93 + l * 0.59),
+              zz + az * dx,
+              0.071 + 0.26 * release,
+              0.42,
+              width * 2,
+              yaw,
+              0,
+              t * 0.58 + l * 0.74,
+              l === 0 ? ivory : rose,
+              tension * fade * (l ? 0.37 : 0.62),
+            )
+          }
+          const r = smooth(-0.2, 0.08, age)
+          for (let k = 0; k < 10; k++) {
+            const delta = 2 * width * (k / 10 - 0.45)
+            const px = xx + delta * sin(yaw),
+              pz = zz + delta * cos(yaw)
+            for (let side = -1; side <= 1; side += 2) {
+              const offset = side * 0.95 * (1 - r),
+                h = (0.75 + sin(k * 0.86) * 0.36) * tension
+              feather(
+                px + ax * offset,
+                0.09,
+                pz + az * offset,
+                0.53,
+                (0.69 + r * 2.43) * h,
+                1.13,
+                yaw + 0.46 * side,
+                0.36,
+                -side * (0.61 + 0.19 * r),
+                side > 0 ? violet : rose,
+                tension * fade * 0.89,
               )
             }
-            const r = smooth(-0.2, 0.08, age)
-            for (let k = 0; k < 10; k++) {
-              const delta = 2 * width * (k / 10 - 0.45)
-              const px = xx + delta * sin(yaw),
-                pz = zz + delta * cos(yaw)
-              for (let side = -1; side <= 1; side += 2) {
-                const offset = side * 0.95 * (1 - r),
-                  h = (0.75 + sin(k * 0.86) * 0.36) * tension
-                feather(
-                  px + ax * offset,
-                  0.09,
-                  pz + az * offset,
-                  0.53,
-                  (0.69 + r * 2.43) * h,
-                  1.13,
-                  yaw + 0.46 * side,
-                  0.36,
-                  -side * (0.61 + 0.19 * r),
-                  side > 0 ? violet : rose,
-                  tension * fade * 0.89,
-                )
-              }
-            }
-            if (age >= 0) {
-              scar(
-                xx - sin(yaw) * width,
-                0.032,
-                zz - cos(yaw) * width,
-                2,
-                1,
-                width * 2,
-                yaw,
-                0,
-                0,
-                rose,
-                1 - smooth(0.12, 0.96, age),
-              )
-              const end = width * smooth(-0.01, 0.29, age)
-              for (let k = -1; k <= 1; k += 2)
-                light(xx + k * end * sin(yaw), 1, zz + k * end * cos(yaw), fade * 7, rose)
-            }
-          } else {
-            // Monumental paired lancets continue the opera house vertically.
-            // Suspended bells hang clear of the stage until the actual toll.
-            const descent = smooth(-0.41, 0.002, age)
-            const veil = smooth(-duration, -duration + 0.31, age) * (1 - smooth(0.14, 0.78, age))
-            const height = 3.43 + 1.27 * sin(j * 2.7) + 1.06 * (1 - tension)
-            for (let l = -1; l <= 1; l += 2) {
-              const offset = 1.28 * l
-              thread(
-                xx + ax * offset,
-                0.14,
-                zz + az * offset,
-                0.081,
-                0.52,
-                width * 2,
-                yaw,
-                0,
-                0,
-                gold,
-                0.68 * veil,
-              )
-            }
-            for (let k = -2; k <= 2; k++) {
-              const v = k * 5.22
-              if (abs(v) > width) continue
-              const px = xx + sin(yaw) * v,
-                pz = zz + cos(yaw) * v
-              const h = height + 0.63 * sin(k + j + 2 * t)
-              const base = (1 - descent) * h
-              const w = 0.68 + 0.29 * tension + 0.14 * descent
-              bell(
-                px,
-                base,
-                pz,
-                w,
-                2.21 * w,
-                w,
-                yaw + 0.2 * t,
-                0,
-                0.16 * sin(3 * t + j + k) * (1 - descent),
-                gold,
-                veil * 0.96,
-              )
-              // The apse at the far edge is taller. Keep the player's feet visible.
-              const scale = 2.68 + 2.63 * (0.5 + 0.5 * sin(k * 11.6 + j * 1.57))
-              for (let side = -1; side <= 1; side += 2) {
-                const radius = 0.83 + descent * 0.3
-                const x0 = px + ax * side * radius,
-                  z0 = pz + az * side * radius
-                lancet(
-                  x0,
-                  base + 0.41,
-                  z0,
-                  1.7,
-                  scale + 3 * descent,
-                  1,
-                  yaw + side * 0.81,
-                  -0.054,
-                  -side * 0.104,
-                  k % 2 === 0 ? violet : rose,
-                  veil * 0.88,
-                )
-              }
-              if (age > -0.057) {
-                const plume = sin(PI * clamp((age + 0.057) / 0.61))
-                spark(px, 0.04, pz, 1.76, plume * 6.8, 1.76, yaw, 0, 0.09 * sin(k), ivory, plume * 0.66)
-                const b = 1 - smooth(0.047, 0.92, age)
-                const t0 = 1.19 * (1 - b)
-                for (let l = 0; l < 4; l++) {
-                  const a0 = l * 1.571 + t0,
-                    r = 0.33 + t0 * 0.74
-                  feather(
-                    px + r * sin(a0),
-                    0.08,
-                    pz + r * cos(a0),
-                    0.79,
-                    2.66 * b,
-                    0.71,
-                    a0,
-                    t0,
-                    0.32,
-                    l % 2 ? rose : gold,
-                    b * 0.94,
-                  )
-                }
-              }
-            }
-            if (age >= 0) {
-              const power = 1 - smooth(0.16, 1.16, age)
-              scar(
-                xx - sin(yaw) * width,
-                0.03,
-                zz - cos(yaw) * width,
-                2.51,
-                1,
-                2 * width,
-                yaw,
-                0,
-                0,
-                gold,
-                power,
-              )
-              smoke(xx, zz, age, 3, 5, gold, 1.83)
-            }
+          }
+          if (age >= 0) {
+            scar(
+              xx - sin(yaw) * width,
+              0.032,
+              zz - cos(yaw) * width,
+              2,
+              1,
+              width * 2,
+              yaw,
+              0,
+              0,
+              rose,
+              1 - smooth(0.12, 0.96, age),
+            )
+            const end = width * smooth(-0.01, 0.29, age)
+            for (let k = -1; k <= 1; k += 2)
+              light(xx + k * end * sin(yaw), 1, zz + k * end * cos(yaw), fade * 7, rose)
           }
           if (age >= 0)
             for (let k = -2; k <= 2; k++) {
               const d = width * k * 0.39
-              burst(
-                xx + d * sin(yaw),
-                0.048,
-                zz + d * cos(yaw),
-                age,
-                great ? gold : violet,
-                7,
-                1.56,
-                great ? 2 : 0.8,
-              )
+              burst(xx + d * sin(yaw), 0.048, zz + d * cos(yaw), age, violet, 7, 1.56, 0.8)
             }
         }
       }
@@ -775,43 +645,8 @@ export function overture(effects, scene, pipe) {
         burst(x, 0.09, z, d, ivory, 31, 2.3, 1.16)
       }
     }
-    if (m === 'surge') {
-      const d = t - a.beats[0],
-        r = max(0.44, waveRadius(a)),
-        fade = 1 - smooth(2.21, 2.56, d)
-      if (d < 0)
-        for (let i = 0; i < 22; i++) {
-          const v = (i * TAU) / 22 + 1.07 * t,
-            q = 0.63 + -d * (3.92 + seeds[i][0] * 2.6)
-          feather(
-            q * sin(v),
-            0.094,
-            q * cos(v),
-            0.89,
-            1.71 + 0.44 * sin(v * 3),
-            1.06,
-            v + 1.45,
-            0.61 + t * 0.58,
-            0,
-            ice,
-            smooth(-1.21, -0.52, d),
-          )
-        }
-      if (d > -0.04) {
-        wave(0, -0.14, 0, r, 2.23, r, t * 0.29, 0, 0, ice, fade * 0.91)
-        wave(0, -0.09, 0, r * 0.91, 1.08, r * 0.91, -t * 0.27, 0, 0, jade, fade * 0.6)
-        for (let j = 0; j < 32; j++) {
-          const v = (j * TAU) / 32,
-            h = 1.1 + 0.64 * sin(4 * v + t * 7)
-          const x = r * sin(v),
-            z = r * cos(v)
-          branch(x, 0.31, z, 0.86, h * 1.62, 1.16, v - t * 0.44, 0.43, 0.08, ivory, 0.67 * fade)
-          if (j % 2 === 0) feather(x, 0.41, z, 1.11, h * 1.66, 1.1, v, 0.72, 1.07, ice, 0.86 * fade)
-        }
-        burst(0, 0.16, 0, d, jade, 37, 3, 0.81)
-        smoke(0, 0, d, r, 17, ice, 0.96)
-      }
-    }
+    if (m === 'surge') surf(a, f)
+    if (m === 'cathedral') peal(a, f, cam)
     if (m === 'eclipse') {
       const d = t - a.beats[0],
         u = smooth(0.09, 3.6, t),
@@ -898,39 +733,9 @@ export function overture(effects, scene, pipe) {
         ring(x, 0.21, z, 2.26, 1, 2.26, t, 0, 0, jade, grow)
         if (d >= 0) burst(x, 2.31, z, d, jade, 27, 1.91, 0.69)
       }
-      if (d >= 0) {
-        const rad = 1 + 16 * (1 - exp(-d * 3)),
-          tail = 1 - smooth(0.22, 1.98, d)
-        const bloom = smooth(0, 0.28, d) * (1 - smooth(0.52, 1.72, d))
-        const reach = 1 + 6.4 * smooth(-0.17, 0.61, d)
-        for (let i = 0; i < 22; i++) {
-          const v = (i * TAU) / 22
-          const h = bloom * (4.9 + 5.21 * seeds[i][1]),
-            r = rad * (0.68 + 0.24 * seeds[i][0])
-          flare(r * sin(v), 0.09, r * cos(v), 4.7, h, 4.4, v, 0.39, 0.11, i % 3 ? sun : gold, tail * 0.93)
-          feather(
-            reach * 0.29 * sin(v),
-            0.05,
-            reach * 0.29 * cos(v),
-            bloom * 3.6,
-            reach * bloom * 1.58,
-            2.41,
-            v,
-            0.43 + 0.99 * smooth(0.04, 0.79, d),
-            -0.096,
-            i % 3 ? rose : gold,
-            tail,
-          )
-        }
-        fracture(0, 0, d, 24, 12.7, sun)
-        smoke(0, 0, d, rad * 0.74, 24, wine, 2.74)
-        if (d > 0.34) smoke(0, 0, d - 0.34, rad * 0.59, 19, rose, 1.5)
-        burst(0, 0.61, 0, d, sun, 158, 12, 3.6)
-        wake(0, 0, rad, 2.6, gold, tail * 0.38, t)
-      }
     }
   }
-  return (g, ilyra, reverse, reduced) => {
+  return (g, ilyra, reverse, reduced, cam) => {
     for (const b of pools) b.count = 0
     clock.value = g.field.clock
     lantern.intensity = 0
@@ -974,7 +779,19 @@ export function overture(effects, scene, pipe) {
         light(p.x, p.y, p.z, 0.81 * charge, hue)
       }
     }
-    if (active) animate(g, ilyra)
+    if (active) animate(g, ilyra, cam)
+    // A lethal hit clears f.cast on the damage frame. Keep just the visual
+    // tail on the result clock, without replaying a cue or combat event.
+    if (f.state !== 'lost') lastSun = cast?.id === 'eclipse' ? cast : null
+    if (lastSun && lastSun.t >= lastSun.beats[0]) {
+      const age = lastSun.t - lastSun.beats[0] + f.result
+      eruption.value.set(age, Number(reduced))
+      for (let i = 0; i < 3; i++) {
+        const p = lastSun.spots[i]
+        shelters.value[i].set(p.x - f.ox, p.z - f.oz)
+      }
+      detonate(age, lastSun.yaw, reduced)
+    }
     for (const b of pools) {
       b.visible = b.count > 0
       if (!b.visible) continue

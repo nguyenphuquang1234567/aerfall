@@ -506,7 +506,7 @@ export function magic(scene, effects, pipe) {
   return (g, b, cam) => {
     const f = g.field,
       clock = f.clock,
-      a = g.action?.id === 'r' ? null : f.cast
+      a = g.action?.id === 'r' || f.cast?.extra ? null : f.cast
     shop.begin(clock)
     light.intensity = 0
     mark(f, a)

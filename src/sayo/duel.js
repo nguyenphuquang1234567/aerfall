@@ -1,4 +1,5 @@
-import { BossRift, Theatre, maxLife, rim } from '../rift/duel.js'
+import { hardMoves, conductExtra, selectExtra, playExtra } from '../rift/hard/score.js'
+import { BossRift, Theatre, rim } from '../rift/duel.js'
 import { smooth, turn } from '../combat.js'
 const { sin, cos, abs, atan2, exp, PI, hypot, min, max } = Math
 export const arts = {
@@ -212,6 +213,7 @@ class Night extends Theatre {
     return a.cue
   }
   conduct(g, id) {
+    if (Object.hasOwn(hardMoves, id)) return conductExtra(this, g, id)
     const yaw = atan2(g.x, g.z),
       d = g.distance,
       side = this.serial % 2 ? -1 : 1
@@ -251,7 +253,7 @@ class Night extends Theatre {
     const yaw = atan2(g.x, g.z) + (this.serial % 2 ? 1 : -1) * (id === 'rake' ? 0.7 : 1.05)
     const d = id === 'rake' ? 2.81 : 6.8
     let [x, z] = bound(this.x - sin(yaw) * d, this.z - cos(yaw) * d)
-    if (arts[id].ultimate) x = z = 0
+    if ((arts[id] ?? hardMoves[id]).ultimate) x = z = 0
     if (hypot(x - this.ox, z - this.oz) < 0.51) return this.conduct(g, id)
     this.flightPlan = {
       x: this.ox,
@@ -266,7 +268,7 @@ class Night extends Theatre {
   }
   step(g, dt) {
     this.clock += dt
-    this.hpGate = this.phase < 3 && g.hp <= Math.round(maxLife * (this.phase === 1 ? 0.68 : 0.34))
+    this.hpGate = this.phase < 3 && g.hp <= g.gateHP
     const p = this.flightPlan
     if (p) {
       p.t += dt
@@ -303,10 +305,11 @@ class Night extends Theatre {
       g.emit('broken')
       return
     }
+    if (this.cast?.extra) return playExtra(this, g, dt)
     if (!this.cast) {
       this.yaw = turn(this.yaw, atan2(g.x, g.z), 1 - Math.exp(-dt * 11))
       this.idle -= dt
-      if (this.idle > 0) return
+      if (this.idle > 0 || selectExtra(this, g)) return
       const plan = plans[this.phase - 1]
       const chained = this.chain
       let id = this.hpGate

@@ -1,3 +1,5 @@
+import { cathedral } from './cathedral'
+import { hardShow, hardLens } from '../rift/hard/show'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { V, TAU, mesh, surface } from '../mesh'
@@ -521,27 +523,28 @@ function shots(g, camera, cam) {
   } else if (f.state === 'won') {
     const u = smooth(0, 2, f.result)
     set(sin(f.yaw - 0.63) * (5 - u * 2.1), 1.31, cos(f.yaw - 0.63) * (5 - u * 2.1), 0, 0.86, 0, 36)
-  } else if (f.cast?.ultimate) {
+  } else if (f.cast?.ultimate && !f.cast.extra) {
     const a = f.cast,
       k = a.t,
       dark = a.id === 'eclipse'
     const u = smooth(0, dark ? 2.42 : 1.8, k) * (1 - smooth(a.length - 1.35, a.length, k))
+    const reveal = dark || reduced ? 0 : smooth(0.14, 0.86, k) * (1 - smooth(1.17, 2.23, k))
     const yaw = cam.yaw,
-      high = dark ? 17.5 : 11.1
+      high = dark ? 17.5 : 13.4 - 9.94 * reveal
     const up = dark && !reduced ? sin(PI * clamp(k / 2)) : 0
     // Track the growing sun without tilting away from the near refuge.
     const zenith = dark ? smooth(1.57, 3.1, k) * (1 - smooth(4.08, 4.94, k)) : 0
-    const distance = dark ? 13.6 + zenith * 2.1 : 8.41
+    const distance = dark ? 13.6 + zenith * 2.1 : 10.6 + 1.13 * reveal
     const eye = camera.position
-    const x = g.x * (dark ? 0.56 : 0.83),
-      z = g.z * (dark ? 0.56 : 0.83)
+    const x = g.x * (dark ? 0.56 : 0.59),
+      z = g.z * (dark ? 0.56 : 0.59)
     const v = shotPosition.set(x + sin(yaw) * distance, high - up * 12.5, z + cos(yaw) * distance)
-    const aim = shotAim.set(x, up * 3 + (dark ? 3.74 + 1.46 * zenith : 0.5), z)
+    const aim = shotAim.set(x, up * 3 + (dark ? 3.74 + 1.46 * zenith : 1.51 + 1.24 * reveal), z)
     const q = originalRotation.copy(camera.quaternion)
     const pos = originalPosition.copy(eye)
     camera.position.copy(v)
     camera.lookAt(aim)
-    const wt = max(u, up * 0.84)
+    const wt = max(u, up * 0.84, reveal)
     camera.quaternion.slerp(q, 1 - wt)
     camera.position.lerp(pos, 1 - wt)
     camera.fov = lerp(camera.fov, aspect < 1 ? 76 : 60 + zenith * 5, u)
@@ -561,20 +564,28 @@ export function makeTheatre(scene, assets, effects, pipe) {
   scene.fog = new T.FogExp2(0xbe8baa, 0.021)
   const uniforms = { time: { value: 0 }, toll: { value: 0 }, dusk: { value: 0 } }
   const sky = water(scene, arena, assets, uniforms)
+  const apse = cathedral(arena, matchMedia('(pointer:coarse)').matches)
   const music = loggia(arena),
     ilyra = dancer(scene, assets.ilyra.scene),
     effect = overture(effects, scene, pipe)
+  const hard = hardShow(scene, effects, pipe, 'ilyra')
   return (g, camera, cam) => {
     const f = g.field,
       a = f.cast
     const dusk = a?.id === 'eclipse' ? smooth(0, 2.76, a.t) * (1 - smooth(4.86, 7.12, a.t)) : 0
-    const shade = a?.id === 'cathedral' ? smooth(0, 0.92, a.t) * (1 - smooth(5.61, 6.95, a.t)) : 0
+    const shade =
+      a?.id === 'requiem'
+        ? smooth(0, 1.21, a.t) * (1 - smooth(6.7, 8, a.t))
+        : a?.id === 'cathedral'
+          ? smooth(0, 0.92, a.t) * (1 - smooth(5.61, 6.95, a.t))
+          : 0
     let toll = 0
     if (a?.ultimate)
       for (let j = 0; j < a.beats.length; j++) toll = max(toll, exp(-abs(a.t - a.beats[j]) * 4.85))
     arena.position.set(-f.ox, 0, -f.oz)
     ilyra.update(f, cam.reverseAngle)
     shots(g, camera, cam)
+    hardLens(g, camera, cam)
     sky.position.copy(camera.position)
     uniforms.time.value = f.clock
     uniforms.dusk.value = dusk + shade * 0.59
@@ -588,8 +599,10 @@ export function makeTheatre(scene, assets, effects, pipe) {
       0.21 - 0.176 * dusk - 0.13 * shade,
       0.32 - 0.245 * dusk,
     )
+    apse(f, cam, toll)
     music(f.clock, toll, dusk)
     pipe.resetPulse()
-    effect(g, ilyra, cam.reverseAngle, cam.reduced)
+    effect(g, ilyra, cam.reverseAngle, cam.reduced, cam)
+    hard(g, ilyra, cam)
   }
 }

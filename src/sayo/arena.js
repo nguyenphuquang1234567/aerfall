@@ -187,7 +187,7 @@ export function arena(scene, assets) {
     U.tick.value = f.clock
     U.pulse.value = pulse
     U.storm.value = a?.id === 'murder' ? dusk : 0
-    U.eclipse.value = a?.id === 'silence' ? dusk : 0
+    U.eclipse.value = a?.id === 'silence' || a?.id === 'moonfall' ? dusk : 0
     const scar = U.scar.value
     scar.z = -1
     if (a?.id === 'silence') {

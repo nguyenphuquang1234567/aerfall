@@ -140,6 +140,37 @@ const rest = stance(0.043, -0.23, -0.04, 0.035, low, poise),
   ready = stance(0.092, 0.26, 0.05, -0.095, prayer, low),
   dip = stance(0.223, -0.52, 0.31, -0.17, low, draw)
 const choreography = {
+  // Fold both fans against the sternum, throw them apart, then clap the ribs together.
+  cadence: [
+    [0, rest],
+    [0.43, stance(0.105, -0.39, 0.08, -0.06, poise, draw)],
+    [1.02, stance(0.19, -0.15, 0.24, 0.03, prayer, prayer)],
+    [1.24, stance(0.055, 0.18, -0.07, 0.08, spread, spread)],
+    [1.46, stance(0.064, 0.34, -0.105, 0.12, lifted, spread)],
+    [2.05, stance(0.09, 0.49, 0.03, 0.13, lifted, poise)],
+    [2.34, stance(0.2, -0.18, 0.35, -0.06, whip, whip)],
+    [2.66, stance(0.19, -0.29, 0.28, -0.09, draw, prayer)],
+    [3.28, rest],
+  ],
+  requiem: [
+    [0, rest],
+    [0.56, stance(0.21, 0.04, 0.24, 0, prayer, prayer)],
+    [1.37, stance(0.04, -0.29, -0.09, -0.1, sky, poise)],
+    [2.25, stance(0.032, -0.56, -0.17, -0.14, sky, lifted)],
+    [2.55, stance(0.12, 0.33, 0.23, 0.08, whip, spread)],
+    [2.88, stance(0.14, 0.53, 0.27, 0.1, snap, poise)],
+    [3.76, stance(0.04, 0.28, -0.13, 0.1, poise, sky)],
+    [4.21, stance(0.04, 0.58, -0.18, 0.16, lifted, sky)],
+    [4.51, stance(0.13, -0.31, 0.21, -0.05, spread, whip)],
+    [4.85, stance(0.17, -0.54, 0.24, -0.11, poise, snap)],
+    [5.61, stance(0.049, -0.09, -0.12, 0, spread, spread)],
+    [6.09, up],
+    [6.23, stance(0.04, 0, -0.21, 0, lifted, lifted)],
+    [6.46, brace],
+    [6.61, stance(0.245, 0.16, 0.46, 0.083, low, snap)],
+    [7.36, veil],
+    [8, rest],
+  ],
   reprise: [
     [0, rest],
     [0.49, stance(0.152, -0.87, 0.17, -0.13, draw, spread)],
@@ -356,7 +387,12 @@ export function dancer(scene, model) {
       sway = reset ? target : sway + (target - sway) * (1 - exp(-dt * 9))
       const breath = sin(time * 2.1),
         leap = flight ? arcHeight(t, 0.16, 0.78) : 0
-      const levitate = id === 'eclipse' ? smooth(1.45, 3.15, t) * (1 - smooth(4.39, 4.83, t)) : 0
+      const levitate =
+        id === 'requiem'
+          ? smooth(0.57, 1.86, t) * (1 - smooth(6.04, 6.46, t))
+          : id === 'eclipse'
+            ? smooth(1.45, 3.15, t) * (1 - smooth(4.39, 4.83, t))
+            : 0
       const { air, height } = landMotion(id, dt, reset, leap * 1.43 + levitate * 2.2, leap + levitate),
         fall = id === 'fall' ? smooth(0.23, 1.31, t) : 0
       let pulse = 0

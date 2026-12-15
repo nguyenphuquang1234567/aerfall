@@ -71,16 +71,6 @@ export const pigments = `
     float fray=ink.x*.71+ink.y*.13+.15;
     c=mix(vec3(.051,.018,.067),c,fray);
     alpha*=smoothstep(.23,.53,fray)*(.77+.21*ink.y)*smoothstep(0.,.23,v)*(1.-smoothstep(.67,.99,v));
-  #elif FORM==9
-    // Deep lacquer body, chased gold borders, rose-window foil.
-    float flutes=abs(fract(12.*u)-.5);
-    float bevel=line(flutes-.47,.014);
-    float gold=bevel*.35+line(v-.25,.009)+line(v-.31,.006)+line(v-.74,.012);
-    float peak=.56+.14*cos(37.699*u);
-    gold+=line(peak-v,.012)+line(abs(v-.48)+flutes*.32-.139,.007);
-    float chisel=.69+.29*sin(6.283*u*12.);
-    c=mix(vec3(.027,.008,.044),c,chisel*.31+.11*sin(6.*v));
-    c+=vec3(1.18,.54,.17)*(gold+.31*line(v-.34-.23*sin(6.283*u+time*2.),.02));
   #elif FORM==10
     vec2 dyeFlow=flow(vec2(1.21*u-.41*time,.4*v),time*.8);
     float edge=abs(v-.55-.047*sin(17.*u+time*9.));
@@ -92,18 +82,6 @@ export const pigments = `
     float wick=1.-smoothstep(.04,.45,abs(v-.5));
     c=mix(vec3(.018,.002,.026),c,wick)+vec3(1.86,.71,.22)*line(v-.5,.06);
     alpha*=smoothstep(0.,.21,bell);
-  #elif FORM==12
-    // Tapered, vaulted panels with cathedral tracery and stained glass.
-    float x=abs(2.*u-1.);
-    float arch=abs(v-.71+.16*x*x);
-    float margin=line(x-.88,.022)+line(arch,.009);
-    vec2 rosette=vec2(u-.5,2.86*(v-.35));
-    float glass=length(rosette)-.21-.047*cos(6.*atan(rosette.x,rosette.y+.0001));
-    float gold=margin+line(glass,.011)+line(abs(v-.46)+.21*x-.29,.009);
-    vec2 ink=flow(vec2(.46*u,v-time*.19),time*.26);
-    c=mix(vec3(.012,.003,.061),c,ink.x*.45+.04);
-    c+=vec3(1.49,.76,.31)*gold;
-    alpha*=.72+min(.28,gold*.61)+.1*ink.y;
   #elif FORM==13
     vec2 f=flow(vec2(.92*u+.36*time,v*.37-.58*time),time*.61);
     float ember=f.x*.56+f.y*.17+bell*.37-.68*v;
@@ -151,11 +129,6 @@ export function canopy(u, v) {
     1 - 0.26 * v * v + 0.072 * v * cos(9 * TAU * u) + 0.06 * sin(v * PI * 2),
     r * cos(TAU * u),
   ]
-}
-export function cathedral(u, v) {
-  const w = 1 - 0.94 * pow(v, 4),
-    x = (u - 0.5) * w
-  return [x, v, 0.084 * cos(TAU * u) * w - 0.27 * v * v]
 }
 export function inferno(u, v) {
   const w = (1 - v * 0.9) * (u - 0.5)

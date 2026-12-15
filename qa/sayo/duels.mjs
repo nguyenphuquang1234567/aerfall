@@ -1,15 +1,19 @@
+import { evade } from '../hard/evade.mjs'
 import { Eaves } from '../../src/sayo/duel.js'
 import { kits } from '../../src/combat.js'
 import assert from 'node:assert/strict'
 for (const kit of kits) {
   const g = new Eaves(() => {}, kit),
     f = g.field
+  const hard = process.argv.includes('--hard')
+  if (hard) g.setHard(true)
   f.begin(g)
   const seen = []
   let seal = false
   for (let i = 0; i < 180 * 60 && f.state === 'duel'; i++) {
     const a = f.cast
     if (a && !seen.includes(a.id)) seen.push(a.id)
+    if (hard && evade(g)) continue
 
     let x = -g.x,
       z = -g.z,
@@ -74,7 +78,8 @@ for (const kit of kits) {
     'silent counter',
     seal,
   )
+  if (hard) assert.ok(seen.includes('knot') && seen.includes('moonfall'))
   assert.equal(f.state, 'won')
-  assert.equal(g.total, 110000)
+  assert.equal(g.total, hard ? 165000 : 110000)
   assert.ok(seen.includes('murder') && seen.includes('silence') && seal)
 }
