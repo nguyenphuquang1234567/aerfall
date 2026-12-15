@@ -94,7 +94,11 @@ try {
             if (!cast || !Number.isFinite(qa.camera.position.x)) throw Error('invalid frame ' + t)
             let active = 0
             qa.effects.traverse((o) => {
-              if (o.visible && o.name.startsWith('RiftFX.Hard.')) {
+              if (
+                o.visible &&
+                (o.name.startsWith('RiftFX.Hard.') ||
+                  (cast.id === 'knot' && o.name.startsWith('RiftFX.Sayo.')))
+              ) {
                 active++
                 if (!o.instanceMatrix.array.every(Number.isFinite)) throw Error('bad transform ' + o.name)
               }

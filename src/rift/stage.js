@@ -523,6 +523,31 @@ function shots(g, camera, cam) {
   } else if (f.state === 'won') {
     const u = smooth(0, 2, f.result)
     set(sin(f.yaw - 0.63) * (5 - u * 2.1), 1.31, cos(f.yaw - 0.63) * (5 - u * 2.1), 0, 0.86, 0, 36)
+  } else if (
+    (f.cast?.id === 'surge' || f.cast?.id === 'strings' || f.cast?.id === 'reprise') &&
+    g.action?.id !== 'r' &&
+    !cam.reverseAngle
+  ) {
+    const t = f.cast.t
+    const silk = f.cast.id === 'reprise',
+      strings = f.cast.id === 'strings'
+    const release = f.cast.length - (silk || strings ? 0.04 : 0.28)
+    const amount = reduced && (silk || strings) ? 0.54 : 1
+    const w = amount * smooth(0.06, silk ? 0.76 : 1.12, t) * (1 - smooth(silk ? 1.72 : 2.17, release, t))
+    const distance = silk ? 7.84 : strings ? 10.3 : 10.74
+    const height = silk ? 5.73 : strings ? 9.24 : 6.26
+    const yaw = cam.yaw,
+      x = g.x * (strings ? 0.86 : 0.65),
+      z = g.z * (strings ? 0.86 : 0.65)
+    originalRotation.copy(camera.quaternion)
+    originalPosition.copy(camera.position)
+    camera.position.set(x + sin(yaw) * distance, height, z + cos(yaw) * distance)
+    camera.lookAt(shotAim.set(x, silk ? 0.79 : strings ? 0.69 : 1.42, z))
+    camera.quaternion.slerp(originalRotation, 1 - w)
+    camera.position.lerp(originalPosition, 1 - w)
+    camera.fov = lerp(camera.fov, aspect < 1 ? 75 : 57, w)
+    camera.updateProjectionMatrix()
+    camera.updateMatrixWorld()
   } else if (f.cast?.ultimate && !f.cast.extra) {
     const a = f.cast,
       k = a.t,

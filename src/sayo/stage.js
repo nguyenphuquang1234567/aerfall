@@ -118,6 +118,20 @@ export function silentRoof(scene, assets, effects, pipe) {
       const k = smooth(0.37, 1.07, a.t) * (1 - smooth(2.05, 2.78, a.t))
       c.translateZ((cam.reduced ? 1.12 : 2.02) * k)
       c.fov += 5.41 * k
+    } else if ((a?.id === 'dive' || a?.id === 'wire') && !cam.reverseAngle && g.action?.id !== 'r') {
+      const dive = a.id === 'dive'
+      const w = smooth(0.04, 0.72, a.t) * (1 - smooth(a.length - 0.94, a.length, a.t))
+      const up = dive ? smooth(0.31, 0.93, a.t) * (1 - smooth(1.27, 1.64, a.t)) : 0
+      const distance = dive ? 9.27 : 9.14
+      const x = g.x * 0.83,
+        z = g.z * 0.83
+      save.copy(c.position)
+      rot.copy(c.quaternion)
+      c.position.set(x + sin(cam.yaw) * distance, dive ? 6.9 : 7.8, z + cos(cam.yaw) * distance)
+      c.lookAt(x, 0.73 + (cam.reduced ? 1.5 : 2.23) * up, z)
+      c.quaternion.slerp(rot, 1 - w)
+      c.position.lerp(save, 1 - w)
+      c.fov = lerp(c.fov, small ? 76 : 56, w)
     } else if (a?.ultimate && !a.extra) {
       const ravens = a.id === 'murder',
         w = smooth(0, 1.13, a.t) * (1 - smooth(a.length - 1.1, a.length, a.t))

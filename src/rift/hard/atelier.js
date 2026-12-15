@@ -1,3 +1,4 @@
+import { fold, silk } from './counterpoint'
 // Parametric surfaces in local space. All props share a depth-aware HDR
 // material, with engraved, woven, paper and fractured enamel finishes.
 import * as T from 'three'
@@ -30,12 +31,14 @@ const shapes = {
       return [r * sin(a), 0.12 * k * sin(v * TAU), r * cos(a)]
     }),
   innerFan: () => shapes.fan(null, true),
-  fan: (_, inner = false) =>
-    surface(56, 4, (u, v, j) => {
-      const fold = j % 2 ? 0.122 : 0.02
-      // x = intercept + slope * forward distance, evaluated in the vertex shader.
-      return [inner ? 0.72 * u : 0.72 + 0.88 * u, 0.12 * v + fold * (0.2 + v), v]
+  fan: (_, inner = false) => surface(inner ? 40 : 80, 42, (u, v, j) => [0, Math.abs((j % 8) - 4) / 4, v]),
+  plume: () =>
+    surface(32, 10, (u, v) => {
+      const h = 2 * v - 1,
+        w = swell(u) ** 0.69
+      return [h * w * (0.75 + 0.21 * u), u, 0.28 * w * (1 - h * h) + 0.42 * u * u]
     }),
+  spray: () => shapes.fleck(),
   organ: () =>
     surface(20, 24, (u, v, j) => {
       const r = [
@@ -95,6 +98,7 @@ const vertexShader = `
  varying vec4 dye;
  varying vec2 st;
  varying vec3 eye;
+
  #ifdef CLIP_TO_STAGE
  varying vec2 stage;
  uniform vec2 origin;
@@ -103,18 +107,19 @@ const vertexShader = `
    st=uv;dye=tint;
    vec3 local=position;
    #ifdef PLEATS
-   float extent=length(instanceMatrix[2].xyz)*uv.y;
-   local.x+=extent*(PLEATS==1?.42+2.08*uv.x:.42*uv.x);
+   ${fold}
    #endif
    vec4 p=modelViewMatrix*instanceMatrix*vec4(local,1.);
    #ifdef CLIP_TO_STAGE
    stage=(instanceMatrix*vec4(local,1.)).xz+origin;
    #endif
+
    eye=-p.xyz;
    gl_Position=projectionMatrix*p;
  }`
 const fragmentShader = `
  uniform float t;
+ uniform vec4 fanAxes;
  uniform int finish;
  uniform sampler2D depthMap;
  uniform mat4 projectionMatrix;
@@ -123,6 +128,7 @@ const fragmentShader = `
  varying vec4 dye;
  varying vec2 st;
  varying vec3 eye;
+
  #ifdef CLIP_TO_STAGE
  varying vec2 stage;
  uniform vec2 origin;
@@ -131,6 +137,12 @@ const fragmentShader = `
  void main(){
    #ifdef CLIP_TO_STAGE
    if(length(stage)>13.5)discard;
+   #endif
+   #ifdef FAN_DETAIL
+   vec2 rel=stage-fanAxes.xy;
+   float lateral=abs(dot(rel,fanAxes.zw)),forward=dot(rel,vec2(-fanAxes.w,fanAxes.z));
+   float gapToFan=lateral-.42*forward-.72;
+   if(forward<0.||lateral>2.5*forward+1.6||(dye.r<0.?gapToFan>0.:gapToFan<0.))discard;
    #endif
    vec2 uv=gl_FragCoord.xy/size;
    float gap=10.8/max(.001,180.-texture2D(depthMap,uv).r*179.94)-eye.z;
@@ -144,13 +156,13 @@ const fragmentShader = `
    float u=st.x,v=st.y;
    float wave=sin(u*23.-t*6.+sin(v*18.+t*2.));
    float flow=.5+.5*sin(u*9.4-v*8.+wave*.49-t*5.);
-   vec3 body=dye.rgb*(.26+.66*light+.17*flow);
+   vec3 body=abs(dye.rgb)*(.26+.66*light+.17*flow);
    float gild=.0,shine=grazing*grazing;
    vec3 gold=vec3(1.88,1.09,.39);
-   if(finish==1){
-     gild=line(u-.014,.008)+line(u-.987,.007)+line(fract(v*4.-.18*cos(31.416*u))-.5,.024)+line(fract(u*14.+.5)-.5,.023);
-     body*=.76+.24*cos(40.*3.14159*u);
-   }else if(finish==2){
+   #ifdef PLEATS
+     ${silk}
+   #else
+   if(finish==2){
      gild=line(u-.29,.019)+line(u-.67,.023)+line(u-.81,.013)+line(u-.872,.018);
      float mouth=step(.59,u)*step(u,.76)*step(.63,v)*step(v,.86);
      body*=1.-.86*mouth;
@@ -177,14 +189,11 @@ const fragmentShader = `
      gild=line(edge-.459,.012)+line(edge-.39,.004)+line(star,.012)+.4*step(star,0.);
      body+=.18*wave*dye.rgb;
    }else{
-     body+=dye.rgb*(.32+.52*flow);
+     body+=abs(dye.rgb)*(.32+.52*flow);
      gild=line(u-.54-.32*sin(6.28*v+t*3.),.012)*.32;
    }
    body=mix(body,gold,clamp(gild,0.,1.));
-   #ifdef PLEATS
-     body*=.65+.16*flow;
-     body+=gold*.14*shine;
-   #else
+
      body+=gold*(shine*.65+(.43+.41*flow)*(1.-smoothstep(.04,.36,gap)));
    #endif
    gl_FragColor=vec4(body,alpha);
@@ -192,7 +201,7 @@ const fragmentShader = `
 
 const batches = {
   common: { fleck: 180, petal: 96, slash: 16 },
-  ilyra: { fan: 2, innerFan: 2, organ: 36, stave: 12 },
+  ilyra: { plume: 40, spray: 156, fan: 2, innerFan: 2, organ: 36, stave: 12 },
   mirelle: { glass: 2, cog: 14, thread: 20 },
   sayo: { thread: 36, moon: 2 },
   nemi: { star: 60, page: 86 },
@@ -200,6 +209,7 @@ const batches = {
 export function atelier(effects, pipe, boss) {
   const time = { value: 0 },
     origin = { value: new T.Vector2() },
+    fanAxes = { value: new T.Vector4() },
     pools = [],
     obj = new T.Object3D(),
     frame = new T.Matrix4()
@@ -214,17 +224,19 @@ export function atelier(effects, pipe, boss) {
       defines:
         name === 'fan' || name === 'innerFan'
           ? { CLIP_TO_STAGE: 1, PLEATS: name === 'fan' ? 1 : 2 }
-          : (boss === 'nemi' && (name === 'page' || name === 'star')) || name === 'stave'
+          : (boss === 'nemi' && (name === 'page' || name === 'star')) ||
+              ['stave', 'plume', 'spray'].includes(name)
             ? { CLIP_TO_STAGE: 1 }
             : {},
       uniforms: {
+        fanAxes,
         origin,
         t: time,
         depthMap: pipe.depth,
         size: pipe.size,
         heroView: pipe.heroView,
         finish: {
-          value: { fan: 1, innerFan: 1, organ: 2, petal: 3, glass: 4, moon: 5, page: 6 }[name] || 0,
+          value: { plume: 3, organ: 2, petal: 3, glass: 4, moon: 5, page: 6 }[name] || 0,
         },
       },
       side: T.DoubleSide,
@@ -233,13 +245,15 @@ export function atelier(effects, pipe, boss) {
       depthTest: false,
       depthWrite: false,
     })
+    if (name === 'plume' || name === 'spray') material.defines.FAN_DETAIL = 1
     const batch = new T.InstancedMesh(geo, material, cap)
     batch.name = 'RiftFX.Hard.' + name
     batch.frustumCulled = false
     batch.instanceMatrix.setUsage(T.DynamicDrawUsage)
     batch.visible = false
     batch.count = 0
-    batch.renderOrder = name === 'fleck' ? 8 : name === 'slash' ? 6 : 3
+    batch.renderOrder =
+      name === 'fleck' || name === 'spray' ? 8 : name === 'slash' || name === 'plume' ? 6 : 3
     effects.add(batch)
     pools.push(batch)
     tools[name] = (x, y, z, w, h, d, yaw, pitch, roll, color, opacity) => {
@@ -252,6 +266,7 @@ export function atelier(effects, pipe, boss) {
       tint.setXYZW(batch.count++, color[0], color[1], color[2], opacity)
     }
   }
+  tools.lockFans = (m) => fanAxes.value.set(m.x, m.z, cos(m.yaw), -sin(m.yaw))
   tools.place = (x, z, yaw) => frame.makeRotationY(yaw).setPosition(x, 0, z)
   tools.begin = (t, x, z) => {
     origin.value.set(x, z)

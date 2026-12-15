@@ -1,8 +1,10 @@
+import { night } from './night'
+import { scarletKnot } from './knot'
 import { omens } from './omens'
 import * as T from 'three'
 import { TAU, rng } from '../mesh'
 import { smooth } from '../combat'
-import { gap, front, wave, holdTime } from './duel'
+import { holdTime } from './duel'
 import { stencil } from './telegraph'
 import { ink } from './ink'
 const { sin, cos, PI, exp, abs, max, min, hypot, atan2 } = Math
@@ -24,6 +26,8 @@ export function magic(scene, effects, pipe) {
   const light = mobile ? null : new T.PointLight(0xff5521, 0, 8, 2)
   if (light) scene.add(light)
   const { wings, fall, seam, flash } = omens(pool, pipe, mobile, seeds)
+  const { prison, eave, procession } = night(pool, seeds, mobile, pulse)
+  const knot = scarletKnot(pool, seeds, mobile, pulse)
   function pulse(x, y, z, t, strength, cold = false) {
     if (t < 0 || t > 0.46) return
     const power = strength * exp(-7 * t)
@@ -159,7 +163,7 @@ export function magic(scene, effects, pipe) {
       a = f.cast?.extra ? null : f.cast,
       time = f.clock,
       t = a?.t ?? f.intro
-    pool.begin(time)
+    pool.begin(time, f)
     mark(f)
     if (light) light.intensity = 0
     if (f.state === 'ready' || f.state === 'intro') {
@@ -214,6 +218,8 @@ export function magic(scene, effects, pipe) {
         )
       breakage(0, 0.09, 0, v - 0.59, 0.57, ice)
     }
+    if (f.cast?.id === 'knot' && !cam.reverseAngle && g.action?.id !== 'r')
+      knot(f, boss, cam.reduced)
     if (!a || cam.reverseAngle) {
       pool.end()
       return
@@ -312,358 +318,11 @@ export function magic(scene, effects, pipe) {
       breakage(0, 0.42, 0, d, 0.89, ember)
       breakage(0, 0.13, 0, e, 1.21, ice, true)
     } else if (a.id === 'wire') {
-      const rise = envelope(t, 0.49, 1.39, 2.32, 2.71)
-      for (const u of [-4.2, 0, 4.2]) {
-        const hook = envelope(d, -0.39, -0.036, 0.41, 1.11)
-        for (let j = -3; j <= 3; j++) {
-          const v = j * 4.2
-          for (const side of signs) {
-            pool.veil(
-              X(u, v),
-              1.35 * hook,
-              Z(u, v),
-              side * 1.04,
-              side * 1.71 * hook,
-              4.21,
-              yaw,
-              0,
-              0.42 * side,
-              side > 0 ? ruby : ice,
-              hook * 0.93,
-            )
-            pool.feather(
-              X(u, v),
-              0.04,
-              Z(u, v),
-              side * 0.44,
-              hook * (2.12 + 0.46 * cos(v + time)),
-              0.37,
-              yaw,
-              side * 0.17,
-              side * 0.39,
-              side > 0 ? ember : ice,
-              hook,
-            )
-          }
-        }
-        for (let j = 0; j < 2; j++) {
-          const q = u + 0.29 * cos(j * 2.4 + time * 4)
-          silk(
-            X(q, -26),
-            0.13 + rise * (0.19 + 0.28 * j),
-            Z(q, -26),
-            1.68,
-            1.19,
-            52,
-            yaw,
-            0,
-            j * 0.21,
-            j === 1 ? ice : ember,
-            rise,
-          )
-        }
-        for (let j = -3; j <= 3; j++) {
-          const v = j * 3.7
-          const h = rise * (1.59 + 0.41 * cos(j + t * 5))
-          chip(X(u, v), 0, Z(u, v), 0.89, h, 0.81, yaw, t * 0.14, 0, indigo, rise)
-          moon(X(u, v), h, Z(u, v), 0.224, 0.32, 0.29, yaw, 0, j + t * 4, ember, rise)
-        }
-      }
-      const k = envelope(e, -0.54, -0.09, 0.032, 0.33)
-      for (const sign of signs) {
-        const u = sign * (3.03 - 2.96 * smooth(-0.16, 0.01, e))
-        for (let j = 0; j < 7; j++)
-          silk(
-            X(u, -26),
-            j * 0.27 + 0.1,
-            Z(u, -26),
-            2.91,
-            1.28,
-            52,
-            yaw,
-            0.006 * sin(j),
-            0,
-            j % 4 ? ruby : pearl,
-            k,
-          )
-      }
-      breakage(x, 0.19, z, d, 0.83, ruby)
-      breakage(x, 0.06, z, e, 1.74, ember, true)
-      for (let i = -2; i <= 2; i++)
-        flash(X(0, i * 4.21), 1.26, Z(0, i * 4.21), e - 0.01 * abs(i), yaw, 2.41, ember)
+      prison(a, f)
     } else if (a.id === 'dive') {
-      const px = a.endX - f.ox,
-        pz = a.endZ - f.oz
-      const lift = envelope(t, 0.34, 0.81, 1.42, 1.93)
-      for (const sign of signs) {
-        coil(
-          0,
-          boss.root.position.y - 0.21,
-          0,
-          1.59,
-          2.42,
-          1.59,
-          t * 9 + (sign * PI) / 2,
-          0,
-          0.36 * sign,
-          sign > 0 ? ruby : ice,
-          lift,
-        )
-        moon(
-          px,
-          0.04 + max(0, -d) * 3.17,
-          pz,
-          1.59,
-          2.4,
-          1.8,
-          yaw + PI / 2,
-          0.31,
-          sign * 1.34,
-          ice,
-          lift * 0.78,
-        )
-      }
-      const descent = envelope(d, -0.71, -0.28, -0.064, 0.038)
-      for (let i = 0; i < 3; i++) {
-        const height = 0.4 + (1 - smooth(-0.43, 0.03, d)) * (0.47 + 0.83 * i)
-        const radius = 2.95 - 0.67 * i
-        pool.halo(
-          px,
-          height,
-          pz,
-          radius,
-          1.29,
-          radius,
-          yaw + 1.87 * i + 7 * d,
-          0.28,
-          0.2,
-          i === 1 ? indigo : ice,
-          descent,
-        )
-      }
-      const burst = envelope(d, -0.09, 0.059, 0.26, 0.78)
-      for (let i = 0; i < (mobile ? 15 : 25); i++) {
-        const theta = i * 2.4,
-          r = (1.51 + seeds[i] * 1.15) * smooth(-0.054, 0.26, d)
-        pool.flame(
-          px + sin(theta) * r,
-          0.03,
-          pz + cos(theta) * r,
-          0.34,
-          burst * (1.99 + seeds[i + 53] * 2.53),
-          0.51,
-          theta,
-          0.27 + 0.68 * seeds[i],
-          0.16 * sin(theta),
-          i % 5 ? indigo : ice,
-          burst,
-        )
-      }
-      flash(px, 0.53, pz, d, yaw, 4.2, ice)
-      breakage(px, 0.02, pz, d, 1.72, ice, true)
-      if (d > 0.21) {
-        const r = wave(max(0.39, d)),
-          q = smooth(0.21, 0.4, d)
-        crest(px, 0.027, pz, r, 1.29 * q, r, time * 0.54, 0, 0, ice, q)
-        crest(px, 0.027, pz, r - 0.62, 0.79 * q, r - 0.62, -time, 0, 0, pearl, q * 0.71)
-        for (let i = 0; i < (mobile ? 14 : 25); i++) {
-          const a = i * 2.4,
-            s = seeds[i + 171]
-          pool.flame(
-            px + r * sin(a),
-            0.04,
-            pz + r * cos(a),
-            0.21 + s * 0.32,
-            q * (0.56 + 1.86 * s),
-            0.35,
-            a,
-            -0.39 - 0.29 * s,
-            0.36 * cos(i + d * 3),
-            ice,
-            0.91 * q,
-          )
-        }
-        for (let j = 0; j < 39; j++) {
-          const angle = j * 2.4,
-            h = 0.11 + seeds[j]
-          chip(
-            px + r * sin(angle),
-            h,
-            pz + r * cos(angle),
-            0.18,
-            0.37,
-            0.34,
-            angle,
-            0.87 + d,
-            0,
-            pearl,
-            q,
-          )
-        }
-      }
+      eave(a, f, boss, cam.reduced)
     } else if (a.id === 'murder') {
-      const finale = t - 8.16,
-        k = envelope(t, 0.27, 1.42, 7.81, 8.57)
-      flock(time, mobile ? 12 : 24, 6.85, 3.33, k * 0.96, 0.22)
-      for (const sign of signs) {
-        const size = 3.5 + sin(time)
-        coil(
-          0,
-          0.17,
-          0,
-          size,
-          5.72,
-          size,
-          time * 2.8 + (sign * PI) / 2,
-          0,
-          0.13,
-          sign > 0 ? ruby : indigo,
-          0.81 * k,
-        )
-      }
-      const reveal = envelope(t, 0.33, 1.32, 1.83, 2.67)
-      const final = envelope(t, 6.43, 7.41, 7.87, 8.26)
-      wings(
-        t,
-        yaw,
-        1.27 + boss.root.position.y,
-        reveal + final,
-        -0.77 + 0.71 * smooth(0.62, 1.37, t) - 0.82 * smooth(1.75, 2.26, t) + 1.54 * final,
-        1.01 + 0.32 * final,
-      )
-      for (const side of signs) {
-        const climb = envelope(t, 0.29, 1.24, 1.82, 2.59)
-        const l = side * (3.12 + 0.48 * sin(t * 3))
-        pool.veil(
-          X(l, 0),
-          0.11,
-          Z(l, 0),
-          1.23,
-          1.86,
-          climb * 7.13,
-          yaw,
-          -1.53,
-          -side * 0.27,
-          ember,
-          climb,
-        )
-        flash(X(side * 3.34, 0), 1.22, Z(side * 3.34, 0), finale, yaw, 4.44, ember)
-      }
-      for (let i = 0; i < 3; i++) {
-        const age = t - a.beats[i],
-          clear = gap(a, i)
-        if (age < -0.42 || age > 1.6) continue
-        const v = front(max(0, age)),
-          w = envelope(age, -0.42, 0, 1.35, 1.61)
-        for (const sign of signs) {
-          const edge = clear + sign * 2.18
-          const height = 0.52 + 0.57 * sin(age * 4)
-          for (let j = 0; j < 3; j++) {
-            const theta = yaw + sign * PI * 0.5
-            pool.veil(
-              X(edge, v - 0.2 - j * 0.43),
-              height + j * 0.63,
-              Z(edge, v - 0.2 - j * 0.43),
-              1.31,
-              2.91,
-              14.8,
-              theta,
-              -0.03,
-              sign * (-0.52 + 0.28 * j),
-              j === 0 ? ember : j === 1 ? indigo : ruby,
-              w * 0.92,
-            )
-          }
-          for (let j = 0; j < 18; j++) {
-            const u = edge + sign * (0.68 + j * 0.75 + 0.24 * sin(7 * age + j))
-            const size = 0.33 + seeds[j] * 0.38
-            pool.feather(
-              X(u, v + 0.44 * cos(time * 4 + j)),
-              0.17,
-              Z(u, v + 0.44 * cos(time * 4 + j)),
-              sign * size,
-              1.17 + seeds[j] * 3.62,
-              size,
-              yaw,
-              -0.89 - 0.51 * seeds[j] + 0.28 * sin(j + t * 7),
-              sign * (0.23 + 0.42 * sin(j * 2.31)),
-              j % 4 ? indigo : ember,
-              w,
-            )
-          }
-          const n = mobile ? 12 : 23
-          for (let j = 0; j < n; j++) {
-            const u = edge + sign * (0.55 + (j / n) * 13.9),
-              h = 0.37 + seeds[j] * 2.54
-            const l = 0.48 + 0.84 * seeds[j + 107],
-              q = v + 1.6 * seeds[j + 49] - 0.89
-            bird(
-              X(u, q),
-              h,
-              Z(u, q),
-              l,
-              l,
-              l,
-              yaw,
-              0.18 * sin(time * 8 + j),
-              0.56 * cos(j + time * 5),
-              j % 3 ? ember : ice,
-              w,
-            )
-            plume(X(u, q - 1.14), h, Z(u, q - 1.14), 0.48, 0.82, 0.54, yaw, -1.2, 3 * j, indigo, w)
-          }
-          for (let j = 0; j < 6; j++) {
-            const u = edge + sign * (1.3 + 2.42 * j)
-            haze(X(u, v), 0.02, Z(u, v), 1.53, 3.64, 1.3, yaw, 0, 0, indigo, w * 0.98)
-          }
-          moon(X(edge, v), 1.23, Z(edge, v), 0.63, 1.29, 0.78, yaw, 0, sign > 0 ? 0 : PI, ice, w)
-        }
-      }
-      const close = envelope(finale, -0.99, -0.39, 0.09, 0.67)
-      for (const sign of signs) {
-        const u = sign * (13.61 - 10.72 * smooth(-0.68, 0, finale))
-        for (let j = 0; j < 24; j++) {
-          const v = seeds[j + 82] * 26 - 13
-          bird(
-            X(u + sign * seeds[j], v),
-            0.59 + seeds[j + 12] * 2.75,
-            Z(u + sign * seeds[j], v),
-            0.76,
-            0.84,
-            0.76,
-            yaw - (sign * PI) / 2,
-            -0.31,
-            j * 0.37,
-            ember,
-            close,
-          )
-        }
-        for (let j = -2; j <= 2; j++) {
-          const v = j * 4.25
-          coil(X(u, v), 0.16, Z(u, v), 2.28, 4.27, 2.28, sign * time * 5, 0.17, 0, ruby, close)
-          breakage(X(sign * 3.39, v), 0.08, Z(sign * 3.39, v), finale, 0.88, ember, true)
-        }
-      }
-      const up = envelope(finale, -0.02, 0.073, 0.22, 0.86)
-      for (const sign of signs)
-        for (let j = 0; j < 17; j++) {
-          const v = -12 + j * 1.52,
-            u = sign * (3.21 + 0.98 * seeds[j])
-          pool.flame(
-            X(u, v),
-            0.1,
-            Z(u, v),
-            0.62,
-            up * (2.3 + seeds[j + 21] * 4.8),
-            0.52,
-            yaw,
-            0.18,
-            -sign * (0.43 + seeds[j]),
-            j % 4 ? ruby : ice,
-            up,
-          )
-        }
-      breakage(0, 0.06, 0, finale, 1.76, ice)
+      procession(a, f, boss, cam.reduced)
     } else if (a.id === 'silence') {
       for (let i = 0; i < 2; i++) {
         const p = a.marks[i]

@@ -1,3 +1,5 @@
+import { nightForms, nightVertex, nightPigment } from './night-ink'
+import { knotForms, knotVertex, knotPigment } from './knot'
 import { forms, vertexDetails, pigments } from './omens'
 import * as T from 'three'
 import { surface, TAU } from '../mesh'
@@ -67,6 +69,8 @@ const vertex = `
  void main(){
   vec3 p=position; radial=vec3(0.);
  ${vertexDetails}
+ ${knotVertex}
+ ${nightVertex}
   #if KIND==0
    float hinge=.88*sin(time*11.+instanceMatrix[3].y*3.7-uv.y*.67-.9*abs(p.x));
    p.y+=abs(p.x)*sin(hinge);
@@ -88,9 +92,12 @@ const vertex = `
  }`
 const fragment = `
  uniform sampler2D depthMap;
+ uniform vec2 stageOffset;
+ uniform vec4 prison;
  uniform vec2 size;uniform vec3 heroView;uniform mat4 projectionMatrix;uniform float time;
  varying vec3 eye,radial; varying vec2 st; varying vec4 pigment;
  ${advection}
+ float fine(float x,float r){return 1.-smoothstep(r,r+clamp(fwidth(x),.001,.057),abs(x));}
  float line(float x,float r){return 1.-smoothstep(r,r+max(.0001,fwidth(x)),abs(x));}
  void main(){
   vec2 loc=gl_FragCoord.xy/size;
@@ -143,6 +150,8 @@ const fragment = `
    alpha*=smoothstep(.31,.74,dye.x+.079*dye.y)*smoothstep(0.,.26,v)*(1.-smoothstep(.48,1.,v));
    c=mix(ink,c,.17+.33*dye.y);
   ${pigments}
+  ${nightPigment}
+  ${knotPigment}
  #else
    vec2 dye=flow(vec2(u*2.-time*.66,v*.56),time*.64);
    alpha*=smoothstep(.13,.53,dye.x)*sin(3.14159*v)*sin(3.14159*u);
@@ -153,6 +162,8 @@ const fragment = `
 export function ink(effects, pipe, mobile) {
   const U = {
     time: { value: 0 },
+    prison: { value: new T.Vector4() },
+    stageOffset: { value: new T.Vector2() },
     cloth: { value: brocade(mobile) },
     heroView: pipe.heroView,
     size: pipe.size,
@@ -178,7 +189,17 @@ export function ink(effects, pipe, mobile) {
     const o = new T.InstancedMesh(geo, mat, cap)
     o.name = 'RiftFX.Sayo.' + name
     o.renderOrder =
-      kind === 7 ? 0 : kind === 11 ? 4 : kind === 10 ? 3 : kind === 0 || kind === 4 || kind === 9 ? 2 : 1
+      kind === 16 || kind === 18 || kind === 20
+        ? -1
+        : kind === 7
+          ? 0
+          : kind === 11
+            ? 4
+            : kind === 10
+              ? 3
+              : kind === 0 || kind === 4 || kind === 9
+                ? 2
+                : 1
     o.frustumCulled = false
     o.count = 0
     o.instanceMatrix.setUsage(T.DynamicDrawUsage)
@@ -196,6 +217,8 @@ export function ink(effects, pipe, mobile) {
   }
   return {
     ...forms(batch),
+    ...knotForms(batch, mobile),
+    ...nightForms(batch, mobile),
     bird: batch(0, 'Nightjar', raven, 48, 5, 109),
     plume: batch(1, 'Flight feather', feather, 12, 5, 196),
     arc: batch(2, 'Lacquer stroke', sweep, 54, 9, 35),
@@ -205,7 +228,14 @@ export function ink(effects, pipe, mobile) {
     moon: batch(6, 'Moon halves', luna, 59, 14, 21),
     haze: batch(7, 'Ink wash', smoke, 20, 9, 44),
     coil: batch(8, 'Undertow', curl, 71, 8, 22),
-    begin(t) {
+    begin(t, f) {
+      U.stageOffset.value.set(f.ox, f.oz)
+      const a = f.cast
+      if (a?.id === 'wire') {
+        const c = cos(a.yaw),
+          s = sin(a.yaw)
+        U.prison.value.set(c, -s, c * a.x - s * a.z, a.t < 2.35 ? 1 : 2)
+      } else U.prison.value.w = 0
       U.time.value = t
       for (const b of batches) b.count = 0
     },

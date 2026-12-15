@@ -1,5 +1,7 @@
 // Each pair supplements its boss's regular attack deck. Beat indices are
 // shared by combat, the material displaying the next threat and the score.
+export const knotRadius = 2.06,
+  knotWidth = 3.7
 export const hardMoves = {
   cadence: {
     name: 'Counterpoint',
@@ -110,8 +112,8 @@ export function threat(a, i, x, z) {
     case 'hourglass':
       return 2.08 - abs(r - bloomRadii[i])
     case 'knot': {
-      const d = max(-v, 0.5 * v + 0.8660254 * abs(u)) - 2.06
-      return i ? max(-d, d - 3.7) : d
+      const d = max(-v, 0.5 * v + 0.8660254 * abs(u)) - knotRadius
+      return i ? max(-d, d - knotWidth) : d
     }
     case 'moonfall':
       return i === 3 ? min(abs(u), abs(v)) - 2.43 : u - 0.52

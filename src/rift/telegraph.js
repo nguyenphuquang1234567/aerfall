@@ -72,9 +72,11 @@ const ground = `
          // Diffuse, short-lived wet marble in the trough behind the crest.
          float wake=wave-r-.78;
          vec2 foam=texture2D(cloth,d*.088+vec2(t*.06,-.15*t)).ra;
-         float trail=smoothstep(0.,.21,wake)*(1.-smoothstep(.1,2.8,wake));
+         float trail=smoothstep(0.,.21,wake)*(1.-smoothstep(.1,3.8,wake));
          float lace=smoothstep(.58,.92,foam.x*.68+foam.y*.32);
-         amp+=trail*(.12+.41*lace);
+         float eddy=bar(foam.x-.5+.18*sin(8.*wake+t*6.),.034);
+         amp+=trail*(.22+.37*lace+.31*eddy);
+         col+=vec3(.05,.31,.33)*eddy*trail;
          col+=vec3(.32,.63,.74)*trail*lace;
        }
      }

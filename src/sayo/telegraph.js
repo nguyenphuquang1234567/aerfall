@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {rim as arenaRadius} from '../rift/duel'
 import { mesh } from '../mesh'
 import { arts, gap, front, wave, featherPass, holdTime, dodgeRadius } from './duel'
 const ids = Object.keys(arts)
@@ -11,6 +12,7 @@ const code = `
  uniform int mode,second;
  float line(float x,float w){return 1.-smoothstep(w,w+max(.009,fwidth(x)),abs(x));}
  void main(){
+  if(mode>=2 && mode<=4 && length(p)>${arenaRadius})discard;
   vec2 d=p-origin,t=vec2(cos(heading),-sin(heading));
   float u=dot(d,t), v=dot(d,vec2(-t.y,t.x)),r=length(d);
   float sd=200.,preview=0.,safe=200.,accent=0.;
@@ -96,7 +98,7 @@ export function stencil(scene) {
     const { id, t, beats } = a
     let i = beats.findIndex((b) => t < b)
     if (id === 'wire' && t < 2.35) i = 0
-    if (id === 'dive' && t < 3.81) i = 0
+    if (id === 'dive' && t < a.length) i = 0
     if (id === 'murder') i = featherPass(a)
     if (i < 0) return
     const m = a.marks[i]

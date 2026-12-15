@@ -1,3 +1,4 @@
+import { cadence } from './counterpoint'
 import * as T from 'three'
 import { rng, TAU } from '../../mesh'
 import { clamp, smooth } from '../../combat'
@@ -33,9 +34,10 @@ export function hardLens(g, c, cam) {
     long = a.ultimate
   const w = windowed(t, 0, long ? 1.14 : 0.58, a.beats.at(-1) + 0.05, a.length)
   const reveal = long && !cam.reduced ? windowed(t, 0.06, 0.63, 0.86, 1.92) : 0
-  const height = long ? 16.9 - 12.4 * reveal : 7.4
-  const z = long ? 12.4 + 2 * reveal : 8.6
-  const follow = long ? 0.5 : 0.84
+  const widen = a.id === 'knot' ? smooth(0.85, 1.92, t) : a.id === 'cadence' ? 0.73 : 0
+  const height = long ? 16.9 - 12.4 * reveal : 7.4 + 4.3 * widen
+  const z = long ? 12.4 + 2 * reveal : 8.6 + widen
+  const follow = long ? 0.5 : 0.84 + 0.14 * widen
   const x = g.x * follow,
     v = g.z * follow
   origin.copy(c.position)
@@ -50,16 +52,6 @@ export function hardLens(g, c, cam) {
   c.updateMatrixWorld()
 }
 
-function cadence(d, i, b, k) {
-  const grow = smooth(-0.42, 0, b),
-    open = envelope(b, 1, 0.67)
-  // Pleats reach the rim even when the conductor is standing off-centre.
-  const reach = 1.4 + grow * 26
-  const fan = i ? d.innerFan : d.fan
-  for (let s = -1; s <= 1; s += 2) {
-    fan(0, 0.055, 0, s, 1.22 + 0.53 * k, reach, 0, 0, 0, i ? sea : silk, open * (0.64 + 0.19 * k))
-  }
-}
 function requiem(d, a, t) {
   const alive = windowed(t, 0.06, 1.53, 6.59, 7.93)
   const hit = bell(t - a.beats[0]) + bell(t - a.beats[1]) + bell(t - a.beats[2])
@@ -251,32 +243,6 @@ function hourglass(d, t, beats) {
     }
   }
 }
-function knot(d, b, i) {
-  const fade = envelope(b, 1.17, 0.63),
-    pull = smooth(-0.34, 0.013, b)
-  for (let j = 0; j < 3; j++) {
-    const theta = (j * TAU) / 3
-    const r = 2.06 + (i ? 3.7 * (1 - pull) : 0.49 * (1 - pull))
-    const x = -r * sin(theta),
-      z = -r * cos(theta)
-    for (let k = 0; k < 5; k++)
-      d.thread(
-        x,
-        0.18 + (1 - pull) * (0.24 + 0.3 * k) + k * 0.12,
-        z,
-        2,
-        2,
-        2 * Math.sqrt(3) * r,
-        theta + PI / 2,
-        0.045 * sin(k * 5 + b * 11) * (1 - pull),
-        0,
-        k === 2 ? champagne : blood,
-        fade,
-      )
-    d.petal(-2 * x, 0.07, -2 * z, 0.32, 3.6 * fade, 1.35, theta, 0.14, 0.1, night, fade)
-    d.slash(x, 0.28, z, 4.08, 1.71, 2.06, theta, -0.2, 0.37, coral, windowed(b, -0.17, 0.022, 0.09, 0.5))
-  }
-}
 function moonfall(d, t) {
   const split = smooth(1.87, 2.29, t) + 0.65 * smooth(3.37, 3.83, t)
   const end = smooth(6.26, 6.68, t),
@@ -431,7 +397,8 @@ export function hardShow(scene, effects, pipe, actor) {
       a = f.cast?.extra && !cam.reverseAngle && g.action?.id !== 'r' ? f.cast : null
     mark(f, a)
     d.begin(f.clock, f.ox, f.oz)
-    if (!a) {
+    // Scarlet Knot uses Sayo's animating vanes, hand sockets and ink pass.
+    if (!a || a.id === 'knot') {
       d.end()
       return
     }
@@ -467,16 +434,13 @@ export function hardShow(scene, effects, pipe, actor) {
         age = t - m.at
       if (t < start || age > 1.36) continue
       d.place(m.x - f.ox, m.z - f.oz, m.yaw)
-      const flash = windowed(age, -0.049, 0.036, 0.083, 0.56)
       switch (a.id) {
         case 'cadence':
-          cadence(d, i, age, flash)
-          break
+          cadence(d, i, age, m, seeds, mobile || cam.reduced)
+          if (age >= 0 && age < 0.35) pipe.focusImpact(m.x - f.ox, 0.72, m.z - f.oz, age, 0.48, false)
+          continue
         case 'pendulum':
           pendulum(d, age, i)
-          break
-        case 'knot':
-          knot(d, age, i)
           break
         case 'moonfall':
           cut(d, age, i)

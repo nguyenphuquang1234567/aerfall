@@ -2,6 +2,7 @@
 // compare it with the combat rules, independent of bloom, actors and camera.
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
+const mode = process.argv.includes('--sayo') ? 'sayo' : 'rift'
 const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal'] })
 try {
   for (const touch of [false, true]) {
@@ -15,11 +16,11 @@ try {
     p.on('console', (m) => {
       if (m.type() === 'error') errors.push(m.text().slice(-550))
     })
-    await p.goto('http://127.0.0.1:5177/?mode=rift&difficulty=hard')
+    await p.goto('http://127.0.0.1:5177/?mode=' + mode + '&difficulty=hard')
     await p.waitForFunction(() => window.qa && !document.querySelector('#load'))
-    const result = await p.evaluate(async () => {
+    const result = await p.evaluate(async ({ mode, warnings }) => {
       qa.freeze()
-      const { danger } = await import('/src/rift/duel.js')
+      const { danger } = await import('/src/' + mode + '/duel.js')
       const { threat } = await import('/src/rift/hard/score.js')
       const { rim } = await import('/src/rift/duel.js')
       const T = await import('/node_modules/three/build/three.module.js')
@@ -32,16 +33,9 @@ try {
       camera.rotation.x = -Math.PI / 2
       const pixels = new Uint8Array(4 * size * size)
       const rows = []
-      for (const id of [
-        'surge',
-        'cathedral',
-        'strings',
-        'reprise',
-        'keys',
-        'eclipse',
-        'cadence',
-        'requiem',
-      ]) {
+      for (const id of mode === 'sayo'
+        ? ['knot', 'wire', 'dive', 'murder']
+        : ['surge', 'cathedral', 'strings', 'reprise', 'keys', 'eclipse', 'cadence', 'requiem']) {
         for (const edge of [false, true]) {
           if (edge && ['cathedral', 'eclipse'].includes(id)) continue
           qa.state.reset()
@@ -55,22 +49,38 @@ try {
           f.resolve(g)
           f.conduct(g, id)
           const a = f.cast
-          const times = id === 'surge' ? [1.22, 1.52, 1.89, 2.25, ...(edge ? [2.75] : [])] : a.beats
+          const surfaces = {
+            wire: 'RiftFX.Sayo.Nightfall print',
+            murder: 'RiftFX.Sayo.Nightfall print',
+            dive: 'RiftFX.Sayo.Eave fracture',
+            knot: 'RiftFX.Sayo.Knot imprint',
+            surge: 'RiftFX.Tidal footprint',
+            strings: 'RiftFX.Stave',
+            reprise: 'RiftFX.Peony print',
+          }
+          const times =
+            id === 'dive'
+              ? [1.56, 2.17, 2.65]
+              : id === 'murder'
+                ? a.beats.map((b, i) => (i < 3 ? b + 0.71 : b))
+                : id === 'surge'
+                  ? [1.22, 1.52, 1.89, 2.25, ...(edge ? [2.75] : [])]
+                  : a.beats
           for (const [i, beat] of times.entries()) {
             if (id === 'requiem' && edge && i === 2) a.chord = true
             for (let j = 0; j < 700 && a.t < beat + 0.001; j++)
               frame(Math.min(1 / 60, beat + 0.002 - a.t), false)
             if (a.t < beat) throw Error('Missing beat ' + id + i)
-            const mesh = id === 'surge' || id === 'cadence'
+            const surface = id === 'cadence' ? 'RiftFX.Hard.' + (i ? 'innerFan' : 'fan') : surfaces[id]
+            // With --warnings, isolate Ilyra’s markings instead of the impact mesh.
+            const mesh = !!surface && !(warnings && mode === 'rift' && !a.extra)
             const layer = mesh
-              ? qa.effects.getObjectByName(
-                  id === 'surge' ? 'RiftFX.Tidal footprint' : 'RiftFX.Hard.' + (i ? 'innerFan' : 'fan'),
-                )
+              ? qa.effects.getObjectByName(surface)
               : qa.scene.getObjectByName(a.extra ? 'Ilyra · impact' : 'Rift • stage markings')
             if (!layer?.visible) throw Error('Missing layer ' + id + i)
             camera.position.set(-f.ox, 30, -f.oz)
             const copy = layer.clone()
-            // Isolate the displaced water or fan surface. For simultaneous
+            // Isolate the displaced surface. For simultaneous
             // warnings read just this beat's signed distance before decoration.
             if (mesh) {
               copy.material = new T.ShaderMaterial({
@@ -81,11 +91,12 @@ try {
                 fragmentShader: 'void main(){gl_FragColor=vec4(1.);}',
               })
             } else if (!a.extra) {
+              // Riptide moves its one band over time. Every sample reads beat zero.
               copy.material = layer.material.clone()
               copy.material.fragmentShader = copy.material.fragmentShader.replace(
                 'float u=clamp(1.-left/duration,0.,1.);',
                 `
-              if(i==${i}){gl_FragColor=vec4(vec3(1.),sd<0.?1.:0.);return;}
+              if(i==${id === 'surge' ? 0 : i}){gl_FragColor=vec4(vec3(1.),sd<0.?1.:0.);return;}
               float u=0.;continue;`,
               )
             }
@@ -112,7 +123,7 @@ try {
       target.dispose()
       gpu.dispose()
       return rows
-    })
+    }, { mode, warnings: process.argv.includes('--warnings') })
     console.table(result)
     assert.deepEqual(errors, [])
     for (const r of result) {

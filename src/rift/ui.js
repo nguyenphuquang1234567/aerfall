@@ -159,7 +159,7 @@ export function riftUI(state, input) {
     update(g) {
       const f = g.field,
         a = f.cast
-      hud.classList.toggle('rift-aria', !!a?.ultimate)
+      hud.classList.toggle('rift-aria', !!a?.ultimate || (night && (a?.id === 'dive' || a?.id === 'wire')))
       if (hud.dataset.play !== f.state) hud.dataset.play = f.state
       $('.title-shot').style.opacity = f.intro > 5.05 && f.intro < 6.93 ? 1 : 0
       $('#endscreen').classList.toggle('result', f.result > 1.7)
