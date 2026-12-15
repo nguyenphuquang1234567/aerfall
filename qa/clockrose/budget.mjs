@@ -27,6 +27,17 @@ try {
       })
       qa.freeze()
       const result = {}
+      const layer = (name) => qa.effects.getObjectByName('RiftFX.Clockrose.' + name)
+      // Invalid instance values can turn emissive glass black without a GL error.
+      function checkInstances() {
+        for (const mesh of qa.effects.children) {
+          if (!mesh.visible || !mesh.name.startsWith('RiftFX.Clockrose.')) continue
+          const paint = mesh.geometry.attributes.paint.array.subarray(0, 4 * mesh.count)
+          const matrix = mesh.instanceMatrix.array.subarray(0, 16 * mesh.count)
+          if (!paint.every(Number.isFinite) || !matrix.every(Number.isFinite))
+            throw Error('Non-finite instance data in ' + mesh.name)
+        }
+      }
       for (const move of ['idle', 'briar', 'flock', 'echo', 'lunge', 'dial', 'cocoon']) {
         state.reset()
         const g = qa.g,
@@ -43,14 +54,47 @@ try {
           const draw = j % 5 === 0
           frame(1 / 60, draw)
           if (!draw) continue
+          checkInstances()
+          if (move === 'echo' && j === 120 && layer('Heart locket').count !== 2)
+            throw Error('Stationary marks must share one intact heart')
+          if (move === 'cocoon' && j === 425 && layer('Empress').count !== 2)
+            throw Error('Expected both wings at full detonation')
           for (const key of ['calls', 'tris', 'fx'])
             summary[key] = Math.max(summary[key], pipe.stats[key])
           summary.lit = Math.max(summary.lit, lights.filter((l) => l.intensity > 0.001).length)
         }
         result[move] = summary
       }
+      for (const broken of [false, true]) {
+        state.reset()
+        const g = qa.g,
+          f = g.field
+        f.begin(g)
+        f.life = 1000
+        f.oz = 0
+        f.resolve(g)
+        f.conduct(g, 'cocoon')
+        for (let j = 0; j < (broken ? 188 : 425); j++) {
+          if (broken && j === 168) g.damage(18000, { id: 'q' })
+          frame(1 / 60, j % 6 === 0)
+        }
+        frame(0)
+        checkInstances()
+        if (broken) {
+          if (
+            !f.cast?.broken ||
+            f.life !== 1000 ||
+            layer('Empress').visible ||
+            !layer('Blast front').visible
+          )
+            throw Error('Broken seal should vent without a damaging butterfly')
+        } else if (f.state !== 'lost' || f.cast || !layer('Empress').visible)
+          throw Error('Lethal blast was cut short')
+      }
       state.reset()
       frame(0)
+      if (layer('Rose glass').visible || layer('Blast front').visible || layer('Empress').visible)
+        throw Error('Wish effects survived reset')
       return {
         result,
         lights: lights.length,

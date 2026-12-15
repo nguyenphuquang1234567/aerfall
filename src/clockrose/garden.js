@@ -3,6 +3,8 @@ import { BossRift, Theatre, rim } from '../rift/duel.js'
 import { smooth, turn, clamp } from '../combat.js'
 const { cos, sin, hypot, atan2, PI, abs, min, max } = Math
 export const sealPower = 4600
+export const memoryStep = 0.37,
+  memoryRadius = 2.24
 export const moves = {
   flock: {
     name: 'Papillon Parade',
@@ -109,7 +111,7 @@ export function danger(a, i, x, z) {
       return i === 0 ? r < 5.3 : r > 4.36 && r < 10.8
     case 'echo': {
       const p = footprint(a, i)
-      return !!p && hypot(p.x - x, p.z - z) < 2.24
+      return !!p && hypot(p.x - x, p.z - z) < memoryRadius
     }
     case 'flock': {
       const age = a.t - a.beats[i]
@@ -298,7 +300,7 @@ class Conservatory extends Theatre {
     }
     if (a.id === 'flock' && a.t < 1.53) a.aims[1] = atan2(g.x, g.z)
     if (a.id === 'echo') {
-      while (a.spots.length < 5 && a.t >= a.spots.length * 0.37) {
+      while (a.spots.length < 5 && a.t >= a.spots.length * memoryStep) {
         a.spots.push({ x: this.x, z: this.z })
         sound(g, 'imprint', 0.33, 0.62 + a.spots.length * 0.18)
       }

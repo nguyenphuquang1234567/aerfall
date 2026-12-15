@@ -1,3 +1,5 @@
+import { finale } from './wish'
+import { keepsake } from './keepsake'
 import * as T from 'three'
 import { TAU, rng } from '../mesh'
 import { clamp, smooth } from '../combat'
@@ -22,6 +24,8 @@ export function magic(scene, effects, pipe) {
   if (!mobile) scene.add(light)
   const random = rng(4392)
   const seeds = Array.from({ length: 200 }, () => [random(), random(), random(), random()])
+  const detonate = finale(shop, mobile, seeds)
+  const memory = keepsake(shop, mobile, seeds)
   // Local times are relative to one impact, in seconds.
   function burst(x, y, z, age, tint, r, n) {
     if (age < 0 || age > 1.44) return
@@ -202,10 +206,12 @@ export function magic(scene, effects, pipe) {
       burst(x, 0.13, z, d, gold, final ? 12.6 : 8, final ? 144 : 70)
     }
   }
-  function wish(a, x, z) {
+  function wish(a, x, z, cam) {
     const t = a.t,
       d = t - a.beats[0],
       crack = a.broken
+    detonate(d, crack, x, z, a.yaw, cam.reduced)
+    if (d > (crack ? 0.42 : 0.049)) return
     const unfurl = smooth(0.09, 2.34, t),
       swell = smooth(2.13, 5.78, t),
       collapse = crack ? smooth(0, 0.42, d) : smooth(-0.46, 0.049, d)
@@ -252,7 +258,6 @@ export function magic(scene, effects, pipe) {
         stay * 0.89,
       )
     }
-    bloom(x, z, d, crack ? 4.28 : 8.73, tint, mobile ? 14 : 21, q)
     wing(
       x - s * 1.5,
       h,
@@ -325,52 +330,15 @@ export function magic(scene, effects, pipe) {
         stay,
       )
     }
-    if (d < 0) return
-    const u = smooth(0, 0.36, d),
-      fade = 1 - smooth(0.41, crack ? 1.41 : 1.99, d)
-    const r = u * (crack ? 5.9 : 13.5)
-    burst(x, h * 0.76, z, d, crack ? teal : lilac, r, 186)
-    for (let j = 0; j < 36; j++) {
-      const v = (TAU * j) / 36
-      const height = 0.38 + u * (1.81 + seeds[j][0] * 3.38) * fade
-      const dist = r * (0.52 + 0.46 * seeds[j][1])
-      flower(
-        x + dist * sin(v),
-        0.024,
-        z + dist * cos(v),
-        3.51,
-        height,
-        3.7,
-        v,
-        0.67 + d * 0.39,
-        0.24,
-        j % 3 ? tint : lilac,
-        u * fade,
-      )
-      shard(
-        x + r * sin(v),
-        0.04,
-        z + r * cos(v),
-        1.74,
-        height * 0.75,
-        1.74,
-        v,
-        0.42,
-        -0.15,
-        crack ? teal : gold,
-        fade * u,
-      )
-    }
-    bloom(x, z, d, crack ? 3.1 : 5.1, tint, 24, 0)
   }
-  function attack(a, f) {
+  function attack(a, f, cam) {
     const t = a.t,
       x = a.x - f.ox,
       z = a.z - f.oz,
       q = a.yaw
     if (a.id === 'briar') flowerBed(a, x, z)
     if (a.id === 'dial') dial(a, x, z)
-    if (a.id === 'cocoon') wish(a, x, z)
+    if (a.id === 'cocoon') wish(a, x, z, cam)
     if (a.id === 'lunge') {
       const age = t - a.beats[0],
         u = smooth(-0.34, 0.0, age),
@@ -472,44 +440,15 @@ export function magic(scene, effects, pipe) {
           }
         }
       }
-    if (a.id === 'echo')
-      for (let i = 0; i < 5; i++) {
-        const p = footprint(a, i)
-        if (!p) continue
-        const px = p.x - f.ox,
-          pz = p.z - f.oz,
-          d = t - a.beats[i],
-          u = smooth(-0.15, 0.054, d),
-          fade = 1 - smooth(0.13, 0.52, d)
-        for (let j = 0; j < 7; j++) {
-          const v = (TAU * j) / 7,
-            r = 1.36 + 0.29 * cos(v * 3)
-          shard(
-            px + sin(v) * r,
-            0.05,
-            pz + cos(v) * r,
-            1.32,
-            0.37 + u * (1.77 + 1.26 * seeds[j][2]),
-            1.54,
-            v,
-            0.41,
-            0.19,
-            lilac,
-            fade,
-          )
-        }
-        const h = 0.74 + 0.14 * cos(t * 6 + i) + u * 0.71
-        wing(px, h, pz, 0.55 + u, 0.48 + u, 0.4, q, 0, 0.17 * sin(t), teal, fade)
-        burst(px, 0.37, pz, d, blue, 2.5, 24)
-      }
+    if (a.id === 'echo') memory(a, f)
   }
-  return (g, b, cam) => {
+  return (g, b, cam, ending) => {
     const f = g.field,
       clock = f.clock,
-      a = g.action?.id === 'r' || f.cast?.extra ? null : f.cast
-    shop.begin(clock)
+      a = g.action?.id === 'r' || f.cast?.extra ? null : (ending ?? f.cast)
+    shop.begin(clock, f.ox, f.oz)
     light.intensity = 0
-    mark(f, a)
+    mark(f, ending ? null : a)
     for (let i = 0; i < 64; i++) {
       const [j, k, l, n] = seeds[i],
         u = (n + clock * 0.073) % 1
@@ -529,18 +468,19 @@ export function magic(scene, effects, pipe) {
       )
     }
     if (a) {
-      attack(a, f)
+      attack(a, f, cam)
       let charge = 0
       for (let i = 0; i < a.beats.length; i++) {
         const d = a.t - a.beats[i]
         if (!a.broken) charge = max(charge, smooth(-0.85, -0.16, d) * (1 - smooth(-0.12, 0.018, d)))
-        if (d < -0.129 || d > 0.53) continue
+        if (d < -0.129 || d > (a.id === 'echo' ? 0.19 : 0.53)) continue
         const p = a.id === 'echo' ? footprint(a, i) : null
         const x = p ? p.x - f.ox : 0,
           z = p ? p.z - f.oz : 0
-        pipe.focusImpact(x, 0.71, z, d, a.ultimate ? 0.82 : 0.51, false)
+        const climax = a.id === 'cocoon' && !a.broken
+        pipe.focusImpact(x, climax ? 2.21 : 0.71, z, d, climax ? 1.18 : a.ultimate ? 0.82 : 0.51, climax)
         light.position.set(x, 1.66, z)
-        light.intensity = (a.ultimate ? 15 : 6) * exp(-abs(d) * 9)
+        light.intensity = (climax ? 36 : a.ultimate ? 15 : 6) * exp(-abs(d) * 9)
         light.color.set(a.id === 'echo' || a.broken ? 0x79eaff : 0xff5987)
       }
       for (let i = 0; i < 24; i++) {

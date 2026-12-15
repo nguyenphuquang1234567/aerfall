@@ -1,3 +1,5 @@
+import { wishInk, wishWarp } from './wish'
+import { memoryInk } from './keepsake'
 import * as T from 'three'
 import { surface, TAU } from '../mesh'
 import { brocade, advection } from '../rift/lacquer'
@@ -80,7 +82,13 @@ const sculpt = (u, v) => {
   const w = sin(b) * (0.76 + 0.23 * sin(7 * a + 3 * b))
   return [sin(a) * w, 0.59 + 0.53 * cos(b), cos(a) * w]
 }
+const edgeClip = `
+ #if KIND>=9 && KIND<=12
+   uniform vec2 offset;
+   varying vec2 markPoint;
+ #endif`
 const vertex = `
+${edgeClip}
 attribute vec4 paint;
 uniform float time;
 varying vec3 eye;
@@ -104,10 +112,15 @@ void main(){
  float phase=time*sign(paint.g-.53)*.47+instanceMatrix[3].y*.12;
  p.xz=mat2(cos(phase),sin(phase),-sin(phase),cos(phase))*p.xz;
  #endif
+ ${wishWarp}
+ #if KIND>=9 && KIND<=12
+   markPoint=(instanceMatrix*vec4(p,1.)).xz+offset;
+ #endif
  vec4 q=modelViewMatrix*instanceMatrix*vec4(p,1.);
  eye=-q.xyz;gl_Position=projectionMatrix*q;
 }`
 const fragment = `
+${edgeClip}
 uniform sampler2D depthMap;uniform vec2 size;
 uniform vec3 heroView;uniform mat4 projectionMatrix;uniform float time;
 varying vec3 eye;varying vec2 st;varying vec4 color;
@@ -121,6 +134,9 @@ void main(){
  vec2 delta=screen*(-heroView.z)/vec2(projectionMatrix[0][0],projectionMatrix[1][1])-heroView.xy;
  float hole=smoothstep(.63,1.39,length(delta*vec2(1.,.65)));
  alpha*=mix(.04+.96*hole,1.,smoothstep(.51,1.87,eye.z+heroView.z));
+ #if KIND>=9 && KIND<=12
+   alpha*=1.-smoothstep(13.44,13.5,length(markPoint));
+ #endif
  if(alpha<.001)discard;
  float u=st.x,v=st.y;
  vec3 base=color.rgb;
@@ -187,15 +203,20 @@ void main(){
   col+=hot*(.074+rim*.26+.12*bevel+.055*line(lace-.21,.016))*(.46+light);
   col=mix(col,base*(.49+.41*light),1.-smoothstep(.095,.112,jewels));
   col+=hot*(.28*line(jewels-.125,.009)+glint*(.11+.51*bevel+.25*rim));
+ ${memoryInk}
+ ${wishInk}
  #else
   col=mix(vec3(.038,.011,.091),base,.33+.34*f.x);
   alpha*=smoothstep(.31,.78,f.x+.1*f.y)*smoothstep(0.,.26,v)*(1.-smoothstep(.58,1.,v));
  #endif
+ #if KIND!=15 && KIND!=9
  col+=vec3(.39,.19,.07)*(1.-smoothstep(.07,.36,gap));
+ #endif
  gl_FragColor=vec4(min(max(col,vec3(0.)),vec3(4.8)),clamp(alpha,0.,1.));
 }`
 export function workshop(effects, pipe, mobile) {
   const U = {
+    offset: { value: new T.Vector2() },
     cloth: { value: brocade(mobile) },
     depthMap: pipe.depth,
     size: pipe.size,
@@ -204,7 +225,7 @@ export function workshop(effects, pipe, mobile) {
   }
   const list = [],
     pen = new T.Object3D()
-  function make(kind, capacity, name, geometry, add = false) {
+  function make(kind, capacity, name, geometry, add = false, order = null) {
     const paint = new T.InstancedBufferAttribute(new Float32Array(capacity * 4), 4).setUsage(
       T.DynamicDrawUsage,
     )
@@ -222,7 +243,7 @@ export function workshop(effects, pipe, mobile) {
       blending: add ? T.AdditiveBlending : T.NormalBlending,
     })
     const o = new T.InstancedMesh(geometry, mat, capacity)
-    o.renderOrder = kind === 7 ? 0 : add ? 3 : kind === 0 ? 2 : 1
+    o.renderOrder = order ?? (kind === 7 ? 0 : add ? 3 : kind === 0 ? 2 : 1)
     o.name = 'RiftFX.Clockrose.' + name
     o.count = 0
     o.visible = false
@@ -241,6 +262,7 @@ export function workshop(effects, pipe, mobile) {
     }
   }
   return {
+    make,
     wing: make(0, 77, 'Swallowtail', surface(36, 16, butterfly)),
     flower: make(1, 268, 'Rose', surface(12, 7, petal)),
     fleck: make(1, 238, 'Confetti', surface(5, 3, petal)),
@@ -251,7 +273,8 @@ export function workshop(effects, pipe, mobile) {
     shell: make(6, 4, 'Chrysalis', surface(24, 64, husk)),
     mist: make(7, 34, 'Haze', surface(16, 8, sculpt)),
     gear: make(8, 16, 'Clockwork', surface(192, 8, brass)),
-    begin(t) {
+    begin(t, x, z) {
+      U.offset.value.set(x, z)
       for (const o of list) o.count = 0
       U.time.value = t
     },

@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { mesh } from '../mesh'
-import { moves, footprint } from './garden'
+import { moves, footprint, memoryRadius, memoryStep } from './garden'
 // Stage coordinates match garden.danger. Only the first impending dial sector
 // is hot. A second motif never overwrites a still-active safe lane.
 export function stencil(scene) {
@@ -49,7 +49,7 @@ export function stencil(scene) {
     sd=i==0?r-5.3:max(4.36-r,r-10.8);
   }else if(mode==3){
     if(points[i].x>30.)continue;
-    sd=length(p-points[i])-2.24;duration=2.36;
+    sd=length(p-points[i])-${memoryRadius};duration=b-(4.-float(i))*${memoryStep};
   }else if(mode==4){
    if(i==3)sd=5.42-r;
    else sd=min(r-2.12,(.64-abs(cos(2.*(al-float(i)*.785398))))*r*.63);

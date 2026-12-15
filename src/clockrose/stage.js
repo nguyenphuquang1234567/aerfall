@@ -2,6 +2,7 @@ import { hardShow, hardLens } from '../rift/hard/show'
 import * as T from 'three'
 import { V } from '../mesh'
 import { lerp, smooth } from '../combat'
+import { moves } from './garden'
 import { princess } from './mirelle'
 import { palace } from './palace'
 import { magic } from './magic'
@@ -19,9 +20,8 @@ export function makeGarden(scene, assets, effects, pipe) {
   const fx = magic(scene, effects, pipe)
   const save = new V(),
     rotation = new T.Quaternion()
-  function frame(c, cam, g) {
+  function frame(c, cam, g, a) {
     const f = g.field,
-      a = f.cast,
       t = f.intro,
       small = c.aspect < 0.96
     function cut(x, y, z, X, Y, Z, angle, bank = 0) {
@@ -101,28 +101,65 @@ export function makeGarden(scene, assets, effects, pipe) {
     } else if (f.state === 'won') {
       const angle = f.yaw + 0.7 - 0.24 * smooth(0, 2.5, f.result)
       cut(sin(angle) * 3.8, 1.51, cos(angle) * 3.8, 0, 0.91, 0, 33)
+    } else if (a?.id === 'echo' && g.action?.id !== 'r' && !cam.reverseAngle) {
+      // The recorded path is fixed to the arena, even as Liora keeps running.
+      const w = smooth(0.04, 1.11, a.t) * (1 - smooth(3.87, 4.63, a.t))
+      const anchor = a.spots[0]
+      const x = 0.57 * g.x + 0.43 * (anchor.x - f.ox),
+        z = 0.57 * g.z + 0.43 * (anchor.z - f.oz)
+      const dist = cam.reduced ? 8.9 : 10.4
+      save.copy(c.position)
+      rotation.copy(c.quaternion)
+      c.position.set(x + sin(cam.yaw) * dist, cam.reduced ? 7.45 : 9.71, z + cos(cam.yaw) * dist)
+      c.lookAt(x, 1.12, z)
+      c.quaternion.slerp(rotation, 1 - w)
+      c.position.lerp(save, 1 - w)
+      c.fov = lerp(c.fov, small ? 78 : 58, w)
     } else if (a?.ultimate && !a.extra) {
       const h = a.id === 'dial',
         w = smooth(0, h ? 1.54 : 1.05, a.t) * (1 - smooth(a.length - 1.48, a.length, a.t))
       const theatre = cam.reduced ? 0 : smooth(0.16, 1.2, a.t) * (1 - smooth(3.61, 5.12, a.t))
-      const dist = h ? 11.5 : 10.9 + 4.8 * theatre,
+      const age = a.t - a.beats[0]
+      const blast = h || a.broken ? 0 : smooth(-0.52, 0.23, age) * (1 - smooth(0.68, 1.87, age))
+      const kick =
+        cam.reduced || h || a.broken ? 0 : smooth(-0.03, 0.073, age) * (1 - smooth(0.08, 0.41, age))
+      const dist = h ? 11.5 : 10.9 + 4.8 * theatre + blast * (small ? 11 : 7.51),
         x = g.x * (h ? 0.58 : 0.55),
         z = g.z * (h ? 0.58 : 0.55)
       save.copy(c.position)
       rotation.copy(c.quaternion)
-      c.position.set(x + sin(cam.yaw) * dist, h ? 16.94 : 7.25 + 2.75 * theatre, z + cos(cam.yaw) * dist)
-      c.lookAt(x, h ? 0.94 : 2.22 + 1.12 * theatre, z)
+      c.position.set(
+        x + sin(cam.yaw) * dist,
+        h ? 16.94 : 7.25 + 2.75 * theatre + 1.21 * blast,
+        z + cos(cam.yaw) * dist,
+      )
+      c.lookAt(x, h ? 0.94 : 2.22 + 1.12 * theatre + 2.14 * blast, z)
       c.quaternion.slerp(rotation, 1 - w)
       c.position.lerp(save, 1 - w)
-      c.fov = lerp(c.fov, small ? 76 : h ? 64 : 57, w)
+      c.fov = lerp(c.fov, small ? 76 : h ? 64 : 57 + blast * 4 + kick * 4.1, w)
     }
     c.updateProjectionMatrix()
     c.updateMatrixWorld()
   }
   const hard = hardShow(scene, effects, pipe, 'mirelle')
+  // Theatre clears its cast on a lethal frame. Let the visual tail use
+  // the results clock without replaying any cues or hit tests.
+  const tail = { ...moves.cocoon, id: 'cocoon', x: 0, z: 0, t: 0, yaw: 0 }
+  let charging = null
   return (g, c, cam) => {
-    const f = g.field,
-      a = f.cast
+    const f = g.field
+    if (f.state !== 'lost') {
+      charging = f.cast?.id === 'cocoon' && !f.cast.broken ? f : null
+      if (charging) {
+        tail.x = f.cast.x
+        tail.z = f.cast.z
+        tail.yaw = f.cast.yaw
+      }
+    }
+    const ending =
+      f.state === 'lost' && charging === f && f.result < tail.length - tail.beats[0] ? tail : null
+    if (ending) tail.t = tail.beats[0] + f.result
+    const a = ending ?? f.cast
     let pulse = 0
     if (a) for (const b of a.beats) pulse = max(pulse, exp(-abs(a.t - b) * 7.5))
     const dusk = a?.ultimate ? smooth(0, 1.33, a.t) * (1 - smooth(a.length - 1.38, a.length, a.t)) : 0
@@ -131,11 +168,11 @@ export function makeGarden(scene, assets, effects, pipe) {
     fill.intensity = 1.58 + pulse * 2.18
     scene.fog.color.setRGB(0.83 - 0.63 * dusk, 0.5 - 0.37 * dusk, 0.72 - 0.24 * dusk)
     boss.animate(f, cam.reverseAngle)
-    frame(c, cam, g)
+    frame(c, cam, g, a)
     hardLens(g, c, cam)
     garden(f, c, dusk, pulse, boss.root.position.y)
     pipe.resetPulse()
-    fx(g, boss, cam)
+    fx(g, boss, cam, ending)
     hard(g, boss, cam)
   }
 }
