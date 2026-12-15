@@ -318,6 +318,13 @@ export class Theatre {
     }
     this.rebase?.(dx, dz)
   }
+  faceInFlight(g, u) {
+    const p = this.flightPlan
+    // Keep the target angle continuous as Liora passes behind the boss.
+    // Choosing the shortest arc independently each frame can flip a jump.
+    p.heading = turn(p.heading ?? p.start, atan2(g.x, g.z), 1)
+    this.yaw = p.start + (p.heading - p.start) * u
+  }
   approach(g, id) {
     let dst = { x: 0, z: 0 }
     const yaw = atan2(g.x, g.z)
@@ -394,7 +401,7 @@ export class Theatre {
       p.t += dt
       const u = smooth(0.16, 0.78, p.t)
       this.move(g, p.x + p.dx * u, p.z + p.dz * u)
-      this.yaw = turn(p.start, atan2(g.x, g.z), u)
+      this.faceInFlight(g, u)
       if (p.t >= 0.98) {
         this.flightPlan = null
         this.conduct(g, p.id)

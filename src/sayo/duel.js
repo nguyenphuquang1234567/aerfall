@@ -272,7 +272,7 @@ class Night extends Theatre {
       p.t += dt
       const u = smooth(0.17, 0.59, p.t)
       this.move(g, p.x + p.dx * u, p.z + p.dz * u)
-      this.yaw = turn(p.start, atan2(g.x, g.z), u)
+      this.faceInFlight(g, u)
       if (p.t >= 0.8) {
         this.flightPlan = null
         cue(g, 'step', 0.55)
@@ -339,11 +339,16 @@ class Night extends Theatre {
       const u = smooth(a.id === 'sever' ? 0.84 : 0.55, contact, t)
       this.move(g, a.x + (a.endX - a.x) * u, a.z + (a.endZ - a.z) * u)
     }
-    if (a.id === 'rake') this.yaw = a.yaw + PI * smooth(1.37, 1.84, t)
+    if (a.id === 'rake') this.yaw = a.yaw + PI * smooth(1.39, 1.82, t)
     else if (a.id === 'sever' && t >= 0.84) {
       // Commit the turn in the air, not on a planted ankle after the cut.
-      a.exitAngle ??= atan2(this.x - a.endX, this.z - a.endZ)
-      this.yaw = turn(a.yaw, a.exitAngle, smooth(0.86, a.beats[0], t))
+      if (a.exitAngle == null) {
+        const target = atan2(this.x - a.endX, this.z - a.endZ)
+        // For a half-turn, unwind against the torso's positive slash.
+        const delta = turn(a.yaw, target, 1) - a.yaw
+        a.exitAngle = a.yaw + (delta > PI * 0.92 ? delta - 2 * PI : delta)
+      }
+      this.yaw = a.yaw + (a.exitAngle - a.yaw) * smooth(0.866, a.beats[0] - 0.022, t)
     } else if (a.id === 'dive')
       this.yaw = turn(
         this.yaw,

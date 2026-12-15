@@ -235,7 +235,7 @@ class Conservatory extends Theatre {
       p.t += dt
       const u = smooth(0.19, 0.82, p.t)
       this.move(g, p.x + p.dx * u, p.z + p.dz * u)
-      this.yaw = turn(p.start, atan2(g.x, g.z), u)
+      this.faceInFlight(g, u)
       if (p.t >= 1.02) {
         this.flightPlan = null
         this.conduct(g, p.id)

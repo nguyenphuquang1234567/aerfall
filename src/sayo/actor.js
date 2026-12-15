@@ -1,6 +1,7 @@
+import { arcHeight, footwork, landing, posePlayer } from '../rift/motion.js'
 import * as T from 'three'
 import { V, paint, TAU, surface, mesh } from '../mesh'
-import { clamp, smooth, lerp, turn } from '../combat'
+import { clamp, smooth, turn } from '../combat'
 import { eyes } from './eyes'
 import { mantle } from './mantle'
 const { sin, cos, PI, exp, max, min, sqrt, abs } = Math
@@ -74,7 +75,7 @@ const book = {
     [0, rest],
     [0.55, fold],
     [0.83, load],
-    [1, rush],
+    [0.91, rush],
     [1.14, strike],
     [1.36, finish],
     [1.85, pose(0.13, 0.22, 0.13, -0.1, mark, fan)],
@@ -167,27 +168,6 @@ const book = {
     [1.42, pose(0.646, -0.26, 0.5, 0.08, pin, back)],
     [2.49, pose(0.638, 0.1, 0.87, 0.24, pin, slack)],
   ],
-}
-const first = new V(),
-  last = new V(),
-  swing = new T.Quaternion(),
-  unit = new T.Quaternion()
-function sample(keys, t, out) {
-  let j = 1
-  while (j < keys.length - 1 && keys[j][0] < t) j++
-  const [at, a] = keys[j - 1],
-    [bt, b] = keys[j],
-    h = smooth(at, bt, t)
-  blend(a, b, h, out)
-}
-function blend(a, b, h, out) {
-  for (const i of [0, 1, 2, 3, 10, 11, 18, 19, 20, 21]) out[i] = lerp(a[i], b[i], h)
-  for (const k of [4, 7, 12, 15]) {
-    first.fromArray(a, k).normalize()
-    last.fromArray(b, k).normalize()
-    swing.setFromUnitVectors(first, last).slerp(unit, 1 - h)
-    first.applyQuaternion(swing).toArray(out, k)
-  }
 }
 export function assassin(scene, model) {
   const root = new T.Group()
@@ -304,13 +284,11 @@ export function assassin(scene, model) {
     obj.name = s > 0 ? 'Waxing' : 'Waning'
     return obj
   })
-  let lastTime = 0,
-    start = 0,
-    step = null,
-    previous,
-    old
-  const P = rest.slice(),
-    src = rest.slice()
+  const landMotion = landing()
+  const play = posePlayer(book, rest, ready, [4, 7, 12, 15], 0.13)
+  const pivot = footwork(sides, { threshold: 0.23, duration: 0.17, height: 0.048, shift: 0.031 })
+  let previous,
+    lastTime = 0
   function animate(f, hide) {
     const a = f.cast,
       flight = f.flightPlan,
@@ -323,37 +301,34 @@ export function assassin(scene, model) {
       dt = reset ? 0 : time - lastTime
     previous = f
     lastTime = time
-    if (reset) {
-      step = null
-      for (const l of sides) l.yaw = f.yaw
-    }
-    if (id !== old || reset) {
-      old = id
-      start = reset ? time - 1 : time
-      for (let j = 0; j < P.length; j++) src[j] = P[j]
-    }
-    if (id) sample(book[id], t, P)
-    else for (let j = 0; j < P.length; j++) P[j] = (f.state === 'ready' ? ready : rest)[j]
-    const mix = smooth(0, 0.16, time - start)
-    if (mix < 1) blend(src, P, mix, P)
-    const [dip, yaw, pitch, bank] = P
-
-    const bow = (start, end) => sin(PI * clamp((t - start) / (end - start)))
+    const P = play(f, id, t)
+    const [dip, yaw, pitch] = P
     const leap = flight
-      ? bow(0.17, 0.59)
+      ? arcHeight(t, 0.17, 0.59)
       : id === 'sever'
-        ? bow(0.84, 1.14)
+        ? arcHeight(t, 0.84, 1.14)
         : id === 'dive'
-          ? bow(0.55, 1.56)
+          ? arcHeight(t, 0.55, 1.56)
           : id === 'rake'
-            ? bow(1.37, 1.84)
+            ? arcHeight(t, 1.37, 1.84)
             : id === 'intro'
-              ? bow(5.36, 6.71)
+              ? arcHeight(t, 5.36, 6.71)
               : 0
     const hover = id === 'murder' ? smooth(0.9, 1.68, t) * (1 - smooth(7.75, 8.13, t)) : 0
-    const pirouette = id === 'intro' ? smooth(5.34, 6.36, t) : id === 'dive' ? smooth(0.58, 1.39, t) : 0
+    const pirouette = id === 'intro' ? smooth(5.41, 6.36, t) : id === 'dive' ? smooth(0.58, 1.39, t) : 0
     const fall = won ? smooth(0.6, 1.58, t) : 0,
-      air = max(leap, hover)
+      { air, height, spin } = landMotion(
+        id,
+        dt,
+        reset,
+        leap * (flight ? 0.52 : id === 'dive' ? 3.64 : id === 'intro' ? 1.1 : 0.23) + 2.18 * hover,
+        max(leap, hover),
+        pirouette * TAU,
+      )
+    // Clear the ground before folding the trailing knee, extend before landing.
+    const tuck = air * air * (2 - air)
+    const stance = pivot(f.yaw, air, dt, reset)
+    const bank = P[3] + stance.lean
     const push = a ? exp(-abs(a.t - a.beats[0]) * 8) : 0
     let beat = push
     if (a) for (let k = 1; k < a.beats.length; k++) beat = max(beat, exp(-abs(a.t - a.beats[k]) * 8))
@@ -367,8 +342,8 @@ export function assassin(scene, model) {
     root.updateMatrixWorld(true)
     const pelvis = bones.Hips
     pelvis.position.copy(pelvis.start)
-    pelvis.position.x += 0.012 * sin(1.71 * time) - 0.167 * bank
-    pelvis.position.y -= dip + 0.006 * (1 - fall) * sin(2.6 * time)
+    pelvis.position.x += stance.x + 0.012 * sin(1.71 * time) - 0.167 * bank
+    pelvis.position.y -= stance.y + dip + 0.006 * (1 - fall) * sin(2.6 * time)
     pelvis.position.z -= 0.015 * fall
     pelvis.parent.worldToLocal(pelvis.position)
     orient(pelvis, pitch * 0.16, yaw * 0.28, bank * 0.32)
@@ -383,34 +358,19 @@ export function assassin(scene, model) {
       yaw * 0.19 + 0.06 * sin(1.5 * time),
       bank * 0.34 - 0.024 + 0.034 * cos(time * 2),
     )
-    if (air > 0.001) {
-      step = null
-      for (const l of sides) l.yaw = f.yaw
-    }
-    if (!step)
-      for (const l of sides)
-        if (abs(turn(l.yaw, f.yaw, 1) - l.yaw) > 0.24) {
-          step = { l, t: 0, from: l.yaw }
-          break
-        }
-    if (step) {
-      step.t += dt
-      step.l.yaw = turn(step.from, f.yaw, smooth(0, 0.18, step.t))
-      if (step.t >= 0.18) step = null
-    }
     for (const l of sides) {
       const { s, arm, fore, hand, ankle, leg, shin } = l
-      const lift = step?.l === l ? 0.092 * sin((PI * step.t) / 0.18) : 0
-      const heading = l.yaw - f.yaw
+      const lift = l.lift,
+        heading = turn(stance.yaw, l.yaw, 1) - stance.yaw
       leg.getWorldPosition(hip)
       foot
         .set(
-          s * (0.203 - 0.076 * air),
+          s * (0.203 - 0.076 * tuck),
           ankle.start.y +
-            air * (s > 0 ? 0.13 : 0.37) +
+            tuck * (s > 0 ? 0.13 : 0.37) +
             lift +
             (s < 0 ? 0.022 * fall + 0.064 * sin(PI * fall) : 0),
-          s * 0.179 - air * (s < 0 ? 0.24 : 0) - (s < 0 ? 0.28 : 0) * fall,
+          s * 0.179 - tuck * (s < 0 ? 0.24 : 0) - (s < 0 ? 0.28 : 0) * fall,
         )
         .applyAxisAngle(up, heading)
       v.subVectors(foot, hip)
@@ -425,7 +385,7 @@ export function assassin(scene, model) {
         .addScaledVector(forward, sqrt(max(0, leg.len ** 2 - mid ** 2)))
       aim(leg, v.subVectors(knee, hip))
       aim(shin, v.subVectors(foot, knee))
-      orient(ankle, 0.66 * air + (s < 0 ? 1.52 : 0) * fall, heading + s * 0.18, 0)
+      orient(ankle, 0.66 * tuck + (s < 0 ? 1.52 : 0) * fall, heading + s * 0.18, 0)
       const i = s > 0 ? 4 : 12
       upper.set(s * P[i], P[i + 1] + 0.016 * sin(2.47 * time), P[i + 2]).normalize()
       foreDir.set(s * P[i + 3], P[i + 4] + 0.021 * sin(time * 2 + s), P[i + 5]).normalize()
@@ -491,9 +451,8 @@ export function assassin(scene, model) {
       o.scale.setScalar(form * (s === 1 ? 0.63 : 0.89) * (1 + 0.28 * beat))
       o.material.emissive.setRGB(0.08 + 0.57 * beat, 0.033 + 0.16 * beat, 0.046 + 0.13 * beat)
     }
-    root.rotation.y = f.yaw + pirouette * TAU
-    root.position.y =
-      leap * (flight ? 0.52 : id === 'dive' ? 3.64 : id === 'intro' ? 1.1 : 0.23) + 2.18 * hover
+    root.rotation.y = stance.yaw + spin
+    root.position.y = height
     root.updateMatrixWorld(true)
     bones.Head.getWorldPosition(focus)
     focus.y += 0.09

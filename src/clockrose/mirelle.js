@@ -1,9 +1,10 @@
+import { arcHeight, footwork, landing, posePlayer } from '../rift/motion.js'
 import * as T from 'three'
 import { V, paint, TAU } from '../mesh'
-import { clamp, smooth, lerp, turn } from '../combat'
+import { clamp, smooth, turn } from '../combat'
 import { eyes } from './face'
 import { butterflyKey } from './craft'
-const { sin, cos, PI, exp, max, min, sqrt, abs } = Math
+const { sin, cos, exp, max, min, sqrt, abs } = Math
 // Chest-space directions to the elbow and wrist, then palm flexion,
 // finger closure and pronation about the forearm. Left is the reference.
 const down = [0.51, -1, 0.13, 0.29, -0.71, 0.72, 0.105, 0.38, -1.17],
@@ -165,27 +166,6 @@ const book = {
 function tossPose() {
   return pose(0.066, 0.32, 0.04, -0.16, down, toss)
 }
-const first = new V(),
-  last = new V(),
-  swing = new T.Quaternion(),
-  unit = new T.Quaternion()
-function sample(keys, t, out) {
-  let j = 1
-  while (j < keys.length - 1 && keys[j][0] < t) j++
-  const [at, a] = keys[j - 1],
-    [bt, b] = keys[j],
-    h = smooth(at, bt, t)
-  blend(a, b, h, out)
-}
-function blend(a, b, h, out) {
-  for (const i of [0, 1, 2, 3, 10, 11, 18, 19, 20, 21]) out[i] = lerp(a[i], b[i], h)
-  for (const k of [4, 7, 12, 15]) {
-    first.fromArray(a, k).normalize()
-    last.fromArray(b, k).normalize()
-    swing.setFromUnitVectors(first, last).slerp(unit, 1 - h)
-    first.applyQuaternion(swing).toArray(out, k)
-  }
-}
 export function princess(scene, model) {
   const root = new T.Group()
   root.name = 'Mirelle'
@@ -299,13 +279,11 @@ export function princess(scene, model) {
   function aim(b, d) {
     set(b, rot.setFromUnitVectors(b.axis, d.normalize()).multiply(b.bind))
   }
-  let lastTime = 0,
-    start = 0,
-    step = null,
-    previous,
-    old
-  const P = rest.slice(),
-    src = rest.slice()
+  const landMotion = landing()
+  const play = posePlayer(book, rest, ready, [4, 7, 12, 15], 0.185)
+  const pivot = footwork(sides, { threshold: 0.25, duration: 0.215, height: 0.071, shift: 0.024 })
+  let previous,
+    lastTime = 0
   function animate(f, hide) {
     const a = f.cast,
       flight = f.flightPlan,
@@ -324,30 +302,14 @@ export function princess(scene, model) {
       dt = reset ? 0 : time - lastTime
     previous = f
     lastTime = time
-    if (reset) {
-      step = null
-      for (const l of sides) l.yaw = f.yaw
-    }
-    if (id !== old || reset) {
-      old = id
-      start = reset ? time - 1 : time
-      for (let j = 0; j < P.length; j++) src[j] = P[j]
-    }
-    if (id) sample(book[id], t, P)
-    else for (let j = 0; j < P.length; j++) P[j] = (f.state === 'ready' ? ready : rest)[j]
-    const mix = smooth(0, 0.16, time - start)
-    if (mix < 1) blend(src, P, mix, P)
-    const [dip, yaw, pitch, bank] = P
-    const leap = flight
-      ? sin(PI * clamp((t - 0.19) / 0.63))
-      : id === 'lunge'
-        ? sin(PI * clamp((t - 0.89) / 0.29))
-        : 0
+    const P = play(f, id, t)
+    const [dip, yaw, pitch] = P
+    const leap = flight ? arcHeight(t, 0.19, 0.82) : id === 'lunge' ? arcHeight(t, 0.89, 1.18) : 0
     const hover =
       id === 'dial'
         ? smooth(0.96, 1.72, t) * (1 - smooth(6.22, 6.59, t))
         : id === 'intro'
-          ? sin(PI * clamp((t - 4.99) / 1.56))
+          ? arcHeight(t, 4.99, 6.55)
           : 0
     const pirouette =
       id === 'intro'
@@ -356,7 +318,18 @@ export function princess(scene, model) {
           ? smooth(2.32, 3.52, t) + smooth(3.86, 4.96, t)
           : 0
     const fall = won ? smooth(0.42, 1.41, t) : 0,
-      air = max(hover, leap)
+      { air, height, spin } = landMotion(
+        id,
+        dt,
+        reset,
+        leap * (flight ? 1.59 : 0.33) + hover * (id === 'dial' ? 2.26 : 0.91),
+        max(leap, hover),
+        pirouette * TAU,
+      )
+    // Clear the ground before folding the trailing knee, extend before landing.
+    const tuck = air * air * (2 - air)
+    const stance = pivot(f.yaw, air, dt, reset)
+    const bank = P[3] + stance.lean
     const push = a ? exp(-abs(a.t - a.beats[0]) * 8) : 0
     let beat = push
     if (a) for (let k = 1; k < a.beats.length; k++) beat = max(beat, exp(-abs(a.t - a.beats[k]) * 8))
@@ -370,8 +343,8 @@ export function princess(scene, model) {
     root.updateMatrixWorld(true)
     const pelvis = bones.Hips
     pelvis.position.copy(pelvis.start)
-    pelvis.position.x += 0.028 * sin(1.81 * time) - 0.21 * bank
-    pelvis.position.y -= dip + 0.014 + 0.006 * sin(2.6 * time)
+    pelvis.position.x += stance.x + 0.028 * sin(1.81 * time) - 0.21 * bank
+    pelvis.position.y -= stance.y + dip + 0.014 + 0.006 * sin(2.6 * time)
     pelvis.position.z -= 0.07 * fall
     pelvis.parent.worldToLocal(pelvis.position)
     orient(pelvis, pitch * 0.16, yaw * 0.28, bank * 0.32)
@@ -386,31 +359,16 @@ export function princess(scene, model) {
       yaw * 0.26 + 0.06 * sin(1.5 * time),
       bank * 0.37 - 0.075 + 0.034 * cos(time * 2),
     )
-    if (air > 0.001) {
-      step = null
-      for (const l of sides) l.yaw = f.yaw
-    }
-    if (!step)
-      for (const l of sides)
-        if (abs(turn(l.yaw, f.yaw, 1) - l.yaw) > 0.24) {
-          step = { l, t: 0, from: l.yaw }
-          break
-        }
-    if (step) {
-      step.t += dt
-      step.l.yaw = turn(step.from, f.yaw, smooth(0, 0.18, step.t))
-      if (step.t >= 0.18) step = null
-    }
     for (const l of sides) {
       const { s, arm, fore, hand, ankle, leg, shin } = l
-      const lift = step?.l === l ? 0.092 * sin((PI * step.t) / 0.18) : 0
-      const heading = l.yaw - f.yaw
+      const lift = l.lift,
+        heading = turn(stance.yaw, l.yaw, 1) - stance.yaw
       leg.getWorldPosition(hip)
       foot
         .set(
-          s * (0.172 - 0.07 * air),
-          ankle.start.y + air * (s > 0 ? 0.13 : 0.37) + lift + 0.02 * fall,
-          s * 0.139 - air * (s < 0 ? 0.3 : 0) - 0.37 * fall,
+          s * (0.172 - 0.07 * tuck),
+          ankle.start.y + tuck * (s > 0 ? 0.13 : 0.37) + lift + 0.02 * fall,
+          s * 0.139 - tuck * (s < 0 ? 0.3 : 0) - 0.37 * fall,
         )
         .applyAxisAngle(up, heading)
       v.subVectors(foot, hip)
@@ -425,7 +383,7 @@ export function princess(scene, model) {
         .addScaledVector(forward, sqrt(max(0, leg.len ** 2 - mid ** 2)))
       aim(leg, v.subVectors(knee, hip))
       aim(shin, v.subVectors(foot, knee))
-      orient(ankle, 0.66 * air + 0.64 * fall, heading + s * 0.18, 0)
+      orient(ankle, 0.66 * tuck + 0.64 * fall, heading + s * 0.18, 0)
       const i = s > 0 ? 4 : 12
       upper.set(s * P[i], P[i + 1] + 0.016 * sin(2.47 * time), P[i + 2]).normalize()
       foreDir.set(s * P[i + 3], P[i + 4] + 0.021 * sin(time * 2 + s), P[i + 5]).normalize()
@@ -501,8 +459,8 @@ export function princess(scene, model) {
         key.material.emissive.setRGB(0.07 + beat * 0.59, 0.007 + beat * 0.23, 0.031 + 0.22 * beat)
       }
     }
-    root.rotation.y = f.yaw + pirouette * TAU
-    root.position.y = leap * (flight ? 1.59 : 0.33) + hover * (id === 'dial' ? 2.26 : 0.91)
+    root.rotation.y = stance.yaw + spin
+    root.position.y = height
     root.updateMatrixWorld(true)
     bones.Head.getWorldPosition(focus)
     focus.y += 0.064

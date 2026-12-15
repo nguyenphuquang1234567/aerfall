@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { BossRift, score, danger, vitality, maxLife, waveRadius, rim } from '../src/rift/duel.js'
 import { kits } from '../src/combat.js'
+import { arcHeight, footwork, landing, posePlayer } from '../src/rift/motion.js'
 function setup(kit = 'skyweaver', start = true) {
   const log = [],
     g = new BossRift((event, data) => log.push([event, data, g.field.clock]), kit),
@@ -156,4 +157,80 @@ test('A tell interrupted just before impact stays readable after a cinematic', (
   assert.equal(f.life, vitality)
   run(g, 0.62)
   assert.ok(f.cast.t > due)
+})
+
+test('Rift curves preserve holds and continue through intermediate poses at different refresh rates', () => {
+  const pose = (x) => [x, 0, 0, 0, Math.cos(x), Math.sin(x), 0]
+  const book = {
+    sweep: [
+      [0, pose(0)],
+      [0.25, pose(0.5)],
+      [0.5, pose(1)],
+      [1, pose(1)],
+    ],
+  }
+  const run = (hz) => {
+    const f = { clock: 0 },
+      play = posePlayer(book, pose(0), pose(0.1), [4], 0.14)
+    const values = []
+    for (let frame = 0; frame <= hz; frame++) {
+      const t = (f.clock = frame / hz)
+      const p = play(f, 'sweep', t)
+      assert.ok(Math.abs(Math.hypot(p[4], p[5]) - 1) < 1e-7)
+      const snapshot = [...p]
+      if (frame % (hz / 30) === 0) values.push(snapshot)
+      assert.deepEqual([...play(f, 'sweep', t)], snapshot)
+    }
+    assert.ok(values[8][5] - values[7][5] > 0.045)
+    assert.ok(Math.abs(values[26][0] - 1) < 1e-7)
+    assert.equal(play({ clock: 0 }, null, 0)[0], 0)
+    return values
+  }
+  const frames = run(60)
+  assert.deepEqual(run(30), frames)
+  assert.deepEqual(run(120), frames)
+})
+
+test('A pivot keeps a foot anchored and takes the short path across the angle seam', () => {
+  for (const hz of [30, 60, 120]) {
+    const legs = [{ s: 1 }, { s: -1 }]
+    const pivot = footwork(legs, { threshold: 0.23, duration: 0.17, height: 0.048, shift: 0.031 })
+    pivot(Math.PI - 0.1, 0, 0, true)
+    const steps = new Set()
+    for (let i = 1; i <= hz; i++) {
+      const before = legs.map((l) => l.yaw)
+      const state = pivot(-Math.PI + 0.84, 0, 1 / hz, false)
+      assert.ok(legs.some((l, k) => l.lift === 0 && l.yaw === before[k]))
+      for (const l of legs) if (l.lift > 0) steps.add(l)
+      assert.ok(Math.abs(state.yaw - Math.PI) < 1.2)
+      if (i === hz) assert.ok(Math.abs(state.yaw - Math.PI - 0.84) < 1e-4)
+    }
+    assert.equal(steps.size, 2)
+  }
+})
+
+test('An interrupted dive lands continuously and freezes during hit stop', () => {
+  const motion = landing()
+  assert.equal(arcHeight(0.55, 0.55, 1.56), 0)
+  assert.equal(arcHeight(1.56, 0.55, 1.56), 0)
+  assert.ok(arcHeight(0.551, 0.55, 1.56) < 0.00002)
+  motion('dive', 0, true, 3.64, 1, Math.PI)
+  const start = { ...motion('broken', 1 / 60, false, 0, 0) }
+  assert.ok(start.height > 3.5)
+  assert.deepEqual(motion('broken', 0, false, 0, 0), start)
+  assert.equal(motion('broken', 0.5, false, 0, 0).height, 0)
+  motion('dive', 0, false, 3.64, 1)
+  assert.equal(motion(null, 0, true, 0, 0).height, 0)
+})
+
+test('The boss does not reverse a jump when the player crosses behind her', () => {
+  const { g, f } = setup()
+  f.flightPlan = { start: 0 }
+  g.x = 0.01
+  g.z = -3
+  f.faceInFlight(g, 0.5)
+  const previous = f.yaw
+  g.x = -0.01
+  f.faceInFlight(g, 0.51)
+  assert.ok(Math.abs(f.yaw - previous) < 0.05)
 })

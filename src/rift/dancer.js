@@ -1,9 +1,10 @@
+import { arcHeight, footwork, landing, posePlayer } from './motion.js'
 import { makeGrip, rollKeys } from './grip'
 import { portrait } from './portrait'
 import * as T from 'three'
 import { V, mesh, paint, surface, TAU } from '../mesh'
-import { clamp, smooth, lerp, turn } from '../combat'
-const { sin, cos, PI, exp, abs, sqrt, max } = Math
+import { clamp, smooth, turn } from '../combat'
+const { sin, cos, exp, abs, sqrt, max } = Math
 // The leaf, ribs and bindings fold together in polar coordinates about a brass pin.
 function foldingFan(parent, side) {
   const root = new T.Group()
@@ -249,37 +250,6 @@ const choreography = {
     [2.4, stance(0.554, 0.22, 0.76, 0.17, prayer, low)],
   ],
 }
-const startAxis = new V(),
-  endAxis = new V(),
-  limbArc = new T.Quaternion(),
-  arcIdentity = new T.Quaternion()
-function sample(track, t, pose) {
-  let k = 1
-  while (k < track.length - 1 && t > track[k][0]) k++
-  const [a, A] = track[k - 1],
-    [b, B] = track[k]
-  // Smooth Hermite segments with limited tangents at reversals.
-  const [u, U] = track[k - 2] || track[k - 1],
-    [v, C] = track[k + 1] || track[k]
-  const f = clamp((t - a) / (b - a)),
-    h = f * f * (3 - 2 * f)
-  for (let i = 0; i < pose.length; i++) {
-    const delta = B[i] - A[i],
-      m = delta * (A[i] - U[i]) > 0 ? (B[i] - U[i]) / (b - u) : 0,
-      n = delta * (C[i] - B[i]) > 0 ? (C[i] - A[i]) / (v - a) : 0
-    pose[i] = lerp(A[i], B[i], h) + (b - a) * f * (1 - f) * ((1 - f) * m - f * n)
-  }
-  // Spherical travel avoids the speed spike from normalizing nearly
-  // opposite forearm vectors halfway through a downbeat.
-  for (let j = 4; j < 20; j += 10) {
-    for (let i = j; i <= j + 3; i += 3) {
-      startAxis.fromArray(A, i).normalize()
-      endAxis.fromArray(B, i).normalize()
-      limbArc.setFromUnitVectors(startAxis, endAxis).slerp(arcIdentity, 1 - h)
-      startAxis.applyQuaternion(limbArc).toArray(pose, i)
-    }
-  }
-}
 export function dancer(scene, model) {
   const root = new T.Group()
   root.name = 'Ilyra'
@@ -292,10 +262,7 @@ export function dancer(scene, model) {
     inv = new Q(),
     body = new Q(),
     e = new T.Euler()
-  const pose = rest.slice(),
-    prior = rest.slice(),
-    anchor = rest.slice(),
-    dir = new V(),
+  const dir = new V(),
     hip = new V(),
     knee = new V(),
     ankle = new V(),
@@ -352,10 +319,12 @@ export function dancer(scene, model) {
   const orient = (n, x, y, z) => set(n, q.setFromEuler(e.set(x, y, z, 'YXZ')).multiply(n.rest))
   const aim = (n, d) => set(n, q.setFromUnitVectors(n.axis, d.normalize()).multiply(n.rest))
   const upAxis = new V(0, 1, 0)
-  let old,
-    change = 0,
-    step = null,
-    previousClock = 0
+  const landMotion = landing()
+  const play = posePlayer(choreography, rest, show, [4, 7, 14, 17], 0.16)
+  const pivot = footwork(limbs, { threshold: 0.29, duration: 0.24, height: 0.065, shift: 0.024 })
+  let previous,
+    previousClock = 0,
+    sway = 1
   return {
     root,
     limbs,
@@ -378,25 +347,17 @@ export function dancer(scene, model) {
                   : a?.id
       const time = f.clock,
         t = flight?.t ?? a?.t ?? (f.open ? 2.75 - f.open : f.result || f.intro)
-      const dt = max(0, time - previousClock)
+      const reset = previous !== f || time < previousClock
+      const dt = reset ? 0 : time - previousClock
+      previous = f
       previousClock = time
-      if (id !== old) {
-        anchor.splice(0, prior.length, ...prior)
-        change = time
-        old = id
-      }
-      if (id) sample(choreography[id], t, pose)
-      else for (let i = 0; i < pose.length; i++) pose[i] = (f.state === 'ready' ? show : rest)[i]
-      for (let i = 0; i < pose.length; i++)
-        prior[i] = pose[i] = lerp(
-          anchor[i],
-          pose[i],
-          f.state === 'ready' ? 1 : smooth(0, 0.109, time - change),
-        )
+      const pose = play(f, id, t)
+      const target = id ? 0.11 : 1
+      sway = reset ? target : sway + (target - sway) * (1 - exp(-dt * 9))
       const breath = sin(time * 2.1),
-        leap = flight ? sin(PI * clamp((t - 0.16) / 0.62)) : 0
+        leap = flight ? arcHeight(t, 0.16, 0.78) : 0
       const levitate = id === 'eclipse' ? smooth(1.45, 3.15, t) * (1 - smooth(4.39, 4.83, t)) : 0
-      const air = leap + levitate,
+      const { air, height } = landMotion(id, dt, reset, leap * 1.43 + levitate * 2.2, leap + levitate),
         fall = id === 'fall' ? smooth(0.23, 1.31, t) : 0
       let pulse = 0
       if (a) for (let j = 0; j < a.beats.length; j++) pulse = max(pulse, exp(-abs(t - a.beats[j]) * 7))
@@ -404,11 +365,13 @@ export function dancer(scene, model) {
       ink.flash.value = 0.77 * exp(-max(0, time - f.hitAt) * 21)
       ink.rim.value = 0.12 + pulse * 0.32 + levitate * 0.42
       updateFace(time, pulse + levitate * 0.69, f)
-      const [sink, yaw, pitch, bank] = pose
+      const stance = pivot(f.yaw, air, dt, reset)
+      const [sink, yaw, pitch] = pose
+      const bank = pose[3] + stance.lean
       const pelvis = bones.Hips
       pelvis.position.set(
-        0.034 * sin(time * 1.5) * (!id ? 1 : 0.11) - bank * 0.28,
-        1.188 - sink + 0.007 * breath,
+        0.034 * sin(time * 1.5) * sway - bank * 0.28 + stance.x,
+        1.188 - sink - stance.y + 0.007 * breath,
         -0.011 - 0.09 * fall,
       )
       pelvis.parent.worldToLocal(pelvis.position)
@@ -424,28 +387,14 @@ export function dancer(scene, model) {
         yaw * 0.27 + 0.06 * sin(time * 1.3),
         bank * 0.28 - 0.065,
       )
-      if (air > 0.01 || f.state === 'ready' || f.state === 'intro') {
-        step = null
-        for (const l of limbs) l.yaw = f.yaw
-      }
-      if (!step) {
-        const dist = (l) => abs(turn(l.yaw, f.yaw, 1) - l.yaw)
-        const l = dist(limbs[0]) > dist(limbs[1]) ? limbs[0] : limbs[1]
-        if (dist(l) > 0.32) step = { l, from: l.yaw, t: 0 }
-      }
-      if (step) {
-        step.t += dt
-        step.l.yaw = turn(step.from, f.yaw, smooth(0, 0.166, step.t))
-        if (step.t >= 0.166) step = null
-      }
       for (const l of limbs) {
         const {
           s,
           joints: [upper, shin, foot, arm, fore, hand],
           fan,
         } = l
-        const facing = l.yaw - f.yaw,
-          lift = step?.l === l ? 0.078 * sin((step.t / 0.166) * PI) : 0
+        const facing = turn(stance.yaw, l.yaw, 1) - stance.yaw,
+          lift = l.lift
         upper.getWorldPosition(hip)
         ankle
           .set(
@@ -489,8 +438,8 @@ export function dancer(scene, model) {
         )
         fan.pose(grip.joint, grip.rot, pose[i + 9], pulse + levitate * 0.48, time)
       }
-      root.position.y = leap * 1.43 + levitate * 2.2
-      root.rotation.y = f.yaw
+      root.position.y = height
+      root.rotation.y = stance.yaw
       root.updateMatrixWorld(true)
       for (const l of limbs) {
         l.fan.socket.applyMatrix4(root.matrixWorld)
