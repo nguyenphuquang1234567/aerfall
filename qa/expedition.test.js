@@ -167,6 +167,20 @@ test('Breach needs occupation. Invasion needs two waves. Far events expire and c
   assert.equal(f.events.length, 0)
   assert.equal(f.enemies.length, 0)
 })
+test('Both Cindermaw gloves connect at the edge of Vael’s body', () => {
+  const { g, f } = setup('cindermaw')
+  f.travel(g, { x: altar.x, z: altar.z + 3 })
+  f.awaken()
+  const b = f.boss
+  f.locked = b
+  b.stagger = 60
+  const hp = b.hp
+  for (let i = 0; i < 73; i++) g.tick(1 / 60, 0, 0, true)
+  assert.equal(g.hits, 3)
+  assert.equal(g.embers, 3)
+  assert.ok(g.distance >= 2.36 - 1e-6)
+  assert.equal(g.total, hp - b.hp)
+})
 test('Vael wakes, telegraphs attacks, summons a brood, enters last phase and can die', () => {
   const { g, f } = setup()
   f.travel(g, { x: altar.x, z: altar.z + 12 })

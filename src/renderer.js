@@ -42,6 +42,7 @@ export function pipeline(renderer, scene, effects, camera) {
     aria = { value: 0 },
     night = { value: 0 },
     eclipse = { value: 0 },
+    furnace = { value: 0 },
     jungle = { value: 0 },
     dusk = { value: 0 },
     ocean = { value: 0 },
@@ -50,7 +51,7 @@ export function pipeline(renderer, scene, effects, camera) {
     wave = { value: 0 },
     bloom = { value: 1 }
   const copy = screen(
-    `uniform float aria,night,eclipse,ocean,dusk,jungle,time;uniform sampler2D depthMap; uniform vec2 size;
+    `uniform float aria,night,eclipse,ocean,dusk,jungle,furnace,time;uniform sampler2D depthMap; uniform vec2 size;
  float zAt(vec2 uv){return 10.8/max(.001,180.-texture2D(depthMap,uv).r*179.94);}
  void main(){
   vec3 col=safeColor(texture2D(base,v).rgb);
@@ -64,6 +65,13 @@ export function pipeline(renderer, scene, effects, camera) {
   col*=mix(vec3(1.),vec3(.068,.125,.29),night*.83+dark*.17);
   float portrait=smoothstep(1.42,2.6,z);
   col*=mix(vec3(2.55,2.04,1.45),vec3(.62,.44,.86),portrait)*eclipse+(1.-eclipse);
+  if(furnace>.001){
+    float curtain=sin(5.*v.x+1.1*v.y-time*.6)+.4*sin(11.*v.x+2.*v.y+time*.38);
+    float haze=exp(-abs(7.5*(v.y-.42)-.52*curtain));
+    vec3 sky=mix(vec3(.036,.003,.033),vec3(.69,.109,.024),haze);
+    col*=mix(vec3(1.),mix(vec3(4.1,2.58,1.32),vec3(1.48,.95,.82),smoothstep(2.4,6.,z)),furnace);
+    col=mix(col,.48*col+sky,furnace*smoothstep(7.,32.,z));
+  }
   if(jungle>.001){
     vec2 p=v*vec2(size.x/size.y,1.);
     float curtain=sin(4.*p.x+1.56*v.y+time*.51)+.23*cos(11.*p.x-time);
@@ -112,6 +120,7 @@ export function pipeline(renderer, scene, effects, camera) {
       ocean,
       dusk,
       jungle,
+      furnace,
       time,
       depthMap: depth,
       size,
@@ -259,6 +268,8 @@ export function pipeline(renderer, scene, effects, camera) {
       if (g.tide) night.value = smooth(0.1, 0.83, t) * (1 - smooth(3.34, 4.78, t))
       if (g.vesper) night.value = smooth(0.117, 0.69, t) * (1 - smooth(3.692, 5.07, t))
       if (g.viridia) night.value = smooth(0.109, 0.584, t) * (1 - smooth(3.91, 5.22, t))
+      if (g.cinder) night.value = 0.89 * smooth(0.13, 0.88, t) * (1 - smooth(3.31, 4.53, t))
+      furnace.value = g.cinder ? night.value : 0
       jungle.value = g.viridia ? night.value : 0
       dusk.value = g.vesper ? night.value : 0
       ocean.value = g.tide ? night.value : 0

@@ -2,9 +2,17 @@ import { resource } from './files'
 export const fieldCues =
   'meadow rapids pine basalt bells grunt clack flap cap owl snarl stormcall rift fault vaelcast bruise evade clear'
 export class Sound {
-  constructor(field = false, rift = false, garden = false, rooftop = false) {
+  constructor(field = false, rift = false, garden = false, rooftop = false, folio = false) {
     this.rift = rift
-    this.bedName = rooftop ? 's_eaves' : garden ? 'm_conservatory' : rift ? 'hall' : 'wind'
+    this.bedName = folio
+      ? 'n_library'
+      : rooftop
+        ? 's_eaves'
+        : garden
+          ? 'm_conservatory'
+          : rift
+            ? 'hall'
+            : 'wind'
     this.muted = false
     this.buffers = {}
     this.active = new Set()
@@ -21,16 +29,18 @@ export class Sound {
     this.mix.connect(limiter).connect(this.ctx.destination)
     this.ready = Promise.all(
       (
-        'cut arc strike burst fall air chime charge step stepR plume peal wind draw silk clang gale bloom eclipse sunder crash rill pearl foam surge carp current oracle undertow deluge harp lyre prism strum flutter whisper snap timpani halo reverse coda glint dew sap thorn briar fume molt coil sigil wyrm eclipseRise ruin nectar' +
+        'cut arc strike burst fall air chime charge step stepR plume peal wind draw silk clang gale bloom eclipse sunder crash rill pearl foam surge carp current oracle undertow deluge harp lyre prism strum flutter whisper snap timpani halo reverse coda glint dew sap thorn briar fume molt coil sigil wyrm eclipseRise ruin nectar c_puff c_punch c_drum c_sizzle c_rush c_draw c_lion c_sun c_charm c_clasp c_fault' +
         (field
           ? ' ' + fieldCues
-          : rooftop
-            ? ' s_breath s_call s_cut s_dawn s_eaves s_feint s_flock s_gong s_heart s_ink s_line s_moon s_roof s_shard s_snap s_step s_storm s_twill s_vault s_vow s_wing'
-            : garden
-              ? ' m_briar m_bud m_butterfly m_carillon m_chrysalis m_conservatory m_curtsy m_diadem m_flit m_glassfall m_imprint m_midnight m_pin m_roundel m_unspool m_watch m_windup m_wings m_zip'
-              : rift
-                ? ' battuta cathedral column curtain drown finale fracture hall organ rainkey reprise rushline shiver string sun undertone undertowBell unfold'
-                : '')
+          : folio
+            ? ' n_library n_stamp n_open n_turn n_hop n_quill n_splash n_unfold n_slam n_crank n_tower n_song n_surf n_surge n_ward n_pagefall n_nova n_bell n_shimmer n_glide'
+            : rooftop
+              ? ' s_breath s_call s_cut s_dawn s_eaves s_feint s_flock s_gong s_heart s_ink s_line s_moon s_roof s_shard s_snap s_step s_storm s_twill s_vault s_vow s_wing'
+              : garden
+                ? ' m_briar m_bud m_butterfly m_carillon m_chrysalis m_conservatory m_curtsy m_diadem m_flit m_glassfall m_imprint m_midnight m_pin m_roundel m_unspool m_watch m_windup m_wings m_zip'
+                : rift
+                  ? ' battuta cathedral column curtain drown finale fracture hall organ rainkey reprise rushline shiver string sun undertone undertowBell unfold'
+                  : '')
       )
         .split(' ')
         .map(async (k) => {
@@ -55,7 +65,10 @@ export class Sound {
     p.pan.value = pan
     // Follow the leading edge across the stereo image during a moving cut.
     if (
-      (k === 'thorn' ||
+      (k === 'n_surge' ||
+        k === 'c_rush' ||
+        k === 'c_puff' ||
+        k === 'thorn' ||
         k === 'molt' ||
         k === 'whisper' ||
         k === 'flutter' ||
@@ -64,7 +77,10 @@ export class Sound {
         k === 'surge') &&
       pan
     )
-      p.pan.linearRampToValueAtTime(-pan, ctx.currentTime + (k === 'surge' ? 0.83 : 0.22) / rate)
+      p.pan.linearRampToValueAtTime(
+        -pan,
+        ctx.currentTime + (k === 'surge' || k === 'n_surge' ? 0.83 : 0.22) / rate,
+      )
     if (k === this.bedName) this.windLevel = gain.gain
     if (loop) src.level = gain.gain
     gain.gain.value = vol
@@ -99,6 +115,22 @@ export class Sound {
   // Drive contact layers from confirmed hits, so a miss only plays the air cue.
   venomPulse(enhanced, count) {
     this.play('dew', enhanced ? 0.235 : 0.155, 1.12 + 0.079 * count, count % 2 ? 0.19 : -0.19)
+  }
+  cinderHit({ a, i, rapid, big, power }) {
+    if (!power) return
+    const side = (a.id === 'b' || i % 2 ? 1 : -1) * 0.21
+    const heavy = big || a.id === 'f' || a.id === 'c' || (i > 0 && !rapid)
+    this.play('c_punch', rapid ? 0.58 : 0.84, rapid ? 1.1 + i * 0.084 : heavy ? 0.74 : 1.04, side)
+    this.play('c_clasp', rapid ? 0.105 : heavy ? 0.236 : 0.175, 1.38 - 0.117 * i, -side)
+    if (a.id === 'e' || a.id === 'r' || heavy)
+      this.play(
+        'c_drum',
+        big ? 0.99 : rapid ? 0.53 : 0.72,
+        rapid ? 1.07 + i * 0.155 : big ? 0.65 : 0.89,
+        side * 0.5,
+      )
+    if (a.id === 'f' && a.embers && i === 1) this.play('c_sun', 0.19 * a.embers, 1.46 - 0.125 * a.embers)
+    if (a.ignition === i) this.play('c_charm', 0.24, 1.54)
   }
   viridiaHit({ a, i, big, rapid, spent }) {
     const side = i % 2 ? 0.37 : -0.37

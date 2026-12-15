@@ -160,6 +160,8 @@ test('Style request waits for ultimate, preserves cooldowns, can be withdrawn an
   g.press('swap')
   assert.ok(g.viridia && g.cd.r === 0)
   g.press('swap')
+  assert.ok(g.cinder && g.cd.r === 0)
+  g.press('swap')
   assert.ok(g.vesper && g.cd.r === 0)
   g.press('swap')
   assert.ok(g.tide && g.cd.r === 0)
@@ -245,6 +247,8 @@ test('Tideglass ranged combo and style changes retain cooldowns and share dash',
   run(g, 0.49)
   assert(g.viridia && g.cd.dash > 0)
   g.press('swap')
+  assert(g.cinder && g.cd.dash > 0)
+  g.press('swap')
   assert(g.vesper && g.cd.dash > 0)
   g.press('swap')
   assert(g.tide && g.cd.dash > 0 && g.cd.r > 0)
@@ -287,7 +291,7 @@ for (const hz of [30, 60, 144]) {
     }
   })
 }
-test('Vesper combo, queue, five separate cooldowns and common dash', () => {
+test('Vesper combo, queue, six separate cooldowns and common dash', () => {
   const events = []
   const g = new Combat((event, data) => {
     if (event === 'start') events.push(data.id)
@@ -302,7 +306,7 @@ test('Vesper combo, queue, five separate cooldowns and common dash', () => {
   assert(!g.pendingSwap)
   g.press('swap')
   run(g, 5.04)
-  for (const kit of ['tideglass', 'nightbloom', 'skyweaver', 'viridia']) {
+  for (const kit of ['tideglass', 'nightbloom', 'skyweaver', 'viridia', 'cindermaw']) {
     assert.equal(g.kit, kit)
     assert.equal(g.cd.r, 0)
     g.press('swap')
@@ -356,6 +360,8 @@ for (const hz of [30, 60, 144]) {
     g.press('a')
     g.press('swap')
     run(g, 1, false, 0, 0, hz)
+    assert(g.cinder && g.venom.stacks === 1)
+    g.press('swap')
     assert(g.vesper && g.venom.stacks === 1)
     const t = g.time
     g.tick(0, 0, 0, false)
@@ -392,4 +398,71 @@ test('Six-stack cap, no application on missed casts and no tick drift on refresh
   assert.equal(g.venom.next, next)
   run(g, 5, true)
   assert.equal(g.venom.stacks, 6)
+})
+
+for (const hz of [30, 60, 144]) {
+  test('Cindermaw combo and contacts at ' + hz + ' Hz', () => {
+    const events = [],
+      cues = []
+    const g = new Combat((type, data) => {
+      if (type === 'hit') events.push([data.a.id, data.i, data.a.t])
+      if (type === 'cue') cues.push(data[0])
+    }, 'cindermaw')
+    g.z = 10.7
+    g.x = 0
+    for (const [key, hits, embers] of [
+      ['q', 2, 2],
+      ['e', 5, 3],
+      ['f', 2, 0],
+      ['r', 3, 0],
+    ]) {
+      g.press(key)
+      run(g, g.moves[key].length + 0.31, false, 0, 0, hz)
+      assert.equal(g.action, null)
+      assert.equal(g.embers, embers)
+      const landed = events.filter(([id]) => id === key)
+      assert.equal(landed.length, hits)
+      for (const [, i, t] of landed) assert.ok(Math.abs(t - g.moves[key].hit[i]) <= 1 / hz + 1e-8)
+      assert.equal(cues.splice(0).length, g.moves[key].cues.length)
+    }
+    assert.equal(g.total, maxHP - g.hp)
+    assert.equal(events.length, 12)
+    run(g, 1.21, true, 0, 0, hz)
+    assert.deepEqual(
+      events.slice(12).map(([id]) => id),
+      ['a', 'b', 'c'],
+    )
+    assert.equal(g.embers, 3)
+  })
+}
+test('Embers require confirmed hits, survive a swap and are spent once on both Kilnfall impacts', () => {
+  const g = new Combat(() => {}, 'cindermaw')
+  g.x = 0
+  g.z = 10.8
+  g.press('e')
+  run(g, 1.8)
+  assert.equal(g.embers, 0)
+  g.press('q')
+  g.press('swap')
+  run(g, 1.22)
+  assert.equal(g.embers, 2)
+  assert(g.vesper)
+  while (!g.cinder) g.press('swap')
+  assert(g.cd.q > 0)
+  g.z = 10.8
+  g.press('f')
+  run(g, 1.8)
+  assert.equal(g.embers, 2)
+  for (let count = 0; count <= 3; count++) {
+    const powers = []
+    const testGame = new Combat((type, d) => {
+      if (type === 'hit') powers.push(d.power)
+    }, 'cindermaw')
+    testGame.embers = count
+    testGame.press('f')
+    run(testGame, 2)
+    const base = 1850 * (1 + 0.27 * count)
+    assert.deepEqual(powers, [Math.round(base), Math.round(base * 0.63 * 1.015)])
+    assert.equal(testGame.embers, 0)
+  }
 })

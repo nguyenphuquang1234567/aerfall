@@ -1,3 +1,5 @@
+import { makeCinderFX, ember } from './cinderFX'
+import { cinderShader } from './cinderShader'
 import { makeViridiaFX, venom } from './viridiaFX'
 import { viridiaShader } from './viridiaShader'
 import { makeVesperFX, iris } from './vesperFX'
@@ -151,6 +153,7 @@ void main(){
  ${waterShader}
  ${vesperShader}
  ${viridiaShader}
+ ${cinderShader}
  #else
   float turbulence=noise(vec2(u*14.-clock*4.,y*6.+clock*.81));
   float thin=abs(y-.5);
@@ -743,13 +746,15 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
     gold,
     glow,
   })
+  const cinderFX = makeCinderFX({ make, put, hero, glow, gem })
   const viridiaFX = makeViridiaFX({ make, put, hero, world, glow, wave, waveGeo, gem })
   const vesperFX = makeVesperFX({ make, put, hero, wave, waveGeo, gem, gold, glow })
   const tideFX = makeTideFX({ make, put, world, hero, wave, waveGeo, gem, gold, glow })
   function update(g, dt) {
     const a = g.action,
       t = a?.t || 0,
-      id = (a?.sword || a?.tide || a?.vesper || a?.viridia) && a.id !== 'dash' ? null : a?.id,
+      id =
+        (a?.sword || a?.tide || a?.vesper || a?.viridia || a?.cinder) && a.id !== 'dash' ? null : a?.id,
       sim = g.time
     clock.value = sim
     sfx.forEach((o) => (o.visible = false))
@@ -905,6 +910,7 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
     tideFX(g, dt)
     vesperFX(g)
     viridiaFX(g)
+    cinderFX(g)
     impactAge += dt
     flashLight.intensity = impactScale * 32 * Math.exp(-impactAge * 11)
   }
@@ -926,19 +932,21 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
     hit({ a, big, rapid, i }) {
       impactAge = 0
       impactScale = big ? 1.75 : rapid ? 0.34 : 0.73
-      const palette = a.viridia
-        ? venom
-        : a.vesper
-          ? iris
-          : a.tide
-            ? ocean
-            : a.sword
-              ? violet
-              : a.id === 'r' || a.id === 'f'
-                ? fire
-                : a.id === 'e'
-                  ? ice
-                  : gold
+      const palette = a.cinder
+        ? ember
+        : a.viridia
+          ? venom
+          : a.vesper
+            ? iris
+            : a.tide
+              ? ocean
+              : a.sword
+                ? violet
+                : a.id === 'r' || a.id === 'f'
+                  ? fire
+                  : a.id === 'e'
+                    ? ice
+                    : gold
       flashLight.position.set(-sin(a.dir) * 0.55, 1.35, -cos(a.dir) * 0.55)
       flashLight.color.set(palette[1])
       burst(impactScale, palette, -sin(a.dir) * 0.44, 1.12, -cos(a.dir) * 0.44)

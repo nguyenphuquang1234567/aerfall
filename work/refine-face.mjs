@@ -220,3 +220,28 @@ export function refineFace(doc, name) {
   )
   console.log(name, 'triangles', before, '->', index.length / 3, 'face nodes', face.size)
 }
+
+// Keep the Meshy image, positions, UV islands and skin weights intact.
+// The T3 files split normals at every triangle. Share an area-weighted
+// normal across coincident head corners while keeping hard brim edges.
+export function smoothHead(doc, name) {
+  const prim = doc.getRoot().listMeshes()[0].listPrimitives()[0]
+  const positions=prim.getAttribute('POSITION')
+  const {nodes} = adjacency(positions.getArray(), prim.getIndices().getArray())
+  const normals = prim.getAttribute('NORMAL').getArray()
+  const sayo = name === 'sayo'
+  if (sayo) {
+    const mask = new Float32Array(positions.getCount())
+    for(const node of markFace(nodes,false)) {
+      for(const i of node.indices) mask[i]=node.weight
+    }
+    prim.setAttribute('_CHEEK',doc.createAccessor().setType('SCALAR').setArray(mask).setBuffer(doc.getRoot().listBuffers()[0]))
+  }
+  for (const {point, normal, indices} of nodes) {
+    if (point.y < (sayo ? 1.635 : 1.48) || normal.lengthSq() < 1e-20) continue
+    normal.normalize()
+    for(const i of indices){
+      if (sayo || point.y < 1.68 || vec(normals,i).dot(normal) > .42) normal.toArray(normals, 3*i)
+    }
+  }
+}

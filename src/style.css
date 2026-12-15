@@ -1040,3 +1040,63 @@ label {
   opacity: 1;
   transform: none;
 }
+.cinder #swap {
+  background: linear-gradient(112deg, #331026, #9b3322);
+}
+.cinder .skill.q {
+  background: radial-gradient(ellipse at 50% 90%, #ff9250, #bc3a1d 57%, #420f21);
+}
+.cinder .skill.e {
+  background: radial-gradient(ellipse at 50% 90%, #ff6d57, #a5183a 57%, #310f2b);
+}
+.cinder .skill.f {
+  background: radial-gradient(ellipse at 50% 90%, #ffb83c, #bb5217 57%, #3e1322);
+}
+.cinder .skill.r {
+  background: radial-gradient(ellipse at 50% 90%, #ffea88, #f66a21 32%, #a82914 63%, #410b23);
+  box-shadow:
+    0 0.15em 0.8em #3414258a,
+    0 0 1.2em #ff812abb;
+}
+.cinder .skill svg {
+  filter: drop-shadow(0 0 0.18em #ffa940ad);
+  color: #fffae4;
+}
+.embers {
+  display: none;
+}
+.cinder .embers {
+  position: absolute;
+  top: -1.45em;
+  display: flex;
+  gap: 0.38em;
+  pointer-events: none;
+}
+.embers b {
+  transform: rotate(45deg);
+  width: 0.88em;
+  height: 0.88em;
+  background: #37182b;
+  border: 0.11em solid #ffe3b1;
+  box-shadow: 0 0 0.24em #390c17;
+  transition:
+    background 0.1s,
+    box-shadow 0.1s;
+}
+.embers b:nth-child(2) {
+  margin-top: -0.3em;
+}
+.embers[data-count='1'] b:first-child,
+.embers[data-count='2'] b:nth-child(-n + 2),
+.embers[data-count='3'] b {
+  background: #fff5b8;
+  box-shadow:
+    inset 0 0 0.27em #ff6900,
+    0 0 0.44em 0.18em #ff6100;
+}
+.cinder .f:has([data-count='3']) {
+  border-color: #fff5ad;
+  box-shadow:
+    0 0 1em #ff9221,
+    inset 0 0 0.55em #ffe796;
+}

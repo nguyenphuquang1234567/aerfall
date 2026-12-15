@@ -1,3 +1,4 @@
+import { makeCinder, cinderPose } from './cinderPose'
 import { lastStand, alignToGround } from './lastStand'
 import { vanish } from './vanish'
 import { makeViridia, viridiaPose } from './viridiaPose'
@@ -203,7 +204,7 @@ function arm(nodes, left, p) {
     i += 3
   }
 }
-export function makeHero(asset, scene, weapon, catalyst, lyre, orchid) {
+export function makeHero(asset, scene, weapon, catalyst, lyre, orchid, lions) {
   const obj = new T.Group(),
     model = asset.scene,
     ctrl = new T.Group()
@@ -236,6 +237,7 @@ export function makeHero(asset, scene, weapon, catalyst, lyre, orchid) {
     prevHip = nodes.Hips.position.clone()
   const scarf = streamers(scene, model.getObjectByProperty('isSkinnedMesh', true))
   const blade = makeSword(weapon, nodes),
+    cinder = makeCinder(lions, scene, nodes),
     tide = makeTideglass(catalyst, obj, nodes),
     viridia = makeViridia(orchid, ctrl),
     vesper = makeVesper(lyre, ctrl, nodes)
@@ -256,6 +258,7 @@ export function makeHero(asset, scene, weapon, catalyst, lyre, orchid) {
   return {
     obj,
     blade,
+    cinder,
     tide,
     vesper,
     viridia,
@@ -285,7 +288,9 @@ export function makeHero(asset, scene, weapon, catalyst, lyre, orchid) {
       if (g.tide) tidePose(a?.id === 'dash' ? null : a, t, p)
       if (g.viridia) viridiaPose(a?.id === 'dash' ? null : a, t, p)
       if (g.vesper) vesperPose(a?.id === 'dash' ? null : a, t, p)
-      if ((!g.tide && !g.vesper && !g.viridia) || a?.id === 'dash') evaluate(a, t, p, g.sword)
+      if (g.cinder && a?.id !== 'dash') cinderPose(a, t, p)
+      if ((!g.cinder && !g.tide && !g.vesper && !g.viridia) || a?.id === 'dash')
+        evaluate(a, t, p, g.sword)
       // Solve in model coordinates before reapplying the player's world transform.
       obj.position.set(0, 0, 0)
       obj.rotation.set(0, 0, 0)
@@ -369,6 +374,7 @@ export function makeHero(asset, scene, weapon, catalyst, lyre, orchid) {
       lastSpin = down ? spinAtHit * (1 - smooth(0, 0.27, down)) : p[18] * rad
       alignToGround(ctrl, g, down, lastSpin)
       obj.updateMatrixWorld(true)
+      cinder.update(g, down)
       blade.update()
       vesper.update()
       viridia.update(g, dt, p, runAmount)

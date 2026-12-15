@@ -2,7 +2,7 @@
   "name": "aerfall",
   "version": "1.0.0",
   "scripts": {
-    "test": "node --test qa/combat.test.js qa/expedition.test.js qa/rift.test.js qa/clockrose.test.js qa/sayo.test.js",
+    "test": "node --test qa/combat.test.js qa/expedition.test.js qa/rift.test.js qa/clockrose.test.js qa/sayo.test.js qa/folio.test.js",
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",

@@ -1,3 +1,4 @@
+import { cinderMoves, maxEmbers } from './cindermaw.js'
 import { Venom, viridiaMoves, venomLife, venomBonus } from './viridia.js'
 import { vesperMoves } from './vesper.js'
 import { tideMoves } from './tideglass.js'
@@ -118,9 +119,9 @@ export const moves = {
     ],
   },
 }
-viridiaMoves.dash = vesperMoves.dash = swordMoves.dash = tideMoves.dash = moves.dash
-export const kits = ['skyweaver', 'nightbloom', 'tideglass', 'vesper', 'viridia']
-const moveSets = [moves, swordMoves, tideMoves, vesperMoves, viridiaMoves]
+cinderMoves.dash = viridiaMoves.dash = vesperMoves.dash = swordMoves.dash = tideMoves.dash = moves.dash
+export const kits = ['skyweaver', 'nightbloom', 'tideglass', 'vesper', 'cindermaw', 'viridia']
+const moveSets = [moves, swordMoves, tideMoves, vesperMoves, cinderMoves, viridiaMoves]
 export const maxHP = 40000
 export class Combat {
   constructor(emit, kit = 'skyweaver') {
@@ -134,10 +135,14 @@ export class Combat {
     this.time = this.stop = this.chain = this.hits = this.total = this.lastHit = this.restore = 0
     this.gait = new Gait()
     this.venom = new Venom()
+    this.embers = 0
     this.action = null
     this.next = null
     this.kits = kits.map(() => ({ q: 0, e: 0, f: 0, r: 0, dash: 0 }))
     this.pendingSwap = false
+  }
+  get cinder() {
+    return this.kit === 'cindermaw'
   }
   get viridia() {
     return this.kit === 'viridia'
@@ -207,6 +212,8 @@ export class Combat {
     this.action = {
       id,
       viridia: this.viridia,
+      cinder: this.cinder,
+      embers: this.cinder ? this.embers : 0,
       sword: this.sword,
       tide: this.tide,
       vesper: this.vesper,
@@ -222,7 +229,10 @@ export class Combat {
             ? Math.min(0, this.distance - move.retreat)
             : id === 'dash'
               ? move.move[2]
-              : Math.min(move.move?.[2] || 0, Math.max(0, this.distance - (id === 'r' ? 2.68 : 1.46))),
+              : Math.min(
+                  move.move?.[2] || 0,
+                  Math.max(0, this.distance - (id === 'r' ? 2.68 : this.cinder ? 1.3 : 1.46)),
+                ),
     }
     this.emit('start', this.action)
   }
@@ -272,9 +282,10 @@ export class Combat {
           return
         }
         const big =
-            a.id === 'r' && (!(a.sword || a.tide || a.vesper || a.viridia) || i === m.hit.length - 1),
+            a.id === 'r' &&
+            (!(a.sword || a.tide || a.vesper || a.viridia || a.cinder) || i === m.hit.length - 1),
           rapid =
-            a.vesper || a.viridia
+            a.vesper || a.viridia || a.cinder
               ? i < (m.rapidUntil ?? 0)
               : a.tide
                 ? a.id === 'f' && i < 7
@@ -286,11 +297,20 @@ export class Combat {
           spent * venomBonus +
           Math.round(
             m.power *
+              (a.cinder && a.id === 'f' ? 1 + 0.27 * a.embers : 1) *
               (m.mult?.[i] ?? (i === 6 ? 2.25 : big && i === 0 ? 1.6 : 1)) *
               (1 + 0.015 * Math.min(12, this.hits)),
           )
         if (spent) a.spent = spent
         const dealt = this.damage(power, a, i) ?? power
+        if (a.cinder && dealt > 0) {
+          a.confirmed = (a.confirmed || 0) | (1 << i)
+          if (a.id === 'f') this.embers = 0
+          else if (a.id !== 'r' && this.embers < maxEmbers) {
+            this.embers++
+            if (this.embers === maxEmbers) a.ignition = i
+          }
+        }
         this.stop = rapid ? 0.013 : big ? 0.092 : a.id === 'a' || a.id === 'b' ? 0.043 : 0.063
         this.emit('hit', { a, i, power: dealt, rapid, big, spent })
       })

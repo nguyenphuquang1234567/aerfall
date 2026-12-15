@@ -1,0 +1,206 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
+import { Folio, danger, spells, pickupRadius } from '../src/folio/duel.js'
+import { maxLife, vitality, rim, introTime } from '../src/rift/duel.js'
+import { kits } from '../src/combat.js'
+
+function setup(id, range = 6) {
+  const log = []
+  const g = new Folio((type, data) => log.push({ type, data, t: g.field.cast?.t }), kits[0])
+  const f = g.field
+  f.begin(g)
+  f.oz = 0
+  g.z = range
+  f.resolve(g)
+  f.idle = 100
+  if (id) f.conduct(g, id)
+  return { g, f, a: f.cast, log }
+}
+function stepTo(g, goal, hz = 60) {
+  const a = g.field.cast
+  for (let i = 0; i < hz * 10 && g.field.cast === a && a.t < goal; i++) g.tick(1 / hz)
+  assert.ok(a.t >= goal)
+}
+test('Nemi has her own opening and every style is selectable after the title', () => {
+  const g = new Folio(() => {}, kits[0]),
+    f = g.field
+  f.enter(g)
+  for (let j = 0; j < Math.ceil(introTime * 60) + 1; j++) g.tick(1 / 60)
+  assert.equal(f.state, 'duel')
+  const loaded = new Set()
+  for (let i = 0; i < kits.length; i++) {
+    loaded.add(g.kit)
+    g.press('swap')
+  }
+  assert.deepEqual(loaded, new Set(kits))
+  assert.equal(Object.keys(spells).length, 6)
+  assert.equal(Object.values(spells).filter((x) => x.ultimate).length, 2)
+  assert.equal(new Set(Object.values(spells).map((x) => x.sound)).size, 6)
+})
+for (const [id, spell] of Object.entries(spells))
+  test(id + ' locks each mark before the matching sound and accent at 30, 60 and 120 Hz', () => {
+    for (const hz of [30, 60, 120]) {
+      const { g, f, a, log } = setup(id)
+      for (const [i, at] of spell.beats.entries()) {
+        stepTo(g, at - spell.lead + 0.001, hz)
+        assert.equal(a.fired, i)
+        const m = a.marks[i]
+        assert.equal(m.at, at)
+        assert.equal(m.start, at - spell.lead)
+        const saved = { ...m }
+        stepTo(g, at, hz)
+        assert.deepEqual(m, saved)
+        assert.equal(a.fired, i + 1)
+        const impulse = log.filter((e) => e.type === 'accent')[i]
+        assert.ok(impulse.t >= at && impulse.t <= at + 1 / hz + 1e-7)
+        assert.ok(
+          log.some((e) => e.type === 'cue' && e.data[0] === 'n_' + spell.sound && e.t === impulse.t),
+        )
+      }
+      stepTo(g, spell.length, hz)
+      assert.equal(f.cast, null)
+      for (const event of log.filter((e) => e.type === 'cue'))
+        assert.ok(existsSync('public/sfx/' + event.data[0] + '.wav'), event.data[0])
+    }
+  })
+test('Hares latch separately, running after the first print avoids only that stamp', () => {
+  const { g, a, f } = setup('hare')
+  stepTo(g, 0.48)
+  const m = a.marks[0]
+  assert.equal(danger(m, 0, 6), true)
+  g.x = 2.36
+  f.resolve(g)
+  stepTo(g, 1.11)
+  assert.equal(f.life, vitality)
+  assert.equal(m.x, 0)
+  stepTo(g, 1.94)
+  assert.equal(f.life, vitality - a.power)
+  assert.equal(a.marks[1].x, 2.36)
+})
+test('Ink and surf measure perpendicular distance, not distance to the projected centre', () => {
+  for (const id of ['whale', 'quill']) {
+    const { g, a } = setup(id)
+    stepTo(g, a.beats[0] - 0.35)
+    const m = a.marks[0],
+      s = Math.sin(m.yaw),
+      c = Math.cos(m.yaw)
+    for (const sign of [-1, 1])
+      for (const delta of [-0.01, 0.01]) {
+        const lateral = sign * (m.w + delta)
+        assert.equal(danger(m, m.x + s * 5 + c * lateral, m.z + c * 5 - s * lateral), delta < 0)
+      }
+    g.x = m.x + c * (m.w + 0.13)
+    g.z = m.z - s * (m.w + 0.13)
+    stepTo(g, a.beats[0])
+    assert.equal(g.field.life, vitality)
+  }
+})
+test('First the outer pages, then only the spine. Switching lanes avoids both.', () => {
+  const { g, f, a } = setup('fold')
+  stepTo(g, 1.54)
+  assert.equal(f.life, vitality)
+  g.x = 3
+  stepTo(g, 2.71)
+  assert.equal(f.life, vitality)
+  assert.equal(danger(a.marks[1], 0, 6), true)
+  assert.equal(danger(a.marks[0], 3, 6), true)
+})
+test('The paper walls leave a hole until the central keep pops up', () => {
+  const { g, a, f } = setup('keep', 2.5)
+  stepTo(g, 1.36)
+  assert.equal(f.life, vitality)
+  assert.equal(danger(a.marks[0], 5, 0), true)
+  assert.equal(danger(a.marks[0], 7.2, 0), false)
+  stepTo(g, 2.43)
+  assert.equal(f.life, vitality - a.power)
+})
+test('Either bookmark grants the moving shield. A late dodge alone fails on the last page.', () => {
+  for (const i of [0, 1, -1]) {
+    const { g, a, f } = setup('final', rim)
+    g.press('r')
+    assert.equal(g.action, null)
+    stepTo(g, 0.64)
+    if (i !== -1) {
+      const p = a.spots[i]
+      assert.ok(Math.hypot(p.x, p.z) + pickupRadius < rim)
+      g.x = p.x
+      g.z = p.z
+      stepTo(g, 0.86)
+      assert.equal(f.shelter, true)
+      g.x = 0
+      g.z = 4
+    }
+    stepTo(g, 5.88)
+    g.press('dash')
+    stepTo(g, 6.11)
+    assert.equal(f.life, i === -1 ? vitality - a.power : vitality)
+  }
+})
+test('Correctly timed dash through the centre preserves health and breaks concentration', () => {
+  const { g, f } = setup('hare')
+  stepTo(g, 1.036)
+  g.press('dash')
+  stepTo(g, 1.11)
+  assert.equal(f.life, vitality)
+  assert.equal(f.poise, 10300 - 2750)
+})
+test('Interrupting a tell cancels its scheduled hits and opens the damage window', () => {
+  const { g, f, log } = setup('quill')
+  stepTo(g, 0.59)
+  g.damage(10500, { id: 'a' })
+  g.tick(0.02)
+  assert.ok(f.open > 0)
+  assert.equal(f.cast, null)
+  assert.equal(g.damage(1000, { id: 'b' }), 1480)
+  for (let j = 0; j < 170; j++) g.tick(1 / 60)
+  assert.equal(f.open, 0)
+  assert.equal(log.filter((e) => e.type === 'accent').length, 0)
+})
+test('Gate damage cannot skip a chapter and the two ultimate sequences return to real combat', () => {
+  const { g, f, log } = setup()
+  f.idle = 0
+  for (const [id, phase, k] of [
+    ['whale', 2, 0.68],
+    ['final', 3, 0.34],
+  ]) {
+    g.damage(maxLife, { id: 'r' })
+    assert.equal(g.hp, Math.round(maxLife * k))
+    for (let j = 0; j < 90 && !f.cast; j++) g.tick(1 / 60)
+    assert.equal(f.phase, phase)
+    assert.equal(f.cast.id, id)
+    stepTo(g, spells[id].length)
+  }
+  assert.deepEqual(
+    log.filter((e) => e.type === 'hush').map((e) => e.data),
+    [true, false, true, false],
+  )
+  g.damage(maxLife, { id: 'e' })
+  g.tick(0.02)
+  assert.equal(f.state, 'won')
+  assert.equal(g.total, maxLife)
+})
+test('A close second chapter follow-up is a keep, a distant one is a hare', () => {
+  for (const range of [3, 7]) {
+    const { g, a, f } = setup('quill', range)
+    f.phase = 2
+    stepTo(g, a.length)
+    for (let j = 0; j < 9; j++) g.tick(1 / 60)
+    assert.equal(f.cast?.id, range === 3 ? 'keep' : 'hare')
+  }
+})
+test('A glide rebases the world without moving Liora, defeat clears the active cast', () => {
+  const { g, f } = setup()
+  const x = f.x,
+    z = f.z
+  f.glide(g, 'keep')
+  assert.equal(f.canHit(), false)
+  for (let j = 0; j < 75; j++) g.tick(1 / 60)
+  assert.ok(Math.hypot(f.x - x, f.z - z) < 1e-6)
+  assert.equal(f.cast?.id, 'keep')
+  f.life = 1
+  stepTo(g, 1.31)
+  assert.equal(f.state, 'lost')
+  assert.equal(f.cast, null)
+  assert.equal(f.flightPlan, null)
+})

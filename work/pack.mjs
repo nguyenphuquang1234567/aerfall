@@ -1,6 +1,6 @@
 import { separateBoots } from './mirelle-boots.mjs'
 import { fitT3 } from './t3-rig.mjs'
-import { refineFace } from './refine-face.mjs'
+import { refineFace, smoothHead } from './refine-face.mjs'
 import { rigCreature } from './creature-rig.mjs'
 import { graftHands } from './finger-rig.mjs'
 import { NodeIO, getBounds } from '@gltf-transform/core'
@@ -9,7 +9,8 @@ import sharp from 'sharp'
 const io = new NodeIO()
 for (const name of process.argv.slice(2)) {
   const t3 = name === 'sayo' || name === 'mirelle'
-  const src = await io.read('work/meshy/' + (t3 ? 't3/' : '') + name + '.glb'),
+  const quadSource = t3 || name === 'nemi'
+  const src = await io.read('work/meshy/' + (quadSource ? 't3/' : '') + name + '.glb'),
     root = src.getRoot()
   console.log(
     name,
@@ -74,9 +75,11 @@ for (const name of process.argv.slice(2)) {
         )
     }
   }
-  const size = t3
+  const size = quadSource
     ? 4096
-    : ['ilyra', 'rig', 'nightbloom', 'tideglass', 'vesper', 'viridia', 'tempest'].includes(name)
+    : ['ilyra', 'rig', 'cindermaw', 'nightbloom', 'tideglass', 'vesper', 'viridia', 'tempest'].includes(
+          name,
+        )
       ? 2048
       : ['dummy', 'hydra', 'warden', 'spire', 'windmill', 'arcade'].includes(name)
         ? 1536
@@ -85,17 +88,19 @@ for (const name of process.argv.slice(2)) {
     dedup(),
     join(),
     prune(),
-    textureCompress({
+    // These T3 rigs already carry the original Meshy 4K JPEG.
+    ...(name === 'nemi' || name === 'sayo' ? [] : [textureCompress({
       encoder: sharp,
       targetFormat: 'jpeg',
-      quality: ['sayo', 'mirelle', 'ilyra', 'rig'].includes(name) ? 96 : 90,
+      quality: ['mirelle', 'ilyra', 'rig', 'cindermaw'].includes(name) ? 96 : 90,
       resize: [size, size],
-    }),
+    })]),
   )
   rigCreature(src, name)
-  if (t3) {
-    fitT3(src, name)
-    if (name === 'mirelle') separateBoots(root.listMeshes()[0].listPrimitives()[0])
+  if (t3) fitT3(src, name)
+  if (name === 'nemi' || name === 'sayo') smoothHead(src,name)
+  if (name === 'mirelle') {
+    separateBoots(root.listMeshes()[0].listPrimitives()[0])
     refineFace(src, name)
     await src.transform(weld(), prune())
   }

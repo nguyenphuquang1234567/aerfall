@@ -1,0 +1,13 @@
+{
+  "ai_model": "meshy-t2.5",
+  "model_type": "smart-topology",
+  "target_polycount": 12000,
+  "should_texture": true,
+  "texture_model": "meshy-n1",
+  "target_formats": [
+    "glb"
+  ],
+  "file_path": "work/art/cindermaw.png",
+  "response_format": "json",
+  "task_id": "01a277b7-b521-76a6-9cef-88f1a01d0c60"
+}

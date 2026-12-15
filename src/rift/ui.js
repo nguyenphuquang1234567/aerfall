@@ -28,24 +28,30 @@ export function riftUI(state, input) {
   const hud = $('#hud')
   const garden = !!state.g.field.clockrose
   const night = !!state.g.field.sayo
-  const title = night ? 'Sayo' : garden ? 'Mirelle' : 'Ilyra'
+  const folio = !!state.g.field.folio
+  const title = folio ? 'Nemi' : night ? 'Sayo' : garden ? 'Mirelle' : 'Ilyra'
   const alternate = night ? 'Ilyra' : garden ? 'Ilyra' : 'Mirelle'
-  const emblem = night
-    ? `<svg viewBox="0 0 110 65" fill="currentColor"><path d="M75 4A32 32 0 1 0 84 47A28 28 0 0 1 75 4Z"/><path d="M43 37Q61 11 93 12L76 22 83 22 56 33 66 33 42 42 22 57Z"/></svg>`
-    : garden
-      ? `<svg viewBox="0 0 110 68" fill="none" stroke="currentColor" stroke-width="2"><path d="M55 42 Q36 2 3 4 Q6 36 37 40 Q14 47 26 62 Q46 64 55 42 Q69 66 84 62 Q96 44 73 40 Q102 37 107 4 Q77 2 55 42Z M55 42L16 15M55 42L94 15M54 35L43 9M56 35L67 9"/><path fill="currentColor" d="M55 22L62 37L55 54L48 37Z"/></svg>`
-      : fan
+  const emblem = folio
+    ? `<svg viewBox="0 0 100 66" fill="none" stroke="currentColor" stroke-width="2"><path d="M50 58Q33 43 8 48V16Q33 11 50 32Q67 11 92 16V48Q67 43 50 58V32M3 23V54Q28 48 50 62Q72 48 97 54V23"/><path fill="currentColor" d="M50 2L53 11L61 14L53 17L50 26L47 17L39 14L47 11Z"/></svg>`
+    : night
+      ? `<svg viewBox="0 0 110 65" fill="currentColor"><path d="M75 4A32 32 0 1 0 84 47A28 28 0 0 1 75 4Z"/><path d="M43 37Q61 11 93 12L76 22 83 22 56 33 66 33 42 42 22 57Z"/></svg>`
+      : garden
+        ? `<svg viewBox="0 0 110 68" fill="none" stroke="currentColor" stroke-width="2"><path d="M55 42 Q36 2 3 4 Q6 36 37 40 Q14 47 26 62 Q46 64 55 42 Q69 66 84 62 Q96 44 73 40 Q102 37 107 4 Q77 2 55 42Z M55 42L16 15M55 42L94 15M54 35L43 9M56 35L67 9"/><path fill="currentColor" d="M55 22L62 37L55 54L48 37Z"/></svg>`
+        : fan
   hud.classList.toggle('clockrose', garden)
+  hud.classList.toggle('folio', folio)
   hud.classList.toggle('sayo', night)
   hud.classList.add('theatre')
   $('#reset').textContent = 'Leave duel'
   $('.reference').insertAdjacentHTML(
     'beforeend',
-    night
-      ? '<br>Vermilion warns of danger. Silver marks an opening.<br>When the rain stops, stand still outside the shadow.'
-      : garden
-        ? '<br>Dash at impact to recover health. Leave the coral areas.<br>When time stops, attack Mirelle to shatter the cocoon.'
-        : '<br>Dash at impact to recover health and break her guard.<br>Amber marks danger. Jade marks shelter.',
+    folio
+      ? '<br>Move out of coral ink. Mint bookmarks shield you from the last page.'
+      : night
+        ? '<br>Vermilion warns of danger. Silver marks an opening.<br>When the rain stops, stand still outside the shadow.'
+        : garden
+          ? '<br>Dash at impact to recover health. Leave the coral areas.<br>When time stops, attack Mirelle to shatter the cocoon.'
+          : '<br>Dash at impact to recover health and break her guard.<br>Amber marks danger. Jade marks shelter.',
   )
   $('.panel').insertAdjacentHTML(
     'beforeend',
@@ -56,23 +62,24 @@ export function riftUI(state, input) {
     `
  <section id="playbill">
  <button id="return">‹ &nbsp; Expeditions</button>
- <div class="rivals"><button id="other-rift">${night ? 'Mirelle' : 'Sayo'} &nbsp; ›</button><button id="change-rift">${alternate} &nbsp; ›</button></div>
+ <div class="rivals"><button id="folio-rift">${folio ? 'Ilyra' : 'Nemi'} &nbsp; ›</button><button id="other-rift">${night ? 'Mirelle' : 'Sayo'} &nbsp; ›</button><button id="change-rift">${alternate} &nbsp; ›</button></div>
  <article>
  <div class="bill-sign"><i></i>${emblem}<i></i></div>
  <div class="bill-over">Boss Rift</div>
  <h1>${title}</h1>
- <div class="bill-sub">${night ? 'The Last Nightjar' : garden ? 'Keeper of the Last Wish' : 'Conductor of the Drowned Sun'}</div>
+ <div class="bill-sub">${folio ? 'Witch of the Unwritten' : night ? 'The Last Nightjar' : garden ? 'Keeper of the Last Wish' : 'Conductor of the Drowned Sun'}</div>
  <div class="bill-rule"><i></i>✦<i></i></div>
- <p>${night ? 'The rain stopped for a single breath.<br>Only her shadow crossed the roof.' : garden ? 'She stole a minute from midnight.<br>Every rose has bloomed in it ever since.' : 'The tide has taken the orchestra.<br>She still conducts the final movement.'}</p>
+ <p>${folio ? 'She drew a sea across the sky.<br>Now something stirs beneath the ink.' : night ? 'The rain stopped for a single breath.<br>Only her shadow crossed the roof.' : garden ? 'She stole a minute from midnight.<br>Every rose has bloomed in it ever since.' : 'The tide has taken the orchestra.<br>She still conducts the final movement.'}</p>
  <button id="enter-rift"><span>Enter Rift</span> <span>›</span></button>
  </article></section>
- <div id="overture"><div class="title-shot"><small>${night ? 'THE SILENT EAVES' : garden ? 'THE CLOCKROSE GARDEN' : 'THE SUNKEN OPERA'}</small><b>${title}</b></div><button id="skip-rift">Skip &nbsp; »</button></div>
+ <div id="overture"><div class="title-shot"><small>${folio ? 'THE FLOATING LIBRARY' : night ? 'THE SILENT EAVES' : garden ? 'THE CLOCKROSE GARDEN' : 'THE SUNKEN OPERA'}</small><b>${title}</b></div><button id="skip-rift">Skip &nbsp; »</button></div>
  <div id="movement"><small></small><b>${title}</b>
  <div class="boss-life"><i></i></div><div class="resolve"><i></i></div><em></em></div>
  <div id="instruction"><b></b><span></span><i></i></div>
  <div id="applause"><strong></strong></div>
  <div id="endscreen"><div class="bill-sign"><i></i>${emblem}<i></i></div><div class="bill-over">Boss Rift</div><b></b><p></p><button id="retry">Fight again</button><button id="leave-rift">Return to Expeditions</button></div>`,
   )
+  $('#folio-rift').onclick = () => travel(state, folio ? 'rift' : 'nemi')
   $('#other-rift').onclick = () => travel(state, night ? 'clockrose' : 'sayo')
   $('#change-rift').onclick = () => travel(state, night || garden ? 'rift' : 'clockrose')
   const home = () => travel(state, 'expeditions')
@@ -128,7 +135,8 @@ export function riftUI(state, input) {
       show('.points', fmt(f.life) + ' / 18,640')
       show(
         '#movement small',
-        (night ? 'WATCH  ' : garden ? 'HOUR  ' : 'MOVEMENT  ') + ['I', 'II', 'III'][f.phase - 1],
+        (folio ? 'CHAPTER  ' : night ? 'WATCH  ' : garden ? 'HOUR  ' : 'MOVEMENT  ') +
+          ['I', 'II', 'III'][f.phase - 1],
       )
       $('.boss-life i').style.transform = 'scaleX(' + g.hp / maxLife + ')'
       $('.resolve i').style.transform =

@@ -4,7 +4,8 @@ const b = await chromium.launch({
   channel: 'chrome',
   args: ['--use-angle=metal', '--autoplay-policy=no-user-gesture-required'],
 })
-const dir = 'work/record'
+const cinder = process.argv.includes('--cindermaw')
+const dir = cinder ? 'work/record/cinder/film' : 'work/record'
 fs.mkdirSync(dir, { recursive: true })
 try {
   const page = await b.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 })
@@ -14,13 +15,15 @@ try {
   const tide = process.argv.includes('--tide')
   await page.goto(
     'http://127.0.0.1:5177/' +
-      (viridia
-        ? '?style=viridia'
-        : vesper
-          ? '?style=vesper'
-          : tide
-            ? '?style=tideglass'
-            : '?style=nightbloom'),
+      (cinder
+        ? '?style=cindermaw'
+        : viridia
+          ? '?style=viridia'
+          : vesper
+            ? '?style=vesper'
+            : tide
+              ? '?style=tideglass'
+              : '?style=nightbloom'),
   )
   await page.waitForFunction(() => !!window.qa && !document.querySelector('#load'))
   const session = await page.context().newCDPSession(page),
@@ -34,7 +37,8 @@ try {
   const wait = (t) => page.waitForTimeout(t),
     key = (k) => page.keyboard.press(k)
   const blade = process.argv.includes('--sword')
-  if (!viridia && !vesper && !tide && !blade && !process.argv.includes('--running')) await key('v')
+  if (!cinder && !viridia && !vesper && !tide && !blade && !process.argv.includes('--running'))
+    await key('v')
   await page.evaluate(async () => {
     const sfx = qa.sfx
     await sfx.ctx.resume()
@@ -80,6 +84,30 @@ try {
     await wait(1840)
     await page.keyboard.up('w')
     await wait(530)
+  } else if (cinder) {
+    const done = () => page.waitForFunction(() => !qa.g.action)
+    const cast = async (k) => {
+      await key(k)
+      await page.waitForFunction((id) => qa.g.action?.id === id, k, { timeout: 1700 })
+      await done()
+    }
+    await wait(780)
+    await cast('q')
+    await page.keyboard.down('j')
+    await page.waitForFunction(() => qa.g.action?.id === 'c')
+    await page.keyboard.up('j')
+    await done()
+    await page.keyboard.down('s')
+    await wait(70)
+    await key('Space')
+    await wait(190)
+    await page.keyboard.up('s')
+    await done()
+    for (const k of ['e', 'f', 'r']) {
+      await wait(260)
+      await cast(k)
+    }
+    await wait(1100)
   } else {
     if (blade) {
       await wait(620)

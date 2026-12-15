@@ -67,7 +67,10 @@ export function director(camera) {
       // The shot between the two hard cuts looks back at the player from
       // the dummy's position. Omit its mesh only for that reverse angle.
       this.reverseAngle =
-        id === 'r' && !reduced && t >= 0.16 && ((a.vesper && t < 1.068) || (a.viridia && t < 1.063))
+        id === 'r' &&
+        !reduced &&
+        t >= 0.16 &&
+        ((a.cinder && t < 1.045) || (a.vesper && t < 1.068) || (a.viridia && t < 1.063))
       const portrait = camera.aspect < 1.1,
         slider = portrait ? 0.36 : 0.78
       const field = g.field
@@ -118,7 +121,7 @@ export function director(camera) {
         r += spread * 0.84
         fov += spread * 7
       }
-      if ((a?.vesper || a?.viridia) && id !== 'dash') {
+      if ((a?.vesper || a?.viridia || (a?.cinder && (id === 'f' || id === 'e'))) && id !== 'dash') {
         const span =
           smooth(0.02, 0.38, t) * (1 - smooth(g.moves[id].cancel - 0.36, g.moves[id].cancel, t))
         r += span * (id === 'f' ? 1.61 : id === 'e' ? 1.05 : 0.65)
@@ -139,8 +142,28 @@ export function director(camera) {
           ? smooth(0.16, 1.15, t) *
             (1 -
               smooth(
-                a.viridia ? 4.12 : a.vesper ? 3.87 : a.tide ? 3.4 : a.sword ? 2.95 : 2.1,
-                a.viridia ? 5.26 : a.vesper ? 5.12 : a.tide ? 4.8 : a.sword ? 4.41 : 3.68,
+                a.cinder
+                  ? 3.48
+                  : a.viridia
+                    ? 4.12
+                    : a.vesper
+                      ? 3.87
+                      : a.tide
+                        ? 3.4
+                        : a.sword
+                          ? 2.95
+                          : 2.1,
+                a.cinder
+                  ? 4.6
+                  : a.viridia
+                    ? 5.26
+                    : a.vesper
+                      ? 5.12
+                      : a.tide
+                        ? 4.8
+                        : a.sword
+                          ? 4.41
+                          : 3.68,
                 t,
               ))
           : 0
@@ -198,15 +221,17 @@ export function director(camera) {
       }
       let roll = 0
       if (id === 'r' && !reduced) {
-        const f = a.viridia
-            ? 1 - smooth(4.21, 5.32, t)
-            : a.vesper
-              ? 1 - smooth(4.19, 5.18, t)
-              : a.tide
-                ? 1 - smooth(3.99, 4.96, t)
-                : a.sword
-                  ? 1 - smooth(3.39, 4.48, t)
-                  : 1 - smooth(3.0, 3.85, t),
+        const f = a.cinder
+            ? 1 - smooth(3.64, 4.62, t)
+            : a.viridia
+              ? 1 - smooth(4.21, 5.32, t)
+              : a.vesper
+                ? 1 - smooth(4.19, 5.18, t)
+                : a.tide
+                  ? 1 - smooth(3.99, 4.96, t)
+                  : a.sword
+                    ? 1 - smooth(3.39, 4.48, t)
+                    : 1 - smooth(3.0, 3.85, t),
           angle = a.dir
         function local(at, side, height, front) {
           at.set(
@@ -219,6 +244,36 @@ export function director(camera) {
           path.copy(eye).lerp(target, 0.25 * smooth(0, 0.16, t))
           look.copy(target)
           look.y += 0.08
+        } else if (a.cinder) {
+          const d = Math.min(g.distance, 7.2)
+          if (t < 1.045) {
+            const u = smooth(0.14, 1.06, t),
+              clap = smooth(0.36, 0.48, t) * (1 - smooth(0.48, 0.79, t))
+            local(path, 0.89 - 1.38 * u, 1.48 + 0.26 * u, 1.98 - 0.33 * u - 0.12 * clap)
+            local(look, 0, 1.22 + 0.077 * u - 0.068 * clap, 0.19)
+            fov = 44 - 4 * u + (portrait ? 27 : 0)
+            roll = -0.09 + 0.157 * u
+          } else if (t < 2.57) {
+            const u = smooth(1.025, 2.63, t),
+              az = -0.87 + 1.61 * u
+            const r = 8.55 + 0.6 * sin(Math.PI * u) + (portrait ? 4 : 0)
+            local(path, sin(az) * r, 1.02 + 2.65 * u, d * 0.65 - cos(az) * r)
+            local(look, 0.37 - 0.74 * u, 1.68 + 0.67 * sin(Math.PI * u), d * 0.62)
+            fov = (portrait ? 71 : 54) + 4 * sin(Math.PI * u)
+            roll = 0.115 - 0.208 * u
+          } else {
+            const hit = smooth(2.94, 3.22, t),
+              lift = smooth(3.15, 4.23, t)
+            local(
+              path,
+              -4.78 + 6.48 * lift,
+              1.02 + 2.27 * hit + 6.17 * lift,
+              d - 5.42 - 3.67 * hit - (portrait ? 4 : 0),
+            )
+            local(look, 0, 3.2 - 1.72 * hit - 0.73 * lift, d - 1.26 + 1.26 * hit)
+            fov = lerp(fov, (portrait ? 70 : 49) + 12 * hit, f)
+            roll = 0.119 - 0.18 * lift
+          }
         } else if (a.viridia) {
           const d = g.distance
           if (t < 1.063) {

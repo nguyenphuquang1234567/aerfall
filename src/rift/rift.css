@@ -491,3 +491,46 @@ nav .rift-entry {
     font-size: 1em;
   }
 }
+.folio #playbill {
+  background: linear-gradient(90deg, #111732f2, #142044cd 23%, #22244c66 43%, transparent 65%);
+}
+.folio .bill-sub,
+.folio #overture small,
+.folio .bill-over,
+.folio .bill-sign,
+.folio #movement small {
+  color: #a8ffe1;
+}
+.folio #enter-rift,
+.folio #retry {
+  background: linear-gradient(114deg, #ffbd76, #fff2c0, #ffa960);
+  color: #362044;
+}
+.folio .rivals button {
+  background: linear-gradient(118deg, #354879eb, #171d46ec);
+}
+.folio .rivals button:hover {
+  background: #464889;
+}
+.folio .boss-life i {
+  background: linear-gradient(90deg, #e36570, #ffb371, #ffedaa);
+}
+@media (max-width: 510px) {
+  .rivals {
+    right: 0.7em;
+  }
+  .rivals button {
+    padding: 0.45em 0.46em;
+    font-size: 0.9em;
+  }
+  .folio #playbill {
+    background: linear-gradient(0deg, #101733f1, #12173578 32%, transparent 66%);
+  }
+}
+
+@media (min-aspect-ratio: 1/1) {
+  .folio[data-play='won'] #endscreen {
+    padding-right: 43%;
+    background: linear-gradient(90deg, #0d1135ef, #141636c4 37%, #14163623 65%, transparent);
+  }
+}

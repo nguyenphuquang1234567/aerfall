@@ -590,7 +590,8 @@ export class Field {
   hurtEnemy(g, power, a, i) {
     const primary = this.injure(g, this.target, power)
     if (!a) return primary
-    const area = { a: 1.35, b: 1.7, c: 2.55, q: 3.12, e: 4.68, f: 5.4, r: 9.8 }[a.id]
+    const area =
+      g.moves[a.id].area ?? { a: 1.35, b: 1.7, c: 2.55, q: 3.12, e: 4.68, f: 5.4, r: 9.8 }[a.id]
     for (const e of this.enemies) {
       if (e === this.target || !e.hp || dist(this.ox, this.oz, e) > area) continue
       const spent = a.viridia ? e.venom.apply(a, i, g.time) : 0
@@ -622,6 +623,7 @@ export class Field {
     this.send('wound', h.damage)
     if (!this.life) {
       this.down = 0.001
+      g.embers = 0
       this.fallYaw = g.yaw
       g.vx = g.vz = 0
       if (g.action) this.send('end', g.action)
