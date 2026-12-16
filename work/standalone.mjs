@@ -1,5 +1,6 @@
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs'
 import { extname, basename } from 'node:path'
+import { kits } from '../src/combat.js'
 const mime = {
   '.glb': 'model/gltf-binary',
   '.wav': 'audio/wav',
@@ -21,6 +22,7 @@ const inline = sheet.replace(/url\(([^)]+)\)/g, (match, path) => {
 })
 for (const dir of ['assets', 'sfx'])
   for (const name of readdirSync('dist/' + dir)) {
+    if (!kits.includes('yozora') && (name === 'yozora.glb' || /^y_.*\.wav$/.test(name))) continue
     const type = mime[extname(name)]
     if (!['model/gltf-binary', 'audio/wav', 'image/jpeg'].includes(type)) continue
     const path = './' + dir + '/' + name

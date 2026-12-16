@@ -238,7 +238,7 @@ export function makeHero(asset, scene, weapon, catalyst, lyre, orchid, lions, la
     prevHip = nodes.Hips.position.clone()
   const scarf = streamers(scene, model.getObjectByProperty('isSkinnedMesh', true))
   const blade = makeSword(weapon, nodes),
-    yozora = makeLantern(lantern, ctrl),
+    yozora = lantern && makeLantern(lantern, ctrl),
     cinder = makeCinder(lions, scene, nodes),
     tide = makeTideglass(catalyst, obj, nodes),
     viridia = makeViridia(orchid, ctrl),
@@ -247,7 +247,8 @@ export function makeHero(asset, scene, weapon, catalyst, lyre, orchid, lions, la
     lastSpin = 0,
     spinAtHit = 0,
     side = 1
-  const props = [blade.sword, tide.focus, viridia.focus, vesper.focus, yozora.focus]
+  const props = [blade.sword, tide.focus, viridia.focus, vesper.focus]
+  if (yozora) props.push(yozora.focus)
   const baseScales = props.map((m) => m.scale.clone())
   const qArm = new T.Quaternion(),
     qFore = new T.Quaternion()
@@ -381,7 +382,7 @@ export function makeHero(asset, scene, weapon, catalyst, lyre, orchid, lions, la
       cinder.update(g, down)
       blade.update()
       vesper.update()
-      yozora.update(g, dt, p, runAmount)
+      yozora?.update(g, dt, p, runAmount)
       viridia.update(g, dt, p, runAmount)
       tide.update(g, dt, p, runAmount)
       const recoil = g.field ? 1 - smooth(0.012, 0.39, g.field.clock - g.field.lastWound) : 0

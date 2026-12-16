@@ -127,8 +127,8 @@ lanternMoves.dash =
   swordMoves.dash =
   tideMoves.dash =
     moves.dash
-export const kits = ['skyweaver', 'nightbloom', 'tideglass', 'vesper', 'cindermaw', 'yozora', 'viridia']
-const moveSets = [moves, swordMoves, tideMoves, vesperMoves, cinderMoves, lanternMoves, viridiaMoves]
+export const kits = ['skyweaver', 'nightbloom', 'tideglass', 'vesper', 'cindermaw', 'viridia']
+const moveSets = [moves, swordMoves, tideMoves, vesperMoves, cinderMoves, viridiaMoves]
 export const maxHP = 40000
 export class Combat {
   constructor(emit, kit = 'skyweaver') {

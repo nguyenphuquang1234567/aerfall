@@ -1,0 +1,191 @@
+import * as T from 'three'
+import { mesh } from '../mesh'
+import { brush, markDistance } from './filigree'
+import { smooth } from '../combat'
+// Distances use the palace axes in duel.signed. No rescaling of a mark at
+// the edge of the court. Only the visible piece is clipped by the floor.
+const ink = `
+${brush}
+uniform vec3 hue;
+uniform float quiet,totality,relay,imprint;
+uniform vec4 direction[9],box[9];
+uniform int count;
+uniform float inverseMark,age,progress,opacity,teeth,ultimate;
+varying vec2 x;
+float border(float q,float w){return 1.-smoothstep(w,w+max(fwidth(q),.004),abs(q));}
+vec2 hash(vec2 p){
+ vec3 q=fract(p.xyx*vec3(.1031,.103,.0973));
+ q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);
+}
+float fractures(vec2 p){
+ vec2 id=floor(p),u=fract(p);
+ float a=6.,b=6.;
+ for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
+   vec2 g=vec2(float(i),float(j)),v=g+hash(g+id)*.83-u;
+   float d=dot(v,v);b=min(b,max(d,a));a=min(a,d);
+ }
+ return 1.-smoothstep(.0,.035,b-a);
+}
+${markDistance}
+void main(){
+ float radius=length(x);
+ if(radius>13.73)discard;
+ float d=-100.;
+ vec4 mark=direction[0];
+ for(int i=0;i<9;i++)if(i<count){
+   float delta=distMark(x,direction[i],box[i]);
+   if(delta>d){d=delta;mark=direction[i];}
+ }
+ d=mix(d,-d,inverseMark);
+ float inside=smoothstep(-.026,.026,d);
+ // The damage edge remains exact even when the interior erodes.
+ float hit=smoothstep(-.037,.0,age)*(1.-smoothstep(.07,.47,age));
+ float hold=smoothstep(-.118,-.068,age)*(1.-smoothstep(-.043,-.008,age));
+ float burst=smoothstep(-.009,.0,age)*(1.-smoothstep(.021,.087,age))*(1.-.78*quiet);
+ float hurry=smoothstep(.34,.96,progress);
+ float trim=border(d,.042)+.51*border(d-.172,.009);
+ vec2 delta=x-mark.xy;
+ vec2 local=vec2(dot(delta,vec2(mark.z,-mark.w)),dot(delta,mark.wz));
+ float a=atan(delta.y,delta.x+.00001);
+ vec2 flow=ultimate>.5||teeth>.5?vec2(length(delta)*.053,a*.95493):local.yx*vec2(.063,.25);
+ vec2 grainUV=ink(flow-vec2(age*.5,.0),.78*age);
+ float vein=fractures(x*.51+.095*(texture2D(grain,x*.126).ba-.5));
+ float heat=clamp(.71*grainUV.x+.72*grainUV.y-.15,0.,1.);
+ float line=filament(heat-.596,.012);
+ float lip=exp(-2.16*abs(d));
+ float sear=exp(-abs(d-.14)*3.);
+ float scar=smoothstep(.027,.26,age);
+ vec3 danger=mix(vec3(.21,.002,.028),vec3(.92,.036,.034),heat*.51+.26*hurry);
+ danger+=vec3(.52,.052,.016)*(lip+.16*vein+.24*line*hurry);
+ if(teeth>.5){
+   float g=abs(sin(10.*a+2.93*heat+age*2.1));
+   danger=mix(danger,vec3(.022,.001,.037)+vec3(.74,.016,.12)*g*g*g*(.16+lip),.76*hurry);
+ }
+ vec3 safe=vec3(.033,.19,.29)+vec3(.051,.231,.29)*(heat*.41+.51*lip);
+ // Shadow pool, fine etched fractures and a flash of the spell's light.
+ float rift=smoothstep(.53,.79,heat);
+ vec3 after=vec3(.012,.003,.025)+hue*(.09*heat+.21*rift+.39*line+.65*lip+1.58*vein);
+ vec3 base=mix(danger,after,smoothstep(-.042,.053,age));
+ base*=1.-.65*hold;
+ base+=hit*(hue*(.06+heat*.34+.73*sear)+mix(hue,vec3(1.),.37)*(vein+line*.3));
+ base+=burst*(.034+rift*.32+lip*.55)*vec3(1.33,1.04,.84);
+ vec3 col=mix(safe,base,inside)+trim*mix(vec3(.36,1.87,1.91),vec3(2.55,.49,.1),inside)*(1.-.79*scar);
+ float alpha=max(trim,mix(ultimate*.69,.52+.17*progress+.26*hit,inside));
+ alpha*=1.-scar*.57*(1.-vein);
+ if(imprint>.5){
+   float mercury=clamp(.36+.44*sin(9.*heat+4.*d+age*3.)+.18*line,0.,1.);
+   col=mix(vec3(.045,.004,.063)+vec3(.53,.013,.14)*mercury+vec3(.29,.42,.62)*pow(mercury,7.),col,.35+.65*hit);
+   col+=trim*vec3(1.62,.15,.038);
+   alpha=max(alpha,.82*inside);
+ }
+ if(relay>.5){
+   float branch=smoothstep(.48,.91,progress)*vein;
+   vec3 wine=vec3(.105,.002,.045)+vec3(.46,.012,.091)*(.45*heat+.72*branch+hit);
+   col=mix(vec3(.043,.56,.62)+vec3(.5,1.17,1.21)*heat,wine,inside)+trim*vec3(.51,2.07,2.38);
+   alpha=mix(.84,.38+.24*progress+.15*branch,inside);
+ }
+ // At totality the floor turns into a single polished reflection.
+ // Keep its three cuts exact and leave the cyan refuge untouched.
+ if(totality>.5 && age>-.12){
+   float change=smoothstep(-.12,-.049,age);
+   float fall=smoothstep(.09,1.02,age);
+   float clear=smoothstep(-.012,.024,age);
+   float core=exp(-.21*radius);
+   float path=exp(-.61*abs(d));
+   float fire=clear*(1.-fall);
+   float face=clamp(.11+.69*path+.12*heat+.68*core,0.,1.);
+   vec3 shade=vec3(.023,.002,.023)+vec3(.49,.018,.008)*face*fire;
+   shade+=vec3(1.62,.42,.032)*fire*(face*face+.76*exp(-3.6*abs(d)));
+   shade+=vec3(2.83,1.68,.55)*burst*(1.-quiet)*(.18+.71*core+.32*face);
+   float freeze=smoothstep(.29,1.49,age);
+   float ignition=smoothstep(-.015,.038,age-.0128*radius);
+   vec3 molten=mix(vec3(3.15,1.19,.19),vec3(.69,.018,.014),freeze);
+   shade*=.69;
+   shade+=ignition*(1.-freeze)*molten*(.61+.47*heat);
+   vec3 shadow=vec3(.009,.048,.092)+vec3(.03,.42,.52)*path;
+   vec3 gleam=mix(shadow,shade,inside)+trim*mix(vec3(.23,1.,1.22),vec3(3.2,1.43,.37),inside);
+   col=mix(col,gleam,change);
+   alpha=mix(alpha,mix(.66,.92,inside)*(.99-.34*fall),change);
+ }
+ gl_FragColor=vec4(clamp(col,vec3(.0),vec3(5.8)),clamp(alpha*opacity,0.,1.));
+}`
+export const hues = {
+  trace: 0x75e6ff,
+  queen: 0xff2276,
+  hex: 0xa456ff,
+  flockfall: 0x20e8dd,
+  seam: 0xff3846,
+  maw: 0xfb144a,
+  vesperal: 0x6a58ff,
+  witness: 0xff6a18,
+}
+export function marks(scene, shared) {
+  const batch = Array.from({ length: 2 }, () => {
+    const u = {
+      relay: { value: 0 },
+      imprint: { value: 0 },
+      totality: { value: 0 },
+      grain: shared.grain,
+      quiet: shared.quiet,
+      hue: { value: new T.Color() },
+    }
+    for (const n of ['age', 'progress', 'opacity', 'count', 'inverseMark', 'teeth', 'ultimate'])
+      u[n] = { value: 0 }
+    for (const n of ['direction', 'box'])
+      u[n] = { value: Array.from({ length: 9 }, () => new T.Vector4()) }
+    const o = mesh(
+      new T.CircleGeometry(13.74, 144).rotateX(-Math.PI / 2),
+      new T.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        uniforms: u,
+        fragmentShader: ink,
+        vertexShader: `
+    varying vec2 x;void main(){x=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+      }),
+      scene,
+    )
+    o.renderOrder = 1
+    return { u, o }
+  })
+  function update(f, a) {
+    batch[0].o.visible = batch[1].o.visible = false
+    if (!a) return
+    let slot = 0
+    for (let i = 0; i < a.beats.length; i++) {
+      const list = a.marks[i],
+        start = i ? (a.id === 'hex' ? 1 : a.beats[i - 1] + 0.13) : 0,
+        age = a.t - a.beats[i]
+      const life = a.id === 'witness' ? 1.69 : i === a.beats.length - 1 ? 0.79 : 0.48
+      if (!list.length || a.t < start || age > life) continue
+      const { o, u } = batch[slot++]
+      o.visible = true
+      o.position.set(-f.ox, 0.013 + 0.002 * i, -f.oz)
+      u.opacity.value = smooth(start, start + 0.13, a.t) * (1 - smooth(0.097, life, age))
+      u.hue.value.setHex(hues[a.id])
+      u.count.value = list.length
+      u.age.value = age
+      u.progress.value = Math.min(1, (a.t - start) / (a.beats[i] - start))
+      u.ultimate.value = +!!a.ultimate
+      u.inverseMark.value = +!!a.invert[i]
+      u.relay.value = +(a.id === 'queen')
+      if (a.returned) u.opacity.value *= 1 - smooth(0, 0.44, a.t - a.returned)
+      u.imprint.value = +(a.id === 'trace')
+      u.totality.value = +(a.id === 'witness')
+      u.teeth.value = +(a.id === 'maw')
+      for (let j = 0; j < list.length; j++) {
+        const p = list[j]
+        u.direction.value[j].set(p.x, p.z, p.c, p.s)
+        u.box.value[j].set(p.w, p.d, p.kind, p.cut)
+      }
+    }
+  }
+  update.dispose = () => {
+    for (const { o } of batch) {
+      scene.remove(o)
+      o.geometry.dispose()
+      o.material.dispose()
+    }
+  }
+  return update
+}

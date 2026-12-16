@@ -1,3 +1,5 @@
+import { Veil } from './veil/duel'
+import { mirrorCourt } from './veil/stage'
 import { Folio } from './folio/duel'
 import { makeLibrary } from './folio/stage'
 import { Eaves } from './sayo/duel'
@@ -31,7 +33,8 @@ const expedition = params.get('mode') === 'expeditions' || (!params.has('mode') 
 const garden = params.get('mode') === 'clockrose'
 const rooftop = params.get('mode') === 'sayo'
 const folio = params.get('mode') === 'nemi'
-const rift = folio || rooftop || garden || ['rift', 'boss-rift'].includes(params.get('mode'))
+const veil = params.get('mode') === 'veyra'
+const rift = veil || folio || rooftop || garden || ['rift', 'boss-rift'].includes(params.get('mode'))
 const modeTitle = rift ? 'Boss Rift' : expedition ? 'Expeditions' : 'Cloudspire Terrace'
 document.title = 'Aerfall • ' + modeTitle
 const load = document.querySelector('#load')
@@ -47,9 +50,10 @@ const pipe = pipeline(renderer, scene, effects, camera),
   cam = director(camera)
 const loader = new GLTFLoader(),
   texture = new T.TextureLoader(),
-  sfx = new Sound(expedition, rift, garden, rooftop, folio)
-const glbs = ['rig', 'nightbloom', 'tideglass', 'vesper', 'viridia', 'cindermaw', 'yozora']
-if (rift) glbs.push(folio ? 'nemi' : rooftop ? 'sayo' : garden ? 'mirelle' : 'ilyra')
+  sfx = new Sound(expedition, rift, garden, rooftop, folio, veil)
+const glbs = ['rig', 'nightbloom', 'tideglass', 'vesper', 'viridia', 'cindermaw']
+if (kits.includes('yozora')) glbs.push('yozora')
+if (rift) glbs.push(veil ? 'veyra' : folio ? 'nemi' : rooftop ? 'sayo' : garden ? 'mirelle' : 'ilyra')
 else glbs.push('island', 'gate')
 if (expedition) glbs.push(...Object.keys(species), 'windmill', 'spire', 'arcade')
 else if (!rift) glbs.push('dummy')
@@ -57,7 +61,9 @@ const assets = {}
 await Promise.all(
   [
     ...glbs,
-    folio ? 'folio' : rooftop ? 'eaves' : garden ? 'clockrose' : rift ? 'nocturne' : 'sky',
+    ...(veil
+      ? []
+      : [folio ? 'folio' : rooftop ? 'eaves' : garden ? 'clockrose' : rift ? 'nocturne' : 'sky']),
     'stone',
   ].map(async (name) => {
     const model = glbs.includes(name)
@@ -72,17 +78,19 @@ if (window.AERFALL_ASSETS) {
   // At this point every asset for this mode has its own blob URL.
   for (const path of Object.keys(window.AERFALL_ASSETS)) delete window.AERFALL_ASSETS[path]
 }
-const world = folio
-  ? makeLibrary(scene, assets, effects, pipe)
-  : rooftop
-    ? silentRoof(scene, assets, effects, pipe)
-    : garden
-      ? makeGarden(scene, assets, effects, pipe)
-      : rift
-        ? makeTheatre(scene, assets, effects, pipe)
-        : expedition
-          ? makeLandscape(scene, assets, effects, pipe)
-          : makeWorld(scene, assets)
+const world = veil
+  ? mirrorCourt(scene, assets, effects, pipe)
+  : folio
+    ? makeLibrary(scene, assets, effects, pipe)
+    : rooftop
+      ? silentRoof(scene, assets, effects, pipe)
+      : garden
+        ? makeGarden(scene, assets, effects, pipe)
+        : rift
+          ? makeTheatre(scene, assets, effects, pipe)
+          : expedition
+            ? makeLandscape(scene, assets, effects, pipe)
+            : makeWorld(scene, assets)
 const hero = makeHero(
   assets.rig,
   scene,
@@ -121,9 +129,13 @@ function dispatch(event, data) {
     if (event === 'wound') {
       cam.impact(0.73)
       const spell = (folio || garden) && g.field.cast?.id
-      pipe.impact(0.57, true, spell !== 'keep' && spell !== 'quill' && spell !== 'pendulum')
+      pipe.impact(0.57, true, !veil && spell !== 'keep' && spell !== 'quill' && spell !== 'pendulum')
       sfx.thud(0.69)
-      sfx.play(folio ? 'n_stamp' : rooftop ? 's_cut' : garden ? 'm_pin' : 'battuta', 0.47, 0.74)
+      sfx.play(
+        veil ? 'v_bite' : folio ? 'n_stamp' : rooftop ? 's_cut' : garden ? 'm_pin' : 'battuta',
+        0.47,
+        0.74,
+      )
     }
     if (event === 'broken') {
       cam.impact(0.61)
@@ -132,7 +144,7 @@ function dispatch(event, data) {
     if (event === 'accent') {
       const force = data.a.ultimate ? 1.02 : 0.32
       cam.impact(force)
-      pipe.impact(force)
+      pipe.impact(force, false, !veil)
       sfx.thud(force * 0.65)
     }
   }
@@ -220,17 +232,19 @@ function dispatch(event, data) {
 }
 const style = new URLSearchParams(location.search).get('style')
 function start(kit) {
-  const game = folio
-    ? new Folio(dispatch, kit)
-    : rooftop
-      ? new Eaves(dispatch, kit)
-      : garden
-        ? new Clockrose(dispatch, kit)
-        : rift
-          ? new BossRift(dispatch, kit)
-          : expedition
-            ? new Expedition(dispatch, kit)
-            : new Combat(dispatch, kit)
+  const game = veil
+    ? new Veil(dispatch, kit)
+    : folio
+      ? new Folio(dispatch, kit)
+      : rooftop
+        ? new Eaves(dispatch, kit)
+        : garden
+          ? new Clockrose(dispatch, kit)
+          : rift
+            ? new BossRift(dispatch, kit)
+            : expedition
+              ? new Expedition(dispatch, kit)
+              : new Combat(dispatch, kit)
   if (rift) game.setHard(new URLSearchParams(location.search).get('difficulty') === 'hard')
   if (game.field) game.field.rebase = cam.rebase
   return game

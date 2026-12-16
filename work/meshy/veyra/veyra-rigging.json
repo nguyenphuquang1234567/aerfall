@@ -1,0 +1,10 @@
+{
+  "id": "01a27f1a-9d69-7678-b4d4-0e51d55d3273",
+  "options": {
+    "skeleton_template": "meshyrig",
+    "height_meters": 1.96,
+    "include_fingers": true
+  },
+  "source": "veyra-base.glb",
+  "sha256": "c16c32653f7c6339afb2d42198f52f0643bbd0ed6852e13379adb01dd5c303ce"
+}

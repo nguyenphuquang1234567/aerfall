@@ -1,0 +1,514 @@
+import * as T from 'three'
+import { clamp, smooth, turn } from '../combat.js'
+import { footwork, landing, posePlayer, arcHeight } from '../rift/motion.js'
+import { lookingGlass } from './glass.js'
+const { sin, cos, abs, sqrt, exp, max } = Math
+const V = T.Vector3,
+  Q = T.Quaternion
+// Sleeve-bearing arms need lateral clearance all the way round the hat.
+// Chest-space upper arm and forearm, palm twist, closing of fingers.
+const palm = [0.86, -0.75, 0.39, 0.49, 0.19, 0.92, -1.51, 0.14],
+  low = [0.69, -1, 0.16, 0.44, -0.85, 0.41, -0.38, 0.21],
+  conjure = [1, -0.69, 0.52, 0.23, 0.46, 1, -1.3, 0.32],
+  feather = [1, -0.29, 0.29, 0.86, 0.46, 0.42, -1.58, 0.08],
+  reach = [0.68, -0.01, 0.82, -0.15, 0.1, 1, -0.24, 0.03],
+  loose = [0.94, -0.48, -0.34, 0.89, -0.51, -0.18, -0.5, 0.25],
+  raise = [1, 0.09, 0.39, 0.78, 0.92, 0.48, -0.72, 0.09],
+  clutch = [0.94, -0.48, 0.82, -0.16, 0.32, 1, -0.77, 0.57],
+  drop = [0.81, -0.45, 0.85, 0.23, -0.58, 0.91, -0.31, 0.15],
+  flare = [1, 0.15, 0.29, 1, 0.07, 0.46, -0.33, 0.065],
+  trail = [1, -0.25, -0.49, 0.83, -0.33, -0.55, -0.75, 0.31]
+const pose = (dip, twist, lean, bank, l, r, shift = 0) => [dip, twist, lean, bank, ...l, ...r, shift]
+const rest = pose(0.033, -0.17, 0.036, 0.06, palm, low, 0.014),
+  ready = pose(0.028, -0.07, 0.01, 0.015, palm, loose),
+  inhale = pose(0.095, -0.11, 0.145, -0.05, conjure, clutch, -0.024),
+  flareUp = pose(0.018, 0.05, -0.13, 0.01, raise, raise),
+  unfurl = pose(0.031, -0.06, -0.09, 0.035, flare, flare),
+  fall = pose(0.124, 0.066, 0.28, 0.04, low, low),
+  snapL = pose(0.081, -0.45, 0.171, -0.127, reach, trail, -0.042),
+  snapR = pose(0.074, 0.44, 0.135, 0.115, trail, reach, 0.034),
+  arcL = pose(0.022, 0.35, -0.07, 0.132, raise, low, 0.03),
+  arcR = pose(0.022, -0.346, -0.064, -0.121, low, raise, -0.03),
+  bow = pose(0.152, 0.04, 0.317, 0.042, drop, drop, 0.012),
+  left = pose(0.055, -0.37, 0.03, -0.103, flare, conjure, -0.038),
+  right = pose(0.061, 0.37, 0.04, 0.112, conjure, flare, 0.04)
+const tracks = {
+  intro: [
+    [0, fall],
+    [1.24, pose(0.045, 0.33, 0.09, 0.09, low, clutch)],
+    [1.85, left],
+    [2.76, pose(0.04, -0.18, -0.03, -0.04, palm, conjure)],
+    [3.42, ready],
+    [4.29, inhale],
+    [4.83, flareUp],
+    [5.62, unfurl],
+    [6.58, arcL],
+    [6.99, snapL],
+    [7.19, bow],
+    [7.68, ready],
+    [8.4, rest],
+  ],
+  jump: [
+    [0, rest],
+    [0.19, inhale],
+    [0.4, pose(0.054, -0.243, -0.01, -0.144, feather, trail)],
+    [0.7, pose(0.042, 0.29, 0.048, 0.143, trail, feather)],
+    [0.95, fall],
+    [1.12, rest],
+  ],
+  hex: [
+    [0, rest],
+    [0.39, inhale],
+    [0.88, arcL],
+    [1.14, snapL],
+    [1.31, pose(0.102, -0.5, 0.219, -0.128, drop, loose, -0.034)],
+    [1.79, arcR],
+    [2.03, snapR],
+    [2.24, pose(0.111, 0.495, 0.24, 0.166, loose, drop, 0.046)],
+    [2.96, rest],
+  ],
+  flockfall: [
+    [0, rest],
+    [0.42, pose(0.087, -0.344, 0.125, -0.07, conjure, low, -0.04)],
+    [0.93, pose(0.042, 0.09, -0.08, 0.03, clutch, clutch)],
+    [1.19, inhale],
+    [1.39, unfurl],
+    [1.62, pose(0.028, 0.22, -0.115, 0.076, feather, feather)],
+    [2.01, left],
+    [2.47, rest],
+  ],
+  // Feed the red thread hand to hand, draw the slack back and pull it tight.
+  seam: [
+    [0, rest],
+    [0.32, pose(0.086, -0.27, 0.141, -0.076, clutch, loose, -0.029)],
+    [0.68, pose(0.027, 0.183, -0.081, 0.095, feather, raise, 0.027)],
+    [1.04, pose(0.054, 0.31, 0.073, 0.103, conjure, reach, 0.034)],
+    [1.64, pose(0.071, -0.08, 0.093, -0.03, palm, clutch, -0.009)],
+    [2.19, pose(0.029, -0.34, -0.064, -0.095, raise, trail, -0.042)],
+    [2.57, pose(0.045, -0.25, -0.11, -0.107, feather, clutch, -0.033)],
+    [2.76, pose(0.056, -0.21, -0.105, -0.071, feather, clutch, -0.026)],
+    [2.86, pose(0.11, 0.146, 0.192, 0.054, drop, reach, 0.016)],
+    [3.01, pose(0.13, 0.21, 0.231, 0.089, low, drop, 0.029)],
+    [3.47, inhale],
+    [3.98, rest],
+  ],
+  maw: [
+    [0, rest],
+    [0.55, bow],
+    [0.99, pose(0.132, -0.14, 0.14, 0.025, palm, palm)],
+    [1.26, flareUp],
+    [1.44, unfurl],
+    [1.94, pose(0.018, 0.24, -0.148, -0.034, feather, raise)],
+    [2.25, flareUp],
+    [2.48, bow],
+    [2.62, fall],
+    [3.03, inhale],
+    [3.64, rest],
+  ],
+  vesperal: [
+    [0, rest],
+    [0.45, inhale],
+    [1.26, unfurl],
+    [1.92, arcR],
+    [2.26, pose(0.029, -0.39, -0.12, -0.14, clutch, raise)],
+    [2.46, snapR],
+    [2.78, right],
+    [3.56, arcL],
+    [3.96, snapL],
+    [4.16, left],
+    [4.91, flareUp],
+    [5.24, unfurl],
+    [5.47, bow],
+    [5.66, fall],
+    [6.25, inhale],
+    [6.72, ready],
+    [7.16, rest],
+  ],
+  // Siphon the path into her palm, hook the fingers and rip it upwards.
+  trace: [
+    [0, rest],
+    [0.32, pose(0.092, -0.28, 0.14, -0.08, drop, clutch, -0.024)],
+    [0.69, pose(0.049, -0.41, 0.089, -0.107, reach, loose, -0.039)],
+    [1.23, pose(0.062, 0.14, 0.142, 0.081, feather, drop, 0.026)],
+    [1.53, pose(0.084, 0.38, 0.17, 0.12, trail, reach, 0.042)],
+    [1.93, pose(0.116, 0.19, 0.26, 0.07, loose, clutch, 0.032)],
+    [2.31, pose(0.147, -0.06, 0.309, 0.021, drop, low, -0.014)],
+    [2.4, pose(0.145, -0.053, 0.312, 0.023, drop, low, -0.013)],
+    [2.48, pose(0.041, -0.21, -0.096, -0.096, trail, raise, -0.031)],
+    [2.67, pose(0.022, -0.36, -0.127, -0.123, loose, raise, -0.034)],
+    [3.14, pose(0.064, -0.17, 0.103, -0.041, low, conjure, -0.008)],
+    [3.69, rest],
+  ],
+  // Three invitations, then both arms pull the weight of the crown down.
+  queen: [
+    [0, rest],
+    [0.34, inhale],
+    [0.79, pose(0.029, -0.39, -0.096, -0.13, raise, loose, -0.028)],
+    [1.28, pose(0.046, 0.31, 0.074, 0.15, feather, reach, 0.023)],
+    [1.91, pose(0.023, 0.09, -0.09, 0.054, flare, raise)],
+    [2.67, pose(0.066, -0.18, 0.096, -0.096, clutch, palm)],
+    [3.66, pose(0.051, 0.18, 0.093, 0.087, palm, clutch)],
+    [4.48, pose(0.033, 0.35, -0.036, 0.13, feather, flare)],
+    [5.29, pose(0.087, 0.06, 0.135, -0.014, clutch, clutch)],
+    [5.93, pose(0.021, -0.118, -0.12, 0.045, raise, raise)],
+    [6.19, pose(0.018, -0.074, -0.143, 0.012, raise, raise)],
+    [6.32, pose(0.102, 0.04, 0.207, -0.05, drop, drop, 0.012)],
+    [6.56, bow],
+    [7.25, pose(0.084, 0.21, 0.12, 0.06, low, loose, 0.024)],
+    [8.08, rest],
+  ],
+  witness: [
+    [0, rest],
+    [0.43, fall],
+    [1.14, pose(0.051, -0.18, 0.06, 0.12, clutch, clutch)],
+    [1.95, arcL],
+    [2.81, pose(0.039, -0.07, -0.087, -0.064, raise, feather)],
+    [3.85, flareUp],
+    [4.56, pose(0.019, 0.16, -0.11, 0.05, raise, raise)],
+    [5, inhale],
+    [5.24, pose(0.033, 0.08, -0.125, 0.01, reach, reach)],
+    [5.63, unfurl],
+    [6.31, fall],
+    [6.88, pose(0.08, 0.21, 0.16, 0.054, loose, low)],
+    [7.64, rest],
+  ],
+  broken: [
+    [0, rest],
+    [0.19, pose(0.069, -0.26, -0.14, -0.14, loose, feather)],
+    [0.51, fall],
+    [1.28, pose(0.144, 0.263, 0.279, 0.117, low, drop)],
+    [2.13, fall],
+    [2.75, rest],
+  ],
+  defeat: [
+    [0, rest],
+    [0.21, pose(0.038, 0.17, -0.149, 0.093, feather, loose)],
+    [0.55, inhale],
+    [0.96, fall],
+    [1.33, pose(0.052, -0.19, 0.162, -0.13, loose, loose)],
+    [2.05, fall],
+  ],
+}
+// A critically damped secondary channel, integrated analytically across a dropped frame.
+function follower(k) {
+  let x = 0,
+    v = 0
+  return (target, dt, reset) => {
+    if (reset) {
+      v = 0
+      return (x = target)
+    }
+    const d = x - target,
+      b = v + k * d,
+      c = exp(-k * dt)
+    v = (v - k * b * dt) * c
+    return (x = target + (d + b * dt) * c)
+  }
+}
+export function sorceress(scene, model) {
+  const root = new T.Group(),
+    glass = lookingGlass(root)
+  root.name = 'Veyra'
+  root.add(model)
+  scene.add(root)
+  root.updateMatrixWorld(true)
+  const bones = {},
+    castLight = { value: new T.Color(0) },
+    flash = { value: 0 },
+    fade = { value: 0 },
+    focus = new V()
+  model.traverse((b) => {
+    if (b.isBone) {
+      bones[b.name] = b
+      b.home = b.getWorldPosition(new V())
+      b.bind = b.getWorldQuaternion(new Q())
+    }
+    if (!b.isMesh) return
+    b.frustumCulled = false
+    const map = b.material.map
+    map.anisotropy = 8
+    b.material = new T.MeshBasicMaterial({ map, side: T.DoubleSide })
+    b.material.onBeforeCompile = (s) => {
+      Object.assign(s.uniforms, { flash, fade, castLight })
+      s.vertexShader =
+        'varying vec3 point;varying vec3 vn;\n' +
+        s.vertexShader.replace(
+          '#include <project_vertex>',
+          '#include <project_vertex>\n point=position;vn=normalize(normalMatrix*objectNormal+vec3(.00001));',
+        )
+      s.fragmentShader =
+        'uniform vec3 castLight; uniform float flash,fade;varying vec3 point; varying vec3 vn;\n' +
+        s.fragmentShader.replace(
+          '#include <opaque_fragment>',
+          `
+    float d=point.y+sin(point.x*41.+point.z*26.)*.053+sin(point.y*62.+point.x*49.)*.027-fade;
+    if(d<0.)discard;
+    vec3 N=normalize(vn+vec3(.00001));
+    float face=smoothstep(1.46,1.53,point.y)*(1.-smoothstep(.11,.165,abs(point.x)));
+    float rim=pow(max(.0001,1.-clamp(abs(N.z),.0,1.)),3.);
+    vec3 tint=mix(vec3(.71,.71,.96),vec3(1.22,1.12,1.15),smoothstep(-.26,.34,dot(N,vec3(-.59,.67,.41))));
+    outgoingLight=outgoingLight*mix(tint,vec3(.926,.874,.889),face)*mix(1.,.88,smoothstep(.56,.89,outgoingLight.r))+(1.-face)*rim*(vec3(.224,.106,.291)+castLight*2.1);
+    outgoingLight+=vec3(1.76,.67,.31)*flash+vec3(2.1,.42,1.6)*(1.-smoothstep(.0,.042,d));
+    #include <opaque_fragment>`,
+        )
+    }
+  })
+  const play = posePlayer(tracks, rest, ready, [4, 7, 12, 15], 0.165),
+    land = landing()
+  const sides = [1, -1].map((s) => {
+    const prefix = s === 1 ? 'Left' : 'Right',
+      get = (n) => bones[prefix + n]
+    for (const [u, v] of [
+      ['UpLeg', 'Leg'],
+      ['Leg', 'Foot'],
+      ['Arm', 'ForeArm'],
+      ['ForeArm', 'Hand'],
+    ]) {
+      const b = get(u)
+      b.axis = get(v).home.clone().sub(b.home)
+      b.len = b.axis.length()
+      b.axis.normalize()
+    }
+    const fingers = []
+    for (const [j, n] of ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'].entries())
+      for (let i = 1; i <= 3; i++) {
+        const b = get('Hand' + n + i)
+        fingers.push({ b, j, i, local: b.quaternion.clone(), inverse: b.bind.clone().invert() })
+      }
+    return {
+      s,
+      get,
+      fingers,
+      cuff: follower(12),
+      mantle: follower(17),
+      train: follower(9),
+      hair: follower(10),
+    }
+  })
+  const pivot = footwork(sides, { threshold: 0.285, duration: 0.234, height: 0.059, shift: 0.023 })
+  const up = new V(0, 1, 0),
+    hip = new V(),
+    foot = new V(),
+    toward = new V(),
+    knee = new V(),
+    pole = new V(),
+    upper = new V(),
+    lower = new V(),
+    axisX = new V(),
+    axisY = new V(),
+    axisZ = new V(),
+    anchor = new V(),
+    mat = new T.Matrix4(),
+    e = new T.Euler()
+  const q = new Q(),
+    rotation = new Q(),
+    body = new Q(),
+    frame = new Q(),
+    twist = new Q(),
+    inv = new Q()
+  function set(b, r) {
+    b.quaternion.copy(b.parent.getWorldQuaternion(inv).invert().multiply(r).multiply(b.bind))
+    b.updateWorldMatrix(false, false)
+  }
+  function orient(b, x, y, z) {
+    set(b, q.setFromEuler(e.set(x, y, z, 'YXZ')))
+  }
+  function aim(b, v) {
+    set(b, q.setFromUnitVectors(b.axis, v.normalize()))
+  }
+  let field,
+    last = 0,
+    lastYaw = 0
+  function animate(f, hidden) {
+    const a = f.cast,
+      won = f.state === 'won',
+      intro = f.state === 'intro',
+      flight = f.flightPlan
+    const id = won ? 'defeat' : intro ? 'intro' : flight ? 'jump' : f.open ? 'broken' : a?.id
+    const t = won ? f.result : intro ? f.intro : flight ? flight.t : f.open ? 2.75 - f.open : (a?.t ?? 0)
+    const time = f.clock,
+      reset = f !== field || time < last,
+      dt = reset ? 0 : time - last
+    field = f
+    last = time
+    const p = play(f, id, t),
+      pitch = p[2],
+      yaw = p[1]
+    const lift = flight
+      ? arcHeight(t, 0.18, 0.91)
+      : intro
+        ? arcHeight(t, 4.51, 7.11)
+        : won
+          ? smooth(0.77, 1.66, t)
+          : a?.ultimate
+            ? smooth(0.42, 1.6, t) * (1 - smooth(a.length - 1.98, a.length - 0.87, t))
+            : 0
+    const { height, air } = land(
+      id,
+      dt,
+      reset,
+      lift *
+        (flight
+          ? 0.89
+          : intro
+            ? 0.54
+            : won
+              ? 0.47
+              : id === 'queen'
+                ? 1.3 + 0.48 * smooth(3.7, 5.76, t) + 0.12 * sin(t * 2)
+                : 1.92 + 0.075 * sin(4 * t)),
+      lift,
+    )
+    const stance = pivot(f.yaw, air, dt, reset),
+      bank = p[3] + stance.lean
+    const speed = dt ? clamp((turn(lastYaw, stance.yaw, 1) - lastYaw) / dt, -4, 4) : 0
+    lastYaw = stance.yaw
+    const hit = time - f.hitAt,
+      recoil = sin(23 * hit) * exp(-9 * hit)
+    flash.value = 0.31 * exp(-20 * hit)
+    fade.value = won ? -0.15 + 2.4 * smooth(0.79, 1.87, t) : -0.15
+    let beat = 0
+    if (a) for (const b of a.beats) beat = max(beat, exp(-abs(t - b) * 10))
+    root.visible = !hidden
+    root.position.y = 0
+    root.rotation.y = 0
+    root.updateMatrixWorld(true)
+    const pelvis = bones.Hips
+    pelvis.position.copy(pelvis.home)
+    pelvis.position.x += p[20] + stance.x - 0.11 * bank + 0.006 * sin(1.87 * time)
+    pelvis.position.y -= p[0] + stance.y + 0.004 * sin(2.69 * time)
+    pelvis.position.z -= 0.41 * p[0]
+    pelvis.parent.worldToLocal(pelvis.position)
+    orient(pelvis, pitch * 0.09, 0.23 * yaw, 0.18 * bank)
+    orient(bones.Spine02, 0.31 * pitch, 0.47 * yaw, 0.44 * bank)
+    orient(bones.Spine01, 0.68 * pitch, 0.74 * yaw, 0.72 * bank)
+    body.setFromEuler(e.set(pitch + 0.014 * sin(2.69 * time) - 0.122 * recoil, yaw, bank, 'YXZ'))
+    set(bones.Spine, body)
+    orient(bones.neck, 0.44 * pitch, 0.54 * yaw, 0.6 * bank)
+    // Wait for the casting arm to clear the brim during an interrupted spell.
+    // The lift into the first recoil comes before the chin drops.
+    const nod = intro ? 0.17 * (1 - smooth(1.96, 3.55, t)) : won ? 0.18 * smooth(0.16, 0.59, t) : 0
+    orient(
+      bones.Head,
+      0.26 * pitch + 0.017 * sin(1.8 * time) - 0.115 * recoil + nod,
+      yaw * 0.14 + 0.051 * sin(time * 1.44),
+      bank * 0.34 + 0.026 * cos(time * 2.22),
+    )
+    const skirt = clamp((p[0] + stance.y) * 2.98 + 0.26 * air + 0.1 * abs(speed), 0.093, 0.555)
+    orient(bones.Pleats, -skirt - 0.14, 0.19 * yaw, 0.085 * bank)
+    for (const side of sides) {
+      const { s, get, fingers } = side
+      const heading = turn(stance.yaw, side.yaw, 1) - stance.yaw
+      const leg = get('UpLeg'),
+        shin = get('Leg'),
+        boot = get('Foot')
+      leg.getWorldPosition(hip)
+      foot
+        .set(
+          0.112 * s,
+          boot.home.y + side.lift + air * (s > 0 ? 0.087 : 0.18),
+          0.048 * s + 0.014 - air * (s > 0 ? 0.081 : 0.23),
+        )
+        .applyAxisAngle(up, heading)
+      toward.subVectors(foot, hip)
+      const len = clamp(toward.length(), 0.035, leg.len + shin.len - 0.000001)
+      const mid = (leg.len ** 2 - shin.len ** 2 + len ** 2) / (2 * len)
+      toward.normalize()
+      pole
+        .set(0.145 * s, 0, 1)
+        .applyAxisAngle(up, heading)
+        .projectOnPlane(toward)
+        .normalize()
+      knee
+        .copy(hip)
+        .addScaledVector(toward, mid)
+        .addScaledVector(pole, sqrt(max(0, leg.len ** 2 - mid ** 2)))
+      aim(leg, toward.subVectors(knee, hip))
+      aim(shin, toward.subVectors(foot, knee))
+      orient(boot, 0.48 * air, heading + s * 0.12, 0)
+      const i = s > 0 ? 4 : 12,
+        arm = get('Arm'),
+        fore = get('ForeArm'),
+        hand = get('Hand')
+      upper.set(s * p[i], p[i + 1] + 0.014 * sin(2.7 * time + s), p[i + 2]).normalize()
+      lower.set(s * p[i + 3], p[i + 4] + 0.023 * cos(2.56 * time + s), p[i + 5]).normalize()
+      set(arm, q.copy(body).multiply(rotation.setFromUnitVectors(arm.axis, upper)))
+      // Transport the sleeve in a gravity-aligned frame, independent of palm twist.
+      axisX.copy(lower).multiplyScalar(s)
+      axisZ.crossVectors(axisX, up).normalize()
+      axisY.crossVectors(axisZ, axisX)
+      frame.copy(body).multiply(rotation.setFromRotationMatrix(mat.makeBasis(axisX, axisY, axisZ)))
+      set(fore, frame)
+      const lag = side.cuff(lower.y * 0.24 + 0.22 * yaw, dt, reset)
+      const roll = clamp(lag - lower.y * 0.24 - 0.22 * yaw, -0.24, 0.24)
+      // Let the pointed cuff hang from the elbow even at a vertical wrist.
+      axisY.copy(up).applyQuaternion(frame)
+      rotation.setFromUnitVectors(axisY, axisZ.set(-0.23 * s, 1, -0.04).normalize())
+      twist.identity().slerp(rotation, 0.85 - 0.27 * smooth(-0.215, 0.215, lower.y))
+      set(
+        get('Cuff'),
+        q
+          .copy(twist)
+          .multiply(frame)
+          .multiply(
+            rotation.setFromAxisAngle(axisX.set(1, 0, 0), s * roll + 0.035 * sin(3.81 * time + s)),
+          ),
+      )
+      const curl = p[i + 7]
+      set(hand, q.copy(frame).multiply(twist.setFromAxisAngle(axisX, s * p[i + 6])))
+      for (const { b, j, i: k, local, inverse } of fingers) {
+        const closing =
+          j === 0
+            ? 0.072 + curl * 0.22
+            : (0.062 + j * 0.034 + curl * (0.65 + j * 0.09)) * (k === 3 ? 0.56 : 1)
+        rotation.setFromEuler(
+          e.set(0, k === 1 ? s * (j === 0 ? 0.11 : (j - 2.3) * 0.04) : 0, -s * closing, 'YZX'),
+        )
+        b.quaternion.copy(local).multiply(q.copy(inverse).multiply(rotation).multiply(b.bind))
+      }
+      if (s > 0) hand.getWorldPosition(anchor)
+      const drag = side.train(-0.038 * speed - 0.21 * yaw + 0.042 * sin(3 * time + s), dt, reset)
+      orient(
+        get('Train'),
+        0.085 + 0.145 * air + 0.04 * cos(3.13 * time + s),
+        0.31 * yaw + drag,
+        s * (0.042 + 0.068 * air) + drag * 0.22,
+      )
+      const sway = side.hair(-0.08 * speed - 0.32 * yaw + 0.035 * sin(3.2 * time + s), dt, reset)
+      orient(
+        get('Lock'),
+        0.18 + 0.2 * air + 0.23 * pitch,
+        0.76 * yaw + sway,
+        bank + sway * 0.42 + 0.046 * s,
+      )
+      const cape = side.mantle(upper.y, dt, reset)
+      set(
+        get('Mantle'),
+        q
+          .copy(body)
+          .multiply(
+            rotation.setFromEuler(
+              e.set(0, -s * upper.z * 0.23, s * (0.32 * cape + 0.025 * sin(time * 3 + s))),
+            ),
+          ),
+      )
+    }
+    anchor.x = max(0.5, anchor.x + 0.073)
+    anchor.z = max(0.285, anchor.z + 0.113)
+    anchor.y += 0.271 + 0.042 * sin(time * 3.17) + 0.04 * beat
+    glass.update(
+      anchor,
+      time,
+      dt,
+      reset,
+      beat,
+      won ? 1 - smooth(0.16, 0.7, t) : f.open ? 0.55 + 0.45 * smooth(1.7, 2.75, t) : 1,
+    )
+    root.rotation.y = stance.yaw
+    root.position.y = height
+    root.updateMatrixWorld(true)
+    bones.Head.getWorldPosition(focus)
+    focus.y += 0.037
+  }
+  return { root, focus, animate, glass, bones, castLight }
+}

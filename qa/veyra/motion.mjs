@@ -1,0 +1,166 @@
+import { chromium } from 'playwright'
+import fs from 'node:fs'
+const hard = process.argv.includes('--hard')
+const seam = process.argv.includes('--seam')
+const dir = seam ? 'work/record/veyra/seam/' : hard ? 'work/record/veyra/totality/' : 'work/record/veyra/'
+const interrupts = process.argv.includes('--interrupts')
+fs.mkdirSync(dir, { recursive: true })
+const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal'] })
+try {
+  const p = await browser.newPage()
+  const unwanted = []
+  p.on('request', (r) => {
+    if (/\/(assets\/yozora\.glb|sfx\/y_[^/]+\.wav)(\?|$)/.test(r.url())) unwanted.push(r.url())
+  })
+  await p.goto('http://127.0.0.1:5177/?mode=veyra&style=yozora' + (hard ? '&difficulty=hard' : ''))
+  await p.waitForFunction(() => window.qa && !document.querySelector('#load'))
+  const sample = await p.evaluate(
+    async ({ interrupts, seam }) => {
+      await qa.sfx.ready
+      if (
+        qa.hero.yozora ||
+        qa.g.kit !== 'viridia' ||
+        Object.keys(qa.sfx.buffers).some((k) => k.startsWith('y_'))
+      )
+        throw Error('Inactive style requested by URL')
+      const { scene, frame, state } = qa
+      qa.freeze()
+      const root = scene.getObjectByName('Veyra'),
+        skin = root.getObjectByProperty('isSkinnedMesh', true)
+      const { position: pos, skinWeight: w, skinIndex: j } = skin.geometry.attributes
+      const hands = ['LeftHand', 'RightHand'].map((n) => root.getObjectByName(n))
+      const fingers = skin.skeleton.bones.filter((b) =>
+        /Hand(Thumb|Index|Middle|Ring|Pinky)[123]$/.test(b.name),
+      )
+      if (fingers.length !== 30) throw Error('missing digits')
+      const v = root.position.clone(),
+        feet = []
+      for (let i = 0; i < pos.count; i++) if (pos.getY(i) < 0.05) feet.push(i)
+      const stats = {},
+        frames = []
+      const hard = qa.g.hard
+      const clips = seam
+        ? ['seam']
+        : hard
+          ? ['trace', 'queen']
+          : [
+              'idle',
+              'intro',
+              'jump',
+              'hex',
+              'flockfall',
+              'seam',
+              'maw',
+              'vesperal',
+              'witness',
+              'broken',
+              'defeat',
+              'turn',
+            ]
+      // Interrupt near each wind-up, strike and recovery. Only the last ultimate
+      // can be lethal to Veyra. Ultimates cannot be staggered.
+      const cuts = []
+      if (interrupts)
+        for (const id of seam
+          ? ['seam']
+          : hard
+            ? ['trace']
+            : ['hex', 'flockfall', 'seam', 'maw', 'witness'])
+          for (const result of id === 'witness' ? ['won'] : ['won', 'broken'])
+            for (const fraction of [0.15, 0.36, 0.55, 0.69, 0.86]) cuts.push({ id, result, fraction })
+      for (const { id, result, fraction } of interrupts ? cuts : clips.map((id) => ({ id }))) {
+        state.reset()
+        const g = qa.g,
+          f = g.field
+        if (id === 'intro') f.enter(g)
+        else f.begin(g)
+        f.oz = 0
+        f.idle = 50
+        g.z = 6
+        g.x = 0
+        f.resolve(g)
+        frame(0.01, false)
+        if (id === 'jump') f.approach(g, 'maw')
+        else if (id === 'broken') f.open = 2.75
+        else if (id === 'defeat') f.end(g, true)
+        else if (!['intro', 'turn', 'idle'].includes(id)) f.conduct(g, id)
+        const label = result ? [id, result, fraction].join('-') : id
+        if (result) {
+          f.phase = 3
+          const stopAt = fraction * f.cast.length
+          while (f.cast.t < stopAt) frame(1 / 60, false)
+          g.damage(result === 'won' ? g.hp : f.poise)
+        }
+        const len = result
+          ? 0.82
+          : ({ intro: 8.39, idle: 2, turn: 4, broken: 2.74, defeat: 1.89, jump: 1.11 }[id] ??
+            f.cast.length)
+        const last = hands.map((b) => b.quaternion.clone())
+        let minY = 1,
+          maxY = -1,
+          peak = 0,
+          at = 0
+        for (let k = 0; k < len * 60 - 1; k++) {
+          if (id === 'turn') {
+            g.x = 3 * Math.sin(k / 29)
+            g.z = 3 * Math.cos(k / 29)
+          }
+          frame(1 / 60, false)
+          for (let i = 0; i < 2; i++) {
+            const a = (last[i].angleTo(hands[i].quaternion) * 180) / Math.PI
+            if (a > peak) {
+              peak = a
+              at = k
+            }
+            last[i].copy(hands[i].quaternion)
+          }
+          if (root.position.y < 0.0001) {
+            let low = Infinity
+            for (const i of feet) {
+              skin.applyBoneTransform(i, v.fromBufferAttribute(pos, i))
+              low = Math.min(low, v.y)
+            }
+            minY = Math.min(minY, low)
+            maxY = Math.max(maxY, low)
+          }
+          skin.skeleton.update()
+          frames.push([
+            label,
+            k,
+            btoa(String.fromCharCode(...new Uint8Array(skin.skeleton.boneMatrices.buffer))),
+          ])
+        }
+        if ((result === 'won' && f.state !== 'won') || (result === 'broken' && !f.open))
+          throw Error('Missed transition ' + label)
+        if (minY < -0.001 || maxY > 0.001 || !Number.isFinite(peak) || peak > 12)
+          throw Error(
+            'ground or rotation failure in ' + label + ' ' + JSON.stringify({ minY, maxY, peak }),
+          )
+        stats[label] = {
+          minMm: Math.round(minY * 1000),
+          maxMm: Math.round(maxY * 1000),
+          peakWristDeg: +peak.toFixed(2),
+          peakFrame: at,
+        }
+      }
+      const flat = (a) =>
+        Array.from({ length: a.count * a.itemSize }, (_, i) =>
+          a.getComponent(Math.floor(i / a.itemSize), i % a.itemSize),
+        )
+      return {
+        stats,
+        frames,
+        p: flat(pos),
+        w: flat(w),
+        j: flat(j),
+        faces: [...skin.geometry.index.array],
+      }
+    },
+    { interrupts, seam },
+  )
+  if (unwanted.length) throw Error('Inactive asset requests: ' + unwanted)
+  console.table(sample.stats)
+  fs.writeFileSync(dir + (interrupts ? 'interrupts' : 'motion') + '.json', JSON.stringify(sample))
+} finally {
+  await browser.close()
+}

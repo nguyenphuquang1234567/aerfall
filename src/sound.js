@@ -1,19 +1,22 @@
 import { repertoire } from './rift/hard/score'
+import { kits } from './combat.js'
 import { resource } from './files'
 export const fieldCues =
   'meadow rapids pine basalt bells grunt clack flap cap owl snarl stormcall rift fault vaelcast bruise evade clear'
 export class Sound {
-  constructor(field = false, rift = false, garden = false, rooftop = false, folio = false) {
+  constructor(field = false, rift = false, garden = false, rooftop = false, folio = false, veil = false) {
     this.rift = rift
-    this.bedName = folio
-      ? 'n_library'
-      : rooftop
-        ? 's_eaves'
-        : garden
-          ? 'm_conservatory'
-          : rift
-            ? 'hall'
-            : 'wind'
+    this.bedName = veil
+      ? 'v_palace'
+      : folio
+        ? 'n_library'
+        : rooftop
+          ? 's_eaves'
+          : garden
+            ? 'm_conservatory'
+            : rift
+              ? 'hall'
+              : 'wind'
     this.muted = false
     this.buffers = {}
     this.active = new Set()
@@ -28,28 +31,32 @@ export class Sound {
     limiter.release.value = 0.19
     this.output = limiter
     this.mix.connect(limiter).connect(this.ctx.destination)
-    const extra = rift
-      ? repertoire({ folio, sayo: rooftop, clockrose: garden }).flatMap((id) => [
-          'h_' + id + '_rise',
-          'h_' + id + '_hit',
-        ])
-      : []
+    const extra =
+      rift && !veil
+        ? repertoire({ folio, sayo: rooftop, clockrose: garden }).flatMap((id) => [
+            'h_' + id + '_rise',
+            'h_' + id + '_hit',
+          ])
+        : []
     this.ready = Promise.all(
       (
         'cut arc strike burst fall air chime charge step stepR plume peal wind draw silk clang gale bloom eclipse sunder crash rill pearl foam surge carp current oracle undertow deluge harp lyre prism strum flutter whisper snap timpani halo reverse coda glint dew sap thorn briar fume molt coil sigil wyrm eclipseRise ruin nectar c_puff c_punch c_drum c_sizzle c_rush c_draw c_lion c_sun c_charm c_clasp c_fault y_suzu y_swish y_flit y_snap y_seal y_bolt y_sprint y_fox y_howl y_summon y_heaven y_rain y_arc y_discharge y_spark' +
         (field
           ? ' ' + fieldCues
-          : folio
-            ? ' n_library n_stamp n_open n_turn n_hop n_quill n_splash n_unfold n_slam n_crank n_tower n_song n_surf n_surge n_ward n_pagefall n_nova n_bell n_shimmer n_glide'
-            : rooftop
-              ? ' s_breath s_call s_cut s_dawn s_eaves s_feint s_flock s_gong s_heart s_ink s_line s_moon s_roof s_shard s_snap s_step s_storm s_twill s_vault s_vow s_wing'
-              : garden
-                ? ' m_briar m_bud m_butterfly m_carillon m_chrysalis m_conservatory m_curtsy m_diadem m_flit m_glassfall m_imprint m_midnight m_pin m_roundel m_unspool m_watch m_windup m_wings m_zip'
-                : rift
-                  ? ' battuta cathedral column curtain drown finale fracture hall organ rainkey reprise rushline shiver string sun undertone undertowBell unfold'
-                  : '')
+          : veil
+            ? ' v_bite v_bone v_cave v_crash v_doom v_draw v_dust v_flutter v_gaze v_mirror v_palace v_shard v_shriek v_toll v_veil v_wings v_mercury v_freeze v_thorn v_spool v_rend v_twang v_unwind v_throne v_choir v_pearl v_unseal v_kneel'
+            : folio
+              ? ' n_library n_stamp n_open n_turn n_hop n_quill n_splash n_unfold n_slam n_crank n_tower n_song n_surf n_surge n_ward n_pagefall n_nova n_bell n_shimmer n_glide'
+              : rooftop
+                ? ' s_breath s_call s_cut s_dawn s_eaves s_feint s_flock s_gong s_heart s_ink s_line s_moon s_roof s_shard s_snap s_step s_storm s_twill s_vault s_vow s_wing'
+                : garden
+                  ? ' m_briar m_bud m_butterfly m_carillon m_chrysalis m_conservatory m_curtsy m_diadem m_flit m_glassfall m_imprint m_midnight m_pin m_roundel m_unspool m_watch m_windup m_wings m_zip'
+                  : rift
+                    ? ' battuta cathedral column curtain drown finale fracture hall organ rainkey reprise rushline shiver string sun undertone undertowBell unfold'
+                    : '')
       )
         .split(' ')
+        .filter((k) => !k.startsWith('y_') || kits.includes('yozora'))
         .concat(extra)
         .map(async (k) => {
           const response = await fetch(resource('./sfx/' + k + '.wav'))

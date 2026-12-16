@@ -230,6 +230,7 @@ export function pipeline(renderer, scene, effects, camera) {
       thermal.value = fire && !touch ? 1 : 0
       impulse = power
     },
+    sceneColor: { value: opaque.texture },
     heroView,
     depth,
     size,

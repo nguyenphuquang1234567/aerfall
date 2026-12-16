@@ -780,7 +780,7 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
     gold,
     glow,
   })
-  const yozoraFX = makeYozoraFX({ make, put, hero, world, glow, gem })
+  const yozoraFX = hero.yozora && makeYozoraFX({ make, put, hero, world, glow, gem })
   const cinderFX = makeCinderFX({ make, put, hero, glow, gem })
   const viridiaFX = makeViridiaFX({ make, put, hero, world, glow, wave, waveGeo, gem })
   const vesperFX = makeVesperFX({ make, put, hero, wave, waveGeo, gem, gold, glow })
@@ -948,7 +948,7 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
     vesperFX(g)
     viridiaFX(g)
     cinderFX(g)
-    yozoraFX(g)
+    yozoraFX?.(g)
     impactAge += dt
     flashLight.intensity = impactScale * 32 * Math.exp(-impactAge * 11)
   }

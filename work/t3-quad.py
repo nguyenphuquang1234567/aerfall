@@ -43,10 +43,10 @@ def read_fbx(path):
     return next(x for x in bpy.data.objects if x.type == 'MESH')
 
 
-for name in ['sayo', 'mirelle']:
+for name in ['sayo', 'mirelle', 'veyra']:
     if not (scratch / (name + '.glb')).exists():
         continue
-    root = Path('work/meshy', 'mirelle-manga' if name == 'mirelle' else 't3').resolve()
+    root = Path('work/meshy', 'veyra' if name == 'veyra' else 'mirelle-manga' if name == 'mirelle' else 't3').resolve()
     # Work on a copy so importing embedded textures can't modify the sources.
     base = read_fbx(copyfile(root / (name + '-base.fbx'), scratch / (name + '-base.fbx')))
     counts = topology(base)

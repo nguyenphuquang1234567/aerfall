@@ -638,3 +638,36 @@ nav .rift-entry {
     margin-top: 0.7em;
   }
 }
+.veil #playbill {
+  background: linear-gradient(90deg, #0c081ff5, #211235c7 28%, transparent 63%);
+}
+.veil #playbill .rivals button {
+  background: linear-gradient(125deg, #543766, #140e2a);
+}
+.veil #playbill .rivals button:hover {
+  background: #92579d;
+}
+.veil .boss-life i {
+  background: linear-gradient(90deg, #8f448c, #db6c9c, #ffcb9d);
+}
+@media (max-width: 660px) {
+  #playbill .rivals {
+    gap: 0.24em;
+    right: 0.55em;
+  }
+  #playbill .rivals button {
+    font-size: 0.83em;
+    padding: 0.5em 0.53em;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .veil #playbill {
+    background: linear-gradient(0deg, #0c081ff5, #211235c7 28%, transparent 63%);
+  }
+  #playbill .rivals {
+    top: 4.5em;
+    left: 0;
+    right: 0;
+    justify-content: center;
+  }
+}
