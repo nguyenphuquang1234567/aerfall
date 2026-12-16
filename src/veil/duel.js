@@ -516,8 +516,10 @@ class Palace extends Theatre {
       }
       g.emit('accent', { a, i })
       cue(g, a.hit, a.ultimate ? 0.86 : 0.72, [1, 1.13, 0.79][i], i % 2 ? 0.21 : -0.21)
-      if (a.id === 'dirge') cue(g, i ? 'inferno' : 'lilies', i ? 0.94 : 0.81)
-      else if (a.ultimate && a.id !== 'queen') cue(g, 'shard', 0.56, 0.67 + i * 0.2)
+      if (a.id === 'dirge') {
+        cue(g, i ? 'inferno' : 'lilies', i ? 0.94 : 0.81)
+        a.burnAt = a.beats[i] + 0.5
+      } else if (a.ultimate && a.id !== 'queen') cue(g, 'shard', 0.56, 0.67 + i * 0.2)
       if (danger(a, i, this.x, this.z))
         this.wound(
           g,
@@ -525,6 +527,18 @@ class Palace extends Theatre {
           a.id !== 'witness' && a.id !== 'queen' && a.id !== 'dirge',
         )
       if (!this.life) return
+    }
+    if (a.id === 'dirge' && a.fired) {
+      const i = a.fired - 1,
+        burnEnd = i ? dirgeEnd - 0.55 : ashTime,
+        burnPower = i ? 620 : 460
+      while (a.burnAt <= a.t && a.burnAt < burnEnd) {
+        a.burnAt += 0.5
+        if (danger(a, i, this.x, this.z)) {
+          this.wound(g, burnPower, false)
+          if (!this.life) return
+        }
+      }
     }
     if (a.t >= a.length) {
       if (a.returned && !this.hpGate) {

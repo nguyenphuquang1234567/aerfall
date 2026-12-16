@@ -435,7 +435,10 @@ test('Five distinct pyres ignite once each. Only the original pair leaves shelte
       f.x = p.x
       f.z = p.z
       while (f.cast) f.step(g, 1 / 60)
-      assert.deepEqual(hits, i < 2 ? [4056] : [4056, 7956])
+      assert.deepEqual(
+        hits,
+        i < 2 ? [4056, 598, 598, 598] : [4056, 598, 598, 598, 7956, 806, 806, 806, 806, 806],
+      )
       assert.equal(f.open, 0)
     }
   }
@@ -463,7 +466,7 @@ test('Long fire remains visual after each impact and allows a full run back to s
     if (a.t >= ashTime && a.t < 6.7) assert.equal(f.shelter, true)
     if (a.t >= 6.7) f.x = 5
   }
-  assert.deepEqual(hits, [4056, 7956])
+  assert.deepEqual(hits, [4056, 598, 598, 598, 7956, 806, 806, 806, 806, 806])
   assert.equal(f.open, 0)
 })
 
@@ -500,13 +503,13 @@ test('Funeral for Two burns only the player, with independent hits and no revers
       g.action = { id: 'dash', t: 0.05 }
       while (f.cast) {
         f.x = 0
-        f.z = a.fired ? (hits & 2 ? 1 : far.z) : hits & 1 ? near.z : 1
+        f.z = a.t >= ashTime ? (hits & 2 ? 1 : far.z) : hits & 1 ? near.z : 1
         f.step(g, 1 / hz)
       }
-      assert.deepEqual(
-        hurt,
-        [4056, 7956].filter((_, i) => hits & (1 << i)),
-      )
+      const expected = []
+      if (hits & 1) expected.push(4056, 598, 598, 598)
+      if (hits & 2) expected.push(7956, 806, 806, 806, 806, 806)
+      assert.deepEqual(hurt, expected)
       assert.equal(f.life, 18640 - hurt.reduce((l, r) => l + r, 0))
       assert.equal(f.dodge, dodge)
       assert.equal(g.hp, hp)

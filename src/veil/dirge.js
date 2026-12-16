@@ -330,8 +330,15 @@ export function funeral(effects, draw, boss, heroModel, pipe, small, chips) {
   const inv = new T.Matrix4(),
     v = new T.Vector3(),
     hand = new T.Vector3(),
-    far = new T.Vector3()
-  const hands = [boss.bones.RightHand, boss.bones.LeftHand]
+    forearm = new T.Vector3(),
+    palmDir = new T.Vector3(),
+    far = new T.Vector3(),
+    farFore = new T.Vector3(),
+    farPt = new T.Vector3()
+  const hands = [
+    [boss.bones.RightHand, boss.bones.RightForeArm],
+    [boss.bones.LeftHand, boss.bones.LeftForeArm],
+  ]
   const { add } = flames
   let currentCast, yaw
   function update(f, camera, quiet) {
@@ -366,6 +373,7 @@ export function funeral(effects, draw, boss, heroModel, pipe, small, chips) {
     const size = 8.44 + 0.22 * k
     twin.strength.value = k
     twin.mesh.visible = k > 0.006
+    boss.root.updateMatrixWorld(true)
     twin.transform
       .makeRotationY(yaw - 0.083 * sin(1.3 * t))
       .scale(v.setScalar(size))
@@ -389,28 +397,37 @@ export function funeral(effects, draw, boss, heroModel, pipe, small, chips) {
       )
     for (let i = 0; i < 2; i++) {
       const side = i ? 1 : -1
-      hands[i].getWorldPosition(hand)
+      hands[i][0].getWorldPosition(hand)
+      if (hands[i][1]) {
+        hands[i][1].getWorldPosition(forearm)
+        palmDir.subVectors(hand, forearm)
+        if (palmDir.lengthSq() > 1e-6) hand.addScaledVector(palmDir.normalize(), 0.075)
+      } else {
+        forearm.copy(hand)
+      }
       far.copy(hand).applyMatrix4(twin.transform)
+      farFore.copy(forearm).applyMatrix4(twin.transform)
       const reach = fade(t, 0.02, 0.74, a.beats[1] + 0.1, a.beats[1] + 0.81)
       const fuel =
         reach *
         (0.62 + 0.58 * fade(t, 2.14, 2.96, 3.06, 3.61) + 1.16 * fade(e, -2.08, -0.38, -0.17, 0.22)) *
         (1 - 0.69 * hold)
-      add(hand.x, hand.y - 0.028, hand.z, yaw, 0.25 * fuel, 0.77 * fuel, side * 0.52, reach, 41 + i)
-      for (let j = -2; j <= 2; j++) {
-        const r = 0.41 * j
+      add(hand.x, hand.y - 0.03, hand.z, yaw, 0.24 * fuel, 0.72 * fuel, side * 0.16, reach, 41 + i)
+      // Wrap only the white hand/wrist snugly without ballooning into a huge fireball.
+      for (let j = -1; j <= 1; j++) {
+        const r = 0.14 * j
         add(
           far.x + c * r,
-          far.y - 0.14,
+          far.y - 0.24,
           far.z - s * r,
-          yaw,
-          0.99 * fuel,
-          (2.87 - 0.64 * abs(j)) * fuel,
-          0.71 * sin(j),
+          yaw + 0.2 * j,
+          0.74 * fuel,
+          (1.85 - 0.28 * abs(j)) * fuel,
+          0.16 * sin(j),
           k * reach,
           19 + j + 7 * i,
           0,
-          0.29 * j,
+          0.1 * j,
         )
       }
       // Rising veils frame both arms. The middle remains open around her face.
