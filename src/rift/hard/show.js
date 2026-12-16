@@ -34,7 +34,8 @@ export function hardLens(g, c, cam) {
     long = a.ultimate
   const w = windowed(t, 0, long ? 1.14 : 0.58, a.beats.at(-1) + 0.05, a.length)
   const reveal = long && !cam.reduced ? windowed(t, 0.06, 0.63, 0.86, 1.92) : 0
-  const widen = a.id === 'knot' ? smooth(0.85, 1.92, t) : a.id === 'cadence' ? 0.73 : 0
+  const widen =
+    a.id === 'knot' ? smooth(0.85, 1.92, t) : a.id === 'cadence' ? 0.73 : a.id === 'pendulum' ? 0.32 : 0
   const height = long ? 16.9 - 12.4 * reveal : 7.4 + 4.3 * widen
   const z = long ? 12.4 + 2 * reveal : 8.6 + widen
   const follow = long ? 0.5 : 0.84 + 0.14 * widen
@@ -122,48 +123,6 @@ function requiem(d, a, t) {
       finish,
     )
   }
-}
-function pendulum(d, age, i) {
-  const alpha = envelope(age, 1.21, 0.71)
-  const swing = (i ? -1 : 1) * 1.34 * sin(PI * 0.5 * clamp(age / 0.72, -1, 1))
-  const z = 7.5 * sin(swing),
-    y = 8.74 - 7.5 * cos(swing)
-  // A suspended filigree bob drops through the locked lane.
-  for (let j = -1; j <= 1; j++) {
-    d.thread(
-      j * 0.19,
-      (8.74 + y) / 2,
-      z * 0.5,
-      1.8,
-      1.8,
-      7.5,
-      0,
-      PI / 2 - swing,
-      0,
-      j ? brass : champagne,
-      alpha,
-    )
-  }
-  d.cog(0, y, z, 1.54, 1.49, 1.54, 0.26, PI / 2 - swing, swing, brass, alpha)
-  d.cog(0, y, z, 0.82, 1.2, 0.82, -0.27, PI / 2 - swing, -swing * 2, rose, alpha)
-  for (let j = 0; j < 8; j++) {
-    const r = (j * PI) / 4 + swing
-    d.petal(0, y, z, 0.24, 1.05, 0.4, 0, -swing, r, champagne, alpha)
-  }
-  for (let j = -1; j <= 1; j += 2)
-    d.slash(
-      0,
-      0.19,
-      0,
-      1.67,
-      1,
-      10,
-      j === 1 ? 0 : PI,
-      -0.02,
-      0.09,
-      rose,
-      windowed(age, -0.29, -0.02, 0.05, 0.55),
-    )
 }
 function hourglass(d, t, beats) {
   const turn = PI * smooth(2.6, 4.23, t),
@@ -387,18 +346,21 @@ function mosaic(d, i, b) {
 const hues = { ilyra: sea, mirelle: rose, sayo: blood, nemi: violet }
 export function hardShow(scene, effects, pipe, actor) {
   const d = atelier(effects, pipe, actor),
-    mark = warning(scene, actor === 'nemi', actor === 'ilyra'),
+    mark = warning(scene, actor === 'nemi', actor === 'ilyra', actor === 'mirelle'),
     mobile = matchMedia('(pointer:coarse)').matches
   const random = rng(81293)
   const seeds = Array.from({ length: 88 }, () => [random(), random(), random(), random()])
   const hue = hues[actor]
   return (g, boss, cam) => {
     const f = g.field,
-      a = f.cast?.extra && !cam.reverseAngle && g.action?.id !== 'r' ? f.cast : null
+      a =
+        f.cast?.extra && (!cam.reverseAngle || f.cast.id === 'pendulum') && g.action?.id !== 'r'
+          ? f.cast
+          : null
     mark(f, a)
     d.begin(f.clock, f.ox, f.oz)
     // Scarlet Knot uses Sayo's animating vanes, hand sockets and ink pass.
-    if (!a || a.id === 'knot') {
+    if (!a || a.id === 'knot' || a.id === 'pendulum') {
       d.end()
       return
     }
@@ -439,9 +401,6 @@ export function hardShow(scene, effects, pipe, actor) {
           cadence(d, i, age, m, seeds, mobile || cam.reduced)
           if (age >= 0 && age < 0.35) pipe.focusImpact(m.x - f.ox, 0.72, m.z - f.oz, age, 0.48, false)
           continue
-        case 'pendulum':
-          pendulum(d, age, i)
-          break
         case 'moonfall':
           cut(d, age, i)
           break

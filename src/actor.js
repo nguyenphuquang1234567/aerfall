@@ -1,3 +1,4 @@
+import { makeLantern, lanternPose } from './yozoraPose'
 import { makeCinder, cinderPose } from './cinderPose'
 import { lastStand, alignToGround } from './lastStand'
 import { vanish } from './vanish'
@@ -204,7 +205,7 @@ function arm(nodes, left, p) {
     i += 3
   }
 }
-export function makeHero(asset, scene, weapon, catalyst, lyre, orchid, lions) {
+export function makeHero(asset, scene, weapon, catalyst, lyre, orchid, lions, lantern) {
   const obj = new T.Group(),
     model = asset.scene,
     ctrl = new T.Group()
@@ -237,6 +238,7 @@ export function makeHero(asset, scene, weapon, catalyst, lyre, orchid, lions) {
     prevHip = nodes.Hips.position.clone()
   const scarf = streamers(scene, model.getObjectByProperty('isSkinnedMesh', true))
   const blade = makeSword(weapon, nodes),
+    yozora = makeLantern(lantern, ctrl),
     cinder = makeCinder(lions, scene, nodes),
     tide = makeTideglass(catalyst, obj, nodes),
     viridia = makeViridia(orchid, ctrl),
@@ -245,7 +247,7 @@ export function makeHero(asset, scene, weapon, catalyst, lyre, orchid, lions) {
     lastSpin = 0,
     spinAtHit = 0,
     side = 1
-  const props = [blade.sword, tide.focus, viridia.focus, vesper.focus]
+  const props = [blade.sword, tide.focus, viridia.focus, vesper.focus, yozora.focus]
   const baseScales = props.map((m) => m.scale.clone())
   const qArm = new T.Quaternion(),
     qFore = new T.Quaternion()
@@ -259,6 +261,7 @@ export function makeHero(asset, scene, weapon, catalyst, lyre, orchid, lions) {
     obj,
     blade,
     cinder,
+    yozora,
     tide,
     vesper,
     viridia,
@@ -286,10 +289,11 @@ export function makeHero(asset, scene, weapon, catalyst, lyre, orchid, lions) {
       fallen = !!down
       fade.value = smooth(2.08, 2.705, down)
       if (g.tide) tidePose(a?.id === 'dash' ? null : a, t, p)
+      if (g.yozora) lanternPose(a?.id === 'dash' ? null : a, t, p)
       if (g.viridia) viridiaPose(a?.id === 'dash' ? null : a, t, p)
       if (g.vesper) vesperPose(a?.id === 'dash' ? null : a, t, p)
       if (g.cinder && a?.id !== 'dash') cinderPose(a, t, p)
-      if ((!g.cinder && !g.tide && !g.vesper && !g.viridia) || a?.id === 'dash')
+      if ((!g.yozora && !g.cinder && !g.tide && !g.vesper && !g.viridia) || a?.id === 'dash')
         evaluate(a, t, p, g.sword)
       // Solve in model coordinates before reapplying the player's world transform.
       obj.position.set(0, 0, 0)
@@ -377,12 +381,13 @@ export function makeHero(asset, scene, weapon, catalyst, lyre, orchid, lions) {
       cinder.update(g, down)
       blade.update()
       vesper.update()
+      yozora.update(g, dt, p, runAmount)
       viridia.update(g, dt, p, runAmount)
       tide.update(g, dt, p, runAmount)
       const recoil = g.field ? 1 - smooth(0.012, 0.39, g.field.clock - g.field.lastWound) : 0
       if (down) {
         const k = 1 - smooth(0.014, 0.3, down)
-        const i = g.sword ? 0 : g.tide ? 1 : g.viridia ? 2 : g.vesper ? 3 : -1
+        const i = g.sword ? 0 : g.tide ? 1 : g.viridia ? 2 : g.vesper ? 3 : g.yozora ? 4 : -1
         if (i >= 0) {
           const prop = props[i]
           prop.scale.copy(baseScales[i]).multiplyScalar(Math.max(0.0001, k))

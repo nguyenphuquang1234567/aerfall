@@ -48,7 +48,7 @@ const pipe = pipeline(renderer, scene, effects, camera),
 const loader = new GLTFLoader(),
   texture = new T.TextureLoader(),
   sfx = new Sound(expedition, rift, garden, rooftop, folio)
-const glbs = ['rig', 'nightbloom', 'tideglass', 'vesper', 'viridia', 'cindermaw']
+const glbs = ['rig', 'nightbloom', 'tideglass', 'vesper', 'viridia', 'cindermaw', 'yozora']
 if (rift) glbs.push(folio ? 'nemi' : rooftop ? 'sayo' : garden ? 'mirelle' : 'ilyra')
 else glbs.push('island', 'gate')
 if (expedition) glbs.push(...Object.keys(species), 'windmill', 'spire', 'arcade')
@@ -91,6 +91,7 @@ const hero = makeHero(
   assets.vesper,
   assets.viridia,
   assets.cindermaw,
+  assets.yozora,
 )
 const dummy = new T.Group()
 if (!expedition && !rift) {
@@ -119,7 +120,8 @@ function dispatch(event, data) {
     }
     if (event === 'wound') {
       cam.impact(0.73)
-      pipe.impact(0.57, true)
+      const spell = (folio || garden) && g.field.cast?.id
+      pipe.impact(0.57, true, spell !== 'keep' && spell !== 'quill' && spell !== 'pendulum')
       sfx.thud(0.69)
       sfx.play(folio ? 'n_stamp' : rooftop ? 's_cut' : garden ? 'm_pin' : 'battuta', 0.47, 0.74)
     }
@@ -156,23 +158,25 @@ function dispatch(event, data) {
   }
   if (
     (event === 'start' || event === 'end') &&
-    (data.sword || data.tide || data.vesper || data.viridia || data.cinder) &&
+    (data.sword || data.tide || data.vesper || data.viridia || data.cinder || data.yozora) &&
     data.id === 'r'
   )
     sfx.focus(event === 'start')
   if (event === 'swap')
     sfx.play(
-      data === 'cindermaw'
-        ? 'c_clasp'
-        : data === 'viridia'
-          ? 'sigil'
-          : data === 'vesper'
-            ? 'lyre'
-            : data === 'tideglass'
-              ? 'pearl'
-              : data === 'nightbloom'
-                ? 'draw'
-                : 'chime',
+      data === 'yozora'
+        ? 'y_suzu'
+        : data === 'cindermaw'
+          ? 'c_clasp'
+          : data === 'viridia'
+            ? 'sigil'
+            : data === 'vesper'
+              ? 'lyre'
+              : data === 'tideglass'
+                ? 'pearl'
+                : data === 'nightbloom'
+                  ? 'draw'
+                  : 'chime',
       0.47,
       data === 'nightbloom' ? 1.17 : 1.61,
     )
@@ -192,12 +196,15 @@ function dispatch(event, data) {
     hud.hit(data, g)
     const { a, big, rapid } = data
     kick = big ? 1.23 : rapid ? 0.26 : a.id === 'a' || a.id === 'b' ? 0.36 : 0.65
+    if (a.yozora && a.id === 'r' && rapid && data.power > 0) kick = [0.52, 0.66, 0.88][data.i]
+    if (a.yozora && a.id === 'e' && data.i === 1 && data.power > 0) kick = 0.92
     angle = a.dir
     hitAt = g.time
     dye.flash.value = 1
     cam.impact(kick)
-    pipe.impact(kick)
+    pipe.impact(kick, false, !a.yozora)
     if (!rapid) sfx.thud(big ? 0.85 : 0.52)
+    if (a.yozora) return sfx.yozoraHit(data)
     if (a.cinder) return sfx.cinderHit(data)
     if (a.viridia) return sfx.viridiaHit(data)
     if (a.vesper) return sfx.vesperHit(data)

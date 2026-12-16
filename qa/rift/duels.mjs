@@ -40,11 +40,16 @@ for (const kit of kits) {
         g.moveDir = Math.atan2(-g.x, -g.z)
         g.press('dash')
       }
-      if (!g.action && !f.flightPlan && !f.hpGate) {
+      if (
+        (!g.action || (g.yozora && g.action.t >= g.moves[g.action.id].cancel)) &&
+        !f.flightPlan &&
+        !f.hpGate
+      ) {
+        const current = g.action
         for (const id of ['r', 'q', 'e', 'f', 'attack']) {
           if (!g.cd[id] && g.distance < (id === 'attack' ? 2.99 : id === 'q' || id === 'r' ? 9 : 4.1))
             g.press(id)
-          if (g.action) break
+          if (g.action !== current) break
         }
       }
     }

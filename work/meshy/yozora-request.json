@@ -1,0 +1,13 @@
+{
+  "file_path": "work/art/yozora.png",
+  "ai_model": "meshy-t2.5",
+  "model_type": "smart-topology",
+  "target_polycount": 16000,
+  "texture_model": "meshy-n1",
+  "should_texture": true,
+  "target_formats": [
+    "glb"
+  ],
+  "response_format": "json",
+  "task_id": "01a27cff-43e5-7631-a875-812ea62d3bbf"
+}

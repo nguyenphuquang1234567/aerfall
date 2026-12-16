@@ -180,6 +180,24 @@ class Library extends Theatre {
     [6.48, 'n_stamp', 0.57],
     [7.58, 'n_turn', 0.56],
   ]
+  // Only the last impact can outlive combat. Never advance a pending
+  // attack or run another cue while the result screen is opening.
+  end(g, win) {
+    const a = this.cast
+    this.epilogue = null
+    if (!win && (a?.id === 'final' || a?.id === 'hare') && a.fired) {
+      const mark = a.marks[a.fired - 1]
+      this.epilogue = {
+        ...a,
+        beats: [mark.at],
+        marks: [mark],
+        fired: 1,
+        length: a.id === 'hare' ? mark.at + 0.69 : a.length,
+        landing: a.fired - 1,
+      }
+    }
+    super.end(g, win)
+  }
   get shelter() {
     return !!this.cast?.saved
   }

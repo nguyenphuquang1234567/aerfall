@@ -34,7 +34,7 @@ try {
       const rows = []
       for (const id of ['whale', 'fold', 'quill', 'keep', 'hare', 'final', 'mosaic', 'starpost']) {
         for (const edge of [false, true]) {
-          if (edge && !['whale', 'fold', 'quill'].includes(id)) continue
+          if (edge && !['whale', 'fold', 'quill', 'keep'].includes(id)) continue
           qa.state.reset()
           const { g, frame } = qa,
             f = g.field
@@ -92,8 +92,160 @@ try {
               if (!hit && covered) spill++
             }
             rows.push({ id, i, edge, total, misses, spill })
+            if (id === 'keep' || id === 'quill') {
+              for (let j = 0; j < 7; j++) frame(1 / 60, false)
+              frame(0)
+              const parts =
+                id === 'keep'
+                  ? ['Keep', 'Gatefold crest', 'Pennants']
+                  : ['Wet brush', 'Ink barbs', 'Ink drops']
+              for (const part of parts) {
+                const key = 'RiftFX.Nemi.' + part
+                const o = qa.effects.getObjectByName(key) ?? qa.scene.getObjectByName(key)
+                if (
+                  !o?.visible ||
+                  !o.count ||
+                  !o.instanceMatrix.array.subarray(0, 16 * o.count).every(Number.isFinite)
+                )
+                  throw Error('Missing print layer ' + part)
+                const matrices = o.instanceMatrix.array
+                if (part === 'Keep' || part === 'Ink barbs') {
+                  for (let n = 0; n < o.count; n++) {
+                    const x = matrices[16 * n + 12] + f.ox
+                    const z = matrices[16 * n + 14] + f.oz
+                    if (Math.hypot(x, z) > rim + 0.001 || !danger(m, x, z))
+                      throw Error('Detached print ' + part)
+                  }
+                }
+              }
+              if (qa.effects.getObjectByName('RiftFX.Nemi.Surf').visible)
+                throw Error('Unexpected surf on ' + id)
+            }
           }
         }
+      }
+      // A lethal nova clears combat before the render pass. Retain only
+      // the visual release, and clear it when a new encounter starts.
+      const layer = (id) => qa.effects.getObjectByName('RiftFX.Nemi.' + id)
+      const solid = (id) => qa.scene.getObjectByName('RiftFX.Nemi.' + id)
+      for (const shield of [false, true]) {
+        qa.state.reset()
+        const { g, frame } = qa
+        const f = g.field
+        f.begin(g)
+        f.oz = 0
+        f.life = 1000
+        g.z = 7
+        f.resolve(g)
+        f.conduct(g, 'final')
+        if (shield) {
+          const spot = f.cast.spots[0]
+          g.x = spot.x
+          g.z = spot.z
+          f.resolve(g)
+        }
+        for (let j = 0; j < 378; j++) {
+          frame(1 / 60, false)
+          if (j === 85 || j === 190 || j === 315) {
+            frame(0)
+            if (
+              solid('Star atlas').count !== 2 ||
+              (j === 85 && !solid('Turning vellum').visible) ||
+              (j === 190 && (!solid('Crescent').visible || !layer('Night ink').visible)) ||
+              (j === 315 && !layer('Falling stars').visible)
+            )
+              throw Error('Missing Last Page charge layer at frame ' + j)
+          }
+        }
+        if (
+          solid('Star atlas').visible ||
+          solid('Crescent').visible ||
+          layer('Night ink').visible ||
+          layer('Falling stars').visible
+        )
+          throw Error('Book still visible after detonation')
+        frame(0)
+        if (shield ? f.life !== 1000 || !f.shelter : f.state !== 'lost' || f.cast)
+          throw Error('Unexpected bookmark outcome')
+        for (const id of [
+          'Starfall tide',
+          'Ink eruption',
+          'Illuminated leaves',
+          'First star',
+          'Star splinters',
+        ]) {
+          const o = layer(id)
+          if (
+            !o.visible ||
+            !o.count ||
+            !o.instanceMatrix.array.subarray(0, 16 * o.count).every(Number.isFinite) ||
+            !o.geometry.attributes.paint.array.subarray(0, 4 * o.count).every(Number.isFinite)
+          )
+            throw Error('Incomplete Last Page effect: ' + id)
+        }
+        qa.state.reset()
+        frame(0)
+        if (layer('First star').visible || layer('Starfall tide').visible)
+          throw Error('The Last Page survived restart')
+      }
+      for (const lethal of [false, true]) {
+        qa.state.reset()
+        const { g, frame } = qa,
+          f = g.field
+        f.begin(g)
+        f.ox = 4
+        f.oz = -3
+        g.x = -3
+        g.z = 9
+        f.resolve(g)
+        if (lethal) f.life = 1000
+        f.conduct(g, 'hare')
+        const a = f.cast
+        let elapsed = 0
+        for (const beat of a.beats) {
+          while (elapsed < beat - 0.25) {
+            frame(1 / 60, false)
+            elapsed += 1 / 60
+          }
+          frame(0)
+          const stream = layer('Comet ink')
+          if (
+            !stream.visible ||
+            stream.count !== 1 ||
+            !stream.geometry.attributes.position.array.every(Number.isFinite)
+          )
+            throw Error('Missing hare flight')
+          // At +50 ms the next hare can launch. Check the gap, then the splash.
+          while (elapsed < beat + 0.018) {
+            frame(1 / 60, false)
+            elapsed += 1 / 60
+          }
+          frame(0)
+          if (stream.visible) throw Error('Hare trail outlived landing')
+          while (elapsed < beat + 0.16) {
+            frame(1 / 60, false)
+            elapsed += 1 / 60
+          }
+          frame(0)
+          const paw = layer('Quill splash')
+          const mark = a.marks[a.fired - 1]
+          if (!paw.visible || !layer('Ink drops').visible || !layer('Paper scraps').visible)
+            throw Error('Incomplete paw impact')
+          const matrices = paw.instanceMatrix.array
+          for (let i = 0; i < paw.count; i++) {
+            const x = matrices[16 * i + 12] + f.ox - mark.x
+            const z = matrices[16 * i + 14] + f.oz - mark.z
+            if (!(Math.hypot(x, z) < mark.w)) throw Error('Splash detached from the mark')
+          }
+          if (lethal) {
+            if (f.cast || f.state !== 'lost') throw Error('Lethal paw failed to end duel')
+            break
+          }
+        }
+        for (let i = 0; i < 34; i++) frame(1 / 60, false)
+        frame(0)
+        if (layer('Quill splash').visible || layer('Ink drops').visible || layer('Paper scraps').visible)
+          throw Error('Stale paw impact')
       }
       target.dispose()
       gpu.dispose()

@@ -1,3 +1,8 @@
+import { impactInk } from './shrineStrike'
+import { gateWarp, gateInk, forkWarp, forkInk } from './thunderShrine'
+import { cutVertex, cutInk } from './yozoraStrikes'
+import { makeYozoraFX, foxFire } from './yozoraFX'
+import { yokaiInk, yokaiWarp } from './yozoraShader'
 import { makeCinderFX, ember } from './cinderFX'
 import { cinderShader } from './cinderShader'
 import { makeViridiaFX, venom } from './viridiaFX'
@@ -16,20 +21,44 @@ const ice = [0x15148d, 0x286aff, 0x72feff],
   fire = [0xab102a, 0xff5b11, 0xffe780],
   gold = [0xb44014, 0xffb330, 0xffffcb]
 const vertex = `
+#if MODE == 94
+ attribute vec4 originAge, strikeData;
+#endif
+#ifdef FOX_SPINE
+ uniform mat4 chestPose;
+#endif
+#if MODE == 93
+ uniform float tailCenter;
+ attribute vec4 tailBend;
+#endif
+#if MODE == 91 || MODE == 96 || MODE == 99
+ attribute vec3 color;
+ varying vec3 coatTint;
+#endif
 uniform float phase, heat;
 varying vec2 v; varying vec3 n; varying vec3 localP; varying float seed;
 void main(){
+ #if MODE == 91 || MODE == 96 || MODE == 99
+  coatTint=color;
+ #endif
  v=uv;localP=position;vec4 p=vec4(position,1.);vec3 norm=normal;
  seed=.32;
  #ifdef USE_INSTANCING
   seed=fract(float(gl_InstanceID)*.75489);
   ${flutterVertex}
+  ${yokaiWarp}
+  ${cutVertex}
+  ${gateWarp}
+  ${forkWarp}
   p=instanceMatrix*p;norm=mat3(instanceMatrix)*norm;
  #endif
  n=normalMatrix*norm;
  gl_Position=projectionMatrix*modelViewMatrix*p;
 }`
 const fragment = `
+#if MODE == 91 || MODE == 96 || MODE == 99
+ varying vec3 coatTint;
+#endif
 uniform sampler2D swordMap;uniform sampler2D depthMap; uniform vec2 size;
 uniform float clock,opacity,phase,heat;
 uniform vec3 shade,body,edge;
@@ -154,6 +183,11 @@ void main(){
  ${vesperShader}
  ${viridiaShader}
  ${cinderShader}
+ ${yokaiInk}
+ ${cutInk}
+ ${gateInk}
+ ${forkInk}
+ ${impactInk}
  #else
   float turbulence=noise(vec2(u*14.-clock*4.,y*6.+clock*.81));
   float thin=abs(y-.5);
@@ -746,6 +780,7 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
     gold,
     glow,
   })
+  const yozoraFX = makeYozoraFX({ make, put, hero, world, glow, gem })
   const cinderFX = makeCinderFX({ make, put, hero, glow, gem })
   const viridiaFX = makeViridiaFX({ make, put, hero, world, glow, wave, waveGeo, gem })
   const vesperFX = makeVesperFX({ make, put, hero, wave, waveGeo, gem, gold, glow })
@@ -754,7 +789,9 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
     const a = g.action,
       t = a?.t || 0,
       id =
-        (a?.sword || a?.tide || a?.vesper || a?.viridia || a?.cinder) && a.id !== 'dash' ? null : a?.id,
+        (a?.sword || a?.tide || a?.vesper || a?.viridia || a?.cinder || a?.yozora) && a.id !== 'dash'
+          ? null
+          : a?.id,
       sim = g.time
     clock.value = sim
     sfx.forEach((o) => (o.visible = false))
@@ -911,6 +948,7 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
     vesperFX(g)
     viridiaFX(g)
     cinderFX(g)
+    yozoraFX(g)
     impactAge += dt
     flashLight.intensity = impactScale * 32 * Math.exp(-impactAge * 11)
   }
@@ -932,21 +970,23 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
     hit({ a, big, rapid, i }) {
       impactAge = 0
       impactScale = big ? 1.75 : rapid ? 0.34 : 0.73
-      const palette = a.cinder
-        ? ember
-        : a.viridia
-          ? venom
-          : a.vesper
-            ? iris
-            : a.tide
-              ? ocean
-              : a.sword
-                ? violet
-                : a.id === 'r' || a.id === 'f'
-                  ? fire
-                  : a.id === 'e'
-                    ? ice
-                    : gold
+      const palette = a.yozora
+        ? foxFire
+        : a.cinder
+          ? ember
+          : a.viridia
+            ? venom
+            : a.vesper
+              ? iris
+              : a.tide
+                ? ocean
+                : a.sword
+                  ? violet
+                  : a.id === 'r' || a.id === 'f'
+                    ? fire
+                    : a.id === 'e'
+                      ? ice
+                      : gold
       flashLight.position.set(-sin(a.dir) * 0.55, 1.35, -cos(a.dir) * 0.55)
       flashLight.color.set(palette[1])
       burst(impactScale, palette, -sin(a.dir) * 0.44, 1.12, -cos(a.dir) * 0.44)

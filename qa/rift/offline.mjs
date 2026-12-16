@@ -34,12 +34,12 @@ try {
     await tap('#skip-rift')
     await page.waitForSelector('[data-play=duel]')
     const kits = new Set()
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 7; i++) {
       await tap('#swap')
       await page.waitForTimeout(160)
       kits.add(await page.locator('#swap b').textContent())
     }
-    assert.equal(kits.size, 6)
+    assert.equal(kits.size, 7)
     await tap('.skill.q')
     await page.waitForFunction(
       () => document.querySelector('.boss-life i').style.transform !== 'scaleX(1)',

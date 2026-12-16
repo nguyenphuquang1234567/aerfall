@@ -6,7 +6,7 @@
 
 [Challenge Ilyra](http://127.0.0.1:5177/?mode=rift&difficulty=hard) · [Mirelle](http://127.0.0.1:5177/?mode=clockrose&difficulty=hard) · [Sayo](http://127.0.0.1:5177/?mode=sayo&difficulty=hard) · [Nemi](http://127.0.0.1:5177/?mode=nemi&difficulty=hard) · [Watch all eight moves](qa/hard/Boss-Rift-Hard.mp4) · [Attack guide](qa/hard/notes.md)
 
-Choose **Hard** on any boss title card for 50% more boss health and 30% more incoming damage. Each boss opens with a new attack and casts an extra ultimate at 51% health. All six styles remain available. Pick **Normal** to play the original encounter.
+Choose **Hard** on any boss title card for 50% more boss health and 30% more incoming damage. Each boss opens with a new attack and casts an extra ultimate at 51% health. All seven styles remain available. Pick **Normal** to play the original encounter.
 
 ## Boss Rift · The Floating Library
 
@@ -14,7 +14,7 @@ Choose **Hard** on any boss title card for 50% more boss health and 30% more inc
 
 Nemi can bring anything she draws to life. A rabbit lands on its own paw print. A paper castle rises from the tiles. And somewhere between the covers of Lapin, her spellbook, a whale is trying to swim out.
 
-Open **Aerfall.html** and choose **Boss Rift → Nemi**. Press **Enter** to start, **Space** to skip the opening, **Tab** to lock on and **V** to change between the six styles. Coral ink shows where the next spell will land. Dash through a hit to heal and wear down Nemi’s guard. Strike during her recovery for a faster break.
+Open **Aerfall.html** and choose **Boss Rift → Nemi**. Press **Enter** to start, **Space** to skip the opening, **Tab** to lock on and **V** to change between the seven styles. Coral ink shows where the next spell will land. Dash through a hit to heal and wear down Nemi’s guard. Strike during her recovery for a faster break.
 
 | Spell | How to respond |
 | --- | --- |
@@ -31,7 +31,7 @@ Open **Aerfall.html** and choose **Boss Rift → Nemi**. Press **Enter** to star
 
 The Last Nightjar guards a bell that only rings when rain stands still. Watch the red seams on the tiles. A silver passage opens between the wings of her flock.
 
-Open **Aerfall.html**, then select **Boss Rift → Sayo** at the top right. Press **Enter** to begin or **Space** to skip the scene. Move with **WASD**, look with the mouse, lock on with **Tab**, dash with **Space**, attack with **J** or left click, and use **Q E F R** for abilities. **V** switches between all six styles. The pause menu includes reduced camera motion.
+Open **Aerfall.html**, then select **Boss Rift → Sayo** at the top right. Press **Enter** to begin or **Space** to skip the scene. Move with **WASD**, look with the mouse, lock on with **Tab**, dash with **Space**, attack with **J** or left click, and use **Q E F R** for abilities. **V** switches between all seven styles. The pause menu includes reduced camera motion.
 
 | Attack | Counterplay |
 | --- | --- |
@@ -50,7 +50,7 @@ A perfect dash through an ordinary hit restores up to 560 HP and damages her gua
 
 Mirelle stole a minute from midnight to keep her roses in bloom. Her butterfly key winds the entire garden, including the floor under your feet.
 
-Open **Aerfall.html**, choose **Boss Rift**, then **Mirelle** at the top right. Use **Ilyra** in the same place to go back. **Enter** starts the scene and **Space** skips it. In combat, use **WASD** and the mouse, **Tab** to track the boss, **Space** to dash, **J** or left click for the combo, **Q E F R** for skills and **V** to switch between all six styles.
+Open **Aerfall.html**, choose **Boss Rift**, then **Mirelle** at the top right. Use **Ilyra** in the same place to go back. **Enter** starts the scene and **Space** skips it. In combat, use **WASD** and the mouse, **Tab** to track the boss, **Space** to dash, **J** or left click for the combo, **Q E F R** for skills and **V** to switch between all seven styles.
 
 | Attack | How to respond |
 | --- | --- |
@@ -69,7 +69,7 @@ Player ultimates pause the attack clock. Save yours for an opening between Mirel
 
 [Watch the encounter with sound](Aerfall-Rift.mp4) · [Compare Ilyra’s face and grip](qa/rift/portrait-comparison.png) · [Review the shots](qa/rift/reel.jpg) · [Read the timing and test notes](qa/rift/notes.md)
 
-Press **Enter** for the opening scene. **Space** skips it. Move with **WASD**, look with the mouse, hold left click or **J** for a combo, and press **Tab** to track Ilyra. **V** cycles through all six styles. Use **Q**, **E**, **F** and **R** to attack. Use your ultimate between Ilyra’s leaps, phase transitions and ultimates. Press **Space** to dash. A precise dodge restores up to 560 HP. It also drains her guard during normal attacks. Hit during her recovery to break that guard faster. A broken guard gives you 2.75 seconds to deal 48% more damage.
+Press **Enter** for the opening scene. **Space** skips it. Move with **WASD**, look with the mouse, hold left click or **J** for a combo, and press **Tab** to track Ilyra. **V** cycles through all seven styles. Use **Q**, **E**, **F** and **R** to attack. Use your ultimate between Ilyra’s leaps, phase transitions and ultimates. Press **Space** to dash. A precise dodge restores up to 560 HP. It also drains her guard during normal attacks. Hit during her recovery to break that guard faster. A broken guard gives you 2.75 seconds to deal 48% more damage.
 
 | Ilyra's move | Response |
 | --- | --- |
@@ -98,7 +98,7 @@ The island is roughly 380 metres across. Its roads form loops, and you can leave
 | Saffron Rift | Cinderfins circle the mesas and drop a staggered fan of fire. Keep moving until the third impact. |
 | Choir of Storms | Walk north from the waystone. **T** at the court summons Vael early. The boss also wakes on a timer. Watch the ground for lightning lanes, alternating inner and outer rings and targeted storms. The second phase brings reinforcements. |
 
-**Move the mouse to look around** while idle, running or holding left click. Click the scene or press **WASD** to capture the cursor. Releasing the last movement key keeps mouse look active. Hold **Alt** (**Option** on Mac) to use the interface. Opening the map or pausing also releases the cursor. If the browser denies pointer lock, free look works up to the screen edge. **Tab** toggles tracking. **C** selects another nearby enemy. Right-drag releases the lock. Dodge through an impact with **Space** to recover one second on the active style's four skills. **V** cycles through all six styles immediately or queues a swap until recovery ends. Venom stays on each affected creature. Damage spreads to nearby enemies according to the move. Health recovers after six seconds out of combat. Defeat returns Liora to a regional waystone.
+**Move the mouse to look around** while idle, running or holding left click. Click the scene or press **WASD** to capture the cursor. Releasing the last movement key keeps mouse look active. Hold **Alt** (**Option** on Mac) to use the interface. Opening the map or pausing also releases the cursor. If the browser denies pointer lock, free look works up to the screen edge. **Tab** toggles tracking. **C** selects another nearby enemy. Right-drag releases the lock. Dodge through an impact with **Space** to recover one second on the active style's four skills. **V** cycles through all seven styles immediately or queues a swap until recovery ends. Venom stays on each affected creature. Damage spreads to nearby enemies according to the move. Health recovers after six seconds out of combat. Defeat returns Liora to a regional waystone.
 
 Event notices on the right can be selected to track them. Hold a sky breach for nine cumulative seconds, defeat the ambushers, intercept a rogue elite or repel two waves of an invasion. Events are optional and expire. The population starts with 87 normal creatures and four elite patrols across five habitats. New expeditions reroll patrols, timing and event locations. The landscape and principal landmarks are fixed. There is no saved progression or item economy.
 
@@ -116,13 +116,13 @@ Run `npm test` to check all three modes and `node qa/ground-motion.mjs` to measu
 
 Open the pause menu or world map and choose **Training Grounds**. The [training link](http://127.0.0.1:5177/?mode=training) and legacy style-only links load the original terrace.
 
-Watch [Cindermaw](Aerfall-Cindermaw.mp4), [Viridia](Aerfall-Viridia.mp4), [Vesper](Aerfall-Vesper.mp4), [Tideglass](Aerfall-Tideglass.mp4) or [Nightbloom](Aerfall-Nightbloom.mp4) with live stereo audio. The [glove close-up and two half-speed views of the sword combo](Aerfall-Grip.mp4) are silent.
+Watch [Yozora](Aerfall-Yozora.mp4), [Cindermaw](Aerfall-Cindermaw.mp4), [Viridia](Aerfall-Viridia.mp4), [Vesper](Aerfall-Vesper.mp4), [Tideglass](Aerfall-Tideglass.mp4) or [Nightbloom](Aerfall-Nightbloom.mp4) with live stereo audio. The [glove close-up and two half-speed views of the sword combo](Aerfall-Grip.mp4) are silent.
 
 Liora trains against a clockwork fox that automatically restores its 40,000 HP after defeat. Its arms turn with the target. It never attacks. The green health bar stays full during training. The thin gold bar shows ultimate recovery.
 
 | Input | Action |
 |---|---|
-| V or top-right style button | Cycle Viridia → Cindermaw → Vesper → Tideglass → Nightbloom → Skyweaver → Viridia |
+| V or top-right style button | Cycle Viridia → Yozora → Cindermaw → Vesper → Tideglass → Nightbloom → Skyweaver → Viridia |
 | WASD + mouse | Move and steer the camera |
 | Left click or J | Hold for the active three-hit combo |
 | Mouse, wheel | Look around and zoom. Right drag releases tracking. |
@@ -136,7 +136,7 @@ Liora trains against a clockwork fox that automatically restores its 40,000 HP a
 | Esc, H or P | Pause, controls, reset, reduced camera motion |
 | M | Mute |
 
-Viridia is selected by default. To start training with a different style, append `?style=cindermaw`, `?style=vesper`, `?style=tideglass`, `?style=nightbloom` or `?style=skyweaver` to the game URL. Use the style button or press V during an action to switch at the end of recovery. Press again before the action ends to cancel the swap. Skill cooldowns run separately. Dash is shared. Reset keeps the current style. Open the pause menu for the active moves.
+Viridia is selected by default. To start training with a different style, append `?style=yozora`, `?style=cindermaw`, `?style=vesper`, `?style=tideglass`, `?style=nightbloom` or `?style=skyweaver` to the game URL. Use the style button or press V during an action to switch at the end of recovery. Press again before the action ends to cancel the swap. Skill cooldowns run separately. Dash is shared. Reset keeps the current style. Open the pause menu for the active moves.
 
 On touch screens, move with the left thumbstick, drag the scene to turn and tap the combat icons. The larger blue icon attacks. Landscape gives the widest view of the wings.
 
@@ -157,9 +157,26 @@ The dev server defaults to [localhost on port 5177](http://127.0.0.1:5177/). The
 
 All times below are action seconds. A connected strike briefly holds simulation time, while the impact flash and camera kick continue in real time. The buffered input window is 360 ms.
 
+### Yozora
+
+[Start in training](http://127.0.0.1:5177/?style=yozora) or press **V** once from Viridia. Hold **J** or left click to send three foxfires. Try Q → E → F to recover the first two spells faster.
+
+| Input | Move | Hits in seconds | Cooldown | Effect |
+|---|---|---|---|---|
+| Q | Foxfire Weave | 0.431, 0.626, 0.843 | 3.65 s | Three spirits turn in from different directions. |
+| E | Thunder Shrine | 0.581, 1.222 | 6.1 s | Leap back to 5.18 m if closer. A shrine gate slams down, then a bolt splits through the fox crest and branches across the ground. |
+| F | Spirit Recall | 0.556, 1.285 | 7.9 s | A three-tailed fox crosses the target twice. Return damage refunds 2 s on both Q and E. |
+| R | Night of Nine Tails | 2.23, 2.53, 2.83, 3.453 | 13.9 s | The guardian sweeps three tails at a time from the left, right and overhead, then dives into the target. |
+
+[Watch E and R with sound](qa/yozora/Thunder-and-Tails.mp4), [compare the two versions at half speed](qa/yozora/Shrine-and-Guardian.mp4) or [inspect the contact frames](qa/yozora/Strikes.jpg). The new version is on the right.
+
+Meshy T2.5 with N1 2K turned the [lantern concept](work/art/yozora.png) into a [16,238-triangle model](public/assets/yozora.glb). The [fox](src/guardian.js) is animated procedurally. Stable Audio 3 Medium generated [15 stereo takes](work/sound/yozora/generate.py) for the [in-game mix](work/sound/yozora/mix.py).
+
+With the dev server on port 5177, run `node qa/yozora/check.mjs` to verify the two summons, sounds and swaps, or `node qa/yozora/video.mjs` to capture the full combo with sound. After `npm run offline`, run `node qa/yozora/arenas.mjs` to check Expeditions and all four duels without a network.
+
 ### Cindermaw
 
-[Start in training](http://127.0.0.1:5177/?style=cindermaw) or press **V** once from Viridia. Hold **J** or left click for the three-hit combo. Each basic, Lionstep or Drumfire contact lights one of three Embers above F. Switching styles keeps the charge. Reset and falling in Expeditions clear it.
+[Start in training](http://127.0.0.1:5177/?style=cindermaw) or press **V** twice from Viridia. Hold **J** or left click for the three-hit combo. Each basic, Lionstep or Drumfire contact lights one of three Embers above F. Switching styles keeps the charge. Reset and falling in Expeditions clear it.
 
 | Input | Move | Hits in seconds | Cooldown | Effect |
 |---|---|---|---|---|
@@ -269,7 +286,7 @@ Run `node qa/vesper.mjs` for a Vesper contact sheet and `node qa/plucks.mjs` to 
 
 Run `node qa/tide.mjs` for a Tideglass contact sheet, `node qa/tide-check.mjs` for desktop and emulated touch checks including audio cues and reduced motion, and `sh qa/video.sh --tide` for a new Tideglass clip.
 
-Run `node qa/inspect.mjs` to measure the scarf anchors in all six styles and the sword hand offset, `node qa/night.mjs` for the Nightbloom effect phases, and `sh qa/video.sh --sword` for a new Nightbloom clip.
+Run `node qa/inspect.mjs` to measure the scarf anchors in all seven styles and the sword hand offset, `node qa/night.mjs` for the Nightbloom effect phases, and `sh qa/video.sh --sword` for a new Nightbloom clip.
 
 Run `node qa/hand-motion.mjs` to measure per-frame hand rotation and prop drift at 60 Hz, `node qa/hand-views.mjs` for close-up stills, and `node qa/combo-camera.mjs --video` for the slow-motion review. The review samples the live game at 120 Hz and encodes 60 frames per second with FFmpeg.
 

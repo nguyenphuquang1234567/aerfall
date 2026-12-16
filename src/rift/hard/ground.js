@@ -1,13 +1,13 @@
 import { impression, secondPrint } from '../../folio/impression'
 import * as T from 'three'
-import { bloomRadii, knotRadius, knotWidth } from './score'
+import { bloomRadii, knotRadius, knotWidth, pendulumHalfWidth } from './score'
 import { smooth } from '../../combat'
 
 // Shader branches below, independent of the order in which moves are declared.
 const order = ['cadence', 'requiem', 'pendulum', 'hourglass', 'knot', 'moonfall', 'starpost', 'mosaic']
 // One opaque-scene decal at floor height. All transforms are locked once
 // per beat, so even the second pendulum never tracks after the warning.
-export function warning(scene, folio, ilyra) {
+export function warning(scene, folio, ilyra, mirelle) {
   const info = { value: new T.Vector4() },
     point = { value: new T.Vector4() },
     style = { value: new T.Vector4() }
@@ -33,7 +33,9 @@ export function warning(scene, folio, ilyra) {
       vec3 ink=vec3(.024,.285,.52)+vec3(.97,.61,.22)*(.39*glint+exp(d*4.)+.28*exp(-hitAge*10.));
       return vec4(ink,.81*(1.-smoothstep(.058,.29,hitAge)));
     }`
-          : ''
+          : mirelle
+            ? waltzPrint
+            : ''
     }
     uniform vec4 info,point,style;
     varying vec2 stage;
@@ -54,8 +56,10 @@ export function warning(scene, folio, ilyra) {
         d=i>1.5?style.z:2.32-abs(h);
         design=ink(sin(h*3.45),.064)*step(abs(h),2.)*step(i,1.5);
       }else if(m==2){
-        d=abs(u)-1.72;
-        design=ink(fract(.31*v-abs(u)*.3-t*.73)-.5,.05);
+        d=abs(u)-${pendulumHalfWidth};
+        float tick=abs(fract(v*.8+.5)-.5);
+        design=ink(tick,.024)*smoothstep(1.04,1.28,abs(u));
+        design+=ink(abs(u)+1.4*tick-.53,.035)+.47*ink(u,.016);
       }else if(m==3){
         d=2.08-abs(r-style.y);
         design=ink(sin(theta*30.),.062)*smoothstep(1.31,1.46,abs(r-style.y));
@@ -79,11 +83,11 @@ export function warning(scene, folio, ilyra) {
         d=i>2.5?2.28-min(abs(u),abs(v)):(1.-2.*mod(floor(u*.25)+floor(v*.25)+i,2.))*(2.-max(abs(uv.x),abs(uv.y)));
         design=ink(length(uv)-.64-.23*cos(5.*atan(uv.x,uv.y+.0001)),.056);
       }
-      ${folio || ilyra ? 'if(hitAge>=0.){gl_FragColor=impression(d,vec2(u,v));return;}' : ''}
+      ${folio || ilyra || mirelle ? 'if(hitAge>=0.){gl_FragColor=impression(d,vec2(u,v));return;}' : ''}
       float danger=1.-smoothstep(-.015,.015,d);
       float edge=ink(d,.054), border=ink(d+.19,.017);
       float stripe=ink(d+3.7*(1.-f),.035)*danger;
-      if(m==4)stripe=0.;
+      if(m==4||m==2)stripe=0.;
       float hatch=smoothstep(.77,.98,sin((u+v)*8.+t*3.));
       float last=smoothstep(.68,.99,f);
       float safe=style.w*(1.-danger);
@@ -101,12 +105,13 @@ export function warning(scene, folio, ilyra) {
   floor.renderOrder = 2
   floor.name = 'Hard · threat'
   scene.add(floor)
-  const hit = folio || ilyra ? secondPrint(scene, floor) : null
+  const hit = folio || ilyra || mirelle ? secondPrint(scene, floor) : null
+  if (mirelle) hit.name = 'Waltz · impact'
   if (ilyra) hit.name = 'Ilyra · impact'
   return (f, a) => {
     if (hit) {
       const last = a?.marks[a.fired - 1]
-      hit.visible = !!last && a.t - last.at < 0.29
+      hit.visible = !!last && (!mirelle || a.id === 'pendulum') && a.t - last.at < 0.29
       if (hit.visible) {
         hit.position.set(-f.ox, 0.019, -f.oz)
         const u = hit.material.uniforms
@@ -128,3 +133,19 @@ export function warning(scene, folio, ilyra) {
     style.value.set(smooth(0, 0.13, a.t - start), bloomRadii[i] || 0, a.chord ? 1 : -1, +!!a.ultimate)
   }
 }
+
+// Land on the same stage pixels as the warning, including both curved ends.
+const waltzPrint = `
+uniform float hitAge;
+vec4 impression(float d,vec2 p){
+  if(d>0.)discard;
+  float x=abs(p.x), y=abs(fract(.4*p.y+.5)-.5)*2.;
+  float diamond=abs(x+1.38*y-1.26);
+  float cut=sin(p.y*3.5+2.4*x)*cos(6.*x-3.5*p.y);
+  float seam=1.-smoothstep(.015,.061,diamond);
+  float gold=1.-smoothstep(.018,.065,abs(d+.11));
+  float core=exp(-x*3.)+exp(d*6.);
+  vec3 lacquer=mix(vec3(.21,.003,.066),vec3(1.4,.024,.17),.61+.37*cut);
+  vec3 lit=vec3(1.42,.66,.27)*(gold+.44*seam+core+.24*exp(-15.*hitAge));
+  return vec4(lacquer+lit,.94*(1.-smoothstep(.044,.29,hitAge)));
+}`

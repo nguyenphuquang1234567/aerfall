@@ -70,7 +70,10 @@ export function director(camera) {
         id === 'r' &&
         !reduced &&
         t >= 0.16 &&
-        ((a.cinder && t < 1.045) || (a.vesper && t < 1.068) || (a.viridia && t < 1.063))
+        ((a.yozora && t < 1.08) ||
+          (a.cinder && t < 1.045) ||
+          (a.vesper && t < 1.068) ||
+          (a.viridia && t < 1.063))
       const portrait = camera.aspect < 1.1,
         slider = portrait ? 0.36 : 0.78
       const field = g.field
@@ -121,7 +124,10 @@ export function director(camera) {
         r += spread * 0.84
         fov += spread * 7
       }
-      if ((a?.vesper || a?.viridia || (a?.cinder && (id === 'f' || id === 'e'))) && id !== 'dash') {
+      if (
+        (a?.yozora || a?.vesper || a?.viridia || (a?.cinder && (id === 'f' || id === 'e'))) &&
+        id !== 'dash'
+      ) {
         const span =
           smooth(0.02, 0.38, t) * (1 - smooth(g.moves[id].cancel - 0.36, g.moves[id].cancel, t))
         r += span * (id === 'f' ? 1.61 : id === 'e' ? 1.05 : 0.65)
@@ -142,28 +148,32 @@ export function director(camera) {
           ? smooth(0.16, 1.15, t) *
             (1 -
               smooth(
-                a.cinder
-                  ? 3.48
-                  : a.viridia
-                    ? 4.12
-                    : a.vesper
-                      ? 3.87
-                      : a.tide
-                        ? 3.4
-                        : a.sword
-                          ? 2.95
-                          : 2.1,
-                a.cinder
-                  ? 4.6
-                  : a.viridia
-                    ? 5.26
-                    : a.vesper
-                      ? 5.12
-                      : a.tide
-                        ? 4.8
-                        : a.sword
-                          ? 4.41
-                          : 3.68,
+                a.yozora
+                  ? 3.94
+                  : a.cinder
+                    ? 3.48
+                    : a.viridia
+                      ? 4.12
+                      : a.vesper
+                        ? 3.87
+                        : a.tide
+                          ? 3.4
+                          : a.sword
+                            ? 2.95
+                            : 2.1,
+                a.yozora
+                  ? 5.1
+                  : a.cinder
+                    ? 4.6
+                    : a.viridia
+                      ? 5.26
+                      : a.vesper
+                        ? 5.12
+                        : a.tide
+                          ? 4.8
+                          : a.sword
+                            ? 4.41
+                            : 3.68,
                 t,
               ))
           : 0
@@ -187,6 +197,24 @@ export function director(camera) {
       eye.y += sin(pitch) * (r + 0.87) + (reduced ? 0 : 1.04 * down)
       eye.z += dz * cos(pitch) * (r + 0.87)
       eye.y = Math.max(0.33, eye.y)
+      if (a?.yozora && !steering && !reduced && !field && ['q', 'e', 'f'].includes(id)) {
+        const weight =
+          smooth(0.02, 0.39, t) * (1 - smooth(g.moves[id].cancel - 0.19, g.moves[id].length, t))
+        const az = a.dir + (id === 'f' ? 1.06 : id === 'e' ? 0.57 - 0.27 * smooth(0.24, 1.31, t) : 0.61),
+          mid =
+            g.distance * 0.55 +
+            (id === 'f' ? 1.56 * smooth(0.34, 0.92, t) * (1 - smooth(0.93, 1.47, t)) : 0)
+        const d = (portrait ? 9 : 5.7) + mid * 0.56 + (id === 'f' ? 0.45 : id === 'e' ? 1.03 : 0)
+        look.set(x + sin(a.dir) * mid, id === 'e' ? 2.45 : id === 'f' ? 1.51 : 1.19, z + cos(a.dir) * mid)
+        path.set(
+          look.x - sin(az) * d,
+          id === 'e' ? 1.84 + 0.96 * smooth(0.56, 1.22, t) : 1.86,
+          look.z - cos(az) * d,
+        )
+        eye.lerp(path, weight)
+        target.lerp(look, weight)
+        fov = lerp(fov, portrait ? 64 : 51, weight)
+      }
       // Keep the channel visible in profile instead of aiming along the jet.
       if ((a?.vesper || a?.viridia) && (id === 'q' || id === 'f') && !reduced && !field && !steering) {
         const moving = id === 'q'
@@ -221,17 +249,19 @@ export function director(camera) {
       }
       let roll = 0
       if (id === 'r' && !reduced) {
-        const f = a.cinder
-            ? 1 - smooth(3.64, 4.62, t)
-            : a.viridia
-              ? 1 - smooth(4.21, 5.32, t)
-              : a.vesper
-                ? 1 - smooth(4.19, 5.18, t)
-                : a.tide
-                  ? 1 - smooth(3.99, 4.96, t)
-                  : a.sword
-                    ? 1 - smooth(3.39, 4.48, t)
-                    : 1 - smooth(3.0, 3.85, t),
+        const f = a.yozora
+            ? 1 - smooth(4.01, 5.12, t)
+            : a.cinder
+              ? 1 - smooth(3.64, 4.62, t)
+              : a.viridia
+                ? 1 - smooth(4.21, 5.32, t)
+                : a.vesper
+                  ? 1 - smooth(4.19, 5.18, t)
+                  : a.tide
+                    ? 1 - smooth(3.99, 4.96, t)
+                    : a.sword
+                      ? 1 - smooth(3.39, 4.48, t)
+                      : 1 - smooth(3.0, 3.85, t),
           angle = a.dir
         function local(at, side, height, front) {
           at.set(
@@ -244,6 +274,37 @@ export function director(camera) {
           path.copy(eye).lerp(target, 0.25 * smooth(0, 0.16, t))
           look.copy(target)
           look.y += 0.08
+        } else if (a.yozora) {
+          const d = g.distance
+          if (t < 1.08) {
+            const u = smooth(0.16, 1.06, t)
+            local(path, -0.96 + 1.26 * u, 1.36 + 0.25 * u, 2.25 - 0.39 * u)
+            local(look, -0.24, 1.41 - 0.08 * u, 0.22)
+            fov = (portrait ? 68 : 44) - 6 * u
+            roll = 0.077 - 0.128 * u
+          } else if (t < 2.99) {
+            const u = smooth(1.08, 2.97, t)
+            const wide = smooth(1.13, 1.94, t)
+            const sweep = smooth(1.86, 2.41, t)
+            const az = 0.59 - 0.92 * u - 0.18 * sweep
+            const dist = (portrait ? 16 : 9.1) + 3.86 * wide + 1.49 * sweep
+            local(path, sin(az) * dist, 1.07 + 2.7 * u + 2.7 * sweep, d - 0.8 - cos(az) * dist)
+            local(look, 0, 2.1 + 2.19 * wide + 0.36 * u - 1.03 * sweep, d + 0.16 + 0.87 * sweep)
+            fov = (portrait ? 71 : 54) + 3 * wide
+            roll = -0.073 + 0.112 * u
+          } else {
+            const strike = smooth(3.272, 3.513, t),
+              rise = smooth(3.44, 4.57, t)
+            local(
+              path,
+              -7.55 + 6.1 * rise,
+              1.49 + strike * 2.36 + 5.2 * rise,
+              d - 5.33 - 4.21 * strike - (portrait ? 5 : 0),
+            )
+            local(look, 0, 4.29 - 3.01 * strike, d + 3.47 - 3.2 * strike)
+            fov = lerp(fov, (portrait ? 71 : 53) + 7 * strike, f)
+            roll = 0.107 - 0.18 * rise
+          }
         } else if (a.cinder) {
           const d = Math.min(g.distance, 7.2)
           if (t < 1.045) {

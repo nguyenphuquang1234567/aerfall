@@ -5,15 +5,15 @@ import { smooth, lerp } from '../combat'
 import { library } from './arena'
 import { witch } from './actor'
 import { magic } from './magic'
+import { overheadView } from './nocturne'
 const { exp, abs, max, atan2 } = Math
 
 function director(boss) {
   const save = new V(),
     rot = new T.Quaternion()
-  return (c, cam, g) => {
+  return (c, cam, g, a) => {
     const f = g.field,
       t = f.intro,
-      a = f.cast,
       small = c.aspect < 0.92
     function cut(x, y, z, X, Y, Z, angle, roll = 0) {
       c.position.set(x, y, z)
@@ -98,20 +98,33 @@ function director(boss) {
         : final
           ? smooth(0, 0.59, a.t) * (1 - smooth(0.73, 1.69, a.t))
           : smooth(1.23, 2.43, a.t) * (1 - smooth(2.65, 3.58, a.t))
-      const d = final ? 11.7 + 3 * k : 14.5 + 1.48 * k,
-        x = g.x * (final ? 0.45 : 0.63),
-        z = g.z * (final ? 0.45 : 0.63)
+      // Keep the high view through the bookmark hunt, then reveal the pages in profile.
+      const age = a.t - a.beats[0]
+      const reveal = final ? smooth(-0.68, 0.31, age) * (1 - smooth(0.73, 1.83, age)) : 0
+      const kick = final && !cam.reduced ? smooth(-0.012, 0.091, age) * (1 - smooth(0.11, 0.52, age)) : 0
+      const atlas = final ? smooth(0, 1.32, a.t) * (1 - smooth(-.71, -.12, age)) : 0
+      // From the far side, look over the spine to keep both pickups visible.
+      const overhead = atlas * overheadView(cam, a)
+      const d = final ? 11.7 - 11.82 * overhead + 2.76 * atlas + 3 * k + reveal * (small ? 12 : 8.2) : 14.5 + 1.48 * k,
+        x = g.x * (final ? 0.45 - .26 * overhead : 0.63),
+        z = g.z * (final ? 0.45 - .26 * overhead : 0.63)
       save.copy(c.position)
       rot.copy(c.quaternion)
       c.position.set(
         x + sin(cam.yaw) * d,
-        final ? 16.77 - 10.65 * k : 9.42 - 2.45 * k,
+        final ? 16.77 + 7.2 * overhead - 1.46 * atlas - 10.65 * k - (cam.reduced ? 0 : 5.73 * reveal) : 9.42 - 2.45 * k,
         z + cos(cam.yaw) * d,
       )
-      c.lookAt(x, final ? 2.53 + 1.46 * k : 1.57 + 1.43 * k, z)
+      c.lookAt(x, final ? 2.53 - 1.32 * overhead + 2.46 * atlas + 1.46 * k + 1.52 * reveal : 1.57 + 1.43 * k, z)
       c.quaternion.slerp(rot, 1 - u)
       c.position.lerp(save, 1 - u)
-      c.fov = lerp(c.fov, small ? 80 : final ? 63 : 57, u)
+      c.fov = lerp(c.fov, small ? 80 : final ? 63 + kick * 5 : 57, u)
+    } else if (a?.id === 'hare' && g.action?.id !== 'r' && f.state !== 'lost') {
+      // Frame the full arc once for all three hops, retaining the player's aim.
+      const k = smooth(0, 0.58, a.t) * (1 - smooth(2.89, a.length, a.t))
+      c.translateZ(k * (cam.reduced ? 0.61 : 1.12))
+      c.position.y += k * 0.89
+      c.fov += k * 4
     } else if (a?.id === 'fold' && g.action?.id !== 'r') {
       const k = smooth(0.01, 0.53, a.t) * (1 - smooth(2.69, 3.61, a.t))
       c.translateZ(k * (cam.reduced ? 0.83 : 1.39))
@@ -137,8 +150,10 @@ export function makeLibrary(scene, assets, effects, pipe) {
   scene.fog = new T.FogExp2(0xffbfaa, 0.024)
   const hard = hardShow(scene, effects, pipe, 'nemi')
   return (g, c, cam) => {
-    const f = g.field,
-      a = f.cast
+    const f = g.field
+    const tail = f.state === 'lost' && f.epilogue
+    if (tail) tail.t = tail.beats[0] + f.result
+    const a = tail && tail.t < tail.length ? tail : f.cast
     const u = a?.ultimate ? smooth(0, 1.29, a.t) * (1 - smooth(a.length - 1.23, a.length, a.t)) : 0
     const sea = a?.id === 'whale' ? u : 0,
       night = u - sea
@@ -154,11 +169,11 @@ export function makeLibrary(scene, assets, effects, pipe) {
       0.48 - 0.19 * night,
     )
     boss.animate(f, cam.reverseAngle)
-    lens(c, cam, g)
+    lens(c, cam, g, a)
     hardLens(g, c, cam)
     stage(f, c, sea, night, pulse, boss.root.position.y)
     pipe.resetPulse()
-    draw(g, boss, cam)
+    draw(g, boss, cam, a)
     hard(g, boss, cam)
   }
 }

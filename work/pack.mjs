@@ -78,7 +78,7 @@ for (const name of process.argv.slice(2)) {
   }
   const size = quadSource
     ? 4096
-    : ['ilyra', 'rig', 'cindermaw', 'nightbloom', 'tideglass', 'vesper', 'viridia', 'tempest'].includes(
+    : ['ilyra', 'rig', 'yozora', 'cindermaw', 'nightbloom', 'tideglass', 'vesper', 'viridia', 'tempest'].includes(
           name,
         )
       ? 2048
@@ -93,7 +93,7 @@ for (const name of process.argv.slice(2)) {
     ...(quadSource ? [] : [textureCompress({
       encoder: sharp,
       targetFormat: 'jpeg',
-      quality: ['ilyra', 'rig', 'cindermaw'].includes(name) ? 96 : 90,
+      quality: ['ilyra', 'rig', 'yozora', 'cindermaw'].includes(name) ? 96 : 90,
       resize: [size, size],
     })]),
   )

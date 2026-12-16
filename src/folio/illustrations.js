@@ -141,6 +141,28 @@ export function quill() {
     }
   }
   add(star(), brass, 0, 0.624, 0.114, 0.197, 0.248, 0.066)
+  add(star(), mint, 0, 0.624, 0.134, 0.108, 0.157, 0.037)
+  const collar = lathe(
+    [
+      [0.107, 0],
+      [0.141, 0.031],
+      [0.135, 0.079],
+      [0.077, 0.13],
+    ],
+    12,
+  )
+  add(collar, navy, 0, 0.425)
+  add(collar, brass, 0, 0.475)
+  for (const side of [-1, 1]) {
+    add(
+      surface(18, 5, (u, v) => [
+        side * 0.224 * sin(PI * u) * (1 - 0.08 * v),
+        u * 0.49,
+        (v - 0.5) * 0.1 + 0.04,
+      ]),
+      brass,
+    )
+  }
   return finish()
 }
 export function castle() {
@@ -171,6 +193,21 @@ export function castle() {
   add(wall, vellum)
   add(roof, 0x4260a4, 0, 2.49)
   add(roof, brass, 0, 3.79, 0, 0.225, 0.366, 0.225)
+  // Faceted roof lips and recessed midnight trim under the eaves.
+  const canopy = lathe(
+    [
+      [0.72, 0],
+      [0.935, 0.04],
+      [0.916, 0.087],
+      [0.7, 0.137],
+    ],
+    8,
+  )
+  add(canopy, navy, 0, 2.39)
+  add(canopy, brass, 0, 2.476, 0, 1, 0.33, 1)
+  add(canopy, brass, 0, 2.775, 0, 0.692, 0.43, 0.692)
+  add(canopy, brass, 0, 3.288, 0, 0.354, 0.29, 0.354)
+  add(canopy, navy, 0, 0.59, 0, 0.91, 0.63, 0.91)
   const window = lathe(
     [
       [0, 0],
@@ -231,8 +268,4 @@ export const ward = (u, v) => {
     t = PI * v,
     r = sin(t)
   return [r * cos(a), cos(t), r * sin(a)]
-}
-export const stream = (u, v) => {
-  const y = v - 0.5
-  return [2 * y * (0.72 + 0.28 * sin(u * PI)), 0.127 * cos(3 * u + v * 1.9), u - 0.5]
 }

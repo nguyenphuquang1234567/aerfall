@@ -36,7 +36,7 @@ export class Sound {
       : []
     this.ready = Promise.all(
       (
-        'cut arc strike burst fall air chime charge step stepR plume peal wind draw silk clang gale bloom eclipse sunder crash rill pearl foam surge carp current oracle undertow deluge harp lyre prism strum flutter whisper snap timpani halo reverse coda glint dew sap thorn briar fume molt coil sigil wyrm eclipseRise ruin nectar c_puff c_punch c_drum c_sizzle c_rush c_draw c_lion c_sun c_charm c_clasp c_fault' +
+        'cut arc strike burst fall air chime charge step stepR plume peal wind draw silk clang gale bloom eclipse sunder crash rill pearl foam surge carp current oracle undertow deluge harp lyre prism strum flutter whisper snap timpani halo reverse coda glint dew sap thorn briar fume molt coil sigil wyrm eclipseRise ruin nectar c_puff c_punch c_drum c_sizzle c_rush c_draw c_lion c_sun c_charm c_clasp c_fault y_suzu y_swish y_flit y_snap y_seal y_bolt y_sprint y_fox y_howl y_summon y_heaven y_rain y_arc y_discharge y_spark' +
         (field
           ? ' ' + fieldCues
           : folio
@@ -74,6 +74,8 @@ export class Sound {
     // Follow the leading edge across the stereo image during a moving cut.
     if (
       (k === 'n_surge' ||
+        k === 'y_flit' ||
+        k === 'y_sprint' ||
         k === 'c_rush' ||
         k === 'c_puff' ||
         k === 'thorn' ||
@@ -123,6 +125,30 @@ export class Sound {
   // Drive contact layers from confirmed hits, so a miss only plays the air cue.
   venomPulse(enhanced, count) {
     this.play('dew', enhanced ? 0.235 : 0.155, 1.12 + 0.079 * count, count % 2 ? 0.19 : -0.19)
+  }
+  yozoraHit({ a, i, big, rapid, power }) {
+    if (!power) return
+    const pan = i % 2 ? 0.27 : -0.27
+    if (a.id === 'e') {
+      if (!i) this.play('y_seal', 0.94, 0.86)
+      else {
+        this.play('y_spark', 0.69, 1.08, -0.09)
+        this.play('y_discharge', 0.87, 0.82, 0.08)
+      }
+      return
+    }
+    this.play('y_snap', rapid ? 0.47 : 0.69, big ? 0.6 : 1.06 + 0.14 * i, pan)
+    if (big) {
+      this.play('y_heaven', 0.93, 0.96)
+      this.play('y_seal', 0.69, 0.75)
+    } else if (a.id === 'r') {
+      this.play('y_seal', [0.44, 0.52, 0.69][i], [1.49, 1.15, 0.86][i], i === 2 ? 0 : -pan)
+      if (i === 2) this.play('y_bolt', 0.63, 1.24)
+      else this.play('y_suzu', 0.28, i ? 1.31 : 1.02, pan)
+    } else if (a.id === 'f') {
+      this.play('y_seal', 0.62, i ? 0.83 : 1.09, pan)
+      if (i) this.play('y_suzu', 0.52, 1.65, -pan)
+    } else this.play('y_suzu', rapid ? 0.22 : 0.29, (a.id === 'c' ? 0.81 : 1.1) * [1, 1.26, 1.5][i], -pan)
   }
   cinderHit({ a, i, rapid, big, power }) {
     if (!power) return

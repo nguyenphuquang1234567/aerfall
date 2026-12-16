@@ -1,3 +1,5 @@
+import { royalWarp, royalInk, watchVarying } from './royal'
+import { kissWarp, kissInk } from './kiss'
 import { wishInk, wishWarp } from './wish'
 import { memoryInk } from './keepsake'
 import * as T from 'three'
@@ -71,11 +73,6 @@ const needle = (u, v) => {
       2.6 * pow(max(0, 1 - abs(u - 0.84) * 7), 2))
   return [t * r, 0.21 * (1 - abs(t)) * s, u]
 }
-const husk = (u, v) => {
-  const a = TAU * v,
-    r = pow(max(0, sin(PI * u)), 0.66) * (0.52 + 0.18 * sin(a * 8 + u * 8))
-  return [r * sin(a), u, r * cos(a)]
-}
 const sculpt = (u, v) => {
   const a = TAU * u,
     b = v * PI
@@ -83,7 +80,8 @@ const sculpt = (u, v) => {
   return [sin(a) * w, 0.59 + 0.53 * cos(b), cos(a) * w]
 }
 const edgeClip = `
- #if KIND>=9 && KIND<=12
+${watchVarying}
+ #if (KIND>=9 && KIND<=12) || (KIND>=20 && KIND<=24)
    uniform vec2 offset;
    varying vec2 markPoint;
  #endif`
@@ -113,7 +111,9 @@ void main(){
  p.xz=mat2(cos(phase),sin(phase),-sin(phase),cos(phase))*p.xz;
  #endif
  ${wishWarp}
- #if KIND>=9 && KIND<=12
+ ${kissWarp}
+ ${royalWarp}
+ #if (KIND>=9 && KIND<=12) || (KIND>=20 && KIND<=24)
    markPoint=(instanceMatrix*vec4(p,1.)).xz+offset;
  #endif
  vec4 q=modelViewMatrix*instanceMatrix*vec4(p,1.);
@@ -134,7 +134,7 @@ void main(){
  vec2 delta=screen*(-heroView.z)/vec2(projectionMatrix[0][0],projectionMatrix[1][1])-heroView.xy;
  float hole=smoothstep(.63,1.39,length(delta*vec2(1.,.65)));
  alpha*=mix(.04+.96*hole,1.,smoothstep(.51,1.87,eye.z+heroView.z));
- #if KIND>=9 && KIND<=12
+ #if (KIND>=9 && KIND<=12) || (KIND>=20 && KIND<=24)
    alpha*=1.-smoothstep(13.44,13.5,length(markPoint));
  #endif
  if(alpha<.001)discard;
@@ -187,11 +187,6 @@ void main(){
   float gold=line(ridge-.431,.017)+line(ridge,.019)+.59*line(facets-.37,.024);
   col=mix(vec3(.018,.012,.069),base,.25+.4*f.x+.32*ridge);
   col+=hot*(gold*.44+.7*line(u-fract(time*1.3),.014));
- #elif KIND==6
-  float ribs=abs(fract(v*8.)-.5);
-  float seams=line(ribs-.46,.018)+line(abs(fract(u*5.+.43*ribs)-.5)-.46,.026);
-  col=mix(dark,base,.19+.46*f.x)+seams*vec3(.73,.95,1.29);
-  alpha*=.46+.21*seams+.11*f.y;
  #elif KIND==8
   float band=abs(v-.5);
   float lace=abs(fract(u*24.)-.5);
@@ -205,11 +200,13 @@ void main(){
   col+=hot*(.28*line(jewels-.125,.009)+glint*(.11+.51*bevel+.25*rim));
  ${memoryInk}
  ${wishInk}
+ ${kissInk}
+ ${royalInk}
  #else
   col=mix(vec3(.038,.011,.091),base,.33+.34*f.x);
   alpha*=smoothstep(.31,.78,f.x+.1*f.y)*smoothstep(0.,.26,v)*(1.-smoothstep(.58,1.,v));
  #endif
- #if KIND!=15 && KIND!=9
+ #if KIND<25 && KIND!=15 && KIND!=9 && KIND!=20
  col+=vec3(.39,.19,.07)*(1.-smoothstep(.07,.36,gap));
  #endif
  gl_FragColor=vec4(min(max(col,vec3(0.)),vec3(4.8)),clamp(alpha,0.,1.));
@@ -270,7 +267,6 @@ export function workshop(effects, pipe, mobile) {
     shard: make(3, 167, 'Crystal', surface(5, 6, gem)),
     ribbon: make(4, 44, 'Satin', surface(39, 7, sash), true),
     hand: make(5, 20, 'Escapement', surface(64, 10, needle)),
-    shell: make(6, 4, 'Chrysalis', surface(24, 64, husk)),
     mist: make(7, 34, 'Haze', surface(16, 8, sculpt)),
     gear: make(8, 16, 'Clockwork', surface(192, 8, brass)),
     begin(t, x, z) {

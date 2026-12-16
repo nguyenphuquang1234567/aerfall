@@ -1100,3 +1100,25 @@ label {
     0 0 1em #ff9221,
     inset 0 0 0.55em #ffe796;
 }
+.yozora #swap {
+  background: linear-gradient(112deg, #132549, #125577);
+}
+.yozora .skill.q {
+  background: radial-gradient(ellipse at 52% 90%, #2adac9, #07788d 52%, #17154c);
+}
+.yozora .skill.e {
+  background: radial-gradient(ellipse at 52% 90%, #8e97ff, #4632a6 52%, #19153e);
+}
+.yozora .skill.f {
+  background: radial-gradient(ellipse at 52% 90%, #ffa55d, #bf384d 52%, #401735);
+}
+.yozora .skill.r {
+  background: radial-gradient(ellipse at 52% 90%, #ffd56c, #e65520 32%, #8a2747 62%, #2a1248);
+  box-shadow:
+    0 0.15em 0.8em #3414258a,
+    0 0 1em #ff994987;
+}
+.yozora .skill svg {
+  color: #fff7d6;
+  filter: drop-shadow(0 0 0.18em #ffdd7ead);
+}

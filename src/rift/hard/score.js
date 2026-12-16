@@ -1,5 +1,6 @@
 // Each pair supplements its boss's regular attack deck. Beat indices are
 // shared by combat, the material displaying the next threat and the score.
+export const pendulumHalfWidth = 1.72
 export const knotRadius = 2.06,
   knotWidth = 3.7
 export const hardMoves = {
@@ -108,7 +109,7 @@ export function threat(a, i, x, z) {
     case 'requiem':
       return i === 2 ? (a.chord ? 1 : -1) : 2.32 - abs(u - stave(v, i))
     case 'pendulum':
-      return abs(u) - 1.72
+      return abs(u) - pendulumHalfWidth
     case 'hourglass':
       return 2.08 - abs(r - bloomRadii[i])
     case 'knot': {

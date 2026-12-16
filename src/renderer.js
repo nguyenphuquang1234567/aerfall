@@ -29,7 +29,8 @@ export function pipeline(renderer, scene, effects, camera) {
     depthTexture: new T.DepthTexture(2, 2, T.UnsignedIntType),
     samples: touch ? 0 : 2,
   })
-  const combined = target(),
+  // A private depth buffer lets translucent summons self-occlude without writing into scene depth.
+  const combined = target({ depthBuffer: true }),
     a = target(),
     b = target(),
     c = target()
@@ -43,6 +44,7 @@ export function pipeline(renderer, scene, effects, camera) {
     night = { value: 0 },
     eclipse = { value: 0 },
     furnace = { value: 0 },
+    festival = { value: 0 },
     jungle = { value: 0 },
     dusk = { value: 0 },
     ocean = { value: 0 },
@@ -51,7 +53,7 @@ export function pipeline(renderer, scene, effects, camera) {
     wave = { value: 0 },
     bloom = { value: 1 }
   const copy = screen(
-    `uniform float aria,night,eclipse,ocean,dusk,jungle,furnace,time;uniform sampler2D depthMap; uniform vec2 size;
+    `uniform float aria,night,eclipse,ocean,dusk,jungle,furnace,festival,time;uniform sampler2D depthMap; uniform vec2 size;
  float zAt(vec2 uv){return 10.8/max(.001,180.-texture2D(depthMap,uv).r*179.94);}
  void main(){
   vec3 col=safeColor(texture2D(base,v).rgb);
@@ -65,6 +67,18 @@ export function pipeline(renderer, scene, effects, camera) {
   col*=mix(vec3(1.),vec3(.068,.125,.29),night*.83+dark*.17);
   float portrait=smoothstep(1.42,2.6,z);
   col*=mix(vec3(2.55,2.04,1.45),vec3(.62,.44,.86),portrait)*eclipse+(1.-eclipse);
+  if(festival>.001){
+    vec2 p=v*vec2(size.x/size.y,1.);
+    float h=v.y+.053*sin(p.x*6.+time*.64)+.021*cos(p.x*14.-time);
+    vec3 sky=mix(vec3(.003,.011,.092),vec3(.024,.171,.209),exp(-abs(h-.53)*8.));
+    float ridge=sin(67.*p.x+9.*v.y+2.*sin(16.*p.x+time*.7));
+    sky+=vec3(.037,.34,.29)*(.75+.25*ridge)*exp(-abs(h-.71)*14.);
+    vec2 spark=p*61.+vec2(time*.49,-time*1.56);
+    float star=fract(37017.2*sin(dot(floor(spark),vec2(18.1,1.18))));
+    sky+=step(.933,star)*vec3(1.66,1.06,.49)*exp(-130.*dot(fract(spark)-.5,fract(spark)-.5));
+    col=mix(col,.17*col+sky,festival*smoothstep(8.,26.,z));
+    col*=mix(vec3(1.),mix(vec3(3.3,2.53,1.62),vec3(.88,1.17,1.06),portrait),festival);
+  }
   if(furnace>.001){
     float curtain=sin(5.*v.x+1.1*v.y-time*.6)+.4*sin(11.*v.x+2.*v.y+time*.38);
     float haze=exp(-abs(7.5*(v.y-.42)-.52*curtain));
@@ -121,6 +135,7 @@ export function pipeline(renderer, scene, effects, camera) {
       dusk,
       jungle,
       furnace,
+      festival,
       time,
       depthMap: depth,
       size,
@@ -195,6 +210,7 @@ export function pipeline(renderer, scene, effects, camera) {
   let age = 1,
     strength = 0,
     incoming = false,
+    ripple = true,
     reduced = false,
     stats = { calls: 0, tris: 0 }
   let view = new V()
@@ -222,7 +238,8 @@ export function pipeline(renderer, scene, effects, camera) {
     reduce(val) {
       reduced = val
     },
-    impact(force, wound = false) {
+    impact(force, wound = false, showRipple = true) {
+      ripple = showRipple
       incoming = wound
       age = 0
       strength = force
@@ -268,7 +285,9 @@ export function pipeline(renderer, scene, effects, camera) {
       if (g.tide) night.value = smooth(0.1, 0.83, t) * (1 - smooth(3.34, 4.78, t))
       if (g.vesper) night.value = smooth(0.117, 0.69, t) * (1 - smooth(3.692, 5.07, t))
       if (g.viridia) night.value = smooth(0.109, 0.584, t) * (1 - smooth(3.91, 5.22, t))
+      if (g.yozora) night.value = smooth(0.16, 1.04, t) * (1 - smooth(3.68, 5.08, t))
       if (g.cinder) night.value = 0.89 * smooth(0.13, 0.88, t) * (1 - smooth(3.31, 4.53, t))
+      festival.value = g.yozora ? night.value : 0
       furnace.value = g.cinder ? night.value : 0
       jungle.value = g.viridia ? night.value : 0
       dusk.value = g.vesper ? night.value : 0
@@ -283,7 +302,7 @@ export function pipeline(renderer, scene, effects, camera) {
           (1 - night.value)
         : 0
       flash.value = strength * (1 - smooth(0, 0.085, age)) * (reduced ? 0.026 : cast ? 0.1 : 0.2)
-      wave.value = age < 0.52 && strength > 0.4 && !reduced ? Math.sqrt(age / 0.52) : 0
+      wave.value = ripple && age < 0.52 && strength > 0.4 && !reduced ? Math.sqrt(age / 0.52) : 0
       heroView.value
         .set(g.x, 0.94 + (g.field?.elevation || 0), g.z)
         .applyMatrix4(camera.matrixWorldInverse)
@@ -296,6 +315,7 @@ export function pipeline(renderer, scene, effects, camera) {
       renderer.render(scene, camera)
       renderer.setRenderTarget(combined)
       copy.render(renderer)
+      renderer.clearDepth()
       const before = renderer.info.render.calls
       renderer.render(effects, camera)
       stats.fx = renderer.info.render.calls - before

@@ -32,7 +32,12 @@ function makeFingers(nodes) {
   const q = new T.Quaternion()
   return (g, amount, flex) => {
     const active = g.action && g.action.id !== 'dash'
-    const air = active && (g.tide || g.vesper || g.viridia) ? flex : active ? 0.06 : 0.16 + 0.16 * amount
+    const air =
+      active && (g.tide || g.vesper || g.viridia || g.yozora)
+        ? flex
+        : active
+          ? 0.06
+          : 0.16 + 0.16 * amount
     let pluck = 0
     if (g.vesper && active) {
       for (const [at] of g.moves[g.action.id].notes) {

@@ -1,9 +1,13 @@
+import { pressVertex, pressFragment, pressGroups } from './letterpress'
+import { nocturneVertex, nocturneFragment, nocturneGroups } from './nocturne'
+import { pawVertex, pawFragment, pawGroups } from './paw'
+import { novaVertex, novaFragment, novaGroups } from './nova'
 import { tideVertex, tideFragment, tideGroups } from './tide'
 import * as T from 'three'
 import { surface } from '../mesh'
 import { brocade, advection } from '../rift/lacquer'
 import { star } from './craft'
-import { whale, quill, rabbit, castle, marker, sheet, loop, stream, swell, ward } from './illustrations'
+import { whale, rabbit, marker, sheet, loop, swell, ward } from './illustrations'
 
 // Solid illustrations participate in scene depth. Soft inks sample that depth
 // in the subsequent HDR pass. All particles share one advected curl texture.
@@ -34,11 +38,13 @@ const vertexShader = `
     p.y*=1.+.135*sin(uv.x*75.+time*14.);
   #elif INK==6
     p.y+=.031*sin(uv.x*34.+time*4.);
-  #elif INK==7
-    p.y+=.13*sin(uv.x*17.+time*8.+uv.y*5.);
   #elif INK==8
     p.xz*=1.+.016*sin(7.*uv.x*6.283+time*6.+uv.y*6.);
   ${tideVertex}
+  ${novaVertex}
+  ${pawVertex}
+  ${nocturneVertex}
+  ${pressVertex}
   local=p;
   vec4 q=modelViewMatrix*instanceMatrix*vec4(p,1.);
   eye=-q.xyz;
@@ -101,12 +107,6 @@ const fragmentShader = `
    alpha*=sin(3.14159*u)*smoothstep(.0,.13,v)*(1.-smoothstep(.62,.99,v+.16*tex.x));
    c*=.43+.96*tex.x+tex.y*.17;
    c+=vec3(.92,.63,.48)*line(v-.21-.11*tex.r,.061);
- #elif INK==7
-   vec2 tex=flow(vec2(u-time*.66,v*.4),time*.59);
-   float d=abs(v-.5-.066*sin(21.*u)-.06*tex.r);
-   alpha*=smoothstep(.0,.09,u)*(1.-smoothstep(.9,1.,u))*(1.-smoothstep(.32,.48,d+.064*tex.g));
-   c*=.4+.87*tex.r;
-   c+=vec3(1.8,.71,.47)*(line(d-.36,.009)+.44*line(d-.023,.018));
  #elif INK==8
    vec2 tex=flow(st*1.45,time*.46);
    float latt=line(cos(50.264*u)+cos(34.55*v),.045);
@@ -114,6 +114,10 @@ const fragmentShader = `
    c*=.47+fresnel+.42*tex.r;
    c+=vec3(.69,.57,.22)*latt;
  ${tideFragment}
+ ${novaFragment}
+ ${pawFragment}
+ ${nocturneFragment}
+ ${pressFragment}
  #else
    c*=shading+.16;
    c+=vec3(.44,.256,.22)*fresnel;
@@ -184,17 +188,17 @@ export function inks(scene, effects, pipe, mobile) {
       }
     },
     ...tideGroups(group, mobile),
+    ...novaGroups(group, mobile),
+    ...pawGroups(group, mobile),
     rabbit: group('Margin', rabbit(), 0, 3, true),
     whale: group('Leviathan', whale(), 1, 2, true),
-    quill: group('Quill', quill(), 2, 3, true),
-    tower: group('Keep', castle(), 0, 28, true),
+    ...pressGroups(group, mobile),
     beacon: group('Bookmark', marker(), 4, 2, true),
     page: group('Leaves', surface(mobile ? 7 : 13, 6, sheet), 3, 94, false, 1),
     crest: group('Surf', surface(mobile ? 52 : 108, 11, swell), 5, 8),
     trail: group('Thread', surface(mobile ? 36 : 68, 5, loop), 6, 21),
-    slash: group('Ink', surface(64, 12, stream), 7, 9),
     globe: group('Ward', surface(44, 27, ward), 8, 5, false, 1),
     star: group('Gilt', star(), 0, 148, false, 4),
-    sun: group('Endpaper', star(8), 0, 2, true),
+    ...nocturneGroups(group, mobile),
   }
 }

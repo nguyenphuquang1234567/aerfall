@@ -101,6 +101,19 @@ export function makeGarden(scene, assets, effects, pipe) {
     } else if (f.state === 'won') {
       const angle = f.yaw + 0.7 - 0.24 * smooth(0, 2.5, f.result)
       cut(sin(angle) * 3.8, 1.51, cos(angle) * 3.8, 0, 0.91, 0, 33)
+    } else if (a?.id === 'lunge' && g.action?.id !== 'r' && !cam.reverseAngle) {
+      const w = smooth(0.04, 0.84, a.t) * (1 - smooth(1.44, 2.1, a.t))
+      const x = 0.5 * g.x + 0.5 * (a.x - f.ox + sin(a.yaw) * a.reach * 0.52)
+      const z = 0.5 * g.z + 0.5 * (a.z - f.oz + cos(a.yaw) * a.reach * 0.52)
+      const yaw = cam.yaw + (cam.reduced ? 0 : 0.32 * cos(cam.yaw - a.yaw) ** 4)
+      const dist = 7.7 + 0.24 * a.reach
+      save.copy(c.position)
+      rotation.copy(c.quaternion)
+      c.position.set(x + sin(yaw) * dist, 5.95 + 0.25 * a.reach, z + cos(yaw) * dist)
+      c.lookAt(x, 1.1 + (0.73 + 0.055 * max(0, a.reach - 9)) * (1 - smooth(0.81, 1.31, a.t)), z)
+      c.quaternion.slerp(rotation, 1 - w)
+      c.position.lerp(save, 1 - w)
+      c.fov = lerp(c.fov, small ? 76 : 55, w)
     } else if (a?.id === 'echo' && g.action?.id !== 'r' && !cam.reverseAngle) {
       // The recorded path is fixed to the arena, even as Liora keeps running.
       const w = smooth(0.04, 1.11, a.t) * (1 - smooth(3.87, 4.63, a.t))

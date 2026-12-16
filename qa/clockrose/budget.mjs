@@ -55,8 +55,25 @@ try {
           frame(1 / 60, draw)
           if (!draw) continue
           checkInstances()
+          if (move === 'lunge' && j === 40 && layer('Winding bow').count !== 2)
+            throw Error('Missing wind-up bow')
+          if (move === 'lunge' && j === 75) {
+            const lane = layer('Kiss imprint'),
+              a = f.cast
+            if (lane.count !== 1 || layer('Love knot').count !== 2 || layer('Lovebird').count !== 16)
+              throw Error('Incomplete Wind-up Kiss impact')
+            const m = lane.instanceMatrix.array
+            if (
+              Math.hypot(m[12] + f.ox - a.x, m[14] + f.oz - a.z) > 0.001 ||
+              Math.abs(lane.geometry.attributes.paint.getX(0) - a.reach) > 0.001 ||
+              Math.hypot(m[8] - Math.sin(a.yaw), m[10] - Math.cos(a.yaw)) > 0.001
+            )
+              throw Error('Kiss imprint moved away from the original telegraph')
+          }
           if (move === 'echo' && j === 120 && layer('Heart locket').count !== 2)
             throw Error('Stationary marks must share one intact heart')
+          if (move === 'cocoon' && j === 240 && layer('Rose lantern').count !== 24)
+            throw Error('Incomplete cocoon')
           if (move === 'cocoon' && j === 425 && layer('Empress').count !== 2)
             throw Error('Expected both wings at full detonation')
           for (const key of ['calls', 'tris', 'fx'])
@@ -81,6 +98,8 @@ try {
         frame(0)
         checkInstances()
         if (broken) {
+          if (layer('Rose lantern').geometry.attributes.paint.getZ(0) !== 1)
+            throw Error('Cocoon did not respond to seal damage')
           if (
             !f.cast?.broken ||
             f.life !== 1000 ||
@@ -93,7 +112,12 @@ try {
       }
       state.reset()
       frame(0)
-      if (layer('Rose glass').visible || layer('Blast front').visible || layer('Empress').visible)
+      if (
+        layer('Rose lantern').visible ||
+        layer('Rose glass').visible ||
+        layer('Blast front').visible ||
+        layer('Empress').visible
+      )
         throw Error('Wish effects survived reset')
       return {
         result,

@@ -1,3 +1,5 @@
+import { royal } from './royal'
+import { windUp, knotReach } from './kiss'
 import { finale } from './wish'
 import { keepsake } from './keepsake'
 import * as T from 'three'
@@ -19,12 +21,14 @@ export function magic(scene, effects, pipe) {
   const mobile = matchMedia('(pointer:coarse)').matches,
     mark = stencil(scene)
   const shop = workshop(effects, pipe, mobile),
-    { wing, flower, thorn, shard, fleck, ribbon, hand, shell, mist, gear } = shop
+    { wing, flower, thorn, shard, fleck, ribbon, hand, mist, gear } = shop
   const light = new T.PointLight(0xff8888, 0, 10, 1.71)
   if (!mobile) scene.add(light)
   const random = rng(4392)
   const seeds = Array.from({ length: 200 }, () => [random(), random(), random(), random()])
   const detonate = finale(shop, mobile, seeds)
+  const { waltz, chrysalis } = royal(shop, mobile, seeds)
+  const kiss = windUp(shop, mobile, seeds)
   const memory = keepsake(shop, mobile, seeds)
   // Local times are relative to one impact, in seconds.
   function burst(x, y, z, age, tint, r, n) {
@@ -215,172 +219,16 @@ export function magic(scene, effects, pipe) {
     const unfurl = smooth(0.09, 2.34, t),
       swell = smooth(2.13, 5.78, t),
       collapse = crack ? smooth(0, 0.42, d) : smooth(-0.46, 0.049, d)
-    const stay = (1 - collapse) * unfurl,
-      h = 3.1 + 1.75 * stay
-    const q = a.yaw,
-      c = cos(q),
-      s = sin(q),
-      tint = crack ? teal : rose
-    const width = stay * (5.36 + 2.6 * swell)
-    // The two opposing rims frame the cocoon. The flower follows the
-    // actual break timestamp, even if the player interrupts it early.
-    for (let j = 0; j < 2; j++) {
-      const radius = (j ? 3.72 : 4.88) * stay
-      const depth = 2.32 + 0.47 * j
-      gear(
-        x - depth * s,
-        h - 0.49,
-        z - depth * c,
-        radius,
-        2.42,
-        radius,
-        q,
-        PI * 0.5 - 0.16 + 0.21 * j,
-        0.15 * sin(2 * t + j * PI),
-        j ? tint : gold,
-        stay,
-      )
-    }
-    for (let j = 0; j < 18; j++) {
-      const angle = (j * TAU) / 18 + t * 0.31
-      const span = stay * (2.49 + swell * 1.7 + 0.26 * sin(t * 3 + j))
-      flower(
-        x + 1.02 * sin(angle),
-        0.06,
-        z + 1.02 * cos(angle),
-        span * 0.62,
-        span,
-        span * 0.62,
-        angle,
-        1.24 + 0.21 * cos(j * PI) + 0.11 * sin(2 * t + j),
-        0.18,
-        j % 2 ? tint : lilac,
-        stay * 0.89,
-      )
-    }
-    wing(
-      x - s * 1.5,
-      h,
-      z - c * 1.5,
-      width,
-      width * 0.56,
-      width * 0.51,
-      q,
-      -0.11,
-      0.063 * sin(3 * t),
-      lilac,
-      stay,
-    )
-    wing(
-      x - s * 1.42,
-      h,
-      z - c * 1.42,
-      width * 0.71,
-      width * 0.42,
-      width * 0.58,
-      q,
-      0.06,
-      -0.07 * sin(4 * t),
-      tint,
-      stay * 0.74,
-    )
-    // Cascades of dew trace chains down the trailing edge of each wing.
-    for (let j = 0; j < 14; j++) {
-      const side = j % 2 ? 1 : -1,
-        u = (j >> 1) / 7,
-        offset = side * width * (0.28 + 0.53 * u)
-      const px = x + offset * c - 1.37 * s,
-        pz = z - offset * s - 1.37 * c
-      const len = stay * (1.65 + 1.24 * sin(3.14 * u) + 0.26 * cos(t * 2 + j))
-      const py = h + width * (0.55 * u - 0.12)
-      ribbon(px, py, pz, 0.056, 0.06, len, q, PI / 2, 0.08 * sin(t + j), gold, stay * 0.57)
-      shard(px, py - len - 0.43, pz, 0.48, 0.77, 0.48, q, 0.1, 0.17 * cos(t + j), teal, stay)
-    }
-    shell(x, 0.032, z, 3.17 * stay, 7.12 * stay, 3.17 * stay, t * 0.21, 0, 0, blue, stay)
-    for (let j = 0; j < 12; j++) {
-      const v = (j * TAU) / 12 + t * 0.58,
-        r = (2.36 + 0.62 * sin(t * 3 + j)) * stay
-      const size = stay * (0.6 + 0.38 * seeds[j][0])
-      const py = h + 2.9 * cos(v * 3 - t * 0.68)
-      shard(
-        x + r * sin(v),
-        py,
-        z + r * cos(v),
-        size,
-        1.73 * size,
-        size,
-        v,
-        0.33,
-        0.41 * sin(t * 2),
-        j % 2 ? lilac : teal,
-        stay,
-      )
-      const a0 = v + t * 0.46
-      wing(
-        x + sin(a0) * r * 3,
-        py - 0.34,
-        z + cos(a0) * r * 3,
-        size * 0.54,
-        size * 0.5,
-        size * 0.37,
-        -a0,
-        0.26,
-        v,
-        blush,
-        stay,
-      )
-    }
+    chrysalis(a, x, z, unfurl, swell, collapse, cam.reduced)
   }
-  function attack(a, f, cam) {
+  function attack(a, f, cam, b) {
     const t = a.t,
       x = a.x - f.ox,
-      z = a.z - f.oz,
-      q = a.yaw
+      z = a.z - f.oz
     if (a.id === 'briar') flowerBed(a, x, z)
     if (a.id === 'dial') dial(a, x, z)
     if (a.id === 'cocoon') wish(a, x, z, cam)
-    if (a.id === 'lunge') {
-      const age = t - a.beats[0],
-        u = smooth(-0.34, 0.0, age),
-        fade = 1 - smooth(0.054, 0.64, age)
-      const l = a.reach * u
-      hand(x, 1.08, z, 0.63, 1.41, l, q, 0.02, 0, rose, fade * u)
-      for (let j = -1; j <= 1; j += 2) {
-        ribbon(
-          x + j * 0.69 * cos(q),
-          0.89,
-          z - j * 0.69 * sin(q),
-          1.54,
-          2.77,
-          l,
-          q,
-          0.026,
-          j * 1.21,
-          rose,
-          u * fade * 0.81,
-        )
-        for (let i = 0; i < 13; i++) {
-          const k = (i + 0.5) / 13,
-            d = l * k,
-            h = 0.33 + sin(k * PI)
-          const w = j * (0.32 + 0.86 * u)
-          flower(
-            x + d * sin(q) + w * cos(q),
-            0.12,
-            z + d * cos(q) - w * sin(q),
-            0.77,
-            h,
-            1,
-            q,
-            0.59,
-            -j * 1.17,
-            gold,
-            fade * u,
-          )
-        }
-      }
-      burst(0, 1, 0, age, blush, 3.71, 54)
-    }
+    if (a.id === 'lunge') kiss(a, f, b, cam.reduced)
     if (a.id === 'flock')
       for (let i = 0; i < 2; i++) {
         const age = t - a.beats[i],
@@ -448,6 +296,7 @@ export function magic(scene, effects, pipe) {
       a = g.action?.id === 'r' || f.cast?.extra ? null : (ending ?? f.cast)
     shop.begin(clock, f.ox, f.oz)
     light.intensity = 0
+    if (g.action?.id !== 'r' && f.cast?.id === 'pendulum') waltz(f.cast, f, cam.reduced)
     mark(f, ending ? null : a)
     for (let i = 0; i < 64; i++) {
       const [j, k, l, n] = seeds[i],
@@ -468,17 +317,26 @@ export function magic(scene, effects, pipe) {
       )
     }
     if (a) {
-      attack(a, f, cam)
+      attack(a, f, cam, b)
       let charge = 0
       for (let i = 0; i < a.beats.length; i++) {
         const d = a.t - a.beats[i]
         if (!a.broken) charge = max(charge, smooth(-0.85, -0.16, d) * (1 - smooth(-0.12, 0.018, d)))
         if (d < -0.129 || d > (a.id === 'echo' ? 0.19 : 0.53)) continue
         const p = a.id === 'echo' ? footprint(a, i) : null
-        const x = p ? p.x - f.ox : 0,
-          z = p ? p.z - f.oz : 0
+        const lunge = a.id === 'lunge'
+        const focus = lunge ? knotReach(a) - 0.7 : 0
+        const x = p ? p.x - f.ox : lunge ? a.x - f.ox + sin(a.yaw) * focus : 0,
+          z = p ? p.z - f.oz : lunge ? a.z - f.oz + cos(a.yaw) * focus : 0
         const climax = a.id === 'cocoon' && !a.broken
-        pipe.focusImpact(x, climax ? 2.21 : 0.71, z, d, climax ? 1.18 : a.ultimate ? 0.82 : 0.51, climax)
+        pipe.focusImpact(
+          x,
+          climax ? 2.21 : lunge ? 1.45 : 0.71,
+          z,
+          d,
+          climax ? 1.18 : a.ultimate ? 0.82 : lunge ? 0.64 : 0.51,
+          climax,
+        )
         light.position.set(x, 1.66, z)
         light.intensity = (climax ? 36 : a.ultimate ? 15 : 6) * exp(-abs(d) * 9)
         light.color.set(a.id === 'echo' || a.broken ? 0x79eaff : 0xff5987)

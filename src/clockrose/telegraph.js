@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { mesh } from '../mesh'
-import { moves, footprint, memoryRadius, memoryStep } from './garden'
+import { moves, footprint, memoryRadius, memoryStep, lungeRadius } from './garden'
 // Stage coordinates match garden.danger. Only the first impending dial sector
 // is hot. A second motif never overwrites a still-active safe lane.
 export function stencil(scene) {
@@ -44,7 +44,7 @@ export function stencil(scene) {
      if(dist<sd){along=q.y;sd=dist;}
     }
   }else if(mode==1){
-    vec2 q=local(d,heading);sd=length(vec2(q.x,q.y-clamp(q.y,0.,reach)))-1.42;along=q.y;
+    vec2 q=local(d,heading);sd=length(vec2(q.x,q.y-clamp(q.y,0.,reach)))-${lungeRadius};along=q.y;
   }else if(mode==2){
     sd=i==0?r-5.3:max(4.36-r,r-10.8);
   }else if(mode==3){
@@ -65,7 +65,12 @@ export function stencil(scene) {
   float pulse=1.-smoothstep(.0,.146,abs(dt));
   float fill=.36+.21*u+.068*stripe+.12*pulse;
   if(mode==3)fill*=.46+.53*smoothstep(.63,.98,u);
-  if(mode==5){fill=.045+.09*u;edge=.54*line(r-13.5*(1.-u),.066);}
+  if(mode==5){
+    fill=.045+.09*u;
+    float clock=abs(fract(al*1.909859+.5)-.5);
+    float tip=abs(r-13.5*(1.-u))+.15*clock*r;
+    edge=.68*line(tip-.34,.031)*smoothstep(.3,2.7,r);
+  }
   float k=fade*clamp(edge+inside*fill,0.,1.);
   vec3 rgb=mix(vec3(.61,.021,.085),vec3(.94,.095,.029),u)+edge*vec3(1.06,.74,.26)+pulse*vec3(.19,.051,.036);
   if(k>opacity){outCol=rgb;opacity=k;}

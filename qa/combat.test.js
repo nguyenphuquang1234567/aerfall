@@ -160,6 +160,8 @@ test('Style request waits for ultimate, preserves cooldowns, can be withdrawn an
   g.press('swap')
   assert.ok(g.viridia && g.cd.r === 0)
   g.press('swap')
+  assert.ok(g.yozora && g.cd.r === 0)
+  g.press('swap')
   assert.ok(g.cinder && g.cd.r === 0)
   g.press('swap')
   assert.ok(g.vesper && g.cd.r === 0)
@@ -247,6 +249,8 @@ test('Tideglass ranged combo and style changes retain cooldowns and share dash',
   run(g, 0.49)
   assert(g.viridia && g.cd.dash > 0)
   g.press('swap')
+  assert(g.yozora && g.cd.dash > 0)
+  g.press('swap')
   assert(g.cinder && g.cd.dash > 0)
   g.press('swap')
   assert(g.vesper && g.cd.dash > 0)
@@ -291,7 +295,7 @@ for (const hz of [30, 60, 144]) {
     }
   })
 }
-test('Vesper combo, queue, six separate cooldowns and common dash', () => {
+test('Vesper combo, queue, seven separate cooldowns and common dash', () => {
   const events = []
   const g = new Combat((event, data) => {
     if (event === 'start') events.push(data.id)
@@ -306,7 +310,7 @@ test('Vesper combo, queue, six separate cooldowns and common dash', () => {
   assert(!g.pendingSwap)
   g.press('swap')
   run(g, 5.04)
-  for (const kit of ['tideglass', 'nightbloom', 'skyweaver', 'viridia', 'cindermaw']) {
+  for (const kit of ['tideglass', 'nightbloom', 'skyweaver', 'viridia', 'yozora', 'cindermaw']) {
     assert.equal(g.kit, kit)
     assert.equal(g.cd.r, 0)
     g.press('swap')
@@ -360,6 +364,8 @@ for (const hz of [30, 60, 144]) {
     g.press('a')
     g.press('swap')
     run(g, 1, false, 0, 0, hz)
+    assert(g.yozora && g.venom.stacks === 1)
+    g.press('swap')
     assert(g.cinder && g.venom.stacks === 1)
     g.press('swap')
     assert(g.vesper && g.venom.stacks === 1)
@@ -464,5 +470,48 @@ test('Embers require confirmed hits, survive a swap and are spent once on both K
     const base = 1850 * (1 + 0.27 * count)
     assert.deepEqual(powers, [Math.round(base), Math.round(base * 0.63 * 1.015)])
     assert.equal(testGame.embers, 0)
+  }
+})
+
+for (const hz of [30, 60, 144]) {
+  test('Yozora contacts, cues, retreat and finisher at ' + hz + ' Hz', () => {
+    for (const [id, hits] of Object.entries({ a: 1, b: 1, c: 1, q: 3, e: 2, f: 2, r: 4 })) {
+      const contacts = [],
+        cues = []
+      const g = new Combat((event, data) => {
+        if (event === 'hit') contacts.push({ t: data.a.t, i: data.i, big: data.big })
+        if (event === 'cue') cues.push(data[0])
+      }, 'yozora')
+      g.x = 0
+      g.z = 1.8
+      g.press(id)
+      const m = g.moves[id]
+      run(g, m.length + 0.6, false, 0, 0, hz)
+      assert.equal(g.action, null)
+      assert.equal(contacts.length, hits)
+      assert.deepEqual(
+        cues,
+        m.cues.map((c) => c[1]),
+      )
+      contacts.forEach(({ i, t, big }, index) => {
+        assert.equal(i, index)
+        assert.ok(t >= m.hit[i] && t - m.hit[i] <= 1 / hz)
+        assert.equal(big, id === 'r' && i === 3)
+      })
+      assert.ok(Math.abs(g.distance - (m.retreat || 1.8)) < 1e-5)
+    }
+  })
+}
+test('Spirit Recall only reduces Q and E cooldowns on a damaging return', () => {
+  for (const connects of [false, true]) {
+    const g = new Combat(() => {}, 'yozora')
+    g.cd.q = g.cd.e = 5
+    g.press('f')
+    run(g, 0.82)
+    assert.equal(g.hits, 1)
+    assert.ok(Math.abs(5 - g.time - g.cd.q) < 1e-6)
+    if (!connects) g.damage = () => 0
+    run(g, 0.83)
+    for (const id of ['q', 'e']) assert.ok(Math.abs(5 - g.time - g.cd[id] - (connects ? 2 : 0)) < 1e-6)
   }
 })

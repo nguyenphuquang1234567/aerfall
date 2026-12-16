@@ -2,6 +2,8 @@ import { hardMoves, conductExtra, selectExtra, playExtra } from '../rift/hard/sc
 import { BossRift, Theatre, rim } from '../rift/duel.js'
 import { smooth, turn, clamp } from '../combat.js'
 const { cos, sin, hypot, atan2, PI, abs, min, max } = Math
+export const lungeRadius = 1.42
+export const lungeProgress = (a) => smooth(0.89, a.beats[0], a.t)
 export const sealPower = 4600
 export const memoryStep = 0.37,
   memoryRadius = 2.24
@@ -105,7 +107,7 @@ export function danger(a, i, x, z) {
   switch (a.id) {
     case 'lunge': {
       const along = sin(a.yaw) * dx + cos(a.yaw) * dz
-      return hypot(dx * cos(a.yaw) - dz * sin(a.yaw), along - clamp(along, 0, a.reach)) < 1.42
+      return hypot(dx * cos(a.yaw) - dz * sin(a.yaw), along - clamp(along, 0, a.reach)) < lungeRadius
     }
     case 'briar':
       return i === 0 ? r < 5.3 : r > 4.36 && r < 10.8
@@ -295,7 +297,7 @@ class Conservatory extends Theatre {
       before = a.t
     a.t += dt
     if (a.id === 'lunge') {
-      const step = smooth(0.89, 1.18, a.t) * a.stride
+      const step = lungeProgress(a) * a.stride
       this.move(g, a.x + step * sin(a.yaw), a.z + step * cos(a.yaw))
     }
     if (a.id === 'flock' && a.t < 1.53) a.aims[1] = atan2(g.x, g.z)

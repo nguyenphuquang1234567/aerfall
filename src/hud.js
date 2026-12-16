@@ -41,7 +41,14 @@ const cinderEntries = [
   ['f', 'Kilnfall', 'Slam down, then trigger a second blast. Spend up to 3 Embers for +27% damage each.'],
   ['r', 'Twin Suns', 'Summon two guardian lions, then dive through their flames.'],
 ]
+const yozoraEntries = [
+  ['q', 'Foxfire Weave', 'Weave three homing flames into a single target.'],
+  ['e', 'Thunder Shrine', 'Leap back, drop a shrine gate and call down lightning.'],
+  ['f', 'Spirit Recall', 'The returning fox cuts 2s from Q and E on hit.'],
+  ['r', 'Night of Nine Tails', 'Summon the nine-tailed guardian for three strikes and a diving finish.'],
+]
 const titles = {
+  yozora: 'Yozora',
   cindermaw: 'Cindermaw',
   viridia: 'Viridia',
   vesper: 'Vesper',
@@ -94,6 +101,7 @@ export function makeHUD() {
   function style(g) {
     if (kit === g.kit) return
     kit = g.kit
+    $('#hud').classList.toggle('yozora', g.yozora)
     $('#hud').classList.toggle('cinder', g.cinder)
     $('#hud').classList.toggle('blade', g.sword)
     $('#hud').classList.toggle('tide', g.tide)
@@ -101,39 +109,55 @@ export function makeHUD() {
     $('#hud').classList.toggle('vesper', g.vesper)
     const title = titles[kit]
     $('#swap span').innerHTML = icon(
-      g.cinder
-        ? 'lion'
-        : g.viridia
-          ? 'orchid'
-          : g.vesper
-            ? 'lyre'
-            : g.tide
-              ? 'compass'
-              : g.sword
-                ? 'blade'
-                : 'r',
+      g.yozora
+        ? 'fox'
+        : g.cinder
+          ? 'lion'
+          : g.viridia
+            ? 'orchid'
+            : g.vesper
+              ? 'lyre'
+              : g.tide
+                ? 'compass'
+                : g.sword
+                  ? 'blade'
+                  : 'r',
     )
     $('#swap b').textContent = title
     const next = 'Switch to ' + titles[g.nextKit]
     $('#swap').setAttribute('aria-label', next)
     $('#swap').title = next + ' (V)'
     $('.menu h1').textContent = title
-    const list = g.cinder
-      ? cinderEntries
-      : g.viridia
-        ? viridiaEntries
-        : g.vesper
-          ? vesperEntries
-          : g.tide
-            ? tideEntries
-            : g.sword
-              ? bladeEntries
-              : entries
+    const list = g.yozora
+      ? yozoraEntries
+      : g.cinder
+        ? cinderEntries
+        : g.viridia
+          ? viridiaEntries
+          : g.vesper
+            ? vesperEntries
+            : g.tide
+              ? tideEntries
+              : g.sword
+                ? bladeEntries
+                : entries
     $('.callout').innerHTML = '<small>LIORA</small>' + list[3][1]
     const rows = document.querySelectorAll('.row')
     list.forEach(([k, n, description], i) => {
       const art = icon(
-          (g.cinder ? 'c' : g.viridia ? 'p' : g.vesper ? 'v' : g.tide ? 't' : g.sword ? 's' : '') + k,
+          (g.yozora
+            ? 'y'
+            : g.cinder
+              ? 'c'
+              : g.viridia
+                ? 'p'
+                : g.vesper
+                  ? 'v'
+                  : g.tide
+                    ? 't'
+                    : g.sword
+                      ? 's'
+                      : '') + k,
         ),
         el = $('.skill.' + k)
       el.title = n
@@ -143,17 +167,19 @@ export function makeHUD() {
         art + '<kbd>' + k.toUpperCase() + '</kbd><div><b>' + n + '</b><p>' + description + '</p></div>'
     })
     $('.mobile .attack span').innerHTML = icon(
-      g.cinder
-        ? 'lion'
-        : g.viridia
-          ? 'orchid'
-          : g.vesper
-            ? 'lyre'
-            : g.tide
-              ? 'compass'
-              : g.sword
-                ? 'blade'
-                : 'attack',
+      g.yozora
+        ? 'fox'
+        : g.cinder
+          ? 'lion'
+          : g.viridia
+            ? 'orchid'
+            : g.vesper
+              ? 'lyre'
+              : g.tide
+                ? 'compass'
+                : g.sword
+                  ? 'blade'
+                  : 'attack',
     )
   }
   let showUntil = 0,
@@ -223,21 +249,23 @@ export function makeHUD() {
       if (!big && a.id !== 'r')
         float(
           damageText(power),
-          a.cinder
-            ? '#ffcc70'
-            : a.viridia
-              ? '#ceff9a'
-              : a.vesper
-                ? '#ffcef9'
-                : a.tide
-                  ? '#93fff4'
-                  : a.sword
-                    ? '#f1c6ff'
-                    : a.id === 'e'
-                      ? '#95ebff'
-                      : a.id === 'f'
-                        ? '#ffca68'
-                        : '#fff2b4',
+          a.yozora
+            ? '#8ffbef'
+            : a.cinder
+              ? '#ffcc70'
+              : a.viridia
+                ? '#ceff9a'
+                : a.vesper
+                  ? '#ffcef9'
+                  : a.tide
+                    ? '#93fff4'
+                    : a.sword
+                      ? '#f1c6ff'
+                      : a.id === 'e'
+                        ? '#95ebff'
+                        : a.id === 'f'
+                          ? '#ffca68'
+                          : '#fff2b4',
           a.id === 'c' || i === 6,
         )
       hits.textContent = g.hits
@@ -263,7 +291,19 @@ export function makeHUD() {
         'cinematic',
         t > 0.02 &&
           t <
-            (g.cinder ? 4.08 : g.viridia ? 4.62 : g.vesper ? 4.48 : g.tide ? 4.24 : g.sword ? 3.9 : 3.36),
+            (g.yozora
+              ? 4.58
+              : g.cinder
+                ? 4.08
+                : g.viridia
+                  ? 4.62
+                  : g.vesper
+                    ? 4.48
+                    : g.tide
+                      ? 4.24
+                      : g.sword
+                        ? 3.9
+                        : 3.36),
       )
       ui.detonation.classList.toggle('visible', !!a?.spent && t > 3.53 && t < 4.485)
       ui.callout.classList.toggle('visible', t > 0.22 && t < 1.73)
