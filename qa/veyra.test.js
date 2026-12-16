@@ -101,14 +101,7 @@ for (const hard of [false, true])
         let x = -g.x,
           z = -g.z,
           stop = 2.34
-        if (a?.spindle && !a.fired && !a.spindle.reversed) {
-          const dx = f.x - a.spindle.x,
-            dz = f.z - a.spindle.z
-          const correction = (Math.hypot(dx, dz) - 1.92) * 0.86
-          x = dz - dx * correction
-          z = -dx - dz * correction
-          stop = 0
-        } else if (a?.ultimate && a.fired < a.beats.length) {
+        if (a?.ultimate && a.fired < a.beats.length) {
           const p = a.marks[a.fired][0]
           if (a.id === 'queen') {
             x = p.x - f.x
@@ -209,104 +202,53 @@ test('Crown of Lies requires a real pickup AND return before the verdict', () =>
   }
 })
 
-test('Sever the Seam reverses in either direction at a third of a turn and stays reversed', () => {
+test('Sever the Seam cuts two crossed corridors with original timing, damage and SFX', () => {
   for (const hard of [false, true])
-    for (const rate of [20, 60, 144])
-      for (const side of [-1, 1]) {
-        const cues = []
-        const g = duel(
-            'viridia',
-            (event, d) => {
-              if (event === 'cue') cues.push(d[0])
-            },
-            hard,
-          ),
-          f = g.field
-        f.conduct(g, 'seam')
-        const a = f.cast,
-          p = a.spindle,
-          theta = Math.atan2(f.x - p.x, f.z - p.z)
-        assert.deepEqual(a.marks, [[]])
-        for (let i = 1; i <= rate * 2; i++) {
-          const phi = theta + ((side * Math.PI * 2) / 3) * (1 - Math.abs(1 - i / rate))
-          f.x = p.x + 2.7 * Math.sin(phi)
-          f.z = p.z + 2.7 * Math.cos(phi)
-          f.step(g, 1 / rate)
-          assert.equal(danger(a, 0, f.x, f.z), i < rate)
-        }
-        assert.equal(p.progress, 1)
-        while (f.cast) f.step(g, 1 / rate)
-        assert.equal(f.life, 18640)
-        assert.equal(f.poise, 6700)
-        assert.equal(cues.filter((k) => k === 'v_unwind').length, 1)
-      }
-})
-test('Running through the spindle, retracing an arc or dashing at verdict cannot bypass the binding', () => {
-  for (const hard of [false, true])
-    for (const trial of ['straight', 'retrace', 'late', 'idle']) {
-      const g = duel('nightbloom', undefined, hard),
+    for (const rate of [20, 60, 144]) {
+      const cues = []
+      const g = duel(
+          'viridia',
+          (event, d) => {
+            if (event === 'cue') cues.push(d[0])
+          },
+          hard,
+        ),
         f = g.field
       f.conduct(g, 'seam')
       const a = f.cast,
-        p = a.spindle
-      const dx = f.x - p.x,
-        dz = f.z - p.z
-      for (let frame = 1; frame <= 60; frame++) {
-        if (trial === 'straight') {
-          f.x = p.x + dx * (1 - frame / 30)
-          f.z = p.z + dz * (1 - frame / 30)
-        } else if (trial === 'retrace') {
-          const angle = Math.atan2(dx, dz) + 1.63 * Math.sin((frame * Math.PI) / 60)
-          f.x = p.x + 2.7 * Math.sin(angle)
-          f.z = p.z + 2.7 * Math.cos(angle)
-        }
-        f.step(g, 1 / 60)
+        p0 = a.marks[0][0],
+        p1 = a.marks[1][0]
+      assert.equal(a.cue, 'Cross the seam, then turn')
+      assert.deepEqual(a.beats, [1.16, 2.07])
+      assert.equal(a.length, 3.06)
+      assert.ok(danger(a, 0, p0.x, p0.z))
+      assert.ok(danger(a, 1, p1.x, p1.z))
+      // Dodge outside each cut in turn.
+      while (f.cast) {
+        const p = a.marks[Math.min(a.fired, 1)][0]
+        f.x = p.x + p.c * 3.1
+        f.z = p.z - p.s * 3.1
+        f.step(g, 1 / rate)
       }
-      assert.ok(p.progress < 1e-6)
-      while (a.t < 2.82) f.step(g, 1 / 60)
-      if (trial === 'late') g.press('dash')
-      while (f.cast) f.step(g, 1 / 60)
-      assert.equal(f.life, 18640 - (hard ? 4368 : 3360))
-      assert.equal(f.poise, 10300)
+      assert.equal(f.life, 18640)
+      assert.equal(cues.filter((k) => k === 'v_sever').length, 2)
+      assert.equal(cues.filter((k) => k === 'v_thread').length, 2)
     }
 })
-test('Spindle leaves room for both turns with the player or caster at the rim', () => {
-  for (const z of [0, 2, 5, 8, 11, 13.5])
-    for (const r of [0, 3, 7, 9.5, 11])
-      for (let i = 0; i < 48; i++) {
-        const g = duel(),
-          f = g.field
-        f.move(g, r * Math.sin((i * Math.PI) / 24), r * Math.cos((i * Math.PI) / 24))
-        g.x = -f.ox
-        g.z = z - f.oz
-        if (g.distance < 1.26) continue
-        f.resolve(g)
-        f.conduct(g, 'seam')
-        const p = f.cast.spindle
-        assert.ok(Math.hypot(p.x, p.z) < rim - 2)
-        assert.ok(Math.hypot(p.x - f.ox, p.z - f.oz) > 1.26 + 2)
-      }
-})
 
-test('A reversed spindle can break guard and clears its tether at the transition', () => {
-  const g = duel('viridia'),
-    f = g.field
-  f.poise = 3400
-  f.conduct(g, 'seam')
-  const a = f.cast,
-    p = a.spindle,
-    h = Math.atan2(f.x - p.x, f.z - p.z)
-  for (let i = 1; i <= 120; i++) {
-    const theta = h + 0.021 * i
-    f.x = p.x + 2.7 * Math.sin(theta)
-    f.z = p.z + 2.7 * Math.cos(theta)
-    f.step(g, 1 / 60)
+test('Sever the Seam deals 1990 (2587 Hard) per cut when standing inside the seam', () => {
+  for (const hard of [false, true]) {
+    const g = duel('nightbloom', undefined, hard),
+      f = g.field
+    f.conduct(g, 'seam')
+    const a = f.cast,
+      p0 = a.marks[0][0]
+    while (f.cast) {
+      f.x = p0.x
+      f.z = p0.z
+      f.step(g, 1 / 60)
+    }
+    const perHit = Math.round(1990 * (hard ? 1.3 : 1))
+    assert.equal(f.life, 18640 - 2 * perHit)
   }
-  while (!a.fired) f.step(g, 1 / 60)
-  assert.equal(f.poise, 0)
-  assert.equal(f.life, 18640)
-  assert.ok(f.cast?.spindle.reversed)
-  for (let i = 0; i < 32; i++) f.step(g, 1 / 60)
-  assert.ok(f.open > 2)
-  assert.equal(f.cast, null)
 })

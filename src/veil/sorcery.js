@@ -1,4 +1,3 @@
-import { weaving } from './loom'
 import { masquerade } from './masque'
 import { Vector3 } from 'three'
 import { smooth, clamp } from '../combat'
@@ -453,7 +452,161 @@ export function sorcery(scene, effects, pipe, boss) {
       chips(ox + s * v, 0.42, oz + c * v, d, 1.72, 1.93, 9, hue)
     }
   }
-  const seam = weaving(draw, boss, pipe, chips, seed)
+  function seam(p, d, i) {
+    if (d < -0.96 || d > 0.79) return
+    const center = -ox * s - oz * c,
+      extent = sqrt(max(0.1, 13.68 ** 2 - (ox * c - oz * s) ** 2))
+    const lo = center - extent,
+      hi = center + extent,
+      span = hi - lo
+    const sign = i ? 1 : -1,
+      hue = i ? 0xff386e : 0xf32251
+    const cinch = fade(d, -0.92, -0.25, -0.16, -0.039),
+      width = fade(d, -0.131, 0.017, 0.098, 0.62)
+    const hit = fade(d, -0.052, 0.014, 0.067, 0.39)
+    for (let j = 0; j < 16; j++) {
+      const v = lo + (span * (j + 0.5)) / 16
+      const h = 0.12 + 0.36 * cinch,
+        bend = 0.83 * cinch + 0.04
+      if (cinch)
+        line(
+          BLADE,
+          rose,
+          1.2,
+          cinch,
+          0.072,
+          j,
+          -1.34,
+          h,
+          v - 0.59,
+          -1,
+          bend,
+          v - 0.16,
+          0.32,
+          h,
+          v + 0.36,
+          1.34,
+          0.16,
+          v + 0.67,
+        )
+      if (!width) continue
+      const dir = j % 2 ? -1 : 1
+      const x = dir * 0.74 * width,
+        z = v + dir * 1.85 * width
+      const peak = 1.29 + 1.76 * seed(j - 4)
+      const ax = ox + c * x + s * v,
+        az = oz + c * v - s * x
+      shard(
+        ax,
+        0.28 * peak * width,
+        az,
+        dir * 0.65,
+        p.yaw,
+        -0.42 * dir,
+        width * 1.09,
+        peak * width * 0.71,
+        width * 1.36,
+        black,
+        width,
+        0.43,
+      )
+      plume(
+        ax,
+        0.056,
+        az,
+        0.89 * dir,
+        p.yaw,
+        dir * 0.14,
+        1.33 * width,
+        peak * width,
+        1.47,
+        rose,
+        width * 0.83,
+        0.78,
+        j,
+      )
+      line(
+        BLADE,
+        rose,
+        1.43,
+        width,
+        0.102 * width,
+        j,
+        x,
+        0.07,
+        v,
+        x * 0.61,
+        0.65,
+        v + 0.48,
+        x * 0.48,
+        0.92,
+        z,
+        x * 1.53,
+        peak * width,
+        z,
+      )
+      if (j % 3 === 1) splashes(ox + s * v, 0.09, oz + c * v, d, 2.34, 8, rose)
+      if (j % 2 === 0) chips(ox + s * v, 0.28, oz + c * v, d, 1.84, 2.46, 13, rose)
+    }
+    if (!width) return
+    // The two halves of the cut slide past one another before separating.
+    for (let j = -1; j <= 1; j += 2) {
+      const x = j * (0.29 + 0.41 * (1 - hit)),
+        a = sign * j > 0 ? lo : hi,
+        b = sign * j > 0 ? hi : lo
+      const top = (1.46 + j * 0.4) * width,
+        v = (b - a) * 0.32
+      line(
+        RIP,
+        0xbb123e,
+        1.05,
+        width,
+        0.91 * width,
+        j,
+        x,
+        0.03,
+        a,
+        x,
+        top * 2.35,
+        a + v,
+        x,
+        -0.46,
+        b - v,
+        x,
+        top,
+        b,
+        0.36 * j,
+        1,
+        0,
+        0.45 * j,
+      )
+      line(
+        BLADE,
+        hue,
+        2.8,
+        width,
+        (0.07 + 0.27 * hit) * width,
+        j + 0.8,
+        x,
+        0.07,
+        a,
+        x,
+        top * 1.69,
+        a + v,
+        x,
+        0.21,
+        b - v,
+        x,
+        top + 0.42,
+        b,
+        0.2,
+        1,
+        0,
+        -0.43 * j,
+      )
+      line(BOLT, 0xffbd52, 2.1, hit, 0.071, j, x, 0.08, a, x, 0.32, a + v, x, 0.47, b - v, x, 0.05, b)
+    }
+  }
   function bite(p, d, i) {
     const rise = fade(d, -1.04, -0.39, 0.21, 0.85),
       snap = fade(d, -0.16, 0.02, 0.11, 0.69)
@@ -1080,7 +1233,7 @@ export function sorcery(scene, effects, pipe, boss) {
     const hue =
       a.id === 'witness'
         ? gold
-        : a.id === 'flockfall' || a.id === 'trace' || a.returned || a.spindle?.reversed
+        : a.id === 'flockfall' || a.id === 'trace' || a.returned
           ? ice
           : a.id === 'maw' || a.id === 'seam' || a.id === 'queen'
             ? rose
@@ -1148,7 +1301,7 @@ export function sorcery(scene, effects, pipe, boss) {
     if (a) for (let j = 0; j < a.beats.length; j++) beat = max(beat, decay(a.t - a.beats[j], 10))
     draw.begin(f, quiet, beat)
     boss.castLight.value
-      .setHex(a?.spindle?.reversed ? ice : a ? drawColor[a.id] : 0)
+      .setHex(a ? drawColor[a.id] : 0)
       .multiplyScalar(
         a
           ? (quiet ? 0.42 : 0.76) *
@@ -1180,7 +1333,6 @@ export function sorcery(scene, effects, pipe, boss) {
     if (a) {
       if (!cam.reverseAngle) focus(f, a, beat)
       if (a.id === 'vesperal') procession(a)
-      else if (a.id === 'seam') seam(a, f, quiet)
       else if (a.id === 'trace') hard.trace(a, f)
       else if (a.id === 'queen') hard.queen(a, f, camera, quiet)
       else if (a.id === 'witness') witness(a, cam, camera, f)
@@ -1193,6 +1345,7 @@ export function sorcery(scene, effects, pipe, boss) {
             basis(p.x, p.z, p.yaw)
             if (a.id === 'hex') hex(p, d, i)
             if (a.id === 'flockfall') flock(p, d, j)
+            if (a.id === 'seam') seam(p, d, i)
             if (a.id === 'maw') bite(p, d, i)
             if (abs(d) < 0.32 && j === 0) {
               const lane = a.id === 'flockfall'

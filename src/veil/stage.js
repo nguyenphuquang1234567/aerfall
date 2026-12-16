@@ -118,25 +118,6 @@ function director(boss) {
       c.fov = lerp(c.fov, (small ? 79 : 61) + reveal * 4 + recoil * 5.1, u)
     } else if (a && g.action?.id !== 'r') {
       const u = smooth(0, 0.6, a.t) * (1 - smooth(a.length - 0.82, a.length, a.t))
-      if (a.spindle) {
-        // Keep both ends of the tether visible without steering the player's yaw.
-        const reversed = a.spindle.reversed
-        const back = reversed ? smooth(0, still ? 0.72 : 0.49, a.t - reversed) : 0
-        const x = (g.x + (a.spindle.x - f.ox) * (1 - back)) * 0.5,
-          z = (g.z + (a.spindle.z - f.oz) * (1 - back)) * 0.5
-        const span = lerp(Math.hypot(a.spindle.x - f.x, a.spindle.z - f.z), g.distance, back)
-        const d = 8.65 + 0.57 * span
-        pos.copy(c.position)
-        rot.copy(c.quaternion)
-        c.position.set(x + sin(cam.yaw) * d, 7.22 + 0.26 * d + 1.21 * back, z + cos(cam.yaw) * d)
-        c.lookAt(x, 1.17, z)
-        c.position.lerp(pos, 1 - u)
-        c.quaternion.slerp(rot, 1 - u)
-        c.fov = lerp(c.fov, small ? 79 : 55, u)
-        c.updateProjectionMatrix()
-        c.updateMatrixWorld()
-        return
-      }
       if (a.id === 'trace') {
         const follow = still ? 0.56 : 1
         c.translateZ(2.84 * u * follow)

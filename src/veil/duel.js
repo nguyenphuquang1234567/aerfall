@@ -1,4 +1,3 @@
-import { plant, wind } from './spindle.js'
 import { BossRift, Theatre } from '../rift/duel.js'
 import { smooth, turn } from '../combat.js'
 
@@ -23,9 +22,9 @@ export const spells = {
     [0, 'flutter'],
     [0.86, 'wings', 1.4],
   ]),
-  seam: spell('Sever the Seam', 'Circle the spindle', [2.86], 3.98, 3360, 'rend', [
-    [0, 'spool'],
-    [2.18, 'draw', 1.44],
+  seam: spell('Sever the Seam', 'Cross the seam, then turn', [1.16, 2.07], 3.06, 1990, 'sever', [
+    [0, 'thread'],
+    [1.17, 'thread', 1.3],
   ]),
   maw: spell('Grinning Dark', 'Leave the jaws, then step in', [1.26, 2.48], 3.64, 2470, 'bite', [
     [0, 'bone'],
@@ -148,7 +147,6 @@ export function signed(p, x, z) {
   return min(p.w - u, p.d - abs(v))
 }
 export function danger(a, i, x, z) {
-  if (a.spindle) return !a.spindle.reversed
   if (a.id === 'queen') return !a.returned
   const inside = a.marks[i].some((p) => signed(p, x, z) >= 0)
   return a.invert[i] ? !inside : inside
@@ -187,7 +185,7 @@ function lock(f, a, i) {
   }
   if (id === 'hex') parts.push(footprint(1, f.x, f.z, yaw + (i * PI) / 2, 2.7, 3.35))
   if (id === 'flockfall') for (const r of [-0.52, 0, 0.52]) place(13 * sin(r), 13 * cos(r), 0.96, 13, r)
-  if (id === 'seam') a.spindle = plant(f, yaw)
+  if (id === 'seam') parts.push(footprint(0, a.snap.x, a.snap.z, yaw + (i ? -0.72 : 0.85), 1.55, 28))
   if (id === 'maw') {
     place(0, 0, i ? 4.85 : 4.35, 0, 0, 3)
     a.invert[i] = !!i
@@ -219,16 +217,11 @@ class Palace extends Theatre {
   ]
   get shelter() {
     const a = this.cast
-    if (a?.spindle) return !!a.spindle.reversed
     if (a?.id === 'queen') return !!a.returned
     return a?.id === 'witness' && !danger(a, 0, this.x, this.z)
   }
   get hint() {
     const a = this.cast
-    if (a?.spindle)
-      return a.spindle.reversed
-        ? 'Curse reversed'
-        : 'Circle the spindle · ' + Math.floor(a.spindle.progress * 100) + '%'
     if (a?.id === 'trace') return a.t < imprintTime ? 'She records your path' : 'Leave the trail!'
     if (a?.id === 'queen')
       return a.returned
@@ -242,12 +235,6 @@ class Palace extends Theatre {
   }
   resolve(g) {
     super.resolve(g)
-    const p = this.cast?.spindle
-    // Ultimate cinematics suspend the boss clock. Don't count their root motion.
-    if (p && (g.action?.id === 'r' || this.reentry > 0)) {
-      p.lastX = this.x
-      p.lastZ = this.z
-    }
   }
   approach(g, id) {
     if (!g.hard && hardSpells[id]) return
@@ -322,10 +309,7 @@ class Palace extends Theatre {
       if (!this.open) this.poise = 10300
       return
     }
-    // Let the return strike land visibly before handing off to the stagger.
-    const snapping =
-      this.cast?.spindle?.reversed && this.cast.fired && this.cast.t < this.cast.beats[0] + 0.37
-    if (!this.hpGate && !this.cast?.ultimate && this.poise <= 0 && !snapping) {
+    if (!this.hpGate && !this.cast?.ultimate && this.poise <= 0) {
       this.cast = null
       this.open = 2.75
       this.idle = 0.18
@@ -358,7 +342,6 @@ class Palace extends Theatre {
     const a = this.cast,
       prev = a.t
     a.t += dt
-    if (a.spindle && wind(a, this, prev)) cue(g, 'unwind', 0.75)
     if (a.id === 'trace' && prev < imprintTime) capture(a, this, prev)
     if (a.id === 'queen' && a.t <= a.beats[0]) relay(a, this, g)
     if (a.id === 'hex' && prev < 1 && a.t >= 1) lock(this, a, 1)
@@ -368,12 +351,8 @@ class Palace extends Theatre {
       g.emit('accent', { a, i })
       cue(g, a.hit, a.ultimate ? 0.86 : 0.72, [1, 1.13, 0.79][i], i % 2 ? 0.21 : -0.21)
       if (a.ultimate && a.id !== 'queen') cue(g, 'shard', 0.56, 0.67 + i * 0.2)
-      if (a.spindle?.reversed) {
-        cue(g, 'twang', 0.63, 1.26)
-        this.hitAt = this.clock
-        this.poise = max(0, this.poise - 3600)
-      } else if (danger(a, i, this.x, this.z))
-        this.wound(g, a.power, !a.spindle && a.id !== 'witness' && a.id !== 'queen')
+      if (danger(a, i, this.x, this.z))
+        this.wound(g, a.power, a.id !== 'witness' && a.id !== 'queen')
       if (!this.life) return
     }
     if (a.t >= a.length) {
