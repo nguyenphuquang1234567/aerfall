@@ -112,7 +112,13 @@ function director(boss) {
         (eye ? 16.8 : 15.1) - 5.37 * reveal,
         z + cos(cam.yaw) * (d + 2.55 * reveal),
       )
-      c.lookAt(x, 2.19 + reveal * 1.07 + recoil * 0.86, z)
+      // Keep the crown below the HUD and leave room for an escape at the near rim.
+      const frameHart =
+        a.id === 'queen'
+          ? (1 - smooth(-0.42, 0.02, age)) *
+            (1.87 - 1.33 * smooth(7, 13, g.x * sin(cam.yaw) + g.z * cos(cam.yaw)))
+          : 0
+      c.lookAt(x, 2.19 + reveal * 1.07 + recoil * 0.86 + frameHart, z)
       c.position.lerp(pos, 1 - u)
       c.quaternion.slerp(rot, 1 - u)
       c.fov = lerp(c.fov, (small ? 79 : 61) + reveal * 4 + recoil * 5.1, u)

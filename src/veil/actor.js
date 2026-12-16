@@ -139,22 +139,42 @@ const tracks = {
     [3.38, unfurl],
     [3.92, rest],
   ],
-  // Three invitations, then both arms pull the weight of the crown down.
+  // Haul the spirit out of the mirror, then snap opposite reins on the
+  // two hunts. The arms follow the torso through each check and release.
   queen: [
     [0, rest],
-    [0.34, inhale],
-    [0.79, pose(0.029, -0.39, -0.096, -0.13, raise, loose, -0.028)],
-    [1.28, pose(0.046, 0.31, 0.074, 0.15, feather, reach, 0.023)],
-    [1.91, pose(0.023, 0.09, -0.09, 0.054, flare, raise)],
-    [2.67, pose(0.066, -0.18, 0.096, -0.096, clutch, palm)],
-    [3.66, pose(0.051, 0.18, 0.093, 0.087, palm, clutch)],
-    [4.48, pose(0.033, 0.35, -0.036, 0.13, feather, flare)],
-    [5.29, pose(0.087, 0.06, 0.135, -0.014, clutch, clutch)],
-    [5.93, pose(0.021, -0.118, -0.12, 0.045, raise, raise)],
-    [6.19, pose(0.018, -0.074, -0.143, 0.012, raise, raise)],
+    [0.29, pose(0.137, -0.18, 0.217, -0.057, clutch, conjure, -0.032)],
+    [0.74, flareUp],
+    [1.17, unfurl],
+    [1.75, pose(0.057, 0.18, 0.078, 0.068, feather, clutch)],
+    [2.31, arcL],
+    [2.54, pose(0.034, 0.37, -0.084, 0.136, raise, clutch, 0.038)],
+    [2.72, snapR],
+    [2.97, pose(0.114, 0.29, 0.261, 0.08, low, drop, 0.026)],
+    [3.43, pose(0.048, -0.16, 0.033, -0.035, clutch, conjure)],
+    [4.14, left],
+    [4.94, arcR],
+    [5.29, pose(0.03, -0.38, -0.092, -0.139, clutch, raise, -0.028)],
+    [5.48, snapL],
+    [5.64, pose(0.1, -0.36, 0.186, -0.071, drop, low, -0.021)],
+    [6.06, flareUp],
+    [6.18, pose(0.018, -0.074, -0.143, 0.012, raise, raise)],
     [6.32, pose(0.102, 0.04, 0.207, -0.05, drop, drop, 0.012)],
     [6.56, bow],
     [7.25, pose(0.084, 0.21, 0.12, 0.06, low, loose, 0.024)],
+    [8.08, rest],
+  ],
+  // Once both chains give way her wrists spring apart. Catch the backlash
+  // across the chest before sinking to the ground, into the guard break.
+  reversal: [
+    [0, rest],
+    [5.48, snapL],
+    [5.73, pose(0.061, -0.22, -0.069, -0.109, feather, flare)],
+    [6.12, inhale],
+    [6.32, pose(0.036, 0.31, -0.145, 0.146, loose, flare, 0.032)],
+    [6.61, pose(0.032, 0.24, -0.086, 0.096, trail, loose, 0.024)],
+    [7.21, bow],
+    [7.76, fall],
     [8.08, rest],
   ],
   witness: [
@@ -324,7 +344,17 @@ export function sorceress(scene, model) {
       won = f.state === 'won',
       intro = f.state === 'intro',
       flight = f.flightPlan
-    const id = won ? 'defeat' : intro ? 'intro' : flight ? 'jump' : f.open ? 'broken' : a?.id
+    const id = won
+      ? 'defeat'
+      : intro
+        ? 'intro'
+        : flight
+          ? 'jump'
+          : f.open
+            ? 'broken'
+            : a?.returned
+              ? 'reversal'
+              : a?.id
     const t = won ? f.result : intro ? f.intro : flight ? flight.t : f.open ? 2.75 - f.open : (a?.t ?? 0)
     const time = f.clock,
       reset = f !== field || time < last,
@@ -354,8 +384,12 @@ export function sorceress(scene, model) {
             ? 0.54
             : won
               ? 0.47
-              : id === 'queen'
-                ? 1.3 + 0.48 * smooth(3.7, 5.76, t) + 0.12 * sin(t * 2)
+              : id === 'queen' || id === 'reversal'
+                ? 1.3 +
+                  0.48 * smooth(3.7, 5.76, t) +
+                  0.12 * sin(t * 2) -
+                  0.29 * (Math.exp(-((t - 2.78) ** 2) / 0.045) + Math.exp(-((t - 5.54) ** 2) / 0.045)) +
+                  (a.returned ? 0.33 * Math.exp(-((t - 6.44) ** 2) / 0.058) : 0)
                 : 1.92 + 0.075 * sin(4 * t)),
       lift,
     )

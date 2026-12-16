@@ -63,16 +63,20 @@ The court now has cut ruby and sapphire glass inset between brass lancets. Durin
 
 Stolen Steps follows nine connected capsules sampled every 170 ms in court coordinates. The collision test and floor material share the same semicircular caps and 1.86 unit radius. Silver barbs rise from the path at the release after a brief compression. Their spacing follows distance travelled, so standing still creates one cluster.
 
-Crown of Lies assembles twelve enamelled spires above three looking glasses. A white glint runs to the true mirror. A tether leads the carrier to the seal. At 6.32 seconds the crown splits into silver-edged wings on success or drives a ruby crest through the stone on failure. The court lighting follows the result. The effects reuse the scene depth, HDR buffer, procedural grain and instancing. Reduced motion removes the optical impulse and the impact camera move.
+[Watch the Hollow Hart at 60 fps](../../Veyra-Hollow-Hart.mp4). These two real-time Chrome captures start at the Hard 51% gate. Automated movement breaks both chains in the first take and one in the second, which starts at 9.53 s. Audio comes from the game mix.
+
+Crown of Lies raises an ivory mask, an ink mane and forked violet antlers from Veyra’s hands. The two reins use interlocked links in one instanced draw. The mask, ears, tines and trailing locks use a second draw. A warning bell and a dark filament lead each dive. At 2.72 and 5.48 seconds the spell samples Liora’s position against the live diamond footprints. A hit consumes that mirror, breaks one rein and turns the corresponding antler silver-blue. After two catches, the hart turns back on the caster and pulls both wrists apart. At 6.32 seconds the crown splits into silver-edged wings on success or drives a ruby crest through the stone on failure. The court lighting follows the result. The effects reuse the scene depth, HDR buffer, procedural grain and impact pass. Reduced motion softens the dip and removes the optical impulse and impact camera move. Coarse pointers use eleven links per rein instead of fifteen, six mane locks per side and fewer surface samples.
 
 | Isolated Chrome run | Idle calls | Peak calls | Peak FX calls | Peak triangles |
 | --- | ---: | ---: | ---: | ---: |
-| Two Hard spells, desktop | 18 | 25 | 5 | 257,982 |
-| Two Hard spells, emulated touch with bloom off and reduced motion | 15 | 22 | 5 | 253,863 |
+| Two Hard spells, desktop | 18 | 26 | 6 | 266,586 |
+| Two Hard spells, desktop with bloom off | 15 | 23 | 6 | 266,583 |
+| Two Hard spells, emulated touch with reduced motion | 18 | 27 | 7 | 249,684 |
+| Two Hard spells, emulated touch with bloom off and reduced motion | 15 | 24 | 7 | 249,681 |
 | Revised Eclipse, desktop | 18 | 27 | 7 | 266,366 |
 | Revised Eclipse, emulated touch with bloom off and reduced motion | 15 | 24 | 7 | 231,915 |
 
-Run `node qa/veyra/effects.mjs --hard desktop touch-raw` for a controlled return and a missed return. Repeat with `--eclipse` to check the solar lens, three fronts and segmented floor. All four runs reset to zero FX calls. The tests use a desktop GPU with touch emulation. The full encounter recording uses movement and action keys with a controller that reads the attack clock. Run `node qa/veyra/record.mjs --hard` for that capture. The failure example in the highlights is a separate isolated cast.
+Run `node qa/veyra/effects.mjs --hard desktop touch-raw desktop-raw touch` for a successful reversal on desktop and two misses on emulated touch. Repeat with `--eclipse` to check the solar lens, three fronts and segmented floor. All four runs reset to zero FX calls. The tests use a desktop GPU with touch emulation. The full encounter recording uses movement and action keys with a controller that reads the attack clock. Run `node qa/veyra/record.mjs --hard` for that capture. The failure example in the highlights is a separate isolated cast.
 
 The 128.7 second keyboard run at 1280 × 720 captured all eight spells and a victory at 165,000 damage. The ready screen drew 19 calls and the heaviest frame by call count drew 36, including 16 effect calls. The capture averaged 60.0 frames per second. The gameplay audio was recorded from the live mix. The last segment of the short reel shows the missed return with 8,448 HP remaining.
 

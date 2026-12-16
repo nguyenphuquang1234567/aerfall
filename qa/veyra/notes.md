@@ -1,6 +1,6 @@
 # Veyra · The Mirror Court
 
-[Challenge Hard](http://127.0.0.1:5177/?mode=veyra&difficulty=hard) · [Hard duel](../../Aerfall-Veyra-Hard.mp4) · [Enter Normal](http://127.0.0.1:5177/?mode=veyra) · [Motion review](../../Veyra-Motion.mp4) · [Live duel](../../Aerfall-Veyra-Eclipse.mp4)
+[Challenge Hard](http://127.0.0.1:5177/?mode=veyra&difficulty=hard) · [Crown of Lies · both outcomes](../../Veyra-Hollow-Hart.mp4) · [Earlier Hard duel](../../Aerfall-Veyra-Hard.mp4) · [Enter Normal](http://127.0.0.1:5177/?mode=veyra) · [Motion review](../../Veyra-Motion.mp4) · [Live duel](../../Aerfall-Veyra-Eclipse.mp4)
 
 Open Aerfall.html and choose Boss Rift → Veyra. Press Enter to start, Space during the prologue to skip, Tab to lock on and V to cycle the six active styles. Strike during recovery to break her guard. An early dash through a hit heals Liora. The eye's final judgement requires shelter.
 
@@ -13,7 +13,7 @@ Open Aerfall.html and choose Boss Rift → Veyra. Press Enter to start, Space du
 | Night Unfurled | At 68% HP, switch between safe sides. Move into the centre for the third beat. |
 | Eye of the Eclipse | At 34% HP, find a silver wedge behind one of three mirrors. Stay until the eclipse flashes. [See the revised cast](../../Veyra-Supernova.mp4). |
 | Stolen Steps · Hard | Draw a short curve for 1.53 seconds. When the path locks, step sideways off it before the spikes break through at 2.48 seconds. |
-| Crown of Lies · Hard | At 51% HP, touch the bright mirror with the two mint flames, then carry its light to the diamond under Veyra by 6.32 seconds. The torn crown opens her guard for 2.75 seconds after the spell unless the next HP gate has already been reached. A missed return costs 10,192 HP even through a dash. |
+| Crown of Lies · Hard | At 51% HP, Veyra summons the Hollow Hart. Stand in a blue diamond through the first strike at 2.72 s. Move to a different diamond by 5.48 s and hold for the second strike. Each mirror breaks once. Each broken chain removes 5,096 of the 10,192 damage at 6.32 s. Two broken chains free the hart and open Veyra’s guard for 2.75 s after the spell unless she has already reached 34% HP. |
 
 Hard keeps all six active weapon styles and raises HP from 110,000 to 165,000. Incoming damage increases by 30%. Both tasks use movement alone. Veyra can interrupt a regular spell when her guard breaks. She cannot skip her ultimate at 68%, 51% or 34%.
 
@@ -27,7 +27,9 @@ The web version poses the skeleton in real time. The standalone animated GLB sto
 
 The two Hard-specific animations run in the browser. Both versions of Sever use the same two hand snaps. The 18 original source recordings in work/sound/veyra come from Stable Audio 3 Medium on MLX, seeds 196593 through 196610. Run python3 work/sound/veyra/mix.py to rebuild the 32 kHz stereo cues from those recordings.
 
-Ten new stereo sources for Hard use Stable Audio 3 Medium on MLX with seeds 299274 through 299283 and eight sampling steps. Run `python3 work/sound/veyra/hard/generate.py <mlx-root>` to generate missing sources. Run `python3 work/sound/veyra/hard/mix.py` to rebuild eight stereo cues. Stolen Steps combines liquid, footsteps, cracking ice and splitting wood. Crown of Lies layers stone, a choir, two pickup and return cues, a metallic crash and marble debris.
+Ten new stereo sources for Hard use Stable Audio 3 Medium on MLX with seeds 299274 through 299283 and eight sampling steps. Run `python3 work/sound/veyra/hard/generate.py <mlx-root>` to generate missing sources. Run `python3 work/sound/veyra/hard/mix.py` to rebuild eight stereo cues. Stolen Steps combines liquid, footsteps, cracking ice and splitting wood. The original crash still lands at judgement.
+
+The Hollow Hart uses seven new Stable Audio 3 Medium recordings, seeds 742191–742197, with the MLX runner at eight steps. Run `python3 work/sound/veyra/hart/generate.py <mlx-root>` for missing takes, then `python3 work/sound/veyra/hart/mix.py` to rebuild the five 32 kHz stereo cues. Listen to the [summon](../../public/sfx/v_hart.wav), [warning bell](../../public/sfx/v_portent.wav), [lunge](../../public/sfx/v_pounce.wav), [chain break](../../public/sfx/v_fetter.wav) and [release](../../public/sfx/v_absolve.wav). The warning precedes each lock by 640 ms. The chain only sounds when the mirror catches the attack.
 
 Sever uses the original thread draws and sever impacts. Crossing the armed scar triggers the mirror chime. The shatter lands on the second hand snap when the cut hits Veyra.
 
@@ -40,6 +42,6 @@ Sever uses the original thread draws and sever impacts. Crossing the armed scar 
 5. Run node qa/veyra/check.mjs with actor, action or raw to capture three views, combat or effects with bloom off. Run node qa/veyra/turntable.mjs to capture all twelve motions in isolation. The final two excerpts revisit the brim clearance in slow motion when Splinter Hex or Eye of the Eclipse is interrupted by a lethal hit. Run sh qa/veyra/video.sh to record the game with audio and automated inputs.
 6. Run npm run offline followed by node qa/veyra/offline.mjs to check navigation, weapon changes, a damaging attack, pause, exit and return to Expeditions on desktop and emulated touch with network access off.
 
-Use `node qa/veyra/motion.mjs --hard`, `python3 qa/veyra/strain.py --hard` and `blender -b --factory-startup --python-exit-code 1 --python qa/veyra/overlap.py -- --hard` for the additional casts. Repeat the motion and Blender commands with `--interrupts` appended to check interruptions to Stolen Steps. The browser supplied 705 poses during casts and 490 on transitions to defeat or a broken guard. The tested collision pairs returned no intersections. The greatest edge elongation during the two spells was 40.18 mm.
+Use `node qa/veyra/motion.mjs --hard`, `python3 qa/veyra/strain.py --hard` and `blender -b --factory-startup --python-exit-code 1 --python qa/veyra/overlap.py -- --hard` for the additional casts. Repeat the motion and Blender commands with `--interrupts` appended to check interruptions to Stolen Steps. The current Hard run sampled 1,203 poses across Stolen Steps and both endings of Crown of Lies. The tested collision pairs returned no intersections. The largest edge elongation was 40.49 mm. The two Crown tracks peaked at 5.77° and 9.37° of wrist rotation per frame at 60 Hz.
 
 [Watch the two additional spells](../../Veyra-Hard.mp4) · [View the rendering and performance checks](effects.md)

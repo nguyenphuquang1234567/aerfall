@@ -9,7 +9,7 @@ import {
   cinders,
 } from './verdict'
 import { crescent, hook, silver, sweep } from './seam'
-import { barb, lancet, finial, enamels } from './regalia'
+import { barb, lancet, enamels } from './regalia'
 import * as T from 'three'
 import { surface, TAU, sin, cos } from '../mesh'
 import { umbra, facet, totality, displacement, horizon, shear, sundering } from './eclipse'
@@ -253,7 +253,6 @@ export function phantoms(effects, pipe, small) {
   const cut = pool(crescent(small), 'CRESCENT', 4, true, 4)
   const thorn = pool(barb(), 'BARB', 140, true, 4)
   const glass = pool(lancet(), 'LANCET', 4, false, 4)
-  const crest = pool(finial(), 'FINIAL', 20, false, 5)
   const shard = pool(splinter(), 'SHARD', 340, false, 6, false)
   const wing = pool(sail(), 'WING', 112, true, 5)
   const plume = pool(
@@ -281,7 +280,6 @@ export function phantoms(effects, pipe, small) {
     spur,
     thorn,
     glass,
-    crest,
     vault,
     scale,
     sun,

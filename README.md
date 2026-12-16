@@ -10,7 +10,7 @@ Veyra hid the moon behind a black mirror. Fight her across three phases, slip be
 
 ## Boss Rift · Hard
 
-[Challenge Ilyra](http://127.0.0.1:5177/?mode=rift&difficulty=hard) · [Mirelle](http://127.0.0.1:5177/?mode=clockrose&difficulty=hard) · [Sayo](http://127.0.0.1:5177/?mode=sayo&difficulty=hard) · [Nemi](http://127.0.0.1:5177/?mode=nemi&difficulty=hard) · [Veyra](http://127.0.0.1:5177/?mode=veyra&difficulty=hard) · [Veyra Hard highlights](Veyra-Hard.mp4) · [Watch the first four encounters](qa/hard/Boss-Rift-Hard.mp4) · [Attack guide](qa/hard/notes.md)
+[Challenge Ilyra](http://127.0.0.1:5177/?mode=rift&difficulty=hard) · [Mirelle](http://127.0.0.1:5177/?mode=clockrose&difficulty=hard) · [Sayo](http://127.0.0.1:5177/?mode=sayo&difficulty=hard) · [Nemi](http://127.0.0.1:5177/?mode=nemi&difficulty=hard) · [Veyra](http://127.0.0.1:5177/?mode=veyra&difficulty=hard) · [Crown of Lies · the Hollow Hart](Veyra-Hollow-Hart.mp4) · [Earlier Veyra Hard highlights](Veyra-Hard.mp4) · [Watch the first four encounters](qa/hard/Boss-Rift-Hard.mp4) · [Attack guide](qa/hard/notes.md)
 
 Choose **Hard** on the Ilyra, Mirelle, Sayo, Nemi or Veyra title card for 50% more boss health and 30% more incoming damage. Each boss gains a new attack and casts an extra ultimate at 51% health. All six active styles remain available. Pick **Normal** to play the original encounter.
 

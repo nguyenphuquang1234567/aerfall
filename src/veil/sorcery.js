@@ -1,3 +1,4 @@
+import { hollowHart } from './hart'
 import { sever } from './seam'
 import { masquerade } from './masque'
 import { Vector3 } from 'three'
@@ -1160,6 +1161,7 @@ export function sorcery(scene, effects, pipe, boss) {
       )
     }
   }
+  const hart = hollowHart(effects, draw, boss, small, chips)
   const hard = masquerade(draw, pipe, chips, seed)
   function update(g, camera, cam) {
     const f = g.field,
@@ -1169,6 +1171,7 @@ export function sorcery(scene, effects, pipe, boss) {
     let beat = 0
     if (a) for (let j = 0; j < a.beats.length; j++) beat = max(beat, decay(a.t - a.beats[j], 10))
     draw.begin(f, quiet, beat)
+    hart(f, camera, quiet)
     boss.castLight.value
       .setHex(a?.reflected || a?.returned ? ice : a ? drawColor[a.id] : 0)
       .multiplyScalar(
@@ -1226,6 +1229,7 @@ export function sorcery(scene, effects, pipe, boss) {
     draw.end()
   }
   update.dispose = () => {
+    hart.dispose()
     draw.dispose()
     print.dispose()
   }

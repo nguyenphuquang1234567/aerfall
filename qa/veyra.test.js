@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Veil, danger, spells, hardSpells, imprintTime } from '../src/veil/duel.js'
+import { Veil, danger, spells, hardSpells, imprintTime, hunts } from '../src/veil/duel.js'
 import { kits } from '../src/combat.js'
 import { maxLife, rim } from '../src/rift/duel.js'
 function duel(kit, emit = () => {}, hard = false) {
@@ -203,37 +203,84 @@ test('Stolen Steps keeps the bent path, not the chord, even after a rebase', () 
     assert.equal(f.life, 18640)
   }
 })
-test('Crown of Lies requires a real pickup AND return before the verdict', () => {
-  for (const steps of [0, 1, 2]) {
-    const sounds = []
-    const g = duel(
+test('Crown of Lies consumes two distinct mirrors at the hunts and grades the verdict', () => {
+  for (const hz of [20, 60, 144])
+    for (const path of [
+      [-1, -1],
+      [0, 0],
+      [-1, 2],
+      [2, -1],
+      [0, 2],
+      [2, 1],
+    ]) {
+      const sounds = []
+      const g = duel(
         'viridia',
         (e, d) => {
           if (e === 'cue') sounds.push(d[0])
         },
         true,
-      ),
-      f = g.field
-    f.phase = 2
-    assert.equal(g.gateHP, 84150)
-    f.conduct(g, 'queen')
-    assert.equal(g.gateHP, 56100)
-    const a = f.cast
-    const visit = (p) => {
-      f.x = p.x
-      f.z = p.z
-      f.step(g, 0.02)
+      )
+      const f = g.field
+      f.phase = 2
+      assert.equal(g.gateHP, 84150)
+      f.conduct(g, 'queen')
+      assert.equal(g.gateHP, 56100)
+      const a = f.cast
+      const n = new Set(path.filter((j) => j >= 0)).size
+      while (f.cast) {
+        const p = a.glasses[path[a.hunted]]
+        f.x = p?.x ?? 0
+        f.z = p?.z ?? 0
+        const previous = a.hunted
+        f.step(g, 1 / hz)
+        if (a.hunted > previous) {
+          assert.ok(a.t >= hunts[previous] && a.t - hunts[previous] <= 1 / hz)
+          if (p) assert.ok(!a.marks[0].includes(p))
+        }
+      }
+      assert.equal(a.seals, n)
+      assert.equal(a.hunted, 2)
+      assert.equal(a.marks[0].length, 3 - n)
+      assert.equal(f.life, 18640 - 5096 * (2 - n))
+      assert.equal(f.open, n === 2 ? 2.75 : 0)
+      for (const [key, count] of [
+        ['hart', 1],
+        ['portent', 2],
+        ['pounce', 2],
+        ['fetter', n],
+        ['absolve', +(n === 2)],
+      ])
+        assert.equal(sounds.filter((s) => s === 'v_' + key).length, count)
     }
-    for (let i = 0; i < 30; i++) visit(a.glasses[0])
-    assert.ok(!a.taken)
-    if (steps) visit(a.glasses[a.trueIndex])
-    if (steps === 2) visit(a.seal)
-    while (f.cast) f.step(g, 0.02)
-    assert.equal(f.life, steps === 2 ? 18640 : 8448)
-    assert.equal(f.open, steps === 2 ? 2.75 : 0)
-    assert.equal(sounds.includes('v_pearl'), steps >= 1)
-    assert.equal(sounds.includes('v_unseal'), steps === 2)
-  }
+})
+
+test('Both routes through Crown of Lies are reachable at a run from the rim without dashing', () => {
+  for (const hz of [20, 60, 144])
+    for (const next of [1, 2]) {
+      const g = duel('viridia', () => {}, true)
+      const f = g.field
+      f.phase = 2
+      f.idle = f.ox = f.oz = 0
+      g.hp = g.gateHP
+      g.x = 0
+      g.z = rim
+      f.resolve(g)
+      g.tick(1 / hz)
+      const a = f.cast
+      assert.equal(a.id, 'queen')
+      while (f.cast === a && a.t < 9) {
+        const p = a.glasses[a.hunted ? next : 0]
+        const x = p.x - f.x,
+          z = p.z - f.z,
+          r = Math.hypot(x, z)
+        if (r < 0.2) g.tick(1 / hz)
+        else g.tick(1 / hz, x / r, z / r)
+      }
+      assert.equal(a.seals, 2)
+      assert.equal(f.life, 18640)
+      assert.equal(f.open, 2.75)
+    }
 })
 
 test('Sever locks the escape line once, punishes running straight, allows a turn or a silver return', () => {

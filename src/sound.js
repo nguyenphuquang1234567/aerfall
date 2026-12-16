@@ -44,7 +44,7 @@ export class Sound {
         (field
           ? ' ' + fieldCues
           : veil
-            ? ' v_bite v_bone v_cave v_crash v_doom v_draw v_dust v_flutter v_gaze v_mirror v_palace v_sever v_shard v_shriek v_thread v_toll v_veil v_wings v_mercury v_freeze v_thorn v_throne v_choir v_pearl v_unseal v_kneel'
+            ? ' v_bite v_bone v_cave v_crash v_doom v_draw v_dust v_flutter v_gaze v_mirror v_palace v_sever v_shard v_shriek v_thread v_toll v_veil v_wings v_mercury v_freeze v_thorn v_kneel v_hart v_portent v_pounce v_fetter v_absolve'
             : folio
               ? ' n_library n_stamp n_open n_turn n_hop n_quill n_splash n_unfold n_slam n_crank n_tower n_song n_surf n_surge n_ward n_pagefall n_nova n_bell n_shimmer n_glide'
               : rooftop

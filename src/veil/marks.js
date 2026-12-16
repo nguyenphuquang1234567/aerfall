@@ -2,13 +2,14 @@ import * as T from 'three'
 import { mesh } from '../mesh'
 import { brush, markDistance } from './filigree'
 import { seamInk } from './seamInk'
+import { hunts, huntProgress } from './duel'
 import { smooth } from '../combat'
 // Distances use the palace axes in duel.signed. No rescaling of a mark at
 // the edge of the court. Only the visible piece is clipped by the floor.
 const ink = `
 ${brush}
 uniform vec3 hue;
-uniform float quiet,totality,relay,imprint;
+uniform float quiet,totality,mirrorTrap,imprint;
 uniform float cutIndex,mirrorLine;
 uniform vec4 direction[9],box[9];
 uniform int count;
@@ -87,10 +88,21 @@ void main(){
    col+=trim*vec3(1.62,.15,.038);
    alpha=max(alpha,.82*inside);
  }
- if(relay>.5){
+ if(mirrorTrap>.5){
    float branch=smoothstep(.48,.91,progress)*vein;
+   // Etch a matching pair of hooked tines into each pool. All live traps
+   // share one profile, and only the diamond edge decides the catch.
+   vec2 q=abs(local)/max(box[0].xy,vec2(.001));
+   float tip=q.x+q.y;
+   float spine=filament(q.x-.07-.64*q.y*q.y,.016);
+   float fork=filament(q.y-.085-.58*q.x,.012)*smoothstep(.09,.16,q.x);
+   float hook=(spine+fork)*(1.-smoothstep(.68,.8,tip));
+   float fill=1.-smoothstep(progress,progress+.043,tip);
+   float chase=filament(tip-progress,.025);
    vec3 wine=vec3(.105,.002,.045)+vec3(.46,.012,.091)*(.45*heat+.72*branch+hit);
-   col=mix(vec3(.043,.56,.62)+vec3(.5,1.17,1.21)*heat,wine,inside)+trim*vec3(.51,2.07,2.38);
+   vec3 lake=vec3(.008,.098,.21)+vec3(.028,.38,.52)*(heat+fill);
+   lake+=vec3(.51,1.42,1.79)*(.65*chase+.23*hook+filament(tip-.86,.012)*.41);
+   col=mix(lake,wine,inside)+trim*vec3(.51,2.07,2.38);
    alpha=mix(.84,.38+.24*progress+.15*branch,inside);
  }
  // At totality the floor turns into a single polished reflection.
@@ -131,7 +143,7 @@ export const hues = {
 export function marks(scene, shared) {
   const batch = Array.from({ length: 2 }, () => {
     const u = {
-      relay: { value: 0 },
+      mirrorTrap: { value: 0 },
       cutIndex: { value: 0 },
       mirrorLine: { value: 0 },
       imprint: { value: 0 },
@@ -206,8 +218,11 @@ export function marks(scene, shared) {
       u.progress.value = Math.min(1, (a.t - start) / (a.beats[i] - start))
       u.ultimate.value = +!!a.ultimate
       u.inverseMark.value = +!!a.invert[i]
-      u.relay.value = +(a.id === 'queen')
-      if (a.id === 'queen') u.opacity.value *= 1 - smooth(-0.027, 0.073, age)
+      u.mirrorTrap.value = +(a.id === 'queen')
+      if (a.id === 'queen') {
+        u.progress.value = a.hunted < hunts.length ? huntProgress(a) : 1
+        u.opacity.value *= 1 - smooth(0, 0.14, a.t - hunts[1])
+      }
       if (a.returned) u.opacity.value *= 1 - smooth(0, 0.44, a.t - a.returned)
       u.imprint.value = +(a.id === 'trace')
       u.totality.value = +(a.id === 'witness')

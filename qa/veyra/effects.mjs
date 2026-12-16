@@ -8,15 +8,13 @@ const hard = process.argv.includes('--hard') || process.argv.includes('--trio')
 const seam = process.argv.includes('--seam')
 const eclipse = process.argv.includes('--eclipse')
 const trio = process.argv.includes('--trio')
-const dir = trio
-  ? 'work/record/veyra/inkveil/trio/'
+const dir = hard
+  ? 'work/record/veyra/oracle/' + (trio ? 'trio/' : 'qa/')
   : seam
     ? 'work/record/veyra/inkveil/qa/'
-    : hard
-      ? 'work/record/veyra/totality/hard/'
-      : eclipse
-        ? 'work/record/veyra/eclipse/'
-        : 'work/record/veyra/'
+    : eclipse
+      ? 'work/record/veyra/eclipse/'
+      : 'work/record/veyra/'
 fs.mkdirSync(dir, { recursive: true })
 const errors = []
 const run = async (touch, raw) => {
@@ -59,6 +57,8 @@ const run = async (touch, raw) => {
       const idle = { ...pipe.stats }
       if (cam.reduced !== touch || matchMedia('(pointer:coarse)').matches !== touch)
         throw Error('viewport flags')
+      const hart = effects.getObjectByName('Hollow Hart')
+      const reins = effects.getObjectByName('Hollow Hart · reins')
       const marks = qa.scene.getObjectsByProperty('name', 'MirrorCourt.Mark')
       const active = (m) => m.visible && m.material.uniforms.cutIndex.value > 0
       const court = qa.scene.getObjectByName('Mirror Court')
@@ -105,7 +105,7 @@ const run = async (touch, raw) => {
               : hard
                 ? id === 'trace'
                   ? [0.64, 1.67, 2.6, 2.95]
-                  : [1.1, 4.54, 6.16, 6.35, 6.47, 6.63, 6.96, 7.44]
+                  : [0.56, 1.38, 2.49, 2.81, 3.52, 4.66, 5.55, 5.99, 6.16, 6.36, 6.58, 7.44]
                 : eclipse
                   ? [-0.26, -0.062, 0.026, 0.09, 0.248, 0.41, 0.753, 1.21].map((d) => d + first)
                   : [first * 0.56, first + 0.041, last + 0.24, last + 0.62]
@@ -129,12 +129,33 @@ const run = async (touch, raw) => {
             g.x = 4 * Math.sin(2.52 * a.t)
             g.z = 5.94 - 3.37 * a.t
           }
-          if (id === 'queen' && !touch) {
-            const p = a.glasses[a.trueIndex]
-            const k = Math.max(0, Math.min(1, (a.t - 1.8) * 0.73))
-            const j = Math.min(1, Math.max(0, (a.t - 3.43) * 0.93))
-            g.x = p.x * k * (1 - j)
-            g.z = (5.94 + (p.z - 5.94) * k) * (1 - j)
+          if (id === 'queen') {
+            const u = a.t
+            if (!touch) {
+              const [p, q] = a.glasses
+              const v = Math.min(1, u * 0.79)
+              const k = Math.min(1, Math.max(0, (u - 2.87) * 0.47))
+              g.x = p.x * v + k * (q.x - p.x)
+              g.z = 5.94 + (p.z - 5.94) * v + k * (q.z - p.z)
+            }
+            if (u > 1 && u < 6 && !hart.visible) throw Error('missing hart')
+            if (u > 1 && u < 2.71 && !reins.visible) throw Error('missing reins')
+            if (!touch && u > 3.32 && u < 5.44 && reins.count !== reins.instanceMatrix.count / 2)
+              throw Error('single chain')
+            if (u > 6.6 && (hart.visible || reins.visible)) throw Error('stale summon')
+            if (u > 0.28 && u < 5.45) {
+              const floor = marks.find((m) => m.visible && m.material.uniforms.mirrorTrap.value)
+              const marksNow = a.marks[0]
+              if (!floor || floor.material.uniforms.count.value !== marksNow.length)
+                throw Error('trap count at ' + u)
+              const uniforms = floor.material.uniforms
+              marksNow.forEach((p, j) => {
+                const m = uniforms.direction.value[j],
+                  b = uniforms.box.value[j]
+                if (p.spent || m.x !== p.x || m.y !== p.z || b.x !== p.w || b.y !== p.d)
+                  throw Error('misaligned mirror')
+              })
+            }
           }
           prev = a.t
           n++
@@ -216,6 +237,14 @@ const run = async (touch, raw) => {
         list[id] = { frames: n, samples: times, maxStep: +gap.toFixed(4) }
         if (times.length !== expected || a.fired !== a.beats.length) throw Error('missed beat ' + id)
       }
+      if (hard) {
+        state.reset()
+        const g = qa.g
+        g.field.begin(g)
+        g.field.conduct(g, 'queen')
+        while (g.field.cast.t < 1.31) await next()
+        if (!hart.visible || !reins.visible) throw Error('interruption setup')
+      }
       if (seam) {
         // Reset during the overlap of the spreading ink and the next warning.
         state.reset()
@@ -230,7 +259,7 @@ const run = async (touch, raw) => {
       state.reset()
       await next()
       await next()
-      if (marks.some(active)) throw Error('stale seam after reset')
+      if (marks.some(active) || hart.visible || reins.visible) throw Error('stale spell after reset')
       if (layers.some((m) => m.visible && m.count) || pipe.stats.fx) throw Error('stale VFX on reset')
       return {
         snaps,

@@ -26,18 +26,6 @@ export function lancet() {
   })
 }
 
-// A whole vaulted bay of the crown. Adjacent bays touch at their feet, while
-// the bifurcated upper points curl out into individual, breakable finials.
-export function finial() {
-  return surface(32, 32, (u, v) => {
-    const t = TAU * v
-    const out = 0.36 + 0.64 * (1 - smooth(0.08, 0.55, u)) + 0.092 * sin(u * PI * 4)
-    const width = (out + 0.19 * smooth(0.47, 0.66, u)) * (1 - smooth(0.63, 1, u))
-    const x = width * cos(t)
-    return [x, u + 0.11 * abs(x) * (1 - u), 0.38 * (u * u - x * x) + 0.14 * sin(t) * (1 - u * u)]
-  })
-}
-
 export const enamels = `
 #ifdef BARB
  float h=st.x, side=abs(cos(6.28318*st.y));
@@ -69,22 +57,5 @@ export const enamels = `
  c+=vec3(2.,1.91,1.72)*bright*seal;
  c=mix(c,vec3(.13,.046,.04)+gold*(rim*.77+.17*glint+.09*edge),frame);
  c+=gold*(filament(leaf-.6,.012)+.53*filament(leaf-.66,.009));
-#endif
-#ifdef FINIAL
- float h=st.x;
- float v=abs(cos(6.283185*st.y));
- float enamel=.5+.5*sin(13.*local.x+6.*h+time*2.);
- float facets=abs(sin(12.56637*st.y));
- vec2 flame=ink(vec2(local.x*.29,h*.61-.28*time+s.z),time*.57);
- float glint2=pow(max(.001,facets),10.);
- float band=filament(v-.83,.021)+.65*filament(v-.92,.016);
- float ribs=filament(h-.12,.012)+filament(h-.021,.016);
- float jewel=abs(local.x)*.69+abs(h-.39);
- float goldTrim=band+.75*ribs+.86*filament(jewel-.169,.012);
- vec3 base=mix(vec3(.01,.002,.022),vec3(.145,.04,.097),facets*enamel);
- c=base+col*s.y*(.41*glint2*flame.x+ .77*smoothstep(.61,1.,h));
- c+=gold*(.44*goldTrim+.09*glint+.07*edge);
- c+=col*s.y*(1.-smoothstep(.11,.14,jewel))*(.46+enamel+1.2*glint2);
- c+=vec3(1.8,1.61,1.28)*filament(jewel-.071,.013)*s.y;
 #endif
 `

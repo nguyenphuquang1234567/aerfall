@@ -67,6 +67,12 @@ export const spells = {
 const spacing = 0.17,
   segments = 9
 export const imprintTime = spacing * segments
+// Lock-ons are non-damaging. Only the final judgement hits for damage.
+export const hunts = [2.72, 5.48]
+export function huntProgress(a) {
+  const from = a.hunted ? hunts[a.hunted - 1] : 0
+  return min(1, (a.t - from) / ((hunts[a.hunted] ?? a.beats[0]) - from))
+}
 export const hardSpells = {
   trace: spell('Stolen Steps', 'Lay a trail, then leave it', [2.22, 3.06], 3.92, 2960, 'thorn', [
     [0, 'mercury'],
@@ -76,14 +82,15 @@ export const hardSpells = {
   ]),
   queen: spell(
     'Crown of Lies',
-    'Take the white flame',
+    'Lure the hart into two mirrors',
     [6.32],
     8.08,
     7840,
     'kneel',
     [
-      [0, 'throne'],
-      [2.91, 'choir'],
+      [0, 'hart'],
+      [hunts[0] - 0.64, 'portent'],
+      [hunts[1] - 0.64, 'portent', 1.19],
     ],
     true,
   ),
@@ -114,17 +121,33 @@ function capture(a, f, prev) {
   a.lastX = f.x
   a.lastZ = f.z
 }
-function relay(a, f, g) {
-  if (a.fired || a.returned || a.t < 0.48) return
-  const mark = a.marks[0][0]
-  if (signed(mark, f.x, f.z) < 0) return
-  if (!a.taken) {
-    a.taken = a.t
-    a.marks[0][0] = a.seal
-    cue(g, 'pearl', 0.79)
-  } else {
-    a.returned = a.t
-    cue(g, 'unseal', 0.81)
+// Both the floor and the hart read the same live mirrors in palace space.
+// A broken one remains in glasses only, so its glass can finish falling.
+function trapAt(live, x, z) {
+  for (let i = 0; i < live.length; i++) if (signed(live[i], x, z) >= 0) return i
+  return -1
+}
+function hunt(a, f, g) {
+  while (a.hunted < hunts.length && a.t >= hunts[a.hunted]) {
+    const n = a.hunted++
+    const strike = a.strikes[n]
+    strike.x = f.x
+    strike.z = f.z
+    const live = a.marks[0]
+    const index = trapAt(live, f.x, f.z)
+    cue(g, 'pounce', index < 0 ? 0.76 : 0.47, n ? 0.89 : 1)
+    if (index < 0) continue
+    strike.mirror = live[index]
+    strike.mirror.spent = hunts[n]
+    live[index] = live[live.length - 1]
+    live.pop()
+    a.seals++
+    a.power = hardSpells.queen.power * (1 - 0.5 * a.seals)
+    cue(g, 'fetter', 0.78, n ? 1.17 : 1)
+    if (a.seals === 2) {
+      a.returned = hunts[n]
+      cue(g, 'absolve', 0.71)
+    }
   }
 }
 const patterns = [
@@ -205,14 +228,13 @@ function lock(f, a, i) {
     }
   }
   if (id === 'queen') {
-    a.glasses = []
+    a.hunted = a.seals = 0
+    a.strikes = hunts.map(() => ({ x: 0, z: 0, mirror: null }))
     for (let j = 0; j < 3; j++) {
-      const theta = yaw + 0.27 + (2 * PI * j) / 3
-      a.glasses.push(footprint(1, x + 7.62 * sin(theta), z + 7.62 * cos(theta), theta, 2.68, 2.68))
+      const theta = yaw + 0.47 + (2 * PI * j) / 3
+      parts.push(footprint(1, x + 6.9 * sin(theta), z + 6.9 * cos(theta), theta, 2.46, 2.85))
     }
-    a.trueIndex = 1 + (a.serial % 2)
-    a.seal = footprint(1, x, z, yaw, 3.36, 3.36)
-    parts.push(a.glasses[a.trueIndex])
+    a.glasses = parts.slice()
     a.invert[0] = true
   }
   if (id === 'hex') {
@@ -262,7 +284,8 @@ class Palace extends Theatre {
   get shelter() {
     const a = this.cast
     if (a?.id === 'seam') return !!a.reflected
-    if (a?.id === 'queen') return !!a.returned
+    if (a?.id === 'queen')
+      return !!a.returned || (a.hunted < hunts.length && trapAt(a.marks[0], this.x, this.z) >= 0)
     return a?.id === 'witness' && !danger(a, 0, this.x, this.z)
   }
   get hint() {
@@ -275,12 +298,17 @@ class Palace extends Theatre {
           : 'Turn out of the cut'
     if (a?.id === 'trace')
       return a.t < imprintTime ? 'She records your path' : a.fired ? 'Evade the mirrored surge!' : 'Leave the trail!'
-    if (a?.id === 'queen')
-      return a.returned
-        ? 'Crown undone · strike now'
-        : a.taken
-          ? 'Carry it back to Veyra'
-          : 'Touch the bright mirror'
+    if (a?.id === 'queen') {
+      if (a.returned) return 'Hart freed · 2/2'
+      if (a.hunted === hunts.length)
+        return a.seals ? 'One chain left · half damage' : 'Both chains intact'
+      if (this.shelter) return 'Hold until impact · ' + a.seals + '/2'
+      return a.seals
+        ? 'Switch mirrors · 1/2'
+        : a.hunted
+          ? 'Get in blue · halve damage'
+          : 'Stand in blue · 0/2'
+    }
     if (a?.id === 'witness') return this.shelter ? 'In shadow · hold here' : 'Hide behind a mirror'
     if (a?.id === 'maw' && a.fired) return 'Inside the teeth'
     if (a?.id === 'vesperal') return a.fired >= 2 ? 'Return to the centre' : 'Find the silver aisle'
@@ -401,7 +429,7 @@ class Palace extends Theatre {
     a.t += dt
     if (a.id === 'trace' && prev < imprintTime) capture(a, this, prev)
     if (a.id === 'trace' && prev < 2.1 && a.t >= 2.1) lock(this, a, 1)
-    if (a.id === 'queen' && a.t <= a.beats[0]) relay(a, this, g)
+    if (a.id === 'queen' && a.hunted < hunts.length) hunt(a, this, g)
     if (a.id === 'hex' && prev < 0.9 && a.t >= 0.9) lock(this, a, 1)
     if (a.id === 'hex' && prev < 1.7 && a.t >= 1.7) lock(this, a, 2)
     if (a.id === 'seam' && a.fired === 1 && a.bank && !a.reflected && prev < a.beats[1])
