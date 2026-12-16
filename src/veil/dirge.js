@@ -180,19 +180,20 @@ void main(){
     a*=smoothstep(.0,.16,distMark(x,shelters[i],bounds[i]));
   }
   if(a<.025)discard;
-  // Keep a charcoal mass between the carmine folds. Only a few edges
-  // flare to silver, so overlapping volumes don't turn into white wire.
-  float lip=exp(-13.*abs(d-.018));
+  // Charcoal-carmine core framed by a razor-crisp luminous white-pink rim and fine inner filaments.
+  float lip=exp(-14.5*abs(d-.02));
   float fold=heat-.24-.4*(billow-.48);
   float vein=exp(-26.*abs(fold))*smoothstep(.32,.58,n.x);
   float base=1.-smoothstep(.01,.32,h);
-  float trim=(1.-smoothstep(.006,.018+min(.052,.58*fwidth(d)),abs(d-.021)))*smoothstep(.36,.65,n.y);
-  float accent=.6+.21*sin(seed);
-  vec3 c=vec3(.003,.0002,.009)+vec3(.026,.001,.018)*smoothstep(.48,.76,f);
-  c+=vec3(.69,.003,.048)*(.58*vein+base*.57*smoothstep(.47,.76,f));
-  c+=vec3(1.37,.013,.074)*(lip+.17*filament(fold,.009)+.21*exp(-11.*abs(d-.099)));
-  c+=vec3(2.96,1.94,1.41)*accent*(trim+.23*lip*lip+.11*vein);
-  c+=vec3(.96,.10,.12)*(1.-smoothstep(.014,.14,gap));
+  float trim=filament(d-.022,.011)*(.42+.58*smoothstep(.24,.58,n.y));
+  float innerTrim=filament(d-.084,.005)*smoothstep(.3,.64,n.y);
+  float accent=.74+.24*sin(seed);
+  vec3 c=vec3(.003,.0002,.009)+vec3(.024,.001,.018)*smoothstep(.48,.76,f);
+  c+=vec3(.78,.004,.068)*(.6*vein+base*.58*smoothstep(.47,.76,f));
+  c+=vec3(1.48,.018,.13)*(lip+.19*filament(fold,.009)+.22*exp(-11.*abs(d-.099)));
+  c+=vec3(1.85,.34,.74)*(.24*lip*lip+.16*vein)*accent;
+  c+=vec3(2.85,1.98,2.14)*accent*(trim+.24*innerTrim+.14*lip*lip+.09*vein);
+  c+=vec3(1.02,.14,.26)*(1.-smoothstep(.014,.14,gap));
   if(d<0.){
     vec2 delta=(n-.5)*.019*(1.-quiet);
     vec3 haze=texture2D(sceneColor,clamp(gl_FragCoord.xy/size+delta,vec2(.001),vec2(.999))).rgb;
