@@ -95,6 +95,35 @@ function director(boss) {
         h = f.yaw + 0.48 + 0.29 * u,
         d = 1.96 + 2.7 * u
       cut(d * sin(h), 1.42 + 0.4 * u, d * cos(h), 0, boss.focus.y - 0.15 - 0.39 * u, 0, small ? 58 : 39)
+    } else if (a?.id === 'dirge') {
+      const t = a.t,
+        age = t - a.beats[1]
+      const weight = smooth(0, 0.84, t) * (1 - smooth(a.length - 1.44, a.length, t))
+      const show = still
+        ? 0
+        : (1 - smooth(0.81, 1.66, t)) *
+          (1 - 0.87 * smooth(6.4, 12, g.x * sin(cam.yaw) + g.z * cos(cam.yaw)))
+      const strike = still ? 0 : smooth(-0.16, 0.19, age) * (1 - smooth(0.42, 1.33, age))
+      const near = smooth(6.1, 13, g.x * sin(cam.yaw) + g.z * cos(cam.yaw))
+      // Centre the court before the five-way lock. Following the player
+      // here can push the opposite flower under the skill buttons.
+      const wide = still
+        ? 1
+        : smooth(0.75, 1.68, t) * (1 - smooth(a.beats[1] - 2.98, a.beats[1] - 1.78, t))
+      const d = lerp(18.8 + 2.7 * near - 5.8 * show + 1.13 * strike, 24, wide)
+      const x = g.x * 0.27 * (1 - wide),
+        z = g.z * 0.27 * (1 - wide)
+      pos.copy(c.position)
+      rot.copy(c.quaternion)
+      c.position.set(
+        x + d * sin(cam.yaw),
+        lerp(11.2 - 6.4 * show - 2.6 * strike, 14, wide),
+        z + d * cos(cam.yaw),
+      )
+      c.lookAt(x, lerp(3.39 + 2.73 * show + 1.1 * strike - 1.35 * near, 2.6, wide), z)
+      c.position.lerp(pos, 1 - weight)
+      c.quaternion.slerp(rot, 1 - weight)
+      c.fov = lerp(c.fov, (small ? 79 : 61) + 4 * strike - 4 * show + 2 * wide, weight)
     } else if (a?.ultimate) {
       const u = smooth(0, 1.24, a.t) * (1 - smooth(a.length - 1.32, a.length, a.t))
       const eye = a.id === 'witness',
@@ -142,7 +171,7 @@ export function mirrorCourt(scene, assets, effects, pipe) {
   const boss = sorceress(scene, assets.veyra.scene),
     lens = director(boss)
   const stage = court(scene, assets),
-    fx = sorcery(scene, effects, pipe, boss)
+    fx = sorcery(scene, effects, pipe, boss, assets.rig.scene)
   const light = new T.HemisphereLight(0xffeadf, 0x9070c9, 1.75),
     rim = new T.DirectionalLight(0xf7afda, 2.41)
   rim.position.set(-4, 8, -7)

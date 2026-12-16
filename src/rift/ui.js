@@ -53,7 +53,7 @@ export function riftUI(state, input) {
   $('.reference').insertAdjacentHTML(
     'beforeend',
     veil
-      ? '<br>Sever the Seam reads your escape. Turn out of the second cut<br>or cross the silver scar to reflect it and damage her guard.<span id="hart-guide" hidden><br>Crown of Lies · Stand in blue until the hart strikes, then switch.<br>One broken chain halves damage. Two turn the hart on Veyra.</span>'
+      ? '<br>Sever the Seam reads your escape. Turn out of the second cut<br>or cross the silver scar to reflect it and damage her guard.<span id="hart-guide" hidden><br>Crown of Lies · Stand in blue until the hart strikes, then switch.<br>One broken chain halves damage. Two turn the hart on Veyra.<br>Funeral for Two · Leave all five red lilies. Hide in either silver lily.</span>'
       : folio
         ? '<br>Move out of coral ink. Mint bookmarks shield you from the last page.'
         : night
@@ -103,7 +103,11 @@ export function riftUI(state, input) {
     if (veil) $('#hart-guide').hidden = !hard
     $('#normal').setAttribute('aria-pressed', String(!hard))
     $('#hard').setAttribute('aria-pressed', String(hard))
-    $('#risk').textContent = hard ? '+50% HP  ·  +30% DMG  ·  2 new moves' : '4 abilities  ·  2 ultimates'
+    $('#risk').textContent = hard
+      ? veil
+        ? '+50% HP  ·  +30% DMG  ·  3 ultimates'
+        : '+50% HP  ·  +30% DMG  ·  2 new moves'
+      : '4 abilities  ·  2 ultimates'
     $('#playbill p').hidden = hard
     $('#playbill .signature').hidden = !hard
     $('#playbill .signature').textContent = names

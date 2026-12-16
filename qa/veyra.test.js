@@ -1,6 +1,15 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Veil, danger, spells, hardSpells, imprintTime, hunts } from '../src/veil/duel.js'
+import {
+  Veil,
+  danger,
+  spells,
+  hardSpells,
+  imprintTime,
+  hunts,
+  shadowLock,
+  ashTime,
+} from '../src/veil/duel.js'
 import { kits } from '../src/combat.js'
 import { maxLife, rim } from '../src/rift/duel.js'
 function duel(kit, emit = () => {}, hard = false) {
@@ -129,7 +138,11 @@ for (const hard of [false, true])
           stop = 2.34
         if (a?.ultimate && a.fired < a.beats.length) {
           const p = a.marks[a.fired][0]
-          if (a.id === 'queen') {
+          if (a.id === 'dirge') {
+            const sign = a.t < shadowLock || a.t >= ashTime ? 0 : 4.3
+            x = p.x + sign * p.c - f.x
+            z = p.z - sign * p.s - f.z
+          } else if (a.id === 'queen') {
             x = p.x - f.x
             z = p.z - f.z
           } else if (a.id === 'witness') {
@@ -159,7 +172,9 @@ for (const hard of [false, true])
       assert.equal(g.total, hard ? 165000 : maxLife)
       assert.equal(seen.has('trace'), hard)
       assert.equal(seen.has('queen'), hard)
-      assert.ok(seen.has('vesperal') && seen.has('witness'))
+      assert.ok(seen.has('vesperal'))
+      assert.equal(seen.has('dirge'), hard)
+      assert.equal(seen.has('witness'), !hard)
     })
 test('Normal excludes both new spells and selection is locked in combat', () => {
   const g = duel()
@@ -387,5 +402,155 @@ test('The silver return only arms on a clean dodge and expires on the second cut
     assert.equal(!!a.reflected, false)
     assert.equal(f.poise, 10300)
     assert.equal(f.life, step ? 16650 : 14660)
+  }
+})
+
+test('Five distinct pyres ignite once each. Only the original pair leaves shelter', () => {
+  for (const distance of [1.26, 4.85, 8, rim]) {
+    for (let i = 0; i < 5; i++) {
+      const hits = []
+      const g = duel(
+        'viridia',
+        (e, n) => {
+          if (e === 'wound') hits.push(n)
+        },
+        true,
+      )
+      const f = g.field
+      f.ox = f.oz = 0
+      f.serial = i % 2
+      f.x = distance * Math.sin(i * 1.7)
+      f.z = distance * Math.cos(i * 1.7)
+      f.conduct(g, 'dirge')
+      const a = f.cast,
+        [first, second] = a.marks
+      while (a.t < 2) f.step(g, 1 / 60)
+      assert.equal(first.length, 5)
+      assert.deepEqual(second, first.slice(0, 2))
+      const p = first[i]
+      assert.ok(Math.hypot(p.x, p.z) + p.w <= 13.73)
+      for (const q of first) if (q !== p) assert.ok(Math.hypot(p.x - q.x, p.z - q.z) > p.w + q.w)
+      assert.ok(danger(a, 0, p.x, p.z))
+      assert.equal(danger(a, 1, p.x, p.z), i >= 2)
+      f.x = p.x
+      f.z = p.z
+      while (f.cast) f.step(g, 1 / 60)
+      assert.deepEqual(hits, i < 2 ? [4056] : [4056, 7956])
+      assert.equal(f.open, 0)
+    }
+  }
+})
+
+test('Long fire remains visual after each impact and allows a full run back to silver', () => {
+  const hits = []
+  const g = duel(
+    'viridia',
+    (event, n) => {
+      if (event === 'wound') hits.push(n)
+    },
+    true,
+  )
+  const f = g.field
+  f.ox = f.oz = f.x = 0
+  f.z = 7
+  f.conduct(g, 'dirge')
+  const a = f.cast
+  assert.deepEqual(a.beats, [3.04, 7.48])
+  assert.ok(Math.abs(a.beats[1] - ashTime - 2.44) < 1e-6)
+  while (f.cast) {
+    f.step(g, 1 / 60)
+    if (a.t > 3.1 && a.t < ashTime) assert.equal(f.shelter, false)
+    if (a.t >= ashTime && a.t < 6.7) assert.equal(f.shelter, true)
+    if (a.t >= 6.7) f.x = 5
+  }
+  assert.deepEqual(hits, [4056, 7956])
+  assert.equal(f.open, 0)
+})
+
+test('Funeral for Two burns only the player, with independent hits and no reversal or dash reward', () => {
+  for (const hz of [20, 60, 144]) {
+    for (let hits = 0; hits < 4; hits++) {
+      const hurt = []
+      const g = duel(
+        'nightbloom',
+        (e, n) => {
+          if (e === 'wound') hurt.push(n)
+        },
+        true,
+      )
+      const f = g.field
+      f.ox = f.oz = 0
+      f.x = 7
+      f.z = 0
+      f.conduct(g, 'dirge')
+      const a = f.cast,
+        hp = g.hp,
+        guard = f.poise
+      const [near, far] = a.marks[0]
+      assert.equal(near.x, 7)
+      f.x = 0
+      f.z = 8
+      while (a.t < 2) f.step(g, 1 / hz)
+      assert.equal(near.z, 8)
+      assert.equal(far.z, -8)
+      assert.equal(a.marks[1][0], near)
+      assert.equal(a.marks[1][1], far)
+      const locked = JSON.stringify(a.marks)
+      const dodge = f.dodge
+      g.action = { id: 'dash', t: 0.05 }
+      while (f.cast) {
+        f.x = 0
+        f.z = a.fired ? (hits & 2 ? 1 : far.z) : hits & 1 ? near.z : 1
+        f.step(g, 1 / hz)
+      }
+      assert.deepEqual(
+        hurt,
+        [4056, 7956].filter((_, i) => hits & (1 << i)),
+      )
+      assert.equal(f.life, 18640 - hurt.reduce((l, r) => l + r, 0))
+      assert.equal(f.dodge, dodge)
+      assert.equal(g.hp, hp)
+      assert.equal(f.poise, guard)
+      assert.equal(f.open, 0)
+      assert.ok(!a.returned && !a.reflected)
+      assert.equal(JSON.stringify(a.marks), locked)
+    }
+  }
+})
+
+test('Last Hard gate and repeat use the same pyres. Running out and back works from the rim', () => {
+  for (const hz of [20, 60, 144]) {
+    const g = duel('viridia', () => {}, true),
+      f = g.field
+    f.phase = 2
+    f.encore = true
+    f.idle = f.ox = f.oz = 0
+    g.hp = g.gateHP
+    g.x = 0
+    g.z = rim
+    f.resolve(g)
+    g.tick(1 / hz)
+    const a = f.cast
+    assert.equal(a.id, 'dirge')
+    assert.ok(danger(a, 0, f.x, f.z))
+    while (f.cast === a) {
+      if (a.t < 2.03) {
+        g.tick(1 / hz)
+        continue
+      }
+      const p = a.marks[0][0],
+        x = p.x + (a.t < ashTime + 0.07 ? 4.62 : 0) - f.x,
+        z = p.z - f.z
+      const r = Math.hypot(x, z)
+      if (r < 0.19) g.tick(1 / hz)
+      else g.tick(1 / hz, x / r, z / r)
+    }
+    assert.equal(f.life, 18640)
+    assert.equal(f.open, 0)
+    f.nextExtra = 100
+    f.index = 8
+    f.idle = 0
+    g.tick(1 / hz)
+    assert.equal(f.cast?.id ?? f.flightPlan?.id, 'dirge')
   }
 })

@@ -15,7 +15,8 @@ import { surface, TAU, sin, cos } from '../mesh'
 import { umbra, facet, totality, displacement, horizon, shear, sundering } from './eclipse'
 import { pavementShards, vaultAttributes, vaultInk, splitFloor, reflectedFire } from './vault'
 import { splinter } from './glass'
-import { strokes, brush, contact, etching } from './filigree'
+import { ashTime } from './duel'
+import { strokes, brush, contact, etching, shelterCapacity } from './filigree'
 // Tailor the silhouette before adding the fine veins and refractive glints.
 function sail() {
   return surface(48, 13, (u, v) => {
@@ -195,8 +196,8 @@ export function phantoms(effects, pipe, small) {
     time,
     origin,
     activeShelters: { value: 0 },
-    shelters: { value: Array.from({ length: 3 }, () => new T.Vector4()) },
-    bounds: { value: Array.from({ length: 3 }, () => new T.Vector4()) },
+    shelters: { value: Array.from({ length: shelterCapacity }, () => new T.Vector4()) },
+    bounds: { value: Array.from({ length: shelterCapacity }, () => new T.Vector4()) },
     depthMap: pipe.depth,
     sceneColor: pipe.sceneColor,
     size: pipe.size,
@@ -312,7 +313,8 @@ export function phantoms(effects, pipe, small) {
       const a = f.cast
       if (a?.ultimate) {
         let i = 0
-        while (i < a.beats.length - 1 && a.t > a.beats[i] + 0.79) i++
+        if (a.id === 'dirge') i = +(a.t >= ashTime)
+        else while (i < a.beats.length - 1 && a.t > a.beats[i] + 0.79) i++
         const list = a.marks[i]
         uniforms.activeShelters.value = list.length
         for (let j = 0; j < list.length; j++) {

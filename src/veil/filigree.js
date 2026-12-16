@@ -72,17 +72,19 @@ export const markDistance = `float distMark(vec2 p,vec4 a,vec4 b){
  float u=abs(dot(v,vec2(a.z,-a.w))),z=dot(v,a.wz);
  if(b.z==1.)return b.x-u-abs(z)*b.x/b.y;
  if(b.z==2.)return min(z-b.y,b.x+z*b.w-u);
+ if(b.z==5.)return b.x*(.91+.09*cos(6.*atan(u+.000001,z)))-length(v);
  if(b.z==4.)return b.x-length(vec2(u,max(0.,abs(z)-b.y)));
  if(b.z==3.)return min(b.x-max(u,abs(z)),1.41421356*b.x-u-abs(z));
  return min(b.x-u,b.y-abs(z));
 }
 `
+export const shelterCapacity = 5
 export const contact = `
 uniform sampler2D depthMap;
 uniform vec2 size,origin;
 uniform vec3 player;
 uniform float time,quiet;
-uniform vec4 shelters[3],bounds[3];
+uniform vec4 shelters[${shelterCapacity}],bounds[${shelterCapacity}];
 uniform int activeShelters;
 ${markDistance}
 // Preserve the playable side of the exact shelter boundaries below head height.
@@ -91,7 +93,7 @@ float clearFloor(vec3 w){
  float r=1.-smoothstep(13.54,13.8,length(x));
  if(activeShelters>0){
   float d=-100.;
-  for(int i=0;i<3;i++)if(i<activeShelters)d=max(d,distMark(x,shelters[i],bounds[i]));
+  for(int i=0;i<${shelterCapacity};i++)if(i<activeShelters)d=max(d,distMark(x,shelters[i],bounds[i]));
   r*=1.-smoothstep(-.17,.02,d);
  }
  return mix(r,1.,smoothstep(.52,2.51,w.y));

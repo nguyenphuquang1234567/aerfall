@@ -11,6 +11,35 @@ Floor attacks read the damage marks in court coordinates. Silver marks shelter d
 | Night Unfurled | Jointed raven pinions, midnight to indigo, opal barbs | Left and right wings lift independently, both fold for the centre refuge | 2.46, 3.96, 5.47 | Crests sweep the unsafe floor for 0.34 and shed feathers for 0.82 |
 | Eye of the Eclipse | A black lens with a vermilion pupil, a white bead of sunlight and three fluted glass fronts | Three mirror shadows lock. The lids compress into a single light cut at 5.15 | 5.24 | The corona expands by 5.46. The cut sweeps away by 5.73. The pupil goes dark by 5.98 and the last glint dies at 6.57. |
 
+## Funeral for Two · Hard, 34% HP
+
+[Escape both hits](../../Veyra-Funeral-for-Two.mp4) · [Take both hits from a second angle](../../Veyra-Funeral-Hits.mp4). Both clips start at the final health gate, with movement driven by test inputs. They include the in-game audio mix.
+
+The giant and the second shadow borrow Veyra’s and Liora’s live skeletons and use separate skin materials. Eleven curved mirror facets frame the hat and shoulders. The hand flames stay at the palm joints. Each flower ignites independently on the court. An ink-black core, carmine edge and broken silver highlight distinguish the flames against the darkened court.
+
+| Cast time | Visual beat | Damage |
+| --- | --- | --- |
+| 0–1.94 s | The glass opens and the second shadow rises. Two lilies track Liora and her shadow while three more bloom on the flanks. | None |
+| 1.94–3.04 s | All five flowers lock to court coordinates on the glass chime. The flames draw down before the first strike. | 4,056 inside any of the five flowers at 3.04 s |
+| 3.04–5.04 s | Six petals lift from each mark. The three outer pyres fade after 1.72–1.81 s. The central pair burns for 1.98 s. | None after the strike |
+| 5.04–7.48 s | The original pair turns silver. The giant lifts her hands. The sky darkens and the flames contract. | 7,956 outside both flowers at 7.48 s |
+| 7.48–10.58 s | The rear fire rises highest. Staggered plumes last 2.35–2.84 s each. Fire fades along the sightline to Liora. Ash drifts up and the glass dissolves. | None after the strike |
+
+[Compare the foreground flames at half speed](../../Veyra-Flames-Compare.mp4). The floor plumes now shrink across both horizontal axes as they fade. Their lateral scale stays below 53% of their vertical scale. The shader bends the spine above the base so the root stays level.
+
+Both hits sample player position just once. The shader uses the same six-lobed cosine as the combat test, including the orientation of the petals. Clipping the full flame height preserves both refuges. The existing HDR, depth and impact passes serve both hits. Touch uses a smaller mesh and 76 floor flames instead of 119. Reduced motion disables the close camera sweep, final recoil and heat refraction.
+
+Run `node qa/veyra/effects.mjs --dirge desktop touch-raw desktop-raw touch` with the development server on port 5177. The check samples 20 frames per run, checks all five eruptions and both shelters against the marks, checks the floor flame proportions every frame and interrupts a fresh cast to check for stale effects. Chrome measurements include the arena and characters.
+
+| Chrome target | Bloom | Idle calls | Peak calls | Peak effects | Peak triangles | Effects after reset |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Desktop | On | 18 | 26 | 6 | 336,132 | 0 |
+| Desktop | Off | 15 | 23 | 6 | 336,129 | 0 |
+| Emulated touch, reduced motion | On | 18 | 26 | 6 | 299,326 | 0 |
+| Emulated touch, reduced motion | Off | 15 | 23 | 6 | 299,323 | 0 |
+
+The Hard pose check sampled 1,837 frames plus 735 transition frames. The largest wrist change in the uninterrupted Funeral cast was 6.24° per 60 Hz frame. The overlap check reported no intersections among the tested garment and body groups.
+
 ## Sever the Seam · ink and shadow
 
 [Watch both cuts from two angles and reflect on Hard](../../Veyra-Seam-Ink.mp4). The 60 fps clip shows three unpaused casts triggered in Chrome with game audio. The normal camera starts at 0.00, the elevated view at 3.20 and the keyboard sidestep and return at 6.40. A stationary player on Normal ends with 14,660 life. The Hard return preserves all 18,640 life and drops guard from 10,300 to 6,900.

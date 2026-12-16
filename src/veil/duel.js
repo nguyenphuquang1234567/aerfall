@@ -73,6 +73,11 @@ export function huntProgress(a) {
   const from = a.hunted ? hunts[a.hunted - 1] : 0
   return min(1, (a.t - from) / ((hunts[a.hunted] ?? a.beats[0]) - from))
 }
+export const shadowLock = 1.94
+// Leave the same 2.44 s to reach shelter after the longer burn.
+export const ashTime = 5.04
+export const infernoTime = ashTime + 2.44
+export const dirgeEnd = infernoTime + 3.1
 export const hardSpells = {
   trace: spell('Stolen Steps', 'Lay a trail, then leave it', [2.22, 3.06], 3.92, 2960, 'thorn', [
     [0, 'mercury'],
@@ -94,6 +99,24 @@ export const hardSpells = {
     ],
     true,
   ),
+  dirge: {
+    ...spell(
+      'Funeral for Two',
+      'Leave the burning lilies',
+      [3.04, infernoTime],
+      dirgeEnd,
+      3120,
+      'kindle',
+      [
+        [0, 'vigil'],
+        [shadowLock, 'double'],
+        [ashTime + 0.23, 'votive'],
+        [dirgeEnd - 1.6, 'ashes'],
+      ],
+      true,
+    ),
+    finalPower: 6120,
+  },
 }
 const library = { ...spells, ...hardSpells }
 // Capsule centrelines are sampled in palace space, never in the camera frame.
@@ -169,6 +192,7 @@ export function signed(p, x, z) {
   if (p.kind === 1) return p.w - u - (abs(v) * p.w) / p.d
   if (p.kind === 2) return min(v - p.d, p.w + v * p.cut - u)
   if (p.kind === 3) return min(p.w - u, p.w - abs(v), p.w * 1.41421356 - u - abs(v))
+  if (p.kind === 5) return p.w * (0.91 + 0.09 * cos(6 * atan2(u, v))) - hypot(u, v)
   if (p.kind === 4) return p.w - hypot(u, max(0, abs(v) - p.d))
   return min(p.w - u, p.d - abs(v))
 }
@@ -199,6 +223,25 @@ function crossMirror(f, a, g) {
   a.marks[1][0] = footprint(0, a.x, a.z, yaw, 1.4, 28)
   cue(g, 'mirror', 0.67, 1.42)
 }
+// The two central pyres follow Liora and her shadow. The other three
+// cover the flanks at a fixed radius, leaving gaps along both exit routes.
+const flanks = [PI / 2, -PI / 3, (-2 * PI) / 3]
+function followShadow(a, f) {
+  const x = f.x - a.x,
+    z = f.z - a.z
+  const distance = hypot(x, z)
+  const yaw = distance > 0.001 ? atan2(x, z) : a.yaw
+  const radius = max(3.88, min(10.1, distance))
+  for (let j = 0; j < a.marks[0].length; j++) {
+    const p = a.marks[0][j]
+    const r = j === 0 ? radius : j === 1 ? -radius : 9.7
+    p.yaw = j < 2 ? yaw : yaw + a.side * flanks[j - 2]
+    p.s = sin(p.yaw)
+    p.c = cos(p.yaw)
+    p.x = a.x + r * p.s
+    p.z = a.z + r * p.c
+  }
+}
 function lock(f, a, i) {
   const { x, z, yaw, id } = a,
     parts = a.marks[i]
@@ -227,6 +270,16 @@ function lock(f, a, i) {
       parts.push(footprint(4, a.lastX, a.lastZ, 0, 3.6, 0))
     }
   }
+  if (id === 'dirge') {
+    if (!i) {
+      for (let j = 0; j < 2 + flanks.length; j++) place(0, 0, 3.52, 0, 0, 5)
+      followShadow(a, f)
+    } else {
+      // Only the original pair leaves silver ash. Keep their exact lock.
+      parts.push(a.marks[0][0], a.marks[0][1])
+      a.invert[i] = true
+    }
+  }
   if (id === 'queen') {
     a.hunted = a.seals = 0
     a.strikes = hunts.map(() => ({ x: 0, z: 0, mirror: null }))
@@ -240,7 +293,12 @@ function lock(f, a, i) {
   if (id === 'hex') {
     const rot = yaw + (i === 1 ? PI / 2 : i === 2 ? PI / 4 : 0)
     parts.push(footprint(1, f.x, f.z, rot, i === 2 ? 3.05 : 2.85, i === 2 ? 3.65 : 3.45))
-    const angles = i === 0 ? [-1.05, 1.05] : i === 1 ? [PI - 1.05, PI + 1.05] : [0.35, 0.35 + (2 * PI) / 3, 0.35 + (4 * PI) / 3]
+    const angles =
+      i === 0
+        ? [-1.05, 1.05]
+        : i === 1
+          ? [PI - 1.05, PI + 1.05]
+          : [0.35, 0.35 + (2 * PI) / 3, 0.35 + (4 * PI) / 3]
     const dist = i === 2 ? 6.45 : 6.15
     for (const off of angles) {
       const h = yaw + off * a.side
@@ -283,6 +341,7 @@ class Palace extends Theatre {
   ]
   get shelter() {
     const a = this.cast
+    if (a?.id === 'dirge') return a.t >= ashTime && !danger(a, 1, this.x, this.z)
     if (a?.id === 'seam') return !!a.reflected
     if (a?.id === 'queen')
       return !!a.returned || (a.hunted < hunts.length && trapAt(a.marks[0], this.x, this.z) >= 0)
@@ -290,6 +349,12 @@ class Palace extends Theatre {
   }
   get hint() {
     const a = this.cast
+    if (a?.id === 'dirge') {
+      if (a.t < shadowLock) return 'Your shadow follows'
+      if (!a.fired) return 'Move out of red!'
+      if (a.t < ashTime) return 'Wait for the silver lilies'
+      return this.shelter ? 'Stay in the ashes' : 'Get inside a silver lily!'
+    }
     if (a?.id === 'seam' && a.fired)
       return a.reflected
         ? 'Reflected · strike now'
@@ -297,7 +362,11 @@ class Palace extends Theatre {
           ? 'Cross silver to reflect or dodge red'
           : 'Turn out of the cut'
     if (a?.id === 'trace')
-      return a.t < imprintTime ? 'She records your path' : a.fired ? 'Evade the mirrored surge!' : 'Leave the trail!'
+      return a.t < imprintTime
+        ? 'She records your path'
+        : a.fired
+          ? 'Evade the mirrored surge!'
+          : 'Leave the trail!'
     if (a?.id === 'queen') {
       if (a.returned) return 'Hart freed · 2/2'
       if (a.hunted === hunts.length)
@@ -405,11 +474,12 @@ class Palace extends Theatre {
       const row = patterns[this.phase - 1]
       let id = row[this.index % row.length],
         extra = false
-      if (this.hpGate) id = this.phase === 1 ? 'vesperal' : g.hard && !this.encore ? 'queen' : 'witness'
+      const last = g.hard ? 'dirge' : 'witness'
+      if (this.hpGate) id = this.phase === 1 ? 'vesperal' : g.hard && !this.encore ? 'queen' : last
       else if (g.hard && this.serial >= this.nextExtra) {
         id = 'trace'
         extra = true
-      } else if (this.phase === 3 && this.index > 0 && this.index % 8 === 0) id = 'witness'
+      } else if (this.phase === 3 && this.index > 0 && this.index % 8 === 0) id = last
       else if (this.phase > 1 && g.distance < 3 && this.previous === 'hex') id = 'maw'
       else if (id === this.previous) id = 'seam'
       if (!extra) this.index++
@@ -427,6 +497,7 @@ class Palace extends Theatre {
     const a = this.cast,
       prev = a.t
     a.t += dt
+    if (a.id === 'dirge' && prev < shadowLock) followShadow(a, this)
     if (a.id === 'trace' && prev < imprintTime) capture(a, this, prev)
     if (a.id === 'trace' && prev < 2.1 && a.t >= 2.1) lock(this, a, 1)
     if (a.id === 'queen' && a.hunted < hunts.length) hunt(a, this, g)
@@ -445,9 +516,14 @@ class Palace extends Theatre {
       }
       g.emit('accent', { a, i })
       cue(g, a.hit, a.ultimate ? 0.86 : 0.72, [1, 1.13, 0.79][i], i % 2 ? 0.21 : -0.21)
-      if (a.ultimate && a.id !== 'queen') cue(g, 'shard', 0.56, 0.67 + i * 0.2)
+      if (a.id === 'dirge') cue(g, i ? 'inferno' : 'lilies', i ? 0.94 : 0.81)
+      else if (a.ultimate && a.id !== 'queen') cue(g, 'shard', 0.56, 0.67 + i * 0.2)
       if (danger(a, i, this.x, this.z))
-        this.wound(g, a.power, a.id !== 'witness' && a.id !== 'queen')
+        this.wound(
+          g,
+          i && a.finalPower ? a.finalPower : a.power,
+          a.id !== 'witness' && a.id !== 'queen' && a.id !== 'dirge',
+        )
       if (!this.life) return
     }
     if (a.t >= a.length) {

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { dirgeEnd, infernoTime } from './duel.js'
 import { clamp, smooth, turn } from '../combat.js'
 import { footwork, landing, posePlayer, arcHeight } from '../rift/motion.js'
 import { lookingGlass } from './glass.js'
@@ -33,6 +34,30 @@ const rest = pose(0.033, -0.17, 0.036, 0.06, palm, low, 0.014),
   left = pose(0.055, -0.37, 0.03, -0.103, flare, conjure, -0.038),
   right = pose(0.061, 0.37, 0.04, 0.112, conjure, flare, 0.04)
 const tracks = {
+  // Two bodies share this performance. Collect the shadow in the right hand,
+  // pull it apart, then lift the whole court before closing both hands.
+  dirge: [
+    [0, rest],
+    [0.49, pose(0.109, -0.21, 0.18, -0.04, low, clutch, -0.019)],
+    [1.19, pose(0.031, -0.24, -0.084, -0.094, feather, raise)],
+    [1.67, pose(0.025, -0.16, -0.12, -0.075, palm, raise)],
+    [1.96, pose(0.069, 0.14, 0.075, 0.04, flare, reach)],
+    [2.34, pose(0.096, 0.12, 0.135, 0.043, clutch, conjure)],
+    [2.77, pose(0.064, 0.16, 0.092, 0.046, clutch, clutch)],
+    [3.075, pose(0.02, -0.09, -0.114, -0.012, raise, feather)],
+    [3.32, unfurl],
+    [4.13, pose(0.039, -0.14, -0.049, 0.061, feather, flare)],
+    [infernoTime - 2.5, pose(0.08, -0.11, 0.096, 0.046, drop, palm)],
+    [infernoTime - 2.17, pose(0.12, -0.17, 0.18, 0.036, low, drop)],
+    [infernoTime - 1.5, pose(0.038, 0.23, -0.042, 0.1, raise, conjure)],
+    [infernoTime - 0.69, flareUp],
+    [infernoTime - 0.29, pose(0.016, 0.008, -0.155, -0.014, raise, raise)],
+    [infernoTime - 0.01, pose(0.099, -0.015, 0.21, -0.025, drop, drop)],
+    [infernoTime + 0.15, pose(0.139, 0.03, 0.295, 0.017, low, low)],
+    [infernoTime + 0.76, pose(0.109, 0.12, 0.176, 0.076, low, loose)],
+    [dirgeEnd - 1.17, pose(0.029, 0.14, -0.012, 0.041, feather, palm)],
+    [dirgeEnd, rest],
+  ],
   intro: [
     [0, fall],
     [1.24, pose(0.045, 0.33, 0.09, 0.09, low, clutch)],
@@ -384,13 +409,19 @@ export function sorceress(scene, model) {
             ? 0.54
             : won
               ? 0.47
-              : id === 'queen' || id === 'reversal'
-                ? 1.3 +
-                  0.48 * smooth(3.7, 5.76, t) +
-                  0.12 * sin(t * 2) -
-                  0.29 * (Math.exp(-((t - 2.78) ** 2) / 0.045) + Math.exp(-((t - 5.54) ** 2) / 0.045)) +
-                  (a.returned ? 0.33 * Math.exp(-((t - 6.44) ** 2) / 0.058) : 0)
-                : 1.92 + 0.075 * sin(4 * t)),
+              : id === 'dirge'
+                ? 1.23 +
+                  0.76 * smooth(2.67, 3.26, t) -
+                  0.73 * smooth(3.31, infernoTime - 2.14, t) +
+                  1.53 * smooth(infernoTime - 2.14, infernoTime - 0.32, t) -
+                  1.84 * smooth(infernoTime - 0.29, infernoTime + 0.21, t)
+                : id === 'queen' || id === 'reversal'
+                  ? 1.3 +
+                    0.48 * smooth(3.7, 5.76, t) +
+                    0.12 * sin(t * 2) -
+                    0.29 * (Math.exp(-((t - 2.78) ** 2) / 0.045) + Math.exp(-((t - 5.54) ** 2) / 0.045)) +
+                    (a.returned ? 0.33 * Math.exp(-((t - 6.44) ** 2) / 0.058) : 0)
+                  : 1.92 + 0.075 * sin(4 * t)),
       lift,
     )
     const stance = pivot(f.yaw, air, dt, reset),

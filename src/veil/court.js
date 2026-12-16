@@ -459,6 +459,7 @@ export function court(scene, assets) {
     u.dark.value = dark
     u.impact.value = impact
     const eye = f.cast?.id === 'witness'
+    const dirge = f.cast?.id === 'dirge'
     const queen = f.cast?.id === 'queen'
     const seam = f.cast?.id === 'seam'
     const verdict = queen ? f.cast.t - f.cast.beats[0] : -1
@@ -470,12 +471,30 @@ export function court(scene, assets) {
       : seam
         ? 0.79 * smooth(0.07, 0.94, f.cast.t) * (1 - smooth(2.27, 2.96, f.cast.t))
         : smooth(reduced ? -0.48 : -0.22, -0.061, d) * (1 - smooth(0.31, 1.33, d))
-    const eclipse = occlusion * (reduced ? 0.64 : 1)
+    // The witch draws the sky into the glass, then snuffs it on each downbeat.
+    let funeral = 0
+    if (dirge) {
+      const a = f.cast
+      funeral = 0.47 * smooth(0.15, 1.5, a.t) * (1 - smooth(a.length - 1.74, a.length - 0.33, a.t))
+      for (const beat of a.beats) {
+        const age = a.t - beat
+        funeral += 0.47 * smooth(-0.24, -0.06, age) * (1 - smooth(0.11, 0.84, age))
+      }
+    }
+    const eclipse = (occlusion + funeral) * (reduced ? 0.64 : 1)
     u.totality.value = eclipse
     architecture.color.setRGB(1 - 0.84 * eclipse, 1 - 0.83 * eclipse, 1 - 0.68 * eclipse)
     u.magic.value
       .setHex(
-        eye ? 0xff4a05 : f.cast?.id === 'queen' ? (f.cast.returned ? 0x1aaacc : 0xc2135c) : 0x4825cc,
+        dirge
+          ? 0xd50939
+          : eye
+            ? 0xff4a05
+            : f.cast?.id === 'queen'
+              ? f.cast.returned
+                ? 0x1aaacc
+                : 0xc2135c
+              : 0x4825cc,
       )
       .multiplyScalar(dark * (impact + 0.19))
     u.altitude.value = alt

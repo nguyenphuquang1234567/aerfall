@@ -1,3 +1,4 @@
+import { funeral } from './dirge'
 import { hollowHart } from './hart'
 import { sever } from './seam'
 import { masquerade } from './masque'
@@ -26,7 +27,7 @@ const BLADE = 0,
   BOLT = 3,
   RIP = 4,
   SOLAR = 5
-export function sorcery(scene, effects, pipe, boss) {
+export function sorcery(scene, effects, pipe, boss, heroModel) {
   const small = matchMedia('(pointer:coarse)').matches
   const draw = phantoms(effects, pipe, small),
     print = marks(scene, draw.uniforms)
@@ -310,7 +311,26 @@ export function sorcery(scene, effects, pipe, boss) {
     }
     const beam = fade(d, -0.19, -0.033, 0.081, 0.51)
     if (!sub)
-      line(BLADE, 0xd4a9ff, 2.53, beam, 0.086 + flash * 0.57, 3, 0, 0.04, 0, 0, 1.5, 0, 0, 5, 0, 0, 9.71, 0)
+      line(
+        BLADE,
+        0xd4a9ff,
+        2.53,
+        beam,
+        0.086 + flash * 0.57,
+        3,
+        0,
+        0.04,
+        0,
+        0,
+        1.5,
+        0,
+        0,
+        5,
+        0,
+        0,
+        9.71,
+        0,
+      )
     if (k) {
       const flames = sub ? 4 : 10
       for (let j = 0; j < flames; j++) {
@@ -1161,6 +1181,7 @@ export function sorcery(scene, effects, pipe, boss) {
       )
     }
   }
+  const dirge = funeral(effects, draw, boss, heroModel, pipe, small, chips)
   const hart = hollowHart(effects, draw, boss, small, chips)
   const hard = masquerade(draw, pipe, chips, seed)
   function update(g, camera, cam) {
@@ -1172,6 +1193,7 @@ export function sorcery(scene, effects, pipe, boss) {
     if (a) for (let j = 0; j < a.beats.length; j++) beat = max(beat, decay(a.t - a.beats[j], 10))
     draw.begin(f, quiet, beat)
     hart(f, camera, quiet)
+    dirge(f, camera, quiet)
     boss.castLight.value
       .setHex(a?.reflected || a?.returned ? ice : a ? drawColor[a.id] : 0)
       .multiplyScalar(
@@ -1202,7 +1224,7 @@ export function sorcery(scene, effects, pipe, boss) {
     }
     if (f.state === 'won') chips(f.ox, 1.17, f.oz, f.result - 0.87, 1.91, 2.27, 55, lilac)
     if (f.open) chips(f.ox, 1.26, f.oz, 2.75 - f.open, 1.37, 1.14, 24, white)
-    if (a) {
+    if (a && a.id !== 'dirge') {
       if (!cam.reverseAngle) focus(f, a, beat)
       if (a.id === 'vesperal') procession(a)
       else if (a.id === 'trace') hard.trace(a, f)
@@ -1229,6 +1251,7 @@ export function sorcery(scene, effects, pipe, boss) {
     draw.end()
   }
   update.dispose = () => {
+    dirge.dispose()
     hart.dispose()
     draw.dispose()
     print.dispose()

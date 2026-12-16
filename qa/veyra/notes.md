@@ -11,11 +11,12 @@ Open Aerfall.html and choose Boss Rift → Veyra. Press Enter to start, Space du
 | Sever the Seam | [See the shadow and both outcomes](../../Veyra-Seam-Ink.mp4). Step clear by 1.16 seconds. The second cut follows the direction you just ran. Turn out of the red lane or cross the silver scar before 2.07 to send the cut back and take 3,400 off Veyra’s guard. Each hit deals 1,990 on Normal or 2,587 on Hard. |
 | Grinning Dark | Exit the jaws, then move inside them before the outer bite. |
 | Night Unfurled | At 68% HP, switch between safe sides. Move into the centre for the third beat. |
-| Eye of the Eclipse | At 34% HP, find a silver wedge behind one of three mirrors. Stay until the eclipse flashes. [See the revised cast](../../Veyra-Supernova.mp4). |
+| Eye of the Eclipse · Normal | At 34% HP, find a silver wedge behind one of three mirrors. Stay until the eclipse flashes. [See the revised cast](../../Veyra-Supernova.mp4). |
 | Stolen Steps · Hard | Draw a short curve for 1.53 seconds. When the path locks, step sideways off it before the spikes break through at 2.48 seconds. |
 | Crown of Lies · Hard | At 51% HP, Veyra summons the Hollow Hart. Stand in a blue diamond through the first strike at 2.72 s. Move to a different diamond by 5.48 s and hold for the second strike. Each mirror breaks once. Each broken chain removes 5,096 of the 10,192 damage at 6.32 s. Two broken chains free the hart and open Veyra’s guard for 2.75 s after the spell unless she has already reached 34% HP. |
+| Funeral for Two · Hard | At 34% HP, five red lilies lock at 1.94 s. Leave all five by 3.04 s to avoid 4,056 damage. The two lilies aligned with Liora and her shadow leave silver ash at 5.04 s. Get inside either by 7.48 s to avoid 7,956 damage. A dash only helps you move. The cast grants no counter, healing or guard break. [Escape](../../Veyra-Funeral-for-Two.mp4) · [Take both hits](../../Veyra-Funeral-Hits.mp4) |
 
-Hard keeps all six active weapon styles and raises HP from 110,000 to 165,000. Incoming damage increases by 30%. Both tasks use movement alone. Veyra can interrupt a regular spell when her guard breaks. She cannot skip her ultimate at 68%, 51% or 34%.
+Hard keeps all six active weapon styles and raises HP from 110,000 to 165,000. Incoming damage increases by 30%. All three Hard mechanics use movement alone. Veyra can interrupt a regular spell when her guard breaks. She cannot skip her ultimate at 68%, 51% or 34%.
 
 ## Character
 
@@ -25,11 +26,13 @@ Meshy T3 Preview generated the character with smart quad topology and a Meshy 7 
 
 The web version poses the skeleton in real time. The standalone animated GLB stores twelve sampled motions at 60 Hz, including the secondary joints. It contains the character and its motion. The floating mirror, dissolve shader, camera, arena and spell effects run in Three.js. The editable FBX carries the fitted bones and weights. The raw walking and running files from Meshy are reference exports. Veyra moves via a planted pivot and a floating step in combat.
 
-The two Hard-specific animations run in the browser. Both versions of Sever use the same two hand snaps. The 18 original source recordings in work/sound/veyra come from Stable Audio 3 Medium on MLX, seeds 196593 through 196610. Run python3 work/sound/veyra/mix.py to rebuild the 32 kHz stereo cues from those recordings.
+The three Hard-specific animations run in the browser. Both versions of Sever use the same two hand snaps. The 18 original source recordings in work/sound/veyra come from Stable Audio 3 Medium on MLX, seeds 196593 through 196610. Run python3 work/sound/veyra/mix.py to rebuild the 32 kHz stereo cues from those recordings.
 
 Ten new stereo sources for Hard use Stable Audio 3 Medium on MLX with seeds 299274 through 299283 and eight sampling steps. Run `python3 work/sound/veyra/hard/generate.py <mlx-root>` to generate missing sources. Run `python3 work/sound/veyra/hard/mix.py` to rebuild eight stereo cues. Stolen Steps combines liquid, footsteps, cracking ice and splitting wood. The original crash still lands at judgement.
 
 The Hollow Hart uses seven new Stable Audio 3 Medium recordings, seeds 742191–742197, with the MLX runner at eight steps. Run `python3 work/sound/veyra/hart/generate.py <mlx-root>` for missing takes, then `python3 work/sound/veyra/hart/mix.py` to rebuild the five 32 kHz stereo cues. Listen to the [summon](../../public/sfx/v_hart.wav), [warning bell](../../public/sfx/v_portent.wav), [lunge](../../public/sfx/v_pounce.wav), [chain break](../../public/sfx/v_fetter.wav) and [release](../../public/sfx/v_absolve.wav). The warning precedes each lock by 640 ms. The chain only sounds when the mirror catches the attack.
+
+Funeral for Two uses ten Stable Audio 3 Medium takes from the local MLX runner, seeds 803641–803650, eight steps each. Run `python3 work/sound/veyra/dirge/generate.py <mlx-root>` for missing takes, then `python3 work/sound/veyra/dirge/mix.py` from the project root for the seven 32 kHz stereo cues. A dry spark opens into a distant voice. The glass note locks the flowers. A tearing transient marks each hit, layered with [the first pyre](../../public/sfx/v_lilies.wav) and [the final fire](../../public/sfx/v_inferno.wav). The low bell and intake lead into the second hit, then steam and a high note release it.
 
 Sever uses the original thread draws and sever impacts. Crossing the armed scar triggers the mirror chime. The shatter lands on the second hand snap when the cut hits Veyra.
 

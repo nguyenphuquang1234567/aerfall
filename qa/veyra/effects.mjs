@@ -4,17 +4,20 @@ import fs from 'node:fs'
 import sharp from 'sharp'
 
 const b = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal'] })
-const hard = process.argv.includes('--hard') || process.argv.includes('--trio')
+const dirge = process.argv.includes('--dirge')
+const hard = dirge || process.argv.includes('--hard') || process.argv.includes('--trio')
 const seam = process.argv.includes('--seam')
 const eclipse = process.argv.includes('--eclipse')
 const trio = process.argv.includes('--trio')
-const dir = hard
-  ? 'work/record/veyra/oracle/' + (trio ? 'trio/' : 'qa/')
-  : seam
-    ? 'work/record/veyra/inkveil/qa/'
-    : eclipse
-      ? 'work/record/veyra/eclipse/'
-      : 'work/record/veyra/'
+const dir = dirge
+  ? 'work/record/veyra/dirge/qa/'
+  : hard
+    ? 'work/record/veyra/oracle/' + (trio ? 'trio/' : 'qa/')
+    : seam
+      ? 'work/record/veyra/inkveil/qa/'
+      : eclipse
+        ? 'work/record/veyra/eclipse/'
+        : 'work/record/veyra/'
 fs.mkdirSync(dir, { recursive: true })
 const errors = []
 const run = async (touch, raw) => {
@@ -33,7 +36,7 @@ const run = async (touch, raw) => {
   await page.goto('http://127.0.0.1:5177/?mode=veyra' + (hard ? '&difficulty=hard' : ''))
   await page.waitForFunction(() => window.qa && !document.querySelector('#load'))
   const result = await page.evaluate(
-    async ({ raw, touch, eclipse, hard, seam, trio }) => {
+    async ({ raw, touch, eclipse, hard, seam, trio, dirge }) => {
       const { state, pipe, cam, effects } = qa
       pipe.bloom.value = raw ? 0 : 1
       const next = () => new Promise((resolve) => requestAnimationFrame(resolve))
@@ -71,15 +74,23 @@ const run = async (touch, raw) => {
       const fronts = layers.find((o) => o.name.endsWith('.FACET'))
       const vault = layers.find((o) => o.name.endsWith('.VAULT'))
       const count = (key) => layers.find((o) => o.name.endsWith('.' + key))?.count
-      const ids = trio
-        ? ['seam', 'queen', 'witness']
-        : seam
-          ? ['seam']
-          : hard
-            ? ['trace', 'queen']
-            : eclipse
-              ? ['witness']
-              : ['hex', 'flockfall', 'seam', 'maw', 'vesperal', 'witness']
+      const funeral = effects.getObjectByName('Funeral for Two')
+      const fire = layers.find((o) => o.name.endsWith('.Pyre'))
+      const seenFlowers = new Set()
+      const lingering = new Set()
+      let seaTail = 0
+      let seaCount = 0
+      const ids = dirge
+        ? ['dirge']
+        : trio
+          ? ['seam', 'queen', 'witness']
+          : seam
+            ? ['seam']
+            : hard
+              ? ['trace', 'queen']
+              : eclipse
+                ? ['witness']
+                : ['hex', 'flockfall', 'seam', 'maw', 'vesperal', 'witness']
       for (const id of ids) {
         state.reset()
         const g = qa.g,
@@ -87,7 +98,7 @@ const run = async (touch, raw) => {
         if (hard && !g.hard) throw Error('Hard selection lost')
         f.begin(g)
         f.oz = 0
-        g.z = touch && ['vesperal', 'witness', 'seam'].includes(id) ? 13.28 : 5.94
+        g.z = touch && ['vesperal', 'witness', 'seam', 'dirge'].includes(id) ? 13.28 : 5.94
         g.x = 0
         f.idle = 50
         f.resolve(g)
@@ -97,8 +108,12 @@ const run = async (touch, raw) => {
         const a = f.cast,
           first = a.beats[0],
           last = a.beats.at(-1)
-        const capture =
-          (seam || trio) && id === 'seam'
+        const capture = dirge
+          ? [
+              0.72, 1.38, 1.97, 2.79, 3.07, 3.24, 3.85, 4.38, 4.82, 5.25, 6.45, 7.41, 7.52, 7.77, 8.38,
+              8.9, 9.35, 9.74, 10.14, 10.5,
+            ]
+          : (seam || trio) && id === 'seam'
             ? [0.78, 1.08, 1.23, 1.39, 1.91, 2.15, 2.36, 2.68]
             : trio && id === 'witness'
               ? [-0.54, -0.074, 0.032, 0.103, 0.176, 0.324, 0.58, 1.25].map((d) => d + first)
@@ -124,6 +139,73 @@ const run = async (touch, raw) => {
               Math.min(3.84, Math.max(0, (a.t - first) * 5.1))
             g.x = p.x + p.c * r - f.ox
             g.z = p.z - p.s * r - f.oz
+          }
+          if (dirge && f.cast === a) {
+            if (!funeral.visible || hart.visible || reins.visible)
+              throw Error(
+                'unexpected summon at ' + a.t + ' ' + [funeral.visible, hart.visible, reins.visible],
+              )
+            const p = a.marks[0][0]
+            if (!touch && a.t > 2.01)
+              g.x = p.x + Math.min(4.7, 6.6 * Math.max(0, Math.min(a.t - 2.01, 5.8 - a.t)))
+            if (a.t > 0.35 && a.t < last + 1.8 && Math.abs(a.t - 5.04) > 0.07) {
+              const floor = marks.find((m) => m.visible)
+              if (!floor) throw Error('missing lily at ' + a.t)
+              const u = floor.material.uniforms
+              const beat = +(a.t >= 5.04)
+              const expected = beat ? 2 : 5
+              const fx = fire.material.uniforms
+              if (
+                u.count.value !== expected ||
+                fx.activeShelters.value !== expected ||
+                u.inverseMark.value !== beat
+              )
+                throw Error('wrong flower count or polarity')
+              for (let i = 0; i < expected; i++) {
+                const m = a.marks[beat][i],
+                  v = u.direction.value[i],
+                  box = u.box.value[i]
+                if (
+                  v.x !== m.x ||
+                  v.y !== m.z ||
+                  v.z !== m.c ||
+                  v.w !== m.s ||
+                  box.x !== m.w ||
+                  box.z !== 5 ||
+                  !fx.shelters.value[i].equals(v) ||
+                  !fx.bounds.value[i].equals(box)
+                )
+                  throw Error('misaligned pyre')
+              }
+            }
+            if (a.t > 1.6 && a.t < last + 2.15 && !count('Pyre')) throw Error('no fire')
+            if (a.t > 1.4 && a.t < first - 0.15) {
+              const quills = layers.find((o) => o.name.endsWith('.Quills'))
+              const { startA, endD } = quills.geometry.attributes
+              for (let j = 0; j < quills.count; j++) {
+                if (startA.getY(j) > 2 && endD.getY(j) < 0.5)
+                  throw Error('palm-to-floor tether still visible')
+              }
+            }
+            const matrix = fire.instanceMatrix.array
+            for (let j = 0; j < fire.count; j++) {
+              const kind = fire.geometry.attributes.flame.getW(j)
+              if (kind > 0 && a.t > first + 0.15 && a.t < first + 0.21) seenFlowers.add(kind)
+              if (kind > 0 && a.t >= 5.04) throw Error('pyre still burning in silver')
+              if (kind > 0 && a.t > first + 1.2 && a.t < first + 1.45 && matrix[j * 16 + 5] > 1)
+                lingering.add(kind)
+              if (kind >= 0) continue
+              if (a.t > last + 2 && a.t < last + 2.25 && matrix[j * 16 + 5] > 1) seaTail++
+              // Compare both lateral axes against the emissive spine through
+              // the whole lifecycle, including the last few fading frames.
+              const n = j * 16
+              const width = Math.hypot(matrix[n], matrix[n + 1], matrix[n + 2])
+              const depth = Math.hypot(matrix[n + 8], matrix[n + 9], matrix[n + 10])
+              const height = Math.abs(matrix[n + 5])
+              if (!(height > 0 && Math.max(width, depth) <= 0.521 * height))
+                throw Error('flattened foreground flame at ' + a.t)
+              seaCount++
+            }
           }
           if (id === 'trace' && a.t < 1.94) {
             g.x = 4 * Math.sin(2.52 * a.t)
@@ -232,12 +314,30 @@ const run = async (touch, raw) => {
             f.poise !== (touch ? 10300 : 6900))
         )
           throw Error('wrong reflection outcome')
+        if (
+          dirge &&
+          (seenFlowers.size !== 5 ||
+            lingering.size !== 5 ||
+            !seaTail ||
+            !seaCount ||
+            f.life !== (touch ? 14584 : 18640))
+        )
+          throw Error(
+            'incomplete fire cast ' + [seenFlowers.size, lingering.size, seaCount, seaTail, f.life],
+          )
         if (id === 'queen' && (touch === !!a.returned || f.life !== (touch ? 8448 : 18640)))
           throw Error('wrong outcome ' + f.life)
         list[id] = { frames: n, samples: times, maxStep: +gap.toFixed(4) }
         if (times.length !== expected || a.fired !== a.beats.length) throw Error('missed beat ' + id)
       }
-      if (hard) {
+      if (dirge) {
+        state.reset()
+        const g = qa.g
+        g.field.begin(g)
+        g.field.conduct(g, 'dirge')
+        while (g.field.cast.t < 1.47) await next()
+        if (!funeral.visible || !count('Pyre')) throw Error('interruption setup')
+      } else if (hard) {
         state.reset()
         const g = qa.g
         g.field.begin(g)
@@ -259,7 +359,8 @@ const run = async (touch, raw) => {
       state.reset()
       await next()
       await next()
-      if (marks.some(active) || hart.visible || reins.visible) throw Error('stale spell after reset')
+      if (marks.some(active) || hart.visible || reins.visible || funeral.visible)
+        throw Error('stale spell after reset')
       if (layers.some((m) => m.visible && m.count) || pipe.stats.fx) throw Error('stale VFX on reset')
       return {
         snaps,
@@ -273,7 +374,7 @@ const run = async (touch, raw) => {
         },
       }
     },
-    { raw, touch, eclipse, hard, seam, trio },
+    { raw, touch, eclipse, hard, seam, trio, dirge },
   )
   const frames = []
   for (const [i, src] of result.snaps.entries()) {

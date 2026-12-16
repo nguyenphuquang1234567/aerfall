@@ -34,7 +34,10 @@ try {
     assert.equal(await page.evaluate(() => Object.keys(window.AERFALL_ASSETS).length), 0)
     await tap('#hard')
     assert.equal(await page.locator('#hard').getAttribute('aria-pressed'), 'true')
-    assert.match(await page.locator('#playbill .signature').textContent(), /Stolen Steps.*Crown of Lies/)
+    assert.match(
+      await page.locator('#playbill .signature').textContent(),
+      /Stolen Steps.*Crown of Lies.*Funeral for Two/,
+    )
     await tap('#normal')
     assert.equal(await page.locator('#normal').getAttribute('aria-pressed'), 'true')
     await tap('#hard')

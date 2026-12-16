@@ -2,7 +2,7 @@ import * as T from 'three'
 import { mesh } from '../mesh'
 import { brush, markDistance } from './filigree'
 import { seamInk } from './seamInk'
-import { hunts, huntProgress } from './duel'
+import { hunts, huntProgress, ashTime } from './duel'
 import { smooth } from '../combat'
 // Distances use the palace axes in duel.signed. No rescaling of a mark at
 // the edge of the court. Only the visible piece is clipped by the floor.
@@ -35,10 +35,11 @@ void main(){
  float radius=length(x);
  if(radius>13.73)discard;
  float d=-100.;
+ int nearest=0;
  vec4 mark=direction[0];
  for(int i=0;i<9;i++)if(i<count){
    float delta=distMark(x,direction[i],box[i]);
-   if(delta>d){d=delta;mark=direction[i];}
+   if(delta>d){d=delta;mark=direction[i];nearest=i;}
  }
  d=mix(d,-d,inverseMark);
  float inside=smoothstep(-.026,.026,d);
@@ -50,6 +51,39 @@ void main(){
  float trim=border(d,.042)+.51*border(d-.172,.009);
  vec2 delta=x-mark.xy;
  vec2 local=vec2(dot(delta,vec2(mark.z,-mark.w)),dot(delta,mark.wz));
+ // The charcoal drawing in each pyre survives the fire. Inversion only
+ // changes which side burns. Keep the actual hit boundary free of noise.
+ if(box[0].z==5.){
+   float a=atan(local.x+.00001,local.y);
+   float r=length(delta)/box[0].x;
+   float petal=cos(6.*a);
+   float fold=abs(sin(a*3.));
+   float rad=r/(.91+.09*petal);
+   float centre=1.-smoothstep(.96,1.,rad);
+   vec2 n=ink(.116*x-vec2(.042,.18)*age,.58*age);
+   float soot=.61*n.x+.39*n.y;
+   float heat=smoothstep(.39,.76,soot+.16*sin(1.1*length(x)-age*4.+n.x*6.));
+   float fire=filament(heat-.52,.043);
+   float stem=filament(fold*r,.012)+filament((fold-.7+.66*r)*r,.009);
+   float carving=filament(rad-.937,.007)+filament(r-.46-.39*petal,.012)+.4*filament(r-.414-.39*petal,.004);
+   float wick=1.-smoothstep(progress,progress+.055,rad);
+   float pulse=exp(-6.*abs(d));
+   float brim=exp(-1.35*abs(d));
+   vec3 coal=vec3(.023,.002,.021)+vec3(.285,.007,.03)*(.35+heat+.61*progress+brim);
+   coal+=vec3(.59,.012,.029)*(.38*fire+.68*brim+.93*hit*heat);
+   coal=mix(coal,vec3(.009,.001,.018)+vec3(.32,.004,.03)*heat,smoothstep(.05,.39,age));
+   vec3 ash=vec3(.012,.096,.17)+vec3(.17,.47,.57)*(.36*heat+.57*brim);
+   vec3 tint=mix(vec3(.37,1.8,2.3),vec3(2.84,.16,.13),inside);
+   vec3 col=mix(ash,coal,inside);
+   vec3 lines=nearest<2?vec3(1.5,.58,.41):vec3(.88,.08,.05);
+   col+=centre*(.16+.54*wick+.39*hit)*(carving+stem*.57)*mix(lines,vec3(.62,1.56,2.),inverseMark);
+   col+=tint*(border(d,.039)+.21*pulse)+vec3(1.6,1.31,.84)*border(d,.018);
+   col*=1.-hold*.58*inside;
+   col+=vec3(1.3,.76,.53)*inside*(burst*(.25+.85*heat)+.39*hit*fire);
+   float alpha=mix(.12+.21*brim+.47*inverseMark,.72+.16*progress,inside);
+   gl_FragColor=vec4(col,max(alpha,border(d,.05))*opacity);
+   return;
+ }
  if(cutIndex>.5){
    float w=max(.001,box[0].x);
    if(abs(local.x)>1.64*w)discard;
@@ -131,6 +165,7 @@ void main(){
  gl_FragColor=vec4(clamp(col,vec3(.0),vec3(5.8)),clamp(alpha*opacity,0.,1.));
 }`
 export const hues = {
+  dirge: 0xff4067,
   trace: 0x75e6ff,
   queen: 0xff2276,
   hex: 0xa456ff,
@@ -178,30 +213,38 @@ export function marks(scene, shared) {
     let slot = 0
     for (let i = 0; i < a.beats.length; i++) {
       const list = a.marks[i],
-        start = i
-          ? a.id === 'hex'
-            ? i === 1
-              ? 0.9
-              : 1.7
-            : a.id === 'trace'
-              ? 2.1
-              : a.beats[i - 1] + (a.id === 'seam' ? 0 : 0.13)
-          : 0,
+        start =
+          i && a.id === 'dirge'
+            ? ashTime
+            : i
+              ? a.id === 'hex'
+                ? i === 1
+                  ? 0.9
+                  : 1.7
+                : a.id === 'trace'
+                  ? 2.1
+                  : a.beats[i - 1] + (a.id === 'seam' ? 0 : 0.13)
+              : 0,
         age = a.t - a.beats[i]
       const bank = a.id === 'seam' && !i && a.bank
-      const life = bank
-        ? a.beats[1] - a.beats[0]
-        : a.id === 'witness'
-          ? 1.69
-          : i === a.beats.length - 1
-            ? 0.79
-            : 0.48
+      const life =
+        a.id === 'dirge'
+          ? i
+            ? a.length - a.beats[1] - 0.18
+            : ashTime - a.beats[0]
+          : bank
+            ? a.beats[1] - a.beats[0]
+            : a.id === 'witness'
+              ? 1.69
+              : i === a.beats.length - 1
+                ? 0.79
+                : 0.48
       if (!list.length || a.t < start || age > life) continue
       const { o, u } = batch[slot++]
       o.visible = true
       o.position.set(-f.ox, 0.013 + 0.002 * i, -f.oz)
       // Give Sever time to unfold its shadow before the mark fades.
-      const fadeAt = a.id === 'seam' ? 0.34 : 0.097
+      const fadeAt = a.id === 'dirge' ? (i ? 1.82 : 1.18) : a.id === 'seam' ? 0.34 : 0.097
       u.opacity.value = smooth(start, start + 0.13, a.t) * (1 - smooth(fadeAt, life, age))
       u.hue.value.setHex(hues[a.id])
       u.count.value = list.length

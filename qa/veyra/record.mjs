@@ -117,7 +117,11 @@ try {
         stop = 0.18
       } else if (a?.ultimate && a.fired < a.beats.length) {
         const p = a.marks[a.fired][0]
-        if (a.id === 'queen') {
+        if (a.id === 'dirge') {
+          const sign = a.t < 1.94 || a.t >= 5.04 ? 0 : 4.3
+          x = p.x + sign * p.c - f.x
+          z = p.z - sign * p.s - f.z
+        } else if (a.id === 'queen') {
           x = p.x - f.x
           z = p.z - f.z
           if (a.returned) {

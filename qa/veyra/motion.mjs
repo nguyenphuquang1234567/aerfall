@@ -42,7 +42,7 @@ try {
       const clips = seam
         ? ['seam']
         : hard
-          ? ['trace', 'queen', 'reversal']
+          ? ['trace', 'queen', 'reversal', 'dirge']
           : [
               'idle',
               'intro',
@@ -64,9 +64,9 @@ try {
         for (const id of seam
           ? ['seam']
           : hard
-            ? ['trace']
+            ? ['trace', 'dirge']
             : ['hex', 'flockfall', 'seam', 'maw', 'witness'])
-          for (const result of id === 'witness' ? ['won'] : ['won', 'broken'])
+          for (const result of ['witness', 'dirge'].includes(id) ? ['won'] : ['won', 'broken'])
             for (const fraction of [0.15, 0.36, 0.55, 0.69, 0.86]) cuts.push({ id, result, fraction })
       for (const { id, result, fraction } of interrupts ? cuts : clips.map((id) => ({ id }))) {
         state.reset()
