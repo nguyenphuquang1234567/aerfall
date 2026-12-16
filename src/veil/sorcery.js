@@ -164,15 +164,16 @@ export function sorcery(scene, effects, pipe, boss) {
   }
   // An asymmetrical cage of split, polished facets. Larger pieces kick
   // away from the core while the incisions stay attached to the floor.
-  function hex(p, d, index) {
+  function hex(p, d, index, sub = false) {
     if (d < -1.13 || d > 0.86) return
     const coil = fade(d, -1.1, -0.35, -0.126, -0.035),
       lens = fade(d, -0.58, -0.19, -0.112, -0.007)
     const k = fade(d, -0.086, 0.019, 0.17, 0.78),
       h = fade(d, -0.085, 0.054, 0.13, 0.7),
       flash = decay(d, 8)
-    const hue = index ? 0xce46ff : 0x9345ff
-    for (let j = 0; j < 8; j++) {
+    const hue = index === 2 ? 0xff3b9a : index ? 0xce46ff : 0x9345ff
+    const step = sub ? 2 : 1
+    for (let j = 0; j < 8; j += step) {
       const a = (j * PI) / 4,
         vx = sin(a),
         vz = cos(a),
@@ -306,9 +307,11 @@ export function sorcery(scene, effects, pipe, boss) {
         )
     }
     const beam = fade(d, -0.19, -0.033, 0.081, 0.51)
-    line(BLADE, 0xd4a9ff, 2.53, beam, 0.086 + flash * 0.57, 3, 0, 0.04, 0, 0, 1.5, 0, 0, 5, 0, 0, 9.71, 0)
+    if (!sub)
+      line(BLADE, 0xd4a9ff, 2.53, beam, 0.086 + flash * 0.57, 3, 0, 0.04, 0, 0, 1.5, 0, 0, 5, 0, 0, 9.71, 0)
     if (k) {
-      for (let j = 0; j < 10; j++) {
+      const flames = sub ? 4 : 10
+      for (let j = 0; j < flames; j++) {
         const theta = j * 2.4,
           rad = (0.23 + 0.96 * seed(j)) * k,
           x = rad * sin(theta),
@@ -611,54 +614,74 @@ export function sorcery(scene, effects, pipe, boss) {
     const rise = fade(d, -1.04, -0.39, 0.21, 0.85),
       snap = fade(d, -0.16, 0.02, 0.11, 0.69)
     if (!rise) return
-    const side = i ? 1 : -1
+    const side = i ? 1 : -1,
+      rimR = 13.52,
+      o2 = ox * ox + oz * oz
     for (let j = 0; j < 40; j++) {
       const a = (j * PI) / 20,
+        wa = a + p.yaw,
         theta = (((j % 5) - (j % 5 >= 3 ? 5 : 0)) * PI) / 20
       const r = (p.w + 0.19 * side) / cos(theta),
         vx = sin(a),
         vz = cos(a),
+        wvx = sin(wa),
+        wvz = cos(wa),
         x = r * vx,
-        z = r * vz
+        z = r * vz,
+        wx = ox + r * wvx,
+        wz = oz + r * wvz
+      const insideRim = wx * wx + wz * wz <= rimR * rimR
       const big = j % 5 === 2 || j % 5 === 3
       const h = rise * (big ? 1.19 : 0.71) * (0.25 + 0.51 * seed(j) + snap * (big ? 3.84 : 2.43))
-      fang(
-        ox + x,
-        -0.08,
-        oz + z,
-        -0.12 - 0.47 * snap,
-        a + (i ? PI : 0),
-        0.061 * sin(j),
-        big ? 2.27 : 1.68,
-        h,
-        1.73,
-        rose,
-        rise,
-        1.04,
-      )
+      if (insideRim)
+        fang(
+          wx,
+          -0.08,
+          wz,
+          -0.12 - 0.47 * snap,
+          wa + (i ? PI : 0),
+          0.061 * sin(j),
+          big ? 2.27 : 1.68,
+          h,
+          1.73,
+          rose,
+          rise,
+          1.04,
+        )
       if (j % 2 === 0) {
         const k = fade(d, -0.73, -0.19, 0.26, 0.8)
-        const b = r + side * (i ? 6.43 : 3.63),
-          offset = side * (0.73 + 1.1 * snap)
+        let b = r + side * (i ? 6.43 : 3.63),
+          offset = side * (0.73 + 1.1 * snap),
+          bendScale = 1
+        if (side > 0) {
+          const proj = ox * wvx + oz * wvz
+          const disc = rimR * rimR - (o2 - proj * proj)
+          const tMax = disc > 0 ? -proj + sqrt(disc) : 0
+          if (tMax < r + 0.55) continue
+          b = min(b, tMax)
+          bendScale = min(1, (b - r) / 6.43)
+          offset = min(offset, (b - r) * 0.42)
+        } else if (!insideRim) continue
         const y = rise * (0.29 + 0.74 * seed(j + 44) + snap * (i ? 2.78 : 1.19))
-        const cx = (r + 0.51 * side) * vx,
-          cz = (r + 0.51 * side) * vz
-        plume(
-          ox + cx,
-          0.01,
-          oz + cz,
-          -0.84 * side,
-          a,
-          0.1,
-          1.34 * rise,
-          y * 1.67,
-          2.1,
-          0xb20d44,
-          k,
-          0.63,
-          j,
-        )
-        if (j % 4 === 0)
+        const cx = (r + 0.51 * side) * wvx,
+          cz = (r + 0.51 * side) * wvz
+        if ((ox + cx) * (ox + cx) + (oz + cz) * (oz + cz) <= rimR * rimR)
+          plume(
+            ox + cx,
+            0.01,
+            oz + cz,
+            -0.84 * side,
+            wa,
+            0.1,
+            1.34 * rise,
+            y * 1.67,
+            2.1,
+            0xb20d44,
+            k,
+            0.63,
+            j,
+          )
+        if (j % 4 === 0 && insideRim)
           line(
             RIP,
             0xa01857,
@@ -669,12 +692,12 @@ export function sorcery(scene, effects, pipe, boss) {
             x,
             0.01,
             z,
-            x + vz * 0.85,
+            x + vz * 0.85 * bendScale,
             y * 0.65,
-            z - vx * 0.85,
-            (r + offset) * vx + vz,
+            z - vx * 0.85 * bendScale,
+            (r + offset) * vx + vz * bendScale,
             y * 1.48,
-            (r + offset) * vz - vx,
+            (r + offset) * vz - vx * bendScale,
             vx * b,
             y * 0.59,
             b * vz,
@@ -683,13 +706,13 @@ export function sorcery(scene, effects, pipe, boss) {
             -vx,
             0.93,
           )
-        if (i)
+        if (i && b - r > 1.2)
           fang(
-            ox + b * vx,
+            ox + b * wvx,
             -0.14,
-            oz + b * vz,
+            oz + b * wvz,
             -0.29,
-            a,
+            wa,
             0.11 * sin(j),
             2.07,
             h * 0.88,
@@ -698,8 +721,8 @@ export function sorcery(scene, effects, pipe, boss) {
             snap,
             0.84,
           )
-        if (j % 4 === 0) splashes(ox + x, 0.04, oz + z, d, 2.74, 8, rose)
-        if (j % 4 === 0) chips(ox + x, 0.17, oz + z, d, 2, 2.92, 8, rose)
+        if (j % 4 === 0 && insideRim) splashes(wx, 0.04, wz, d, 2.74, 8, rose)
+        if (j % 4 === 0 && insideRim) chips(wx, 0.17, wz, d, 2, 2.92, 8, rose)
       }
     }
   }
@@ -1343,7 +1366,7 @@ export function sorcery(scene, effects, pipe, boss) {
           for (let j = 0; j < list.length; j++) {
             const p = list[j]
             basis(p.x, p.z, p.yaw)
-            if (a.id === 'hex') hex(p, d, i)
+            if (a.id === 'hex') hex(p, d, i, j > 0)
             if (a.id === 'flockfall') flock(p, d, j)
             if (a.id === 'seam') seam(p, d, i)
             if (a.id === 'maw') bite(p, d, i)

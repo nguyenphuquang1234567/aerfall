@@ -13,10 +13,11 @@ const spell = (name, cue, beats, length, power, hit, wind, ultimate = false) => 
   ultimate,
 })
 export const spells = {
-  hex: spell('Splinter Hex', 'Leave each diamond', [1.14, 2.03], 2.96, 1770, 'shard', [
+  hex: spell('Splinter Hex', 'Thread the crystal burst', [1.02, 1.84, 2.66], 3.48, 2180, 'shard', [
     [0, 'mirror'],
-    [0.86, 'veil'],
-    [1.06, 'mirror', 1.3],
+    [0.76, 'veil'],
+    [0.9, 'mirror', 1.25],
+    [1.7, 'mirror', 1.48],
   ]),
   flockfall: spell('Velvet Brood', 'Sidestep the three flights', [1.39], 2.47, 2580, 'shriek', [
     [0, 'flutter'],
@@ -183,7 +184,18 @@ function lock(f, a, i) {
     parts.push(a.glasses[a.trueIndex])
     a.invert[0] = true
   }
-  if (id === 'hex') parts.push(footprint(1, f.x, f.z, yaw + (i * PI) / 2, 2.7, 3.35))
+  if (id === 'hex') {
+    const rot = yaw + (i === 1 ? PI / 2 : i === 2 ? PI / 4 : 0)
+    parts.push(footprint(1, f.x, f.z, rot, i === 2 ? 3.05 : 2.85, i === 2 ? 3.65 : 3.45))
+    const angles = i === 0 ? [-1.05, 1.05] : i === 1 ? [PI - 1.05, PI + 1.05] : [0.35, 0.35 + (2 * PI) / 3, 0.35 + (4 * PI) / 3]
+    const dist = i === 2 ? 6.45 : 6.15
+    for (const off of angles) {
+      const h = yaw + off * a.side
+      const sx = f.x + sin(h) * dist,
+        sz = f.z + cos(h) * dist
+      if (hypot(sx, sz) <= 13.4) parts.push(footprint(1, sx, sz, h, 2.2, 2.8))
+    }
+  }
   if (id === 'flockfall') for (const r of [-0.52, 0, 0.52]) place(13 * sin(r), 13 * cos(r), 0.96, 13, r)
   if (id === 'seam') parts.push(footprint(0, a.snap.x, a.snap.z, yaw + (i ? -0.72 : 0.85), 1.55, 28))
   if (id === 'maw') {
@@ -321,13 +333,16 @@ class Palace extends Theatre {
       this.idle -= dt
       if (this.idle > 0) return
       const row = patterns[this.phase - 1]
-      let id = row[this.index % row.length]
+      let id = row[this.index % row.length],
+        extra = false
       if (this.hpGate) id = this.phase === 1 ? 'vesperal' : g.hard && !this.encore ? 'queen' : 'witness'
-      else if (g.hard && this.serial >= this.nextExtra) id = 'trace'
-      else if (this.phase === 3 && this.index > 0 && this.index % 8 === 0) id = 'witness'
+      else if (g.hard && this.serial >= this.nextExtra) {
+        id = 'trace'
+        extra = true
+      } else if (this.phase === 3 && this.index > 0 && this.index % 8 === 0) id = 'witness'
       else if (this.phase > 1 && g.distance < 3 && this.previous === 'hex') id = 'maw'
       else if (id === this.previous) id = 'seam'
-      this.index++
+      if (!extra) this.index++
       this.previous = id
       if (
         library[id].ultimate ||
@@ -344,7 +359,8 @@ class Palace extends Theatre {
     a.t += dt
     if (a.id === 'trace' && prev < imprintTime) capture(a, this, prev)
     if (a.id === 'queen' && a.t <= a.beats[0]) relay(a, this, g)
-    if (a.id === 'hex' && prev < 1 && a.t >= 1) lock(this, a, 1)
+    if (a.id === 'hex' && prev < 0.9 && a.t >= 0.9) lock(this, a, 1)
+    if (a.id === 'hex' && prev < 1.7 && a.t >= 1.7) lock(this, a, 2)
     for (const [mark, name, rate] of a.wind) if (prev < mark && a.t >= mark) cue(g, name, 0.56, rate)
     while (a.fired < a.beats.length && a.t >= a.beats[a.fired]) {
       const i = a.fired++

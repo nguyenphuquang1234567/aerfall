@@ -21,20 +21,46 @@ test('Veyra respects the active weapon rotation', () => {
   assert.deepEqual(new Set(seen), new Set(kits))
   assert.ok(!seen.includes('yozora'))
 })
-test('The second hex locks once, after the first warning', () => {
+test('Splinter Hex locks three escalating crystal bursts in sequence', () => {
   const g = duel(),
     f = g.field
   f.conduct(g, 'hex')
   const a = f.cast
+  assert.equal(a.beats.length, 3)
   assert.ok(danger(a, 0, f.x, f.z))
-  assert.ok(!a.marks[1].length)
-  for (let i = 0; i < 63; i++) g.tick(1 / 60, 1, 0)
-  const p = a.marks[1][0]
-  assert.ok(p.x > 3)
-  assert.ok(!danger(a, 0, p.x, p.z))
-  assert.ok(danger(a, 1, p.x, p.z))
-  for (let i = 0; i < 65; i++) g.tick(1 / 60, -1, 0)
+  assert.ok(a.marks[0].length >= 2)
+  assert.ok(!a.marks[1].length && !a.marks[2].length)
+  // Step right out of Beat 0 (1.02s); Beat 1 locks at 0.90s
+  for (let i = 0; i < 62; i++) g.tick(1 / 60, 1, 0)
+  const p1 = a.marks[1][0]
+  assert.ok(p1 && p1.x > 3)
+  assert.ok(!danger(a, 0, p1.x, p1.z))
+  assert.ok(danger(a, 1, p1.x, p1.z))
+  assert.ok(!a.marks[2].length)
+  // Step forward out of Beat 1's short axis (1.84s); Beat 2 locks at 1.70s
+  for (let i = 0; i < 50; i++) g.tick(1 / 60, 0, -1)
+  const p2 = a.marks[2][0]
+  assert.ok(p2 && a.marks[2].length >= 2)
+  assert.ok(danger(a, 2, p2.x, p2.z))
+  // Step left-forward through Beat 2's open corridor (2.66s) until cast finishes
+  for (let i = 0; i < 120 && f.cast; i++) g.tick(1 / 60, -1, 0)
   assert.equal(f.life, 18640)
+})
+
+test('Velvet Brood still fires in Phase 1 on Hard mode instead of being overwritten by Stolen Steps', () => {
+  const g = duel('viridia', undefined, true),
+    f = g.field,
+    order = []
+  let last = 0
+  for (let i = 0; i < 60 * 30 && order.length < 6; i++) {
+    if (f.cast && f.cast.serial !== last) {
+      last = f.cast.serial
+      order.push(f.cast.id)
+    }
+    f.step(g, 1 / 60)
+  }
+  assert.ok(order.includes('trace'))
+  assert.ok(order.includes('flockfall'))
 })
 test('Maw, wings and eclipse have valid safe spots at every orientation', () => {
   for (let i = 0; i < 40; i++) {

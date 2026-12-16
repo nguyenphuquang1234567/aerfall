@@ -154,7 +154,7 @@ export function marks(scene, shared) {
     let slot = 0
     for (let i = 0; i < a.beats.length; i++) {
       const list = a.marks[i],
-        start = i ? (a.id === 'hex' ? 1 : a.beats[i - 1] + 0.13) : 0,
+        start = i ? (a.id === 'hex' ? (i === 1 ? 0.9 : 1.7) : a.beats[i - 1] + 0.13) : 0,
         age = a.t - a.beats[i]
       const life = a.id === 'witness' ? 1.69 : i === a.beats.length - 1 ? 0.79 : 0.48
       if (!list.length || a.t < start || age > life) continue
