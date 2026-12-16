@@ -51,8 +51,7 @@ void main(){
  float trim=border(d,.042)+.51*border(d-.172,.009);
  vec2 delta=x-mark.xy;
  vec2 local=vec2(dot(delta,vec2(mark.z,-mark.w)),dot(delta,mark.wz));
- // The charcoal drawing in each pyre survives the fire. Inversion only
- // changes which side burns. Keep the actual hit boundary free of noise.
+ // Inversion changes which side burns. Keep the actual hit boundary free of noise.
  if(box[0].z==5.){
    float a=atan(local.x+.00001,local.y);
    float r=length(delta)/box[0].x;
@@ -76,7 +75,11 @@ void main(){
    vec3 tint=mix(vec3(.37,1.8,2.3),vec3(2.84,.16,.13),inside);
    vec3 col=mix(ash,coal,inside);
    vec3 lines=nearest<2?vec3(1.5,.58,.41):vec3(.88,.08,.05);
-   col+=centre*(.16+.54*wick+.39*hit)*(carving+stem*.57)*mix(lines,vec3(.62,1.56,2.),inverseMark);
+   // Burn away the red engraving on impact. Preserve the exact warning
+   // edge and both silver refuges through the last ember.
+   float burn=(1.-inverseMark)*smoothstep(-.01,.14,age);
+   col+=centre*(1.-burn)*(.16+.54*wick+.39*hit)*(carving+stem*.57)*mix(lines,vec3(.62,1.56,2.),inverseMark);
+   col+=burn*centre*vec3(.63,.006,.045)*heat*(.25+.64*fire);
    col+=tint*(border(d,.039)+.21*pulse)+vec3(1.6,1.31,.84)*border(d,.018);
    col*=1.-hold*.58*inside;
    col+=vec3(1.3,.76,.53)*inside*(burst*(.25+.85*heat)+.39*hit*fire);

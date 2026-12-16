@@ -21,22 +21,24 @@ The giant and the second shadow borrow Veyra’s and Liora’s live skeletons an
 | --- | --- | --- |
 | 0–1.94 s | The glass opens and the second shadow rises. Two lilies track Liora and her shadow while three more bloom on the flanks. | None |
 | 1.94–3.04 s | All five flowers lock to court coordinates on the glass chime. The flames draw down before the first strike. | 4,056 inside any of the five flowers at 3.04 s |
-| 3.04–5.04 s | Six petals lift from each mark. The three outer pyres fade after 1.72–1.81 s. The central pair burns for 1.98 s. | None after the strike |
+| 3.04–5.04 s | Five columns erupt on the beat. The outer jets follow at different speeds as the red engravings burn away. The three outer pyres fade after 1.72–1.81 s. The central pair burns for 1.98 s. | None after the strike |
 | 5.04–7.48 s | The original pair turns silver. The giant lifts her hands. The sky darkens and the flames contract. | 7,956 outside both flowers at 7.48 s |
 | 7.48–10.58 s | The rear fire rises highest. Staggered plumes last 2.35–2.84 s each. Fire fades along the sightline to Liora. Ash drifts up and the glass dissolves. | None after the strike |
 
-[Compare the foreground flames at half speed](../../Veyra-Flames-Compare.mp4). The floor plumes now shrink across both horizontal axes as they fade. Their lateral scale stays below 53% of their vertical scale. The shader bends the spine above the base so the root stays level.
+[Compare both waves at half speed](../../Veyra-Flames-Compare.mp4). The first view shows the five eruptions from the front. The second follows the advancing fire from the side. Each comparison pairs the previous cast on the left with the current one on the right.
 
-Both hits sample player position just once. The shader uses the same six-lobed cosine as the combat test, including the orientation of the petals. Clipping the full flame height preserves both refuges. The existing HDR, depth and impact passes serve both hits. Touch uses a smaller mesh and 76 floor flames instead of 119. Reduced motion disables the close camera sweep, final recoil and heat refraction.
+The first wave uses irregularly spaced jets with fixed horizontal positions, 14 per mark on desktop and 10 on touch. Both waves use the cast clock to carry changes in width, bend and surface erosion upward together. The tips separate as the bases burn away. Each floor jet keeps both horizontal scales at or below 47% of its height. The second wave adds gusts that move across several jets at a time.
 
-Run `node qa/veyra/effects.mjs --dirge desktop touch-raw desktop-raw touch` with the development server on port 5177. The check samples 20 frames per run, checks all five eruptions and both shelters against the marks, checks the floor flame proportions every frame and interrupts a fresh cast to check for stale effects. Chrome measurements include the arena and characters.
+Both hits sample player position just once. The shader uses the same six-lobed cosine as the combat test, including the orientation of the petals. Clipping the full flame height preserves both refuges. The existing HDR, depth and impact passes serve both hits. Touch uses a smaller mesh and 76 floor flames instead of 119. Reduced motion slows the flow, reduces lateral movement and disables the close camera sweep, final recoil and heat refraction.
+
+Run `node qa/veyra/effects.mjs --dirge desktop touch-raw desktop-raw touch` with the development server on port 5177. The check samples 20 frames per run, checks all five eruptions and both shelters against the marks, checks the cast clock, horizontal positions and flame proportions every frame and interrupts a fresh cast to check for stale effects. Chrome measurements include the arena and characters.
 
 | Chrome target | Bloom | Idle calls | Peak calls | Peak effects | Peak triangles | Effects after reset |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| Desktop | On | 18 | 26 | 6 | 336,132 | 0 |
-| Desktop | Off | 15 | 23 | 6 | 336,129 | 0 |
-| Emulated touch, reduced motion | On | 18 | 26 | 6 | 299,326 | 0 |
-| Emulated touch, reduced motion | Off | 15 | 23 | 6 | 299,323 | 0 |
+| Desktop | On | 18 | 26 | 6 | 338,340 | 0 |
+| Desktop | Off | 15 | 23 | 6 | 338,337 | 0 |
+| Emulated touch, reduced motion | On | 18 | 26 | 6 | 296,062 | 0 |
+| Emulated touch, reduced motion | Off | 15 | 23 | 6 | 296,059 | 0 |
 
 The Hard pose check sampled 1,837 frames plus 735 transition frames. The largest wrist change in the uninterrupted Funeral cast was 6.24° per 60 Hz frame. The overlap check reported no intersections among the tested garment and body groups.
 

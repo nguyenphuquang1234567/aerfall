@@ -88,69 +88,88 @@ function apparition(group, model, uniforms, witch) {
   return { transform, strength, mesh }
 }
 
-// One instanced, folded cross-section sweeps from a broad root to a hooked
-// tip. Bend the spine independently of the advancing combustion front.
+// The plume is a stack of closed, deformable cross sections. An eddy
+// travels from the foot to the tip, squeezing and bending each section
+// in turn. The same rising coordinate drives the burn on the surface.
 const flameVertex = `
 attribute vec4 flame;
-uniform float time;
+uniform float burnTime,quiet;
 varying vec3 world;
-varying vec2 q;
-varying vec4 data;
+varying vec4 data,flow;
 void main(){
-  float t=uv.x, f=flame.x;
-  float phase=f+time*(5.7+1.4*cos(f))-t*8.5;
-  vec3 p=position;
-  float curl=sin(phase)+.36*sin(phase*1.9+f)+.52*sin(phase*.54);
-  float rush=smoothstep(.04,.96,t);
-  // Ground fire has a rounder root than the folded petals. Lean the
-  // spine instead of rotating the base through the floor.
-  if(flame.w<-.5){
-    p.z+=.35*sin(uv.y*6.28318531)*(1.-t)*(.65+.4*sin(3.14159*t));
-    p.x+=.36*t*sin(f);
-  }
-  p.x+=.32*rush*curl+.14*t*sin(4.*t+f);
-  p.x*=1.+.24*rush*cos(phase);
-  p.z+=.26*rush*cos(phase*.73+f);
-  p.z+=flame.y*t*t*(1.49-.61*t)+.1*t*sin(phase*.89);
-  p.y*=1.+t*.12*cos(phase*.84);
-  world=(instanceMatrix*vec4(p,1.)).xyz;
+  float h=position.y, seed=flame.x;
+  vec2 rim=position.xz;
+  float speed=(1.24+.34*sin(seed*.57))*(1.-.21*quiet);
+  float stream=h*(1.24-.22*h)-burnTime*speed;
+  float wave=7.7*stream+seed;
+  float swell=sin(wave);
+  float roll=sin(13.6*stream+seed*1.61+.47*swell);
+  float whip=cos(6.4*stream+seed*1.73);
+  float lift=smoothstep(.0,.89,h);
+  float reach=1.-.26*quiet;
+  float taper=pow(max(.0001,1.-h),.8);
+  float waist=.50+.091*swell+.092*roll+.094*whip*rim.x;
+  float skirt=1.-smoothstep(.0,.21,h);
+  waist+=.11*sin(3.*rim.x+2.*rim.y+wave)+(flame.w<-.5?.46:.19)*skirt;
+  float neck=cos(13.1*stream+seed+.74*rim.x+.52*whip);
+  waist*=1.-.37*lift*smoothstep(.16,1.,neck);
+  vec2 section=rim*vec2(1.,.72)*taper*waist;
+  section.x+=section.y*(.33*whip+.23*rim.y);
+  // Keep the root planted. Gusts cross the field, smaller eddies climb
+  // each column at different speeds and peel off the high end.
+  vec2 foot=instanceMatrix[3].xz;
+  float gust=sin(dot(foot,vec2(.47,.32))+3.4*burnTime-4.7*h);
+  vec2 spine=vec2(.27*swell+.052*roll+.32*gust,.19*whip+.057*roll);
+  section+=reach*spine*(.23*h+.59*lift);
+  section+=vec2(.25*sin(seed*1.8),flame.y)*h*(.55+.45*h);
+  float y=h*(1.+.047*lift*whip+.092*rim.y*taper);
+  y+=h*lift*reach*(.067*roll+.086*rim.x*whip);
+  world=(instanceMatrix*vec4(section.x,y,section.y,1.)).xyz;
+  // Side-facing contours use the full cross section, including its seam.
+  vec2 facing=normalize(cameraPosition.xz-foot+vec2(.00001));
+  vec2 normal=normalize((mat3(instanceMatrix)*vec3(rim.x,0.,rim.y)).xz+vec2(.00001));
+  flow=vec4(rim.x+.36*rim.y,h,stream,dot(normal,facing));
   data=flame;
-  q=vec2(cos(uv.y*6.28318531),t);
   gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
 }`
 const flameInk = `
 ${brush}
 ${contact}
 uniform sampler2D sceneColor;
+uniform float burnTime;
 varying vec3 world;
-varying vec2 q;
-varying vec4 data;
+varying vec4 data,flow;
 void main(){
   float gap=separation();
   if(gap<-.01)discard;
-  float seed=data.x;
-  vec2 path=vec2(.31*q.x+seed,.56*q.y-.54*time);
-  vec2 n=ink(path+.043*sin(vec2(15.,6.)*q.y+seed),.94*time+seed);
-  float f=.76*n.x+.24*n.y;
-  float b=abs(q.x);
-  float torn=smoothstep(.08,.95,q.y);
-  float fork=sin(12.1*q.x+seed+3.*n.x+4.*q.y);
-  float d=.9-b*.86-.39*q.y+(.95+.84*torn)*(f-.51)-.16*torn;
-  d+=.175*fork*torn+.098*sin(19.*q.y-10.*time+seed)*torn;
-  d=min(d,.91-q.y+.64*(f-.5));
-  if(d<-.068)discard;
-  float a=data.z*smoothstep(-.068,-.01,d)*smoothstep(-.01,.072,gap)*sightline(world);
+  float seed=data.x,h=flow.y,stream=flow.z;
+  float torn=smoothstep(.07,.94,h);
+  float edge=1.-flow.w*flow.w;
+  vec2 path=vec2(.29*flow.x+seed,.38*stream);
+  path.x+=.057*sin(7.7*stream+seed)+.023*sin(13.6*stream+seed*1.61+flow.x);
+  vec2 n=ink(path,.53*burnTime+seed);
+  float billow=texture2D(grain,vec2(path.x*1.72+.08*n.x,.65*stream-.09*burnTime)).r;
+  float f=.63*n.x+.37*billow;
+  float pinch=cos(13.1*stream+seed+.78*flow.x+.55*cos(6.4*stream+1.73*seed)+2.7*(f-.5));
+  // Erode through the neck, then let short-lived pieces lift clear of
+  // the main crest. Heat dies at the bottom first.
+  float heat=.58-.34*edge*edge-.48*h-.085*torn+(f-.5)*(1.38+2.*torn);
+  heat-=.53*smoothstep(.26,.85,h)*smoothstep(.11,.99,pinch);
+  float peel=sin(9.6*stream+seed+5.8*flow.x+4.2*billow);
+  heat-=.25*smoothstep(.42,.99,peel)*smoothstep(.12,.65,h);
+  heat+=.073*sin(stream*17.+seed+2.5*flow.x+9.*billow)*torn;
+  float d=min(heat,.99-h+.68*(billow-.5));
+  d-=.78*(1.-data.z)*(1.-.83*h);
+  if(d<-.056)discard;
+  float a=data.z*smoothstep(-.056,-.01,d)*smoothstep(-.01,.072,gap)*sightline(world);
+  if(abs(data.w)>.5)a*=smoothstep(.0,.23,world.y);
   if(data.w<-.5){
-    // Let a strand burn away along its length as it runs out of fuel.
-    a*=smoothstep(.02,.28,data.z+.33*(f-.5)+.18*q.y);
     // Fade the nearer tongues on the sightline before they hide the hero.
     vec3 axis=player-cameraPosition;
     vec3 ray=world-cameraPosition;
     float t=dot(ray,axis)/max(.0001,dot(axis,axis));
     float offset=length((ray-axis*t)*vec3(1.,.53,1.));
     a*=mix(smoothstep(.44,1.15,offset),1.,smoothstep(.99,1.025,t));
-    // Everything outside the two burnt lilies. Clip the *entire* height
-    // of the flames, including lobes that lean across a shelter.
     vec2 x=world.xz+origin;
     float e=max(distMark(x,shelters[0],bounds[0]),distMark(x,shelters[1],bounds[1]));
     a*=1.-smoothstep(-.31,.0,e);
@@ -161,30 +180,31 @@ void main(){
     a*=smoothstep(.0,.16,distMark(x,shelters[i],bounds[i]));
   }
   if(a<.025)discard;
-  float trim=filament(d-.024,.015)*smoothstep(.27,.57,n.y);
-  float accent=data.w<-.5?.47+.43*cos(seed):1.;
-  float red=exp(-8.9*max(.0,d));
-  float coal=smoothstep(.48,.76,f);
-  float root=1.-smoothstep(.01,.32,q.y);
-  vec3 c=vec3(.002,.0002,.006)+vec3(.023,.001,.018)*coal;
-  c+=vec3(1.08,.004,.063)*(red+.61*root*coal);
-  c+=vec3(.69,.032,.06)*filament(d-.12-.13*n.y,.005);
-  c+=vec3(2.64,1.91,1.65)*(trim+.17*filament(d-.083,.005))*accent;
-  c+=vec3(.93,.12,.16)*(1.-smoothstep(.014,.14,gap));
-  // Thin heat refraction outside the white edge. Never displace the player.
+  // Keep a charcoal mass between the carmine folds. Only a few edges
+  // flare to silver, so overlapping volumes don't turn into white wire.
+  float lip=exp(-13.*abs(d-.018));
+  float fold=heat-.24-.4*(billow-.48);
+  float vein=exp(-26.*abs(fold))*smoothstep(.32,.58,n.x);
+  float base=1.-smoothstep(.01,.32,h);
+  float trim=(1.-smoothstep(.006,.018+min(.052,.58*fwidth(d)),abs(d-.021)))*smoothstep(.36,.65,n.y);
+  float accent=.6+.21*sin(seed);
+  vec3 c=vec3(.003,.0002,.009)+vec3(.026,.001,.018)*smoothstep(.48,.76,f);
+  c+=vec3(.69,.003,.048)*(.58*vein+base*.57*smoothstep(.47,.76,f));
+  c+=vec3(1.37,.013,.074)*(lip+.17*filament(fold,.009)+.21*exp(-11.*abs(d-.099)));
+  c+=vec3(2.96,1.94,1.41)*accent*(trim+.23*lip*lip+.11*vein);
+  c+=vec3(.96,.10,.12)*(1.-smoothstep(.014,.14,gap));
   if(d<0.){
     vec2 delta=(n-.5)*.019*(1.-quiet);
-    vec3 heat=texture2D(sceneColor,clamp(gl_FragCoord.xy/size+delta,vec2(.001),vec2(.999))).rgb;
-    c=mix(c,heat,.69*smoothstep(.0,.062,-d));
+    vec3 haze=texture2D(sceneColor,clamp(gl_FragCoord.xy/size+delta,vec2(.001),vec2(.999))).rgb;
+    c=mix(c,haze,.69*smoothstep(.0,.053,-d));
   }
   gl_FragColor=vec4(c,a);
 }`
 function fire(group, uniforms, small) {
   const capacity = small ? 128 : 184
   const geo = surface(small ? 14 : 22, small ? 8 : 12, (t, v) => {
-    const a = v * TAU,
-      w = (1 - t) * (0.59 + 0.37 * sin(t * PI) + 0.24 * sin(2 * t * PI))
-    return [w * cos(a), t, w * (0.34 * sin(a) + 0.42 * cos(a) ** 2)]
+    const a = v * TAU
+    return [cos(a), t, sin(a)]
   })
   const plume = new T.InstancedBufferAttribute(new Float32Array(capacity * 4), 4).setUsage(
     T.DynamicDrawUsage,
@@ -215,7 +235,7 @@ function fire(group, uniforms, small) {
     tr.rotation.set(0, angle, tilt, 'YXZ')
     // Limit both lateral axes through ignition and extinction too. The
     // tip's shader displacement is scaled by these same axes.
-    const spread = min(w, h * (type < 0 ? 0.52 : 0.68))
+    const spread = min(w, h * (type === 0 ? 0.62 : 0.47))
     tr.scale.set(spread, h, spread)
     tr.updateMatrix()
     plume.setXYZW(mesh.count, 117.3 * seed(i), bend, strength, type)
@@ -301,7 +321,7 @@ export function funeral(effects, draw, boss, heroModel, pipe, small, chips) {
   const group = new T.Group()
   group.name = 'Funeral for Two'
   effects.add(group)
-  const uniforms = { ...draw.uniforms, veil: { value: 0 }, blaze: { value: 0 } }
+  const uniforms = { ...draw.uniforms, burnTime: { value: 0 }, veil: { value: 0 }, blaze: { value: 0 } }
   const twin = apparition(group, boss.root, uniforms, true)
   const shadow = apparition(group, heroModel, uniforms, false)
   const flames = fire(group, uniforms, small)
@@ -338,6 +358,7 @@ export function funeral(effects, draw, boss, heroModel, pipe, small, chips) {
     const s = sin(yaw),
       c = cos(yaw)
     const near = 12.15 - 0.44 * surge
+    uniforms.burnTime.value = t
     uniforms.veil.value = k
     uniforms.blaze.value = (0.73 * flash + 0.64 * surge) * (quiet ? 0.32 : 1)
     unfold(yaw, -s * 15.6, -c * 15.6, k, surge)
@@ -404,11 +425,11 @@ export function funeral(effects, draw, boss, heroModel, pipe, small, chips) {
           yaw,
           2.58,
           h,
-          1.2,
+          0.56 + 0.25 * sin(j),
           wing,
           37 + j + 11 * i,
           0,
-          -side * (0.046 + 0.048 * j),
+          -side * (0.046 + 0.035 * j),
         )
         const tip = h * (0.72 + 0.23 * sin(j * 9 + t * 4))
         const rx = c * x - s * z,
@@ -436,80 +457,50 @@ export function funeral(effects, draw, boss, heroModel, pipe, small, chips) {
         )
       }
     }
-    // All five flowers erupt on the same damage beat. The outer three
-    // burn out first, leaving the two silver refuges easy to recognise.
+    // Keep each warning's footprint. Strike through it in a ragged column
+    // with fixed vents. Stagger the outer jets behind the first hot core.
+    const heat =
+      fade(t, shadowLock - 0.32, shadowLock + 0.23, 3.03, 3.27) *
+      (0.45 + 0.68 * smooth(shadowLock, 2.95, t)) *
+      (1 - 0.87 * fade(d, -0.14, -0.067, -0.01, 0.04))
     for (let i = 0; i < a.marks[0].length; i++) {
       const p = a.marks[0][i],
         x = p.x - f.ox,
         z = p.z - f.oz
       const primary = i < 2
       const cool = ashTime - (primary ? 0.02 : 0.19 + 0.09 * seed(i))
-      const emerge = smooth(-0.018, 0.145, d) * (1 - smooth(cool - 0.8, cool, t))
-      const heat = fade(t, shadowLock - 0.32, shadowLock + 0.23, 3.03, primary ? 3.72 : 3.51)
-      // Let the high crest settle into a breathing flame. The shader keeps
-      // its normal scroll speed, independent of the extended lifetime.
-      const sustain = smooth(0.3, 0.71, d)
-      const crown = emerge * (1 - sustain * (0.17 + 0.09 * sin(7 * d + i * 2.4)))
-      const height =
-        (0.53 + smooth(shadowLock, 2.95, t) * 0.8) *
-        heat *
-        (1 - 0.83 * fade(d, -0.14, -0.067, -0.01, 0.04))
-      for (let j = 0; j < 6; j++) {
-        const y = p.yaw + (j * TAU) / 6,
-          dx = sin(y),
-          dz = cos(y)
-        const r = 2.34 - 1.29 * emerge
+      if (t >= cool || (d < -0.016 && !heat)) continue
+      const count = small ? 10 : 14
+      for (let j = 0; j < count; j++) {
+        const id = 500 + i * 17 + j
+        const offset = j / count
+        const start = d - offset * (0.037 + 0.084 * seed(id + 37))
+        const end = cool - offset * (0.14 + 0.34 * seed(id + 19))
+        if (t >= end || (j >= 3 && start < -0.016)) continue
+        const variation = seed(id)
+        const r = 2.43 * Math.sqrt(offset) * (0.72 + 0.36 * variation)
+        const theta = 2.4 * j + 5.4 * seed(i + 14) + 0.83 * seed(id + 13)
+        const lift = smooth(-0.016, 0.088 + 0.066 * variation, start)
+        const fadeOut = smooth(end - 0.52, end, t)
+        const jet = lift * (1 - fadeOut)
+        const spark = j < 3 ? heat * (1 - jet) : 0
+        const flicker = 0.88 + 0.074 * sin(d * (7 + 4 * variation) + id) + 0.039 * sin(d * 15 + 3.37 * id)
+        const burn = 1 - smooth(0.1, 0.46, start) * (1 - flicker)
+        const height =
+          (primary ? 8.95 : 6.84) * (1 - 0.46 * offset) * (j ? 0.64 + 0.38 * seed(id + 17) : 1)
         add(
-          x + r * dx,
-          0.028,
-          z + r * dz,
-          y,
-          0.53 * heat + 1.02 * emerge,
-          height + crown * ((primary ? 3.72 : 2.22) + 0.8 * seed(j + 6 * i)),
-          1.18,
-          max(heat, emerge),
-          j + i * 6,
+          x + r * sin(theta),
+          0.024 + 1.13 * fadeOut,
+          z + r * cos(theta),
+          yaw + 1.54 * (seed(id + 32) - 0.5),
+          0.53 * spark + (2.29 - 1.08 * offset) * Math.sqrt(jet),
+          spark + height * lift * (1 - 0.51 * fadeOut) * burn,
+          0.61 * sin(id * 2.47),
+          min(1, spark + jet),
+          id,
           i + 1,
         )
-        if (!primary && j % 2) continue
-        const u = y + PI / 6
-        add(
-          x + 0.33 * sin(u),
-          0.042,
-          z + 0.33 * cos(u),
-          u,
-          1.28,
-          crown * ((primary ? 4.58 : 2.51) + 2.29 * seed(j + 1)),
-          0.83,
-          emerge,
-          j + 48 + i * 6,
-          i + 1,
-        )
-        const petal = fade(d, 0, 0.104, 0.21, 0.78)
-        if (primary && petal > 0) {
-          draw.stroke(
-            0,
-            0xffbea2,
-            1.52,
-            petal,
-            0.054,
-            j,
-            x,
-            0.056,
-            z,
-            x + dx * 3.2,
-            0.12,
-            z + dz * 3.2,
-            x + dx * 2.78,
-            2.8 * petal,
-            z + dz * 2.78,
-            x + dx * 1.27,
-            5.17 * petal,
-            z + dz * 1.27,
-          )
-        }
       }
-      add(x, 0.045, z, yaw, 1.97, (primary ? 7.66 : 5.42) * crown, 0.38, emerge, 400 + i, i + 1)
       chips(p.x, 0.14, p.z, d, 2.48, primary ? 5.13 : 3.41, primary ? (small ? 12 : 25) : 8, 0xffd5c4)
     }
     // Stagger the front from the mirror towards the player. Keep even the
@@ -517,25 +508,30 @@ export function funeral(effects, draw, boss, heroModel, pipe, small, chips) {
     const count = small ? 76 : 119
     if (e > -0.03 && t < a.length)
       for (let j = 0; j < count; j++) {
-        const u = j * 2.399963,
+        const u = j * 2.399963 + 0.069 * (seed(j + 7) - 0.5),
           r = 13.58 * Math.sqrt((j + 0.35) / count)
         const x = r * sin(u),
           z = r * cos(u),
           depth = (x * s + z * c) / 13.6
         const age = e - 0.045 * (1 + depth) - 0.059 * seed(j + 81)
-        const alive = fade(age, -0.022, 0.094, 1.36 + seed(j) * 0.32, 2.35 + 0.49 * seed(j + 29))
+        const fadeOut = smooth(1.36 + seed(j) * 0.32, 2.35 + 0.49 * seed(j + 29), age)
+        const liftOff = smooth(-0.022, 0.094, age)
+        const alive = liftOff * (1 - fadeOut)
+        if (alive <= 0.003) continue
         const side = smooth(1.2, 9.6, abs(x * c - z * s))
-        const peak = (2.06 + 3.69 * seed(j)) * (0.79 + 0.53 * side) * (1 - 0.36 * depth)
-        const billow = 1 - smooth(0.29, 0.83, age) * (0.2 + 0.12 * sin(5.7 * age + u))
-        const h = peak * Math.sqrt(alive) * billow
+        const peak = (2.78 + 3.17 * seed(j)) * (0.79 + 0.53 * side) * (1 - 0.36 * depth)
+        const gust = 0.102 * sin(4.1 * age - 0.61 * x - 0.35 * z)
+        const flutter = 0.063 * sin(age * (7.3 + 3 * seed(j + 6)) + u)
+        const billow = 1 - smooth(0.19, 0.64, age) * (0.065 + gust + flutter)
+        const h = peak * Math.sqrt(liftOff) * (1 - 0.43 * fadeOut) * billow
         add(
           x,
-          0.017 + 0.92 * smooth(1.71, 2.8, age),
+          0.017 + 1.52 * fadeOut * fadeOut,
           z,
           yaw + 0.52 * sin(j * 8),
-          (small ? 2.78 : 2.41) * alive,
+          (small ? 2.78 : 2.41) * Math.sqrt(alive),
           h,
-          0.64 * sin(j * 3.7),
+          0.38 * sin(j * 3.7),
           alive,
           223 + j,
           -1,

@@ -78,6 +78,7 @@ const run = async (touch, raw) => {
       const fire = layers.find((o) => o.name.endsWith('.Pyre'))
       const seenFlowers = new Set()
       const lingering = new Set()
+      const roots = new Map()
       let seaTail = 0
       let seaCount = 0
       const ids = dirge
@@ -188,23 +189,36 @@ const run = async (touch, raw) => {
               }
             }
             const matrix = fire.instanceMatrix.array
+            const plumes = fire.geometry.attributes.flame
+            if (fire.material.uniforms.burnTime.value !== a.t) throw Error('fire clock drift')
             for (let j = 0; j < fire.count; j++) {
-              const kind = fire.geometry.attributes.flame.getW(j)
+              const kind = plumes.getW(j)
               if (kind > 0 && a.t > first + 0.15 && a.t < first + 0.21) seenFlowers.add(kind)
               if (kind > 0 && a.t >= 5.04) throw Error('pyre still burning in silver')
               if (kind > 0 && a.t > first + 1.2 && a.t < first + 1.45 && matrix[j * 16 + 5] > 1)
                 lingering.add(kind)
-              if (kind >= 0) continue
-              if (a.t > last + 2 && a.t < last + 2.25 && matrix[j * 16 + 5] > 1) seaTail++
+              if (!kind) continue
+              // After lock the warning must not fold inward like petals.
+              // Track by seed, since the batch compacts as jets die.
+              const n = j * 16
+              if (a.t > 2) {
+                const id = plumes.getX(j)
+                const x = matrix[n + 12],
+                  z = matrix[n + 14]
+                const root = roots.get(id)
+                if (!root) roots.set(id, { x, z })
+                else if (Math.hypot(x - root.x, z - root.z) > 0.001)
+                  throw Error('sliding fire root at ' + a.t)
+              }
+              if (kind < 0 && a.t > last + 2 && a.t < last + 2.25 && matrix[n + 5] > 1) seaTail++
               // Compare both lateral axes against the emissive spine through
               // the whole lifecycle, including the last few fading frames.
-              const n = j * 16
               const width = Math.hypot(matrix[n], matrix[n + 1], matrix[n + 2])
               const depth = Math.hypot(matrix[n + 8], matrix[n + 9], matrix[n + 10])
               const height = Math.abs(matrix[n + 5])
-              if (!(height > 0 && Math.max(width, depth) <= 0.521 * height))
-                throw Error('flattened foreground flame at ' + a.t)
-              seaCount++
+              if (!(height > 0 && Math.max(width, depth) <= 0.471 * height))
+                throw Error('flattened floor flame at ' + a.t)
+              if (kind < 0) seaCount++
             }
           }
           if (id === 'trace' && a.t < 1.94) {
