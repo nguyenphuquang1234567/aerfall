@@ -1,23 +1,59 @@
 # Veyra · Black mirror
 
-Floor attacks read the damage marks in court coordinates. Sever the Seam measures rotation about a fixed point in the same coordinates. Silver marks a shelter. Carmine marks danger. Timing is in seconds from cast start. The mirrors catch light at the casting hand before each warning. The last 70–90 ms draw the light inward and the leading edge breaks on the damage beat.
+Floor attacks read the damage marks in court coordinates. Silver marks shelter during the Eclipse and a crossing point during Sever. Carmine marks danger. Timing is in seconds from cast start. The mirrors catch light at the casting hand before each warning. The last 70–90 ms draw the light inward and the leading edge breaks on the damage beat.
 
 | Spell | Form and values | Windup and warning | Impact | Carry and falloff |
 | --- | --- | --- | --- | --- |
 | Splinter Hex | A fractured iris of black glass, violet facets, white cores | Fragments rise inside the diamond, second lock at 1.00 | 1.14, 2.03 | Petals split for 0.18, then chip away over 0.60 |
 | Velvet Brood | A blue-black flock with peacock wakes and silver leading edges | Three flights gather on the glass, dive into separate lanes | 1.39 | Wake forks for 0.28, the last bats scatter by 2.29 |
-| Sever the Seam | Fluted brass spindle, glass fins, braided carmine silk and a silver binding | Follow either flight of chevrons until the spindle winds through 120°. The waist compresses at 2.64 | 2.86 | The fins spring free, then pleated ribbons open at the cursed end and fall away by 3.58 |
+| Sever the Seam | Red satin stitches and violet ink. Black feather shadows fan out beneath the crescent, with a gold clasp at the aim point. | The hand tightens the threads. Light dips 118 ms before contact. | 1.16, 2.07 | The ink opens over 152 ms and recedes from the tips. A sidestep leaves a silver line to cross. |
 | Grinning Dark | An eight-sided throat, ink roots, crimson enamel and bone | Fangs push up inside, then turn out beyond the shelter | 1.26, 2.48 | Jaws lock for 0.14, trailing tendrils recede for 0.71 |
 | Night Unfurled | Jointed raven pinions, midnight to indigo, opal barbs | Left and right wings lift independently, both fold for the centre refuge | 2.46, 3.96, 5.47 | Crests sweep the unsafe floor for 0.34 and shed feathers for 0.82 |
 | Eye of the Eclipse | A black lens with a vermilion pupil, a white bead of sunlight and three fluted glass fronts | Three mirror shadows lock. The lids compress into a single light cut at 5.15 | 5.24 | The corona expands by 5.46. The cut sweeps away by 5.73. The pupil goes dark by 5.98 and the last glint dies at 6.57. |
 
-## Sever the Seam · the mirror spindle
+## Sever the Seam · ink and shadow
 
-[See the old pattern, a missed turn on Normal and a successful reversal on Hard](../../Veyra-Seam.mp4). The captures isolate the spell at the same starting distance. The successful run used movement keys. The earlier full duel video below predates this revision.
+[Watch both cuts from two angles and reflect on Hard](../../Veyra-Seam-Ink.mp4). The 60 fps clip shows three unpaused casts triggered in Chrome with game audio. The normal camera starts at 0.00, the elevated view at 3.20 and the keyboard sidestep and return at 6.40. A stationary player on Normal ends with 14,660 life. The Hard return preserves all 18,640 life and drops guard from 10,300 to 6,900.
 
-The thread links the right hand to the spindle and Liora. It turns silver on reversal. The cast uses the existing HDR scene, scene depth, pooled cubic ribbons and two new instanced meshes. The optical impulse occurs at the struck end. Reduced motion removes it and slows the chevron shimmer. The time bar is the deadline. The number in the hint is winding progress.
+Both warnings follow the actual damage marks. The first stroke sweeps along the opening line. The second draws inward from its ends. Underneath, paired curves spread into dark quills as the blade passes. Fine gold threads run through them. The tips dissolve first. The silver crossing takes precedence at the overlap, and a successful counter localizes the second imprint to Veyra.
 
-Run `node qa/veyra/effects.mjs --seam --hard desktop touch-raw` for an isolated left turn and an idle player at the rim. Chrome rose from 18 to 23 calls on desktop with bloom and from 15 to 20 on emulated touch without bloom. Both returned to zero effects calls after reset. Run the motion, strain and overlap checks with `--seam` to repeat the 238 casting poses and add `--interrupts` to the motion and overlap commands for 490 interruption samples. No intersections were found among the tested pairs.
+The court stays intact throughout. Sever uses the two existing transparent warning layers and the shared ink texture. Both layers depth-test against the court without writing depth. The crescents still sample the HDR colour and depth passes. The post effects and lighting pipeline are unchanged. Touch uses fewer curve sections and chips. Reduced motion slows the ink currents and softens the contact flash.
+
+Run `node qa/veyra/effects.mjs --seam --hard desktop touch-raw desktop-raw touch` on port 5177. Eight samples per cast cover both snaps. Tests check mark directions, widths, timing, the guide, the original court geometry and reset during overlap. Captures and measurements are in `work/record/veyra/inkveil/qa/`.
+
+| Chrome target | Bloom | Idle calls | Peak calls | Peak effects | Peak triangles | Effects after reset |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Desktop | On | 18 | 25 | 4 | 219,412 | 0 |
+| Desktop | Off | 15 | 22 | 4 | 219,409 | 0 |
+| Emulated touch with reduced motion | On | 18 | 25 | 4 | 215,704 | 0 |
+| Emulated touch with reduced motion | Off | 15 | 22 | 4 | 215,701 | 0 |
+
+## Previous three-spell recording
+
+[Watch the live casts with game audio](../../Veyra-Dark-Magic.mp4). The reel triggers each spell directly and runs it at game speed in Chrome. It includes a stationary player and keyboard movement.
+
+| Video time | Decision | Visual sequence |
+| --- | --- | --- |
+| 0.00 | Hold still on Normal | Sever alternates the angle of its opening lane with cast parity. Without movement the echo is perpendicular. |
+| 3.20 | Reflect on Hard | Both strikes are wider on Hard. A clean sidestep arms the silver line. Crossing it before the return redirects the cut to Veyra. A perfect dodge in place avoids damage but does not arm the line. |
+| 6.40 | Miss the flame | Crown compresses into a dark stone. Ruby blades rise behind it and eight pleats of shadow fire peel out over the tiles. |
+| 14.58 | Deliver the flame | Two jointed, silver-edged membranes open behind the broken jewel. Light runs inward along the floor, then rises and breaks into splinters. |
+| 22.77 | Reach the mirror shadow | At 5.24 s within the cast, the eyelids split along an amber fault. The black and violet lips spread to the sides. The vertical pupil appears through the centre before the horizontal light fades by 5.76 s. |
+
+### Combat and rendering checks
+
+The opening half-width is 1.85 units on Normal and 2.12 on Hard. The return half-width is 2.32 or 2.78. The initial position, escape point and both cuts use the same court coordinates as the red floor marks. The return locks once, so changing direction escapes it. Only crossing the silver line after clearing the first hit can reverse it. Reflection removes 3,400 guard at the second snap.
+
+The hand and mirror sockets drive the cast. Cues follow the existing hit clock. The crown and horizon use the existing half-float colour and depth passes, procedural grain, scene refraction and local impact pass. The floor uses its own inlay and no extra screen layer. The camera and optical impulse respect reduced motion. Touch uses shorter mesh grids and fewer fragments. No new point lights or textures are needed.
+
+Run `node qa/veyra/effects.mjs --trio desktop touch-raw desktop-raw touch` with the local game on port 5177. Each pass records eight frames per spell and checks active batches, both hits, reset and the render budget. Desktop returns the crown and emulated touch misses the flame. The mobile result measures a browser viewport and reduced motion on the host, without testing a physical phone.
+
+| Chrome run | Bloom | Idle calls | Peak calls | Peak effects | Peak triangles | Effects after reset |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Desktop | On | 18 | 28 | 8 | 273,404 | 0 |
+| Desktop | Off | 15 | 25 | 8 | 273,401 | 0 |
+| Emulated touch · reduced | On | 18 | 28 | 8 | 256,570 | 0 |
+| Emulated touch · reduced | Off | 15 | 25 | 8 | 256,567 | 0 |
 
 ## The Mirror Court · new floor and Hard encounter
 
@@ -27,7 +63,7 @@ The court now has cut ruby and sapphire glass inset between brass lancets. Durin
 
 Stolen Steps follows nine connected capsules sampled every 170 ms in court coordinates. The collision test and floor material share the same semicircular caps and 1.86 unit radius. Silver barbs rise from the path at the release after a brief compression. Their spacing follows distance travelled, so standing still creates one cluster.
 
-Crown of Lies assembles twelve enamelled spires above three looking glasses. A white glint runs to the true mirror. A tether leads the carrier to the seal. At 6.32 seconds the crown splits into rising mint feathers on success or strikes the floor with crimson glass petals on failure. The court lighting follows the result. The effects reuse the scene depth, HDR buffer, procedural grain and instancing. Reduced motion removes the optical impulse and the impact camera move.
+Crown of Lies assembles twelve enamelled spires above three looking glasses. A white glint runs to the true mirror. A tether leads the carrier to the seal. At 6.32 seconds the crown splits into silver-edged wings on success or drives a ruby crest through the stone on failure. The court lighting follows the result. The effects reuse the scene depth, HDR buffer, procedural grain and instancing. Reduced motion removes the optical impulse and the impact camera move.
 
 | Isolated Chrome run | Idle calls | Peak calls | Peak FX calls | Peak triangles |
 | --- | ---: | ---: | ---: | ---: |

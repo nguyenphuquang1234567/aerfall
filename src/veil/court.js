@@ -51,6 +51,7 @@ const pavement =
 uniform vec2 hero,boss;
 uniform sampler2D stone;
 uniform float altitude;
+uniform vec3 judgement;
 varying vec3 p,world;
 ${marquetry}
 float occlusion(vec2 v,vec2 size){vec2 q=v/size;return exp(-dot(q,q));}
@@ -92,6 +93,30 @@ void main(){
  float gold=pattern;
  vec3 col=mix(stoneColor,vec3(.69,.359,.184)*(.41+.74*fleck),clamp(gold,0.,1.)*.82);
  col+=impact*.24*vec3(.69,.13,.32)*gold+magic*(.085+.35*gold+.04*fleck);
+ if(judgement.x>-.55){
+   // Split the existing inlay along eight branching faults. A failed return
+   // drives the fault outwards. A stolen crown draws its light back up.
+   float age=judgement.x;
+   float win=judgement.y;
+   float phase=age-mix(.024*r,.018*(13.74-r),win);
+   float strength=smoothstep(-.06,.045,phase)*(1.-smoothstep(.16,1.,phase));
+   float front=exp(-13.*abs(phase))*(1.-judgement.z*.76);
+   float noise=texture2D(mist,x*.027).r-.5;
+   float j=sin(4.*az+.61*sin(3.*az)+.039*r+.11*noise);
+   float split=r*abs(j)*.25;
+   float offshoot=abs(split-abs(fract(.127*r+.37*sin(az*11.))-.5)*3.);
+   float fault=min(split,.086+offshoot);
+   float tongue=exp(-3.1*fault);
+   float glow=exp(-.41*r);
+   vec3 ink=mix(vec3(.53,.001,.039),vec3(.01,.13,.24),win);
+   vec3 hot=mix(vec3(2.47,.18,.064),vec3(.31,1.57,1.66),win);
+   float cracks=stroke(fault,.057)+.31*stroke(offshoot,.026);
+   float branch=.19*gold+.41*tongue+cracks+.16*mask;
+   col*=1.-.79*strength;
+   col+=ink*strength*(.14+glow+1.72*tongue+.26*mask);
+   col+=hot*(front*(branch+glow)+strength*(.43*cracks+.17*gold+.34*glow));
+   col+=hot*exp(-1.13*r)*smoothstep(-.53,-.11,age)*(1.-smoothstep(.0,.28,age));
+ }
  col*=1.-.72*occlusion(x-hero,vec2(.57,.41));
  col*=1.-.79*occlusion(x-boss,vec2(.51,.36))*(1.-.33*min(2.,altitude));
  gl_FragColor=vec4(col,1.);
@@ -382,6 +407,7 @@ export function court(scene, assets) {
     magic: { value: new T.Color(0) },
     dark: { value: 0 },
     totality: { value: 0 },
+    judgement: { value: new T.Vector3(-1, 0, 0) },
     altitude: { value: 0 },
     hero: { value: new T.Vector2() },
     boss: { value: new T.Vector2() },
@@ -433,10 +459,18 @@ export function court(scene, assets) {
     u.dark.value = dark
     u.impact.value = impact
     const eye = f.cast?.id === 'witness'
+    const queen = f.cast?.id === 'queen'
+    const seam = f.cast?.id === 'seam'
+    const verdict = queen ? f.cast.t - f.cast.beats[0] : -1
+    u.judgement.value.set(verdict, +!!f.cast?.returned, +!!reduced)
     // Obscure the second sun and let the windows fall into silhouette.
     const d = eye ? f.cast.t - f.cast.beats[0] : -1
-    const eclipse =
-      smooth(reduced ? -0.48 : -0.22, -0.061, d) * (1 - smooth(0.31, 1.33, d)) * (reduced ? 0.64 : 1)
+    const occlusion = queen
+      ? smooth(-0.62, -0.118, verdict) * (1 - smooth(0.44, 1.41, verdict)) * 0.94
+      : seam
+        ? 0.79 * smooth(0.07, 0.94, f.cast.t) * (1 - smooth(2.27, 2.96, f.cast.t))
+        : smooth(reduced ? -0.48 : -0.22, -0.061, d) * (1 - smooth(0.31, 1.33, d))
+    const eclipse = occlusion * (reduced ? 0.64 : 1)
     u.totality.value = eclipse
     architecture.color.setRGB(1 - 0.84 * eclipse, 1 - 0.83 * eclipse, 1 - 0.68 * eclipse)
     u.magic.value

@@ -124,20 +124,20 @@ const tracks = {
     [6.72, ready],
     [7.16, rest],
   ],
-  // Siphon the path into her palm, hook the fingers and rip it upwards.
+  // Siphon the path into her palm, rip it upwards, then snap a mirrored mercury cross.
   trace: [
     [0, rest],
     [0.32, pose(0.092, -0.28, 0.14, -0.08, drop, clutch, -0.024)],
     [0.69, pose(0.049, -0.41, 0.089, -0.107, reach, loose, -0.039)],
     [1.23, pose(0.062, 0.14, 0.142, 0.081, feather, drop, 0.026)],
     [1.53, pose(0.084, 0.38, 0.17, 0.12, trail, reach, 0.042)],
-    [1.93, pose(0.116, 0.19, 0.26, 0.07, loose, clutch, 0.032)],
-    [2.31, pose(0.147, -0.06, 0.309, 0.021, drop, low, -0.014)],
-    [2.4, pose(0.145, -0.053, 0.312, 0.023, drop, low, -0.013)],
-    [2.48, pose(0.041, -0.21, -0.096, -0.096, trail, raise, -0.031)],
-    [2.67, pose(0.022, -0.36, -0.127, -0.123, loose, raise, -0.034)],
-    [3.14, pose(0.064, -0.17, 0.103, -0.041, low, conjure, -0.008)],
-    [3.69, rest],
+    [2.05, pose(0.145, -0.053, 0.312, 0.023, drop, low, -0.013)],
+    [2.22, pose(0.041, -0.21, -0.096, -0.096, trail, raise, -0.031)],
+    [2.56, arcL],
+    [2.86, pose(0.068, 0.32, 0.12, 0.11, clutch, raise, 0.034)],
+    [3.06, flareUp],
+    [3.38, unfurl],
+    [3.92, rest],
   ],
   // Three invitations, then both arms pull the weight of the crown down.
   queen: [

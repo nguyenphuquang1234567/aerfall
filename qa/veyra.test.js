@@ -188,10 +188,18 @@ test('Stolen Steps keeps the bent path, not the chord, even after a rebase', () 
     }
     assert.ok(danger(a, 0, -5, -4) && danger(a, 0, 5, -4) && danger(a, 0, 5, 3.8))
     assert.ok(!danger(a, 0, 0, 0))
-    const frozen = JSON.stringify(a.marks)
+    const frozen = JSON.stringify(a.marks[0])
     f.x = f.z = 0
-    while (f.cast) f.step(g, 1 / fps)
-    assert.equal(frozen, JSON.stringify(a.marks))
+    while (f.cast) {
+      if (a.marks[1].length) {
+        // Step cleanly out of Beat 2's mirrored cross & endpoint bloom
+        f.x = -5
+        f.z = 5
+      }
+      f.step(g, 1 / fps)
+    }
+    assert.equal(frozen, JSON.stringify(a.marks[0]))
+    assert.equal(a.marks[1].length, 3)
     assert.equal(f.life, 18640)
   }
 })
@@ -228,38 +236,50 @@ test('Crown of Lies requires a real pickup AND return before the verdict', () =>
   }
 })
 
-test('Sever the Seam cuts two crossed corridors with original timing, damage and SFX', () => {
+test('Sever locks the escape line once, punishes running straight, allows a turn or a silver return', () => {
   for (const hard of [false, true])
-    for (const rate of [20, 60, 144]) {
-      const cues = []
-      const g = duel(
+    for (const rate of [20, 60, 144])
+      for (const path of ['straight', 'turn', 'reflect']) {
+        const cues = []
+        const g = duel(
           'viridia',
-          (event, d) => {
-            if (event === 'cue') cues.push(d[0])
+          (e, d) => {
+            if (e === 'cue') cues.push(d[0])
           },
           hard,
-        ),
-        f = g.field
-      f.conduct(g, 'seam')
-      const a = f.cast,
-        p0 = a.marks[0][0],
-        p1 = a.marks[1][0]
-      assert.equal(a.cue, 'Cross the seam, then turn')
-      assert.deepEqual(a.beats, [1.16, 2.07])
-      assert.equal(a.length, 3.06)
-      assert.ok(danger(a, 0, p0.x, p0.z))
-      assert.ok(danger(a, 1, p1.x, p1.z))
-      // Dodge outside each cut in turn.
-      while (f.cast) {
-        const p = a.marks[Math.min(a.fired, 1)][0]
-        f.x = p.x + p.c * 3.1
-        f.z = p.z - p.s * 3.1
-        f.step(g, 1 / rate)
+        )
+        const f = g.field
+        f.conduct(g, 'seam')
+        const a = f.cast,
+          p = a.marks[0][0]
+        assert.deepEqual(a.beats, [1.16, 2.07])
+        assert.equal(a.length, 3.06)
+        assert.equal(a.marks[1].length, 0)
+        assert.ok(danger(a, 0, p.x, p.z))
+        while (!a.fired) {
+          f.x = p.x + p.c * 2.7
+          f.z = p.z - p.s * 2.7
+          f.step(g, 1 / rate)
+        }
+        const q = a.marks[1][0]
+        assert.ok(danger(a, 1, q.x, q.z))
+        assert.ok(Math.abs(q.c * p.c + q.s * p.s) < 1e-6)
+        assert.equal(q.w, hard ? 2.78 : 2.32)
+        while (f.cast) {
+          const walk = Math.min(3.2, (a.t - a.beats[0]) * 4.8)
+          const across = path === 'turn' ? 0 : path === 'straight' ? walk : -walk
+          const along = path === 'turn' ? walk : 0
+          f.x = q.x + p.c * across + p.s * along
+          f.z = q.z - p.s * across + p.c * along
+          f.step(g, 1 / rate)
+          if (path !== 'reflect') assert.equal(q, a.marks[1][0])
+        }
+        assert.equal(f.life, 18640 - (path === 'straight' ? (hard ? 2587 : 1990) : 0))
+        assert.equal(f.poise, path === 'reflect' ? 6900 : 10300)
+        assert.equal(!!a.reflected, path === 'reflect')
+        assert.equal(cues.filter((k) => k === 'v_sever').length, 2)
+        assert.equal(cues.filter((k) => k === 'v_thread').length, 2)
       }
-      assert.equal(f.life, 18640)
-      assert.equal(cues.filter((k) => k === 'v_sever').length, 2)
-      assert.equal(cues.filter((k) => k === 'v_thread').length, 2)
-    }
 })
 
 test('Sever the Seam deals 1990 (2587 Hard) per cut when standing inside the seam', () => {
@@ -276,5 +296,49 @@ test('Sever the Seam deals 1990 (2587 Hard) per cut when standing inside the sea
     }
     const perHit = Math.round(1990 * (hard ? 1.3 : 1))
     assert.equal(f.life, 18640 - 2 * perHit)
+  }
+})
+
+test('A short sidestep and reversal reflect Sever with normal movement on both diagonals', () => {
+  for (const hard of [false, true])
+    for (const serial of [0, 1])
+      for (const rate of [20, 60, 144]) {
+        const g = duel('nightbloom', undefined, hard)
+        const f = g.field
+        f.serial = serial
+        f.move(g, 2, -3)
+        f.resolve(g)
+        f.conduct(g, 'seam')
+        const a = f.cast,
+          p = a.marks[0][0]
+        while (f.cast) {
+          const dir = a.t < 0.59 ? 0 : a.t < 1.16 ? 1 : -1
+          g.tick(1 / rate, dir * p.c, -dir * p.s)
+        }
+        assert.ok(a.reflected > a.beats[0] && a.reflected < a.beats[1])
+        assert.equal(f.life, 18640)
+        assert.equal(f.poise, 6900)
+        assert.equal(f.shelter, false)
+        assert.equal(a.marks[1][0].x, a.x)
+        assert.equal(a.marks[1][0].z, a.z)
+      }
+})
+
+test('The silver return only arms on a clean dodge and expires on the second cut', () => {
+  for (const step of [0, 2.7]) {
+    const g = duel('nightbloom')
+    const f = g.field
+    f.conduct(g, 'seam')
+    const a = f.cast,
+      p = a.marks[0][0]
+    while (f.cast) {
+      const offset = a.fired === 0 ? step : a.fired === 1 && step ? 1 : -1
+      f.x = p.x + offset * p.c
+      f.z = p.z - offset * p.s
+      f.step(g, 1 / 60)
+    }
+    assert.equal(!!a.reflected, false)
+    assert.equal(f.poise, 10300)
+    assert.equal(f.life, step ? 16650 : 14660)
   }
 })

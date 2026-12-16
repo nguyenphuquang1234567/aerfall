@@ -1,8 +1,18 @@
-import { bobbin, shuttle, silk } from './loom'
+import {
+  crownHeart,
+  mourningWing,
+  blackSpire,
+  fracture,
+  nightGlass,
+  mantle,
+  billow,
+  cinders,
+} from './verdict'
+import { crescent, hook, silver, sweep } from './seam'
 import { barb, lancet, finial, enamels } from './regalia'
 import * as T from 'three'
 import { surface, TAU, sin, cos } from '../mesh'
-import { umbra, facet, totality, displacement } from './eclipse'
+import { umbra, facet, totality, displacement, horizon, shear, sundering } from './eclipse'
 import { pavementShards, vaultAttributes, vaultInk, splitFloor, reflectedFire } from './vault'
 import { splinter } from './glass'
 import { strokes, brush, contact, etching } from './filigree'
@@ -44,6 +54,10 @@ void main(){
  st=uv;s=signal;local=position;col=pigment;
  vec3 p=position;
  ${displacement}
+ ${shear}
+ ${sweep}
+ ${fracture}
+ ${billow}
  ${splitFloor}
  #ifdef WING
  p.y+=signal.z*p.x*p.x;
@@ -83,9 +97,12 @@ void main(){
  vec3 c=col;
  vec3 gold=vec3(2.4,1.13,.36);
  ${totality}
+ ${sundering}
  ${reflectedFire}
  ${enamels}
- ${silk}
+ ${silver}
+ ${nightGlass}
+ ${cinders}
  #ifdef PLUME
    alpha*=clearFloor(world);
    float u=st.x,v=st.y*2.-1.;
@@ -164,7 +181,7 @@ void main(){
  alpha*=1.-smoothstep(13.56,13.91,length(world.xz+origin));
  #endif
  if(alpha<.012)discard;
- #ifndef VAULT
+ #if !defined(VAULT) && !defined(MANTLE) && !defined(CRESCENT) && !defined(SPUR)
  c+=col*(.034*hit+.82*(1.-smoothstep(.0,.17,gap)));
  #endif
  gl_FragColor=vec4(clamp(c,vec3(0.),vec3(5.8)),min(1.,alpha));
@@ -232,9 +249,9 @@ export function phantoms(effects, pipe, small) {
       v.setXYZ(i, opacity, intensity, phase)
     }
   }
-  const spool = pool(bobbin(), 'BOBBIN', 2)
-  const vane = pool(shuttle(), 'SHUTTLE', 5)
-  const thorn = pool(barb(), 'BARB', 56, true, 4)
+  const spur = pool(hook(small), 'SPUR', 12, true, 5)
+  const cut = pool(crescent(small), 'CRESCENT', 4, true, 4)
+  const thorn = pool(barb(), 'BARB', 140, true, 4)
   const glass = pool(lancet(), 'LANCET', 4, false, 4)
   const crest = pool(finial(), 'FINIAL', 20, false, 5)
   const shard = pool(splinter(), 'SHARD', 340, false, 6, false)
@@ -252,17 +269,27 @@ export function phantoms(effects, pipe, small) {
   const scale = pool(splinter(), 'SCALE', 24, false, 9, false)
   const sun = pool(umbra(small), 'UMBRA', 2, false, 8, false)
   const eruption = pool(facet(small), 'FACET', 4, true, 2, false)
+  const train = pool(mantle(small), 'MANTLE', 10, true, 2, false)
+  const heart = pool(crownHeart(), 'HEART', 2, false, 7)
+  const mourning = pool(mourningWing(small), 'MOURNING', 3, false, 3)
+  const regent = pool(blackSpire(small), 'REGENT', 8, true, 3)
+  const splitSky = pool(horizon(small), 'HORIZON', 2, false, 9, false)
   const eye = pool(lid(), 'GAZE', 2, false, 7)
   const mirror = pool(splinter().scale(3.1, 1, 5), 'MIRROR', 16, false, 5)
   return {
-    spool,
-    vane,
+    crescent: cut,
+    spur,
     thorn,
     glass,
     crest,
     vault,
     scale,
     sun,
+    mantle: train,
+    heart,
+    mourning,
+    regent,
+    splitSky,
     eruption,
     shard,
     wing,

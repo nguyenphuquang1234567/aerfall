@@ -4,7 +4,7 @@
 
 ## Boss Rift · The Mirror Court
 
-[Challenge Veyra](http://127.0.0.1:5177/?mode=veyra) · [Sever the Seam rework](Veyra-Seam.mp4) · [Duel with sound](Aerfall-Veyra.mp4) · [Three-angle animation review](Veyra-Motion.mp4) · [Attacks, models and checks](qa/veyra/notes.md)
+[Challenge Veyra](http://127.0.0.1:5177/?mode=veyra) · [Sever the Seam · 60 fps](Veyra-Seam-Ink.mp4) · [Earlier trio](Veyra-Dark-Magic.mp4) · [Duel with sound](Aerfall-Veyra.mp4) · [Three-angle animation review](Veyra-Motion.mp4) · [Attacks, models and checks](qa/veyra/notes.md)
 
 Veyra hid the moon behind a black mirror. Fight her across three phases, slip between flights of bats and shelter in the shadows of the mirrors. The encounter uses the six active weapon styles.
 

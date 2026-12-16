@@ -53,7 +53,7 @@ export function riftUI(state, input) {
   $('.reference').insertAdjacentHTML(
     'beforeend',
     veil
-      ? '<br>Circle the spindle in either direction to reverse the curse.<br>Red glass warns of danger. Silver marks safe ground.'
+      ? '<br>Sever the Seam reads your escape. Turn out of the second cut<br>or cross the silver scar to reflect it and damage her guard.'
       : folio
         ? '<br>Move out of coral ink. Mint bookmarks shield you from the last page.'
         : night

@@ -159,3 +159,65 @@ export const totality = `
  alpha*=clearFloor(world)*smoothstep(-.036,.026,face)*(1.-smoothstep(.81,1.,x))*(1.-smoothstep(.94,1.,u));
 #endif
 `
+
+// The horizon folds towards the slit. The wafer-thin inner edge advances
+// before the violet wake. Its two lips peel apart as the pupil opens.
+export function horizon(small) {
+  return surface(small ? 94 : 172, small ? 12 : 22, (u, v) => {
+    const x = u * 2 - 1,
+      side = v * 2 - 1
+    const width = Math.max(0, 1 - x * x) ** 0.7
+    const flare = 0.72 + 0.27 * sin(9 * x + side) + 0.14 * sin(22 * x - 3 * side)
+    return [
+      x,
+      side * width * flare,
+      width * (0.61 * (1 - side * side) - 0.41 * side * side + 0.27 * cos(8 * x) * side),
+    ]
+  })
+}
+export const shear = `
+#ifdef HORIZON
+ float x=abs(p.x);
+ float age=signal.z;
+ float tip=age-.058*x;
+ float rip=smoothstep(-.038,.045,tip);
+ float shear=smoothstep(.042,.44,tip);
+ p.y*=.14+rip*(1.-.61*shear);
+ p.y+=position.x*.36*shear+.14*sin(13.*p.x-4.*age)*p.y;
+ p.z+=.3*rip+.89*shear*sin(position.x*7.)*abs(p.y);
+#endif
+`
+export const sundering = `
+#ifdef HORIZON
+ float t=s.z;
+ float x=abs(local.x), y=st.y*2.-1.;
+ float age=t-.058*x;
+ float rise=smoothstep(-.036,.048,age);
+ float fade=smoothstep(.119,.51,age);
+ float heat=(1.-smoothstep(.043,.195,age))*(1.-.59*quiet);
+ vec2 fire=ink(vec2(1.13*x-t*1.83+.23*sign(y),.21*y+.065*sin(17.*x)),.8*t);
+ float f=fire.r+.31*(fire.g-.5);
+ float jag=.14*sin(31.*x+5.*y+4.*t)+.07*sin(57.*x-12.*y);
+ float core=abs(y-.31*fade*(f-.5)-.042*sin(16.*local.x)*rise);
+ float channel=core+.74*fade;
+ float lip=.74+.49*(f-.5)+jag;
+ float tear=lip-channel;
+ float scab=filament(tear-.044,.017);
+ float hot=exp(-core*10.);
+ float flare=exp(-x*11.)*exp(-core*3.)+exp(-abs(age-.034)*36.);
+ vec2 warp=vec2(.012*(f-.5),.042*sign(y)*hot);
+ vec3 scene=texture2D(sceneColor,clamp(gl_FragCoord.xy/size+warp*(1.-quiet),.001,.999)).rgb;
+ vec3 shade=vec3(.006,.001,.013)+scene*.077;
+ shade+=vec3(.67,.046,.98)*(.54*scab+.41*exp(-17.*abs(tear))+.17*f);
+ vec3 goldFire=mix(vec3(.76,.011,.085),vec3(3.11,.83,.068),smoothstep(.026,.3,hot));
+ float seam=filament(core,.027+.022*heat+.034*flare);
+ c=shade+goldFire*hot*(.76+1.33*heat+.41*flare);
+ c+=vec3(3.67,2.91,1.78)*seam*(.8+heat);
+ c+=vec3(1.7,.33,.064)*filament(channel-.22-.28*(f-.5),.012)*rise;
+ c+=vec3(1.7,.54,.13)*scab*hot;
+ // Preserve the silhouette and original vertical pupil after the snap.
+ float gapAtEye=.211*smoothstep(.025,.18,t);
+ alpha*=mix(1.,smoothstep(gapAtEye-.032,gapAtEye+.03,x),smoothstep(.017,.1,t));
+ alpha*=smoothstep(-.08,.02,tear)*(1.-smoothstep(.89,1.,x));
+#endif
+`

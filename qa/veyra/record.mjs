@@ -109,13 +109,12 @@ try {
 
       const opening = f.phase === 1 && (!seen.includes('seam') || a?.id === 'seam')
       if (f.shelter) window.shield = true
-      if (a?.spindle && !a.fired && !a.spindle.reversed) {
-        const dx = f.x - a.spindle.x,
-          dz = f.z - a.spindle.z
-        const correction = (Math.hypot(dx, dz) - 1.92) * 0.86
-        x = dz - dx * correction
-        z = -dx - dz * correction
-        stop = 0
+      if (a?.id === 'seam' && a.fired < 2 && !a.reflected) {
+        const p = a.marks[0][0]
+        const shift = a.fired ? 0.56 * -a.bank : 2.69
+        x = p.x + p.c * shift - f.x
+        z = p.z - p.s * shift - f.z
+        stop = 0.18
       } else if (a?.ultimate && a.fired < a.beats.length) {
         const p = a.marks[a.fired][0]
         if (a.id === 'queen') {

@@ -8,7 +8,7 @@ Open Aerfall.html and choose Boss Rift → Veyra. Press Enter to start, Space du
 | --- | --- |
 | Splinter Hex | Leave the first diamond. The second locks onto your position one second into the cast. |
 | Velvet Brood | Move between the three flights of bats or get behind Veyra. |
-| Sever the Seam | [Circle the spindle](../../Veyra-Seam.mp4) in either direction. Complete 120° in 2.86 seconds to take 3,600 off Veyra’s guard. Turning back unwinds progress until the thread turns silver. A missed turn costs 3,360 HP on Normal or 4,368 on Hard, even during a dash. |
+| Sever the Seam | [See the shadow and both outcomes](../../Veyra-Seam-Ink.mp4). Step clear by 1.16 seconds. The second cut follows the direction you just ran. Turn out of the red lane or cross the silver scar before 2.07 to send the cut back and take 3,400 off Veyra’s guard. Each hit deals 1,990 on Normal or 2,587 on Hard. |
 | Grinning Dark | Exit the jaws, then move inside them before the outer bite. |
 | Night Unfurled | At 68% HP, switch between safe sides. Move into the centre for the third beat. |
 | Eye of the Eclipse | At 34% HP, find a silver wedge behind one of three mirrors. Stay until the eclipse flashes. [See the revised cast](../../Veyra-Supernova.mp4). |
@@ -25,11 +25,11 @@ Meshy T3 Preview generated the character with smart quad topology and a Meshy 7 
 
 The web version poses the skeleton in real time. The standalone animated GLB stores twelve sampled motions at 60 Hz, including the secondary joints. It contains the character and its motion. The floating mirror, dissolve shader, camera, arena and spell effects run in Three.js. The editable FBX carries the fitted bones and weights. The raw walking and running files from Meshy are reference exports. Veyra moves via a planted pivot and a floating step in combat.
 
-The two Hard-specific animations and the revised spindle gesture run in the browser. The earlier standalone motion export retains the old two cuts. The 18 original source recordings in work/sound/veyra come from Stable Audio 3 Medium on MLX, seeds 196593 through 196610. Run python3 work/sound/veyra/mix.py to rebuild the 32 kHz stereo cues from those recordings.
+The two Hard-specific animations run in the browser. Both versions of Sever use the same two hand snaps. The 18 original source recordings in work/sound/veyra come from Stable Audio 3 Medium on MLX, seeds 196593 through 196610. Run python3 work/sound/veyra/mix.py to rebuild the 32 kHz stereo cues from those recordings.
 
 Ten new stereo sources for Hard use Stable Audio 3 Medium on MLX with seeds 299274 through 299283 and eight sampling steps. Run `python3 work/sound/veyra/hard/generate.py <mlx-root>` to generate missing sources. Run `python3 work/sound/veyra/hard/mix.py` to rebuild eight stereo cues. Stolen Steps combines liquid, footsteps, cracking ice and splitting wood. Crown of Lies layers stone, a choir, two pickup and return cues, a metallic crash and marble debris.
 
-Sever the Seam uses five new Stable Audio 3 Medium stereo recordings with seeds 419602 through 419606. The scripts under `work/sound/veyra/spindle` follow the Hard generation and mixing workflow. The snap plays on both outcomes. A chime marks a completed winding and an extra pluck marks the blow to Veyra.
+Sever uses the original thread draws and sever impacts. Crossing the armed scar triggers the mirror chime. The shatter lands on the second hand snap when the cut hits Veyra.
 
 ## Reproducing the checks
 

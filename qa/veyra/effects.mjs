@@ -4,16 +4,19 @@ import fs from 'node:fs'
 import sharp from 'sharp'
 
 const b = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal'] })
-const hard = process.argv.includes('--hard')
+const hard = process.argv.includes('--hard') || process.argv.includes('--trio')
 const seam = process.argv.includes('--seam')
 const eclipse = process.argv.includes('--eclipse')
-const dir = seam
-  ? 'work/record/veyra/seam/qa/'
-  : hard
-    ? 'work/record/veyra/totality/hard/'
-    : eclipse
-      ? 'work/record/veyra/eclipse/'
-      : 'work/record/veyra/'
+const trio = process.argv.includes('--trio')
+const dir = trio
+  ? 'work/record/veyra/inkveil/trio/'
+  : seam
+    ? 'work/record/veyra/inkveil/qa/'
+    : hard
+      ? 'work/record/veyra/totality/hard/'
+      : eclipse
+        ? 'work/record/veyra/eclipse/'
+        : 'work/record/veyra/'
 fs.mkdirSync(dir, { recursive: true })
 const errors = []
 const run = async (touch, raw) => {
@@ -32,7 +35,7 @@ const run = async (touch, raw) => {
   await page.goto('http://127.0.0.1:5177/?mode=veyra' + (hard ? '&difficulty=hard' : ''))
   await page.waitForFunction(() => window.qa && !document.querySelector('#load'))
   const result = await page.evaluate(
-    async ({ raw, touch, eclipse, hard, seam }) => {
+    async ({ raw, touch, eclipse, hard, seam, trio }) => {
       const { state, pipe, cam, effects } = qa
       pipe.bloom.value = raw ? 0 : 1
       const next = () => new Promise((resolve) => requestAnimationFrame(resolve))
@@ -56,16 +59,27 @@ const run = async (touch, raw) => {
       const idle = { ...pipe.stats }
       if (cam.reduced !== touch || matchMedia('(pointer:coarse)').matches !== touch)
         throw Error('viewport flags')
+      const marks = qa.scene.getObjectsByProperty('name', 'MirrorCourt.Mark')
+      const active = (m) => m.visible && m.material.uniforms.cutIndex.value > 0
+      const court = qa.scene.getObjectByName('Mirror Court')
+      const floor = court.children.find((m) => m.geometry?.type === 'CircleGeometry')
+      if (!floor || marks.length !== 2 || qa.scene.getObjectByName('MirrorCourt.Sever'))
+        throw Error('expected the original court and two ink layers')
+      const surface = floor.geometry.attributes.position
+      const version = surface.version
       const sun = layers.find((o) => o.name.endsWith('.UMBRA'))
       const fronts = layers.find((o) => o.name.endsWith('.FACET'))
       const vault = layers.find((o) => o.name.endsWith('.VAULT'))
-      const ids = seam
-        ? ['seam']
-        : hard
-          ? ['trace', 'queen']
-          : eclipse
-            ? ['witness']
-            : ['hex', 'flockfall', 'seam', 'maw', 'vesperal', 'witness']
+      const count = (key) => layers.find((o) => o.name.endsWith('.' + key))?.count
+      const ids = trio
+        ? ['seam', 'queen', 'witness']
+        : seam
+          ? ['seam']
+          : hard
+            ? ['trace', 'queen']
+            : eclipse
+              ? ['witness']
+              : ['hex', 'flockfall', 'seam', 'maw', 'vesperal', 'witness']
       for (const id of ids) {
         state.reset()
         const g = qa.g,
@@ -83,15 +97,18 @@ const run = async (touch, raw) => {
         const a = f.cast,
           first = a.beats[0],
           last = a.beats.at(-1)
-        const capture = seam
-          ? [0.31, 0.69, 1.39, 2.1, 2.777, 2.94, 3.19, 3.64]
-          : hard
-            ? id === 'trace'
-              ? [0.64, 1.67, 2.6, 2.95]
-              : [1.1, 2.78, 5.44, 6.09, 6.4, 6.52, 6.73, 7.44]
-            : eclipse
-              ? [-0.26, -0.062, 0.026, 0.09, 0.248, 0.41, 0.753, 1.21].map((d) => d + first)
-              : [first * 0.56, first + 0.041, last + 0.24, last + 0.62]
+        const capture =
+          (seam || trio) && id === 'seam'
+            ? [0.78, 1.08, 1.23, 1.39, 1.91, 2.15, 2.36, 2.68]
+            : trio && id === 'witness'
+              ? [-0.54, -0.074, 0.032, 0.103, 0.176, 0.324, 0.58, 1.25].map((d) => d + first)
+              : hard
+                ? id === 'trace'
+                  ? [0.64, 1.67, 2.6, 2.95]
+                  : [1.1, 4.54, 6.16, 6.35, 6.47, 6.63, 6.96, 7.44]
+                : eclipse
+                  ? [-0.26, -0.062, 0.026, 0.09, 0.248, 0.41, 0.753, 1.21].map((d) => d + first)
+                  : [first * 0.56, first + 0.041, last + 0.24, last + 0.62]
         const expected = capture.length
         let n = 0,
           prev = -1,
@@ -100,12 +117,13 @@ const run = async (touch, raw) => {
         while (f.cast) {
           await next()
           if (prev >= 0) gap = Math.max(gap, a.t - prev)
-          if (seam && !touch && !a.fired) {
-            const p = a.spindle
-            const start = Math.atan2(a.snap.x - p.x, a.snap.z - p.z)
-            const h = start - Math.max(0, Math.min(2.34, (a.t - 0.4) * 1.53))
-            g.x = p.x + 2.7 * Math.sin(h) - f.ox
-            g.z = p.z + 2.7 * Math.cos(h) - f.oz
+          if ((seam || trio) && id === 'seam' && !touch) {
+            const p = a.marks[0][0]
+            const r =
+              Math.min(2.8, Math.max(0, (a.t - 0.36) * 4.4)) -
+              Math.min(3.84, Math.max(0, (a.t - first) * 5.1))
+            g.x = p.x + p.c * r - f.ox
+            g.z = p.z - p.s * r - f.oz
           }
           if (id === 'trace' && a.t < 1.94) {
             g.x = 4 * Math.sin(2.52 * a.t)
@@ -121,7 +139,56 @@ const run = async (touch, raw) => {
           prev = a.t
           n++
           sample()
+          if (id === 'seam')
+            for (let i = 0; i < 2; i++) {
+              const d = a.t - a.beats[i]
+              if (d > 0.027 && d < 0.158 && count('CRESCENT') !== i + 1)
+                throw Error('missing cut at ' + a.t)
+              if (d > -0.24 && d < 0.35) {
+                const p = a.marks[i][0]
+                const mark = marks.find((m) => active(m) && m.material.uniforms.cutIndex.value === i + 1)
+                if (
+                  !mark ||
+                  mark.material.depthWrite ||
+                  !mark.material.transparent ||
+                  !floor.visible ||
+                  floor.geometry.attributes.position !== surface ||
+                  surface.version !== version
+                )
+                  throw Error('expected translucent ink over intact court at ' + a.t)
+                const u = mark.material.uniforms,
+                  axis = u.direction.value[0]
+                const guide = i ? !!a.reflected : !!a.bank && d > 0.06
+                if (
+                  axis.x !== p.x ||
+                  axis.y !== p.z ||
+                  axis.z !== p.c ||
+                  axis.w !== p.s ||
+                  mark.position.x !== -f.ox ||
+                  mark.position.z !== -f.oz ||
+                  Math.abs(u.age.value - d) > 0.001 ||
+                  u.box.value[0].x !== p.w ||
+                  u.mirrorLine.value !== +guide ||
+                  u.opacity.value <= 0
+                )
+                  throw Error('misaligned ink or missing guide at ' + a.t)
+                if (d > 0.099 && d < 0.22 && count('SPUR') !== (i && a.reflected ? 0 : 10))
+                  throw Error('wrong stroke count at ' + a.t)
+              }
+            }
+          if (id !== 'seam' && marks.some(active)) throw Error('ink persisted into ' + id)
+          if (id === 'queen' && a.t > first + 0.16 && a.t < first + 0.34) {
+            if (
+              count('HEART') !== 1 ||
+              count('REGENT') !== (touch ? 7 : 0) ||
+              count('MOURNING') !== (touch ? 0 : 2) ||
+              count('MANTLE') !== (touch ? 8 : 4)
+            )
+              throw Error('verdict at ' + a.t)
+          }
           if (id === 'witness') {
+            if (a.t > first + 0.03 && a.t < first + 0.28 && count('HORIZON') !== 1)
+              throw Error('missing eclipse tear')
             const t = a.t - first
             if (t > 0.07 && t < 1.09 && vault.count !== 3) throw Error('missing floor')
             if (t > 0.04 && t < 0.61 && (sun.count !== 1 || fronts.count !== 3 || a.fired !== 1))
@@ -137,20 +204,33 @@ const run = async (touch, raw) => {
           if (n > 1700) throw Error('stalled ' + id)
         }
         if (
-          seam &&
-          (touch === !!a.spindle.reversed ||
-            f.life !== (touch ? (hard ? 14272 : 15280) : 18640) ||
-            f.poise !== (touch ? 10300 : 6700))
+          (seam || trio) &&
+          id === 'seam' &&
+          (touch === !!a.reflected ||
+            f.life !== (touch ? (hard ? 13466 : 14660) : 18640) ||
+            f.poise !== (touch ? 10300 : 6900))
         )
-          throw Error('spindle outcome')
+          throw Error('wrong reflection outcome')
         if (id === 'queen' && (touch === !!a.returned || f.life !== (touch ? 8448 : 18640)))
           throw Error('wrong outcome ' + f.life)
         list[id] = { frames: n, samples: times, maxStep: +gap.toFixed(4) }
         if (times.length !== expected || a.fired !== a.beats.length) throw Error('missed beat ' + id)
       }
+      if (seam) {
+        // Reset during the overlap of the spreading ink and the next warning.
+        state.reset()
+        const g = qa.g,
+          f = g.field
+        f.begin(g)
+        f.conduct(g, 'seam')
+        const a = f.cast
+        while (a.t < a.beats[0] + 0.17 && f.cast === a) await next()
+        if (marks.filter(active).length !== 2 || !count('SPUR')) throw Error('interruption setup')
+      }
       state.reset()
       await next()
       await next()
+      if (marks.some(active)) throw Error('stale seam after reset')
       if (layers.some((m) => m.visible && m.count) || pipe.stats.fx) throw Error('stale VFX on reset')
       return {
         snaps,
@@ -164,7 +244,7 @@ const run = async (touch, raw) => {
         },
       }
     },
-    { raw, touch, eclipse, hard, seam },
+    { raw, touch, eclipse, hard, seam, trio },
   )
   const frames = []
   for (const [i, src] of result.snaps.entries()) {

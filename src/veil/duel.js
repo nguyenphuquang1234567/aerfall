@@ -23,7 +23,7 @@ export const spells = {
     [0, 'flutter'],
     [0.86, 'wings', 1.4],
   ]),
-  seam: spell('Sever the Seam', 'Cross the seam, then turn', [1.16, 2.07], 3.06, 1990, 'sever', [
+  seam: spell('Sever the Seam', 'Sidestep · she reads your escape', [1.16, 2.07], 3.06, 1990, 'sever', [
     [0, 'thread'],
     [1.17, 'thread', 1.3],
   ]),
@@ -68,9 +68,11 @@ const spacing = 0.17,
   segments = 9
 export const imprintTime = spacing * segments
 export const hardSpells = {
-  trace: spell('Stolen Steps', 'Lay a trail, then leave it', [2.48], 3.69, 2840, 'thorn', [
+  trace: spell('Stolen Steps', 'Lay a trail, then leave it', [2.22, 3.06], 3.92, 2960, 'thorn', [
     [0, 'mercury'],
     [imprintTime, 'freeze'],
+    [2.1, 'mercury', 1.32],
+    [2.64, 'freeze', 1.24],
   ]),
   queen: spell(
     'Crown of Lies',
@@ -149,8 +151,30 @@ export function signed(p, x, z) {
 }
 export function danger(a, i, x, z) {
   if (a.id === 'queen') return !a.returned
+  if (a.id === 'seam' && i === 1 && a.reflected) return false
   const inside = a.marks[i].some((p) => signed(p, x, z) >= 0)
   return a.invert[i] ? !inside : inside
+}
+// The echo follows the actual escape vector. Freeze it on the first impact:
+// a straight sprint now feeds the return stroke, even at the arena rim.
+function catchShadow(f, a, g) {
+  const p = a.marks[0][0]
+  const dx = f.x - p.x,
+    dz = f.z - p.z
+  const across = dx * p.c - dz * p.s
+  const yaw = hypot(dx, dz) > 0.15 ? atan2(dx, dz) : p.yaw - PI / 2
+  a.marks[1].push(footprint(0, f.x, f.z, yaw, g.hard ? 2.78 : 2.32, 28))
+  // A clean sidestep arms the silver seam. Tanking or dodging in place does not.
+  a.bank = abs(across) > p.w ? Math.sign(across) : 0
+}
+function crossMirror(f, a, g) {
+  const p = a.marks[0][0]
+  const across = (f.x - p.x) * p.c - (f.z - p.z) * p.s
+  if (a.bank * across >= 0) return
+  a.reflected = a.t
+  const yaw = atan2(f.x - a.x, f.z - a.z)
+  a.marks[1][0] = footprint(0, a.x, a.z, yaw, 1.4, 28)
+  cue(g, 'mirror', 0.67, 1.42)
 }
 function lock(f, a, i) {
   const { x, z, yaw, id } = a,
@@ -169,9 +193,16 @@ function lock(f, a, i) {
     )
   }
   if (id === 'trace') {
-    a.lastX = f.x
-    a.lastZ = f.z
-    for (let j = 0; j < segments; j++) parts.push(footprint(4, f.x, f.z, 0, 1.86, 0))
+    if (i === 0) {
+      a.lastX = f.x
+      a.lastZ = f.z
+      for (let j = 0; j < segments; j++) parts.push(footprint(4, f.x, f.z, 0, 2.22, 0))
+    } else {
+      const aim = atan2(f.x - a.x, f.z - a.z)
+      parts.push(footprint(0, f.x, f.z, aim + 0.58, 1.72, 28))
+      parts.push(footprint(0, f.x, f.z, aim - 0.58, 1.72, 28))
+      parts.push(footprint(4, a.lastX, a.lastZ, 0, 3.6, 0))
+    }
   }
   if (id === 'queen') {
     a.glasses = []
@@ -197,7 +228,8 @@ function lock(f, a, i) {
     }
   }
   if (id === 'flockfall') for (const r of [-0.52, 0, 0.52]) place(13 * sin(r), 13 * cos(r), 0.96, 13, r)
-  if (id === 'seam') parts.push(footprint(0, a.snap.x, a.snap.z, yaw + (i ? -0.72 : 0.85), 1.55, 28))
+  if (id === 'seam')
+    parts.push(footprint(0, a.snap.x, a.snap.z, yaw + a.side * 0.85, a.hard ? 2.12 : 1.85, 28))
   if (id === 'maw') {
     place(0, 0, i ? 4.85 : 4.35, 0, 0, 3)
     a.invert[i] = !!i
@@ -229,12 +261,20 @@ class Palace extends Theatre {
   ]
   get shelter() {
     const a = this.cast
+    if (a?.id === 'seam') return !!a.reflected
     if (a?.id === 'queen') return !!a.returned
     return a?.id === 'witness' && !danger(a, 0, this.x, this.z)
   }
   get hint() {
     const a = this.cast
-    if (a?.id === 'trace') return a.t < imprintTime ? 'She records your path' : 'Leave the trail!'
+    if (a?.id === 'seam' && a.fired)
+      return a.reflected
+        ? 'Reflected · strike now'
+        : a.bank
+          ? 'Cross silver to reflect or dodge red'
+          : 'Turn out of the cut'
+    if (a?.id === 'trace')
+      return a.t < imprintTime ? 'She records your path' : a.fired ? 'Evade the mirrored surge!' : 'Leave the trail!'
     if (a?.id === 'queen')
       return a.returned
         ? 'Crown undone · strike now'
@@ -287,7 +327,9 @@ class Palace extends Theatre {
       invert: [],
       fired: 0,
     })
-    for (let j = 0; j < b.beats.length; j++) if (!j || id !== 'hex') lock(this, a, j)
+    if (id === 'seam') a.hard = g.hard
+    for (let j = 0; j < b.beats.length; j++)
+      if (!j || (id !== 'hex' && id !== 'trace' && id !== 'seam')) lock(this, a, j)
     if (id === 'trace') this.nextExtra = this.serial + 3
     if (b.ultimate) {
       if (id === 'queen') this.encore = true
@@ -358,12 +400,21 @@ class Palace extends Theatre {
       prev = a.t
     a.t += dt
     if (a.id === 'trace' && prev < imprintTime) capture(a, this, prev)
+    if (a.id === 'trace' && prev < 2.1 && a.t >= 2.1) lock(this, a, 1)
     if (a.id === 'queen' && a.t <= a.beats[0]) relay(a, this, g)
     if (a.id === 'hex' && prev < 0.9 && a.t >= 0.9) lock(this, a, 1)
     if (a.id === 'hex' && prev < 1.7 && a.t >= 1.7) lock(this, a, 2)
+    if (a.id === 'seam' && a.fired === 1 && a.bank && !a.reflected && prev < a.beats[1])
+      crossMirror(this, a, g)
     for (const [mark, name, rate] of a.wind) if (prev < mark && a.t >= mark) cue(g, name, 0.56, rate)
     while (a.fired < a.beats.length && a.t >= a.beats[a.fired]) {
       const i = a.fired++
+      if (a.id === 'seam' && i === 0) catchShadow(this, a, g)
+      if (a.reflected && i === 1) {
+        this.poise = max(0, this.poise - 3400)
+        this.hitAt = this.clock
+        cue(g, 'shard', 0.68, 0.81)
+      }
       g.emit('accent', { a, i })
       cue(g, a.hit, a.ultimate ? 0.86 : 0.72, [1, 1.13, 0.79][i], i % 2 ? 0.21 : -0.21)
       if (a.ultimate && a.id !== 'queen') cue(g, 'shard', 0.56, 0.67 + i * 0.2)

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { mesh } from '../mesh'
 import { brush, markDistance } from './filigree'
+import { seamInk } from './seamInk'
 import { smooth } from '../combat'
 // Distances use the palace axes in duel.signed. No rescaling of a mark at
 // the edge of the court. Only the visible piece is clipped by the floor.
@@ -8,6 +9,7 @@ const ink = `
 ${brush}
 uniform vec3 hue;
 uniform float quiet,totality,relay,imprint;
+uniform float cutIndex,mirrorLine;
 uniform vec4 direction[9],box[9];
 uniform int count;
 uniform float inverseMark,age,progress,opacity,teeth,ultimate;
@@ -27,6 +29,7 @@ float fractures(vec2 p){
  return 1.-smoothstep(.0,.035,b-a);
 }
 ${markDistance}
+${seamInk}
 void main(){
  float radius=length(x);
  if(radius>13.73)discard;
@@ -46,6 +49,12 @@ void main(){
  float trim=border(d,.042)+.51*border(d-.172,.009);
  vec2 delta=x-mark.xy;
  vec2 local=vec2(dot(delta,vec2(mark.z,-mark.w)),dot(delta,mark.wz));
+ if(cutIndex>.5){
+   float w=max(.001,box[0].x);
+   if(abs(local.x)>1.64*w)discard;
+   gl_FragColor=paintSeam(local,w,trim,hold,hurry,hit);
+   return;
+ }
  float a=atan(delta.y,delta.x+.00001);
  vec2 flow=ultimate>.5||teeth>.5?vec2(length(delta)*.053,a*.95493):local.yx*vec2(.063,.25);
  vec2 grainUV=ink(flow-vec2(age*.5,.0),.78*age);
@@ -123,6 +132,8 @@ export function marks(scene, shared) {
   const batch = Array.from({ length: 2 }, () => {
     const u = {
       relay: { value: 0 },
+      cutIndex: { value: 0 },
+      mirrorLine: { value: 0 },
       imprint: { value: 0 },
       totality: { value: 0 },
       grain: shared.grain,
@@ -146,6 +157,7 @@ export function marks(scene, shared) {
       scene,
     )
     o.renderOrder = 1
+    o.name = 'MirrorCourt.Mark'
     return { u, o }
   })
   function update(f, a) {
@@ -154,21 +166,48 @@ export function marks(scene, shared) {
     let slot = 0
     for (let i = 0; i < a.beats.length; i++) {
       const list = a.marks[i],
-        start = i ? (a.id === 'hex' ? (i === 1 ? 0.9 : 1.7) : a.beats[i - 1] + 0.13) : 0,
+        start = i
+          ? a.id === 'hex'
+            ? i === 1
+              ? 0.9
+              : 1.7
+            : a.id === 'trace'
+              ? 2.1
+              : a.beats[i - 1] + (a.id === 'seam' ? 0 : 0.13)
+          : 0,
         age = a.t - a.beats[i]
-      const life = a.id === 'witness' ? 1.69 : i === a.beats.length - 1 ? 0.79 : 0.48
+      const bank = a.id === 'seam' && !i && a.bank
+      const life = bank
+        ? a.beats[1] - a.beats[0]
+        : a.id === 'witness'
+          ? 1.69
+          : i === a.beats.length - 1
+            ? 0.79
+            : 0.48
       if (!list.length || a.t < start || age > life) continue
       const { o, u } = batch[slot++]
       o.visible = true
       o.position.set(-f.ox, 0.013 + 0.002 * i, -f.oz)
-      u.opacity.value = smooth(start, start + 0.13, a.t) * (1 - smooth(0.097, life, age))
+      // Give Sever time to unfold its shadow before the mark fades.
+      const fadeAt = a.id === 'seam' ? 0.34 : 0.097
+      u.opacity.value = smooth(start, start + 0.13, a.t) * (1 - smooth(fadeAt, life, age))
       u.hue.value.setHex(hues[a.id])
       u.count.value = list.length
       u.age.value = age
+      u.cutIndex.value = a.id === 'seam' ? i + 1 : 0
+      u.mirrorLine.value = 0
+      o.renderOrder = 1
+      if (a.id === 'seam' && i === 1 && a.reflected) u.mirrorLine.value = 1
+      if (bank && age > 0.06) {
+        u.mirrorLine.value = 1
+        u.opacity.value = 1 - smooth(0, 0.15, a.t - (a.reflected || a.beats[1]))
+        o.renderOrder = 2
+      }
       u.progress.value = Math.min(1, (a.t - start) / (a.beats[i] - start))
       u.ultimate.value = +!!a.ultimate
       u.inverseMark.value = +!!a.invert[i]
       u.relay.value = +(a.id === 'queen')
+      if (a.id === 'queen') u.opacity.value *= 1 - smooth(-0.027, 0.073, age)
       if (a.returned) u.opacity.value *= 1 - smooth(0, 0.44, a.t - a.returned)
       u.imprint.value = +(a.id === 'trace')
       u.totality.value = +(a.id === 'witness')
