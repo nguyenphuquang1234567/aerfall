@@ -209,7 +209,11 @@ class Library extends Theatre {
       fired: 0,
     })
     if (a.ultimate) {
-      this.phase = id === 'whale' ? 2 : 3
+      const next = id === 'whale' ? 2 : 3
+      if (next > this.phase) {
+        this.phase = next
+        this.ultCycle = 0
+      }
       this.poise = 10300
       this.hpGate = false
       this.index = 0
@@ -278,18 +282,20 @@ class Library extends Theatre {
       if (this.idle > 0 || selectExtra(this, g)) return
       const plan = plans[this.phase - 1]
       const combo = !!this.chain && !this.hpGate
+      const repeat = this.hpGate || combo ? null : this.repeatUlt(g, 'whale', 'final', 'mosaic')
       let id = this.hpGate
         ? this.phase === 1
           ? 'whale'
           : 'final'
         : combo
           ? this.chain
-          : plan[this.index++ % plan.length]
+          : repeat || plan[this.index++ % plan.length]
       this.chain = null
-      if (!combo && !this.hpGate && g.distance < 2.8 && this.previous !== 'keep' && id === 'hare')
+      const ult = (spells[id] ?? hardMoves[id]).ultimate
+      if (!combo && !this.hpGate && !ult && g.distance < 2.8 && this.previous !== 'keep' && id === 'hare')
         id = 'keep'
       this.previous = id
-      if (spells[id].ultimate || (id === 'keep' && g.distance > 6.4) || (!combo && this.serial % 3 === 2))
+      if (ult || (id === 'keep' && g.distance > 6.4) || (!combo && this.serial % 3 === 2))
         this.glide(g, id)
       else this.conduct(g, id)
       return

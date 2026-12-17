@@ -404,8 +404,16 @@ class Palace extends Theatre {
       if (!j || (id !== 'hex' && id !== 'trace' && id !== 'seam')) lock(this, a, j)
     if (id === 'trace') this.nextExtra = this.serial + 3
     if (b.ultimate) {
-      if (id === 'vespers') this.encore = true
-      else this.phase = id === 'vesperal' ? 2 : 3
+      if (id === 'vespers') {
+        if (!this.encore) this.ultCycle = 0
+        this.encore = true
+      } else {
+        const next = id === 'vesperal' ? 2 : 3
+        if (next > this.phase) {
+          this.phase = next
+          this.ultCycle = 0
+        }
+      }
       this.index = 0
       this.hpGate = false
       this.poise = 10300
@@ -450,11 +458,12 @@ class Palace extends Theatre {
       let id = row[this.index % row.length],
         extra = false
       const last = g.hard ? 'dirge' : 'witness'
+      let repeat
       if (this.hpGate) id = this.phase === 1 ? 'vesperal' : g.hard && !this.encore ? 'vespers' : last
       else if (g.hard && this.serial >= this.nextExtra) {
         id = 'trace'
         extra = true
-      } else if (this.phase === 3 && this.index > 0 && this.index % 8 === 0) id = last
+      } else if ((repeat = this.repeatUlt(g, 'vesperal', last, 'vespers'))) id = repeat
       else if (this.phase > 1 && g.distance < 3 && this.previous === 'hex') id = 'maw'
       else if (id === this.previous) id = 'seam'
       if (!extra) this.index++

@@ -263,6 +263,7 @@ export class Theatre {
   flightPlan = null
   nextExtra = 1
   encore = false
+  ultCycle = 0
   serial = 0
   x = 0
   z = 6
@@ -272,6 +273,14 @@ export class Theatre {
   }
   get shelter() {
     return this.cast?.id === 'eclipse' && !danger(this.cast, 0, this.x, this.z)
+  }
+  repeatUlt(g, ult1, ult2, encoreUlt) {
+    if (this.phase < 2 || this.index <= 0 || this.index % 8 !== 0) return null
+    const pool = []
+    if (this.phase >= 3) pool.push(ult2)
+    if (g.hard && this.encore && encoreUlt) pool.push(encoreUlt)
+    pool.push(ult1)
+    return pool[this.ultCycle++ % pool.length]
   }
   lock() {
     this.locked = this.locked ? null : this.boss
@@ -387,7 +396,11 @@ export class Theatre {
       }
     }
     if (a.ultimate) {
-      this.phase = id === 'cathedral' ? 2 : 3
+      const next = id === 'cathedral' ? 2 : 3
+      if (next > this.phase) {
+        this.phase = next
+        this.ultCycle = 0
+      }
       this.index = 0
       this.hpGate = false
       this.poise = 10300
@@ -446,25 +459,25 @@ export class Theatre {
       this.idle -= dt
       if (this.idle > 0 || selectExtra(this, g)) return
       const set = sets[this.phase - 1]
+      const repeat = this.hpGate ? null : this.repeatUlt(g, 'cathedral', 'eclipse', 'requiem')
       let id = this.hpGate
         ? this.phase === 1
           ? 'cathedral'
           : 'eclipse'
-        : this.phase === 3 && this.index > 0 && this.index % 8 === 0
-          ? 'eclipse'
-          : set[this.index % set.length]
+        : repeat || set[this.index % set.length]
+      const ult = (score[id] ?? hardMoves[id]).ultimate
       // Punish hiding at the rim, or interrupt repeated melee pressure.
-      if (!score[id].ultimate && this.phase >= 2) {
+      if (!ult && this.phase >= 2) {
         if (g.distance > 11 && id === 'surge') id = 'reprise'
         else if (g.distance < 2.8 && id === 'strings' && this.previous !== 'surge') id = 'surge'
       }
       this.previous = id
       this.index++
       if (
-        (score[id].ultimate && hypot(this.ox, this.oz) > 0.1) ||
+        (ult && hypot(this.ox, this.oz) > 0.1) ||
         (id === 'reprise' && g.distance > 3.51) ||
         (id === 'surge' && g.distance < 3.66) ||
-        (!score[id].ultimate && this.index % 4 === 3)
+        (!ult && this.index % 4 === 3)
       )
         this.approach(g, id)
       else this.conduct(g, id)

@@ -4,6 +4,7 @@ import { BossRift, vitality } from '../src/rift/duel.js'
 import { Clockrose } from '../src/clockrose/garden.js'
 import { Eaves } from '../src/sayo/duel.js'
 import { Folio } from '../src/folio/duel.js'
+import { Veil } from '../src/veil/duel.js'
 import { hardMoves, repertoire, stave, threat } from '../src/rift/hard/score.js'
 
 const bosses = [
@@ -189,4 +190,61 @@ test('One caught chord protects against the Requiem finale even if the second ch
   assert.ok(a.chord)
   while (f.cast) g.tick(1 / 60)
   assert.equal(vitality - f.life, Math.round(a.damage[1] * 1.3))
+})
+
+const allUltBosses = [
+  [BossRift, 'cathedral', 'eclipse', 'requiem', 'eclipse'],
+  [Clockrose, 'dial', 'cocoon', 'hourglass', 'cocoon'],
+  [Eaves, 'murder', 'silence', 'moonfall', 'silence'],
+  [Folio, 'whale', 'final', 'mosaic', 'final'],
+  [Veil, 'vesperal', 'witness', 'vespers', 'dirge'],
+]
+
+test('All five bosses only repeat unlocked ultimates in both Normal and Hard without demoting phase', () => {
+  for (const [Boss, ult1, ult2Normal, encoreUlt, ult2Hard] of allUltBosses)
+    for (const hard of [false, true]) {
+      const ult2 = hard ? ult2Hard : ult2Normal
+      const triggerAt8 = (g) => {
+        const f = g.field
+        f.cast = f.flightPlan = f.chain = null
+        f.nextExtra = 999
+        f.index = 8
+        f.idle = 0
+        f.hpGate = false
+        g.tick(1 / 60)
+        return f.cast?.id ?? f.flightPlan?.id
+      }
+      // Phase 1 (no ultimate used yet): cannot repeat any ultimate
+      const g = duel(Boss, hard),
+        f = g.field
+      const p1 = triggerAt8(g)
+      assert.ok(![ult1, ult2, encoreUlt].includes(p1), `${Boss.name} P1 leaked ult ${p1}`)
+
+      // Phase 2 (ult 1 unlocked): repeats ult 1
+      f.phase = 2
+      f.encore = false
+      f.ultCycle = 0
+      assert.equal(triggerAt8(g), ult1)
+
+      // Phase 2 Hard after encore: alternates encoreUlt -> ult1
+      if (hard) {
+        f.encore = true
+        f.ultCycle = 0
+        assert.equal(triggerAt8(g), encoreUlt)
+        assert.equal(triggerAt8(g), ult1)
+      }
+
+      // Phase 3: cycles ult2 -> (encoreUlt on Hard) -> ult1, and never demotes phase below 3
+      f.phase = 3
+      f.encore = hard
+      f.ultCycle = 0
+      const order = hard ? [ult2, encoreUlt, ult1] : [ult2, ult1]
+      for (const expected of order) {
+        const chosen = triggerAt8(g)
+        assert.equal(chosen, expected)
+        // Finish flightPlan if boss leaped/glided to center, verify phase stays 3
+        for (let n = 0; n < 120 && f.flightPlan; n++) g.tick(1 / 60)
+        assert.equal(f.phase, 3)
+      }
+    }
 })

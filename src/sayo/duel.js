@@ -242,7 +242,11 @@ class Night extends Theatre {
       a.z = this.z
     }
     if (a.ultimate) {
-      this.phase = id === 'silence' ? 3 : max(2, this.phase)
+      const next = id === 'silence' ? 3 : 2
+      if (next > this.phase) {
+        this.phase = next
+        this.ultCycle = 0
+      }
       this.hpGate = false
       this.poise = 10300
       this.index = 0
@@ -312,19 +316,21 @@ class Night extends Theatre {
       if (this.idle > 0 || selectExtra(this, g)) return
       const plan = plans[this.phase - 1]
       const chained = this.chain
+      const repeat = this.hpGate || chained ? null : this.repeatUlt(g, 'murder', 'silence', 'moonfall')
       let id = this.hpGate
         ? this.phase === 1
           ? 'murder'
           : 'silence'
-        : chained || plan[this.index++ % plan.length]
+        : chained || repeat || plan[this.index++ % plan.length]
       this.chain = null
-      if (!this.hpGate && !chained && this.phase > 1 && !arts[id].ultimate) {
+      const ult = (arts[id] ?? hardMoves[id]).ultimate
+      if (!this.hpGate && !chained && this.phase > 1 && !ult) {
         if (g.distance > 11 && this.previous !== 'sever') id = 'sever'
         else if (g.distance < 3.2 && id === 'wire' && this.previous !== 'rake') id = 'rake'
       }
       this.previous = id
       if (
-        arts[id].ultimate ||
+        ult ||
         (id === 'rake' && g.distance > 3.95) ||
         (id === 'wire' && g.distance < 4.1) ||
         (id === 'sever' && g.distance < 3.11)

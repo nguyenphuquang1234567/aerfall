@@ -162,7 +162,9 @@ export function conductExtra(f, g, id) {
   }
   f.chain = null
   if (def.ultimate) {
+    if (!f.encore) f.ultCycle = 0
     f.encore = true
+    f.index = 0
     f.hpGate = false
     f.poise = 10300
     g.emit('hush', true)

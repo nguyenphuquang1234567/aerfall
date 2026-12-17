@@ -201,10 +201,12 @@ class Conservatory extends Theatre {
     }
     if (id === 'echo') a.spots.push({ x: this.x, z: this.z })
     if (a.ultimate) {
-      if (this.phase < 3) {
-        this.phase = id === 'dial' ? 2 : 3
-        this.index = 0
+      const next = id === 'dial' ? 2 : 3
+      if (next > this.phase) {
+        this.phase = next
+        this.ultCycle = 0
       }
+      this.index = 0
       this.hpGate = false
       this.poise = 10300
       if (id === 'cocoon') a.seal = sealPower
@@ -270,21 +272,23 @@ class Conservatory extends Theatre {
       this.idle -= dt
       if (this.idle > 0 || selectExtra(this, g)) return
       const pattern = dances[this.phase - 1]
+      const repeat = this.hpGate || this.chain ? null : this.repeatUlt(g, 'dial', 'cocoon', 'hourglass')
       let id = this.hpGate
         ? this.phase === 1
           ? 'dial'
           : 'cocoon'
-        : this.chain || pattern[this.index % pattern.length]
+        : this.chain || repeat || pattern[this.index % pattern.length]
       if (!this.chain) this.index++
       const combo = !!this.chain
       this.chain = null
-      if (!combo && !moves[id].ultimate && this.phase > 1) {
+      const ult = (moves[id] ?? hardMoves[id]).ultimate
+      if (!combo && !ult && this.phase > 1) {
         if (g.distance > 12 && this.previous !== 'lunge') id = 'lunge'
         if (g.distance < 3 && id === 'flock' && this.previous !== 'briar') id = 'briar'
       }
       this.previous = id
       if (
-        moves[id].ultimate ||
+        ult ||
         (id === 'briar' && g.distance > 5.1) ||
         (id === 'flock' && g.distance < 4.55) ||
         (id === 'echo' && this.phase > 1 && !combo)
