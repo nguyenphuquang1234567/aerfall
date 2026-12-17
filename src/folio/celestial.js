@@ -3,7 +3,7 @@ import { smooth, clamp } from '../combat'
 import { workshop, star } from './craft'
 import { compass, prints } from './ending.js'
 
-const { PI, atan2, hypot, abs } = Math
+const { PI, atan2, hypot } = Math
 const honey = 0xffb948,
   frost = 0xb4f6ff,
   pearl = 0xfff8cd,
@@ -118,16 +118,26 @@ function relief(low) {
   })
 }
 
-// Curved, asymmetric flight feathers escape with a delayed twist.
+// The pinions open out of the crescents. Keep their leading edges sharp
+// and bank each shaft forward so the fan has depth even on a high camera.
 function vane(low) {
-  return surface(low ? 13 : 26, low ? 6 : 10, (u, v) => {
-    const a = TAU * v,
-      wide = sin(PI * u) * (0.18 + 0.061 * cos(a)) * (1.19 - 0.54 * u)
-    const slot = 1 - 0.52 * Math.max(0, cos(11 * PI * u + sin(a))) ** 9
+  return surface(low ? 26 : 48, low ? 8 : 14, (u, v) => [u, 2 * v - 1, sin(PI * u)])
+}
+// Eight cupped rays meet at a shared tip in front of the book. Across
+// each ray the centre is a raised keel, the shoulders recede and the
+// narrow outer edge curls forward. An extra margin carries the penumbra.
+function starburst(low) {
+  const rows = low ? 18 : 36,
+    cols = low ? 12 : 24
+  return surface(rows, cols, (u, v) => {
+    const b = v * 2 - 1,
+      edge = Math.abs(b)
+    const waist = (1 - u) * (1 - u) * (1 - u)
+    const bow = sin(PI * u)
     return [
-      0.25 * u * u + cos(a) * wide * slot,
       u,
-      0.18 * sin(PI * u) + 0.28 * u * u + 0.25 * wide * sin(a),
+      b * (2.51 * waist + 0.48 * bow + 0.12),
+      (1 - u) * (0.84 - 1.25 * edge) + bow * (0.18 + 0.51 * edge * edge),
     ]
   })
 }
@@ -141,9 +151,10 @@ export function skyGroups(group, low) {
     harp: group('Twin crescents', moonHarps(low), 51, 2, true),
     north: group('Polaris', northStar(), 52, 1, true),
     relief: group('Folded compass', relief(low), 53, 1, false, 1),
-    vane: group('Silver pinions', vane(low), 54, 24, false, 3),
-    cord: group('Star chart', cord, 55, 32, false, 2),
-    pin: group('Star pins', star(), 56, 32, false, 3),
+    vane: group('Silver pinions', vane(low), 54, 16, false, 3),
+    cord: group('Star chart', cord, 55, 14, false, 2),
+    pin: group('Star pins', star(), 56, 16, false, 3),
+    flareRays: group('Daybreak prism', starburst(low), 57, 8, false, 2),
   }
 }
 
@@ -153,25 +164,53 @@ export const skyVertex = `
    float lift=smoothstep(-.04,.127,age)*(1.-smoothstep(.22,.94,age));
    float ridge=.15+.85*f;
    float keel=sin(3.141592*r);
-   p.y=.044+lift*ridge*(keel*(1.34+.61*r)+.96*r*r+.53*(1.-r));
+   p.y=.044+lift*ridge*(keel*(1.55+.71*r)+1.21*r*r+.81*(1.-r));
  #elif INK==54
-   float twist=.99*uv.x+.37*sin(2.1*time+paint.x);
-   p.xz=mat2(cos(twist),sin(twist),-sin(twist),cos(twist))*p.xz;
+   float t=paint.x,k=paint.y,fan=paint.z;
+   float s=uv.x,b=2.*uv.y-1.,curve=sin(3.14159*s);
+   float bank=sin(1.42*k+.48*s);
+   float rib=pow(max(.0001,curve),.69)*(1.67-.38*s);
+   float spread=fan*(.86+.14*s);
+   float bend=sin(3.14159*s)*(.91+.72*k);
+   float barb=b*rib;
+   p.x=(13.-9.55*k*k+1.55*sin(k*3.14))*s+1.46*curve-.43*barb;
+   p.y=1.36*s+bend+s*s*(9.36-9.3*k)*spread+barb*(1.16-.13*bank);
+   p.z=(-3.+15.6*k)*spread*s+.65*curve+-barb*(.28+.48*bank)+rib*(1.-abs(b))*.44;
+   p.y+=s*curve*.46*sin(4.2*s-7.*t+k);
+ #elif INK==57
+   // The outer rays are swept back towards the sky. Their root never
+   // leaves the suspended jewel during the transition to sunrise.
+   float r=uv.x, t=paint.x, shortRay=paint.y;
+   // Cut each arm to its own 45-degree sector, in world units. The
+   // blades can extend by different lengths without crossing at the hub.
+   float axial=r*length(instanceMatrix[0].xyz);
+   float w=max(.0001,length(instanceMatrix[1].xyz));
+   float clipWidth=axial*.41421/w;
+   p.y=sign(p.y)*min(abs(p.y),clipWidth*abs(2.*uv.y-1.));
+   p.z*=smoothstep(0.,1.23,axial);
+   p.z+=r*r*(shortRay*1.12-.97)*(1.-smoothstep(.31,.75,t));
+   dye.z=axial;
 `
 
 export const skyFragment = `
  #elif INK==51
-   float shine=smoothstep(.69,1.,sin(5.*local.y+1.9*local.x-time*6.));
-   float opal=smoothstep(.21,.45,dye.b-dye.r);
-   float gem=smoothstep(.53,.82,length(local.xy));
-   c*=.64+.32*shading+.15*shine;
-   c=mix(c, mix(vec3(.08,.14,.45),vec3(.43,1.05,1.27),.48+.38*local.y+.13*shine),opal*gem);
-   c+=vec3(.89,.69,.29)*fresnel*(.2+.41*shine);
-   c+=vec3(.32,.75,1.2)*max(.0,dye.b-dye.r)*(.023+.31*shine);
+   float opal=smoothstep(.2,.46,dye.b-dye.r);
+   float w=length(local.xy);
+   float strand=sin(w*30.+local.y*3.+time*2.6);
+   float shine=smoothstep(.66,1.,sin(3.2*local.y+1.9*local.x-time*4.));
+   float ray=smoothstep(.82,.99,w);
+   float dust=flow(local.xy*.6,time*.11).x;
+   vec3 glass=mix(vec3(.022,.019,.24),vec3(.024,.57,1.26),.26+.35*local.y+.19*strand+.41*dust);
+   glass+=vec3(.22,.88,1.17)*(.64*shine+.72*ray+fresnel);
+   c=mix(c*(.76+.34*shading),glass,opal);
+   c+=vec3(1.6,.91,.31)*(.28*shine+fresnel*.57)*(1.-opal);
+   c+=vec3(1.47,1.25,.68)*(line(w-.982,.009)+.27*line(w-.54,.009));
+   c+=vec3(1.22,.91,.45)*(1.-smoothstep(.12,.4,w));
  #elif INK==52
    float radius=length(local.xy);
    float fire=smoothstep(.84,.999,sin(radius*7.-time*9.));
    c*=.51+.61*shading+.39*fire;
+   c+=vec3(1.36,.82,.15)*(1.-smoothstep(.03,.32,radius));
    c+=vec3(.91,.64,.21)*(.5*fresnel+.22*fire);
  #elif INK==53
    float f=fract(8.*v), ridge=abs(2.*f-1.), r=u;
@@ -181,29 +220,79 @@ export const skyFragment = `
    float etch=line(ridge-.92,.013)+line(ridge-.073,.012)+line(r-.921,.006);
    float inner=line(abs(r-.54)+.46*(1.-ridge)-.275,.012);
    float field=flow(vec2(3.*r,v*5.),age*.12).x;
-   float blaze=1.-smoothstep(.013,.149,age);
+   float blaze=1.-smoothstep(.009,.102,age);
    float seam=exp(-16.*abs(1.-ridge))+.6*exp(-19.*abs(1.-r));
-   float fire=smoothstep(.18,.92,ridge)*(.03+.37*facet);
+   float fire=smoothstep(.18,.92,ridge)*(.03+.19*facet);
    float foil=.5+.5*cos(v*50.265+field*.58);
    float crown=smoothstep(.0,.6,age);
    vec3 cold=mix(vec3(.025,.025,.146),vec3(.49,.037,.16),.04+.63*facet2+.17*field+.13*crown);
    c=mix(cold,vec3(1.39,.37,.075),.12*field+.26*facet+.34*fire+.12*foil+.14*crown);
    float stroke=line(r-.75-.073*ridge,.004)+.66*line(r-.71-.073*ridge,.002);
    float light=exp(-21.*abs(r-(.18+1.4*age)))*(.18+.48*ridge);
-   c+=vec3(1.92,1.12,.44)*(.52*seam+.56*etch+.42*inner+fire+.47*blaze+.23*stroke+light);
+   c+=vec3(1.92,1.12,.44)*(.61*seam+.51*etch+.44*inner+fire+.38*blaze+.19*stroke+light);
    c+=vec3(.16,.26,.42)*fresnel;
+   // Once light has left the page, only the gold creases stay hot.
+   float shadow=smoothstep(.045,.22,age)*(1.-smoothstep(.41,.79,age));
+   c=mix(c,c*vec3(.44,.19,.41)+vec3(.04,.014,.082),shadow*(1.-min(1.,seam+.26*etch)));
    alpha*=1.-smoothstep(.34,.98,age+.22*field-.13*ridge);
  #elif INK==54
-   float barb=.5+.5*sin(u*84.+abs(cos(v*6.283))*3.27);
-   float spine=line(cos(v*6.283),.065);
-   float tip=smoothstep(.79,.97,u)+.63*line(u-.73,.016);
-   c=mix(vec3(.14,.17,.64),vec3(.28,1.,1.49),.26+.59*u+.13*barb);
-   c=mix(c,vec3(2.16,1.39,.52),min(1.,tip+spine+.4*fresnel));
-   c*=.77+.37*shading;
+   float t=dye.x,k=dye.y;
+   float shaft=(v-.5)*2.+.14*sin(3.14159*u);
+   float edge=abs(2.*v-1.);
+   vec2 silk=flow(vec2(.44*u-.41*t, .14*v+.36*k),t*.22);
+   float plane=.5+.5*sign(shaft);
+   float fold=abs(shaft);
+   float current=.53+.41*sin(5.*u+3.*v+4.*silk.x-3.6*t);
+   float sky=smoothstep(.37,1.02,.19*u+.33*plane+.32*current+.37*silk.x);
+   float tip=smoothstep(.64,.944,u-.09*silk.x);
+   float cut=abs(fract(19.*u-1.41*fold+.61*silk.x)-.5);
+   float comb=(1.-smoothstep(.008,.09,cut))*smoothstep(.54,.94,edge);
+   float plume=.48+.47*cos(8.*u-3.4*t-1.36*k);
+   vec3 ink=mix(vec3(.009,.012,.14),vec3(.14,.018,.41),current);
+   ink=mix(ink,vec3(.019,.33,.81),sky);
+   ink=mix(ink,vec3(.42,1.12,1.39),tip*(.6+.4*plume));
+   float seam=exp(-8.*fold)*(.12+.71*plume);
+   float lip=line(edge-.915,.013)+.43*line(edge-.81,.008);
+   float star=abs(u-.71+.08*k)+.19*fold;
+   float gilt=line(star-.086,.003)*.72+line(star-.063,.002)*.33;
+   float spark=exp(-42.*abs(u-.71+.08*k)-7.*fold);
+   float sweep=exp(-12.*abs(u-2.9*t+.13*k));
+   c=ink*(.63+.32*shading)+vec3(.14,.86,1.31)*(seam+.48*sweep+.34*comb);
+   c+=mix(vec3(.54,1.24,1.63),vec3(1.82,1.21,.44),tip)*(.42*lip+.33*line(fold,.016)+gilt+1.7*spark);
+   c+=vec3(1.39,.79,.24)*smoothstep(.02,.97,plume)*line(edge-.91,.015);
+   alpha*=smoothstep(.012,.26,u)*(1.-.67*comb)*(1.-smoothstep(.95,1.,edge))*(.88+.11*plane);
  #elif INK==55
    c=vec3(1.76,1.32,.75)*(.79+.34*fresnel);
  #elif INK==56
    c*=.74+.32*shading+.51*fresnel;
+ #elif INK==57
+   float t=dye.x,minor=dye.y;
+   float b=abs(2.*v-1.);
+   float taper=1.-smoothstep(.05,.89,u);
+   float hub=1.-smoothstep(.31,1.77,dye.z);
+   float margin=b-mix((.12+.65*taper)*(1.-smoothstep(.51,1.,u)),1.16,hub);
+   float blade=1.-smoothstep(-.01,.01+fwidth(margin),margin);
+   float thread=line(margin+.083,.012)+.61*line(margin-.08,.009)*taper;
+   float fillet=abs(u-.36)+.37*b;
+   float etch=line(fillet-.154,.004)+.43*line(fillet-.101,.002);
+   float shaft=exp(-11.*b);
+   float rim=exp(-24.*abs(margin));
+   float pass=exp(-9.*abs(u-2.2*t+.21*minor));
+   float shadow=.09+.51*step(.5,v)+.23*pass;
+   float rise=smoothstep(.13,.48,t);
+   vec3 dark=mix(vec3(.068,.009,.135),vec3(.32,.048,.15),rise);
+   vec3 amber=mix(vec3(.98,.19,.04),vec3(1.39,.41,.091),rise);
+   vec3 gold=vec3(2.28,1.42,.46);
+   c=mix(dark,amber,shadow*(.46+.46*u)+.22*shaft);
+   c+=gold*(.71*shaft+.42*rim+.51*thread+.46*etch+.18*pass);
+   c=mix(gold*(.57+.31*thread),c,blade);
+   c+=vec3(1.31,.86,.32)*hub;
+   c+=gold*(1.26*exp(-36.*b)+.31*pass*u);
+   // A dark channel down the facets separates the star from its border.
+   c*=1.-.81*line(margin+.14,.025)*taper*blade;
+   c=mix(c,vec3(3.1,1.96,.98),hub*hub);
+   alpha*=max(blade, max(thread, .36*exp(-4.*max(0.,margin))))*(1.-smoothstep(.89,1.,b)*(1.-hub));
+   alpha*=1.-smoothstep(.92,1.,u);
 `
 
 // Two different stellar figures in the gaps between the compass points.
@@ -234,17 +323,18 @@ const bright = [2.37, 1.86, 0.94],
   silver = [0.87, 1.71, 2.18],
   enamel = [1.26, 1.16, 1.07]
 export function lastIllustration(pool, mobile) {
-  const { harp, north, cord, relief, pin, vane } = pool
+  const { harp, north, cord, relief, pin, vane, flareRays } = pool
   const attr = new Float32Array(3)
-  const coords = new Float32Array(24)
+  const coords = new Float32Array(charts[0].length * 3)
   function moons(m, t, f, cam) {
     const c = cos(m.yaw),
       s = sin(m.yaw)
-    const alight = windowed(-1.52, -0.81, 0.49, 0.93, t)
-    const plunge = smooth(-0.39, -0.012, t)
-    const release = flare(t / 0.38)
+    const alight = windowed(-1.61, -0.73, 0.55, 1.07, t)
+    const plunge = smooth(-0.26, 0.009, t)
+    const release = flare(t / 0.48)
     const lift = cam.reduced ? 0.54 : 1
-    const flash = windowed(-0.04, 0.052, 0.19, 0.58, t)
+    const flash = windowed(-0.007, 0.041, 0.087, 0.48, t)
+    const breathe = windowed(-0.42, -0.21, -0.12, 0.06, t)
     for (let i = 0; i < 2; i++) {
       const side = sides[i],
         chart = charts[i]
@@ -252,37 +342,41 @@ export function lastIllustration(pool, mobile) {
         const [u, v] = chart[j],
           k = j * 3
         const spring = flare((t - 0.016 * j) / 0.35) * (1 - smooth(0.42, 0.87, t))
-        const h = 0.124 + lift * spring * (1.11 + 2.78 * (0.5 + 0.5 * cos(j * 2.17 + i))) + 0.12 * alight
+        const h = 0.124 + lift * spring * (0.88 + 1.92 * (0.5 + 0.5 * cos(j * 2.17 + i))) + 0.12 * alight
         coords[k] = u * c + v * s - f.ox
         coords[k + 1] = h
         coords[k + 2] = v * c - u * s - f.oz
       }
       // The two tips strike the page on the exact damage frame and rebound.
-      const height = (1 - plunge) * lift * 2.93 + lift * release * 1.03 + 5 * smooth(0.46, 1.06, t) * lift
-      const radius = (2.58 + 0.48 * flash + 0.72 * release) * alight
-      const lean = side * (0.25 - 0.61 * plunge + 0.88 * release)
+      const height = (1 - plunge) * lift * 2.24 + lift * release * 0.49 + 5 * smooth(0.54, 1.08, t) * lift
+      const radius = (3.17 - 0.69 * breathe + 0.66 * flash + 1.46 * release) * alight
+      const lean = side * (0.11 - 0.48 * plunge + 0.68 * release)
       // Keep both moons framing the bird as the camera orbits.
       // Only the book illustration turns. The ground chart is world locked.
       const yaw = cam.yaw - side * 0.24
-      const across = side * (11.56 + 0.51 * release)
-      const mx = across * cos(cam.yaw) - 4.26 * sin(cam.yaw) - f.ox
-      const mz = -4.26 * cos(cam.yaw) - across * sin(cam.yaw) - f.oz
-      harp(mx, radius * 0.96 + height + 0.07, mz, yaw, -0.38, lean, side * radius, radius, radius, enamel)
+      const across = side * (12.64 - 1.6 * plunge + 1.28 * release)
+      const mx = across * cos(cam.yaw) - 5.18 * sin(cam.yaw) - f.ox
+      const mz = -5.18 * cos(cam.yaw) - across * sin(cam.yaw) - f.oz
+      harp(
+        mx,
+        radius * 0.971 + height + 0.07,
+        mz,
+        yaw,
+        -0.29,
+        lean,
+        side * radius,
+        radius,
+        radius,
+        enamel,
+      )
       for (let j = 0; j < chart.length; j++) {
         const k = j * 3,
           x = coords[k],
           y = coords[k + 1],
           z = coords[k + 2]
         const lit = windowed(-1.62 + 0.078 * j, -1.35 + 0.078 * j, 0.45 + 0.021 * j, 0.86 + 0.017 * j, t)
-        const r = lit * (0.13 + 0.126 * (j % 3 === 0) + flash * 0.22)
+        const r = lit * (0.094 + 0.137 * (j % 3 === 0) + flash * 0.136)
         pin(x, y, z, cam.yaw, -0.49, j * 0.43, r, r * 1.56, r, j % 3 === 0 ? bright : silver, lit)
-        // When the stars lift, their reflections unspool into tiny pendants.
-        if (j % 2 === 0 && y > 0.29) {
-          const thread = (y - 0.26) * 0.88
-          const bead = r * 0.76 * smooth(0, 0.65, thread)
-          cord(x, y - thread, z, cam.yaw, 0, PI * 0.5, thread, 0.63, 0.63, silver, lit * 0.67)
-          pin(x, y - thread, z, cam.yaw, -0.29, -0.08, bead, bead * 2.3, bead, silver, lit)
-        }
         if (j > 0) {
           const dx = x - coords[k - 3],
             dy = y - coords[k - 2],
@@ -296,45 +390,77 @@ export function lastIllustration(pool, mobile) {
             0,
             Math.asin(dy / length),
             length,
-            1 + flash,
-            1 + flash,
+            0.77 + flash,
+            0.77 + flash,
             bright,
             lit * (0.51 + 0.38 * flash),
           )
         }
       }
-      const count = mobile ? 5 : 8
+      // The wingbeat hands momentum to the fan from the long upper
+      // primaries to the short ones that curl toward the viewer.
+      const count = mobile ? 6 : 8
       for (let j = 0; j < count; j++) {
-        const age = clamp((t - j * 0.012) / (0.89 - 0.04 * (j % 3)))
-        if (age <= 0 || age >= 1) continue
-        const k = j * 3
-        const motion = flare(age)
-        const reach = motion * side * (1.03 + 0.91 * sin(j * 4.16))
-        const size = windowed(0, 0.15, 0.51, 1, age) * (0.97 + 1.13 * abs(cos(j * 2.53)))
-        const y = lift * (1.69 + 1.72 * abs(sin(j * 2.13))) * sin(age * PI) + 0.15
+        const k = j / (count - 1)
+        const age = t - 0.091 * k
+        const open = flare((age + 0.03) / 0.33)
+        const end = smooth(0.38 + 0.14 * k, 1.04, age)
+        const span = (0.07 + 0.93 * open) * (1 - end * 0.4)
+        const visible = windowed(-0.08, 0.073, 0.46, 0.88, age)
+        if (visible <= 0) continue
+        attr[0] = age
+        attr[1] = k
+        attr[2] = (0.16 + 0.84 * open) * (1 - 0.71 * end)
         vane(
-          coords[k] + c * reach,
-          y,
-          coords[k + 2] - s * reach,
-          cam.yaw + 1.26 * sin(j + age),
-          0.36 - 0.71 * age,
-          side * (0.61 * cos(j * 2) - age * 2.33),
-          size,
-          size,
-          size,
-          silver,
-          1 - smooth(0.57, 1, age),
+          mx - side * 2.24 * cos(cam.yaw),
+          0.67 + 1.29 * (1 - k) + end * 3.45,
+          mz + side * 2.24 * sin(cam.yaw) - 0.42,
+          cam.yaw,
+          0,
+          0,
+          side * span,
+          span * (cam.reduced ? 0.77 : 1) * (mobile ? 1.09 : 1),
+          span,
+          attr,
+          visible,
         )
       }
     }
   }
   function compassRose(m, t, f, cam) {
-    const strike = windowed(-0.075, 0.021, 0.103, 0.42, t)
-    const settle = flare(t / 0.6)
-    const draw = windowed(-1.44, -0.46, 0.19, 0.85, t)
-    const lock = smooth(-1.38, -0.19, t)
-    const fall = smooth(-0.198, 0, t)
-    const y = 1.26 + (cam.reduced ? 1.3 : 5.1) * (1 - fall) + settle * 0.31
+    const strike = windowed(-0.012, 0.03, 0.079, 0.32, t)
+    const draw = windowed(-1.54, -0.49, 0.026, 0.13, t)
+    const lock = smooth(-1.42, -0.37, t)
+    const coil = windowed(-0.39, -0.25, -0.17, 0.003, t)
+    const fall = smooth(-0.16, 0, t)
+    const open = flare(t / 0.26)
+    const rise = smooth(0.28, 0.83, t)
+    const y =
+      0.84 + (cam.reduced ? 3.89 : 5.98) * (1 - fall) + open * (cam.reduced ? 2.86 : 4.58) + rise * 3.35
+    // A sharp vertical ignition followed by the unfolding cross-rays.
+    // The prism contracts back into a distant star as daylight takes over.
+    const retreat = cam.reduced ? 1.5 : 4.4
+    const z = -retreat * rise,
+      x0 = z * sin(cam.yaw) - f.ox,
+      z0 = z * cos(cam.yaw) - f.oz
+    if (t > 0 && t < 0.84) {
+      const fold = 1 - smooth(0.35, 0.8, t)
+      for (let j = 0; j < 8; j++) {
+        const minor = j % 2,
+          vertical = j % 4 === 0
+        const age = t - (vertical ? 0 : minor ? 0.077 : 0.038)
+        if (age <= 0) continue
+        const bloom = flare(age / (vertical ? 0.122 : 0.19))
+        const size = j === 4 ? y : vertical ? 9.14 : minor ? 7.51 : 21.91
+        const travel = bloom * (1 - 0.78 * rise)
+        const length = size * travel * (1 + 0.13 * strike)
+        const width = (0.24 + 0.76 * bloom) * fold * (minor ? 0.66 : 1.04)
+        attr[0] = t
+        attr[1] = minor
+        attr[2] = 0
+        flareRays(x0, y, z0, cam.yaw, -0.18, PI * 0.5 - j * PI * 0.25, length, width, 1.2, attr, fold)
+      }
+    }
     // Flatten the embossed page along its own eight creases. The full
     // footprint is already printed when the raised folds catch the light.
     if (t >= -0.021 && t < 0.99) {
@@ -354,19 +480,8 @@ export function lastIllustration(pool, mobile) {
       )
     }
     if (draw > 0.001) {
-      const h = draw * (0.78 + 1.24 * lock + 1.42 * strike)
-      north(
-        -f.ox,
-        y,
-        -f.oz,
-        cam.yaw,
-        -0.16 - 0.75 * fall + 0.27 * settle,
-        0.44 * (1 - lock),
-        h,
-        h,
-        h,
-        enamel,
-      )
+      const h = draw * (1.17 + 1.83 * lock - 1.21 * coil + 0.96 * strike - 1.95 * open)
+      north(x0, y, z0, cam.yaw, -0.22 - 0.32 * fall + 0.36 * open, 0.74 * (1 - lock), h, h, h, enamel)
     }
     const turn = m.yaw
     for (let j = 0; j < 8; j++) {
@@ -375,10 +490,10 @@ export function lastIllustration(pool, mobile) {
       const v = (j % 2 ? Math.sign(cos(a)) * 0.5 : cos(a)) * m.w
       const x = u * cos(turn) + v * sin(turn),
         z = v * cos(turn) - u * sin(turn)
-      const arc = smooth(-1.31 + 0.05 * (j % 2), -0.108, t)
+      const arc = smooth(-1.21 + 0.05 * (j % 2), -0.232, t)
       const k = (1 - arc) * 0.88
       const glow = windowed(-1.5, -0.78, -0.16, -0.04, t)
-      const r = glow * (0.138 + 0.067 * (j % 2))
+      const r = glow * (0.207 + 0.078 * (j % 2))
       if (r > 0)
         pin(
           x * k - f.ox,
@@ -393,8 +508,8 @@ export function lastIllustration(pool, mobile) {
           bright,
         )
       if (t > 0) {
-        const flight = flare(t / 0.37)
-        const scale = windowed(0, 0.074, 0.32, 0.83, t) * (0.41 - 0.08 * (j % 2))
+        const flight = flare(t / 0.3)
+        const scale = windowed(0, 0.074, 0.32, 0.83, t) * (0.29 - 0.053 * (j % 2))
         const reach = flight * 0.878
         const height = 0.27 + flight * (0.62 + 1.1 * (j % 2)) * (1 - smooth(0.34, 0.84, t))
         pin(

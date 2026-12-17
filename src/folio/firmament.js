@@ -2,6 +2,7 @@
 // gouache horizon gives the islands a vanishing point below the arena.
 export const heavens = `
 uniform vec4 fable;
+uniform vec2 witch;
 float fleck(vec2 p){
  vec3 s=fract(p.xyx*vec3(.123,.173,.197));
  s+=dot(s,s.yzx+19.17);
@@ -47,8 +48,44 @@ vec3 beyond(vec3 n){
  c=mix(c,vec3(1.41,.67,.336),horizon*(.62+.21*h));
  c+=vec3(.34,.19,.064)*exp(-4.*abs(p.y-.039))*horizon;
  float midnight=smoothstep(12.79,14.71,t)*(1.-dawn);
- c*=mix(vec3(1.),vec3(.41,.46,.74),midnight);
- c+=vec3(.46,.75,1.)*midnight*light;
+ // Let the far clouds recede into a star field. Cold backlight climbs
+ // from below the rim when the swallow opens its wings.
+ float exhale=smoothstep(14.82,15.08,t)*(1.-smoothstep(15.28,15.99,t));
+ float hush=smoothstep(14.4,14.71,t)*(1.-smoothstep(14.78,14.89,t));
+ float arm=exp(-6.6*abs(mist+.04-.08*exhale));
+ vec3 deep=c*vec3(.039,.082,.175)+vec3(.009,.009,.05)*h;
+ deep+=vec3(.025,.045,.22)*arm*(.53+.52*a);
+ deep+=vec3(.042,.273,.48)*exhale*arm*(.45+h);
+ float neb=exp(-8.*abs(mist+.21+.16*(a-.5)));
+ deep+=vec3(.22,.041,.25)*neb*h;
+ deep+=vec3(.039,.22,.51)*neb*arm;
+ deep+=vec3(.073,.37,.51)*exhale*exp(-23.*abs(cloud+.11))*(.3+.7*a);
+ float curtain=exp(-7.*abs(mist+.22+.24*sin(6.283*p.x+.31*h)));
+ float rays=.64+.23*sin(71.*p.x+.8*h)+.13*sin(152.*p.x+2.9*h);
+ deep+=vec3(.024,.21,.32)*curtain*exhale*rays;
+ deep+=vec3(1.61,1.78,2.32)*light;
+ float inhale=smoothstep(16.58,17.27,t)*(1.-smoothstep(17.51,17.67,t));
+ float ember=smoothstep(17.51,17.78,t)*(1.-smoothstep(17.88,18.42,t));
+ deep*=mix(vec3(1.),vec3(.22,.085,.29),inhale);
+ deep+=vec3(.69,.091,.055)*ember*arm*(.23+1.19*h);
+ deep+=vec3(.36,.047,.16)*ember*(.18+.69*a);
+ // Light travels from the book through the clouds. Project the world
+ // axis of the lifted star onto the sky, even off-centre near the rail.
+ if(ember>0.){
+   vec3 center=normalize(vec3(-witch.x,5.32,-witch.y)-cameraPosition+vec3(1.e-5));
+   vec3 right=normalize(cross(center,vec3(0.,1.,0.))+vec3(1.e-5));
+   vec2 path=vec2(dot(n,right),dot(n,cross(right,center)));
+   float r=length(path), a=atan(path.y,path.x+.00001);
+   float rays=skyNoise(vec2(cos(a),sin(a))*13.3+.26*h);
+   float cloud=skyNoise(vec2(11.*a,r*1.8-t*3.3));
+   float shafts=smoothstep(.37,.91,rays+.16*cloud)*(1.-smoothstep(.24,.87,r));
+   float v=abs(path.y);
+   float dawnbeam=exp(-11.*v)*(.8+.65*cloud)+.96*exp(-79.*v);
+   deep*=vec3(.67,.49,.61);
+   deep+=(vec3(1.28,.312,.081)*dawnbeam+vec3(.86,.164,.079)*shafts*(.44+.63*arm)
+      +vec3(.92,.306,.144)*exp(-5.6*r))*ember;
+ }
+ c=mix(c,deep*(1.-.56*hush),midnight);
  return c;
 }`
 
@@ -75,6 +112,8 @@ vec3 endLeaf(vec2 p,float noise){
  float trim=line(edge-.76-.21*sin(24.*atan(q.x,q.y+.00001)),.018);
  vec3 gold=vec3(1.51,.871,.384);
  ink+=gold*(.62*gild+.37*trim+point*(.48+.36*sin(t*1.35+v*7.))+.17*light);
+ float dip=smoothstep(13.,14.81,t)*(1.-smoothstep(17.54,18.13,t));
+ ink*=mix(vec3(1.),vec3(.36,.39,.61),dip);
  ink+=vec3(.26,.19,.31)*(.61+.25*noise)*fable.z;
  return ink;
 }`

@@ -135,7 +135,17 @@ async function run(id) {
           }
         }
         const label =
-          t < 3.48 ? 'release' : t < 7.98 ? 'ink' : t < 11.9 ? 'stars' : t < 17.52 ? 'wings' : 'dawn'
+          t < 3.48
+            ? 'release'
+            : t < 7.98
+              ? 'ink'
+              : t < 11.9
+                ? 'stars'
+                : t < 15.8
+                  ? 'wings'
+                  : t < 18.32
+                    ? 'prism'
+                    : 'dawn'
         const stat = (report.peaks[label] ??= { frames: 0, calls: 0, fx: 0, tris: 0 })
         stat.frames++
         for (const k of ['calls', 'fx', 'tris']) stat[k] = Math.max(stat[k], pipe.stats[k])
@@ -153,7 +163,9 @@ async function run(id) {
     requestAnimationFrame(track)
   }, capture)
   if (!capture) {
-    for (const phase of [1.32, 5.22, 9.55, 12.84, 14.61, 14.98, 15.36, 16.93, 17.61, 17.86, 18.64]) {
+    for (const phase of [
+      1.32, 5.22, 9.55, 12.84, 14.61, 14.88, 15.12, 15.63, 16.71, 17.33, 17.54, 17.81, 18.11, 18.64,
+    ]) {
       await p.waitForFunction((t) => qa.g.field.cast?.t >= t, phase)
       await p.screenshot({ path: dir + '/' + phase + '.jpg', quality: 94, type: 'jpeg' })
     }

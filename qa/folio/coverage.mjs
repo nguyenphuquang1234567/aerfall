@@ -163,7 +163,8 @@ try {
           [15.28, 'Star pins'],
           [17.16, 'Polaris'],
           [17.67, 'Folded compass'],
-          [17.91, 'Gilded remiges'],
+          [17.79, 'Daybreak prism'],
+          [18.06, 'Gilded remiges'],
           [18.4, 'First light'],
         ]
         let time = 0
@@ -182,6 +183,13 @@ try {
             !obj.instanceMatrix.array.subarray(0, 16 * obj.count).every(Number.isFinite)
           )
             throw Error('Lost illustration ' + name + ' at ' + at)
+          if (at === 15.17 && obj.count !== (matchMedia('(pointer: coarse)').matches ? 12 : 16))
+            throw Error('Incomplete moon wings')
+          if (at === 17.79 && obj.count !== 8) throw Error('Incomplete prism')
+          if (at === 17.16 && (solid('Star swallow').visible || layer('Silver pinions').visible))
+            throw Error('Wingbeat overlaps Polaris')
+          if (at === 18.4 && (layer('Daybreak prism').visible || solid('Polaris').visible))
+            throw Error('Prism overlaps sunrise')
           if (lethal && at > 5.2) {
             if (f.state !== 'lost' || f.cast) throw Error('Death did not stop cast')
             for (let j = 0; j < 90; j++) frame(1 / 60, false)

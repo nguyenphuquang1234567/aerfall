@@ -3,7 +3,7 @@ import { clamp, smooth, lerp } from '../combat'
 import { rim } from '../rift/duel'
 import { lastIllustration } from './celestial'
 import { pitch, spine, prints } from './ending'
-const { PI, abs, min, atan } = Math
+const { PI, abs, atan } = Math
 const gold = [2.1, 1.16, 0.38],
   teal = [0.28, 1.51, 1.73],
   pearl = [1.29, 1.18, 0.98]
@@ -35,9 +35,9 @@ export function storybook(pipe, mobile, pool) {
     data[2] = z
     return data
   }
-  function bird(x, y, z, yaw, pitch, roll, w, phase, bend, draw = songbird) {
+  function bird(x, y, z, yaw, pitch, roll, w, phase, bend, draw = songbird, aura = 0) {
     if (w < 0.003) return
-    draw(x, y, z, yaw, pitch, roll, w, w, w, params(phase, bend, 1))
+    draw(x, y, z, yaw, pitch, roll, w, w, w, params(phase, bend, 1 + aura))
   }
   // A quill-stroke bridges the two real sockets. Gold flecks follow its
   // tangent, then the painted hatchling flies out of the surface of Lapin.
@@ -75,13 +75,17 @@ export function storybook(pipe, mobile, pool) {
       x = -f.ox - 23 * s,
       z = -f.oz - 23 * c
     const snap = smooth(16.69, 17.52, t)
-    const reopen = smooth(17.52, 18.21, t)
+    const reopen = smooth(17.79, 18.43, t)
     const fold = (1 - u) * 1.21 + 0.19 + 1.31 * snap - 1.44 * reopen
-    const h = -3.14 + 4.09 * u + 0.32 * sin(t * 1.47)
+    // On the snap the book folds into the point of light. It must
+    // clear the central silhouette before the long rays rise.
+    const bind = arc(t, 17.33, 17.62, 17.93, 18.31)
+    const pageSize = u * (1 - 0.99 * bind)
+    const h = -3.14 + 4.09 * u + 0.32 * sin(t * 1.47) - 5.6 * bind
     const turn = smooth(7.51, 8.77, t) + smooth(11.59, 13.21, t)
     for (const side of sides) {
       for (let i = 0; i < 4; i++) {
-        const scale = side * (18.6 - (i ? 0.53 : 0)) * u
+        const scale = side * (18.6 - (i ? 0.53 : 0)) * pageSize
         atlas(
           x,
           h + i * 0.22,
@@ -90,8 +94,8 @@ export function storybook(pipe, mobile, pool) {
           0.33,
           0,
           scale,
-          16 * u,
-          (14.72 - (i ? 0.61 : 0)) * u,
+          16 * pageSize,
+          (14.72 - (i ? 0.61 : 0)) * pageSize,
           params(fold + i * 0.016, 0.083, i === 0 ? -1 : 0.3),
         )
       }
@@ -107,16 +111,16 @@ export function storybook(pipe, mobile, pool) {
           az,
           0.33,
           0,
-          side * 17.88 * u,
-          16 * u,
-          13.86 * u,
+          side * 17.88 * pageSize,
+          16 * pageSize,
+          13.86 * pageSize,
           params(angle, (0.086 + 0.053 * sin(t + i)) * (1 - snap), 1),
         )
       }
     }
     // A mobile of golden type is suspended beyond the pop-up kingdoms.
-    const lift = u * (1 - 0.79 * snap + 0.7 * reopen)
-    const w = (6.44 + 0.25 * sin(t * 1.63)) * lift * (1 - reopen)
+    const lift = u * (1 - 0.79 * snap + 0.7 * reopen) * (1 - 0.84 * arc(t, 13.45, 14.77, 17.78, 18.65))
+    const w = (6.44 + 0.25 * sin(t * 1.63)) * lift * (1 - smooth(12.71, 13.81, t))
     const off = 2.14 - 15.41 * smooth(6.74, 12.2, t)
     moon(
       x - 7.16 * s + off * c,
@@ -304,22 +308,43 @@ export function storybook(pipe, mobile, pool) {
     }
   }
   function culmination(a, f, t, az, reduce) {
-    const u = arc(t, 11.49, 12.62, 17.42, 17.61)
+    const u = arc(t, 11.49, 12.62, 16.21, 16.97)
     if (u <= 0) return
     const s = sin(az),
       c = cos(az),
       flare = smooth(12.03, 12.88, t)
-    const dive = smooth(14.51, 14.86, t) * (1 - smooth(14.99, 16.14, t))
-    const close = smooth(16.83, 17.43, t),
-      burst = smooth(17.52, 17.82, t)
-    const dist = 18.4 - 6.3 * flare - 3.14 * dive - 2.7 * close - 5.1 * burst
+    const dive = smooth(14.55, 14.86, t) * (1 - smooth(15.03, 15.86, t))
+    const close = smooth(15.75, 16.86, t)
+    const dist = 18.4 - 6.3 * flare - 3.14 * dive - 11.88 * close
     const x = -f.ox - dist * s,
       z = -f.oz - dist * c
-    const y = 7.68 + 0.47 * sin(t * 3.05) - 4.37 * dive - 1.24 * close - 2.24 * burst
-    const size = u * (2.19 + 1.26 * flare + 0.96 * burst)
-    const bend = -0.11 + 0.64 * close - 0.49 * dive - 0.94 * burst
-    const phase = 4.76 + (min(t, 17.42) - 12.64) * (reduce ? 1.91 : 3.41)
-    bird(x, y, z, az, -0.16 - 0.15 * flare + 0.48 * dive, 0.042 * cos(t * 2.14), size, phase, bend)
+    const y =
+      7.68 + 0.47 * sin(t * 3.05) - 2.15 * dive - 1.4 * arc(t, 13.51, 14.39, 16.95, 17.32) - 0.73 * close
+    const size = u * (2.19 + 1.26 * flare + 0.65 * dive)
+    const bend = -0.11 + 0.64 * close - 0.29 * dive
+    // Hold the wrist at the top of the stroke for 80 ms, then sweep down.
+    const flutter =
+      4.76 + (t - 12.64) * (reduce ? 1.91 : 3.41) + (reduce ? TAU * smooth(14.51, 15.72, t) : 0)
+    const sync = arc(t, 13.77, 14.47, 15.74, 16.63)
+    const phase = lerp(
+      flutter,
+      9.01 + 3.29 * smooth(14.55, 14.91, t) + 2.51 * smooth(15.04, 15.91, t),
+      sync,
+    )
+    bird(
+      x,
+      y,
+      z,
+      az,
+      -0.16 - 0.15 * flare + 0.48 * dive,
+      0.042 * cos(t * 2.14),
+      size,
+      phase,
+      bend,
+      songbird,
+      arc(t, 14.48, 14.88, 15.41, 16.19) - smooth(16.19, 16.8, t),
+    )
+    if (t >= 14.51) return
     for (const side of sides)
       for (let j = 0; j < 2; j++) {
         const h = u * (0.62 + seed[j] * 0.74)
@@ -334,7 +359,7 @@ export function storybook(pipe, mobile, pool) {
           1.82 * h,
           4 * h,
           params(0.62 * t + j * 0.9, j, 0),
-          0.39 * u,
+          0.39 * u * (1 - smooth(13.57, 14.51, t)),
         )
       }
   }
@@ -345,7 +370,7 @@ export function storybook(pipe, mobile, pool) {
       s = sin(az)
     // The last stroke releases the little birds hidden in the illuminated initials.
     const unfurl = 1 - (1 - clamp(t / 0.71)) ** 4
-    const settle = 1 - smooth(1.54, 2.6, t)
+    const settle = 1 - smooth(1.42, 2.46, t)
     const w = (7.9 + 0.63 * unfurl) * unfurl * settle
     if (w > 0.001) {
       sun(
@@ -453,6 +478,6 @@ export function storybook(pipe, mobile, pool) {
       print(m, i, t - m.at, f, cam)
     }
     if (!tail || a.fired >= 5) culmination(a, f, t, az, cam.reduced)
-    dawn(t - a.beats[5] - 0.19, f, az)
+    dawn(t - a.beats[5] - 0.36, f, az)
   }
 }

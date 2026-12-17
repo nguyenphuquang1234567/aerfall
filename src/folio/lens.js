@@ -10,9 +10,19 @@ export function endingLens(c, cam, g, a, boss, save, rot) {
   const portrait = slow ? 0 : smooth(0.07, 0.71, t) * (1 - smooth(1.57, 2.94, t))
   const reveal = smooth(1.6, 2.76, t) * (1 - smooth(2.82, 4.07, t))
   const span = smooth(11.87, 12.66, t) * (1 - smooth(13.21, 14.32, t))
-  const dawn = smooth(17.75, 18.38, t) * (1 - smooth(18.81, 20.07, t))
-  const carry = arc(t, 12.25, 13.66, 13.74, 14.65)
-  const drama = slow ? 0.37 : reveal * 0.84 + span * (1 - 0.44 * carry) + 0.44 * carry + 0.86 * dawn
+  const dawn = smooth(17.53, 17.94, t) * (1 - smooth(18.81, 20.07, t))
+  const carry = arc(t, 12.25, 13.66, 14.25, 14.93)
+  // Clear the floor for the warning, then drop toward the horizon
+  // for the wingbeat. Restore the overhead angle before the inversion.
+  const wings = arc(t, 14.48, 14.96, 15.32, 15.98)
+  const drama = slow
+    ? 0.37
+    : reveal * 0.84 +
+      span * (1 - 0.44 * carry) +
+      0.44 * carry +
+      0.55 * wings +
+      0.86 * dawn +
+      0.24 * arc(t, 15.58, 16.26, 17.53, 17.94)
   const on = smooth(0, 0.64, t) * (1 - smooth(a.length - (a.landingAt ? 0.58 : 1.35), a.length, t))
   const yaw = cam.yaw
   const x = g.x * 0.59 * (1 - 0.75 * drama),
@@ -24,7 +34,11 @@ export function endingLens(c, cam, g, a, boss, save, rot) {
   const old = c.fov
   save.copy(c.position)
   rot.copy(c.quaternion)
-  c.position.set(x + sin(yaw) * d, 11.6 - 5.6 * drama + chart * 2.6, z + cos(yaw) * d)
+  c.position.set(
+    x + sin(yaw) * d,
+    11.6 - 5.6 * drama + chart * 2.6 * (1 - 0.72 * drama),
+    z + cos(yaw) * d,
+  )
   c.lookAt(x, aim, z)
   c.fov = small ? 78 : 61 + 3 * drama + 2 * near
   if (portrait > 0) {

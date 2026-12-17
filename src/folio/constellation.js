@@ -16,7 +16,17 @@ export const folioVertex = `
    p.z+=.16*r*sin(phase+.58)*(1.-tail);
    p.x+=tail*(.38*sin(p.z*1.48+paint.x*.69)+.39*sign(p.x)*cos(phase));
    p.y+=tail*(.63*sin(phase+p.z*.56)+.32*sin(2.*p.z+paint.x*.7));
-   dye.rgb=color;
+   // Fold the lower bones just above the page during the dive.
+   float mantle=max(paint.z-1.,0.);
+   p.y=mix(p.y,max(-.83,p.y),mantle);
+   float feather=smoothstep(.56,1.95,x);
+   vec3 night=mix(vec3(.016,.017,.136),vec3(.114,.71,1.38),.21+.73*color.g);
+   float shaft=1.-smoothstep(.02,.19,abs(uv.y-.5));
+   dye.rgb=mix(color,night+vec3(.26,.68,1.)*shaft,mantle*feather);
+   dye.rgb+=mantle*smoothstep(.61,.98,color.r)*vec3(.5,.52,.33);
+   // Fold the swallow into Polaris from the tips toward the breast.
+   float gold=smoothstep(.02,.43,1.-paint.z-.53*(1.-smoothstep(0.,4.,x)));
+   dye.rgb=mix(dye.rgb,vec3(1.88,.61,.12)+color*vec3(.4,.68,.43),gold);
  #elif INK==41
    float w=uv.x, h=uv.y-.5;
    float tilt=paint.x + paint.y*(w-.55)*(.86+.22*sin(h*3.));
