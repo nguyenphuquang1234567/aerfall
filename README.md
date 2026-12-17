@@ -20,7 +20,7 @@ Veyra’s final Hard cast at 34% HP is **Funeral for Two**. Leave all five red l
 
 ## Boss Rift · The Floating Library
 
-[Challenge Nemi](http://127.0.0.1:5177/?mode=nemi) · [The Final Page with sound](Aerfall-The-Final-Page.mp4) · [Eight moments from the spell](qa/folio/final-page.jpg) · [Timing and movement](qa/folio/final-page.md) · [Art, sound and checks](qa/folio/notes.md)
+[Challenge Nemi](http://127.0.0.1:5177/?mode=nemi) · [The Final Page with sound](Aerfall-The-Final-Page.mp4) · [The last wingbeat](Aerfall-Nemi-Celestial.mp4) · [Eight moments from the spell](qa/folio/final-page.jpg) · [Timing and movement](qa/folio/final-page.md) · [Art, sound and checks](qa/folio/notes.md)
 
 Nemi can bring anything she draws to life. A rabbit lands on its own paw print. A paper castle rises from the tiles. And somewhere between the covers of Lapin, her spellbook, a whale is trying to swim out.
 
@@ -33,7 +33,7 @@ Open **Aerfall.html** and choose **Boss Rift → Nemi**. Press **Enter** to star
 | Dog-Eared | Stand in the blank crease, then leave it when the pages turn. |
 | Pop-Up Keep | Slip inside the first ring of towers and then move away from the centre. |
 | The Sea Above · Chapter II | At 68% health, two whales cross the library on different diagonals. Leave each marked lane. |
-| The Final Page · Chapter III | At 34% in either difficulty, evade two ink strokes and two shifting fields of stars. Stand in the blue river when the swallow dives. Leave the river when it turns coral. |
+| The Final Page · Chapter III | At 34% in either difficulty, evade two ink strokes and two shifting fields of stars. Stand inside the blue eight-pointed star when the swallow dives. Move outside it when it turns coral. |
 
 ## Boss Rift · The Silent Eaves
 

@@ -112,7 +112,7 @@ try {
         const m = a.marks[a.fired]
         x = z = 0
         if (m) {
-          const u = [4.3, -4.3, 3.36, 0, 2.2, -4.2][a.fired]
+          const u = [4.3, -4.3, 3.36, 0, 1.2, -7.1][a.fired]
           const v = [m.inner, m.inner, 5, 6, 5, 5][a.fired]
           x = u * Math.cos(m.yaw) + v * Math.sin(m.yaw) - f.x
           z = -u * Math.sin(m.yaw) + v * Math.cos(m.yaw) - f.z

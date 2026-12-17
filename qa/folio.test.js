@@ -120,7 +120,7 @@ test('The paper walls leave a hole until the central keep pops up', () => {
   stepTo(g, 2.43)
   assert.equal(f.life, vitality - a.power)
 })
-test('The Final Page writes two locked curves, staggered stars, then inverts the river', () => {
+test('The Final Page writes two locked curves, staggered stars, then inverts the North Star', () => {
   const { g, a, f, log } = setup('final')
   assert.equal(a.name, 'The Final Page')
   assert.equal(a.beats.length, 6)
@@ -149,6 +149,41 @@ test('The Final Page writes two locked curves, staggered stars, then inverts the
   assert.ok(f.recovering)
   stepTo(g, a.length)
   assert.equal(f.cast, null)
+})
+test('All eight tips and notches reverse on the last page, including a rotated cast', () => {
+  for (const angle of [0, -0.75, 1.54]) {
+    const { g, a, f } = setup('final')
+    a.yaw = angle
+    stepTo(g, 14.79)
+    assert.match(f.hint, /inside the blue star/)
+    g.x = -7.2
+    g.z = 2.9
+    f.resolve(g)
+    stepTo(g, 17.46)
+    assert.match(f.hint, /Leave the star/)
+    const [, , , , outside, inside] = a.marks
+    assert.equal(inside.yaw, outside.yaw)
+    assert.equal(inside.w, outside.w)
+    const radius = inside.w
+    for (let n = 0; n < 8; n++) {
+      const theta = (n * Math.PI) / 4
+      // Diagonal tips have half the reach on each axis. Notches are
+      // already outside the star at 0.55 of the cardinal radius.
+      for (const [turn, scale, safe] of [
+        [0, (n % 2 ? Math.SQRT1_2 : 1) * 0.99, true],
+        [0, (n % 2 ? Math.SQRT1_2 : 1) * 1.01, false],
+        [Math.PI / 8, 0.55, false],
+        [Math.PI / 8, 0.42, true],
+      ]) {
+        const u = (Math.sin(theta + turn) * radius * scale) / 1.12
+        const v = Math.cos(theta + turn) * radius * scale
+        const x = u * Math.cos(angle) + v * Math.sin(angle)
+        const z = v * Math.cos(angle) - u * Math.sin(angle)
+        assert.equal(danger(outside, x, z), !safe)
+        assert.equal(danger(inside, x, z), safe)
+      }
+    }
+  }
 })
 test('Dashing through a Final Page hit grants no healing, shield or counter', () => {
   const { g, a, f } = setup('final')

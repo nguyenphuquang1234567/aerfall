@@ -61,42 +61,49 @@ try {
               frame(Math.min(1 / 60, beat + 0.002 - a.t), false)
             if (a.fired !== i + 1) throw Error('Missing beat ' + id + i)
             const m = a.marks[i]
-            const mesh = id === 'whale' || id === 'fold'
-            const layer = mesh
-              ? qa.effects.getObjectByName(
-                  id === 'whale' ? 'RiftFX.Nemi.Undertow' : 'RiftFX.Nemi.Gatefold',
-                )
-              : qa.scene.children.find((o) => o.name === 'Folio · impact' && o.visible)
-            if (!layer?.visible) throw Error('Missing layer ' + id + i)
-            camera.position.set(-f.ox, 30, -f.oz)
-            const copy = layer.clone()
-            // Keep the live vertex deformation, isolate its silhouette from soft depth
-            // and the player cutout. For decals use the actual fragment discard.
-            if (mesh)
-              copy.material = new T.ShaderMaterial({
-                side: T.DoubleSide,
-                defines: layer.material.defines,
-                uniforms: layer.material.uniforms,
-                vertexShader: layer.material.vertexShader,
-                fragmentShader: 'void main(){gl_FragColor=vec4(1.);}',
-              })
-            gpu.render(copy, camera)
-            gpu.readRenderTargetPixels(target, 0, 0, size, size, pixels)
-            if (mesh) copy.material.dispose()
-            let misses = 0,
-              spill = 0,
-              total = 0
-            for (let j = 0; j < size * size; j++) {
-              const x = ((((j % size) + 0.5) * 2) / size - 1) * rim,
-                z = (1 - ((Math.floor(j / size) + 0.5) * 2) / size) * rim
-              if (Math.hypot(x, z) > rim - 0.05) continue
-              const covered = pixels[4 * j + 3] > 100
-              const hit = a.extra ? threat(a, i, x, z) <= 0 : danger(m, x, z)
-              if (hit) total++
-              if (hit && !covered) misses++
-              if (!hit && covered) spill++
+            // The folded star rises above the print. Check both, independently.
+            for (const raised of id === 'final' && i === 5 ? [false, true] : [false]) {
+              const mesh = raised || id === 'whale' || id === 'fold'
+              const layer = mesh
+                ? qa.effects.getObjectByName(
+                    raised
+                      ? 'RiftFX.Nemi.Folded compass'
+                      : id === 'whale'
+                        ? 'RiftFX.Nemi.Undertow'
+                        : 'RiftFX.Nemi.Gatefold',
+                  )
+                : qa.scene.children.find((o) => o.name === 'Folio · impact' && o.visible)
+              if (!layer?.visible) throw Error('Missing layer ' + id + i)
+              camera.position.set(-f.ox, 30, -f.oz)
+              const copy = layer.clone()
+              // Keep the live vertex deformation, isolate its silhouette from soft depth
+              // and the player cutout. For decals use the actual fragment discard.
+              if (mesh)
+                copy.material = new T.ShaderMaterial({
+                  side: T.DoubleSide,
+                  defines: layer.material.defines,
+                  uniforms: layer.material.uniforms,
+                  vertexShader: layer.material.vertexShader,
+                  fragmentShader: 'void main(){gl_FragColor=vec4(1.);}',
+                })
+              gpu.render(copy, camera)
+              gpu.readRenderTargetPixels(target, 0, 0, size, size, pixels)
+              if (mesh) copy.material.dispose()
+              let misses = 0,
+                spill = 0,
+                total = 0
+              for (let j = 0; j < size * size; j++) {
+                const x = ((((j % size) + 0.5) * 2) / size - 1) * rim,
+                  z = (1 - ((Math.floor(j / size) + 0.5) * 2) / size) * rim
+                if (Math.hypot(x, z) > rim - 0.05) continue
+                const covered = pixels[4 * j + 3] > 100
+                const hit = a.extra ? threat(a, i, x, z) <= 0 : danger(m, x, z)
+                if (hit) total++
+                if (hit && !covered) misses++
+                if (!hit && covered) spill++
+              }
+              rows.push({ id: raised ? 'polaris' : id, i, edge, total, misses, spill })
             }
-            rows.push({ id, i, edge, total, misses, spill })
             if (id === 'keep' || id === 'quill') {
               for (let j = 0; j < 7; j++) frame(1 / 60, false)
               frame(0)
@@ -150,8 +157,13 @@ try {
           [9.49, 'Star silk'],
           [11.58, 'Star silk'],
           [12.86, 'Star swallow'],
-          [14.98, 'Wing strokes'],
-          [17.68, 'Gilded remiges'],
+          [14.22, 'Twin crescents'],
+          [14.98, 'Star chart'],
+          [15.17, 'Silver pinions'],
+          [15.28, 'Star pins'],
+          [17.16, 'Polaris'],
+          [17.67, 'Folded compass'],
+          [17.91, 'Gilded remiges'],
           [18.4, 'First light'],
         ]
         let time = 0
@@ -161,6 +173,8 @@ try {
             time += 1 / 60
           }
           frame(0)
+          if (at > 12 && (layer('Wing strokes').visible || layer('Wet edge').visible))
+            throw Error('Ink stroke reused on ' + name)
           const obj = solid(name) ?? layer(name)
           if (
             !obj?.visible ||

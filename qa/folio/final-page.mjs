@@ -107,8 +107,8 @@ async function run(id) {
       [5.94, -0.1],
       [8.08, 3.65],
       [10.24, 0],
-      [13.4, 2.09],
-      [15.93, -3.67],
+      [13.4, 1.4],
+      [15.96, -7.18],
     ]
     let next = 0,
       held = '',
@@ -153,7 +153,7 @@ async function run(id) {
     requestAnimationFrame(track)
   }, capture)
   if (!capture) {
-    for (const phase of [1.32, 5.22, 9.55, 12.84, 14.83, 17.57, 18.46]) {
+    for (const phase of [1.32, 5.22, 9.55, 12.84, 14.61, 14.98, 15.36, 16.93, 17.61, 17.86, 18.64]) {
       await p.waitForFunction((t) => qa.g.field.cast?.t >= t, phase)
       await p.screenshot({ path: dir + '/' + phase + '.jpg', quality: 94, type: 'jpeg' })
     }

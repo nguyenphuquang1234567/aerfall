@@ -447,7 +447,7 @@ export function library(scene, assets) {
     const story = a
       ? smooth(0.38, 2.75, a.t) * (1 - smooth(a.length - (a.landingAt ? 0.65 : 1.9), a.length, a.t))
       : 0
-    uniforms.fable.value.set(story, a?.t ?? 0, a ? smooth(17.38, 17.81, a.t) : 0, a?.yaw ?? 0)
+    uniforms.fable.value.set(story, a?.t ?? 0, a ? smooth(17.55, 18.22, a.t) : 0, a?.yaw ?? 0)
     for (const group of scenery) {
       group.visible = story < 0.999
       group.position.y = (group === orrery ? 10.5 : 0) - 26 * story

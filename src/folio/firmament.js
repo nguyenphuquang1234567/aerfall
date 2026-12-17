@@ -46,6 +46,9 @@ vec3 beyond(vec3 n){
  float horizon=fable.z*(1.-smoothstep(-.24,.65,p.y));
  c=mix(c,vec3(1.41,.67,.336),horizon*(.62+.21*h));
  c+=vec3(.34,.19,.064)*exp(-4.*abs(p.y-.039))*horizon;
+ float midnight=smoothstep(12.79,14.71,t)*(1.-dawn);
+ c*=mix(vec3(1.),vec3(.41,.46,.74),midnight);
+ c+=vec3(.46,.75,1.)*midnight*light;
  return c;
 }`
 

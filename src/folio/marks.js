@@ -3,6 +3,7 @@ import { pawInk } from './paw'
 import { impression, secondPrint } from './impression'
 import * as T from 'three'
 import { mesh, cos, sin } from '../mesh'
+import { prints } from './ending'
 import { scriptInk } from './gilding'
 import { rim } from '../rift/duel'
 import { clamp } from '../combat'
@@ -98,10 +99,12 @@ export function marks(scene) {
     uniforms.form.value.set(m.shape, m.w, m.inner, clamp((a.t - m.start) / a.lead))
   }
   return (f, a) => {
-    if (a?.landingAt) a = null
-    const m = a?.extra ? null : a?.marks[a.fired]
+    if (a?.landingAt && a.id !== 'final') a = null
+    const m = a?.extra || a?.landingAt ? null : a?.marks[a.fired]
     const prev = a && !a.extra && a.id !== 'whale' && a.marks[a.fired - 1]
-    hit.visible = !!prev && a.t - prev.at < (a.id === 'hare' ? 0.61 : a.id === 'final' ? 0.55 : 0.29)
+    const lifetime =
+      a?.id === 'final' ? (prev?.shape >= prints.wings ? 0.76 : 0.55) : a?.id === 'hare' ? 0.61 : 0.29
+    hit.visible = !!prev && a.t - prev.at < lifetime
     if (hit.visible) {
       place(hit, f, a, prev)
       hit.material.uniforms.hitAge.value = a.t - prev.at

@@ -8,8 +8,8 @@ export const ending = {
     'Dodge the return stroke',
     'Slip between the stars',
     'The stars shift · move again',
-    'Stay in the blue river',
-    'Get out of the river',
+    'Stay inside the blue star',
+    'Leave the star before it strikes',
   ],
   beats: [5.2, 7.35, 9.55, 11.65, 14.85, 17.52],
   lead: 1.72,
@@ -41,11 +41,11 @@ export const ending = {
     [18.86, 'leafturn', 0.29, 1.16],
   ],
 }
-export const prints = { quill: 5, constellation: 6, wings: 7, river: 8 }
+export const prints = { quill: 5, constellation: 6, wings: 7, polaris: 8 }
 export const pitch = 7
 export function storyMark(a, i, f) {
   // Lock the distance along each pass at warning time. The sheet never
-  // follows the player after that. Both closing strokes share a spine.
+  // follows the player after that. The two pages share a single fixed compass rose.
   const pass = i < 2,
     field = i === 2 || i === 3
   const yaw = pass ? Math.atan2(f.x, f.z) : a.yaw
@@ -53,8 +53,8 @@ export function storyMark(a, i, f) {
     x: 0,
     z: 0,
     yaw,
-    shape: pass ? prints.quill : field ? prints.constellation : i === 4 ? prints.wings : prints.river,
-    w: pass ? 2.36 : field ? 3.49 : i === 4 ? 2.94 : 3.74,
+    shape: pass ? prints.quill : field ? prints.constellation : i === 4 ? prints.wings : prints.polaris,
+    w: pass ? 2.36 : field ? 3.49 : 13.35,
     inner: pass ? Math.hypot(f.x, f.z) : field ? (i - 2) * pitch * 0.5 : 0,
     side: i === 1 ? -1 : 1,
     at: a.beats[i],
@@ -62,9 +62,21 @@ export function storyMark(a, i, f) {
   }
 }
 export function spine(m, v) {
-  return m.shape === prints.quill
-    ? 3.16 * m.side * Math.sin(0.33 * (v - m.inner))
-    : 2.18 * Math.sin(0.28 * v)
+  return 3.16 * m.side * Math.sin(0.33 * (v - m.inner))
+}
+
+// Fold the eight-point compass into a single octant. The primary and
+// secondary tips meet at y/x=.6. The relief, floor and collision use the
+// same straight edges so a player can keep a foot on the gilded seam.
+export const compass = { squeeze: 1.12, slope: 2.4, valley: 0.6, diagonal: 1.1 }
+export function starRadius(u, v) {
+  const x = Math.abs(u) * compass.squeeze,
+    z = Math.abs(v)
+  const major = Math.max(x, z),
+    minor = Math.min(x, z)
+  return minor < compass.valley * major
+    ? major + compass.slope * minor
+    : (2 + compass.diagonal) * major - compass.diagonal * minor
 }
 const tile = (x) => Math.abs(x - pitch * Math.round(x / pitch))
 export function signedPage(m, u, v) {
@@ -73,6 +85,7 @@ export function signedPage(m, u, v) {
       z = tile(v - m.inner)
     return Math.max(x, z) + 1.46 * Math.min(x, z) - m.w
   }
-  const d = Math.abs(u - spine(m, v)) - m.w
+  if (m.shape === prints.quill) return Math.abs(u - spine(m, v)) - m.w
+  const d = starRadius(u, v) - m.w
   return m.shape === prints.wings ? -d : d
 }

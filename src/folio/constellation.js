@@ -1,3 +1,4 @@
+import { skyGroups, skyVertex, skyFragment } from './celestial'
 import { surface } from '../mesh'
 import { swallow, pendant, atlas, island, luna, daystar } from './swallow'
 
@@ -24,17 +25,16 @@ export const folioVertex = `
  #elif INK==42 || INK==43
    float v=(uv.x-.5)*27., h=uv.y,age=paint.x, s=sign(paint.z);
    float k=abs(paint.z);
-   float lineX=k<1.5?(k<.75?-3.16:3.16)*sin(.33*(v-paint.y)):2.18*sin(.28*v);
+   float lineX=(k<.75?-3.16:3.16)*sin(.33*(v-paint.y));
    float amp=smoothstep(-.043,.103,age)*(1.-smoothstep(.11,.87,age));
    float plume=v*1.4+s*2.+.66*sin(v*2.2)-age*5.;
    float notch=sin(4.*v+2.*s-1.72*h);
    float rise=1.26+.52*cos(plume)+.34*notch+.19*sin(7.9*v+.43*h);
-   float wing=k>1.5?1.:0.;
    float z=v-.93*h*h*s*amp;
-   float goal=k<1.5?2.36:k<2.5?2.94:3.74;
-   float width=k>1.5&&k<2.5?goal+h*h*(5.1+age*6.):goal*(1.-h*.82);
+   float goal=2.36;
+   float width=goal*(1.-h*.82);
    float u=lineX+s*(width+.33*h*sin(plume+1.64*h));
-   float y=.068+h*(.08+amp*(k>2.5?1.18:1.16+wing*1.81)*rise);
+   float y=.068+h*(.08+amp*1.16*rise);
    #if INK==43
      u=lineX+s*goal+h*.073;
      y=.07+.04*sin(3.*v)+.54*h*(1.-smoothstep(-.25,0.,age));
@@ -54,6 +54,7 @@ export const folioVertex = `
    float s=uv.x,v=uv.y*6.283185,curve=sin(3.14159265*s);
    float w=.82*pow(max(.00001,curve),.65);
    p=vec3(s, w*cos(v)+.53*curve-1.89*s*s*(.83+.24*paint.y),.93*curve+.22*w*sin(v));
+ ${skyVertex}
  #endif
 `
 
@@ -134,6 +135,7 @@ export const folioFragment = `
  #elif INK==50
    c*=1.16+.48*shading;
    c+=vec3(.84,.41,.1)*fresnel;
+ ${skyFragment}
  #elif INK==48
    c=c*(.62+.61*shading)+vec3(.82,.51,.18)*fresnel;
 `
@@ -141,6 +143,7 @@ export function folioGroups(group, low) {
   const strip = (rows, cols) => surface(rows, cols, (u, v) => [u, v, 0])
   const jewel = pendant()
   return {
+    ...skyGroups(group, low),
     songbird: group('Star swallow', swallow(low), 40, 2, true),
     flock: group('Dawn flock', swallow(true, true), 40, 7, true),
     atlas: group('Skybound pages', atlas(low), 41, 16, true),

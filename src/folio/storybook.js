@@ -1,6 +1,7 @@
 import { sin, cos, rng, TAU } from '../mesh'
 import { clamp, smooth, lerp } from '../combat'
 import { rim } from '../rift/duel'
+import { lastIllustration } from './celestial'
 import { pitch, spine, prints } from './ending'
 const { PI, abs, min, atan } = Math
 const gold = [2.1, 1.16, 0.38],
@@ -254,19 +255,22 @@ export function storybook(pipe, mobile, pool) {
         }
       }
   }
-  function print(m, i, t, f) {
-    if (t < -1.72 || t > 0.96) return
+  const celestial = lastIllustration(pool, mobile)
+  function print(m, i, t, f, cam) {
+    if (t < m.start - m.at || t > 1.28) return
     if (t > -0.09 && t < 0.63)
       pipe.focusImpact(-f.ox, 0.67, -f.oz, t, i === 5 ? 1.17 : i === 4 ? 0.83 : 0.38, false)
     if (m.shape === prints.constellation) {
       rain(m, t, f)
       return
     }
-    if (i < 2) pass(m, i, t, f)
+    if (m.shape !== prints.quill) {
+      celestial(m, t, f, cam)
+      return
+    }
+    pass(m, i, t, f)
     for (const side of sides) {
-      // Sign selects the edge. Magnitude distinguishes the two passes,
-      // outspread wings and the river without changing the imprint origin.
-      const mode = side * (i === 0 ? 1 : i === 1 ? 0.5 : i === 4 ? 2 : 3)
+      const mode = side * (i === 0 ? 1 : 0.5)
       const d = params(t, m.inner, mode)
       if (t < 0.07) nib(-f.ox, 0, -f.oz, m.yaw, 0, 0, 1, 1, 1, d, arc(t, -1.68, -1.27, -0.18, 0.07))
       if (t > -0.04) plumage(-f.ox, 0, -f.oz, m.yaw, 0, 0, 1, 1, 1, d, arc(t, -0.04, 0.01, 0.29, 0.84))
@@ -278,15 +282,15 @@ export function storybook(pipe, mobile, pool) {
         if (age <= 0 || age > 0.83) continue
         const v = 24 * seed[64 + j] - 12
         const side = j % 2 ? 1 : -1
-        const u = spine(m, v) + side * (i === 4 ? 3.17 + age * 7 : m.w * seed[j] + age * 2)
+        const u = spine(m, v) + side * (m.w * seed[j] + age * 2)
         if (u * u + v * v > rim * rim) continue
         const x = u * cos(m.yaw) + v * sin(m.yaw) - f.ox,
           z = v * cos(m.yaw) - u * sin(m.yaw) - f.oz
         const h = sin((age * PI) / 0.83),
-          w = (i < 2 ? 0.18 : 0.32) * h
+          w = 0.18 * h
         page(
           x,
-          0.12 + h * (i < 2 ? 2.07 : 4.1) * (0.36 + seed[j + 9]),
+          0.12 + h * 2.07 * (0.36 + seed[j + 9]),
           z,
           m.yaw + j,
           age * 5.11,
@@ -446,9 +450,9 @@ export function storybook(pipe, mobile, pool) {
     for (let i = 0; i < a.marks.length; i++) {
       if (tail && i !== a.fired - 1) continue
       const m = a.marks[i]
-      print(m, i, t - m.at, f)
+      print(m, i, t - m.at, f, cam)
     }
     if (!tail || a.fired >= 5) culmination(a, f, t, az, cam.reduced)
-    dawn(t - a.beats[5], f, az)
+    dawn(t - a.beats[5] - 0.19, f, az)
   }
 }
