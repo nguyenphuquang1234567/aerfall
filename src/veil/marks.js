@@ -2,14 +2,14 @@ import * as T from 'three'
 import { mesh } from '../mesh'
 import { brush, markDistance } from './filigree'
 import { seamInk } from './seamInk'
-import { hunts, huntProgress, ashTime } from './duel'
+import { ashTime } from './duel'
 import { smooth } from '../combat'
 // Distances use the palace axes in duel.signed. No rescaling of a mark at
 // the edge of the court. Only the visible piece is clipped by the floor.
 const ink = `
 ${brush}
 uniform vec3 hue;
-uniform float quiet,totality,mirrorTrap,imprint;
+uniform float quiet,totality,vespers,imprint;
 uniform float cutIndex,mirrorLine;
 uniform vec4 direction[9],box[9];
 uniform int count;
@@ -125,22 +125,36 @@ void main(){
    col+=trim*vec3(1.62,.15,.038);
    alpha=max(alpha,.82*inside);
  }
- if(mirrorTrap>.5){
-   float branch=smoothstep(.48,.91,progress)*vein;
-   // Etch a matching pair of hooked tines into each pool. All live traps
-   // share one profile, and only the diamond edge decides the catch.
-   vec2 q=abs(local)/max(box[0].xy,vec2(.001));
-   float tip=q.x+q.y;
-   float spine=filament(q.x-.07-.64*q.y*q.y,.016);
-   float fork=filament(q.y-.085-.58*q.x,.012)*smoothstep(.09,.16,q.x);
-   float hook=(spine+fork)*(1.-smoothstep(.68,.8,tip));
-   float fill=1.-smoothstep(progress,progress+.043,tip);
-   float chase=filament(tip-progress,.025);
-   vec3 wine=vec3(.105,.002,.045)+vec3(.46,.012,.091)*(.45*heat+.72*branch+hit);
-   vec3 lake=vec3(.008,.098,.21)+vec3(.028,.38,.52)*(heat+fill);
-   lake+=vec3(.51,1.42,1.79)*(.65*chase+.23*hook+filament(tip-.86,.012)*.41);
-   col=mix(lake,wine,inside)+trim*vec3(.51,2.07,2.38);
-   alpha=mix(.84,.38+.24*progress+.15*branch,inside);
+ if(vespers>.5){
+   // Leaded lancets in the floor converge on the actual collision boundary.
+   float along=box[0].z==0.?local.y:atan(local.y,local.x+.0001)*3.81972;
+   float lead=abs(fract(along*.5+.5)-.5);
+   float leaf=border(lead-.43*sqrt(clamp(1.-abs(d-.57)*2.,0.,1.)),.013);
+   float arc=border(d-.57,.017)*smoothstep(.33,.43,lead);
+   float moving=border(d-(1.-progress)*1.82,.034);
+   vec3 scarlet=mix(vec3(.079,.001,.029),vec3(.79,.008,.049),heat+.19*hurry);
+   float strikeFade=smoothstep(-.025,.067,age);
+   float compress=1.-.74*smoothstep(-.122,-.076,age)*(1.-strikeFade);
+   scarlet*=compress;
+   scarlet+=vec3(.63,.012,.053)*hit+vec3(.48,.066,.082)*moving;
+   col=scarlet+vec3(.77,.29,.087)*(leaf+arc)*step(.07,d)*step(d,1.07)
+      +trim*vec3(2.87,1.17,.58)*(1.+hit);
+   alpha=max(trim,inside*(.69+.24*progress+.06*hit));
+   alpha*=1.-.85*strikeFade;
+   if(box[0].z==3.){
+     float stone=smoothstep(-.018,.039,age);
+     float bearing=atan(local.y,local.x+.0001);
+     float ribs=pow(abs(cos(bearing*4.)),9.);
+     vec2 soot=ink(.31*local,age);
+     float press=stone*inside;
+     vec3 scar=vec3(.007,.001,.019)+vec3(.26,.004,.043)*ribs*(.18+.9*soot.y);
+     col=mix(col,scar,stone);
+     alpha=max(alpha,press*(.84+.16*soot.x));
+   }
+   if(box[0].z==4.){
+     float dusk=smoothstep(-.03,.086,age);
+     alpha*=1.-.93*dusk;
+   }
  }
  // At totality the floor turns into a single polished reflection.
  // Keep its three cuts exact and leave the cyan refuge untouched.
@@ -170,7 +184,7 @@ void main(){
 export const hues = {
   dirge: 0xff4067,
   trace: 0x75e6ff,
-  queen: 0xff2276,
+  vespers: 0xff2455,
   hex: 0xa456ff,
   flockfall: 0x20e8dd,
   seam: 0xff3846,
@@ -181,7 +195,7 @@ export const hues = {
 export function marks(scene, shared) {
   const batch = Array.from({ length: 2 }, () => {
     const u = {
-      mirrorTrap: { value: 0 },
+      vespers: { value: 0 },
       cutIndex: { value: 0 },
       mirrorLine: { value: 0 },
       imprint: { value: 0 },
@@ -217,31 +231,37 @@ export function marks(scene, shared) {
     for (let i = 0; i < a.beats.length; i++) {
       const list = a.marks[i],
         start =
-          i && a.id === 'dirge'
-            ? ashTime
-            : i
-              ? a.id === 'hex'
-                ? i === 1
-                  ? 0.9
-                  : 1.7
-                : a.id === 'trace'
-                  ? 2.1
-                  : a.beats[i - 1] + (a.id === 'seam' ? 0 : 0.13)
-              : 0,
+          a.id === 'vespers'
+            ? i
+              ? a.beats[i - 1] + 0.04
+              : 0.89
+            : i && a.id === 'dirge'
+              ? ashTime
+              : i
+                ? a.id === 'hex'
+                  ? i === 1
+                    ? 0.9
+                    : 1.7
+                  : a.id === 'trace'
+                    ? 2.1
+                    : a.beats[i - 1] + (a.id === 'seam' ? 0 : 0.13)
+                : 0,
         age = a.t - a.beats[i]
       const bank = a.id === 'seam' && !i && a.bank
       const life =
-        a.id === 'dirge'
-          ? i
-            ? a.length - a.beats[1] - 0.18
-            : ashTime - a.beats[0]
-          : bank
-            ? a.beats[1] - a.beats[0]
-            : a.id === 'witness'
-              ? 1.69
-              : i === a.beats.length - 1
-                ? 0.79
-                : 0.48
+        a.id === 'vespers'
+          ? 0.36
+          : a.id === 'dirge'
+            ? i
+              ? a.length - a.beats[1] - 0.18
+              : ashTime - a.beats[0]
+            : bank
+              ? a.beats[1] - a.beats[0]
+              : a.id === 'witness'
+                ? 1.69
+                : i === a.beats.length - 1
+                  ? 0.79
+                  : 0.48
       if (!list.length || a.t < start || age > life) continue
       const { o, u } = batch[slot++]
       o.visible = true
@@ -264,12 +284,7 @@ export function marks(scene, shared) {
       u.progress.value = Math.min(1, (a.t - start) / (a.beats[i] - start))
       u.ultimate.value = +!!a.ultimate
       u.inverseMark.value = +!!a.invert[i]
-      u.mirrorTrap.value = +(a.id === 'queen')
-      if (a.id === 'queen') {
-        u.progress.value = a.hunted < hunts.length ? huntProgress(a) : 1
-        u.opacity.value *= 1 - smooth(0, 0.14, a.t - hunts[1])
-      }
-      if (a.returned) u.opacity.value *= 1 - smooth(0, 0.44, a.t - a.returned)
+      u.vespers.value = +(a.id === 'vespers')
       u.imprint.value = +(a.id === 'trace')
       u.totality.value = +(a.id === 'witness')
       u.teeth.value = +(a.id === 'maw')

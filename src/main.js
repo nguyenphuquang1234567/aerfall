@@ -142,7 +142,7 @@ function dispatch(event, data) {
       pipe.impact(0.47)
     }
     if (event === 'accent') {
-      const force = data.a.ultimate ? 1.02 : 0.32
+      const force = data.a.forces?.[data.i] ?? (data.a.ultimate ? 1.02 : 0.32)
       cam.impact(force)
       pipe.impact(force, false, !veil)
       sfx.thud(force * 0.65)

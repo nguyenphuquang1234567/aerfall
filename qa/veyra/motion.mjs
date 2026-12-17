@@ -42,7 +42,7 @@ try {
       const clips = seam
         ? ['seam']
         : hard
-          ? ['trace', 'queen', 'reversal', 'dirge']
+          ? ['trace', 'vespers', 'dirge']
           : [
               'idle',
               'intro',
@@ -83,7 +83,7 @@ try {
         if (id === 'jump') f.approach(g, 'maw')
         else if (id === 'broken') f.open = 2.75
         else if (id === 'defeat') f.end(g, true)
-        else if (!['intro', 'turn', 'idle'].includes(id)) f.conduct(g, id === 'reversal' ? 'queen' : id)
+        else if (!['intro', 'turn', 'idle'].includes(id)) f.conduct(g, id)
         const label = result ? [id, result, fraction].join('-') : id
         if (result) {
           f.phase = 3
@@ -101,11 +101,6 @@ try {
           peak = 0,
           at = 0
         for (let k = 0; k < len * 60 - 1; k++) {
-          if (id === 'reversal') {
-            const p = f.cast.glasses[Math.min(f.cast.hunted, 1)]
-            g.x = p.x
-            g.z = p.z
-          }
           if (id === 'turn') {
             g.x = 3 * Math.sin(k / 29)
             g.z = 3 * Math.cos(k / 29)
@@ -141,7 +136,6 @@ try {
           throw Error(
             'ground or rotation failure in ' + label + ' ' + JSON.stringify({ minY, maxY, peak }),
           )
-        if (id === 'reversal' && !f.cast.returned) throw Error('missing reversal')
         stats[label] = {
           minMm: Math.round(minY * 1000),
           maxMm: Math.round(maxY * 1000),

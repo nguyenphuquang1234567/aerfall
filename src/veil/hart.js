@@ -3,7 +3,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { surface, V, TAU, sin, cos } from '../mesh'
 import { smooth } from '../combat'
 import { brush, contact } from './filigree'
-import { hunts } from './duel'
+// Archived Hollow Hart playback timings.
+const hunts = [2.72, 5.48]
 
 // The Hollow Hart. All sections face +Z in the mask's own frame, with the
 // poll at the origin. The locks, lashes and antlers share one draw call.

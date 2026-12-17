@@ -51,7 +51,7 @@ const pavement =
 uniform vec2 hero,boss;
 uniform sampler2D stone;
 uniform float altitude;
-uniform vec3 judgement;
+uniform vec3 liturgy;
 varying vec3 p,world;
 ${marquetry}
 float occlusion(vec2 v,vec2 size){vec2 q=v/size;return exp(-dot(q,q));}
@@ -93,29 +93,35 @@ void main(){
  float gold=pattern;
  vec3 col=mix(stoneColor,vec3(.69,.359,.184)*(.41+.74*fleck),clamp(gold,0.,1.)*.82);
  col+=impact*.24*vec3(.69,.13,.32)*gold+magic*(.085+.35*gold+.04*fleck);
- if(judgement.x>-.55){
-   // Split the existing inlay along eight branching faults. A failed return
-   // drives the fault outwards. A stolen crown draws its light back up.
-   float age=judgement.x;
-   float win=judgement.y;
-   float phase=age-mix(.024*r,.018*(13.74-r),win);
-   float strength=smoothstep(-.06,.045,phase)*(1.-smoothstep(.16,1.,phase));
-   float front=exp(-13.*abs(phase))*(1.-judgement.z*.76);
-   float noise=texture2D(mist,x*.027).r-.5;
-   float j=sin(4.*az+.61*sin(3.*az)+.039*r+.11*noise);
-   float split=r*abs(j)*.25;
-   float offshoot=abs(split-abs(fract(.127*r+.37*sin(az*11.))-.5)*3.);
-   float fault=min(split,.086+offshoot);
-   float tongue=exp(-3.1*fault);
-   float glow=exp(-.41*r);
-   vec3 ink=mix(vec3(.53,.001,.039),vec3(.01,.13,.24),win);
-   vec3 hot=mix(vec3(2.47,.18,.064),vec3(.31,1.57,1.66),win);
-   float cracks=stroke(fault,.057)+.31*stroke(offshoot,.026);
-   float branch=.19*gold+.41*tongue+cracks+.16*mask;
-   col*=1.-.79*strength;
-   col+=ink*strength*(.14+glow+1.72*tongue+.26*mask);
-   col+=hot*(front*(branch+glow)+strength*(.43*cracks+.17*gold+.34*glow));
-   col+=hot*exp(-1.13*r)*smoothstep(-.53,-.11,age)*(1.-smoothstep(.0,.28,age));
+ if(liturgy.x>0.){
+   // A foreshortened pool of stained glass for each surviving window.
+   float a=1.570796-az-liturgy.y;
+   float theta=mod(a+.261799,.523599)-.261799;
+   float even=step(.0,cos(a*6.));
+   float t=liturgy.x;
+   float life=smoothstep(.12,1.34,t)*(1.-smoothstep(2.99,3.41,t)*even)*(1.-smoothstep(9.73,10.43,t));
+   float sc=sin(theta)*r;
+   float shard=abs(fract(.39*r-.69*abs(sc))-.5);
+   vec2 roseUV=vec2(sc,.56*(r-10.4));
+   float petals=abs(sin(4.*atan(roseUV.y,roseUV.x+.00001)));
+   float glass=smoothstep(7.,10.8,r)*exp(-.44*sc*sc);
+   float lit=glass*(.31+shard+.44*petals)*(.34+fleck);
+   vec3 stain=mix(vec3(.19,.032,.61),vec3(.92,.012,.121),smoothstep(.16,.88,petals));
+   col+=stain*lit*life;
+   float ruin=smoothstep(10.32,10.52,t)*(1.-smoothstep(10.86,11.89,t))*smoothstep(6.31,6.49,r);
+   float bell=smoothstep(11.61,12.03,t)*(1.-smoothstep(12.81,13.9,t))*(1.-smoothstep(6.72,7.13,r));
+   // The fallen rose casts its negative into a pool of lacquer beneath
+   // the mask. Broken radial panes erode back to the existing floor.
+   float ink=texture2D(mist,x*.119+grain.xy*.061).r;
+   float channel=abs(sin(6.*az+1.31*ink));
+   float rose=abs(r-3.8-1.47*sin(9.*az+ink));
+   float stainLine=stroke(rose,.046)+stroke(channel,.049);
+   float shadow=max(ruin,bell);
+   float glow=exp(-9.*abs(t-12.061))+exp(-8.*abs(t-10.54));
+   col=mix(col,vec3(.009,.001,.019)+vec3(.065,.003,.043)*ink,shadow*.96);
+   col+=shadow*(stainLine*.46+gold*.37+ink*.27+.63*glow)*vec3(.53,.006,.06)*liturgy.z;
+   col+=bell*.19*vec3(.43,.13,.27)*smoothstep(.42,.59,ink)*channel;
+
  }
  col*=1.-.72*occlusion(x-hero,vec2(.57,.41));
  col*=1.-.79*occlusion(x-boss,vec2(.51,.36))*(1.-.33*min(2.,altitude));
@@ -407,7 +413,7 @@ export function court(scene, assets) {
     magic: { value: new T.Color(0) },
     dark: { value: 0 },
     totality: { value: 0 },
-    judgement: { value: new T.Vector3(-1, 0, 0) },
+    liturgy: { value: new T.Vector3() },
     altitude: { value: 0 },
     hero: { value: new T.Vector2() },
     boss: { value: new T.Vector2() },
@@ -460,14 +466,15 @@ export function court(scene, assets) {
     u.impact.value = impact
     const eye = f.cast?.id === 'witness'
     const dirge = f.cast?.id === 'dirge'
-    const queen = f.cast?.id === 'queen'
+    const vespers = f.cast?.id === 'vespers'
     const seam = f.cast?.id === 'seam'
-    const verdict = queen ? f.cast.t - f.cast.beats[0] : -1
-    u.judgement.value.set(verdict, +!!f.cast?.returned, +!!reduced)
+    u.liturgy.value.set(vespers ? f.cast.t : 0, vespers ? f.cast.yaw : 0, reduced ? 0.48 : 1)
     // Obscure the second sun and let the windows fall into silhouette.
     const d = eye ? f.cast.t - f.cast.beats[0] : -1
-    const occlusion = queen
-      ? smooth(-0.62, -0.118, verdict) * (1 - smooth(0.44, 1.41, verdict)) * 0.94
+    const occlusion = vespers
+      ? smooth(0, 1.23, f.cast.t) *
+        (1 - smooth(13.08, 14.13, f.cast.t)) *
+        (0.74 + 0.23 * smooth(8.7, 10.31, f.cast.t))
       : seam
         ? 0.79 * smooth(0.07, 0.94, f.cast.t) * (1 - smooth(2.27, 2.96, f.cast.t))
         : smooth(reduced ? -0.48 : -0.22, -0.061, d) * (1 - smooth(0.31, 1.33, d))
@@ -485,17 +492,7 @@ export function court(scene, assets) {
     u.totality.value = eclipse
     architecture.color.setRGB(1 - 0.84 * eclipse, 1 - 0.83 * eclipse, 1 - 0.68 * eclipse)
     u.magic.value
-      .setHex(
-        dirge
-          ? 0xd50939
-          : eye
-            ? 0xff4a05
-            : f.cast?.id === 'queen'
-              ? f.cast.returned
-                ? 0x1aaacc
-                : 0xc2135c
-              : 0x4825cc,
-      )
+      .setHex(dirge ? 0xd50939 : eye ? 0xff4a05 : vespers ? 0xe42963 : 0x4825cc)
       .multiplyScalar(dark * (impact + 0.19))
     u.altitude.value = alt
     scene.fog.color.setRGB(

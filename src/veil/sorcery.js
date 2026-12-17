@@ -1,5 +1,5 @@
 import { funeral } from './dirge'
-import { hollowHart } from './hart'
+import { cathedral } from './cathedral'
 import { sever } from './seam'
 import { masquerade } from './masque'
 import { Vector3 } from 'three'
@@ -1123,9 +1123,9 @@ export function sorcery(scene, effects, pipe, boss, heroModel) {
     const hue =
       a.id === 'witness'
         ? gold
-        : a.id === 'flockfall' || a.id === 'trace' || a.returned || a.reflected
+        : a.id === 'flockfall' || a.id === 'trace' || a.reflected
           ? ice
-          : a.id === 'maw' || a.id === 'seam' || a.id === 'queen'
+          : a.id === 'maw' || a.id === 'seam'
             ? rose
             : lilac
     const k = fade(a.t, 0, 0.33, a.beats.at(-1), a.beats.at(-1) + 0.47)
@@ -1182,7 +1182,7 @@ export function sorcery(scene, effects, pipe, boss, heroModel) {
     }
   }
   const dirge = funeral(effects, draw, boss, heroModel, pipe, small, chips)
-  const hart = hollowHart(effects, draw, boss, small, chips)
+  const ritual = cathedral(effects, draw, boss, pipe, small, chips)
   const hard = masquerade(draw, pipe, chips, seed)
   function update(g, camera, cam) {
     const f = g.field,
@@ -1192,10 +1192,10 @@ export function sorcery(scene, effects, pipe, boss, heroModel) {
     let beat = 0
     if (a) for (let j = 0; j < a.beats.length; j++) beat = max(beat, decay(a.t - a.beats[j], 10))
     draw.begin(f, quiet, beat)
-    hart(f, camera, quiet)
+    ritual(f, camera, quiet)
     dirge(f, camera, quiet)
     boss.castLight.value
-      .setHex(a?.reflected || a?.returned ? ice : a ? drawColor[a.id] : 0)
+      .setHex(a?.reflected ? ice : a ? drawColor[a.id] : 0)
       .multiplyScalar(
         a
           ? (quiet ? 0.42 : 0.76) *
@@ -1224,11 +1224,10 @@ export function sorcery(scene, effects, pipe, boss, heroModel) {
     }
     if (f.state === 'won') chips(f.ox, 1.17, f.oz, f.result - 0.87, 1.91, 2.27, 55, lilac)
     if (f.open) chips(f.ox, 1.26, f.oz, 2.75 - f.open, 1.37, 1.14, 24, white)
-    if (a && a.id !== 'dirge') {
+    if (a && a.id !== 'dirge' && a.id !== 'vespers') {
       if (!cam.reverseAngle) focus(f, a, beat)
       if (a.id === 'vesperal') procession(a)
       else if (a.id === 'trace') hard.trace(a, f)
-      else if (a.id === 'queen') hard.queen(a, f, camera, quiet)
       else if (a.id === 'witness') witness(a, cam, camera, f)
       else
         for (let i = 0; i < a.beats.length; i++) {
@@ -1252,7 +1251,7 @@ export function sorcery(scene, effects, pipe, boss, heroModel) {
   }
   update.dispose = () => {
     dirge.dispose()
-    hart.dispose()
+    ritual.dispose()
     draw.dispose()
     print.dispose()
   }

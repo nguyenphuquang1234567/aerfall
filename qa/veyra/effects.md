@@ -11,6 +11,39 @@ Floor attacks read the damage marks in court coordinates. Silver marks shelter d
 | Night Unfurled | Jointed raven pinions, midnight to indigo, opal barbs | Left and right wings lift independently, both fold for the centre refuge | 2.46, 3.96, 5.47 | Crests sweep the unsafe floor for 0.34 and shed feathers for 0.82 |
 | Eye of the Eclipse | A black lens with a vermilion pupil, a white bead of sunlight and three fluted glass fronts | Three mirror shadows lock. The lids compress into a single light cut at 5.15 | 5.24 | The corona expands by 5.46. The cut sweeps away by 5.73. The pupil goes dark by 5.98 and the last glint dies at 6.57. |
 
+## Vespers of Ruin
+
+[Watch the 51% Hard gate with live game audio](../../Veyra-Vespers-of-Ruin.mp4). The recording starts at the gate and uses scripted movement at normal run speed. A dash moves Liora but does not cancel a hit inside a mark. No parry, healing or guard change is attached to this spell.
+
+[Compare the old and new attacks at half speed](../../Veyra-Vespers-Compare.mp4). The comparison starts 2.55 seconds into the cast. The previous take is on the left. The new take is on the right.
+
+[Compare the old and new attacks at half speed](../../Veyra-Vespers-Compare.mp4). The comparison starts 2.55 seconds into the cast. The previous take is on the left. The new take is on the right.
+
+| Cast time | Action and cue | Damage on Hard |
+| --- | --- | ---: |
+| 0–1.26 s | Twelve chapels rise. The first toll lights six opposing windows. | 0 |
+| 3.18 s | Six roses shatter. Three paths of garnet and amethyst glass rise from the floor. Stay in the gaps. | 1,716 |
+| 4.96, 6.70, 8.44 s | The newest octagon locks 0.94 s before each drop. Avoid all marked octagons. Each fluted spire buries eight prongs in its mark. Overlaps hit once per beat. | 1,937 each |
+| 9.84–10.52 s | The other six windows break. The vault buckles, the gables tip inwards and the rose frames strike the outer court at 10.52 s. Move within 6.4 m of centre. | 3,159 |
+| 10.52–11.98 s | Eight masked mourners rise through the stone and fold into the bell. Head out of the new red mark. | 0 |
+| 12.05 s | The bell falls and splits along twelve bronze seams. Move beyond 7.1 m before it lands. | 5,876 |
+| 12.05–14.16 s | The Saint of Silence emerges. The hood rises for 0.41 s. The wings unfold in three ranks by 0.61 s. The eyes close and the feathers turn to ash by 1.53 s after impact. | 0 |
+
+The casting hand, court origin and locked marks anchor the ritual. Glass lanes use the attack yaw. The octagons and spires use the same centres, angles and widths. Stone goes from plum shadow to cut garnet and a narrow bronze highlight. The choir and the final apparition share an ivory mask, a black veil and carmine tears. Their faces turn toward the camera. The strike geometry stays fixed when the player orbits.
+
+The revision uses the existing opaque depth pass, HDR colour target, selective bloom and impact distortion. Contact fades use scene depth. A sightline to Liora attenuates foreground pieces. Near-side walls cut away for the camera. Cloth follows the delayed path of each mask. Touch reduces mesh density on glass, stone, feathers, masks and ash. Reduced motion suppresses the camera dive, limits bell sway and dims impact flashes.
+
+Run `node qa/veyra/record.mjs --vespers` for the gate capture and `node qa/veyra/effects.mjs --hard desktop touch-raw desktop-raw touch` for motion with and without bloom. The latter checks mark alignment, apparition timing, damage and reset. Outputs stay under `work/record/veyra/`.
+
+| Chrome run with Stolen Steps and Vespers | Idle calls | Peak calls | Peak effects calls | Peak triangles | Effects after reset |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Desktop · bloom on | 18 | 31 | 10 | 469,750 | 0 |
+| Desktop · bloom off | 15 | 28 | 10 | 469,747 | 0 |
+| Emulated touch with reduced motion · bloom on | 18 | 31 | 10 | 363,778 | 0 |
+| Emulated touch with reduced motion · bloom off | 15 | 28 | 10 | 363,775 | 0 |
+
+The 1280 × 720 capture recorded 938 frames in 15.62 seconds with stereo game audio. The scripted Nightbloom run kept all 18,640 HP. Separate runs with movement, camera rotation and attacks covered all six active styles. Each reached all six beats and resumed the duel. Touch figures come from Chrome emulation.
+
 ## Funeral for Two · Hard, 34% HP
 
 [Escape both hits](../../Veyra-Funeral-for-Two.mp4) · [Take both hits from a second angle](../../Veyra-Funeral-Hits.mp4). Both clips start at the final health gate, with movement driven by test inputs. They include the in-game audio mix.
@@ -21,9 +54,9 @@ The giant and the second shadow borrow Veyra’s and Liora’s live skeletons an
 | --- | --- | --- |
 | 0–1.94 s | The glass opens and the second shadow rises. Two lilies track Liora and her shadow while three more bloom on the flanks. | None |
 | 1.94–3.04 s | All five flowers lock to court coordinates on the glass chime. The flames draw down before the first strike. | 4,056 inside any of the five flowers at 3.04 s |
-| 3.04–5.04 s | Five columns erupt on the beat. The outer jets follow at different speeds as the red engravings burn away. The three outer pyres fade after 1.72–1.81 s. The central pair burns for 1.98 s. | None after the strike |
+| 3.04–5.04 s | Five columns erupt on the beat. The outer jets follow at different speeds as the red engravings burn away. The three outer pyres fade after 1.72–1.81 s. The central pair burns for 1.98 s. | 598 per half-second inside a red mark, three ticks |
 | 5.04–7.48 s | The original pair turns silver. The giant lifts her hands. The sky darkens and the flames contract. | 7,956 outside both flowers at 7.48 s |
-| 7.48–10.58 s | The rear fire rises highest. Staggered plumes last 2.35–2.84 s each. Fire fades along the sightline to Liora. Ash drifts up and the glass dissolves. | None after the strike |
+| 7.48–10.58 s | The rear fire rises highest. Staggered plumes last 2.35–2.84 s each. Fire fades along the sightline to Liora. Ash drifts up and the glass dissolves. | 806 per half-second outside the ash, five ticks |
 
 [Compare both waves at half speed](../../Veyra-Flames-Compare.mp4). The first view shows the five eruptions from the front. The second follows the advancing fire from the side. Each comparison pairs the previous cast on the left with the current one on the right.
 
@@ -86,7 +119,7 @@ Run `node qa/veyra/effects.mjs --trio desktop touch-raw desktop-raw touch` with 
 | Emulated touch · reduced | On | 18 | 28 | 8 | 256,570 | 0 |
 | Emulated touch · reduced | Off | 15 | 25 | 8 | 256,567 | 0 |
 
-## The Mirror Court · new floor and Hard encounter
+## The Mirror Court · earlier floor and Hard encounter captures
 
 [Hard highlights](../../Veyra-Hard.mp4) · [Full Hard duel](../../Aerfall-Veyra-Hard.mp4) · [Eclipse before and after](../../Veyra-Supernova-Compare.mp4) · [Impact frame](Supernova.jpg)
 
@@ -94,9 +127,7 @@ The court now has cut ruby and sapphire glass inset between brass lancets. Durin
 
 Stolen Steps follows nine connected capsules sampled every 170 ms in court coordinates. The collision test and floor material share the same semicircular caps and 1.86 unit radius. Silver barbs rise from the path at the release after a brief compression. Their spacing follows distance travelled, so standing still creates one cluster.
 
-[Watch the Hollow Hart at 60 fps](../../Veyra-Hollow-Hart.mp4). These two real-time Chrome captures start at the Hard 51% gate. Automated movement breaks both chains in the first take and one in the second, which starts at 9.53 s. Audio comes from the game mix.
-
-Crown of Lies raises an ivory mask, an ink mane and forked violet antlers from Veyra’s hands. The two reins use interlocked links in one instanced draw. The mask, ears, tines and trailing locks use a second draw. A warning bell and a dark filament lead each dive. At 2.72 and 5.48 seconds the spell samples Liora’s position against the live diamond footprints. A hit consumes that mirror, breaks one rein and turns the corresponding antler silver-blue. After two catches, the hart turns back on the caster and pulls both wrists apart. At 6.32 seconds the crown splits into silver-edged wings on success or drives a ruby crest through the stone on failure. The court lighting follows the result. The effects reuse the scene depth, HDR buffer, procedural grain and impact pass. Reduced motion softens the dip and removes the optical impulse and impact camera move. Coarse pointers use eleven links per rein instead of fifteen, six mane locks per side and fewer surface samples.
+The following benchmarks were captured before Vespers of Ruin replaced Crown of Lies. [Archived Hollow Hart capture](../../Veyra-Hollow-Hart.mp4).
 
 | Isolated Chrome run | Idle calls | Peak calls | Peak FX calls | Peak triangles |
 | --- | ---: | ---: | ---: | ---: |
@@ -106,8 +137,6 @@ Crown of Lies raises an ivory mask, an ink mane and forked violet antlers from V
 | Two Hard spells, emulated touch with bloom off and reduced motion | 15 | 24 | 7 | 249,681 |
 | Revised Eclipse, desktop | 18 | 27 | 7 | 266,366 |
 | Revised Eclipse, emulated touch with bloom off and reduced motion | 15 | 24 | 7 | 231,915 |
-
-Run `node qa/veyra/effects.mjs --hard desktop touch-raw desktop-raw touch` for a successful reversal on desktop and two misses on emulated touch. Repeat with `--eclipse` to check the solar lens, three fronts and segmented floor. All four runs reset to zero FX calls. The tests use a desktop GPU with touch emulation. The full encounter recording uses movement and action keys with a controller that reads the attack clock. Run `node qa/veyra/record.mjs --hard` for that capture. The failure example in the highlights is a separate isolated cast.
 
 The 128.7 second keyboard run at 1280 × 720 captured all eight spells and a victory at 165,000 damage. The ready screen drew 19 calls and the heaviest frame by call count drew 36, including 16 effect calls. The capture averaged 60.0 frames per second. The gameplay audio was recorded from the live mix. The last segment of the short reel shows the missed return with 8,448 HP remaining.
 

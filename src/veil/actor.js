@@ -164,43 +164,41 @@ const tracks = {
     [3.38, unfurl],
     [3.92, rest],
   ],
-  // Haul the spirit out of the mirror, then snap opposite reins on the
-  // two hunts. The arms follow the torso through each check and release.
-  queen: [
+  // Pull the bell, throw the nave open and conduct three alternating downbeats.
+  vespers: [
     [0, rest],
-    [0.29, pose(0.137, -0.18, 0.217, -0.057, clutch, conjure, -0.032)],
-    [0.74, flareUp],
-    [1.17, unfurl],
-    [1.75, pose(0.057, 0.18, 0.078, 0.068, feather, clutch)],
-    [2.31, arcL],
-    [2.54, pose(0.034, 0.37, -0.084, 0.136, raise, clutch, 0.038)],
-    [2.72, snapR],
-    [2.97, pose(0.114, 0.29, 0.261, 0.08, low, drop, 0.026)],
-    [3.43, pose(0.048, -0.16, 0.033, -0.035, clutch, conjure)],
-    [4.14, left],
-    [4.94, arcR],
-    [5.29, pose(0.03, -0.38, -0.092, -0.139, clutch, raise, -0.028)],
-    [5.48, snapL],
-    [5.64, pose(0.1, -0.36, 0.186, -0.071, drop, low, -0.021)],
-    [6.06, flareUp],
-    [6.18, pose(0.018, -0.074, -0.143, 0.012, raise, raise)],
-    [6.32, pose(0.102, 0.04, 0.207, -0.05, drop, drop, 0.012)],
-    [6.56, bow],
-    [7.25, pose(0.084, 0.21, 0.12, 0.06, low, loose, 0.024)],
-    [8.08, rest],
-  ],
-  // Once both chains give way her wrists spring apart. Catch the backlash
-  // across the chest before sinking to the ground, into the guard break.
-  reversal: [
-    [0, rest],
-    [5.48, snapL],
-    [5.73, pose(0.061, -0.22, -0.069, -0.109, feather, flare)],
-    [6.12, inhale],
-    [6.32, pose(0.036, 0.31, -0.145, 0.146, loose, flare, 0.032)],
-    [6.61, pose(0.032, 0.24, -0.086, 0.096, trail, loose, 0.024)],
-    [7.21, bow],
-    [7.76, fall],
-    [8.08, rest],
+    [0.42, inhale],
+    [0.99, arcR],
+    [1.27, pose(0.073, 0.03, 0.11, 0.044, palm, clutch, 0.018)],
+    [1.58, pose(0.093, 0.2, 0.16, 0.08, feather, drop, 0.023)],
+    [2.28, unfurl],
+    [2.83, pose(0.05, 0, 0.07, 0, clutch, clutch)],
+    [3.17, unfurl],
+    [3.52, pose(0.035, -0.14, -0.088, 0.06, flare, trail)],
+    [4.14, pose(0.05, 0.13, 0.012, 0.12, conjure, palm)],
+    [4.64, arcL],
+    [4.98, pose(0.084, -0.22, 0.17, -0.089, drop, loose, -0.032)],
+    [5.28, pose(0.081, -0.34, 0.17, -0.124, low, trail, -0.027)],
+    [5.92, pose(0.053, -0.12, 0.012, -0.12, palm, conjure)],
+    [6.39, arcR],
+    [6.73, pose(0.084, 0.22, 0.17, 0.089, loose, drop, 0.032)],
+    [7.04, pose(0.07, 0.35, 0.16, 0.1, trail, low, 0.027)],
+    [7.67, pose(0.03, 0.11, -0.05, 0.04, feather, conjure)],
+    [8.13, flareUp],
+    [8.48, pose(0.11, 0.02, 0.231, 0, drop, drop)],
+    [8.81, fall],
+    [9.37, unfurl],
+    [9.98, pose(0.03, 0.08, -0.15, 0.04, raise, flare)],
+    [10.21, flareUp],
+    [10.55, pose(0.08, -0.12, 0.19, -0.09, clutch, clutch)],
+    [10.84, inhale],
+    [11.45, flareUp],
+    [11.71, pose(0.018, 0, -0.19, 0, raise, raise)],
+    [12.09, pose(0.13, 0.02, 0.27, 0, drop, drop)],
+    [12.38, fall],
+    [12.98, pose(0.06, -0.14, 0.086, -0.03, loose, low)],
+    [13.56, ready],
+    [14.16, rest],
   ],
   witness: [
     [0, rest],
@@ -369,17 +367,7 @@ export function sorceress(scene, model) {
       won = f.state === 'won',
       intro = f.state === 'intro',
       flight = f.flightPlan
-    const id = won
-      ? 'defeat'
-      : intro
-        ? 'intro'
-        : flight
-          ? 'jump'
-          : f.open
-            ? 'broken'
-            : a?.returned
-              ? 'reversal'
-              : a?.id
+    const id = won ? 'defeat' : intro ? 'intro' : flight ? 'jump' : f.open ? 'broken' : a?.id
     const t = won ? f.result : intro ? f.intro : flight ? flight.t : f.open ? 2.75 - f.open : (a?.t ?? 0)
     const time = f.clock,
       reset = f !== field || time < last,
@@ -415,12 +403,17 @@ export function sorceress(scene, model) {
                   0.73 * smooth(3.31, infernoTime - 2.14, t) +
                   1.53 * smooth(infernoTime - 2.14, infernoTime - 0.32, t) -
                   1.84 * smooth(infernoTime - 0.29, infernoTime + 0.21, t)
-                : id === 'queen' || id === 'reversal'
-                  ? 1.3 +
-                    0.48 * smooth(3.7, 5.76, t) +
-                    0.12 * sin(t * 2) -
-                    0.29 * (Math.exp(-((t - 2.78) ** 2) / 0.045) + Math.exp(-((t - 5.54) ** 2) / 0.045)) +
-                    (a.returned ? 0.33 * Math.exp(-((t - 6.44) ** 2) / 0.058) : 0)
+                : id === 'vespers'
+                  ? 1.43 +
+                    0.1 * sin(2 * t) +
+                    1.31 * smooth(8.8, 9.98, t) -
+                    a.beats.reduce(
+                      (v, b, i) =>
+                        v +
+                        (i === 5 ? 1.87 : i === 4 ? 0.81 : i ? 0.48 : 0.24) *
+                          exp(-((t - b - 0.09) ** 2) / (i === 5 ? 0.18 : 0.06)),
+                      0,
+                    )
                   : 1.92 + 0.075 * sin(4 * t)),
       lift,
     )

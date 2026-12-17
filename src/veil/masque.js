@@ -1,12 +1,9 @@
-import { verdict } from './verdict'
 import { smooth } from '../combat'
-import { imprintTime, hunts, signed } from './duel'
-const { sin, cos, PI, abs, atan2 } = Math
-const mint = 0x67ffed,
-  pearl = 0xe0ffff,
+import { imprintTime } from './duel'
+const { sin, cos, PI, abs } = Math
+const pearl = 0xe0ffff,
   garnet = 0xff164b,
-  quicksilver = 0x7cd8ff,
-  gilt = 0xffbd75
+  quicksilver = 0x7cd8ff
 const blade = 0,
   rip = 4
 const fall = (a, b, t) => 1 - smooth(a, b, t)
@@ -233,84 +230,5 @@ export function masquerade(draw, pipe, chips, seed) {
     if (abs(age2) < 0.34)
       pipe.focusImpact(second[0].x - f.ox, 0.72, second[0].z - f.oz, age2, 0.86, false)
   }
-  const releaseCrown = verdict(draw, pipe, seed)
-  function queen(a, f, camera, reduced) {
-    const t = a.t,
-      d = t - a.beats[0]
-    // The mirror sits on the far edge of its trap, leaving Liora visible.
-    // All three mirrors can bind the hart, but each only once.
-    const end = hunts[1]
-    const remaining = (hunts[a.hunted] ?? end) - t
-    const tighten = 1 - smooth(0.08, 0.69, remaining)
-    for (let j = 0; j < a.glasses.length; j++) {
-      const p = a.glasses[j]
-      const dt = t - (p.spent || end)
-      const k = smooth(0.02, 0.58, t) * fall(0, 0.19, dt)
-      const live = !p.spent && signed(p, f.x, f.z) >= 0
-      const facing = atan2(camera.position.x + f.ox - p.x, camera.position.z + f.oz - p.z)
-      const x = p.x - 1.01 * sin(facing),
-        z = p.z - 1.01 * cos(facing)
-      const height = k * (2.58 + 0.18 * sin(3 * t + j) + (live ? 0.57 + 0.68 * tighten : 0))
-      if (k > 0.002) {
-        const intensity = live ? 1.3 + 0.52 * tighten : 0.62
-        glass(
-          x,
-          0.08,
-          z,
-          -0.14,
-          facing,
-          0,
-          1.16 * k,
-          height,
-          k,
-          live ? mint : quicksilver,
-          k,
-          intensity,
-          +live,
-        )
-        for (let side = -1; side <= 1; side += 2) {
-          const u = side * cos(facing) * k,
-            v = -side * sin(facing) * k
-          thorn(
-            x + 1.09 * u,
-            0.04,
-            z + 1.09 * v,
-            0,
-            facing + (side < 0 ? PI : 0),
-            0.056,
-            k * 0.71,
-            height * 0.69,
-            k * 0.64,
-            live ? gilt : quicksilver,
-            k,
-            0.71,
-            j,
-          )
-          stroke(
-            blade,
-            live ? pearl : mint,
-            intensity,
-            k,
-            0.089,
-            side,
-            x + 1.14 * u,
-            height * 0.45,
-            z + 1.14 * v,
-            x + 1.57 * u,
-            height * 0.94,
-            z + 1.57 * v,
-            x + 0.47 * u,
-            height * 0.97,
-            z + 0.47 * v,
-            x,
-            height * 1.28,
-            z,
-          )
-        }
-      }
-      if (p.spent) chips(p.x, 1.65, p.z, dt, 2.52, 3.26, 24, mint)
-    }
-    releaseCrown(f, camera, d, !!a.returned, reduced)
-  }
-  return { trace, queen }
+  return { trace }
 }

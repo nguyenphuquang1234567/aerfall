@@ -1,4 +1,4 @@
-import { hardSpells, huntProgress } from '../veil/duel'
+import { hardSpells } from '../veil/duel'
 import { holdTime } from '../sayo/duel'
 import { sealPower } from '../clockrose/garden'
 import { hardMoves, repertoire, threat } from './hard/score'
@@ -53,7 +53,7 @@ export function riftUI(state, input) {
   $('.reference').insertAdjacentHTML(
     'beforeend',
     veil
-      ? '<br>Sever the Seam reads your escape. Turn out of the second cut<br>or cross the silver scar to reflect it and damage her guard.<span id="hart-guide" hidden><br>Crown of Lies · Stand in blue until the hart strikes, then switch.<br>One broken chain halves damage. Two turn the hart on Veyra.<br>Funeral for Two · Leave all five red lilies. Hide in either silver lily.</span>'
+      ? '<br>Sever the Seam reads your escape. Turn out of the second cut<br>or cross the silver scar to reflect it and damage her guard.<span id="veil-guide" hidden><br>Vespers of Ruin · Avoid glass lanes and all echo pillars.<br>Run in as the walls fall, then out before the bell drops.<br>Funeral for Two · Leave all five red lilies. Hide in either silver lily.</span>'
       : folio
         ? '<br>Move out of coral ink. Mint bookmarks shield you from the last page.'
         : night
@@ -100,7 +100,7 @@ export function riftUI(state, input) {
   function syncDifficulty() {
     const hard = state.g.hard
     hud.classList.toggle('hard', hard)
-    if (veil) $('#hart-guide').hidden = !hard
+    if (veil) $('#veil-guide').hidden = !hard
     $('#normal').setAttribute('aria-pressed', String(!hard))
     $('#hard').setAttribute('aria-pressed', String(hard))
     $('#risk').textContent = hard
@@ -246,16 +246,13 @@ export function riftUI(state, input) {
       const prev = beat > 0 ? a.beats[beat - 1] : 0
       const freeze = a?.id === 'silence' && beat >= 0
       const stop = freeze ? a.beats[beat] - holdTime : 0
-      const fraction =
-        a?.id === 'queen'
-          ? huntProgress(a)
-          : freeze
-            ? a.t < stop
-              ? (a.t - prev) / (stop - prev)
-              : (a.t - stop) / holdTime
-            : beat >= 0
-              ? (a.t - prev) / (a.beats[beat] - prev)
-              : 0
+      const fraction = freeze
+        ? a.t < stop
+          ? (a.t - prev) / (stop - prev)
+          : (a.t - stop) / holdTime
+        : beat >= 0
+          ? (a.t - prev) / (a.beats[beat] - prev)
+          : 0
       $('#instruction').classList.toggle('freeze', freeze && a.t >= stop)
       $('#instruction i').style.transform = 'scaleX(' + fraction + ')'
       $('#applause').classList.toggle('active', f.clock - f.dodge < 0.73)

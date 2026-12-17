@@ -1,13 +1,3 @@
-import {
-  crownHeart,
-  mourningWing,
-  blackSpire,
-  fracture,
-  nightGlass,
-  mantle,
-  billow,
-  cinders,
-} from './verdict'
 import { crescent, hook, silver, sweep } from './seam'
 import { barb, lancet, enamels } from './regalia'
 import * as T from 'three'
@@ -57,8 +47,6 @@ void main(){
  ${displacement}
  ${shear}
  ${sweep}
- ${fracture}
- ${billow}
  ${splitFloor}
  #ifdef WING
  p.y+=signal.z*p.x*p.x;
@@ -102,8 +90,6 @@ void main(){
  ${reflectedFire}
  ${enamels}
  ${silver}
- ${nightGlass}
- ${cinders}
  #ifdef PLUME
    alpha*=clearFloor(world);
    float u=st.x,v=st.y*2.-1.;
@@ -182,7 +168,7 @@ void main(){
  alpha*=1.-smoothstep(13.56,13.91,length(world.xz+origin));
  #endif
  if(alpha<.012)discard;
- #if !defined(VAULT) && !defined(MANTLE) && !defined(CRESCENT) && !defined(SPUR)
+ #if !defined(VAULT) && !defined(CRESCENT) && !defined(SPUR)
  c+=col*(.034*hit+.82*(1.-smoothstep(.0,.17,gap)));
  #endif
  gl_FragColor=vec4(clamp(c,vec3(0.),vec3(5.8)),min(1.,alpha));
@@ -269,10 +255,6 @@ export function phantoms(effects, pipe, small) {
   const scale = pool(splinter(), 'SCALE', 24, false, 9, false)
   const sun = pool(umbra(small), 'UMBRA', 2, false, 8, false)
   const eruption = pool(facet(small), 'FACET', 4, true, 2, false)
-  const train = pool(mantle(small), 'MANTLE', 10, true, 2, false)
-  const heart = pool(crownHeart(), 'HEART', 2, false, 7)
-  const mourning = pool(mourningWing(small), 'MOURNING', 3, false, 3)
-  const regent = pool(blackSpire(small), 'REGENT', 8, true, 3)
   const splitSky = pool(horizon(small), 'HORIZON', 2, false, 9, false)
   const eye = pool(lid(), 'GAZE', 2, false, 7)
   const mirror = pool(splinter().scale(3.1, 1, 5), 'MIRROR', 16, false, 5)
@@ -284,10 +266,6 @@ export function phantoms(effects, pipe, small) {
     vault,
     scale,
     sun,
-    mantle: train,
-    heart,
-    mourning,
-    regent,
     splitSky,
     eruption,
     shard,
@@ -311,7 +289,7 @@ export function phantoms(effects, pipe, small) {
       brushStroke.start()
       uniforms.activeShelters.value = 0
       const a = f.cast
-      if (a?.ultimate) {
+      if (a?.ultimate && a.id !== 'vespers') {
         let i = 0
         if (a.id === 'dirge') i = +(a.t >= ashTime)
         else while (i < a.beats.length - 1 && a.t > a.beats[i] + 0.79) i++

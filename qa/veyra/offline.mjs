@@ -36,7 +36,7 @@ try {
     assert.equal(await page.locator('#hard').getAttribute('aria-pressed'), 'true')
     assert.match(
       await page.locator('#playbill .signature').textContent(),
-      /Stolen Steps.*Crown of Lies.*Funeral for Two/,
+      /Stolen Steps.*Vespers of Ruin.*Funeral for Two/,
     )
     await tap('#normal')
     assert.equal(await page.locator('#normal').getAttribute('aria-pressed'), 'true')

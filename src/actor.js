@@ -402,6 +402,11 @@ export function makeHero(asset, scene, weapon, catalyst, lyre, orchid, lions, la
           : a?.id === 'e'
             ? 0.21
             : recoil * 0.26
+      const spell = g.field?.cast
+      if (spell?.id === 'vespers') {
+        const light = smooth(0.37, 1.26, spell.t) * (1 - smooth(12.94, 14.11, spell.t))
+        style.rim.value += 0.92 * light
+      }
     },
   }
 }

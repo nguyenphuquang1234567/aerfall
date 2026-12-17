@@ -60,8 +60,7 @@ const run = async (touch, raw) => {
       const idle = { ...pipe.stats }
       if (cam.reduced !== touch || matchMedia('(pointer:coarse)').matches !== touch)
         throw Error('viewport flags')
-      const hart = effects.getObjectByName('Hollow Hart')
-      const reins = effects.getObjectByName('Hollow Hart · reins')
+      const church = effects.getObjectByName('Vespers of Ruin')
       const marks = qa.scene.getObjectsByProperty('name', 'MirrorCourt.Mark')
       const active = (m) => m.visible && m.material.uniforms.cutIndex.value > 0
       const court = qa.scene.getObjectByName('Mirror Court')
@@ -84,11 +83,11 @@ const run = async (touch, raw) => {
       const ids = dirge
         ? ['dirge']
         : trio
-          ? ['seam', 'queen', 'witness']
+          ? ['seam', 'vespers', 'witness']
           : seam
             ? ['seam']
             : hard
-              ? ['trace', 'queen']
+              ? ['trace', 'vespers']
               : eclipse
                 ? ['witness']
                 : ['hex', 'flockfall', 'seam', 'maw', 'vesperal', 'witness']
@@ -121,7 +120,10 @@ const run = async (touch, raw) => {
               : hard
                 ? id === 'trace'
                   ? [0.64, 1.67, 2.6, 2.95]
-                  : [0.56, 1.38, 2.49, 2.81, 3.52, 4.66, 5.55, 5.99, 6.16, 6.36, 6.58, 7.44]
+                  : [
+                      0.74, 1.41, 2.7, 3.21, 3.36, 4.68, 5.03, 6.74, 7.93, 8.53, 9.42, 10.2, 10.43, 10.62,
+                      10.96, 11.47, 12.04, 12.2, 12.81, 13.29,
+                    ]
                 : eclipse
                   ? [-0.26, -0.062, 0.026, 0.09, 0.248, 0.41, 0.753, 1.21].map((d) => d + first)
                   : [first * 0.56, first + 0.041, last + 0.24, last + 0.62]
@@ -142,10 +144,8 @@ const run = async (touch, raw) => {
             g.z = p.z - p.s * r - f.oz
           }
           if (dirge && f.cast === a) {
-            if (!funeral.visible || hart.visible || reins.visible)
-              throw Error(
-                'unexpected summon at ' + a.t + ' ' + [funeral.visible, hart.visible, reins.visible],
-              )
+            if (!funeral.visible || church.visible)
+              throw Error('unexpected summon at ' + a.t + ' ' + [funeral.visible, church.visible])
             const p = a.marks[0][0]
             if (!touch && a.t > 2.01)
               g.x = p.x + Math.min(4.7, 6.6 * Math.max(0, Math.min(a.t - 2.01, 5.8 - a.t)))
@@ -225,31 +225,66 @@ const run = async (touch, raw) => {
             g.x = 4 * Math.sin(2.52 * a.t)
             g.z = 5.94 - 3.37 * a.t
           }
-          if (id === 'queen') {
-            const u = a.t
+          if (id === 'vespers' && f.cast === a) {
+            if (!church.visible || funeral.visible) throw Error('summon visibility')
+            const glass = church.getObjectByName('The broken choir')
+            const choir = church.getObjectByName('Choir of the lost')
+            const saint = church.getObjectByName('Saint of Silence')
+            const glassAge = a.t - a.beats[0]
+            const ruinAge = a.t - a.beats[4]
+            const bellAge = a.t - a.beats[5]
+            if (
+              glassAge > 0 &&
+              glassAge < 0.24 &&
+              (!glass.visible || glass.rotation.y !== a.yaw || glass.count !== a.marks[0].length)
+            )
+              throw Error('glass lanes out of step')
+            if (ruinAge > 0.06 && ruinAge < 1.27 && (!choir.visible || choir.count !== 8))
+              throw Error('missing choir on the collapse')
+            if (bellAge > 0.1 && bellAge < 1.24 && (!saint.visible || choir.visible))
+              throw Error('bell release out of step')
+            if (bellAge > 1.62 && (glass.visible || choir.visible || saint.visible))
+              throw Error('lingering apparitions')
             if (!touch) {
-              const [p, q] = a.glasses
-              const v = Math.min(1, u * 0.79)
-              const k = Math.min(1, Math.max(0, (u - 2.87) * 0.47))
-              g.x = p.x * v + k * (q.x - p.x)
-              g.z = 5.94 + (p.z - 5.94) * v + k * (q.z - p.z)
+              const theta = a.yaw + Math.PI / 6 + 0.82 * Math.max(0, Math.min(5.26, a.t - 3.18))
+              const r = a.fired === 4 ? 4.3 : a.fired === 5 ? 9.7 : 8
+              g.x = r * Math.sin(theta)
+              g.z = r * Math.cos(theta)
             }
-            if (u > 1 && u < 6 && !hart.visible) throw Error('missing hart')
-            if (u > 1 && u < 2.71 && !reins.visible) throw Error('missing reins')
-            if (!touch && u > 3.32 && u < 5.44 && reins.count !== reins.instanceMatrix.count / 2)
-              throw Error('single chain')
-            if (u > 6.6 && (hart.visible || reins.visible)) throw Error('stale summon')
-            if (u > 0.28 && u < 5.45) {
-              const floor = marks.find((m) => m.visible && m.material.uniforms.mirrorTrap.value)
-              const marksNow = a.marks[0]
-              if (!floor || floor.material.uniforms.count.value !== marksNow.length)
-                throw Error('trap count at ' + u)
-              const uniforms = floor.material.uniforms
-              marksNow.forEach((p, j) => {
-                const m = uniforms.direction.value[j],
-                  b = uniforms.box.value[j]
-                if (p.spent || m.x !== p.x || m.y !== p.z || b.x !== p.w || b.y !== p.d)
-                  throw Error('misaligned mirror')
+            for (let i = 0; i < a.beats.length; i++) {
+              const d = a.t - a.beats[i]
+              if (d < -0.59 || d > 0.04) continue
+              const mark = marks.find(
+                (o) =>
+                  o.visible &&
+                  o.material.uniforms.vespers.value &&
+                  Math.abs(o.material.uniforms.age.value - d) < 0.0001,
+              )
+              const u = mark?.material.uniforms
+              if (!mark || u.count.value !== a.marks[i].length || u.inverseMark.value !== +!!a.invert[i])
+                throw Error('missing telegraph ' + i + ' at ' + a.t)
+              a.marks[i].forEach((p, j) => {
+                const m = u.direction.value[j],
+                  s = u.box.value[j]
+                if (
+                  m.x !== p.x ||
+                  m.y !== p.z ||
+                  m.z !== p.c ||
+                  m.w !== p.s ||
+                  s.x !== p.w ||
+                  s.y !== p.d
+                )
+                  throw Error('misaligned footprint')
+                if (i > 0 && i <= 3 && d > -0.16) {
+                  const shaft = church.getObjectByName('Pillar ' + (j + 1))
+                  if (
+                    !shaft.visible ||
+                    shaft.position.x !== p.x ||
+                    shaft.position.z !== p.z ||
+                    shaft.scale.x !== p.w
+                  )
+                    throw Error('misaligned shaft')
+                }
               })
             }
           }
@@ -294,15 +329,6 @@ const run = async (touch, raw) => {
               }
             }
           if (id !== 'seam' && marks.some(active)) throw Error('ink persisted into ' + id)
-          if (id === 'queen' && a.t > first + 0.16 && a.t < first + 0.34) {
-            if (
-              count('HEART') !== 1 ||
-              count('REGENT') !== (touch ? 7 : 0) ||
-              count('MOURNING') !== (touch ? 0 : 2) ||
-              count('MANTLE') !== (touch ? 8 : 4)
-            )
-              throw Error('verdict at ' + a.t)
-          }
           if (id === 'witness') {
             if (a.t > first + 0.03 && a.t < first + 0.28 && count('HORIZON') !== 1)
               throw Error('missing eclipse tear')
@@ -334,12 +360,12 @@ const run = async (touch, raw) => {
             lingering.size !== 5 ||
             !seaTail ||
             !seaCount ||
-            f.life !== (touch ? 14584 : 18640))
+            f.life !== (touch ? 18640 - 4056 - 3 * 598 : 18640))
         )
           throw Error(
             'incomplete fire cast ' + [seenFlowers.size, lingering.size, seaCount, seaTail, f.life],
           )
-        if (id === 'queen' && (touch === !!a.returned || f.life !== (touch ? 8448 : 18640)))
+        if (id === 'vespers' && f.life !== (touch ? 18640 - 1.3 * (1320 + 3 * 1490 + 4520) : 18640))
           throw Error('wrong outcome ' + f.life)
         list[id] = { frames: n, samples: times, maxStep: +gap.toFixed(4) }
         if (times.length !== expected || a.fired !== a.beats.length) throw Error('missed beat ' + id)
@@ -355,9 +381,9 @@ const run = async (touch, raw) => {
         state.reset()
         const g = qa.g
         g.field.begin(g)
-        g.field.conduct(g, 'queen')
+        g.field.conduct(g, 'vespers')
         while (g.field.cast.t < 1.31) await next()
-        if (!hart.visible || !reins.visible) throw Error('interruption setup')
+        if (!church.visible) throw Error('interruption setup')
       }
       if (seam) {
         // Reset during the overlap of the spreading ink and the next warning.
@@ -373,8 +399,7 @@ const run = async (touch, raw) => {
       state.reset()
       await next()
       await next()
-      if (marks.some(active) || hart.visible || reins.visible || funeral.visible)
-        throw Error('stale spell after reset')
+      if (marks.some(active) || church.visible || funeral.visible) throw Error('stale spell after reset')
       if (layers.some((m) => m.visible && m.count) || pipe.stats.fx) throw Error('stale VFX on reset')
       return {
         snaps,

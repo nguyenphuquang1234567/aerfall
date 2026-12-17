@@ -95,6 +95,28 @@ function director(boss) {
         h = f.yaw + 0.48 + 0.29 * u,
         d = 1.96 + 2.7 * u
       cut(d * sin(h), 1.42 + 0.4 * u, d * cos(h), 0, boss.focus.y - 0.15 - 0.39 * u, 0, small ? 58 : 39)
+    } else if (a?.id === 'vespers') {
+      const t = a.t,
+        weight = smooth(0, 0.85, t) * (1 - smooth(13.37, a.length, t))
+      const near = smooth(4, 12, g.x * sin(cam.yaw) + g.z * cos(cam.yaw))
+      const show = still ? 0 : (1 - smooth(1.34, 2.53, t)) * (1 - 0.87 * near)
+      const drop = still ? 0 : smooth(11.42, 12.08, t) * (1 - smooth(13.23, 14.12, t)) * (1 - near * 0.64)
+      const fall = still ? 0 : smooth(8.6, 9.64, t) * (1 - smooth(10.37, 11.19, t))
+      const d = 20.4 - 7.4 * show - 2.14 * drop + 1.73 * near,
+        k = 0.18 + 0.13 * near
+      const x = g.x * k,
+        z = g.z * k
+      pos.copy(c.position)
+      rot.copy(c.quaternion)
+      c.position.set(
+        x + sin(cam.yaw) * d,
+        13.4 - 9.8 * show - 3.2 * fall - 5.31 * drop,
+        z + cos(cam.yaw) * d,
+      )
+      c.lookAt(x, 2.56 + 3.65 * show + 1.89 * fall + 2.56 * drop - 0.69 * near, z)
+      c.position.lerp(pos, 1 - weight)
+      c.quaternion.slerp(rot, 1 - weight)
+      c.fov = lerp(c.fov, (small ? 82 : 63) + 3 * drop - 4 * show, weight)
     } else if (a?.id === 'dirge') {
       const t = a.t,
         age = t - a.beats[1]
@@ -130,8 +152,8 @@ function director(boss) {
         age = a.t - a.beats.at(-1)
       const reveal = still ? 0 : smooth(-0.32, 0.15, age) * (1 - smooth(0.48, 1.32, age))
       const recoil = eye && !still ? smooth(-0.014, 0.123, age) * (1 - smooth(0.14, 0.85, age)) : 0
-      const d = eye ? 16.1 : a.id === 'queen' ? 16.9 : 15.1,
-        k = eye ? 0.32 : a.id === 'queen' ? 0.21 : 0.42,
+      const d = eye ? 16.1 : 15.1,
+        k = eye ? 0.32 : 0.42,
         x = g.x * k,
         z = g.z * k
       pos.copy(c.position)
@@ -141,13 +163,7 @@ function director(boss) {
         (eye ? 16.8 : 15.1) - 5.37 * reveal,
         z + cos(cam.yaw) * (d + 2.55 * reveal),
       )
-      // Keep the crown below the HUD and leave room for an escape at the near rim.
-      const frameHart =
-        a.id === 'queen'
-          ? (1 - smooth(-0.42, 0.02, age)) *
-            (1.87 - 1.33 * smooth(7, 13, g.x * sin(cam.yaw) + g.z * cos(cam.yaw)))
-          : 0
-      c.lookAt(x, 2.19 + reveal * 1.07 + recoil * 0.86 + frameHart, z)
+      c.lookAt(x, 2.19 + reveal * 1.07 + recoil * 0.86, z)
       c.position.lerp(pos, 1 - u)
       c.quaternion.slerp(rot, 1 - u)
       c.fov = lerp(c.fov, (small ? 79 : 61) + reveal * 4 + recoil * 5.1, u)
