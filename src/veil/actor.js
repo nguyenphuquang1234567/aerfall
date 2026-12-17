@@ -3,6 +3,7 @@ import { dirgeEnd, infernoTime } from './duel.js'
 import { clamp, smooth, turn } from '../combat.js'
 import { footwork, landing, posePlayer, arcHeight } from '../rift/motion.js'
 import { lookingGlass } from './glass.js'
+import { fringe } from './fringe.js'
 const { sin, cos, abs, sqrt, exp, max } = Math
 const V = T.Vector3,
   Q = T.Quaternion
@@ -274,14 +275,14 @@ export function sorceress(scene, model) {
     b.material.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, { flash, fade, castLight })
       s.vertexShader =
-        'varying vec3 point;varying vec3 vn;\n' +
+        'varying vec3 sight;varying vec3 point;varying vec3 vn;\n' +
         s.vertexShader.replace(
           '#include <project_vertex>',
-          '#include <project_vertex>\n point=position;vn=normalize(normalMatrix*objectNormal+vec3(.00001));',
+          '#include <project_vertex>\n sight=-mvPosition.xyz*mat3(modelViewMatrix)*mat3(skinMatrix);point=position;vn=normalize(normalMatrix*objectNormal+vec3(.00001));',
         )
       s.fragmentShader =
-        'uniform vec3 castLight; uniform float flash,fade;varying vec3 point; varying vec3 vn;\n' +
-        s.fragmentShader.replace(
+        'uniform vec3 castLight; uniform float flash,fade;varying vec3 sight;varying vec3 point; varying vec3 vn;\n' +
+        s.fragmentShader.replace('void main() {', fringe + '\nvoid main() {').replace(
           '#include <opaque_fragment>',
           `
     float d=point.y+sin(point.x*41.+point.z*26.)*.053+sin(point.y*62.+point.x*49.)*.027-fade;
@@ -290,6 +291,7 @@ export function sorceress(scene, model) {
     float face=smoothstep(1.46,1.53,point.y)*(1.-smoothstep(.11,.165,abs(point.x)));
     float rim=pow(max(.0001,1.-clamp(abs(N.z),.0,1.)),3.);
     vec3 tint=mix(vec3(.71,.71,.96),vec3(1.22,1.12,1.15),smoothstep(-.26,.34,dot(N,vec3(-.59,.67,.41))));
+    outgoingLight=fringeColour(outgoingLight,vMapUv,point);
     outgoingLight=outgoingLight*mix(tint,vec3(.926,.874,.889),face)*mix(1.,.88,smoothstep(.56,.89,outgoingLight.r))+(1.-face)*rim*(vec3(.224,.106,.291)+castLight*2.1);
     outgoingLight+=vec3(1.76,.67,.31)*flash+vec3(2.1,.42,1.6)*(1.-smoothstep(.0,.042,d));
     #include <opaque_fragment>`,
