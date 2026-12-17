@@ -129,7 +129,11 @@ function dispatch(event, data) {
     if (event === 'wound') {
       cam.impact(0.73)
       const spell = (folio || garden) && g.field.cast?.id
-      pipe.impact(0.57, true, !veil && spell !== 'keep' && spell !== 'quill' && spell !== 'pendulum')
+      pipe.impact(
+        0.57,
+        true,
+        !veil && spell !== 'keep' && spell !== 'quill' && spell !== 'pendulum' && spell !== 'final',
+      )
       sfx.thud(0.69)
       sfx.play(
         veil ? 'v_bite' : folio ? 'n_stamp' : rooftop ? 's_cut' : garden ? 'm_pin' : 'battuta',
@@ -144,7 +148,7 @@ function dispatch(event, data) {
     if (event === 'accent') {
       const force = data.a.forces?.[data.i] ?? (data.a.ultimate ? 1.02 : 0.32)
       cam.impact(force)
-      pipe.impact(force, false, !veil)
+      pipe.impact(force, false, !veil && data.a.id !== 'final')
       sfx.thud(force * 0.65)
     }
   }
@@ -277,6 +281,7 @@ const frame = (dt, draw = true) => {
   elapsed += dt
   if (g.field) g.field.view = cam.yaw
   const sim = g.tick(dt, ...input.read())
+  if (folio && sfx.story) sfx.syncStory(g.field.cast)
   // An impact can hold the same pose over multiple display frames. Keep
   // camera recoil and exposure running, reuse the skinned pose, FX buffers
   // and shadow map until the simulation actually advances.

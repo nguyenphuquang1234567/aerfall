@@ -55,7 +55,7 @@ export function riftUI(state, input) {
     veil
       ? '<br>Sever the Seam reads your escape. Turn out of the second cut<br>or cross the silver scar to reflect it and damage her guard.<span id="veil-guide" hidden><br>Vespers of Ruin · Avoid glass lanes and all echo pillars.<br>Run in as the walls fall, then out before the bell drops.<br>Funeral for Two · Leave all five red lilies. Hide in either silver lily.</span>'
       : folio
-        ? '<br>Move out of coral ink. Mint bookmarks shield you from the last page.'
+        ? '<br>Avoid coral ink. Follow the blue river, then leave it when it turns red.'
         : night
           ? '<br>Vermilion warns of danger. Silver marks an opening.<br>When the rain stops, stand still outside the shadow.'
           : garden

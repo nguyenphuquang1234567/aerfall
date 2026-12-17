@@ -34,16 +34,21 @@ try {
       const rows = []
       for (const id of ['whale', 'fold', 'quill', 'keep', 'hare', 'final', 'mosaic', 'starpost']) {
         for (const edge of [false, true]) {
-          if (edge && !['whale', 'fold', 'quill', 'keep'].includes(id)) continue
+          if (edge && !['whale', 'fold', 'quill', 'keep', 'final'].includes(id)) continue
           qa.state.reset()
           const { g, frame } = qa,
             f = g.field
           f.begin(g)
-          f.ox = edge && id !== 'whale' ? 6 : 0
-          f.oz = edge && id !== 'whale' ? -4 : 0
+          f.ox = edge && id !== 'whale' && id !== 'final' ? 6 : 0
+          f.oz = edge && id !== 'whale' && id !== 'final' ? -4 : 0
           g.x = 0
           g.z = 7
           f.resolve(g)
+          if (edge && id === 'final') {
+            g.x = -7
+            g.z = 9
+            f.resolve(g)
+          }
           f.conduct(g, id)
           if (edge) {
             g.x = 9.4 - f.ox
@@ -124,69 +129,58 @@ try {
           }
         }
       }
-      // A lethal nova clears combat before the render pass. Retain only
-      // the visual release, and clear it when a new encounter starts.
+      // Keep the impact which ended the fight, never the next warning.
       const layer = (id) => qa.effects.getObjectByName('RiftFX.Nemi.' + id)
       const solid = (id) => qa.scene.getObjectByName('RiftFX.Nemi.' + id)
-      for (const shield of [false, true]) {
+      for (const lethal of [false, true]) {
         qa.state.reset()
         const { g, frame } = qa
         const f = g.field
         f.begin(g)
         f.oz = 0
-        f.life = 1000
+        if (lethal) f.life = 1
         g.z = 7
         f.resolve(g)
         f.conduct(g, 'final')
-        if (shield) {
-          const spot = f.cast.spots[0]
-          g.x = spot.x
-          g.z = spot.z
-          f.resolve(g)
-        }
-        for (let j = 0; j < 378; j++) {
-          frame(1 / 60, false)
-          if (j === 85 || j === 190 || j === 315) {
-            frame(0)
-            if (
-              solid('Star atlas').count !== 2 ||
-              (j === 85 && !solid('Turning vellum').visible) ||
-              (j === 190 && (!solid('Crescent').visible || !layer('Night ink').visible)) ||
-              (j === 315 && !layer('Falling stars').visible)
-            )
-              throw Error('Missing Last Page charge layer at frame ' + j)
+        const samples = [
+          [1.26, 'Star swallow'],
+          [2.83, 'Skybound pages'],
+          [5.32, 'Wing strokes'],
+          [7.57, 'Wing strokes'],
+          [9.49, 'Star silk'],
+          [11.58, 'Star silk'],
+          [12.86, 'Star swallow'],
+          [14.98, 'Wing strokes'],
+          [17.68, 'Gilded remiges'],
+          [18.4, 'First light'],
+        ]
+        let time = 0
+        for (const [at, name] of samples) {
+          while (time < at) {
+            frame(1 / 60, false)
+            time += 1 / 60
           }
-        }
-        if (
-          solid('Star atlas').visible ||
-          solid('Crescent').visible ||
-          layer('Night ink').visible ||
-          layer('Falling stars').visible
-        )
-          throw Error('Book still visible after detonation')
-        frame(0)
-        if (shield ? f.life !== 1000 || !f.shelter : f.state !== 'lost' || f.cast)
-          throw Error('Unexpected bookmark outcome')
-        for (const id of [
-          'Starfall tide',
-          'Ink eruption',
-          'Illuminated leaves',
-          'First star',
-          'Star splinters',
-        ]) {
-          const o = layer(id)
+          frame(0)
+          const obj = solid(name) ?? layer(name)
           if (
-            !o.visible ||
-            !o.count ||
-            !o.instanceMatrix.array.subarray(0, 16 * o.count).every(Number.isFinite) ||
-            !o.geometry.attributes.paint.array.subarray(0, 4 * o.count).every(Number.isFinite)
+            !obj?.visible ||
+            !obj.count ||
+            !obj.instanceMatrix.array.subarray(0, 16 * obj.count).every(Number.isFinite)
           )
-            throw Error('Incomplete Last Page effect: ' + id)
+            throw Error('Lost illustration ' + name + ' at ' + at)
+          if (lethal && at > 5.2) {
+            if (f.state !== 'lost' || f.cast) throw Error('Death did not stop cast')
+            for (let j = 0; j < 90; j++) frame(1 / 60, false)
+            frame(0)
+            if (layer('Wing strokes').visible || solid('Skybound pages').visible)
+              throw Error('stale last stroke')
+            break
+          }
         }
         qa.state.reset()
         frame(0)
-        if (layer('First star').visible || layer('Starfall tide').visible)
-          throw Error('The Last Page survived restart')
+        for (const [, name] of samples)
+          if ((solid(name) ?? layer(name)).visible) throw Error(name + ' survived restart')
       }
       for (const lethal of [false, true]) {
         qa.state.reset()

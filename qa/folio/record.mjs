@@ -91,7 +91,7 @@ try {
       send(k, false)
     }
     const seen = (window.seen = [])
-    window.shield = false
+    window.pages = 0
     function ai() {
       const { g, cam } = qa,
         f = g.field,
@@ -107,12 +107,17 @@ try {
         stop = 2.28
 
       const opening = f.phase === 1 && (!seen.includes('fold') || a?.id === 'fold')
-      if (a?.saved) window.shield = true
-      if (a?.id === 'final' && !a.saved && a.t < a.beats[0]) {
-        const spot = a.spots[1]
-        x = spot.x - f.x
-        z = spot.z - f.z
-        stop = 0.35
+      if (a?.id === 'final') {
+        window.pages = a.fired
+        const m = a.marks[a.fired]
+        x = z = 0
+        if (m) {
+          const u = [4.3, -4.3, 3.36, 0, 2.2, -4.2][a.fired]
+          const v = [m.inner, m.inner, 5, 6, 5, 5][a.fired]
+          x = u * Math.cos(m.yaw) + v * Math.sin(m.yaw) - f.x
+          z = -u * Math.sin(m.yaw) + v * Math.cos(m.yaw) - f.z
+          stop = 0.16
+        }
       } else if (a?.id === 'whale') {
         const m = a.marks[a.fired]
         x = z = 0
@@ -184,7 +189,7 @@ try {
   })
   await page.waitForFunction(() => ['won', 'lost'].includes(qa.g.field.state), null, { timeout: 148000 })
   await wait(2950)
-  console.log(await page.evaluate(() => [window.seen, window.shield, qa.g.total]))
+  console.log(await page.evaluate(() => [window.seen, window.pages, qa.g.total]))
   console.log(await page.evaluate(() => [qa.g.field.state, qa.g.field.life, qa.pipe.stats]))
   await session.send('Page.stopScreencast')
   const { begin, total, context } = await page.evaluate(() => ({

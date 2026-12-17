@@ -39,7 +39,9 @@ try {
       'whale:3.14',
       'final:4.39',
       'final:6.11',
-      'ward:5.98',
+      'final:12.88',
+      'final:15.07',
+      'final:18.7',
       'won:2.41',
     )
   const pics = []
@@ -57,21 +59,15 @@ try {
           f.begin(g)
           if (id === 'won') f.end(g, true)
           else {
-            if (['final', 'whale', 'ward', 'keep'].includes(id)) {
+            if (['final', 'whale', 'keep'].includes(id)) {
               f.move(g, 0, 0)
               g.z = id === 'keep' ? 4 : 6
               f.resolve(g)
             }
-            f.conduct(g, id === 'ward' ? 'final' : id)
+            f.conduct(g, id)
           }
         }
         for (let step = 0; step < Math.round((t ?? 0.12) * 60); step++) {
-          if (id === 'ward' && step === 123) {
-            const spot = f.cast.spots[0]
-            g.x = spot.x
-            g.z = spot.z
-            f.resolve(g)
-          }
           frame(1 / 60, false)
         }
         frame(0)

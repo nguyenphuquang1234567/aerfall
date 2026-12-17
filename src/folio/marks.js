@@ -3,7 +3,7 @@ import { pawInk } from './paw'
 import { impression, secondPrint } from './impression'
 import * as T from 'three'
 import { mesh, cos, sin } from '../mesh'
-import { pickupRadius } from './duel'
+import { scriptInk } from './gilding'
 import { rim } from '../rift/duel'
 import { clamp } from '../combat'
 // Project the current imprint directly on the marble. The outside pages
@@ -12,36 +12,22 @@ const fragmentShader = `
 ${impression}
 ${pawInk}
 ${printImpact}
-uniform vec4 place,form,bookmarks;
-uniform float safe,clock;
+uniform vec4 place,form;
+uniform float clock;
 varying vec2 p;
 float edge(float x,float w){return 1.-smoothstep(w,w+max(.006,fwidth(x)),abs(x));}
+${scriptInk}
 void main(){
  vec2 d=p-place.xy;
  float u=dot(d,place.zw),v=dot(d,vec2(-place.w,place.z));
  float r=length(d),k=form.x,w=form.y,inner=form.z,t=form.w;
  float q=(k==1.||k==4.)?abs(u)-w:k==2.?w-abs(u):k==3.?max(inner-r,r-w):r-w;
+ if(k>=5.){gl_FragColor=chapter(vec2(u,v),k,w,inner,t);return;}
  bool pressed=k==1.||k==3.||(k==0.&&w>2.2);
  if(hitAge>=0.){
    if(k==0.&&w<2.2){gl_FragColor=imprint(vec2(u,v),w,hitAge);return;}
    if(pressed){
      gl_FragColor=letterpress(q,vec2(u,v),hitAge,k==1.,w);
-     return;
-   }
-   if(k==5.){
-     // All targets take the hit at once. The cracks open across the whole
-     // floor on this frame, ahead of the three-dimensional ink wave.
-     float a=atan(u,v+.00001);
-     float f=sin(8.*a+.12*sin(r*2.+10.*a)+r*.121);
-     float fracture=edge(f,.018)+.41*edge(f-.13,.015);
-     float shine=pow(max(.0,cos(4.*a)),14.);
-     float ray=pow(max(.0,cos(19.*a+.36*sin(a*36.))),26.);
-     float flash=1.-smoothstep(.012,.156,hitAge);
-     vec3 ground=vec3(.009,.003,.046);
-     ground+=vec3(.16,.021,.31)*(.31+.49*shine+.29*cos(14.*a+r*.53));
-     ground+=vec3(1.82,.64,.12)*(.34*fracture+.16*shine);
-     ground+=flash*vec3(.44,.91,1.38)*(ray+.83*shine+.44*fracture);
-     gl_FragColor=vec4(ground,.96*(1.-smoothstep(.16,.29,hitAge)));
      return;
    }
    gl_FragColor=impression(q,vec2(u,v));
@@ -77,16 +63,6 @@ void main(){
    float shade=smoothstep(.87,1.,t)*exp(-r*r*4.3);
    color*=1.-.91*shade;alpha+=.39*shade;
  }
- if(k==5.){
-   float beacon=min(distance(p,bookmarks.xy),distance(p,bookmarks.zw));
-   color*=.7;alpha*=.74;
-   if(safe>.5){alpha*=.32;}
-   else if(beacon<${pickupRadius}+.16){
-    float ring=edge(beacon-${pickupRadius},.073)+edge(beacon-1.31,.024);
-    color=vec3(.03,1.25,.82)+vec3(1.23,1.28,1.16)*ring;
-    alpha=.49+.45*ring+.1*sin(clock*5.-beacon*7.);
-   }
- }
  gl_FragColor=vec4(color,min(1.,alpha)*smoothstep(0.,.08,t));
 }`
 export function marks(scene) {
@@ -94,8 +70,7 @@ export function marks(scene) {
     hitAge: { value: -1 },
     place: { value: new T.Vector4() },
     form: { value: new T.Vector4() },
-    bookmarks: { value: new T.Vector4() },
-    safe: { value: 0 },
+    turnSide: { value: 1 },
     clock: { value: 0 },
   }
   const label = mesh(
@@ -118,13 +93,15 @@ export function marks(scene) {
   function place(obj, f, a, m) {
     obj.position.set(-f.ox, 0.014, -f.oz)
     const uniforms = obj.material.uniforms
+    uniforms.turnSide.value = m.side ?? 1
     uniforms.place.value.set(m.x, m.z, cos(m.yaw), -sin(m.yaw))
     uniforms.form.value.set(m.shape, m.w, m.inner, clamp((a.t - m.start) / a.lead))
   }
   return (f, a) => {
+    if (a?.landingAt) a = null
     const m = a?.extra ? null : a?.marks[a.fired]
     const prev = a && !a.extra && a.id !== 'whale' && a.marks[a.fired - 1]
-    hit.visible = !!prev && a.t - prev.at < (a.id === 'hare' ? 0.61 : 0.29)
+    hit.visible = !!prev && a.t - prev.at < (a.id === 'hare' ? 0.61 : a.id === 'final' ? 0.55 : 0.29)
     if (hit.visible) {
       place(hit, f, a, prev)
       hit.material.uniforms.hitAge.value = a.t - prev.at
@@ -133,7 +110,5 @@ export function marks(scene) {
     if (!m) return
     place(label, f, a, m)
     U.clock.value = f.clock
-    U.safe.value = +a.saved
-    if (a.spots.length) U.bookmarks.value.set(a.spots[0].x, a.spots[0].z, a.spots[1].x, a.spots[1].z)
   }
 }

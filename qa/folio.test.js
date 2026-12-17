@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
-import { Folio, danger, spells, pickupRadius } from '../src/folio/duel.js'
+import { Folio, danger, spells } from '../src/folio/duel.js'
 import { maxLife, vitality, rim, introTime } from '../src/rift/duel.js'
 import { kits } from '../src/combat.js'
 
@@ -19,7 +19,7 @@ function setup(id, range = 6) {
 }
 function stepTo(g, goal, hz = 60) {
   const a = g.field.cast
-  for (let i = 0; i < hz * 10 && g.field.cast === a && a.t < goal; i++) g.tick(1 / hz)
+  for (let i = 0; i < hz * 23 && g.field.cast === a && a.t < goal; i++) g.tick(1 / hz)
   assert.ok(a.t >= goal)
 }
 test('Nemi has her own opening and every style is selectable after the title', () => {
@@ -55,7 +55,12 @@ for (const [id, spell] of Object.entries(spells))
         const impulse = log.filter((e) => e.type === 'accent')[i]
         assert.ok(impulse.t >= at && impulse.t <= at + 1 / hz + 1e-7)
         assert.ok(
-          log.some((e) => e.type === 'cue' && e.data[0] === 'n_' + spell.sound && e.t === impulse.t),
+          log.some(
+            (e) =>
+              e.type === 'cue' &&
+              e.data[0] === 'n_' + (spell.hits?.[i][0] ?? spell.sound) &&
+              e.t === impulse.t,
+          ),
         )
       }
       stepTo(g, spell.length, hz)
@@ -115,27 +120,56 @@ test('The paper walls leave a hole until the central keep pops up', () => {
   stepTo(g, 2.43)
   assert.equal(f.life, vitality - a.power)
 })
-test('Either bookmark grants the moving shield. A late dodge alone fails on the last page.', () => {
-  for (const i of [0, 1, -1]) {
-    const { g, a, f } = setup('final', rim)
-    g.press('r')
-    assert.equal(g.action, null)
-    stepTo(g, 0.64)
-    if (i !== -1) {
-      const p = a.spots[i]
-      assert.ok(Math.hypot(p.x, p.z) + pickupRadius < rim)
-      g.x = p.x
-      g.z = p.z
-      stepTo(g, 0.86)
-      assert.equal(f.shelter, true)
-      g.x = 0
-      g.z = 4
+test('The Final Page writes two locked curves, staggered stars, then inverts the river', () => {
+  const { g, a, f, log } = setup('final')
+  assert.equal(a.name, 'The Final Page')
+  assert.equal(a.beats.length, 6)
+  assert.equal('spots' in a, false)
+  assert.equal('saved' in a, false)
+  for (let i = 0; i < 6; i++) {
+    stepTo(g, a.beats[i] - a.lead + 0.04)
+    const mark = a.marks[i]
+    if (i < 2) assert.ok(danger(mark, f.x, f.z))
+    if (i === 2 || i === 3) {
+      assert.equal(danger(mark, 0, 7), i === 2)
+      assert.equal(danger(mark, 3.5, 3.5), i === 3)
     }
-    stepTo(g, 5.88)
-    g.press('dash')
-    stepTo(g, 6.11)
-    assert.equal(f.life, i === -1 ? vitality - a.power : vitality)
+    if (i > 3) {
+      assert.equal(danger(mark, 0, 6), i === 5)
+      assert.equal(danger(mark, 7, 6), i === 4)
+    }
+    stepTo(g, a.beats[i] + 0.01)
   }
+  assert.deepEqual(
+    log.filter((e) => e.type === 'wound').map((e) => e.data),
+    [1550, 1710, 1830, 5260],
+  )
+  assert.equal(f.poise, 10300)
+  stepTo(g, 18)
+  assert.ok(f.recovering)
+  stepTo(g, a.length)
+  assert.equal(f.cast, null)
+})
+test('Dashing through a Final Page hit grants no healing, shield or counter', () => {
+  const { g, a, f } = setup('final')
+  f.life = 7100
+  stepTo(g, a.beats[0] - 0.02)
+  g.press('dash')
+  stepTo(g, a.beats[0] + 0.01)
+  assert.equal(f.life, 7100)
+  assert.equal(f.shelter, false)
+  assert.equal(f.poise, 10300)
+  assert.equal(g.hp, maxLife)
+})
+test('Lethal damage cancels the story and all later sound and damage cues', () => {
+  const { g, f, a, log } = setup('final')
+  f.life = 1
+  stepTo(g, a.beats[0])
+  assert.equal(f.state, 'lost')
+  assert.equal(f.cast, null)
+  const n = log.length
+  for (let i = 0; i < 21 * 60; i++) g.tick(1 / 60)
+  assert.equal(log.length, n)
 })
 test('Correctly timed dash through the centre preserves health and breaks concentration', () => {
   const { g, f } = setup('hare')
@@ -169,6 +203,13 @@ test('Gate damage cannot skip a chapter and the two ultimate sequences return to
     for (let j = 0; j < 90 && !f.cast; j++) g.tick(1 / 60)
     assert.equal(f.phase, phase)
     assert.equal(f.cast.id, id)
+    // Dodge the whale so this checks both chapters through recovery.
+    if (id === 'whale') {
+      for (const at of spells[id].beats) {
+        stepTo(g, at - 0.05)
+        g.press('dash')
+      }
+    }
     stepTo(g, spells[id].length)
   }
   assert.deepEqual(

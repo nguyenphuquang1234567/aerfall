@@ -3,7 +3,7 @@
 import { surface, TAU, sin, cos } from '../mesh'
 import { lathe, workshop, star } from './craft'
 import * as T from 'three'
-const { PI, abs, pow } = Math
+const { PI, pow } = Math
 const vellum = 0xfff4cd,
   brass = 0xffb235,
   navy = 0x251d51,
@@ -237,19 +237,6 @@ export function castle() {
       0,
       y,
     )
-  return finish()
-}
-export function marker() {
-  const { add, finish } = workshop()
-  const ribbon = surface(12, 8, (u, v) => [
-    v - 0.5,
-    1.97 * u + (1 - u) * 0.71 * (0.5 - abs(v - 0.5)),
-    0.13 * sin(PI * u * 2),
-  ])
-  add(ribbon, mint)
-  for (const s of [-1, 1]) add(ribbon, vellum, 0.44 * s, 0.09, 0.03, 0.047, 0.938, 1)
-  add(star(), brass, 0, 1.42, -0.21, 0.627, 0.687, 1.88)
-  add(star(), vellum, 0, 1.42, 0.102, 0.39, 0.473, 1)
   return finish()
 }
 export const sheet = (u, v) => [u, 0.119 * sin(PI * u) + 0.061 * cos(PI * v * 2) * u, (v - 0.5) * 2]

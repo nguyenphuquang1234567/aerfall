@@ -159,19 +159,41 @@ const tracks = {
     [6.5, close],
     [whale.length, idle],
   ],
+  // The right hand writes and conducts. The left hand carries Lapin.
   final: [
     [0, idle],
-    [0.48, turnPage],
-    [1.21, open],
-    [2.12, high],
-    [2.8, pose(0.059, -0.27, -0.08, -0.16, sky, tip)],
-    [3.58, open],
-    [4.28, gather],
-    [4.86, lift],
-    [5.67, pose(0.044, 0.13, -0.24, 0.019, sky, sky)],
-    [final.beats[0], drop],
-    [6.18, pose(0.344, 0.12, 0.58, 0.07, brace, point)],
-    [6.95, gather],
+    [0.47, pose(0.078, -0.38, 0.131, -0.081, read, draw, -0.032)],
+    [1.07, pose(0.062, -0.58, 0.152, -0.103, read, bend, -0.018)],
+    [1.62, pose(0.049, -0.14, 0.015, -0.075, read, flick)],
+    [2.57, pose(0.036, 0.32, -0.18, 0.135, tip, sky)],
+    [3.28, pose(0.051, 0.45, -0.145, 0.153, read, spread)],
+    [4.31, pose(0.063, -0.47, 0.03, -0.116, read, draw)],
+    [4.91, pose(0.047, -0.33, -0.06, -0.114, read, flick)],
+    [final.beats[0], pose(0.066, 0.4, 0.091, 0.084, read, sweep)],
+    [5.66, pose(0.046, 0.67, 0.021, 0.141, tip, spread)],
+    [6.63, pose(0.042, 0.65, -0.083, 0.102, read, tip)],
+    [final.beats[1], pose(0.071, -0.33, 0.07, -0.108, read, draw)],
+    [7.69, pose(0.069, -0.55, 0.099, -0.125, tip, draw)],
+    [8.84, pose(0.047, -0.21, -0.113, 0.028, read, sky)],
+    [9.31, pose(0.042, -0.073, -0.117, 0.048, read, sky)],
+    [final.beats[2], pose(0.055, 0.22, 0.074, 0.083, read, flick)],
+    [9.91, pose(0.064, 0.36, 0.097, 0.096, tip, point)],
+    [10.96, pose(0.046, 0.22, -0.092, 0.055, tip, bend)],
+    [11.42, pose(0.041, 0.15, -0.111, 0.003, read, bend)],
+    [final.beats[3], pose(0.065, -0.34, 0.073, -0.089, read, point)],
+    [12.05, pose(0.074, -0.4, 0.118, -0.121, read, draw)],
+    [12.88, pose(0.048, -0.25, -0.043, -0.062, tip, flick)],
+    [13.78, pose(0.041, 0.04, -0.144, 0.01, spread, spread)],
+    [14.53, pose(0.048, 0.097, -0.12, 0.04, spread, sky)],
+    [final.beats[4], pose(0.063, 0.19, 0.06, 0.065, tip, sweep)],
+    [15.36, pose(0.072, 0.29, 0.084, 0.087, read, down)],
+    [16.52, pose(0.057, -0.52, 0.144, -0.08, read, draw)],
+    [17.16, pose(0.045, -0.55, 0.091, -0.088, read, bend)],
+    [17.42, pose(0.045, -0.55, 0.091, -0.088, read, bend)],
+    [final.beats[5], pose(0.066, -0.47, 0.144, -0.068, read, draw)],
+    [17.99, pose(0.085, -0.28, 0.152, 0.04, read, brace)],
+    [18.94, pose(0.09, -0.15, 0.062, 0.08, read, down)],
+    [19.43, pose(0.12, -0.23, 0.127, 0.053, read, down, 0.029)],
     [final.length, idle],
   ],
   broken: [
@@ -184,13 +206,13 @@ const tracks = {
   ],
   fall: [
     [0, idle],
-    [.24,pose(.061,-.18,-.215,-.073,tip,back)],
-    [.52,pose(.118,-.10,-.08,-.097,spread,down,-.037)],
-    [.798,pose(.274,.108,.152,.092,brace,sweep,.041)],
-    [1.14,pose(.601,.032,.227,.011,loose,brace,.013)],
-    [1.31,pose(.642,.023,.363,-.034,loose,loose)],
-    [1.54,pose(.618,.008,.261,-.036,loose,loose)],
-    [2.16,knees],
+    [0.24, pose(0.061, -0.18, -0.215, -0.073, tip, back)],
+    [0.52, pose(0.118, -0.1, -0.08, -0.097, spread, down, -0.037)],
+    [0.798, pose(0.274, 0.108, 0.152, 0.092, brace, sweep, 0.041)],
+    [1.14, pose(0.601, 0.032, 0.227, 0.011, loose, brace, 0.013)],
+    [1.31, pose(0.642, 0.023, 0.363, -0.034, loose, loose)],
+    [1.54, pose(0.618, 0.008, 0.261, -0.036, loose, loose)],
+    [2.16, knees],
   ],
 }
 
@@ -308,7 +330,7 @@ export function witch(scene, model) {
         : id === 'whale'
           ? smooth(0.45, 1.65, t) * (1 - smooth(5.18, 5.89, t))
           : id === 'final'
-            ? smooth(0.51, 2.09, t) * (1 - smooth(5.59, 5.96, t))
+            ? smooth(1.24, 3.18, t) * (1 - smooth(17.66, 19.38, t))
             : 0
     const pirouette = id === 'intro' ? smooth(4.63, 5.64, t) : 0
     const fall = won ? smooth(.42,1.135,t) : 0
@@ -318,7 +340,10 @@ export function witch(scene, model) {
       id,
       dt,
       reset,
-      leap * (flight ? 1.08 : 0.92) + hover * ((id === 'final' ? 2.43 : 1.72) + 0.08 * sin(time * 4.1)),
+      leap * (flight ? 1.08 : 0.92) +
+        hover *
+          ((id === 'final' ? 1.21 + 1.56 * smooth(11.85, 13.83, t) + 0.17 * sin(t * 1.84) : 1.72) +
+            0.08 * sin(time * 4.1)),
       max(leap, hover),
       pirouette * TAU,
     )
@@ -475,8 +500,9 @@ export function witch(scene, model) {
       : id === 'intro'
         ? (1 - smooth(1.31, 1.69, t)) * 0.92
         : 0
+    const shut = id === 'final' ? 0.96 * smooth(17.29, 17.52, t) * (1 - smooth(18.81, 19.76, t)) : 0
     const stamp = id === 'mosaic' ? 0.79 * beat : id === 'starpost' ? 0.44 * beat : 0
-    tome.update(time, beat, closeBook + stamp)
+    tome.update(time, beat, closeBook + stamp + shut)
     o.scale.setScalar(.932*(1-fall))
     o.visible=fall<.998
     root.rotation.y = stance.yaw + spin

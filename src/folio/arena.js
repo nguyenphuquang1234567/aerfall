@@ -1,3 +1,5 @@
+import { heavens, endpaper } from './firmament'
+import { smooth } from '../combat'
 import * as T from 'three'
 import { mesh, rng, V, surface, TAU, sin, cos } from '../mesh'
 import { workshop, lathe, star, binding } from './craft'
@@ -17,6 +19,7 @@ uniform float sea,night,pulse,altitude,clock;
 uniform vec2 hero,witch;
 uniform sampler2D stone;
 float line(float d,float w){return 1.-smoothstep(w,w+max(.005,fwidth(d)),abs(d));}
+${endpaper}
 float shade(vec2 p,vec2 size){p/=size;return exp(-dot(p,p));}
 void main(){
  vec2 p=at.xz;
@@ -45,15 +48,17 @@ void main(){
  c=mix(c,c*vec3(.27,.68,.99)+vec3(.014,.19,.22)*pow(.5+.5*tide,5.),sea);
  c=mix(c,c*vec3(.77,.42,.75)+vec3(.2,.064,.1)*line(sin(r*.91-clock*1.84),.067),night);
  c+=pulse*(sea*vec3(.27,.82,.96)+night*vec3(1.,.46,.22))*max(0.,1.-abs(r-11.7)*.36);
+ if(fable.x>0.)c=mix(c,endLeaf(p,noise),fable.x);
  c*=1.-.46*shade(p-hero,vec2(.433,.281))-.24*shade(p-hero-vec2(.31,-.34),vec2(.63,.7));
  c*=1.-(.62-.17*altitude)*shade(p-witch,vec2(.52,.32)+altitude*.19)-.23*shade(p-witch-vec2(.3,-.37),vec2(.63,.7));
  gl_FragColor=vec4(c,1.);
 }`
 const vertexShader = `varying vec3 at;void main(){at=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`
 const skyShader = `
+${heavens}
 varying vec3 at;uniform sampler2D panorama;uniform float clock,sea,night,pulse;
 void main(){
- vec3 n=normalize(at);
+ vec3 n=normalize(at+vec3(.00001));
  vec2 uv=vec2(.5+atan(n.x,-n.z)/3.14159,.475+asin(n.y)*.71);
  uv.y+=sea*.012*sin(clock*2.+uv.x*44.);
  vec3 c=texture2D(panorama,uv).rgb;
@@ -61,6 +66,7 @@ void main(){
  c=mix(vec3(.94,.726,.59),c,smoothstep(.014,.25,uv.y));
  c=mix(c,c*vec3(.15,.59,.89)+vec3(.009,.134,.21),sea);
  c=mix(c,c*vec3(.35,.14,.46)+vec3(.048,.006,.067),night);
+ if(fable.x>0.)c=mix(c,beyond(n),fable.x);
  gl_FragColor=vec4(c+.12*pulse*(night+sea),1.);
 }`
 function portico() {
@@ -271,6 +277,7 @@ export function library(scene, assets) {
   stone.wrapS = stone.wrapT = T.RepeatWrapping
   stone.anisotropy = 4
   const uniforms = {
+    fable: { value: new T.Vector4(0, 0, 0, 0) },
     panorama: { value: sky },
     stone: { value: stone },
     sea: { value: 0 },
@@ -434,7 +441,17 @@ export function library(scene, assets) {
     const a = (TAU * i) / 32
     pendants.place(14.32 * sin(a), -0.4, 14.32 * cos(a), a, 1, 0.86, 1)
   }
-  return (f, c, sea, night, pulse, altitude) => {
+  const scenery = [gates.obj, shelves.obj, books.obj, stars.obj, spires.obj, flyers.obj, orrery]
+  return (f, c, sea, night, pulse, altitude, cast) => {
+    const a = cast?.id === 'final' ? cast : null
+    const story = a
+      ? smooth(0.38, 2.75, a.t) * (1 - smooth(a.length - (a.landingAt ? 0.65 : 1.9), a.length, a.t))
+      : 0
+    uniforms.fable.value.set(story, a?.t ?? 0, a ? smooth(17.38, 17.81, a.t) : 0, a?.yaw ?? 0)
+    for (const group of scenery) {
+      group.visible = story < 0.999
+      group.position.y = (group === orrery ? 10.5 : 0) - 26 * story
+    }
     const t = f.clock
     const cx = c.position.x + f.ox,
       cz = c.position.z + f.oz,
@@ -452,6 +469,7 @@ export function library(scene, assets) {
     orrery.rotation.set(0.23 * sea, 0.26 * sin(t * 0.61), t * 0.119 + 2 * night)
     sun.scale.setScalar(1.94 + night + sea + 0.48 * pulse)
     brass.emissive.setRGB(0.28 + 0.73 * night, 0.096 + 0.4 * sea, 0.016 + 0.49 * sea)
+    if (!flyers.obj.visible) return
     flyers.obj.count = 0
     for (const [angle, r, h, k] of floating) {
       const a = angle + t * 0.049 + night * 0.61

@@ -46,7 +46,7 @@ export class Sound {
           : veil
             ? ' v_bite v_bone v_cave v_crash v_doom v_draw v_dust v_flutter v_gaze v_mirror v_palace v_sever v_shard v_shriek v_thread v_toll v_veil v_wings v_mercury v_freeze v_thorn v_nave v_knell v_panes v_descend v_pillar v_vault v_ruin v_finalbell v_vigil v_double v_kindle v_lilies v_votive v_inferno v_ashes'
             : folio
-              ? ' n_library n_stamp n_open n_turn n_hop n_quill n_splash n_unfold n_slam n_crank n_tower n_song n_surf n_surge n_ward n_pagefall n_nova n_bell n_shimmer n_glide'
+              ? ' n_library n_stamp n_open n_turn n_hop n_quill n_splash n_unfold n_slam n_crank n_tower n_song n_surf n_surge n_ward n_fable n_inscribe n_flight n_constellation n_feather n_stardrop n_wingspan n_drawin n_sunrise n_leafturn n_bell n_shimmer n_glide'
               : rooftop
                 ? ' s_breath s_call s_cut s_dawn s_eaves s_feint s_flock s_gong s_heart s_ink s_line s_moon s_roof s_shard s_snap s_step s_storm s_twill s_vault s_vow s_wing'
                 : garden
@@ -68,7 +68,7 @@ export class Sound {
     if (this.ctx.state !== 'running') this.ctx.resume()
     if (!this.ambience) this.ambience = this.play(this.bedName, 0.21, 1, 0, true)
   }
-  play(k, vol = 1, rate = 1, pan = 0, loop = false) {
+  play(k, vol = 1, rate = 1, pan = 0, loop = false, offset = 0) {
     const ctx = this.ctx
     if (!this.buffers[k]) return
     let src = ctx.createBufferSource(),
@@ -80,7 +80,8 @@ export class Sound {
     p.pan.value = pan
     // Follow the leading edge across the stereo image during a moving cut.
     if (
-      (k === 'n_surge' ||
+      (k === 'n_flight' ||
+        k === 'n_surge' ||
         k === 'y_flit' ||
         k === 'y_sprint' ||
         k === 'c_rush' ||
@@ -96,13 +97,20 @@ export class Sound {
     )
       p.pan.linearRampToValueAtTime(
         -pan,
-        ctx.currentTime + (k === 'surge' || k === 'n_surge' ? 0.83 : 0.22) / rate,
+        ctx.currentTime + (k === 'surge' || k === 'n_surge' || k === 'n_flight' ? 0.83 : 0.22) / rate,
       )
     if (k === this.bedName) this.windLevel = gain.gain
     if (loop) src.level = gain.gain
     gain.gain.value = vol
     src.connect(gain).connect(p).connect(this.mix)
-    src.start()
+    if (k === 'n_fable') {
+      this.story = { src, gain, vol, started: ctx.currentTime - offset }
+      if (offset > 0) {
+        gain.gain.value = 0
+        gain.gain.setTargetAtTime(vol, ctx.currentTime, 0.012)
+      }
+    }
+    src.start(0, offset)
     if (!loop) this.active.add(src)
     src.onended = () => {
       this.active.delete(src)
@@ -111,6 +119,26 @@ export class Sound {
       p.disconnect()
     }
     return src
+  }
+  // The orchestra follows simulated time even through player hit stops.
+  // Suspend already freezes the audio clock on pause.
+  syncStory(cast) {
+    const music = this.story
+    if (!music) return
+    const now = this.ctx.currentTime
+    if (cast?.id !== 'final') {
+      music.gain.gain.setTargetAtTime(0, now, 0.064)
+      music.src.stop(now + 0.28)
+      this.story = null
+      return
+    }
+    const drift = now - music.started - cast.t
+    if (Math.abs(drift) > 0.115) {
+      music.gain.gain.setTargetAtTime(0, now, 0.012)
+      music.src.stop(now + 0.05)
+      this.story = null
+      this.play('n_fable', music.vol, 1, 0, false, cast.t)
+    }
   }
   biome(key) {
     if (!this.ambience || this.bed?.key === key) return
@@ -298,6 +326,7 @@ export class Sound {
     this.mix.gain.setTargetAtTime(this.muted ? 0 : 0.72, this.ctx.currentTime, 0.02)
   }
   reset() {
+    this.story = null
     this.focus(false)
     for (const src of this.active) src.stop()
   }

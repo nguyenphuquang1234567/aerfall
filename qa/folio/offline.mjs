@@ -1,3 +1,4 @@
+import { kits } from '../../src/combat.js'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { pathToFileURL } from 'node:url'
@@ -37,13 +38,13 @@ try {
     await page.waitForSelector('[data-play=intro]')
     await tap('#skip-rift')
     await page.waitForSelector('[data-play=duel]')
-    const kits = new Set()
-    for (let i = 0; i < 7; i++) {
+    const seenKits = new Set()
+    for (let i = 0; i < kits.length; i++) {
       await tap('#swap')
       await page.waitForTimeout(160)
-      kits.add(await page.locator('#swap b').textContent())
+      seenKits.add(await page.locator('#swap b').textContent())
     }
-    assert.equal(kits.size, 7)
+    assert.equal(seenKits.size, kits.length)
     await tap('.skill.q')
     await page.waitForFunction(
       () => document.querySelector('.boss-life i').style.transform !== 'scaleX(1)',
@@ -60,7 +61,7 @@ try {
     await page.waitForURL(/mode=expeditions/)
     await ready()
     await page.waitForSelector('#atlasBtn')
-    console.log({ touch, kits: [...kits], errors })
+    console.log({ touch, kits: [...seenKits], errors })
     assert.deepEqual(errors, [])
     await page.close()
   }

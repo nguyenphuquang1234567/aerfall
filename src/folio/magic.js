@@ -1,17 +1,15 @@
 import { letterpress } from './letterpress'
-import { nocturne } from './nocturne'
+import { storybook } from './storybook'
 import { stamp, hop } from './paw'
-import { detonation } from './nova'
 import { seaSpell } from './tide'
 import { rim } from '../rift/duel'
 import { TAU, sin, cos, rng, V } from '../mesh'
 import { smooth, clamp, lerp } from '../combat'
 import { marks } from './marks'
 import { inks } from './paint'
-const { PI, abs, exp, max, atan2, sqrt } = Math
+const { PI, exp, max, atan2, sqrt } = Math
 const gold = [2.02, 0.964, 0.261],
   foam = [0.57, 1.39, 1.86],
-  mint = [0.12, 2.08, 1.31],
   white = [1.32, 1.24, 1.15]
 const signs = [-1, 1]
 const windowed = (t, start, on, off, end) => smooth(start, on, t) * (1 - smooth(off, end, t))
@@ -19,7 +17,7 @@ const windowed = (t, start, on, off, end) => smooth(start, on, t) * (1 - smooth(
 export function magic(scene, effects, pipe, mobile) {
   const print = marks(scene),
     pool = inks(scene, effects, pipe, mobile)
-  const { rabbit, whale, star, crest, page, globe, trail, beacon } = pool
+  const { rabbit, whale, star, crest, page, globe, trail } = pool
   const random = rng(1545),
     seed = Float32Array.from({ length: 512 }, random)
   const origin = new V()
@@ -165,43 +163,7 @@ export function magic(scene, effects, pipe, mobile) {
     if (t > -0.1 && t < 0.46) pipe.focusImpact(m.x - f.ox, 0.4, m.z - f.oz, t, 0.75, true)
   }
   const sea = seaSpell(pool, pipe, mobile, white)
-  const prelude = nocturne(pool, mobile, seed)
-  const nova = detonation(pool, pipe, mobile, seed)
-  function last(a, f, g, cam) {
-    const t = a.t - a.beats[0],
-      time = f.clock
-    prelude(a, f, t, cam)
-    if (t < 0 && !a.saved) {
-      for (const spot of a.spots) {
-        const x = spot.x - f.ox,
-          z = spot.z - f.oz
-        const u = smooth(0.34, 0.62, a.t)
-        beacon(
-          x,
-          0.69 + 0.22 * sin(time * 4),
-          z,
-          atan2(g.x - x, g.z - z),
-          0.075,
-          0.09 * sin(time * 3),
-          u,
-          u * 1.32,
-          u,
-          [0.9, 1.48, 1.27],
-        )
-        trail(x, 0.07, z, time * 3, 0, 0, 1.53, 2.09, 1.53, mint, u)
-        crest(x, 0, z, time, 0, 0, 1.54, 1.57, 1.54, mint, u * 0.45)
-      }
-    }
-    if (a.saved) {
-      const elapsed = a.t - a.savedAt,
-        fade = 1 - smooth(0.41, 1.43, t),
-        r = 1.29 + 0.32 * exp(-elapsed * 6) + 0.43 * exp(-abs(t) * 7)
-      globe(g.x, 0.95, g.z, time, 0, 0, r, 1.58, r, mint, fade)
-      trail(g.x, 0.018, g.z, -time * 3, 0, 0, r * 1.17, 2.43, r * 1.17, mint, fade)
-      scatter(g.x, 1, g.z, elapsed, 1.41, mint)
-    }
-    nova(a, f, t, cam.reduced)
-  }
+  const last = storybook(pipe, mobile, pool)
   const attacks = { hare: leap, quill: stroke, fold, keep, whale: sea }
   return (g, boss, cam, cast) => {
     const f = g.field,
@@ -213,7 +175,7 @@ export function magic(scene, effects, pipe, mobile) {
     let charge = f.state === 'intro' ? windowed(f.intro, 4.51, 5.16, 5.89, 6.46) * 0.63 : 0
     if (a && a.fired < a.beats.length)
       charge = windowed(a.t - a.beats[a.fired], -a.lead - 0.36, -0.39, -0.13, 0.231)
-    if (!cam.reverseAngle && f.state !== 'won') {
+    if (a?.id !== 'final' && !cam.reverseAngle && f.state !== 'won') {
       const size = 0.197 + 0.217 * charge
       trail(
         p.x,
@@ -302,18 +264,17 @@ export function magic(scene, effects, pipe, mobile) {
         )
       }
     }
-    if (a) {
-      if (a.id === 'final') last(a, f, g, cam)
-      else
-        for (let i = 0; i < a.marks.length; i++) {
-          const m = a.marks[i]
-          if (a.t > m.at + 0.88) continue
-          if (a.id === 'hare' && sourceMark !== m && m === a.marks.at(-1)) {
-            sourceMark = m
-            origin.copy(p)
-          }
-          attacks[a.id](m, i, a, f, cam)
+    if (a?.id === 'final') last(a, f, boss, cam)
+    else if (a) {
+      for (let i = 0; i < a.marks.length; i++) {
+        const m = a.marks[i]
+        if (a.t > m.at + 0.88) continue
+        if (a.id === 'hare' && sourceMark !== m && m === a.marks.at(-1)) {
+          sourceMark = m
+          origin.copy(p)
         }
+        attacks[a.id](m, i, a, f, cam)
+      }
     }
     pool.end()
   }

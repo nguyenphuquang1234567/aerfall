@@ -1,3 +1,4 @@
+import { ending, storyMark, signedPage } from './ending.js'
 import { hardMoves, conductExtra, selectExtra, playExtra } from '../rift/hard/score.js'
 import { BossRift, Theatre, rim } from '../rift/duel.js'
 import { smooth, turn } from '../combat.js'
@@ -80,32 +81,14 @@ export const spells = {
       [4.23, 'surge', 0.73, 0.97, 0.52],
     ],
   },
-  final: {
-    name: 'The Last Page',
-    cue: 'Touch a mint bookmark for a shield',
-    beats: [5.96],
-    lead: 5.61,
-    length: 7.81,
-    power: 9200,
-    ultimate: true,
-    sound: 'nova',
-    cues: [
-      [0, 'open'],
-      [0.45, 'bell'],
-      [0.75, 'shimmer'],
-      [1.8, 'pagefall', 0.79, 0.85],
-      [4.57, 'unfold', 0.65, 0.63],
-      [5.58, 'glide', 0.78, 0.68],
-    ],
-  },
+  final: ending,
 }
-export const pickupRadius = 1.61
 const plans = [
   ['hare', 'keep', 'quill', 'fold'],
   ['quill', 'fold', 'keep', 'hare', 'quill'],
   ['fold', 'hare', 'quill', 'keep', 'hare', 'fold'],
 ]
-export const shapes = { disc: 0, stroke: 1, outside: 2, ring: 3, sea: 4, world: 5 }
+export const shapes = { disc: 0, stroke: 1, outside: 2, ring: 3, sea: 4 }
 export function danger(m, x, z) {
   const dx = x - m.x,
     dz = z - m.z
@@ -121,8 +104,8 @@ export function danger(m, x, z) {
       return u >= m.w
     case shapes.ring:
       return r >= m.inner && r <= m.w
-    case shapes.world:
-      return true
+    default:
+      return signedPage(m, dx * cos(m.yaw) - dz * sin(m.yaw), dx * sin(m.yaw) + dz * cos(m.yaw)) <= 0
   }
 }
 function target(a, i, f) {
@@ -154,9 +137,7 @@ function target(a, i, f) {
     yaw += i ? -0.93 : 0.77
     w = 3.32
   } else if (a.id === 'final') {
-    x = z = 0
-    shape = shapes.world
-    w = 14
+    return storyMark(a, i, f)
   }
   return { x, z, yaw, shape, w, inner, at: a.beats[i], start: a.beats[i] - a.lead }
 }
@@ -185,27 +166,30 @@ class Library extends Theatre {
   end(g, win) {
     const a = this.cast
     this.epilogue = null
-    if (!win && (a?.id === 'final' || a?.id === 'hare') && a.fired) {
+    if (!win && a?.id === 'final' && a.fired) {
+      const at = a.beats[a.fired - 1]
+      this.epilogue = {
+        ...a,
+        landingAt: at,
+        length: Math.min(a.length, at + (a.fired === 6 ? 2.88 : 0.92)),
+      }
+    } else if (!win && a?.id === 'hare' && a.fired) {
       const mark = a.marks[a.fired - 1]
       this.epilogue = {
         ...a,
         beats: [mark.at],
         marks: [mark],
         fired: 1,
-        length: a.id === 'hare' ? mark.at + 0.69 : a.length,
+        length: mark.at + 0.69,
         landing: a.fired - 1,
       }
     }
     super.end(g, win)
   }
-  get shelter() {
-    return !!this.cast?.saved
-  }
   get hint() {
     const a = this.cast
     if (!a) return ''
-    if (a.id === 'final')
-      return a.saved ? 'Shield ready · stay and attack' : a.t >= a.beats[0] ? 'The chapter closes' : a.cue
+    if (a.id === 'final') return a.t < a.beats[0] - a.lead ? a.cue : (a.calls[a.fired] ?? '')
     if (a.id === 'fold') return a.fired ? 'Leave the crease' : 'Stand in the blank crease'
     if (a.id === 'keep') return a.fired ? 'Leave the centre' : 'Avoid the outer wall'
     return a.cue
@@ -219,11 +203,10 @@ class Library extends Theatre {
       x: this.ox,
       z: this.oz,
       yaw: atan2(g.x, g.z),
+      closeUpSide: id === 'final' && g.distance < 4.3,
       serial: ++this.serial,
       marks: [],
       fired: 0,
-      spots: [],
-      saved: false,
     })
     if (a.ultimate) {
       this.phase = id === 'whale' ? 2 : 3
@@ -231,13 +214,6 @@ class Library extends Theatre {
       this.hpGate = false
       this.index = 0
       g.emit('hush', true)
-      if (id === 'final') {
-        // Both pickups are reachable even from the far edge. No facing or lock required.
-        for (const sign of [-1, 1]) {
-          const az = a.yaw + sign * 0.84
-          a.spots.push({ x: 6.86 * sin(az), z: 6.86 * cos(az) })
-        }
-      }
     }
     cue(g, ...a.cues[0].slice(1))
   }
@@ -327,28 +303,23 @@ class Library extends Theatre {
       if (!a.marks[i] && a.t >= a.beats[i] - a.lead) a.marks[i] = target(a, i, this)
     }
     const focus = a.marks[a.fired]
-    if (a.id !== 'final' && focus && (a.id === 'hare' || a.id === 'quill' || a.id === 'whale')) {
+    if (focus && (a.id === 'hare' || a.id === 'quill' || a.id === 'whale')) {
       const heading = atan2(focus.x - a.x, focus.z - a.z)
       this.yaw = turn(this.yaw, heading, 1 - Math.exp(-dt * 6.7))
     } else if (a.t < 0.34) this.yaw = turn(this.yaw, a.yaw, 1 - Math.exp(-dt * 8))
-    if (a.id === 'final' && !a.saved && a.t >= 0.55 && a.t < a.beats[0]) {
-      for (const spot of a.spots)
-        if (hypot(this.x - spot.x, this.z - spot.z) <= pickupRadius) {
-          a.saved = true
-          a.savedAt = a.t
-          cue(g, 'ward', 0.89)
-          break
-        }
-    }
     while (a.fired < a.beats.length && a.t >= a.beats[a.fired]) {
       const i = a.fired++,
         m = a.marks[i]
-      cue(g, a.sound, a.ultimate ? 0.93 : 0.79, 1 + i * 0.091, i % 2 ? 0.18 : -0.18)
+      if (a.hits) cue(g, ...a.hits[i])
+      else cue(g, a.sound, a.ultimate ? 0.93 : 0.79, 1 + i * 0.091, i % 2 ? 0.18 : -0.18)
       if (a.id === 'whale') cue(g, 'slam', 0.78, 0.7)
       if (a.id === 'quill') cue(g, 'turn', 0.48, 1.42)
-      if (a.id === 'final') cue(g, a.saved ? 'ward' : 'slam', 0.88, 0.68)
       g.emit('accent', { a, i })
-      if (!a.saved && danger(m, this.x, this.z)) this.wound(g, a.power, a.id !== 'final')
+      if (danger(m, this.x, this.z)) {
+        if (a.id !== 'final') this.wound(g, a.power)
+        // A clean dash avoids this page without a heal or poise counter.
+        else if (g.action?.id !== 'dash' || g.action.t >= 0.37) this.wound(g, a.powers[i], false)
+      }
       if (!this.life) return
     }
     if (a.t >= a.length) {
