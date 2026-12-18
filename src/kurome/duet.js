@@ -1,518 +1,442 @@
-import * as T from 'three'
-import { surface } from '../mesh'
-import { atelier } from './porcelain'
+import { funeralGarden } from './briar'
+import { roseGlass } from './roseglass'
 import { smooth } from '../combat'
-import { path } from './bond'
+import { path, bladeContact } from './bond'
+import { aviary } from './corvid'
 
-const { sin, cos, abs, PI, min, max } = Math
-// Two cuts through one piece of enamel. All coordinates are in the nave,
-// even when the free camera crosses the axis. The closed section of each
-// blade folds along its keel. The gold is reserved for the bevel and burin.
-const vertex = `
- varying vec3 view;
- varying vec2 cut;
- varying vec3 role;
- void main(){
-   cut=uv; role=instanceColor;
-   vec4 pos=modelViewMatrix*instanceMatrix*vec4(position,1.);
-   view=pos.xyz;
-   gl_Position=projectionMatrix*pos;
- }`
-const fragment = `
- uniform sampler2D depthMap, grain, base;
- uniform vec2 viewport;uniform vec3 heroView;
- uniform float t,still;
- varying vec3 view,role;varying vec2 cut;
- float lin(float z){return 10.8/max(.001,180.-z*179.94);}
- float thin(float d,float w){return 1.-smoothstep(w,w+max(.001,fwidth(d)),abs(d));}
- void main(){
-   vec2 screen=gl_FragCoord.xy/viewport;
-   float gap=lin(texture2D(depthMap,screen).x)-lin(gl_FragCoord.z);
-   if(gap<-.012)discard;
-   vec2 diff=view.xy*heroView.z/min(-.001,view.z)-heroView.xy;
-   float pass=view.z>heroView.z-.42?smoothstep(.34,.89,length(diff*vec2(1.,.64))):1.;
-   float ivory=role.x,age=role.y,ink=role.z;
-   float u=cut.x, v=abs(cut.y*2.-1.);
-   vec2 p=vec2(u*1.9-t*.52,v*.23);
-   vec3 fleck=texture2D(grain,p).rgb;
-   float n=texture2D(grain,p*2.47+fleck.gb*.32).r;
-   float scar=v*.32+n*.28+fleck.r*.40;
-   float vanish=smoothstep(.17,.56,age);
-   float keep=smoothstep(vanish*.97,vanish*.97+.065,scar);
-   if(keep<.01)discard;
-   float edge=thin(v-.99,.015)+.22*thin(v-.872,.005);
-   float mid=thin(v,.045);
-   float time=1.-smoothstep(.051,.21,age);
-   float shimmer=exp(-42.*abs(u-age*1.78-.28));
-   float halfTone=smoothstep(.32,.72,scar);
-   float cell=abs(fract(u*3.5-.1)-.5);
-   float whorl=thin(v-.83+1.72*cell*cell,.012)+thin(v-.32-1.8*cell*cell,.01);
-   vec3 bone=vec3(1.46,1.28,1.13),red=vec3(1.25,.008,.049),gold=vec3(1.66,.62,.119);
-   vec3 hairline=mix(vec3(2.6,.19,.13),vec3(1.68,1.36,1.2),ivory);
-   vec3 dark=mix(vec3(.047,.002,.021),vec3(.067,.029,.084),ivory);
-   vec3 body=mix(red,bone,ivory);
-   vec3 normal=normalize(cross(dFdx(view),dFdy(view))+vec3(.00001));
-   float facet=abs(dot(normal,vec3(-.41,.59,.69)));
-   vec3 dye=mix(dark,body,(.13+.86*facet)*(.48+.45*halfTone)*(.28+.72*v));
-   dye*=1.-.79*smoothstep(.31,.33,v)*(1.-smoothstep(.69,.71,v));
-   dye+=gold*(.41*whorl+.38*mid)*(1.-ink);
-   dye+=hairline*(edge*(.21+.21*time)+shimmer*(.31+.56*v));
-   dye+=body*.32*exp(-12.*(1.-v));
-   // The central incision is a negative shape edged in white.
-   if(ink>.5){
-     float ridge=thin(v-.10,.054);
-     vec3 reflected=texture2D(base,clamp(screen+normal.xy*.006*(1.-still)*time,.002,.998)).rgb;
-     dye=mix(dark*.26,reflected*.58,.12+.34*v)+body*(v*v*.51+.17*halfTone)
-       +hairline*(edge*.48+ridge*(.66+time*.93));
-   }
-   dye+=gold*(1.-keep)*.83;
-   if(ink<-.1){
-     // Enamel on the thorns. A single leaf of gold follows the folded lip.
-     float boneLine=thin(v-.76,.016)+.41*thin(v-.67,.007);
-     float glint=exp(-21.*abs(.86-1.77*max(0.,age)-u+.12*v));
-     vec3 claret=vec3(1.39,.005,.043);
-     vec3 silver=vec3(1.22,1.03,.97);
-     vec3 enamel=mix(claret,silver,ivory);
-     float ridged=smoothstep(.12,.16,v)*(1.-smoothstep(.47,.51,v));
-     dye=dark+.03*enamel+enamel*facet*(.21+.49*u)*(1.-ridged*.9);
-     dye+=gold*boneLine*.56+hairline*(edge*.82+glint*.38+mid*.17);
-   }
-   gl_FragColor=vec4(min(dye,vec3(3.7)),keep*pass*smoothstep(-.014,.096,gap));
- }`
+const { sin, cos, PI, max, min, abs } = Math
 
-// A hollow-ground asymmetrical talon, a lancet that folds inward, and
-// slivers cut from opposite faces of the same gem. None face the camera.
-function tool(form) {
-  return surface(32, 8, (u, v) => {
-    const k = sin(PI * u),
-      tip = u * u,
-      side = 2 * v - 1
-    const h = k * (1.47 - 1.04 * u)
-    const bevel = (1 - abs(side)) * (0.31 + 0.69 * abs(1 - abs(side) * 3))
-    if (form === 0) return [side * h, 0.17 * bevel * k + 0.36 * tip - 0.12 * k, u]
-    if (form === 1) return [side * h * (0.45 + 0.72 * tip), 0.48 * k * bevel - 0.29 * k + 0.26 * u, u]
-    if (form === 2) return [side * k, 0.26 * k * bevel - 0.041 * k, u]
-    return [side * h, bevel * h * 0.58 + tip * 0.26, u]
-  })
-}
-function stream(group, geo, material, capacity, order) {
-  const m = new T.InstancedMesh(geo, material, capacity)
-  m.frustumCulled = false
-  m.setColorAt(0, new T.Color())
-  m.instanceMatrix.setUsage(T.DynamicDrawUsage)
-  m.instanceColor.setUsage(T.DynamicDrawUsage)
-  m.renderOrder = order
-  group.add(m)
-  return m
-}
-
-// A chased silver bodkin and a folding blackthorn. The recesses are
-// open all the way through. Both reliefs are batched at load time.
-function finial(ivory) {
-  const b = atelier(),
-    gilt = 0xe6a35c,
-    night = 0x1c0a18,
-    red = 0xc30b32
-  for (const s of [-1, 1]) {
-    const outline = ivory
-      ? [
-          [0, 0.09, 0],
-          [s * 0.151, 0.48, 0],
-          [s * 0.094, 0.72, 0],
-          [s * 0.036, 0.53, 0],
-          [s * 0.13, 0.39, 0],
-        ]
-      : [
-          [0, 0.03, 0],
-          [s * 0.196, 0.22, -0.066],
-          [s * 0.174, 0.56, -0.133],
-          [s * 0.058, 0.82, -0.05],
-          [0, 1, 0.215],
-        ]
-    b.stem(outline, ivory ? 0.019 : 0.05, ivory ? gilt : night, 0.11, 24)
-    b.stem(
-      outline.map(([x, y, z]) => [x, y, z + 0.019]),
-      0.009,
-      gilt,
-      0.21,
-      25,
-      5,
-    )
-    const hook = ivory
-      ? [
-          [0, 0.51, 0],
-          [s * 0.18, 0.68, 0],
-          [s * 0.202, 0.56, 0],
-          [s * 0.162, 0.51, 0.014],
-        ]
-      : [
-          [s * 0.119, 0.23, 0.011],
-          [s * 0.241, 0.373, -0.082],
-          [s * 0.288, 0.586, 0.08],
-        ]
-    b.stem(hook, 0.033, ivory ? 0xffe7cf : red, 0.04, 17, 6)
-    for (let i = 0; i < 3; i++) {
-      const k = i * 0.096
-      b.stem(
-        [
-          [s * (0.19 - k * 0.34), 0.37 + k, -0.064],
-          [s * (0.221 - k * 0.24), 0.415 + k, -0.06],
-          [s * (0.239 - k * 0.43), 0.458 + k, -0.04],
-        ],
-        0.017,
-        gilt,
-        0.014,
-        8,
-      )
-    }
-    b.shape(
-      surface(23, 7, (u, v) => {
-        const w = sin(PI * u)
-        return [
-          s * v * w * (ivory ? 0.046 : 0.125),
-          u,
-          (1 - v) * w * 0.071 + (ivory ? 0 : 0.215 * u ** 5 - 0.121 * w),
-        ]
-      }),
-      ivory ? (s < 0 ? 0xffecd8 : 0x845c62) : s < 0 ? 0x4e0218 : 0xbe062b,
-    )
-  }
-  b.gem(0, 0.49, 0.051, 0.067, 0.17, gilt)
-  b.gem(0, 0.49, 0.074, 0.053, 0.147, ivory ? red : night)
-  return b.finish()
-}
-function regalia(parent, pipe) {
-  const high = new T.Group()
-  parent.add(high)
-  const mat = new T.ShaderMaterial({
-    side: T.DoubleSide,
-    vertexColors: true,
-    uniforms: { heroView: pipe.heroView },
-    vertexShader: `
-   varying vec3 view,dye,n;
-   void main(){
-    vec4 pos=modelViewMatrix*vec4(position,1.);
-    view=pos.xyz;dye=color;n=normalMatrix*normal;
-    gl_Position=projectionMatrix*pos;
-   }`,
-    fragmentShader: `varying vec3 view,dye,n; uniform vec3 heroView;
-    void main(){
-      vec2 dl=view.xy*heroView.z/min(-.001,view.z)-heroView.xy;
-      if(view.z>heroView.z-.51&&length(dl*vec2(1.,.65))<.82)discard;
-
-      float f=abs(normalize(n+vec3(.00001)).z);
-      gl_FragColor=vec4(dye*(.4+f*.82)+vec3(.82,.31,.081)*pow(max(.0001,1.-f),4.),1.);
-    }`,
-  })
-  const parts = [finial(false), finial(true)].map((g) => {
-    const m = new T.Mesh(g, mat)
-    m.renderOrder = 3
-    high.add(m)
-    return m
-  })
-  return (a, p, age) => {
-    for (const m of parts) m.visible = false
-    const k = smooth(-0.52, -0.18, age) * (1 - smooth(0.135, 0.447, age))
-    if (!p || p.canceled || !k || p.petals) return
-    for (const q of p.nodes) {
-      const m = parts[+q.white]
-      const aim = p.knot && p.aligned ? p.knot : p
-      const s = sin(q.yaw),
-        c = cos(q.yaw)
-      const d = (aim.x - q.x) * c - (aim.z - q.z) * s
-      const impact = smooth(-0.154, 0.0, age)
-      const lift = smooth(0.09, 0.52, age)
-      const length = q.white ? (p.knot ? 6.64 : 5.35) : p.rim ? 5.81 : 4.92
-      const h = q.white ? 3.49 * (1 - impact) + lift * 1.04 : -length * (1 - impact)
-      m.visible = true
-      m.position.set(aim.x - c * d, 0.09 + h, aim.z + s * d)
-      m.rotation.set(
-        q.white ? -0.16 + 0.15 * lift : -0.23 + 0.28 * lift,
-        a.view + 0.32 * sin(age * 4.3),
-        q.white ? 0.22 : -0.36,
-        'YXZ',
-      )
-      m.scale.setScalar(k * length)
-    }
-  }
-}
-
-export function duet(parent, root, pipe, boss, grain) {
-  const metal = regalia(root, pipe)
-  const group = new T.Group()
-  parent.add(group)
-  group.name = 'Eternal Sisterhood • enamel'
-  const uniforms = {
-    t: { value: 0 },
-    still: { value: 0 },
-    depthMap: pipe.depth,
-    viewport: pipe.size,
-    base: pipe.sceneColor,
-    heroView: pipe.heroView,
-    grain: { value: grain },
-  }
-  const mat = new T.ShaderMaterial({
-    vertexShader: vertex,
-    fragmentShader: fragment,
-    uniforms,
-    depthTest: false,
-    depthWrite: false,
-    transparent: true,
-    side: T.DoubleSide,
-    forceSinglePass: true,
-  })
-  const claw = stream(group, tool(0), mat, 36, 4),
-    lance = stream(group, tool(1), mat, 30, 4),
-    slash = stream(group, tool(2), mat, 8, 6),
-    chips = stream(group, tool(3), mat, 92, 5)
-  const batches = [claw, lance, slash, chips]
-  const o = new T.Object3D(),
-    c = new T.Color(),
-    chord = {}
-  function put(m, x, y, z, yaw, pitch, roll, width, depth, len, ivory, age, spine = 0) {
-    if (width < 0.001 || len < 0.002 || m.count >= m.instanceMatrix.count) return
-    o.position.set(x, y, z)
-    o.rotation.set(pitch, yaw, roll, 'YXZ')
-    o.scale.set(width, depth, len)
-    o.updateMatrix()
-    m.setMatrixAt(m.count, o.matrix)
-    m.setColorAt(m.count++, c.setRGB(+ivory, age, spine))
-  }
-  function strike(q, p, f, age, reduced) {
-    const a = f.cast,
-      white = q.white,
-      sign = white ? -1 : 1,
-      yaw = q.yaw
-    const S = sin(yaw),
-      C = cos(yaw)
+// A raven is drawn from each sister's sword. The fall of the white bird
+// and the rise of the red one meet on the same simulation sample.
+export function duet(parent, pipe, boss, grain, cord) {
+  const birds = aviary(parent, pipe, grain)
+  const { hero, flock, feather, mantle, place } = birds
+  const garden = funeralGarden(parent, birds.uniforms, boss, cord)
+  const glass = roseGlass(parent, birds.uniforms)
+  const chord = {},
+    target = {}
+  function flight(q, p, f, d, still) {
+    if (d < -1.14 || d > 1.06) return
     path(q, chord)
-    const { x, z, length: L } = chord
-    const stalk = white ? boss.sisterTip : boss.tip
-    const ratchet = p.knot && !p.locked ? 0.52 : 1
-    // Counterpoints grow directly from the moving blade tips.
-    const wind = (smooth(-1.19, -0.34, age) - smooth(-0.16, 0.055, age)) * ratchet
-    if (wind && stalk) {
-      for (let i = -1; i <= 1; i++) {
-        const k = (i === 0 ? 1 : 0.51) * wind
-        put(
-          lance,
-          stalk.x + f.ox,
-          stalk.y,
-          stalk.z + f.oz,
-          yaw + PI + i * 0.31,
-          -0.51 - 0.36 * i,
-          0.61 * i + a.t * 0.54,
-          k * 0.28,
-          k * 0.73,
-          k * (white ? 3.88 : 2.86),
+    const S = sin(q.yaw),
+      C = cos(q.yaw),
+      white = q.white,
+      hand = white ? boss.sisterTip : boss.tip
+    const focus = bladeContact(p, target),
+      x = focus.x,
+      z = focus.z
+    const double = p.kind === 'scissors',
+      sign = white ? -1 : 1
+    // Before the dash five loose barbs draw inward, folding shut on
+    // the blade tip. The telegraph continues to track the physical sword.
+    if (d < -0.09 && hand) {
+      const fold = smooth(-1.13, -0.28, d) * (1 - smooth(-0.24, -0.098, d))
+      for (let i = 0; i < 5; i++) {
+        const u = i / 4 - 0.5,
+          k = fold * (1.41 - abs(u))
+        place(
+          feather,
+          hand.x + f.ox,
+          hand.y,
+          hand.z + f.oz,
+          q.yaw + PI + u * 1.52,
+          -0.55 + u * 0.96,
+          u * 1.8,
+          k,
+          k,
+          1.7 * k,
           white,
           0,
+          fold * 0.59,
         )
       }
     }
-    if (age < -0.2 || age > 0.78) return
-    // Release follows the character across the chord, with the cutting
-    // edge held fully open for 82ms around the gameplay sample.
-    const rise = smooth(-0.157, -0.019, age),
-      leave = smooth(0.082, 0.45, age)
-    const force = rise * (1 - leave)
-    const step = min(1, 0.013 + rise * 1.04)
-    const focus = p.knot && p.aligned ? p.knot : p
-    const along = max(0.045, min(0.955, ((focus.x - x) * S + (focus.z - z) * C) / L))
-    const scale = p.kind === 'scissors' ? 0.81 : p.rim ? 1.14 : 1
-    const y = white ? 1.93 : 0.71
-    // One full-length spine. Pitch the descending ivory stroke into the
-    // rose. Crimson is an ascending draw cut close to the stage.
-    const pitch = Math.atan2(white ? 1.61 : -0.74, L)
-    put(
-      slash,
-      x,
-      y + leave * 0.38,
-      z,
-      yaw,
-      pitch,
-      sign * 0.57,
-      force * q.r * 0.55,
-      force * 1.28,
-      L * step,
+    if (d < -0.42) return
+    const pull = smooth(-0.42, -0.184, d)
+    const dash = smooth(-0.168, 0.01, d)
+    const wake = smooth(0.072, 0.77, d)
+    const die = smooth(0.33, 0.82, d)
+    const open = smooth(-0.105, 0.067, d)
+    const stop = smooth(0.081, 0.365, d)
+    const turn = smooth(0.193, 0.76, d)
+    const scale = double ? 1.19 : p.rim ? 1.94 : p.knot ? 1.65 : 1.77
+    const rise = white ? 5.39 : 1.63
+    const h = rise * (1 - dash) + 0.62 + open * 0.83 + wake * (white ? 2.36 : 4.82)
+    const along = (double ? 1.75 : 0) * open + wake * (still ? 2.87 : 6.39)
+    const size = scale * pull * (0.28 + 0.72 * dash) * (1 - 0.54 * die)
+    const swing = sign * (double ? 1.14 : 0.77) * turn
+    const lead = min(9.2, Math.hypot(x - chord.x, z - chord.z))
+    const move = along - (1 - dash) * lead - (p.knot ? 1.79 * (1 - wake) : 0)
+    const bank = sign * (0.24 - 0.33 * dash + 0.45 * wake)
+    const wing = 1.31 - 0.96 * open - 0.77 * stop + 1.36 * turn
+    const heat = (1 - smooth(0.016, 0.23, d)) * dash * (white ? 0.68 : 1)
+    // The beak dips to the knot. Hold the open silhouette, then bank
+    // away and shed the outer primaries instead of shrinking to a dot.
+    place(
+      hero,
+      x + move * S + C * swing,
+      h,
+      z + move * C - S * swing,
+      q.yaw + swing * 0.45,
+      (white ? 0.61 : -0.08) * (1 - open) - 0.103 - 0.53 * turn + (p.knot ? 0.23 * (1 - stop) : 0),
+      bank,
+      size,
+      size,
+      size,
       white,
-      age,
-      1,
+      wing,
+      heat - die * 1.12,
     )
-    const n = p.rim ? 3 : 2
-    for (let i = 0; i < n; i++) {
-      const side = (i % 2 ? 1 : -1) * sign,
-        h = i === 0 ? 1 : 0.58
-      const k =
-        (smooth(-0.147 + i * 0.014, 0.004 + i * 0.01, age) -
-          smooth(0.093 + i * 0.009, 0.51 + i * 0.025, age)) *
-        h *
-        scale
-      const flex = (white ? -0.08 : 0.12) * side
-      const w = (i === 0 ? 0.05 : 0.26 + 0.104 * i) * q.r * side
-      const u = i === 0 ? 0.013 : 0.072 * i
-      const length = (0.965 - u - 0.046 * i) * L
-      const high = white ? (i === 0 ? 2.85 : 1.79 - 0.11 * i) : 0.14
-      put(
-        white ? lance : claw,
-        x + S * u * L + w * C,
-        high * k + 0.12,
-        z + C * u * L - w * S,
-        yaw + flex * 0.23,
-        Math.atan2((white ? high * 0.82 : -1.92) * k, length),
-        side * (white ? 0.79 : 1.11),
-        q.r * (white ? 0.48 : 0.58) * k,
-        (white ? 2.75 : 3.21) * k,
-        length * step,
+    if (d < -0.14) return
+    const count = still ? 7 : double ? 9 : 12
+    for (let j = 0; j < count; j++) {
+      const s = j % 2 ? -1 : 1,
+        seed = 0.5 + 0.5 * cos(71.12 * j + p.index * 32.45)
+      const u = (j + 0.71) / count
+      const age = d + 0.084 - 0.134 * u
+      if (age < 0) continue
+      const g = 1 - (1 - min(1, age / 0.92)) ** 3
+      const b = sin(14.83 * j)
+      const width = (0.16 + 0.74 * g) * s * q.r * (0.52 + seed)
+      const travel = u * chord.length
+      const pos = travel + g * 0.57 * b
+      const k = smooth(0, 0.077, age) * (0.48 + 0.72 * seed) * (1 - smooth(0.32, 0.887, age))
+      const y = 0.09 + max(0, age * (5.7 + seed * 6.2 - age * 9.9))
+      place(
+        feather,
+        chord.x + S * pos + C * width,
+        y,
+        chord.z + C * pos - S * width,
+        q.yaw + s * (0.56 + age * 1.8),
+        -1.48 + g * 1.77 + b * 0.61,
+        j + age * 5.28,
+        k,
+        k,
+        2.27 * k,
         white,
-        age,
+        0,
+        heat * 0.66 - 0.74 * smooth(0.37, 0.89, age),
       )
     }
-    // Invert the silhouette on the reply. Kurome prises up a raked
-    // bramble, Akame nails the thread down from above. Stagger the outer
-    // barbs so the heaviest hook arrives first at the tracked position.
-    const pairs = p.kind === 'scissors' ? 1 : p.rim ? 3 : 2
-    for (let i = -pairs; i <= pairs; i++) {
-      if (i === 0) continue
-      const index = abs(i),
-        side = i < 0 ? -1 : 1
-      const dist = index / pairs
-      const u = along + (i < 0 ? along : 1 - along) * dist * side * 0.78
-      const lag = dist * 0.066
-      const opened = smooth(-0.113 + lag, 0.006 + lag, age) - smooth(0.118 + lag, 0.536 + lag, age)
-      const power = (1 - 0.59 * dist) * opened * scale
-      const high = (white ? (p.knot ? 5.29 : 4.18) : p.rim ? 4.65 : 4.02) * power
-      const rake = (white ? 1.14 : 3.81) * power
-      const w = q.r * 0.29 * side
-      const x0 = x + S * u * L + w * C,
-        z0 = z + C * u * L - w * S
-      const bow = yaw + side * (0.22 + 0.052 * index)
-      if (white) {
-        // Drop a blade point first. The tang separates from the steel on release.
-        const gap = (1 - opened) * 1.48
-        put(
-          lance,
-          x0 - sin(bow) * rake,
-          high + 0.19 + gap,
-          z0 - cos(bow) * rake,
-          bow,
-          Math.atan2(high, rake),
-          side * 0.83,
-          0.72 * power,
-          1.45 * power,
-          Math.hypot(high, rake),
-          true,
-          age,
-          -1,
-        )
-        for (let j = -1; j <= 1; j += 2)
-          put(
-            claw,
-            x0 - sin(bow) * rake * 0.76,
-            0.69 * high + gap,
-            z0 - cos(bow) * rake * 0.76,
-            yaw + j * 1.68,
-            -0.57,
-            j * 1.1,
-            0.16 * power,
-            0.39 * power,
-            1.6 * power,
-            true,
-            age,
-            -1,
-          )
-      } else {
-        put(
-          claw,
-          x0,
-          0.12,
-          z0,
-          bow,
-          -Math.atan2(high, rake),
-          side * 0.62,
-          0.96 * power,
-          2.88 * power,
-          Math.hypot(high, rake),
-          false,
-          age,
-          -1,
-        )
-        put(
-          lance,
-          x0,
-          0.09,
-          z0,
-          bow - side * 0.38,
-          -1.21,
-          side * 0.4,
-          0.39 * power,
-          1.46 * power,
-          high * 0.87,
-          false,
-          age,
-          -1,
+    // The intact binding pulls the spirit back into the socket.
+    // A clean cut releases another bird on each successive rescue.
+    if (p.knot && d >= 0) {
+      const n = 1 + (p.index - 3) / 2
+      for (let i = 0; i < n; i++) {
+        const a = d - i * 0.068
+        if (a <= 0) continue
+        const drift = smooth(0, 0.92, a)
+        const flight = 1 - (1 - min(1, a / 0.97)) ** 2
+        const heading = q.yaw + PI + (i - (n - 1) * 0.5) * 1.03
+        const size = (0.42 + 0.122 * i) * smooth(0, 0.115, a) * (1 - smooth(0.48, 0.89, a))
+        const distance = p.cut ? 6.21 * drift : 1.38 * sin(PI * drift)
+        place(
+          flock,
+          x + sin(heading) * distance,
+          1.17 + (p.cut ? flight * (5.76 - i) : 1.87 * sin(PI * flight) - 1.29 * drift),
+          z + cos(heading) * distance,
+          heading,
+          p.cut ? -1.28 + 0.84 * flight : drift * 1.56 - 0.49,
+          0.24 * sin(i * 4.32 + drift),
+          size,
+          size,
+          size,
+          p.cut === true,
+          0.07 + 0.86 * cos(a * 16.34 + i),
+          -0.79 * smooth(0.53, 0.89, a),
         )
       }
-    }
-    // Fracture starts at the actual crossing / place the cord was cut.
-    // Seeded radial fans lean along the cut, then fall under gravity.
-    const rays = reduced ? 7 : p.kind === 'scissors' ? 9 : p.knot ? 15 : 12
-    const burst = age + 0.043
-    for (let i = 0; i < rays; i++) {
-      const rnd = 0.5 + 0.5 * sin(i * 49.72 + p.index * 3.12)
-      const h = burst - 0.106 * rnd
-      if (h < 0) continue
-      const side = i % 2 ? 1 : -1
-      const k = (smooth(0, 0.064, h) - smooth(0.109, 0.57, h)) * (0.29 + 0.81 * rnd)
-      const u = min(0.94, max(0.06, along + sin(i * 71.5) * (0.035 + 0.38 * rnd ** 2)))
-      const w = side * q.r * (0.13 + h * (0.37 + 0.68 * rnd))
-      const height = max(0.12, 0.24 + h * (3.63 + 4.21 * rnd - 10.2 * h))
-      const straight = i % 4 === 0 ? -0.15 : -0.98
-      put(
-        chips,
-        x + S * L * u + w * C,
-        height,
-        z + C * L * u - w * S,
-        yaw + side * (0.146 + h * 0.39) + (i % 3 ? 0 : PI),
-        straight + 0.29 * sin(i * 4.21) + h * 0.78,
-        i * 2.42 + h * 2,
-        k * (0.211 + 0.24 * rnd),
-        k * 0.78,
-        k * (1.36 + 3.8 * (1 - rnd)) * scale,
-        white,
-        age - 0.03,
-        -1,
-      )
-    }
-    // The last glints flake up from the crossing itself, not the rim.
-    if (p.kind === 'scissors' || (p.knot && p.cut)) {
-      const k = smooth(-0.018, 0.055, age) - smooth(0.12, 0.455, age)
-      const cx = x + S * along * L,
-        cz = z + C * along * L
-      put(slash, cx, 0.12, cz, yaw, -1.34, sign * 0.9, k * 0.29, k * 0.55, k * 6.24, white, age, 1)
-    }
-  }
-  return (f, reduced) => {
-    const a = f.cast
-    group.visible = a?.id === 'sisters' && a.t < 26.1
-    if (!group.visible) {
-      metal(null, null, 1)
       return
     }
-    const last = a.marks[a.fired - 1]
-    const active = f.current && a.t > f.current.time - 0.53 ? f.current : last
-    metal(a, active, active ? a.t - active.time : 1)
-    uniforms.t.value = a.t
-    uniforms.still.value = +!!reduced
-    for (const b of batches) b.count = 0
-    for (let j = max(0, a.fired - 1); j <= a.fired; j++) {
-      const p = a.marks[j]
-      if (!p || p.canceled || p.petals) continue
-      for (const q of p.nodes) strike(q, p, f, a.t - p.time, reduced)
+    if (double || p.knot) return
+    if (p.rim) {
+      const n = p.kind === 'pin' ? 6 : 10
+      for (let i = 0; i < n; i++) {
+        const age = d - 0.086 * sin(i * 1.67)
+        if (age < 0) continue
+        const u = smooth(0, 0.92, age)
+        const step = 1 - (1 - min(1, age / 0.66)) ** 2
+        const h = q.yaw + (i * PI * 2) / n + u * 0.69
+        const radius = 13.94 - (13.71 - p.rim - 0.81) * step
+        const k = (0.43 + 0.11 * cos(i * 23)) * smooth(0, 0.088, age) * (1 - smooth(0.57, 1.04, age))
+        place(
+          flock,
+          sin(h) * radius,
+          0.31 + step * (1.3 + 0.45 * sin(i * 11)) + 3.87 * u,
+          cos(h) * radius,
+          h + PI - u * 1.76,
+          -0.2 - 0.74 * u,
+          0.61,
+          k,
+          k,
+          k,
+          0,
+          sin(i + 12.11 * age),
+          -0.78 * smooth(0.47, 0.96, age),
+        )
+      }
+      return
     }
-    for (const b of batches) {
-      b.visible = b.count > 0
-      if (b.visible) b.instanceMatrix.needsUpdate = b.instanceColor.needsUpdate = true
+    // Birds peel away from either side of the shadow on different beats.
+    for (let j = 0; j < (still ? 3 : 6); j++) {
+      const s = j % 2 ? -1 : 1,
+        v = sin(j * 6.94 + p.index),
+        u = (j + 0.5) / 6
+      const age = d + 0.038 - 0.17 * u
+      if (age < 0) continue
+      const r = age * (4.6 + v * 1.88)
+      const dist = chord.length * u + r
+      const k = (0.211 + 0.133 * v * v) * smooth(0, 0.126, age) * (1 - smooth(0.46, 0.911, age))
+      place(
+        flock,
+        chord.x + S * dist + C * r * s,
+        0.12 + age * (5.62 + 1.57 * v),
+        chord.z + C * dist - S * r * s,
+        q.yaw + s * (0.72 + v * 0.7),
+        -0.72,
+        s * 0.41,
+        k,
+        k,
+        k,
+        white,
+        -0.03 + 0.78 * sin(17 * age + j),
+        0,
+      )
     }
+  }
+  // Akame folds the mantle over the two flowers. The
+  // second downbeat carries the whole nave out through the broken window.
+  function apotheosis(f, t, still) {
+    const a = f.cast,
+      b = a.apse ?? a.view,
+      S = sin(b),
+      C = cos(b)
+    const grow = smooth(25.32, 27.09, t),
+      close = smooth(28.36, 28.64, t)
+    const raise = smooth(28.76, 30.19, t)
+    const clutch = smooth(30.62, 31.92, t),
+      burst = smooth(32.018, 32.204, t)
+    const lost = smooth(32.59, 33.1, t)
+    // At human scale the effigy walks into the nave. Bring the wing
+    // hinge with her sternum instead of leaving it behind in the window.
+    const step = smooth(32.31, 32.82, t)
+    const anchor = boss.sisterBrooch
+    const hingeX = -14.8 * S * (1 - step) + (anchor.x + f.ox - 1.54 * S) * step
+    const hingeY = (5.77 + raise * 1.53) * (1 - step) + (anchor.y + 0.02) * step
+    const hingeZ = -14.8 * C * (1 - step) + (anchor.z + f.oz - 1.54 * C) * step
+    const span = (6.62 * grow + 0.87 * raise + burst * 1.47) * (1 - 0.68 * step)
+    const arch = 0.09 + 0.19 * grow - 0.86 * close + 0.81 * raise + 0.395 * clutch - 0.992 * burst
+    const stroke = smooth(28.47, 28.57, t) - smooth(28.64, 29.03, t)
+    const hot = stroke * 0.63 + burst * (1 - smooth(32.145, 32.34, t)) * 0.68
+    // A second, ivory pair opens behind her on the snap, like the
+    // other half of the locket. The red primaries stay below the face.
+    const ivory = smooth(31.84, 32.33, t) * (1 - smooth(32.83, 33.31, t))
+    if (ivory > 0) {
+      const size = ivory * 8.72 * (1 - 0.68 * step)
+      place(
+        mantle,
+        hingeX + 0.47 * S,
+        hingeY - 0.16,
+        hingeZ + 0.47 * C,
+        b,
+        -0.62,
+        0,
+        size,
+        size,
+        size * 0.68,
+        1,
+        1.04 - 0.71 * smooth(32.064, 32.46, t) + 0.23 * smooth(32.51, 32.9, t),
+        0.26 * burst * (1 - smooth(32.18, 32.39, t)) - smooth(32.54, 33.09, t) * 1.21,
+      )
+    }
+    place(
+      mantle,
+      hingeX,
+      hingeY,
+      hingeZ,
+      b,
+      -0.52,
+      0,
+      span,
+      span,
+      span * 0.59,
+      0,
+      arch,
+      hot - lost * 1.17,
+    )
+    // Two outstretched fans anchor the effigy, catching the edges
+    // of the skirt where she rises through the floor.
+    const base = grow * (1 - smooth(32.38, 32.9, t))
+    for (let i = 0; i < 22; i++) {
+      const s = i % 2 ? -1 : 1,
+        k = i / 22
+      const h = (1.47 + 2.42 * k + 0.23 * cos(i * 1.79)) * base
+      const dist = -9.1 - 0.61 * k - 1.68 * raise
+      const side = s * (0.07 + k * 2.9)
+      place(
+        feather,
+        dist * S + side * C,
+        -0.21,
+        dist * C - side * S,
+        b + s * (0.23 + 1.36 * k),
+        -0.346 - 0.53 * k,
+        s * 0.27 + 0.46,
+        base * 3.42,
+        base * 3.21,
+        h,
+        0,
+        0,
+        hot * 0.21 - 0.68 * lost,
+      )
+    }
+    if (t < 31.7 || t > 33.75) return
+    // Stagger the depth planes. An empty centre keeps her face legible.
+    // The two sword spirits lead the procession. They hold the arch
+    // together for a beat before they separate past either shoulder.
+    for (let i = 0; i < 2; i++) {
+      const s = i ? 1 : -1,
+        d = t - 32.074 - i * 0.068
+      if (d <= 0) continue
+      const dive = smooth(0, 0.349, d)
+      const run = smooth(0.18, 1.188, d)
+      const x = s * (3.12 + 1.91 * dive + 7.63 * run),
+        z = -7.4 + 6 * dive + 10 * run
+      const size = (still ? 0.81 : 1.34) * smooth(0.0, 0.21, d) * (1 - smooth(0.69, 1.18, d))
+      place(
+        hero,
+        x * C + z * S,
+        0.24 + 3.71 * dive + 6.41 * run,
+        z * C - x * S,
+        b + s * (0.417 + 0.71 * run),
+        -0.86 + 0.76 * dive - 0.56 * run,
+        s * (0.79 - 0.83 * dive + 0.48 * run),
+        size,
+        size,
+        size,
+        !!i,
+        1.12 - 0.96 * dive - 0.64 * sin(9 * d - 2.62) * dive,
+        -smooth(0.69, 1.13, d),
+      )
+    }
+    const count = still ? 8 : 16
+    for (let i = 0; i < count; i++) {
+      const s = i % 2 ? -1 : 1
+      const rank = i % 3
+      const seed = 0.5 + 0.5 * cos(27.56 * i)
+      const d = t - 32.012 - rank * 0.077 - 0.12 * seed
+      if (d < 0) continue
+      const u = smooth(0, 1.56, d)
+      const shoot = 1 - (1 - min(1, d / 1.6)) ** 3
+      const size = (0.168 + 0.283 * seed) * smooth(0, 0.126, d) * (1 - smooth(0.81, 1.47, d))
+      const x = s * (2.4 + seed * 5.69 + (5.38 + rank * 2.54) * shoot)
+      const z = -10.4 + rank * 5.03 + sin(i * 71.8) * 2.82 + shoot * (still ? 3 : 7.39)
+      const y = 0.17 + shoot * (3.81 + 7.7 * seed) + u * 6.39
+      place(
+        flock,
+        x * C + z * S,
+        y,
+        z * C - x * S,
+        b + s * (0.22 + seed * 1.13),
+        -0.85 + 0.62 * shoot,
+        s * (0.49 - 0.81 * u),
+        size,
+        size,
+        size,
+        i % 9 === 1,
+        0.154 + 0.91 * cos(11.78 * d + i * 17),
+        -0.73 * smooth(0.63, 1.21, d),
+      )
+    }
+  }
+  function farewell(a, t, still) {
+    const exit = 1 - smooth(35.89, 36.11, t)
+    if (!exit) return
+    const b = a.view,
+      S = sin(b),
+      C = cos(b),
+      free = a.freed === 3
+    // The bound raven is pulled down. A released one beats its
+    // wings twice through the light behind Akame's shoulder.
+    const u = smooth(35.12, 36.09, t)
+    if (u && u < 1) {
+      const x = -0.18 - 0.2 * u,
+        z = -0.35 - 0.48 * u - 0.43 * u * u
+      const size = 0.123 * smooth(0, 0.26, u) * (1 - smooth(0.68, 1, u))
+      place(
+        hero,
+        x * C + z * S,
+        1.428 + (free ? 0.58 * u : -0.38 * u) + 0.047 * sin(5 * u),
+        z * C - x * S,
+        b + PI - 0.845,
+        free ? -0.51 : 0.35,
+        0.37,
+        size,
+        size,
+        size,
+        free,
+        0.31 + 0.64 * sin(12.5664 * u + 0.47),
+        0.12,
+      )
+    }
+    // The last plume passes behind the shoulders, turning white only
+    // for a willing embrace. Other flights stay on the chapel side.
+    for (let i = 0; i < 19; i++) {
+      const focused = i === 0
+      const d = t - (focused ? 35.1 : 33.46 + (i % 6) * 0.13)
+      if (d < 0) continue
+      const phase = d / (focused ? 1.06 : 2.46)
+      if (phase > 1) continue
+      const size =
+        (focused ? 0.083 : 0.104 + 0.058 * sin(i * 3.3)) *
+        smooth(0, 0.19, phase) *
+        (1 - smooth(0.72, 0.993, phase)) *
+        exit
+      const ang = 2.4 * i + 0.61 * d
+      const x = focused ? -0.18 - 0.133 * phase : -1.13 - 0.448 * sin(ang)
+      const y = focused
+        ? 1.54 + 0.124 * sin(phase * PI) - phase * 0.36
+        : 2.99 + cos(i * 2.61) * 0.49 - phase * 3.13
+      const z = focused ? -0.48 - 0.36 * sin(phase * PI) : sin(i * 12.31) * 2.41 + 0.46 * cos(ang)
+      const turn = still ? 0.19 : d
+      place(
+        feather,
+        x * C + z * S,
+        y,
+        z * C - x * S,
+        b + ang,
+        0.59 * sin(2 * turn + i),
+        turn * 1.89 + i,
+        size,
+        size,
+        size * 1.68,
+        focused ? free : i % 3 === 1,
+        0,
+        focused ? 0.53 : 0,
+      )
+    }
+  }
+  return (f, still, camera) => {
+    const a = f.cast
+    const t = a?.id === 'sisters' ? a.t : -1
+    let refuge = null
+    if (t >= 25 && t < 32.41) {
+      const p = f.current || a.marks[a.fired - 1]
+      if (p?.petals) refuge = p
+    }
+    birds.begin(t, refuge, camera, f, still)
+    garden(f, t, still)
+    glass(a, t, still)
+    if (t >= 0) {
+      if (t < 26.14) {
+        for (let i = max(0, a.fired - 1); i <= a.fired; i++) {
+          const p = a.marks[i]
+          if (!p || p.canceled || p.petals) continue
+          for (const q of p.nodes) flight(q, p, f, t - p.time, still)
+        }
+      }
+      if (t > 25.32 && t < 33.75) apotheosis(f, t, still)
+      if (t >= 33.51) farewell(a, t, still)
+    }
+    birds.finish()
   }
 }

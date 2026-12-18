@@ -128,13 +128,18 @@ export function lastFerry(scene, assets, effects, pipe) {
         cam.yaw +
         Math.atan2(sin(a.view - cam.yaw), cos(a.view - cam.yaw)) * picture +
         meeting * (0.44 - 0.205 * t) +
-        ending * (1.37 + 0.94 * smooth(33.12, 35.88, codaTime))
+        ending * (1.49 + 0.748 * smooth(33.12, 35.88, codaTime))
+      // Come down to the swords during the opening exchange. Pull back
+      // before a knot can spawn across the room or the rim can close.
+      const release = still ? 0 : smooth(32.1, 32.58, t) - smooth(32.65, 33.55, t)
+      const canopy = smooth(25, 26.43, t) - smooth(32.69, 33.55, t)
+      const duelShot = still || small ? 0 : smooth(3.06, 4.78, t) - smooth(9.68, 10.84, t)
       const radius = lerp(
-        (small ? 21.1 : 18.2) + 1.6 * lift,
+        (small ? 21.1 : 18.2) + 1.6 * lift - 4.12 * duelShot + 1.75 * canopy - 3.11 * release,
         6.07 - (4.54 + 0.46 * smooth(33.43, 35.84, codaTime)) * ending,
         picture,
       )
-      const lead = 0.396 * (1 - picture)
+      const lead = (0.396 + 0.29 * duelShot) * (1 - picture)
       const closeness = smooth(33.72, 34.63, codaTime)
       const offsetX =
           (sin(a.view) * (0.314 - 0.13 * closeness) + 0.067 * cos(a.view) * closeness) * ending,
@@ -152,19 +157,19 @@ export function lastFerry(scene, assets, effects, pipe) {
       shot(
         sin(azimuth) * radius + f.x * lead - f.ox - offsetX,
         lerp(
-          15.82 - lift * 1.89 + high * 7 - impactDip * 0.64,
+          15.82 - lift * 1.89 + high * 7 - impactDip * 0.64 - duelShot * 3.96 - release * 6.4,
           1.59 + meeting * 0.11 + ending * 0.068,
           picture,
         ),
         cos(azimuth) * radius + f.z * lead - f.oz - offsetZ,
         f.x * lead - f.ox - offsetX,
         lerp(
-          1.74 + lift * 2.43,
+          1.74 + lift * 1.71 + canopy * 1.5 + release * 1.32,
           4.02 - ending * (2.48 + 0.088 * smooth(35.16, 35.85, codaTime)),
           picture,
         ),
         f.z * lead - f.oz - offsetZ,
-        small ? 77 - ending * 21 : 64 - 6 * meeting - 24 * ending,
+        small ? 77 - ending * 21 : 64 - 6 * meeting - 24 * ending - 4 * duelShot,
         Math.max(ending, u),
         -0.025 * meeting,
       )

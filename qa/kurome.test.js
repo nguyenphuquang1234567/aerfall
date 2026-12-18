@@ -1,3 +1,4 @@
+import { bladeContact, path as bladePath } from '../src/kurome/bond.js'
 import { Vector3 } from 'three'
 import { execution, CONTACT, SEAM_Y, SEAM_Z, STATION, bladePoint } from '../src/kurome/cut.js'
 import assert from 'node:assert/strict'
@@ -384,4 +385,21 @@ test('A flight into the ritual has complete actor poses on frame zero', () => {
   assert.equal(a.t, 0)
   for (const body of [a.ku, a.sis])
     for (const k of ['x', 'z', 'yaw', 'lift', 'lean', 'strike']) assert.ok(Number.isFinite(body[k]), k)
+})
+
+test('Missed threads leave the metal, floor reflection and camera punch inside the locked cut', () => {
+  const knot = Object.freeze({ x: 3.1, z: -4.6 })
+  const scratch = {}
+  for (let i = 0; i < 96; i++) {
+    const blade = Object.freeze({ x: -7.5, z: -10, yaw: (i * Math.PI) / 48, r: 1.65 })
+    const mark = Object.freeze({ nodes: [blade], x: 0, z: 12, knot, aligned: false })
+    const { x, z } = bladeContact(mark, scratch)
+    const edge = bladePath(blade, {})
+    const area = (x - edge.x) * (edge.Z - edge.z) - (z - edge.z) * (edge.X - edge.x)
+    assert.ok(Math.abs(area) < 1e-6)
+    assert.ok(Math.hypot(x, z) < 14)
+  }
+  assert.equal(bladeContact({ aligned: true, knot }, scratch), knot)
+  const fold = Object.freeze({ x: 0, z: 0, petals: true })
+  assert.equal(bladeContact(fold, scratch), fold)
 })

@@ -1,19 +1,23 @@
+import { bladeContact } from './bond'
+import { roseSeat } from './briar'
 import { vespers } from './vespers'
 import * as T from 'three'
 import { mesh, surface, TAU } from '../mesh'
 import { smooth } from '../combat'
-import { atelier, porcelain } from './porcelain'
+import { atelier } from './porcelain'
 
 const { cos, sin, abs, PI } = Math
 const gold = 0xe4ad61,
   ruby = 0xbd173a,
-  milk = 0xffe9ce,
-  jet = 0x1a0b1a
+  milk = 0xffe9ce
 
 // Leaded glass ground. a,b are signed line equations in arena metres.
 // During the vow the two unbroken lancets are the ONLY safe glass.
 function marquetry(root) {
+  const point = {},
+    seat = {}
   const u = {
+    roots: { value: Array.from({ length: 2 }, () => new T.Vector3()) },
     pearl: { value: 0 },
     a: { value: new T.Vector4() },
     b: { value: new T.Vector4() },
@@ -27,6 +31,8 @@ function marquetry(root) {
     split: { value: 0 },
     flash: { value: 0 },
     armed: { value: 0 },
+    contact: { value: new T.Vector4() },
+    flight: { value: new T.Vector4() },
   }
   const floor = mesh(
     new T.PlaneGeometry(28.4, 28.4),
@@ -37,7 +43,7 @@ function marquetry(root) {
       vertexShader: `varying vec2 q;void main(){
  q=(uv-.5)*vec2(28.4,-28.4);
  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fragmentShader: `varying vec2 q; uniform vec4 a,b;uniform float pearl,heir,clock,rim,phase,coverage,seal,dissolve,split,flash,armed;
+      fragmentShader: `uniform vec3 roots[2];varying vec2 q; uniform vec4 a,b,contact,flight;uniform float pearl,heir,clock,rim,phase,coverage,seal,dissolve,split,flash,armed;
  float line(float d,float width){return 1.-smoothstep(width,width+max(.018,fwidth(d)),abs(d));}
  float iron(vec2 p){
   vec2 h=fract(p)-.5;
@@ -65,42 +71,42 @@ function marquetry(root) {
  if(rim>0.)d=min(d,rim-r);
  float v=((abs(heir)>.5?p.y*heir:abs(p.y))-7.)/5.85;
  if(seal>.5)d=a.w*(1.-v*v)-abs(p.x);
- float edge=line(d,.065)+.57*line(d+.23,.019);
+ float edge=line(d,.039)+.36*line(d+.163,.009);
  float danger=1.-smoothstep(-.032,.032,d);
  float along=d1<d2?p.y:dot(q,vec2(-b.y,b.x));
- // A black briar opens in the scarlet varnish. A cold edge identifies
- // Akame without turning her lane the colour of a safe petal.
+ // The lane is a wet impression of the flight feathers. Only its
+ // outside keyline is geometric. Rip the ink away at the downbeat.
  float white=d1<d2?pearl:1.;
  float width=d1<d2?a.w:b.w;
- float strand=abs(d+width);
- float travel=smoothstep(-.03,.05,phase*1.4-.28-along/28.);
- float v0=fract(along*.147+.04)-.5;
- float bell=1.-4.*v0*v0;
- float sweep=width*(.13+.56*bell);
- float stalk=strand-sweep;
- float thorn=abs(strand-width*(.26+.3*bell+.37*v0));
- float inner=abs(strand-width*(.09+.17*bell));
- float wing=step(strand,sweep)*smoothstep(.002,.12,inner);
- float sprig=max(line(stalk,.044)+line(stalk+.16,.012),line(thorn,.031));
- float flashFront=exp(-abs(phase*1.32-.63-along/28.)*13.);
- float marrow=line(strand,.027+.023*phase);
- float ridge=smoothstep(.14,.73,phase)*travel;
- vec3 varnish=mix(vec3(.24,.002,.021),vec3(.8,.012,.056),phase);
- vec3 hot=varnish*(.58+.32*glass-.33*stone+.16*travel);
- hot*=1.-.81*wing*ridge;
- hot+=vec3(.4,.012,.024)*smoothstep(-.46,.01,d);
- vec3 foil=mix(vec3(1.,.39,.106),vec3(1.26,1.04,.89),white);
- hot+=foil*(sprig*.46*ridge+marrow*(.25+.93*armed)+.26*line(inner,.025)*ridge);
- hot+=foil*(flashFront*.53+exp(-strand*3.7)*.42*phase);
+ float strand=abs(d+width)/max(.01,width);
+ float sweep=phase*1.65-.36-along/26.;
+ float travel=smoothstep(-.31,.08,sweep);
+ float angle=along*.71+strand*(1.27+.31*sin(along*.69));
+ float vane=fract(angle);
+ float dark=sin(floor(angle)*31.317)*.14;
+ float ink=(.16+dark+vane*.26)*smoothstep(.05,.52,strand);
+ float ruffle=sin(13.*along+4.*sin(along*6.1)+5.*strand);
+ float hollow=smoothstep(.2,.48,strand+.107*ruffle);
+ vec3 varnish=mix(vec3(.28,.001,.029),vec3(.78,.006,.052),phase);
+ vec3 hot=varnish*(.22+ink+.31*hollow+.28*glass);
+ hot=mix(hot,vec3(.017,.001,.018),travel*(1.-smoothstep(.26,.74,strand+.36*vane+.08*ruffle))*.94);
+ hot+=vec3(.39,.009,.016)*smoothstep(.79,.98,strand);
+ vec3 foil=mix(vec3(.91,.19,.054),vec3(.81,.61,.59),white);
+ hot+=foil*(.19*travel*line(vane-.119,.01)*hollow+.31*exp(-abs(sweep)*17.));
+ hot+=vec3(.21,.006,.022)*armed*glass;
  if(rim>0.&&rim-r<min(d1,d2)){
-   float arc=abs(fract(theta*5.092958)-.5);
-   float tip=pow(max(.0001,arc*2.),.52);
-   float slit=r-rim-.21-tip*2.02;
-   float bud=abs(arc*6. - sin(clamp((r-rim)*.75,.0,3.14159))*2.68);
-   float lit=1.-smoothstep(.16,.32,bud);
-   hot=varnish*(.08+.52*step(slit,0.)+.16*glass+.42*lit)+gilt*(line(slit,.032)+line(bud,.018)*.71);
-   hot+=vec3(.43,.009,.048)*exp(-abs(r-13.55)*2.3);
-   hot+=vec3(.31,.005,.033)*exp(-abs(r-rim)*2.1);
+   // Silk embroidered with climbing stems. The thin inner hem is the
+   // real collision boundary, and stays still even as flowers open.
+   float hem=r-rim;
+   float f=theta*1.9098593;
+   float root=hem-.89-.44*cos(f*6.283);
+   float fold=abs(fract(f+.14*sin(root*1.7))-.5);
+   float damask=length(vec2(fold*6.1,root-1.21));
+   float fillet=abs(damask-1.19-.26*cos(atan(root-1.21,fold*6.1+.001)*5.));
+   float stitch=abs(root)-.097;
+   hot=mix(vec3(.049,.001,.012),varnish,.21+.42*exp(-.81*hem)+.16*glass);
+   hot+=gilt*(.31*line(fillet,.011)+.59*line(stitch,.012)+.56*line(hem-.14,.009));
+   hot+=vec3(.58,.013,.027)*exp(-abs(hem)*2.7);
  }
  if(seal>.5){
    float y=abs(p.y);
@@ -108,22 +114,118 @@ function marquetry(root) {
    float rib=line(fract(y*.32-abs(p.x)*.27)-.5,.015);
    vec3 pearl=mix(vec3(.265,.229,.301),ivory,clamp(.68-.15*abs(p.x)+.31*phase,0.,1.));
    ground=mix(ground,pearl*(1.-.43*mid-.25*rib),coverage);
-   vec2 fold=vec2(r*.64,theta*1.90986);
-   float panes=abs(fract(fold.y)-.5);
-   float lead=line(fract(fold.x+panes*1.58)-.5,.015)+line(panes,.009);
-   float facet=.5+.38*sin(floor(fold.y)*21.+floor(fold.x+panes*1.58)*8.)+.1*phase;
-   hot=mix(vec3(.048,.002,.019),vec3(.49,.008,.047),facet);
-   hot*=1.-.63*clamp(lead,0.,1.);
-   float radius=abs(panes*2.-.54);
-   float cathedral=line(radius-.41*abs(sin(r*.37)),.016);
-   float sweep=exp(-abs(14.*phase+r-14.)*1.52);
-   float burn=exp(-abs(d)*2.)+.52*sweep;
-   hot+=vec3(.34,.011,.024)*burn+gilt*(.47*veins+.19*cathedral+.12*lace);
-   hot+=vec3(.77,.05,.022)*flash*(.32+lead*.69+sweep);
-   hot+=vec3(.21,.021,.013)*smoothstep(.61,.99,phase)*abs(cos(theta*12.))*(1.-r/14.);
+   // Rays of engraved feathers. The black drawing closes in on
+   // the white apertures, then the nave turns to porcelain in negative.
+   float wing=abs(sin(theta+.67));
+   float feather=theta*3.1831+.86*wing+.051*r;
+   float cell=floor(feather);
+   float k=abs(fract(feather)-.5)*2.;
+   float slit=abs(k-.79);
+   float print=sin(13.*r-22.*k+1.42*sin(3.*r));
+   float front=r+3.82*sin(cell*53.)-2.88*k;
+   float margin=12.6-6.8*phase;
+   float black=smoothstep(margin-.08,margin+.11,front+.46*print);
+   float husk=smoothstep(.17,.94,k);
+   float pulse=clamp(1.-abs(front-margin)*.44,0.,1.);
+   float night=smoothstep(30.43,31.96,clock);
+   float quench=smoothstep(28.48,28.59,clock)-smoothstep(28.64,29.23,clock);
+   vec3 red=vec3(.57,.002,.044);
+   hot=red*(.26+.16*print*husk+.24*glass+.41*wing+.17*pulse);
+   hot=mix(hot,vec3(.017,.002,.016),black*(.81-.27*husk));
+   hot+=gilt*(.14*line(slit,.011)+.098*line(k,.017)+.18*veins);
+   hot*=1.-night*.78;
+   hot+=vec3(.81,.041,.032)*(.31+.53*phase)*exp(-2.4*abs(d));
+   float fold=sin(1.31*p.x+.41*sin(1.4*p.y));
+   float cloud=abs(cos(.82*p.y+.51*fold+.29*cos(p.x*.5)));
+   vec3 recess=vec3(.009,.002,.013);
+   float transfer=pow(max(.001,cloud),3.)*(.5+.44*fold);
+   hot=mix(hot,mix(recess,vec3(.83,.009,.031),transfer)+.32*gilt*veins,quench);
+   hot+=quench*(vec3(.72,.023,.009)*(.067+.24*black)+.31*gilt*pulse);
+   if(clock>27.31 && clock<29.43){
+     for(int i=0;i<2;i++){
+       vec2 local=q-roots[i].xy;
+       float time=clock-roots[i].z;
+       float g=length(local);
+       float phi=atan(local.y,local.x+.00001);
+       float open=smoothstep(-.057,.123,time);
+       float grain=sin(phi*7.+.57*g)+.54*cos(phi*11.-.69*g);
+       float lip=g-(1.14+3.95*open)*(.96+.13*grain);
+       float ink=smoothstep(-1.22,-.38,time)*(1.-smoothstep(.31,.79,time));
+       float flick=open*(1.-smoothstep(.11,.56,time));
+       hot=mix(hot,vec3(.012,.001,.021),ink*(1.-smoothstep(-.46,1.22,lip)));
+       hot+=vec3(1.62,.103,.038)*flick*exp(-abs(lip)*1.28)*(.72+.36*grain);
+     }
+   }
+   float invert=smoothstep(32.082,32.157,clock);
+   // A negative space in the broken floor. The spires seen through the
+   // glass recede towards a vanishing point beneath Akame.
+   if(invert>.0){
+     float depth=clamp((clock-32.1)*1.4,.0,1.52);
+     vec2 delta=q-vec2(.0,-1.4);
+     float dist=length(delta);
+     float ray=atan(delta.x,delta.y+.001);
+     float sun=exp(-dist*.29);
+     float shaft=sin(ray*13.+1.77+depth*.071+1.8*sin(7.*ray));
+     float caustic=pow(max(.0001,.5+.5*shaft),3.)*(.78+.21*sin(ray*37.));
+     float city=0.,windows=0.;
+     for(int j=0;j<3;j++){
+       float f=ray*(3.81972+float(j)*.95493)+.73*float(j);
+       float a=abs(fract(f)-.5)*2.;
+       float peak=sin(floor(f)*98.14)*.5+.5;
+       float h=dist-4.58-float(j)*3.14-peak*3.84+depth*1.79;
+       float spire=smoothstep(-.08,.08,h-1.87*a*a);
+       spire=max(spire,step(.22,a)*step(a,.81)*step(-.53,h));
+       spire=max(spire,(1.-smoothstep(.035,.091,abs(a-.57)))*step(-1.45,h));
+       spire=max(spire,step(-2.04,h)*step(a,.046));
+       spire=max(spire,step(a,.19)*step(abs(h+1.66),.047));
+       float lancet=smoothstep(-.1,.13,h-2.-4.*a*a)*step(abs(a-.27),.117);
+       windows+=lancet*spire;
+       city=max(city,spire*(.41+float(j)*.24));
+     }
+     float mist=.48+.19*sin(dist*.67+1.08*sin(7.*ray+.69*depth)+cos(4.*ray));
+     vec3 vault=mix(vec3(.18,.002,.023),vec3(2.28,.54,.17),min(1.,.03+.65*sun+.14*caustic+.25*mist));
+     vault=mix(vault,vec3(.022,.003,.026),city);
+     vault+=vec3(1.74,.64,.27)*(.09*windows+.28*caustic*sun+sun*sun*.41);
+     hot=mix(hot,vault,invert);
+     danger=mix(danger,1.,smoothstep(32.18,32.41,clock));
+     edge*=1.-smoothstep(32.18,32.41,clock);
+     ground=mix(ground,vec3(.058,.008,.029)+.024*ivory*rib,invert);
+   }
  }
  vec3 col=mix(ground,hot,danger*coverage);
  col+=coverage*(edge*mix(gilt,ivory,armed)+flash*danger*vec3(.14,.004,.011));
+ if(contact.z>.001) {
+    vec2 local=q-contact.xy;
+    vec2 axis=vec2(dot(local,flight.xy),dot(local,vec2(-flight.y,flight.x)));
+    float age=flight.z;
+    vec3 paper=mix(vec3(1.42,.086,.052),vec3(1.42,1.08,.81),contact.w);
+    // Woodcut transfer under each bird. Long barbs spring out along
+    // the wing then bleed back into the stone as the bird climbs.
+    float swing=1.-pow(max(.0001,1.-min(1.,age*3.94)),3.);
+    float spread=.49+.59*swing;
+    float dx=abs(axis.x);
+    float dy=axis.y;
+    if(flight.w>.5 && abs(dy)>dx){dx=abs(dy);dy=-axis.x;paper=vec3(1.31,.96,.82);}
+    float phi=atan(dy-.55,dx+.21);
+    float a0=phi*3.41+sin(dx*.71+clock*.95)*.27+.44;
+    float drag=step(.0,axis.x)*.59;
+    a0+=drag;
+    float stroke=abs(fract(a0)-.5)*2.;
+    float tooth=.5+.5*cos(floor(a0)*87.9);
+    float size=spread*(3.08+3.7*tooth+2.18*cos(phi*2.))*(1.-.51*sin(phi+.62));
+    size*=1.-.51*smoothstep(.02,.68,dy/max(.1,dx));
+    float brush=sin(41.*dy+2.3*sin(dx*31.))*.19+sin(8.*dy+dx*13.)*.16;
+    float unit=length(axis)/max(.05,size)+.45*stroke;
+    float notch=unit+.24*brush+.033*sin(dx*93.);
+    float paint=1.-smoothstep(.91,1.,notch);
+    float border=exp(-abs(.86-notch)*47.);
+    float stamp=1.-smoothstep(.041,.264,age);
+    vec3 blood=mix(vec3(.018,.002,.016),paper*(.16+.38*stamp),smoothstep(.51,.83,notch));
+    float trail=exp(-.041*dot(axis,axis));
+    col+=trail*paper*contact.z*(.13+.38*stamp);
+    col=mix(col,blood,paint*contact.z);
+    col+=paper*contact.z*(border*(.12+.49*stamp)+.18*line(stroke,.011)*paint);
+ }
  gl_FragColor=vec4(col,dissolve*(.79+.21*max(coverage,split)));
  }`,
     }),
@@ -143,9 +245,27 @@ function marquetry(root) {
   return (a, p) => {
     const t = a.t
     u.clock.value = t
-    u.dissolve.value = smooth(0.15, 2.1, t) * (1 - smooth(32.67, 35.82, t))
+    const first = a.marks[8]
+    if (first && t > 27.31 && t < 29.43) {
+      for (let j = 0; j < 2; j++) {
+        roseSeat(first, j, seat, a.choice)
+        u.roots.value[j].set(seat.x, seat.z, first.time)
+      }
+    }
+    const prev = a.marks[a.fired - 1]
+    const age = prev ? t - prev.time : 1
+    if (prev && !prev.petals && age < 1.14) {
+      const at = bladeContact(prev, point)
+      const h = prev.nodes[0]
+      u.contact.value.set(at.x, at.z, 1 - smooth(0.31, 1.13, age), +h.white)
+      u.flight.value.set(cos(h.yaw), -sin(h.yaw), age, prev.nodes.length > 1 ? 1 : 0)
+    } else u.contact.value.z = 0
+    u.dissolve.value = smooth(0.15, 2.1, t) * (1 - smooth(32.68, 33.63, t))
     u.split.value = smooth(25.1, 27.9, t)
-    u.coverage.value = p ? smooth(0, 0.163, t - p.start) * (1 - smooth(0.04, 0.51, t - p.time)) : 0
+    u.coverage.value = p
+      ? smooth(0, 0.163, t - p.start) *
+        (1 - (p.petals ? smooth(0.71, 1.64, t - p.time) : smooth(-0.021, 0.187, t - p.time)))
+      : 0
     if (!p) return
     u.phase.value = smooth(p.start, p.time, t)
     u.pearl.value = p.nodes[0]?.white ? 1 : 0
@@ -189,7 +309,7 @@ function enamel(pipe) {
  float flute=.81+.09*cos(11.*k+2.*h)+.05*cos(37.*k+5.*h);
  float lip=smoothstep(.965,.996,h)+.56*smoothstep(.964,.995,k);
  lip+=.21*exp(-abs(h-.922)*121.);
- 
+
  vec3 N=normalize(n+vec3(.00001));
  float face=.32+.55*abs(dot(N,vec3(.21,.66,.719)));
  vec3 satin=dye*(.094+1.24*h*h)*flute*face;
@@ -272,44 +392,6 @@ function windowLeaf() {
   )
   return b.finish()
 }
-function thorn() {
-  const b = atelier()
-  b.stem(
-    [
-      [0, 0, 0],
-      [-0.081, 0.31, 0],
-      [0.09, 0.75, 0],
-      [0.51, 1, 0.1],
-    ],
-    0.153,
-    jet,
-    0.003,
-    12,
-    8,
-  )
-  b.stem(
-    [
-      [0.122, 0.02, 0.065],
-      [0.033, 0.32, 0.064],
-      [0.17, 0.72, 0.053],
-      [0.51, 1, 0.1],
-    ],
-    0.029,
-    gold,
-    0.01,
-  )
-  b.stem(
-    [
-      [0, 0.28, 0],
-      [-0.26, 0.53, 0.013],
-      [-0.28, 0.74, 0.02],
-    ],
-    0.092,
-    ruby,
-  )
-  b.gem(0.049, 0.52, 0.103, 0.052, 0.172, gold)
-  return b.finish()
-}
 function lancets(root) {
   const m = instances(
     windowLeaf(),
@@ -321,13 +403,15 @@ function lancets(root) {
     c = new T.Color()
   return (t, opened, offset) => {
     m.rotation.y = offset
+    m.visible = t < 27.1
+    if (!m.visible) return
     m.count = 0
     const rush = smooth(25.01, 27.1, t)
-    const hold = smooth(28.6, 31.93, t)
-    const pause = smooth(30.4, 31.88, t)
+    const hold = smooth(25.1, 26.6, t)
+    const pause = hold
     for (let i = 0; i < 16; i++) {
       const b = (i * TAU) / 16,
-        age = t - 32.09 - 0.042 * (i % 4)
+        age = t - 25.16 - 0.042 * (i % 4)
       const shatter = smooth(0, 1.61, age),
         k = smooth(0.028 * (i % 8), 1.53, t) * (1 - shatter)
       const radius = 1 + 1.63 * rush + hold + shatter * 8
@@ -352,13 +436,12 @@ export function bloodline(root, ritual, pipe, boss) {
   const group = new T.Group()
   root.add(group)
   const room = vespers(ritual),
-    arch = vault(group, pipe),
+    sky = reliquary(group),
     floor = marquetry(group),
     window = lancets(ritual)
   const petal = petalGeometry(),
     mat = enamel(pipe)
   const roses = instances(petal, mat, 64, group)
-  const thorns = instances(thorn(), porcelain(pipe), 66, group)
   const shards = instances(petal, mat, 80, group)
   const o = new T.Object3D(),
     m = new T.Quaternion(),
@@ -395,33 +478,8 @@ export function bloodline(root, ritual, pipe, boss) {
       batch(roses, o, c)
     }
   }
-  function crown(p, t) {
-    const age = t - p.time
-    const growth = smooth(-1.15, -0.19, age)
-    const strike = smooth(-0.18, 0.074, age)
-    const lift = 1 - smooth(0.14, 1.11, age)
-    if (!lift || !growth) return
-    for (let i = 0; i < 32; i++) {
-      const h = (TAU * (i + 0.5)) / 32
-      const r = p.rim ? 13.71 - (13.71 - p.rim - 1.57) * strike : 13.51 - 1.17 * strike
-      const x = sin(h) * r,
-        z = cos(h) * r
-      const u = abs(x * cos(p.yaw) - z * sin(p.yaw)),
-        v = (abs(x * sin(p.yaw) + z * cos(p.yaw)) - 7) / 5.85
-      if (
-        p.petals &&
-        (!p.side || p.side * (x * sin(p.yaw) + z * cos(p.yaw)) > 0) &&
-        u < p.r * (1 - v * v) + 0.39
-      )
-        continue
-      const k = lift * (0.48 * growth + strike * (p.rim ? 1.48 : p.kind === 'fold' ? 1.33 : 2.1))
-      o.position.set(x, -0.03, z)
-      o.rotation.set(-strike * (p.rim ? 0.31 : 0.56), h, -0.34, 'YXZ')
-      o.scale.set(k, k * (1.6 + 0.31 * cos(11 * h)), k)
-      batch(thorns, o)
-    }
-  }
-  return (f, on, reduced, camera) => {
+  const strikePoint = {}
+  return (f, on, reduced) => {
     group.visible = on
     if (!on) return
     const a = f.cast,
@@ -432,9 +490,8 @@ export function bloodline(root, ritual, pipe, boss) {
     room(a, reduced)
     floor(a, p || last)
     window(t, smooth(25.12, 28.58, t), (a.apse ?? a.view) - a.view)
-    roses.count = shards.count = thorns.count = 0
-    const contact = p && t >= p.time - 0.47 ? p : age < 1.21 ? last : null
-    arch(contact?.petals ? contact : null, t, camera, f)
+    roses.count = shards.count = 0
+    sky(t, a.apse ?? a.view)
     // Match cut: her empty palm offers the same rose that comes back
     // after the final embrace. Its petals unlatch into the large window.
     if (t < 3.6) {
@@ -475,9 +532,9 @@ export function bloodline(root, ritual, pipe, boss) {
         const h = last.nodes[split ? i % 2 : 0].yaw
         const phase = age - 0.0047 * (i % 5)
         if (phase <= 0) continue
-        const flight = 1 - (1 - phase) ** 3
+        const flight = 1 - (1 - Math.min(1, phase * 1.48)) ** 3
         const size =
-          (smooth(0, 0.082, phase) - smooth(0.236, 0.83, phase)) * (0.46 + 0.37 * (1 + cos(i * 6.97)))
+          (smooth(0, 0.082, phase) - smooth(0.236, 0.83, phase)) * (0.23 + 0.16 * (1 + cos(i * 6.97)))
         const along = flight * (i % 4 < 2 ? 1 : -1) * (1.84 + sin(i * 7.12) * 1.38)
         const cross = flight * cos(i * 33.1) * 1.26
         const up = 1.34 + phase * (7.73 + cos(i * 4.23) * 3.13 - 6 * phase)
@@ -505,9 +562,8 @@ export function bloodline(root, ritual, pipe, boss) {
         t * 0.25,
       )
     }
-    if (p?.petals || p?.rim) crown(p, t)
     if (p && p.time - t < 0.096) {
-      const o = p.knot && p.aligned ? p.knot : p
+      const o = bladeContact(p, strikePoint)
       pipe.focusImpact(
         o.x - f.ox,
         p.petals ? 2.04 : 1,
@@ -518,9 +574,8 @@ export function bloodline(root, ritual, pipe, boss) {
       )
     }
     if (last && age < 1.12) {
-      if (last.petals || last.rim) crown(last, t)
       if (age < 0.31) {
-        const source = last.knot && last.cut ? last.knot : last
+        const source = bladeContact(last, strikePoint)
         pipe.focusImpact(
           source.x - f.ox,
           last.petals ? 2.04 : 1,
@@ -529,43 +584,6 @@ export function bloodline(root, ritual, pipe, boss) {
           last.petals ? 0.57 : 0.34,
           false,
         )
-      }
-    }
-    const awaken = smooth(25.12, 28.63, t),
-      take = smooth(28.84, 31.95, t),
-      breaks = smooth(32.04, 32.61, t)
-    if (awaken) {
-      const x = sin(a.apse ?? a.view),
-        z = cos(a.apse ?? a.view)
-      const depth = -15.76 - take * 1.54 + breaks * 3.19
-      const size = (5.18 * awaken + take * 2.03 + breaks * 3.48) * (1 - smooth(32.77, 34.77, t))
-      bloom(
-        x * depth,
-        7.56 + take * 1.26,
-        z * depth,
-        a.apse ?? a.view,
-        0,
-        size,
-        0.9 - 0.53 * take + 0.85 * breaks,
-        false,
-        0.13 * t,
-      )
-      if (breaks) {
-        for (let i = 0; i < 48; i++) {
-          const h = i * 2.4,
-            fall = t - 32.06 - (i % 5) * 0.046
-          if (fall < 0) continue
-          const r = 2.6 + (i % 7) * 0.47 + fall * 4
-          const k = (0.39 + 0.09 * (i % 6)) * (1 - smooth(1.13, 3.29, fall))
-          o.position.set(
-            x * (depth + fall * 6) + z * r * cos(h),
-            8.56 + r * sin(h) + fall * (4 - 3.39 * fall),
-            z * (depth + fall * 6) - x * r * cos(h),
-          )
-          o.rotation.set(i + 2.55 * fall, h, fall * 3)
-          o.scale.set(0.65 * k, k, k)
-          batch(shards, o, c.setHex(i % 4 ? ruby : milk))
-        }
       }
     }
     // The sister dissolves into the same ivory petals as a severed
@@ -594,7 +612,7 @@ export function bloodline(root, ritual, pipe, boss) {
         const u = (t - delay) / (release ? 0.89 : 2.73)
         if (u < 0 || u > 1) continue
         const spin = i * 2.4
-        const size = (release ? 0.035 : 0.081) * sin(u * PI) * (0.84 + 0.19 * cos(spin))
+        const size = (release ? 0.031 : 0.059) * sin(u * PI) * (0.84 + 0.19 * cos(spin))
         const x = release ? -0.17 - 0.37 * u + 0.56 * sin(spin) * u : -1.36 - 0.46 * cos(spin)
         const z = release ? -0.26 + u * cos(spin) * 0.85 : 1.92 * sin(spin + u * 0.95)
         const y = release
@@ -607,124 +625,119 @@ export function bloodline(root, ritual, pipe, boss) {
       }
     }
     flush(roses)
-    flush(thorns)
     flush(shards)
   }
 }
 
-// The pointed lights of the nave are weapons. The second clasp
-// wrenches the broken vault back out of the stone.
-// Cut the refuge out of the raised mesh with the same equation as collision.
-function vault(parent, pipe) {
-  const u = {
-    beat: { value: 0 },
-    finale: { value: 0 },
-    lock: { value: new T.Vector4() },
-    heroView: pipe.heroView,
-    eye: { value: new T.Vector3() },
-  }
-  const g = surface(28, 16, (x, y) => [x, y, 0])
-  const m = instances(
-    g,
-    new T.ShaderMaterial({
-      side: T.DoubleSide,
-      uniforms: u,
-      vertexShader: `uniform float beat,finale;
-  varying vec2 glass;varying vec2 floorPos;varying vec3 view;
-  varying float lift;
-  void main(){
-   float id=float(gl_InstanceID);
-   float k=mod(id,2.);
-   float sector=floor(id*.5);
-   float theta=sector*.26179939+k*.13;
-   float h=uv.x,w=uv.y*2.-1.;
-   float offset=.5+.5*sin(id*31.162);
-   float t=beat-.066*offset;
-   // On "fold", vaulted spears hang by the hilts then strike point
-   // first. The final clasp tears a second, interlocked rose upward.
-   float coil=smoothstep(-.46,-.122,t);
-   float contact=smoothstep(-.125,.016,t);
-   float fall=smoothstep(.11,.73,t);
-   float rise=smoothstep(-.095,.087,t);
-   float breakAway=smoothstep(.19,1.04,t);
-   lift=mix(coil*(1.-fall),rise*(1.-breakAway),finale);
-   float tr,da,height;
-   float rib=sin(h*3.14159);
-   float crease=(1.-abs(w))*(1.-.42*sin(abs(w)*5.));
-   if(finale<.5){
-     float heightScale=(1.26+1.54*k+1.7*offset);
-     tr=4.65+6.6*k+h*(.82+.8*k)+.91*rib;
-     da=theta+w*.105*(rib*.76+.26)*(1.-fall)+.066*h;
-     height=.018+(1.-contact)*3.75+heightScale*h*coil+.44*crease*rib-fall*heightScale*1.52;
-   }else{
-     float shank=sin(2.68*h);
-     tr=1.03+5.3*k+h*(4.68+1.73*k)-h*h*lift*(2.21*k+.69)
-       +(.48+.44*k)*crease*shank+breakAway*(offset*3.07-1.26);
-     da=theta+w*.148*rib*(1.-.82*breakAway)+lift*.19*shank+breakAway*.28;
-     height=.036+rise*(h*(1.7+2.09*k+2.07*offset)+shank*crease*.82)+
-       breakAway*(4.*offset-1.95);
-   }
-   vec2 pt=tr*vec2(sin(da),cos(da));
-   floorPos=pt;
-   glass=vec2(h,w);
-   vec4 mv=modelViewMatrix*vec4(pt.x,height,pt.y,1.);
-   view=mv.xyz;
-   gl_Position=projectionMatrix*mv;
-  }`,
-      fragmentShader: `uniform vec4 lock;uniform vec3 heroView;uniform float beat,finale;uniform vec3 eye;
-  varying vec2 glass;varying vec2 floorPos;varying vec3 view;
-  varying float lift;
-  float seam(float d,float w){return 1.-smoothstep(w,w+max(.001,fwidth(d)),abs(d));}
-  void main(){
-   float x=dot(floorPos,lock.xy),y=dot(floorPos,vec2(-lock.y,lock.x));
-   float v=((abs(lock.w)>.5?lock.w*y:abs(y))-7.)/5.85;
-   float h=glass.x,k=abs(glass.y);
-   if(abs(x)<lock.z*(1.-v*v)+.09||lift<.03)discard;
-   // Also project each shard onto the floor from the player's eye.
-   // A vertical opening alone hides the far sanctuary at a low angle.
-   vec3 ray=transpose(mat3(viewMatrix))*view;
-   vec2 ground=eye.xz+ray.xz*(eye.y-.059)/max(.01,-ray.y);
-   float gx=dot(ground,lock.xy),gy=dot(ground,vec2(-lock.y,lock.x));
-   float section=((abs(lock.w)>.5?lock.w*gy:abs(gy))-7.)/5.85;
-   if(abs(gx)<lock.z*(1.-section*section)+.046)discard;
-   vec2 delta=view.xy*heroView.z/min(-.001,view.z)-heroView.xy;
-   if(view.z>heroView.z-.51&&length(delta*vec2(1.,.71))<.92)discard;
-   float edge=seam(k-.973,.013)+seam(h-.986,.009);
-   float crest=k-.68*sin(3.14159*h);
-   float ribs=seam(crest,.017)+seam(k-.83,.015);
-   float lead=seam(abs(fract(h*3.1-k*.41)-.5),.017);
-   float crestline=seam(k,.034);
-   float tip=smoothstep(.7,.99,h);
-   float tint=step(.01,glass.y);
-   float shadow=smoothstep(.14,.23,k)*(1.-smoothstep(.46,.54,k));
-   vec3 ruby=vec3(.94,.008,.035), gold=vec3(1.38,.55,.137);
-   vec3 facet=mix(vec3(.054,.004,.021),ruby,.07+.41*tint+.28*tip);
-   facet*=1.-.72*shadow;
-   facet*=1.-.49*lead;
-   float burst=1.-smoothstep(.083,.31,beat);
-   float fire=exp(-abs(h-3.5*beat)*12.);
-   float vein=seam(crest+.104,.017)*.44;
-   vec3 pane=facet+gold*(.31*ribs+.33*crestline+vein*.52)+ruby*.36*fire;
-   pane+=mix(vec3(1.32,.83,.52),vec3(1.69,.031,.039),finale)*edge;
-   pane+=vec3(.61,.083,.055)*burst*exp(-h*3.1);
-   if(finale>.5 && beat>.29){
-     float gone=(1.-lift)*1.91-1.+.23*k+.043*sin(h*25.+k*4.);
-     if(h<gone)discard;
-     pane+=gold*exp(-abs(h-gone)*33.);
-   }
-   gl_FragColor=vec4(pane*(.37+.63*lift),1.);
-  }`,
+// Apsidal panorama set just inside the arcade. The shadow of a distant
+// city is eaten by the dawn. Perspective changes with the free camera.
+function reliquary(root) {
+  const time = { value: 0 }
+  const veil = mesh(
+    surface(128, 12, (u, v) => {
+      const angle = (u - 0.5) * 4.84
+      return [16.88 * sin(angle), -14 + 45 * v, -16.88 * cos(angle)]
     }),
-    48,
-    parent,
+    new T.ShaderMaterial({
+      uniforms: { time },
+      side: T.DoubleSide,
+      transparent: true,
+      depthWrite: false,
+      forceSinglePass: true,
+      vertexShader: `varying vec2 p;void main(){
+     p=vec2((uv.x-.5)*81.6992,45.*uv.y-14.);
+     gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+   }`,
+      fragmentShader: `uniform float time; varying vec2 p;
+    float hash(float x){return fract(sin(x*18.073)*4267.311);}
+    float city(vec2 q,float seed){
+      float n=floor(q.x);
+      float h=hash(n+seed);
+      float tower=abs(fract(q.x)-.5);
+      float spire=q.y-(.18+h*3.28);
+      float roof=1.-smoothstep(.27,.29,tower+max(0.,spire)*.071);
+      float stair=1.-smoothstep(.21,.23,tower+max(0.,spire)*.055);
+      float pinnacle=step(abs(tower-.31),.026)*step(spire,1.18);
+      float port=abs(fract(q.x*6.+.5)-.5);
+      float holes=step(port,.19)*step(-2.18,spire)*step(spire,-.27-2.9*port*port);
+      float finial=max(step(tower,.009)*step(spire,4.68),step(abs(spire-4.33),.041)*step(tower,.085));
+      float loft=step(abs(tower-.413),.041)*step(spire,-.55);
+      float bridge=step(spire,-1.19-3.1*(tower-.5)*(tower-.5))*step(spire,-.16);
+      float sill=step(abs(spire+2.41),.076)*step(tower,.309);
+      float transept=step(tower,.39)*step(abs(spire),.16);
+      return max(max(max(bridge,sill)*step(-2.55,spire),max(finial,pinnacle)),max(transept,max(roof,stair)))*(1.-.67*holes)+loft*.16;
+    }
+    void main(){
+      float x=abs(p.x),y=p.y;
+      float first=smoothstep(28.41,28.62,time)-smoothstep(28.72,29.62,time);
+      float hold=smoothstep(30.47,31.89,time);
+      float up=smoothstep(32.012,32.137,time);
+      float dawn=smoothstep(25.47,27.24,time)*(1.-.96*hold);
+      float fade=smoothstep(25.01,26.58,time)-smoothstep(32.77,33.62,time);
+      float halo=exp(-.0045*(p.x*p.x+(y-9.)*(y-9.)));
+      vec2 cloud=p*vec2(.43,1.27);
+      float n=sin(cloud.x+.7*time+sin(cloud.y))+.36*cos(cloud.x*4.36-cloud.y*.51);
+      float w=abs(p.x+.31*(y-11.));
+      float shaft=.68+.18*cos(w*1.47)+.14*sin(.35*w+sin(w*3.));
+      float fog=exp(-.23*abs(y-6.+n));
+      float light=dawn*(.27+halo*.9+fog*.51)*(.54+.46*shaft);
+      vec3 night=vec3(.009,.002,.019);
+      vec3 amber=mix(vec3(.69,.073,.082),vec3(1.73,.789,.38),halo*halo);
+      vec3 air=night+amber*(light+1.3*first*shaft);
+      vec3 day=mix(vec3(1.36,.018,.057),vec3(2.,1.32,.74),min(1.,fog*.57+halo*.9+.21*shaft));
+      air=mix(air,day*(1.-.72*smoothstep(32.28,33.57,time)),up);
+      float chapel=city(vec2(p.x*.37,y-1.39),2.);
+      float street=city(vec2(p.x*.24+.71,y+.52),7.);
+      float row=city(vec2(p.x*.19+.19,y+1.36),81.);
+      float houses=max(street*.84,chapel*.49);
+      air=mix(air,night,houses*(1.-.46*up));
+      air=mix(air,night,row*.91);
+      float ribs=abs(fract(p.x*.082+.5)-.5);
+      float w2=abs(ribs-.35);
+      float arch=step(14.8-44.*ribs*ribs,y);
+      float tracery=step(abs(y-14.43+44.*ribs*ribs),.14);
+      float columns=max(1.-smoothstep(.023,.026,w2),step(.49,ribs));
+      float portal=max(max(arch,columns),tracery);
+      float gothic=length(vec2(ribs*12.2,y-10.81));
+      float ribs2=abs(fract(atan(y-10.813,12.2*ribs+.001)*1.90986)-.5);
+      float foil=abs(gothic-2.27+.753*ribs2*ribs2*4.);
+      float inlay=abs(gothic-.61+.36*ribs2);
+      float outer=abs(gothic-2.91);
+      float filigree=max(max(1.-smoothstep(.023,.087,foil),1.-smoothstep(.053,.12,outer)),1.-smoothstep(.032,.085,inlay));
+      portal=max(portal,filigree*.88);
+      float niche=abs(fract(p.x*.41)-.5);
+      portal=max(portal,.73*step(10.8,y+6.*niche*niche)*step(2.93,gothic));
+      air=mix(air,night,.83*portal);
+      // Wings eclipse the windows first. Let shafts from behind the
+      // shattered glass rake the silhouette, not the player's eye.
+      float tear=smoothstep(32.083,32.29,time)*(1.-smoothstep(32.81,33.57,time));
+      vec2 centre=vec2(p.x,y-10.36+3.73*smoothstep(32.54,33.2,time));
+      float reach=length(centre);
+      float a=atan(centre.y,centre.x+.00001);
+      float st=.5+.5*sin(14.*a+.63*sin(4.*a)+time*.18+1.23*cos(9.*a));
+      float sunbeam=st*st*(.51+.23*cos(37.*a)+.21*sin(19.*a));
+      float tint=exp(-.0048*reach*reach);
+      vec3 aureole=mix(vec3(.26,.002,.044),vec3(2.6,1.47,.61),min(1.,tint*(.72+sunbeam*.84)));
+      aureole+=vec3(1.86,1.33,.78)*exp(-reach*.147)*(.63+sunbeam);
+      air=mix(air,aureole,tear*(1.-smoothstep(9.,25.,reach)));
+      air*=1.-smoothstep(8.,31.,x)*.83;
+      // Dark ribs frame the backlight; the underlying sunrise shows
+      // through the open lancets rather than washing out the lead.
+      air*=1.-.64*portal*up*smoothstep(5.,12.,x);
+      air+=amber*first*.18*halo;
+
+      air+=vec3(.67,.222,.07)*(step(abs(w2-.029),.003)+.33*step(abs(outer-.19),.026))*(dawn+up);
+      float mist=exp(-.48*abs(y+.27+.34*n));
+      air+=mix(vec3(.83,.051,.038),vec3(1.71,.47,.23),up)*mist*(dawn+first+up);
+      gl_FragColor=vec4(air,fade*(1.-smoothstep(15.,35.,x)));
+    }`,
+    }),
+    root,
   )
-  m.count = 48
-  return (p, t, camera, f) => {
-    m.visible = !!p
-    if (!p) return
-    u.eye.value.set(camera.position.x + f.ox, camera.position.y, camera.position.z + f.oz)
-    u.beat.value = t - p.time
-    u.finale.value = p.kind === 'locket' ? 1 : 0
-    u.lock.value.set(cos(p.yaw), -sin(p.yaw), p.r, p.side || 0)
+  veil.renderOrder = -3
+  return (t, yaw) => {
+    veil.visible = t > 25 && t < 33.63
+    veil.rotation.y = yaw
+    time.value = t
   }
 }

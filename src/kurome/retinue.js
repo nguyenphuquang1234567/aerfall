@@ -352,8 +352,8 @@ export function retinue(scene, effects, pipe, boss, source, sister) {
     const holy = a?.id === 'sisters' || a?.id === 'blessing'
     if (holy && !rite) rite = sacrament(root, boss, cord, sister, pipe)
     rite?.(f, camera, holy, reduced)
-    if (a?.id === 'sisters' && !blades) blades = duet(silk, root, pipe, boss, texture)
-    blades?.(f, reduced)
+    if (a?.id === 'sisters' && !blades) blades = duet(silk, pipe, boss, texture, cord)
+    blades?.(f, reduced, camera)
     if (holy) {
       ground(null, null, reduced)
       fade(null, null, reduced)

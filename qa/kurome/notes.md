@@ -116,7 +116,7 @@ Các thử nghiệm độc lập chạy bằng `npm test`, `node qa/kurome/model
 
 ## Hard · Eternal Sisterhood
 
-[Vào Hard](http://127.0.0.1:5177/?mode=kurome&difficulty=hard) · [Cắt ba dây](../../Aerfall-Eternal-Sisterhood.mp4) · [Còn một dây, giảm chuyển động](../../Aerfall-Eternal-Sisterhood-Touch.mp4)
+[Vào Hard](http://127.0.0.1:5177/?mode=kurome&difficulty=hard) · [Bốn nhịp mới trong 14 giây](../../Aerfall-Eternal-Sisterhood-V4-Highlights.mp4) · [Cắt ba dây](../../Aerfall-Eternal-Sisterhood-V4.mp4) · [Còn một dây, giảm chuyển động](../../Aerfall-Eternal-Sisterhood-V4-Touch.mp4)
 
 Kurome có 238.500 HP. Sát thương tăng 30%. Ba mốc 68%, 51% và 34% lần lượt gọi Waltz of the Unburied, The Ninth String và Eternal Sisterhood. Sáu vũ khí đều dùng được. Normal giữ nguyên hai mốc cũ.
 
@@ -124,9 +124,37 @@ Kurome có 238.500 HP. Sát thương tăng 30%. Ba mốc 68%, 51% và 34% lần 
 
 **Eternal Sisterhood** kéo dài 36,8 giây. Giây 5,70 Kurome chém qua vị trí đã chốt. Giây 7,42 Akame cắt qua chính vị trí ấy từ góc khác. Giây 9,50 hai chị em kẹp chéo tại chỗ đứng mới.
 
-Dẫn đường kiếm của Akame qua tâm hoa hồng cho đến khi hoa trắng. Nghe tiếng chốt rồi bước ngang ra khỏi đường kiếm. Ba nhát cắt ở giây 13,70, 19,45 và 25,05 có thời gian rời đường lần lượt là 1,38, 1,22 và 1,04 giây. Đứng yên trên hoa sẽ trúng đòn. Cẩn thận cú chặn của Kurome ở giây 15,50 và 21,18, vùng gai ngoài mép sân lấn vào sâu hơn ở lần hai.
+Dẫn đường kiếm của Akame qua tâm hoa hồng cho đến khi hoa trắng. Nghe tiếng chốt rồi bước ngang ra khỏi đường kiếm. Ba nhát cắt ở giây 13,70, 19,45 và 25,05 có thời gian rời đường lần lượt là 1,38, 1,22 và 1,04 giây. Đứng yên trên hoa sẽ trúng đòn. Cẩn thận cú chặn của Kurome ở giây 15,50 và 21,18, vùng hoa đỏ ngoài mép sân lấn vào sâu hơn ở lần hai.
 
-Giây 28,60 chọn một trong hai cánh trắng. Giây 32,10 chỉ còn nửa bên kia sau khi hoa xoay. Hai lần này cần đứng trong vùng trắng, lướt xuyên không cứu được. Mỗi dây cắt được tăng 0,59 đơn vị vào mỗi bên tại phần rộng nhất của cánh. Cắt hết ba dây thì Akame với về phía em bằng một tay và Kurome mất thế 2,75 giây sau chiêu. Còn dây thì cả hai cổ tay bị giật lên.
+Giây 28,60 chọn một trong hai cánh trắng. Giây 32,10 chỉ còn nửa bên kia sau khi hoa xoay. Hai lần này cần đứng trong vùng trắng, lướt xuyên không cứu được. Mỗi dây cắt được tăng 0,59 đơn vị vào mỗi bên tại phần rộng nhất của cánh. Cắt đủ ba dây thì Akame ôm lại em, để lại hoa trắng và Kurome mất thế 2,75 giây sau chiêu. Còn dây thì cánh tay Akame buông thõng, Kurome chỉ giữ được bông hoa đỏ và không có cửa sổ phá thế.
+
+### Eternal Sisterhood V4 · Hoa hồng và kính thánh đường
+
+Các mốc dưới tính từ đầu chiêu. Hai clip có khoảng nửa giây lấy đà. Vùng báo đỏ trên sàn vẫn chỉ đường gây sát thương. Quạ đánh dấu ai ra kiếm và chỗ hai đường kiếm gặp nhau. `bladeContact` trong [bond.js](../../src/kurome/bond.js) tính điểm này cho cả bóng dưới sàn, quạ và camera. Khi dụ trượt, điểm rơi vẫn nằm trên đường kiếm đã chốt.
+
+| Mốc trong chiêu | Chuyển động và dấu hiệu để đọc đòn |
+|---|---|
+| 5,70 và 7,42 giây | Năm lông vũ chụm vào mũi kiếm trước 1,13 giây. Quạ thu cánh từ −420 đến −184 ms, lao tới từ −168 ms, xòe cánh từ −105 đến +67 ms, nghiêng mình bay khỏi điểm chạm sau +193 ms. Lông ngoài tách dần và biến mất trong 1,06 giây. Quạ của Kurome bay vút lên, màu đen pha đỏ thẫm, mép đồng. Quạ của Akame bổ xuống, màu ngà, xám tím và trắng sứ. |
+| 9,50 giây | Hai con quạ giao nhau ở chỗ hai đường kiếm cắt nhau, tách về hai hướng. Cánh hoa bung thấp giữa hai thân quạ. |
+| 13,70 / 19,45 / 25,05 giây | Khi chém đứt dây, quạ trắng thoát khỏi nút hoa. Dụ trượt thì bóng quạ đỏ bị kéo ngược xuống. |
+| 15,50 và 21,18 giây | Từng cụm hoa từ mép sân bò vào đến ranh giới gây sát thương, lần lượt cách tâm 9,2 và 7,2 đơn vị. Nụ nhô lên từ khoảng −1,17 giây, dừng ngắn ở −210 ms rồi bung lệch nhịp quanh lúc quạ đánh. Viền cánh đạt đỉnh ở +20 đến +40 ms, hoa tàn từ +130 đến +930 ms. Chừa trống đường kiếm. |
+| 28,60 giây | Từ 26,78 giây, hai sợi chỉ ở cổ tay Akame kéo hai nụ hồng lên. Chị giữ tay từ −270 tới −159 ms rồi giật xuống. Mỗi bông có 34 cánh cong xếp năm lớp, bung từ −95 tới +94 ms. Sắc đỏ ở mép cánh đạt đỉnh từ +27 đến +63 ms. Hai luồng cánh hoa bay ra hai phía, tách khỏi dây và tan đi trong lúc Liora chuyển chỗ né. |
+| 32,10 giây | Sau cú đầu, họa tiết cửa kính hiện dần dưới chân người chơi. Ánh sáng dịu xuống, các mối ghép hiện rõ. Đúng nhịp phán quyết, cửa kính vỡ từ tâm còn sàn tách từ ngoài vào. Đỉnh sáng kéo dài từ +15 đến +27 ms. Mảng giữa rơi xuống vực, hai bên lật lên như mở màn sân khấu. Cánh trắng và đỏ mở sau lưng Akame, đôi quạ bay ra. Cánh trắng trên sàn chỉ nơi trú đến khi tính sát thương. |
+| 33,51–36,11 giây | Khi hai chị em ôm nhau, cửa kính hoa hồng chuyển xanh nếu đã cắt đủ dây, đỏ nếu còn dây. Akame mờ dần cả người trong tư thế ôm. Từ 35,12 giây, con quạ trắng cuối cùng bay lên sau vai chị hoặc quạ đỏ bị kéo xuống. Máy quay trở về sân khi chỉ còn Kurome và bông hoa. |
+
+### Dựng hình và kiểm tra
+
+- [briar.js](../../src/kurome/briar.js) dựng hai nhóm hoa dùng chung hình học trong mỗi nhóm và một nhóm cánh rời. [roseglass.js](../../src/kurome/roseglass.js) ghép 112 mảnh kính có độ dày thành một hoa cửa sổ, cùng một bộ hình dùng hai lần cho sàn và tường. Từng mảnh có tâm xoay, độ trễ và quỹ đạo riêng. [duet.js](../../src/kurome/duet.js) đặt cánh theo trâm áo khi Akame thu nhỏ trở lại. [sister.js](../../src/kurome/sister.js) chỉnh độ cao và tỷ lệ đồng bộ lúc chạm sàn, giữ nguyên model và texture.
+- [corvid.js](../../src/kurome/corvid.js) và hoa dùng chung ảnh nhiễu 128 × 128. Các lớp hiệu ứng đọc màu và độ sâu cảnh để giữ rõ nhân vật. Giữ HDR half-float khi có hỗ trợ, ngưỡng bloom 1,05 và `focusImpact` của game. MSAA 2 mẫu trên máy tính, tắt trên cảm ứng. Không thêm đèn động. Giảm chuyển động tắt khúc xạ trên cánh, rút ngắn quãng bay, giảm từ 13 xuống 9 cụm hoa, từ 26 xuống 10 cánh rời mỗi bông và từ 16 xuống 8 quạ nhỏ ở đoạn cuối.
+- Chạy `node qa/kurome/sister-stage.mjs` và `BOUND=1 node qa/kurome/sister-stage.mjs` để kiểm tra 44 mốc mỗi nhánh. Lần hai đổi góc, tắt bloom và bật giảm chuyển động. Kiểm tra tâm hoa so với ranh giới gây sát thương, độ cao hai nụ, chuyển cảnh kính vỡ, tiếp đất ở giây 33,31 và 33,83, thu hồi hiệu ứng và kết cục. Cắt đủ ba dây mở cửa sổ 2,75 giây, còn một dây thì không mở.
+- Hai bản quay Chrome chạy liên tục với điều khiển tự động. Dùng `SISTERS=1 sh qa/kurome/hard.sh` cho nhánh cắt đủ ba dây và `SISTERS=1 TOUCH=1 sh qa/kurome/hard.sh` cho nhánh còn một dây. Đỉnh dưới đây lấy riêng lúc thi triển. Tốc độ ghi tính cả lần quay, gồm phần trước và sau chiêu.
+
+| Chrome | Lệnh vẽ khi đấu thường | Đỉnh trong chiêu | Đỉnh lớp hiệu ứng riêng | Đỉnh tam giác toàn cảnh | Khung hình ghi mỗi giây |
+|---|---:|---:|---:|---:|---:|
+| Máy tính 1280 × 720 | 25 | 40 | 7 | 740.811 | 59,83 |
+| Cảm ứng giả lập 844 × 390, giảm chuyển động và tắt bloom | 22 | 38 | 8 | 720.088 | 59,91 |
+
+Đã chạy 217 bài kiểm tra và mô phỏng toàn trận Hard với cả sáu vũ khí. Hai clip quay từ máy chủ phát triển. Bản cảm ứng giả lập chạy trên máy tính, chưa đo trên điện thoại thật. Bản offline đã kiểm tra vào trận, đổi vũ khí, tấn công, tạm dừng và trở về Expeditions trên cả hai kích thước màn hình. Chưa chạy lại trọn chiêu từ file offline.
 
 Nhạc và tiếng động được dựng từ chín bản Stable Audio 3 Medium MLX trong work/sound/kurome/bloodline. Sáu lời thoại dùng một lần thu Eleven v4, giọng Yuki (JTlYtJrcTzPC71hMLOxo), tệp kurome-ja.wav. Từ thư mục gốc chạy `python3 work/sound/kurome/bloodline/mix.py` để phối lại. Nhạc và lời dùng chung đồng hồ chiêu, tiếng kiếm và chốt dây phát theo sự kiện.
 

@@ -200,6 +200,7 @@ export function apparition(ritual, model, boss, cord) {
   const left = limb(model, -1),
     right = limb(model, 1)
   const pedestal = new T.Group()
+  pedestal.name = 'The elder sister'
   ritual.add(pedestal)
   pedestal.add(model)
   const spine = joint(model, 'Spine2'),
@@ -220,7 +221,14 @@ export function apparition(ritual, model, boss, cord) {
     if (!o.isSkinnedMesh) return
     o.frustumCulled = false
     // Retain the painted values. Only the hair and lacquer pick up reflected light.
-    o.material = new T.MeshBasicMaterial({ map: o.material.map, side: o.material.side })
+    o.material = new T.MeshBasicMaterial({
+      map: o.material.map,
+      side: o.material.side,
+      transparent: true,
+      forceSinglePass: true,
+      depthWrite: true,
+    })
+    o.renderOrder = 1
     o.material.onBeforeCompile = (shader) => {
       shader.uniforms.lament = hue
       shader.uniforms.dissolve = dissolve
@@ -242,18 +250,8 @@ export function apparition(ritual, model, boss, cord) {
           `
  float scallop=.035*sin(3.4*stagePos.x+stagePos.z)+.018*sin(7.6*stagePos.x+stagePos.y)+.021*sin(66.*stagePos.x+18.*stagePos.z);
  float torn=sin(19.*stagePos.z+sin(38.*stagePos.x)+stagePos.y*17.)*.032+sin(49.*stagePos.z+stagePos.y*43.)*.012;
- float boundary=min((stagePos.w+scallop+torn-dissolve)*7.,stagePos.y*1.47);
- // Dissolve inward to the clasp so the crown and face never hang
- // detached above a vanished torso. The last hand lets go last.
- if(parting>0.){
-   float edge=abs(stagePos.y-1.34)+.69*torn+.18*scallop;
-   boundary=min(boundary,(1.70-parting*1.85-edge)*6.);
-   // Turn the last patches of the silhouette into fine flakes instead
-   // of leaving a floating arm or strip of hair during the release.
-   vec3 scatter=floor(stagePos.xyz*vec3(116.,98.,123.));
-   float dust=fract(sin(dot(scatter,vec3(81.73,12.09,7.91)))*1371.7);
-   if(dust<smoothstep(.573,.89,parting))discard;
- }
+ float boundary=min((stagePos.w+.05*(scallop+torn)-dissolve)*7.,stagePos.y*1.47);
+ if(parting>=.998)discard;
  if(boundary<0.)discard;
 
  
@@ -266,15 +264,26 @@ export function apparition(ritual, model, boss, cord) {
  float gild=1.-smoothstep(.0,.12,boundary);
  outgoingLight=mix(vec3(.131,.012,.047),outgoingLight,smoothstep(.02,.26,boundary));
  outgoingLight+=gild*vec3(.96,.53,.39);
- float leave=smoothstep(.60,.83,parting);
- outgoingLight=mix(outgoingLight,vec3(.59,.102,.051)+vec3(1.65,.84,.23)*rim,leave);
+ // Let the entire silhouette print onto the glass, then lift it
+ // like a translucent feather. No fragment hash or head-first wipe.
+ float memory=smoothstep(.024,.52,parting);
+ float leave=smoothstep(.19,.93,parting);
+ vec3 transient=mix(vec3(.94,.51,.32),vec3(1.27,1.04,.81),lament);
+ float silk=.5+.5*cos(stagePos.y*45.+stagePos.z*38.+2.1*sin(8.*stagePos.x+stagePos.y*18.));
+ outgoingLight=mix(outgoingLight,transient*(.54+.9*rim+.06*silk),memory);
+ outgoingLight+=vec3(.36,.107,.054)*rim*.33;
+ diffuseColor.a*=1.-leave;
  #include <opaque_fragment>`,
         )
     }
   })
   let cast, field, weight
+  const brooch = (boss.sisterBrooch = new T.Vector3())
+  const wrists = (boss.sisterWrists = [new T.Vector3(), new T.Vector3()])
   const end = new T.Vector3()
   function thread(p, i) {
+    if (i === 1) brooch.copy(p)
+    else wrists[i / 2].copy(p)
     if (i === 0) end.copy(p)
     const m = cast.marks[3 + 2 * i]
     const k =
@@ -290,9 +299,39 @@ export function apparition(ritual, model, boss, cord) {
     const X = boss.hand.x + field.ox,
       Y = boss.hand.y,
       Z = boss.hand.z + field.oz
-    if (b > 0) {
+    if (m?.cut) {
+      // The released thread has two ends. Both retract from the knot to
+      // their own sockets rather than reconnecting for a frame on impact.
+      const pull = smooth(m.time, m.time + 0.29, cast.t)
+      const snap = 1.19 * sin(3.14159 * pull)
+      const fx = m.knot.x,
+        fz = m.knot.z
+      const fy = 0.9 + 0.091 * sin(4 * m.time)
+      cord(
+        X,
+        Y,
+        Z,
+        fx + (X - fx) * pull,
+        fy + (Y - fy) * pull + snap,
+        fz + (Z - fz) * pull,
+        0.038 * k,
+        0,
+        true,
+      )
+      cord(
+        x,
+        p.y,
+        z,
+        fx + (x - fx) * pull,
+        fy + (p.y - fy) * pull + snap * 0.61,
+        fz + (z - fz) * pull,
+        0.04 * k,
+        0,
+        true,
+      )
+    } else if (b > 0) {
       const u = X + (m.knot.x - X) * b,
-        v = Y + (0.58 - Y) * b,
+        v = Y + (0.9 + 0.091 * sin(4 * cast.t) - Y) * b,
         w = Z + (m.knot.z - Z) * b
       cord(X, Y, Z, u, v, w, 0.031 * k, 0, true)
       cord(u, v, w, x, p.y, z, 0.034 * k, 0, true)
@@ -325,18 +364,21 @@ export function apparition(ritual, model, boss, cord) {
     pedestal.visible = weight > 0.001
     blade.visible = fighter > 0.02
     if (!pedestal.visible) return
-    hue.value = smooth(10.1, 24.9, t)
-    parting.value = smooth(34.91, 35.71, t)
+    hue.value = smooth(10.1, 24.9, t) * (free ? 1 : 1 - smooth(34, 35, t))
+    parting.value = smooth(35.01, 35.71, t)
     dissolve.value =
-      (1 - (t > 34 ? 1 : weight)) * 2.03 - 0.23 + (1 - fighter) * (1.15 + 0.228 * clasp) * (1 - mortal)
+      (1 - (t > 34 ? 1 : weight)) * 2.03 - 0.23 + (1 - fighter) * (1.15 - 0.205 * clasp) * (1 - mortal)
     const size = 20.1 - 18.42 * fighter - 18.98 * mortal
-    pedestal.scale.setScalar(size)
     model.position.set(0, -1.37, -0.18)
     const dist =
       (-10.35 - clasp * 2.45) * (1 - mortal) - mortal * (0.859 - 0.221 * farewell - 0.384 * embrace)
     const h =
       (6.13 + 0.25 * sin(t) + clasp * 1.31) * (1 - mortal) +
       mortal * (1.56 - 0.04 * farewell - 0.038 * embrace + 0.011 * sin(4 * t))
+    // The monumental half-figure has to fit between the brooch and
+    // the floor before we can see the boots in the shot of both sisters.
+    const land = smooth(32.71, 33.26, t)
+    pedestal.scale.setScalar(size + (min(size, h / 1.3926) - size) * land)
     const altar = a.apse ?? a.view
     const heading = altar + Math.atan2(sin(body.yaw - altar), cos(body.yaw - altar)) * fighter
     pedestal.position.set(
@@ -416,7 +458,7 @@ export function apparition(ritual, model, boss, cord) {
     )
     // Gravity takes the diadem when there is no longer a head below it.
     // Use the inverse socket so the descent is independent of the head tilt.
-    const fall = smooth(35.36, 35.748, t)
+    const fall = smooth(35.245, 35.73, t)
     const shrink = 1 - 0.45 * fall - 0.55 * smooth(35.819, 35.93, t)
     crown.scale.setScalar(unit * shrink)
     crown.position.set(0, 0, 0)

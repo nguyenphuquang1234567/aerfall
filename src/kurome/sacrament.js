@@ -389,7 +389,7 @@ export function sacrament(root, boss, cord, model, pipe) {
     ritual.visible = long
     angel.visible = !long
     inlay(a, long ? null : p || last)
-    story(f, long, reduced, camera)
+    story(f, long, reduced)
     sister(long ? f : null)
     teeth.count = 0
     function spike(x, y, z, angle, size) {
@@ -435,7 +435,7 @@ export function sacrament(root, boss, cord, model, pipe) {
         }
     } else {
       ritual.rotation.y = yaw
-      const fade = smooth(32.1, 35.84, t)
+      const fade = smooth(25.52, 27.56, t)
       const cold = smooth(8, 22, t),
         hush = smooth(30.24, 31.88, t) * (1 - smooth(32.11, 33.67, t))
       for (let i = 0; i < 16; i++) {

@@ -1,181 +1,215 @@
 import * as T from 'three'
-import { surface, mesh } from '../mesh'
+import { surface, mesh, TAU } from '../mesh'
 import { smooth } from '../combat'
 import { atelier } from './porcelain'
 
-const { sin, cos, abs, PI } = Math
-// A smaller, private chapel inside the nave. Fixed to the sisters' axis,
-// not the camera. The camera sees different bays as it passes the shoulder.
+const { sin, cos, PI } = Math
+
+// The view through the last arch. The lancets and thorns are raised
+// above the individual panes, with a full metre of parallax between
+// the closest branches and the blue wall behind the stained glass.
 export function vespers(ritual) {
   const room = new T.Group()
   ritual.add(room)
   room.name = 'The unspoken vow'
-  room.rotation.y = 1.92
-  const u = { time: { value: 0 }, mercy: { value: 0 }, light: { value: 0 } }
-  const lead = atelier()
-  const span = 0.39
-  function at(x, y, relief = 0) {
-    const r = 5.15 - relief
-    return [r * sin(x * span), y, -r * cos(x * span)]
+  room.rotation.y = 1.864
+  const time = { value: 0 },
+    sun = { value: 0 },
+    mercy = { value: 0 }
+  const fade = { value: 0 }
+  const uniforms = { time, sun, mercy, fade }
+  const y0 = 1.22
+  const iron = atelier()
+  const gild = 0xc49662,
+    jet = 0x150b20
+  function arch(x, y, d = 0) {
+    const rad = 5.61 - d
+    return [rad * sin(x / 5.61), y + y0, -rad * cos(x / 5.61)]
   }
-  // Recessed glass behind a separate layer of iron mullions and gold tendrils.
   const glass = mesh(
-    surface(162, 24, (x, y) => at(9 * x - 4.5, 6 * y - 1)),
+    surface(160, 12, (u, v) => arch(29 * (u - 0.5), 16 * v - 8)),
     new T.ShaderMaterial({
-      uniforms: u,
+      uniforms,
       side: T.DoubleSide,
-      vertexShader: `varying vec2 bay;
-     void main(){bay=vec2(9.*uv.x-4.5,6.*uv.y-1.);
-     gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+      transparent: true,
+      depthWrite: false,
+      forceSinglePass: true,
+      vertexShader: `varying vec2 glass;void main(){
+       glass=(uv-.5)*vec2(29.,16.);
+       gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+     }`,
       fragmentShader: `
-       varying vec2 bay;uniform float time,mercy,light;
-       float edge(float a,float b){return 1.-smoothstep(.004,.025,abs(a-b));}
-       void main(){
-         float col=floor(bay.x+.5),x=abs(bay.x-col)*2.,y=bay.y;
-         float alt=mod(col,2.);
-         float tip=y+.98*x*x-3.57+.36*alt;
-         float tracery=abs(fract(y*.68+1.08*x)-.5);
-         float flutes=smoothstep(.035,.23,tracery);
-         float iron=abs(fract(y*.62-.8*x)-.5);
-         float arch=length(vec2((x-.48)*1.25,(y-1.32)*.56));
-         float veins=edge(tracery,.05)+edge(iron,.05)+edge(arch,.53)+edge(arch,.58);
-         float fig=atan(y-1.3199,x-.479)*4.;
-         float iris=abs(arch-.34-.118*cos(fig));
-         float tile=sin(floor((y*.68+1.08*x))*19.+floor(y*.62-.8*x)*9.+col);
-         
-         float fleck=sin(93.*x+3.*sin(33.*y))*sin(49.*y+8.*x)*.024;
-         float ribs=edge(.91,x)+edge(.83,x)*.55+edge(tip,0.);
-         float lily=abs(x-.47)*2.;
-         if(tip>.12)discard;
-         float pane=1.-smoothstep(-.19,-.16,tip);
-         float foil=edge(lily,.72+.14*cos(y*4.));
-         float band=smoothstep(.02,.22,lily)*(.83+.16*flutes);
-         float sun=exp(-.33*bay.x*bay.x-1.48*(y-1.91)*(y-1.91));
-         float ray=.5+.5*sin(bay.x*7.4+y*2.+time*.44);
-         vec3 dye=mix(vec3(.104,.002,.027),vec3(.46,.024,.064),band);
-         vec3 ember=mix(vec3(1.,.22,.047),vec3(1.,.66,.28),mercy);
-         dye+=ember*sun*(.18+1.03*light)*(.42+.31*band+.27*ray);
-         dye*=.78+.13*flutes+fleck+.132*tile;
-         dye*=1.-min(.66,.35*veins+.52*edge(iris,.023));
-         dye+=ember*(.18*edge(iris,.066)+.15*edge(arch,.51));
-         dye+=ember*light*.33*sun;
-         
-         dye*=pane*(1.-.85*ribs)*(1.-.51*foil);
-         dye+=vec3(.02,.003,.018)+ember*(ribs*.23+foil*.146)*pane;
-         dye*=.21+.79*smoothstep(.13,1.15,y);
-         gl_FragColor=vec4(dye,1.);
-       }`,
+      uniform float time,sun,mercy,fade;
+      varying vec2 glass;
+      float lead(float x,float w){return 1.-smoothstep(w,w+max(.001,fwidth(x)),abs(x));}
+      void main(){
+        float r=length(glass);
+        float theta=atan(glass.y,glass.x+.00001);
+        float cell=theta*1.9098593+.5;
+        float sector=floor(cell);
+        float k=abs(fract(cell)-.5)*2.;
+        float flare=sin(glass.x*126.+sin(54.*glass.y))*sin(42.*glass.y+sin(glass.x*36.))*.031;
+        float a=r+.69*k*k;
+        float b=r-.54*k*k;
+        float facet=floor(a*2.73)+floor(b*1.72)*8.+sector*7.;
+        float ripple=.41+.39*sin(53.28*facet)+.17*flare;
+        float score=lead(fract(a*2.73)-.5,.011)+lead(fract(b*1.72)-.5,.012);
+        float petal=abs(r-2.16)+.52*k*k;
+        float cusp=abs(a-2.91);
+        float circ=length(vec2(r-2.43,k*.586));
+        float flower=abs(circ-.291+.075*cos(atan(r-2.43,k*.586+.001)*5.));
+        float line=lead(a-2.97,.013)+lead(petal-.78,.019)+lead(circ-.408,.016)+lead(flower,.015);
+        float structure=lead(r-3.53,.029)+lead(r-3.33,.011)+lead(r-3.14,.043);
+
+        float hue=exp(-abs(r-2.86)*1.7);
+        float glassTone=.74+.27*ripple-.22*score+flare;
+        vec3 navy=vec3(.009,.004,.028);
+        vec3 wine=vec3(.64,.009,.065);
+        vec3 sapphire=vec3(.031,.174,.647);
+        vec3 copper=vec3(1.55,.389,.105);
+        vec3 sky=mix(wine,sapphire,mercy);
+        vec3 noon=mix(copper,vec3(1.66,1.21,.743),mercy);
+        vec3 body=mix(navy,sky,.24+.42*hue);
+        body=mix(body,wine,.43*step(cusp,.34)+.49*step(.66,ripple));
+        body=mix(body,noon,.31*step(circ,.414)+.27*step(flower,.084));
+        if(r>3.53){
+           float x=abs(glass.x),z=fract(.51*x)-.5;
+           float side=abs(z)*2.;
+           float lancet=glass.y+1.23*side*side-2.55;
+           float spire=lead(lancet,.032)+lead(lancet+.169,.024);
+           body=navy+sky*.22*exp(-abs(z*3.))*(1.-step(0.,lancet));
+           line=spire+lead(side-.83,.031);
+        }
+        float star=exp(-.594*r*r);
+        float clouds=sin(theta*19.+.49*time)+.46*sin(39.*theta-.031*time);
+        float ray=(.49+.25*clouds)*exp(-r*.64);
+        body=mix(body,noon,.57*star);
+        body+=noon*(.09+sun*.59)*(star+.62*ray);
+
+        body*=glassTone*(.44+.56*sun);
+        body=mix(body,navy,clamp(.86*line+structure,0.,1.));
+        body+=noon*(.19*lead(r-3.38,.018)+.21*lead(flower-.036,.006)+.17*lead(a-3.03,.008));
+        body+=noon*sun*(.46*star+.11*ray);
+        body*=1.-smoothstep(1.47,4.67,r)*.86;
+        float part=smoothstep(34.86,35.42,time);
+        float dusk=.74*part*smoothstep(.46,1.99,r);
+        body=mix(body,sky*.156,dusk);
+        body+=sky*.21*step(.04,cusp)*hue*glassTone;
+        body*=1.-.51*part;
+        gl_FragColor=vec4(min(body,vec3(3.21)),fade);
+      }`,
     }),
     room,
   )
   glass.frustumCulled = false
-  for (let i = -4; i <= 4; i++) {
-    const h = 3.57 - 0.36 * (abs(i) % 2)
+  glass.renderOrder = -2
+  function loop(R, w, tint, depth) {
+    const path = []
+    for (let j = 0; j <= 72; j++) {
+      const h = (TAU * j) / 72
+      path.push(arch(R * cos(h), R * sin(h), depth))
+    }
+    iron.stem(path, w, tint, 1, 108)
+  }
+  loop(3.163, 0.084, jet, 0.123)
+  loop(3.216, 0.016, gild, 0.227)
+  loop(3.52, 0.09, jet, 0.16)
+  loop(3.456, 0.013, gild, 0.21)
+  for (let i = 0; i < 12; i++) {
+    const h = (i * PI) / 6
+    function radial(r, delta, d) {
+      return arch(r * cos(h + delta), r * sin(h + delta), d)
+    }
     for (const s of [-1, 1]) {
-      for (let j = 0; j < 3; j++) {
-        const d = s * (0.49 - 0.039 * j)
-        lead.stem(
-          [
-            at(i + d, -0.2, 0.13),
-            at(i + d, h - 0.92, 0.13),
-            at(i + d * 0.72, h - 0.33, 0.18),
-            at(i, h - 0.094 * j, 0.23),
-          ],
-          [0.089, 0.037, 0.018][j],
-          [0x1e0c1b, 0x6e342a, 0xf4b665][j],
-          0.68,
-          24,
-          6,
-        )
-      }
-      const x = i + s * 0.46
-      for (let j = 0; j < 2; j++) {
-        const k = 0.23 + j * 0.54
-        lead.stem(
-          [
-            at(x, k, 0.25),
-            at(x - s * 0.09, k + 0.66, 0.28),
-            at(x - s * 0.28, k + 1.32, 0.3),
-            at(x - s * 0.19, k + 1.91, 0.41),
-          ],
-          0.033 - j * 0.011,
-          j ? 0xcb803e : 0x2d101e,
-          0.07,
-          18,
-        )
-      }
-      lead.stem(
-        [
-          at(x, 0.08, 0.31),
-          at(x - s * 0.22, 0.72, 0.46),
-          at(x - s * 0.38, 0.98, 0.64),
-          at(x - s * 0.41, 1.31, 0.63),
-        ],
-        0.082,
-        0x1b0815,
+      const main = [
+        radial(0.39, 0, 0.16),
+        radial(1.19, s * 0.117, 0.19),
+        radial(2.29, s * 0.246, 0.15),
+        radial(2.87, s * 0.15, 0.113),
+        radial(3.17, 0, 0.17),
+      ]
+      iron.stem(main, 0.057, jet, 0.71, 28)
+      iron.stem(
+        main.map(([x, y, z]) => [x, y, z + 0.043]),
         0.014,
-        13,
+        gild,
+        0.94,
+        28,
       )
-      lead.gem(...at(x - s * 0.02, 1.47, 0.36), 0.061, 0.35, 0x9c5028)
-      const core = i + s * 0.235
-      for (let n = 0; n < 6; n++) {
-        const angle = (2 * PI * n) / 6
-        const arc = []
-        for (let v = 0; v <= 12; v++) {
-          const h = (2 * PI * v) / 12
-          const radius = 0.105 - 0.083 * cos(h)
-          const x = core + radius * cos(angle) - 0.064 * sin(angle) * sin(h)
-          const y = 1.44 + 1.83 * (radius * sin(angle) + 0.064 * cos(angle) * sin(h))
-          arc.push(at(x, y, 0.15))
-        }
-        lead.stem(arc, 0.012, 0x71312a, 1, 14, 5)
+      iron.stem(
+        [
+          radial(1.38, s * 0.165, 0.14),
+          radial(2.08, s * 0.075, 0.129),
+          radial(2.46, s * 0.16, 0.12),
+          radial(2.69, s * 0.099, 0.21),
+          radial(2.51, 0, 0.16),
+        ],
+        0.025,
+        jet,
+        0.22,
+        21,
+      )
+    }
+    iron.gem(...radial(3.15, 0, 0.25), 0.072, 0.13, 0xdb9e57)
+  }
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 5; i++) {
+      const x = 2.05 + i * 0.61,
+        low = -2.41 - i * 0.32
+      const top = -0.42 + 0.619 * i
+      iron.stem(
+        [
+          arch(x * s, low, 1.27),
+          arch(s * (x + 0.34), -0.67, 1.21),
+          arch(s * (x + 0.52), top - 0.22, 1.06),
+          arch(s * (x + 0.63), top, 1),
+        ],
+        0.122,
+        jet,
+        0.012,
+        22,
+      )
+      for (let j = 0; j < 4; j++) {
+        const k = j * 0.108
+        iron.stem(
+          [
+            arch(s * (x + 0.35 + k), top - 0.51 + k, 1.12),
+            arch(s * (x + 0.18 + k), top - 0.46 + k, 1.12),
+            arch(s * (x + 0.149 + k), top - 0.312 + k, 1.06),
+          ],
+          0.058,
+          0x361025,
+          0.012,
+          9,
+        )
       }
     }
-    lead.stem([at(i, 0, 0.08), at(i, 0.89, 0.16), at(i, h, 0.16)], 0.022, 0x681722, 0.7)
   }
-  mesh(lead.finish(), new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }), room)
-  // Raked light in the dust between panes and actors. Soft-sided cones
-  // with no depth writes. Their points end behind the embracing pair.
-  const light = mesh(
-    surface(9, 24, (x, y) => {
-      const a = 2 * PI * y,
-        r = 0.132 + 0.42 * x
-      return [r * cos(a), 4.3 * x, r * sin(a)]
-    }),
-    new T.ShaderMaterial({
+  const frame = mesh(
+    iron.finish(),
+    new T.MeshBasicMaterial({
+      vertexColors: true,
+      side: T.DoubleSide,
       transparent: true,
+      forceSinglePass: true,
       depthWrite: false,
-      side: T.BackSide,
-      uniforms: u,
-      blending: T.AdditiveBlending,
-      vertexShader: `varying vec3 eye,n;varying vec2 p;
-    void main(){
-      vec4 v=modelViewMatrix*vec4(position,1.);
-      n=normalMatrix*normal;p=uv;eye=v.xyz;gl_Position=projectionMatrix*v;
-    }`,
-      fragmentShader: `varying vec3 eye,n; varying vec2 p;uniform float light,mercy;
-    void main(){
-      float angle=abs(dot(normalize(n+vec3(.00001)),normalize(eye+vec3(.00001))));
-      float fall=sin(3.14159*p.x);
-      gl_FragColor=vec4(1.,.32+.21*mercy,.12,light*.14*angle*angle*fall);
-    }`,
     }),
     room,
   )
-  for (let i = -3; i <= 3; i++) {
-    const beam = i === 0 ? light : light.clone()
-    if (i) room.add(beam)
-    beam.position.set(0.88 * i - 0.31, -0.41, -1.75 + 0.087 * abs(i))
-    beam.rotation.set(-0.42, 0.02 * i, -0.32 - 0.05 * sin(i * 14))
-    beam.scale.x = 0.51 + 0.46 * cos(i * 3.33)
-  }
+  frame.renderOrder = -1
   return (a, still) => {
     const t = a.t
-    room.visible = still ? t >= 33.67 && t < 36.01 : t > 33.34 && t < 36.25
+    room.visible = still ? t >= 33.67 && t < 36.01 : t > 33.23 && t < 36.18
     if (!room.visible) return
-    u.time.value = t
-    u.mercy.value = a.freed === 3 ? 1 : 0
-    u.light.value = smooth(33.04, 34.72, t) - 0.84 * smooth(35.16, 36.05, t)
-    room.position.y = -4 * (1 - smooth(33.34, 33.64, t) + smooth(36.01, 36.23, t))
+    time.value = t
+    mercy.value = a.freed === 3 ? 1 : 0
+    sun.value =
+      0.19 +
+      0.81 * smooth(33.66, 34.74, t) -
+      0.41 * smooth(34.82, 35.16, t) +
+      0.42 * smooth(35.16, 35.53, t) -
+      0.96 * smooth(35.56, 36.16, t)
+    fade.value = still ? 1 : smooth(33.23, 33.62, t) - smooth(35.99, 36.18, t)
+    frame.material.opacity = fade.value
   }
 }

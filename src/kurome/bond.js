@@ -32,8 +32,8 @@ export const verses = {
   read: 'She strikes your last position',
   scissors: 'Step between their blades',
   filament: 'Lead ivory through the rose',
-  pin: 'Leave the blade and the thorns',
-  prison: 'Slip between the thorns',
+  pin: 'Evade the blade · avoid the roses',
+  prison: 'Leave the roses · sidestep',
   fold: 'Shelter inside either white petal',
   locket: 'Cross to the last white petal',
 }
@@ -139,6 +139,23 @@ export function path(q, out) {
   out.length = h * 2
   return out
 }
+// The rose is fixed but the sword can be baited away. A missed pin
+// must land *on* the locked chord, not at the player's earlier position.
+// No simulation state is changed by sampling the visual contact.
+export function bladeContact(mark, out) {
+  if (!mark.knot) return mark
+  if (mark.aligned) return mark.knot
+  const q = mark.nodes[0]
+  path(q, out)
+  const s = sin(q.yaw),
+    c = cos(q.yaw)
+  const along = (mark.knot.x - out.x) * s + (mark.knot.z - out.z) * c
+  const d = Math.min(out.length * 0.94, max(0.06 * out.length, along))
+  out.x += s * d
+  out.z += c * d
+  return out
+}
+
 const edge = {}
 export function dancerPose(a, white, out) {
   const t = a.t
