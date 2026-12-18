@@ -1,0 +1,109 @@
+# Kurome · The Velvet Wake
+
+[Vào Kurome](http://127.0.0.1:5177/?mode=kurome) · [The Ninth String](../../Aerfall-Kurome-Ninth-String.mp4) · [So sánh trước và sau](../../Aerfall-Kurome-Ninth-Compare.mp4) · [Ảnh trích](masque.jpg) · [Cận cảnh kiếm](steel.jpg) · [Tư thế cầm](grip.jpg) · [Bốn hướng camera](clearance.jpg) · [Video cảm ứng giả lập](../../Aerfall-Kurome-Ninth-String-Mobile.mp4) · [Ảnh bản giảm chuyển động](reduced.jpg)
+
+Kurome nhường Yatsufusa cho một người chết trong nhát chém thứ hai. Đến hồi cuối, chính cô trở thành con rối. Tám bạn nhảy trong vũ hội gợi tám linh hồn trong kiếm. Sợi thứ chín là lời nguyền buộc người cầm kiếm vào họ.
+
+## Cách đọc sân khấu
+
+Vùng viền đỏ đồng gây sát thương ở thời điểm thanh báo kết thúc. Khi A Body Remembers rút ghim, các bóng tím cũng nằm trong vùng nguy hiểm. Vùng xanh ngọc chỉ chỗ cần đứng hoặc cơ hội phong ấn. Đúng vị trí lúc chạm là đủ. Có thể lướt để tới đó. Miễn sát thương khi lướt chỉ có tác dụng với những nhịp không bắt buộc đứng đúng chỗ.
+
+| Chiêu | Diễn biến và cách đối phó |
+|---|---|
+| A Sword by Inheritance | Đi vào khoảng trống ngay dưới chuôi hoặc thoát ngoài tầm. Nhát hai lấy con rối cầm kiếm làm tâm. Kurome nhảy sang điểm thứ ba để đón kiếm. |
+| The Tailor’s Due | Hai tử thi kéo lưỡi kéo khép quanh người chơi. Chạy ngang khỏi chữ V rồi quay về giữa hai lưỡi khi chúng mở. |
+| A Body Remembers | Tám dấu chân được ghi trong khoảng 1,56 giây đầu. Rời đường ghim trước lúc kiếm rơi, quay lại bất cứ dấu nào trước lúc kiếm bị giật lên. Nhịp quay lại bắt buộc đúng vị trí. |
+| Room for One | Đứng trong quan tài bạc lúc nó chạm sàn để trừ 3.900 thế và chặn đợt sau. Nếu bỏ qua, hai tử thi bật dậy đánh rộng hơn nắp quan tài. |
+| Waltz of the Unburied | Sáu lần đứng dưới chìa bạc đúng nhịp. Lúc hai con rối đổi vai, chạy thẳng tới lỗ khóa xanh được rọi sáng. Mỗi bước trượt thêm 22% cho bước kế, tối đa 66%. Bắt đúng một nhịp xóa hết. Chạy qua cửa lồng về phía lỗ khóa cuối để né đèn chùm. Cả bảy mốc đều kiểm tra vị trí. Đủ sáu bước được 2,75 giây phá thế sau màn diễn nếu chưa chạm ngưỡng chuyển hồi. |
+| The Ninth String | Hai bàn tay khóa vị trí rồi đập. Rời lòng bàn tay, quay vào giữa khi năm đầu ngón tay giật dây. Luồn qua ba hàng kiếm đổi trục. Chọn một trong hai dấu tay đã đặt để sống sót sau nhát cắt. Có thể chạy thẳng dưới Kurome khi cô bị treo lên. |
+
+Trận Normal có 159.000 HP. Mốc 68% và 34% mở hai màn diễn. Kurome lựa đòn theo khoảng cách, vận tốc và lịch sử, loại hai chiêu thường gần nhất. Thời gian nghỉ giữa các chiêu giảm từ 0,35 xuống 0,17 rồi 0,08 giây. Qua tám chiêu thường ở hồi II hoặc III, một màn diễn có thể trở lại. Giữ luật khóa R khi chuyển hồi và khi boss tung ultimate, phá thế tăng 48% sát thương. Khi Kurome còn 1 HP trong ultimate, đòn kết liễu có hiệu lực từ 0,24 giây cuối.
+
+## Dàn dựng
+
+Sáu vũ khí và chỉ số sát thương giữ nguyên. Các mốc dưới đây tính bằng giây từ khi bắt đầu từng chiêu. Mỗi dòng ghi thời điểm lấy thế, khóa mục tiêu hoặc chuyển động, va chạm, hồi chuyển và kết thúc. Mọi mốc sát thương và âm thanh nằm trong [bản nhịp](../../src/kurome/duel.js).
+
+| Chiêu | Hình khối, nơi phát và màu từ tối đến sáng | Mốc chính |
+|---|---|---|
+| Inheritance | Lưỡi kiếm thật chuyển từ bàn tay Kurome sang cổ tay rối. Ba vệt cong vuốt nhọn xoay theo người cầm. Mận thẫm, đỏ son, thép ngà. | 0,39 · 1,36 · 2,41 · 3,56 · 4,32 |
+| Tailor | Đường chỉ chạy trong khoảng hai lưỡi kéo. Năm khóa men bật khi kéo khép. Đến nhịp mở, gai hồng nhung mọc dọc mép lưỡi, hoa văn lan ra phần gỗ phía ngoài. Giữa hai lưỡi là lối né xanh ngọc. | 0,29 · 1,38 · 1,56 · 2,98 · 3,94 |
+| Remembers | Ghim xuyên bóng của Liora để lại dấu mực. Lúc rút ghim, sáu khuôn mặt hiện dưới lớp sơn tím. Bàn tay xương trồi từ miệng từng bóng, bỏ qua những vị trí gần đường về. | 0,09 · 1,56 · 2,52 · 3,92 · 4,76 |
+| Room | Ba áo quan vát góc bị khóa chéo bằng xích. Chìa bạc chạm đúng nắp phong ấn. Nếu trượt, mắt xích đứt bắn ra, hai nắp sẫm mở để lộ phù điêu mặt nạ tang. Chông sắt dựng dọc biên vùng đánh bồi. | 0,16 · 1,38 · 1,82 · 3,39 · 4,25 |
+| Waltz | Sân khấu thành hộp nhạc. Tám thanh điều khiển kéo cổ tay rối, phím ngà hạ nhịp, ống đàn vươn cao. Nhịp cuối khóa lồng vào sàn, ngọc vỡ dưới từng chân lồng. Ánh kim chạy lên theo các thanh sắt đến lúc chìa trên đỉnh xoay mở khóa. | 0,62 · 5,47 · 7,72 / 9,77 / 11,79 / 13,94 / 16,09 · 19,32 · 21,80 |
+| Ninth | Bàn tay đập tách mặt nạ sứ theo đường khâu vàng. Năm đầu ngón tay kéo năm rối nhỏ mặc váy tang lên từ từng móc. Ba hàng kiếm tiếp nhau chém xích thép, hai đầu xích giật ngược dọc làn. Trả sân cho rối lớn nâng tim hồng ngọc rồi chém qua lõi. | 1,62 · 4,84 → 6,73 và 9,12 → 11,20 (đập rồi kéo móc) · 13,03 / 14,71 / 16,85 (kiếm) · 17,23 · 21,34 · 24,40 |
+
+Lượt chỉnh hình ảnh giữ nguyên luật né, mốc sát thương, điều khiển, nhân vật Kurome, rig và 25 âm thanh đã tạo bằng Stable Audio 3 Medium trên MLX với seed 928510–928534. [Lời mô tả và cấu hình](../../work/sound/kurome/nocturne/generate.py) · [Điểm cắt và phối lớp](../../work/sound/kurome/nocturne/mix.py). Nhạc waltz vào ở 4,05 giây và hợp xướng vào ở 10,04 giây của màn tương ứng. Nhạc theo đồng hồ chiến đấu trong khoảng dừng ngắn khi đánh trúng. Vẫn dùng tiếng va trầm chung của game.
+
+## Cắt dây và trao kiếm
+
+[Bản trước khi khôi phục Inheritance](../../Aerfall-Kurome-Inheritance.mp4) · [Cảm ứng giả lập](../../Aerfall-Kurome-Inheritance-Touch.mp4) · [Kiểm tra cổ ủng](../../Aerfall-Kurome-Boot-Compare.mp4)
+
+[Khóa ngọc](../../src/kurome/bequest.js) có hai nửa men đỏ, gờ vàng và lõi bạc. Dây căng từ giây 5,32 đến 6,37 của intro. Giữ trước khi kiếm quét qua sáu điểm đã lấy mẫu ở giây 6,85–6,951. Mỗi khóa bật riêng, rối rơi theo và chỉ thu hết ở giây 7,61.
+
+Dùng chung bộ đệm độ sâu, HDR, bloom và hiệu ứng va chạm hiện có. Không thêm đèn hoặc texture. Mức giảm chuyển động rút ngắn mảnh vỡ và giảm khoảng bật của khóa. Lượt vẽ khi chờ, intro và lúc đánh lần lượt đạt 25, 31, 37 trên máy tính và 25, 28, 34 khi giả lập cảm ứng tắt bloom. Kiểm tra trọng số cổ ủng và đế bằng `node qa/kurome/model.mjs`.
+
+## Mốc xem bản hiện tại
+
+[Clip riêng của chiêu](../../Aerfall-Kurome-Ninth-String.mp4) bắt đầu trước lúc thi triển 0,31 giây. Mặt nạ vỡ ở giây 5,15 và 9,43. Năm rối con được kéo lên ở giây 7,04 và 11,51. Ba hàng kiếm cắt xích ở giây 13,34, 15,02 và 17,16. Kiếm đi qua tim ở giây 21,65. [Bản đối chiếu](../../Aerfall-Kurome-Ninth-Compare.mp4) đồng bộ hai lần quay theo lúc bắt đầu chiêu, dùng tiếng của bản mới và dừng ngay trước đoạn nâng tim.
+
+[Bản máy tính đầy đủ](../../Aerfall-Kurome-Masque.mp4) và [bản cảm ứng giả lập](../../Aerfall-Kurome-Masque-Mobile.mp4) gồm The Tailor’s Due, A Body Remembers và The Ninth String. Chạy `MASQUE=1 bash qa/kurome/record.sh` rồi `MASQUE=1 node qa/kurome/stills.mjs`. Thêm `TOUCH=1` vào cả hai lệnh cho bản cảm ứng giả lập, giảm chuyển động và tắt bloom.
+
+## Tư liệu bản trước
+
+[Trước khi thay lửa bằng rối sứ và xích](../../Aerfall-Kurome-Needles.mp4) · [So sánh cũ](../../Aerfall-Kurome-Needles-Compare.mp4) · [Ảnh](needles.jpg) · [Cảm ứng](../../Aerfall-Kurome-Needles-Mobile.mp4)
+
+[Ba đòn trước khi thay họa tiết sân và cú đánh của rối](../../Aerfall-Kurome-BeforeNeedles.mp4) · [Ảnh](before-needles.jpg) · [Chỉ số](before-needles-metrics.json)
+
+[Hộp nhạc và quan tài](../../Aerfall-Kurome-Musicbox.mp4) · [So sánh](../../Aerfall-Kurome-Musicbox-Compare.mp4) · [Ảnh](musicbox.jpg) · [Cảm ứng](../../Aerfall-Kurome-Musicbox-Mobile.mp4)
+
+[Ba đòn trước đợt sửa hộp nhạc](../../Aerfall-Kurome-BeforeBox.mp4) · [Ảnh](before-box.jpg) · [Chỉ số](before-box-metrics.json)
+
+[Loạt chỉnh trước](../../Aerfall-Kurome-Carmine.mp4) · [So sánh cũ](../../Aerfall-Kurome-Carmine-Compare.mp4) · [Chém chậm](../../Aerfall-Kurome-Carmine-Cut.mp4)
+
+[Trước khi thay mặt sàn và thế cầm kiếm](../../Aerfall-Kurome-Threadcut.mp4) · [Chém chậm](../../Aerfall-Kurome-Contact.mp4) · [Ảnh](threads.jpg) · [Số liệu](thread-metrics.json)
+
+[Video sáu chiêu](../../Aerfall-Kurome-Requiem.mp4) · [Ảnh](attacks.jpg) · [So sánh cũ](../../Aerfall-Kurome-Compare.mp4) · [Ảnh so sánh](comparison.jpg) · [Chỉ số](metrics.json)
+
+| Thời gian trong video | Cảnh |
+|---|---|
+| 00:09 | Trao kiếm |
+| 00:14 | Khép kéo |
+| 00:18 | Ghi dấu chân |
+| 00:23 | Phong ấn quan tài |
+| 00:28 | Vũ hội bắt đầu |
+| 00:47 | Đèn chùm rơi |
+| 00:54 | Đảo vai giữa Kurome và rối khổng lồ |
+| 01:15 | Chém đứt sân khấu |
+
+## Kiểm chứng
+
+- Tại bước tính sát thương, cả hai lượt kéo móc và ba hàng kiếm đều đạt sai số dưới 0,001 đơn vị cho vị trí móc hoặc độ lệch ngang của mũi kiếm so với tâm làn giới hạn trong mép sân. Mũi kiếm thật cách tâm mắt xích gần nhất tối đa 0,79 đơn vị trên mặt sân. Bài thử còn kiểm tra độ tách hai nửa mặt nạ, vị trí của năm rối con theo từng móc và việc thu hết các đạo cụ trước cảnh nâng tim từ giây 17,23. Đã đối chiếu chín mốc cuối với bản trước ở mỗi chế độ hiển thị.
+
+- [Kiểm tra khoảng hở](clearance.mjs) lấy vị trí đã biến đổi của các đỉnh hình học trong game ở 120 bước mô phỏng mỗi giây. Khoảng cách nhỏ nhất tới mặt sàn y = 0, tính theo đơn vị thế giới, là 0,002 với mảnh khóa đang thu nhỏ, 0,365 với kéo, 0,103 với ghim, 0,032 với quan tài, 0,127 với đèn chùm, 0,349 với ngón tay, 0,066 với bàn tay cầm kiếm, 0,348 với lồng, 0,158 với chìa, 0,120 với hàng kiếm và 5,574 với kiếm lớn. Hai nửa hồng ngọc cách sàn ít nhất 4,149 và 0,765. Đo ở quỹ đạo thử, gồm chạy ngang lúc ghi dấu chân và đứng yên lúc triệu hồi rối. Kiểm tra xuyên sàn không chứng minh mọi cặp bề mặt đều tách biệt. [Ảnh](clearance.jpg) có bốn góc nhìn mỗi hàng. Máy quay nâng cao ở phía sườn, hạ rối nền khi người chơi xoay ra sau, giữ tay tấn công và dấu né trên sân.
+- [Quỹ đạo kiếm](../../src/kurome/cut.js) đi qua tâm hồng ngọc ở giây 21,340, giữ 34 mili giây rồi thoát ra phía bên kia. Kiểm tra trong game đo khoảng cách từ điểm 61% dọc lưỡi đến tâm hồng ngọc, đồng thời lấy mẫu đỉnh trên ba bóng Liora để đối chiếu với các điểm ghi dấu. Sát thương vẫn tính theo hai dấu tay trên sân. [Kiếm mới](../../src/kurome/dirk.js) ghép mặt thép, dây quấn, chắn kiếm chạm thủng và hồng ngọc thành một lượt vẽ cho kiếm lớn với 13.928 tam giác. [Ảnh kiểm tra](steel.jpg) tách riêng thanh kiếm đang dùng trong game.
+- Cả bảy lần hạ chìa được so với tâm từng vùng né trước lúc trừ máu một bước mô phỏng, sai số cho phép 0,001 đơn vị. Kiểm tra hai nhánh Room for One ở giây 3,43. Chỉ nhánh trượt phong ấn còn cổng sắt và hai phù điêu.
+
+- Clip ba chiêu dùng Chrome 1280 × 720 và âm thanh từ bộ trộn trong game. Trình quay chọn chiêu, chuyển đến ngưỡng máu của hồi cuối và gửi thao tác di chuyển cho Liora. Kết quả thắng thua lấy riêng từ các trận bắt đầu đầy máu, để AI tự chọn chiêu.
+- Đã thử 54 mốc với [bloom mặc định](default.jpg) và cùng 54 mốc [giảm chuyển động, tắt bloom, có cảm ứng giả lập](reduced.jpg). Máy quay bỏ nghiêng khung hình, bỏ cú kéo sát đầu ultimate và giảm rung ở chế độ này. Không đo trên điện thoại thật.
+- Kiểm tra vùng báo với 30, 60 và 120 bước mô phỏng mỗi giây, đường về từ mép đối diện, phong ấn, vị trí khi đổi góc máy, khóa máu, phá thế và chuyển hồi. Tất cả 207 kiểm thử trong dự án đạt. Bản web và bản HTML chạy ngoại tuyến đều được thử bằng Chrome với chuột và cảm ứng giả lập. Kiểm tra model giữ nguyên 24.389 tam giác và 28 xương. Loạt ảnh nhiều góc dùng để kiểm tra tư thế, không chứng minh quần áo không bao giờ xuyên nhau ở mọi khung hình.
+- [Kiểm tra tay](grip.mjs) đo vị trí giữa cán trong bàn tay ở các giây 19,72, 21,34 và 21,65. Ngón cái nằm phía chắn kiếm, ngón út phía đuôi chuôi. Cả ba góc cận tạm ẩn cánh kính để soi bàn tay. Bài kiểm tra bốn hướng và clip chơi thật giữ nguyên cánh. Khi lấy mẫu ở 120 bước mỗi giây, các đỉnh bàn tay và đốt ngón sau khi uốn đều nằm ngoài thân trụ của cán và viên ngọc bát diện ở chắn kiếm. Phép thử không bao quát mọi giao cắt giữa các mặt tam giác.
+- [Hoa văn sân](../../src/kurome/shroud.js) ghép hoa hồng, bóng người và dấu tay vào ba kênh của một ảnh 384 px, giảm còn 256 px trên cảm ứng. [Bản khắc nhát cắt tim](../../src/kurome/mortuary.js) vẫn riêng. [Mặt nạ, rối nhỏ và xích](../../src/kurome/masque.js) dùng hình học dựng sẵn, men ngà, viền vàng và thép bạc. [Chuyển động](../../src/kurome/marionette.js) giữ các mắt xích liên kết khi co về hai phía. Vật liệu đọc độ sâu để giữ rõ bóng nhân vật. Khi cú đập sát máy quay trên máy tính, camera lùi để lấy đủ hai nửa mặt nạ. Chế độ giảm chuyển động bỏ nhịp lùi này.
+- [Ảnh ba chiêu](masque.jpg) trích từ video. Đường kiếm cuối dùng tiếng thép, dây đứt, âm trầm và hơi thở.
+- [Máy tính](masque-metrics.json) dùng Nightbloom, ghi 2.172 khung trong 36,18 giây trước khi cắt. Từ 25 lượt vẽ ở phòng chờ đến 37 ở Tailor và Remembers, 43 ở Ninth. Đỉnh toàn cảnh là 621.245 tam giác ở Ninth. [Cảm ứng giả lập](masque-mobile-metrics.json) ghi 2.177 khung trong 36,27 giây, đỉnh 40 lượt vẽ và 593.368 tam giác. [Ảnh trích bản cảm ứng](masque-mobile.jpg). Các số liệu này đo trên máy phát triển. Qua 54 mốc dùng Viridia, số lượt vẽ từ lúc chờ tới cực đại là 24–43 ở chế độ thường và 21–40 ở chế độ cảm ứng giả lập, giảm chuyển động và tắt bloom.
+- [Hộp nhạc](../../src/kurome/clockwork.js) dùng lại các nhóm hình học dựng sẵn cho thanh điều khiển, chấn song, ống đàn, phím, khóa và xích. [Mặt sàn](../../src/kurome/score.js) dùng một bản khắc chung cho tám múi. Chế độ cảm ứng giảm số thanh lồng từ 11 xuống 8 và giảm số mảnh ngọc. Cài đặt giảm chuyển động cũng bỏ ánh sáng chạy lên thanh lồng. Không thêm đèn điểm hay lượt hậu kỳ.
+- Các trận dùng bot đọc dấu hiệu đã hiện, chỉ gửi nút đánh, hướng chạy và lướt. Cả sáu bộ vũ khí đều thắng trong khoảng 108–119 giây mô phỏng, qua đủ hai ultimate. Đây là phép kiểm tra khả năng vượt màn. Độ khó cảm nhận cần người chơi thật đánh giá.
+
+### Áp lực khi bỏ qua cơ chế
+
+Thời gian trung bình chạy mô phỏng trước khi trận kết thúc, tính bằng giây trên sáu bộ vũ khí. Giới hạn 120 giây mỗi lượt. Với kiểu dồn chiêu, Ilyra có một lượt người chơi thắng và Mirelle có ba lượt thắng. Các lượt Kurome đều kết thúc bằng thất bại của bot khi bỏ qua cơ chế.
+
+| Boss Normal | Đứng yên | Chạy vòng | Dồn chiêu tại chỗ |
+|---|---:|---:|---:|
+| Ilyra | 21,4 | 44,9 | 34,7 |
+| Mirelle | 24,7 | 92,1 | 43,0 |
+| Sayo | 37,0 | 61,4 | 39,5 |
+| Nemi | 26,3 | 78,4 | 33,7 |
+| Veyra | 20,2 | 120,0 | 29,8 |
+| Kurome | 13,7 | 31,0 | 28,0 |
+
+Các thử nghiệm độc lập chạy bằng `npm test`, `node qa/kurome/model.mjs`, `node qa/kurome/clear.mjs` và `node qa/kurome/pressure.mjs`. Các bài `check.mjs`, `ends.mjs`, `views.mjs`, `clearance.mjs` và `record.sh` dùng máy chủ phát triển cổng 5177. Sau khi chạy `npm run offline`, dùng `preview.mjs` với biến `AERFALL_URL` trỏ đến máy chủ bản dựng và `offline.mjs` để thử tệp HTML độc lập.

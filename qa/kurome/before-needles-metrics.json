@@ -1,0 +1,51 @@
+{
+  "ready": {
+    "frames": 37,
+    "calls": 25,
+    "fx": 0,
+    "tris": 375357,
+    "first": 0
+  },
+  "intro": {
+    "frames": 3,
+    "calls": 25,
+    "fx": 0,
+    "tris": 375357,
+    "first": 0.6089999675750732
+  },
+  "duel": {
+    "frames": 140,
+    "calls": 25,
+    "fx": 0,
+    "tris": 375357,
+    "first": 0.6809999942779541
+  },
+  "tailor": {
+    "frames": 236,
+    "calls": 37,
+    "fx": 2,
+    "tris": 502117,
+    "first": 0.809999942779541
+  },
+  "trace": {
+    "frames": 285,
+    "calls": 37,
+    "fx": 1,
+    "tris": 531393,
+    "first": 4.991999864578247
+  },
+  "ninth": {
+    "frames": 1465,
+    "calls": 44,
+    "fx": 3,
+    "tris": 655661,
+    "first": 10.848000049591064
+  },
+  "casket": {
+    "frames": 8,
+    "calls": 28,
+    "fx": 0,
+    "tris": 383669,
+    "first": 36.08999991416931
+  }
+}

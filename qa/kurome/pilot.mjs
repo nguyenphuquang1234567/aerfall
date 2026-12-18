@@ -1,0 +1,65 @@
+import { danger } from '../../src/kurome/duel.js'
+// Read the revealed mark only. No input may depend on a future target.
+export function pilot(g, strike = true) {
+  const f = g.field,
+    a = f.cast,
+    p = f.current,
+    d = p ? p.time - a.t : 100
+  const { hypot, cos, sin } = Math
+  const dist = (q) => hypot(f.x - q.x, f.z - q.z)
+  function go(x, z) {
+    const dx = x - f.x,
+      dz = z - f.z,
+      h = hypot(dx, dz)
+    return h > 0.29 ? [dx / h, dz / h] : [0, 0]
+  }
+  const offset = (q, n) => go(q.x + n * cos(p.yaw), q.z - n * sin(p.yaw))
+  if (p && !p.canceled) {
+    if (p.kind === 'coffin') return go(p.nodes[p.white].x, p.nodes[p.white].z)
+    if (p.kind === 'partner' || p.kind === 'chandelier') return go(p.x, p.z)
+    if (p.kind === 'sever' || p.kind === 'future') {
+      const q = p.nodes.reduce((best, r) => (dist(r) < dist(best) ? r : best))
+      return go(q.x, q.z)
+    }
+    if (p.kind === 'past') {
+      if (d > 0.94) return offset(p, 1.7)
+      return offset(p, -4.53)
+    }
+    if (p.kind === 'close' || p.kind === 'open') {
+      const x = p.x + sin(p.yaw) * 3,
+        z = p.z + cos(p.yaw) * 3
+      const s = x * cos(p.yaw) - z * sin(p.yaw) < 0 ? 1 : -1
+      if (d < 0.19 && danger(p, f.x, f.z) && !g.cd.dash) g.press('dash')
+      return offset({ x, z }, p.kind === 'open' ? 0 : s * 5.07)
+    }
+    if (p.kind === 'hand') {
+      const s = p.x * cos(p.yaw) - p.z * sin(p.yaw) < 0 ? 1 : -1
+      return offset(p, s * 6.1)
+    }
+    if (p.kind === 'suture') {
+      // During the reel, demonstrate two geographically distinct shelters.
+      if (!strike && p.index === 1) {
+        const q = p.nodes[2]
+        const yaw = Math.atan2(q.x - p.x, q.z - p.z)
+        if (d < 0.17 && danger(p, f.x, f.z) && !g.cd.dash) g.press('dash')
+        return go(p.x + sin(yaw) * 8.83, p.z + cos(yaw) * 8.83)
+      }
+      return go(p.x, p.z)
+    }
+    if (p.kind === 'thrall') {
+      const s = p.x * cos(p.yaw) - p.z * sin(p.yaw) < 0 ? 1 : -1
+      return offset(p, 3.03 * s)
+    }
+    if (p.kind === 'legacy' && !strike) {
+      if (d < 0.17 && danger(p, f.x, f.z) && !g.cd.dash) g.press('dash')
+      return go(p.x, p.z)
+    }
+  }
+  if (p && danger(p, f.x, f.z) && d < 0.2 && !g.cd.dash) g.press('dash')
+  else if (strike && !g.action && (g.distance < 4 || !g.cd.r) && f.canHit() && !a?.ultimate) {
+    const key = ['r', 'q', 'f', 'e', 'attack'].find((k) => !g.cd[k])
+    if (key) g.press(key)
+  }
+  if (!strike || a?.ultimate) return [0, 0]
+  return g.distance > 1.9 ? go(f.ox, f.oz) : [0, 0]
+}

@@ -1,0 +1,44 @@
+{
+  "ready": {
+    "frames": 38,
+    "calls": 25,
+    "fx": 0,
+    "tris": 375357,
+    "first": 0
+  },
+  "intro": {
+    "frames": 2,
+    "calls": 25,
+    "fx": 0,
+    "tris": 375357,
+    "first": 0.621999979019165
+  },
+  "duel": {
+    "frames": 335,
+    "calls": 25,
+    "fx": 0,
+    "tris": 375357,
+    "first": 0.6800000667572021
+  },
+  "casket": {
+    "frames": 263,
+    "calls": 36,
+    "fx": 4,
+    "tris": 463435,
+    "first": 0.8050000667572021
+  },
+  "ball": {
+    "frames": 1309,
+    "calls": 36,
+    "fx": 1,
+    "tris": 665899,
+    "first": 6.15500020980835
+  },
+  "ninth": {
+    "frames": 1464,
+    "calls": 44,
+    "fx": 3,
+    "tris": 624349,
+    "first": 31.47699999809265
+  }
+}

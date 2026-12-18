@@ -1,22 +1,33 @@
+import { sounds as puppetSounds } from './kurome/duel.js'
 import { repertoire } from './rift/hard/score'
 import { kits } from './combat.js'
 import { resource } from './files'
 export const fieldCues =
   'meadow rapids pine basalt bells grunt clack flap cap owl snarl stormcall rift fault vaelcast bruise evade clear'
 export class Sound {
-  constructor(field = false, rift = false, garden = false, rooftop = false, folio = false, veil = false) {
+  constructor(
+    field = false,
+    rift = false,
+    garden = false,
+    rooftop = false,
+    folio = false,
+    veil = false,
+    ferry = false,
+  ) {
     this.rift = rift
-    this.bedName = veil
-      ? 'v_palace'
-      : folio
-        ? 'n_library'
-        : rooftop
-          ? 's_eaves'
-          : garden
-            ? 'm_conservatory'
-            : rift
-              ? 'hall'
-              : 'wind'
+    this.bedName = ferry
+      ? 'k_bank'
+      : veil
+        ? 'v_palace'
+        : folio
+          ? 'n_library'
+          : rooftop
+            ? 's_eaves'
+            : garden
+              ? 'm_conservatory'
+              : rift
+                ? 'hall'
+                : 'wind'
     this.muted = false
     this.buffers = {}
     this.active = new Set()
@@ -32,7 +43,7 @@ export class Sound {
     this.output = limiter
     this.mix.connect(limiter).connect(this.ctx.destination)
     const extra =
-      rift && !veil
+      rift && !veil && !ferry
         ? repertoire({ folio, sayo: rooftop, clockrose: garden }).flatMap((id) => [
             'h_' + id + '_rise',
             'h_' + id + '_hit',
@@ -43,17 +54,19 @@ export class Sound {
         'cut arc strike burst fall air chime charge step stepR plume peal wind draw silk clang gale bloom eclipse sunder crash rill pearl foam surge carp current oracle undertow deluge harp lyre prism strum flutter whisper snap timpani halo reverse coda glint dew sap thorn briar fume molt coil sigil wyrm eclipseRise ruin nectar c_puff c_punch c_drum c_sizzle c_rush c_draw c_lion c_sun c_charm c_clasp c_fault y_suzu y_swish y_flit y_snap y_seal y_bolt y_sprint y_fox y_howl y_summon y_heaven y_rain y_arc y_discharge y_spark' +
         (field
           ? ' ' + fieldCues
-          : veil
-            ? ' v_bite v_bone v_cave v_crash v_doom v_draw v_dust v_flutter v_gaze v_mirror v_palace v_sever v_shard v_shriek v_thread v_toll v_veil v_wings v_mercury v_freeze v_thorn v_nave v_knell v_panes v_descend v_pillar v_vault v_ruin v_finalbell v_vigil v_double v_kindle v_lilies v_votive v_inferno v_ashes'
-            : folio
-              ? ' n_library n_stamp n_open n_turn n_hop n_quill n_splash n_unfold n_slam n_crank n_tower n_song n_surf n_surge n_ward n_fable n_inscribe n_flight n_constellation n_feather n_stardrop n_wingspan n_drawin n_sunrise n_leafturn n_bell n_shimmer n_glide'
-              : rooftop
-                ? ' s_breath s_call s_cut s_dawn s_eaves s_feint s_flock s_gong s_heart s_ink s_line s_moon s_roof s_shard s_snap s_step s_storm s_twill s_vault s_vow s_wing'
-                : garden
-                  ? ' m_briar m_bud m_butterfly m_carillon m_chrysalis m_conservatory m_curtsy m_diadem m_flit m_glassfall m_imprint m_midnight m_pin m_roundel m_unspool m_watch m_windup m_wings m_zip'
-                  : rift
-                    ? ' battuta cathedral column curtain drown finale fracture hall organ rainkey reprise rushline shiver string sun undertone undertowBell unfold'
-                    : '')
+          : ferry
+            ? ' k_bank ' + puppetSounds.join(' ')
+            : veil
+              ? ' v_bite v_bone v_cave v_crash v_doom v_draw v_dust v_flutter v_gaze v_mirror v_palace v_sever v_shard v_shriek v_thread v_toll v_veil v_wings v_mercury v_freeze v_thorn v_nave v_knell v_panes v_descend v_pillar v_vault v_ruin v_finalbell v_vigil v_double v_kindle v_lilies v_votive v_inferno v_ashes'
+              : folio
+                ? ' n_library n_stamp n_open n_turn n_hop n_quill n_splash n_unfold n_slam n_crank n_tower n_song n_surf n_surge n_ward n_fable n_inscribe n_flight n_constellation n_feather n_stardrop n_wingspan n_drawin n_sunrise n_leafturn n_bell n_shimmer n_glide'
+                : rooftop
+                  ? ' s_breath s_call s_cut s_dawn s_eaves s_feint s_flock s_gong s_heart s_ink s_line s_moon s_roof s_shard s_snap s_step s_storm s_twill s_vault s_vow s_wing'
+                  : garden
+                    ? ' m_briar m_bud m_butterfly m_carillon m_chrysalis m_conservatory m_curtsy m_diadem m_flit m_glassfall m_imprint m_midnight m_pin m_roundel m_unspool m_watch m_windup m_wings m_zip'
+                    : rift
+                      ? ' battuta cathedral column curtain drown finale fracture hall organ rainkey reprise rushline shiver string sun undertone undertowBell unfold'
+                      : '')
       )
         .split(' ')
         .filter((k) => !k.startsWith('y_') || kits.includes('yozora'))
@@ -103,8 +116,16 @@ export class Sound {
     if (loop) src.level = gain.gain
     gain.gain.value = vol
     src.connect(gain).connect(p).connect(this.mix)
-    if (k === 'n_fable') {
-      this.story = { src, gain, vol, started: ctx.currentTime - offset }
+    if (k === 'n_fable' || k === 'kn_waltz' || k === 'kn_choir') {
+      this.story = {
+        src,
+        gain,
+        vol,
+        k,
+        id: k === 'kn_waltz' ? 'ball' : k === 'kn_choir' ? 'ninth' : 'final',
+        at: k === 'kn_waltz' ? 4.05 : k === 'kn_choir' ? 10.04 : 0,
+        started: ctx.currentTime - offset,
+      }
       if (offset > 0) {
         gain.gain.value = 0
         gain.gain.setTargetAtTime(vol, ctx.currentTime, 0.012)
@@ -126,18 +147,18 @@ export class Sound {
     const music = this.story
     if (!music) return
     const now = this.ctx.currentTime
-    if (cast?.id !== 'final') {
+    if (cast?.id !== music.id || cast.t - music.at >= music.src.buffer.duration) {
       music.gain.gain.setTargetAtTime(0, now, 0.064)
       music.src.stop(now + 0.28)
       this.story = null
       return
     }
-    const drift = now - music.started - cast.t
+    const drift = now - music.started - (cast.t - music.at)
     if (Math.abs(drift) > 0.115) {
       music.gain.gain.setTargetAtTime(0, now, 0.012)
       music.src.stop(now + 0.05)
       this.story = null
-      this.play('n_fable', music.vol, 1, 0, false, cast.t)
+      this.play(music.k, music.vol, 1, 0, false, Math.max(0, cast.t - music.at))
     }
   }
   biome(key) {
