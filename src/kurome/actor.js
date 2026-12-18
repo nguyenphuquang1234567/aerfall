@@ -49,18 +49,27 @@ const slash = (t) => [
 const prayer = P(0.078, -0.21, -0.16, 0.06, pull, high, 1.08, -0.44)
 const cradle = P(0.118, 0.22, 0.15, -0.14, pluck, hilt, -0.12, 0.27)
 const tracks = {
-  blessing: [
+  widow: [
     [0, idle],
-    [0.67, shy],
-    [1.42, prayer],
-    [1.77, lift],
-    [1.96, strike],
-    [2.19, end],
-    [2.94, cradle],
-    [3.49, returning],
-    [3.68, direct],
-    [3.89, bow],
-    [4.72, idle],
+    [0.29, P(0.136, -0.34, 0.26, -0.04, pluck, hilt, 0.25, 0.14)],
+    [0.71, P(0.048, -0.62, -0.19, 0.09, high, arm, 1.35, -0.46)],
+    [1.18, P(0.084, -0.82, -0.09, 0.14, command, high, 1.02, -0.26)],
+    [1.37, P(0.17, -0.87, 0.18, 0.15, reach, high, 1.13, -0.08)],
+    [1.46, P(0.18, -0.85, 0.21, 0.15, reach, high, 1.16, -0.06)],
+    [1.62, P(0.265, 0.29, 0.51, -0.14, trail, reach, 0.43, 0.02)],
+    [1.84, P(0.245, 0.67, 0.53, -0.23, trail, hilt, 0.17, 0.07)],
+    [2.23, P(0.071, 0.52, -0.09, -0.12, high, hilt, -0.32, -0.21)],
+    [2.69, P(0.11, 0.73, 0.08, -0.19, command, hilt, -0.57, -0.01)],
+    [2.78, P(0.12, 0.73, 0.08, -0.2, command, hilt, -0.57, -0.01)],
+    [2.96, P(0.23, -0.61, 0.39, 0.08, pull, arm, 0.8, 0.11)],
+    [3.15, P(0.225, -0.92, 0.41, 0.15, pull, trail, 1.05, 0.06)],
+    [3.64, P(0.099, -0.37, -0.08, -0.08, reach, arm, 1.17, -0.22)],
+    [4.22, P(0.038, -0.14, -0.21, 0.05, high, high, 1.45, -0.39)],
+    [4.37, P(0.046, -0.17, -0.2, 0.05, high, high, 1.43, -0.35)],
+    [4.56, P(0.31, 0.58, 0.67, -0.13, pull, reach, 0.58, 0.12)],
+    [4.76, P(0.33, 0.64, 0.73, -0.16, pull, low, 0.24, 0.17)],
+    [5.13, P(0.14, 0.28, 0.28, -0.05, loose, low, -0.18, 0.08)],
+    [5.52, idle],
   ],
   sisters: [
     [0, idle],
@@ -594,12 +603,15 @@ export function puppeteer(scene, model) {
       breath = sin(time * 2.5)
     const snap = id === 'sisters' && a.marks[a.fired - 1]?.cut ? t - a.marks[a.fired - 1].time : -1
     const recoil = snap >= 0 ? sin(16 * snap) * exp(-4 * snap) : 0
+    const strain = id === 'widow' && a.tangled ? smooth(4.56, 4.82, t) * (1 - smooth(5.04, 5.52, t)) : 0
+    const snapLight =
+      id === 'widow' ? Math.max(0, 1 - 13 * Math.min(abs(t - 1.62), abs(t - 2.96), abs(t - 4.56))) : 0
     const y = p[1] + 0.32 * recoil,
-      x = p[2] - 0.28 * recoil + 0.014 * breath - hurt * 0.11,
+      x = p[2] - 0.28 * recoil + 0.014 * breath - hurt * 0.11 - strain * 0.81,
       z = p[3] + st.lean + hanging * 0.092 * sin(t * 3.21)
     for (const m of mat) {
       m.emissive.setRGB(
-        hurt * 0.38 + hanging * 0.073,
+        hurt * 0.38 + hanging * 0.073 + snapLight * 0.21,
         hurt * 0.13 + glide * 0.034,
         hurt * 0.07 + glide * 0.036,
       )
@@ -613,7 +625,8 @@ export function puppeteer(scene, model) {
       const sway = m.userData.motion.value
       if (reset) sway.set(0, 0)
       const k = 1 - exp(-dt * 12)
-      sway.x += k * (0.007 * y + 0.004 * air * sin(6 * time) + 0.002 * sin(3 * time) - sway.x)
+      sway.x +=
+        k * (0.007 * y + 0.009 * snapLight + 0.004 * air * sin(6 * time) + 0.002 * sin(3 * time) - sway.x)
       sway.y += k * (-0.009 * x - 0.008 * air + 0.002 * cos(3.6 * time) - sway.y)
     }
     root.visible = !hide

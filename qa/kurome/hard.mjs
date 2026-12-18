@@ -6,7 +6,18 @@ const b = await chromium.launch({
 })
 const touch = !!process.env.TOUCH
 const full = !!process.env.FULL
-const dir = 'work/record/kurome/' + (full ? 'hard-duel' : touch ? 'hard-touch' : 'hard-live')
+const widow = !!process.env.WIDOW
+const dir =
+  'work/record/kurome/' +
+  (widow
+    ? touch
+      ? 'widow-touch'
+      : 'widow-live'
+    : full
+      ? 'hard-duel'
+      : touch
+        ? 'hard-touch'
+        : 'hard-live')
 fs.mkdirSync(dir, { recursive: true })
 try {
   const errors = []
@@ -97,13 +108,19 @@ try {
   // Showcase each attack in simulation time. Choose the director's next
   // action and a movement input only; leave the animation and SFX clocks live.
   await page.evaluate(
-    async ([touch, full]) => {
+    async ([touch, full, widow]) => {
       const { pilot } = await import('/qa/kurome/pilot.mjs')
       const { g } = qa,
         f = g.field,
         play = g.tick.bind(g)
-      const order = ['blessing', 'sisters']
+      const order = widow ? ['widow'] : ['widow', 'sisters']
       if (!g.hard) throw Error('Hard was not selected')
+      if (widow && !touch) {
+        f.ox = 0
+        f.oz = 0
+        g.x = f.x = 0
+        g.z = f.z = 3.25
+      }
       if (full) {
         g.tick = (dt) => play(dt, ...pilot(g, true))
         return
@@ -128,12 +145,12 @@ try {
         return play(dt, ...pilot(g, false))
       }
     },
-    [touch, full],
+    [touch, full, widow],
   )
   await page.waitForFunction(() => window.done || qa.g.field.result > 0, null, {
     timeout: full ? 360000 : 102000,
   })
-  await wait(full ? 2600 : 200)
+  await wait(full ? 2600 : widow ? 470 : 200)
   console.log(await page.evaluate(() => [qa.g.field.state, qa.g.field.life, qa.pipe.stats]))
   await session.send('Page.stopScreencast')
   const { begin, total, context } = await page.evaluate(() => ({
@@ -145,7 +162,7 @@ try {
   const metrics = await page.evaluate(() => window.metrics)
   if (errors.length) throw Error(errors.join('\n'))
   if (full && !(await page.evaluate(() => qa.g.field.state === 'won'))) throw Error('Duel failed')
-  if (!metrics.sisters) throw Error('Missing cast')
+  if (widow ? !metrics.widow : !metrics.sisters) throw Error('Missing cast')
   fs.writeFileSync(dir + '.json', JSON.stringify(metrics, null, 2))
   console.table(metrics)
   fs.writeFileSync(dir + '/audio.webm', Buffer.from(sound, 'base64'))

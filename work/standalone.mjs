@@ -25,7 +25,7 @@ for (const dir of ['assets', 'sfx'])
     if (!kits.includes('yozora') && (name === 'yozora.glb' || /^y_.*\.wav$/.test(name))) continue
     // The original study remains available in its separate viewer only.
     if (name === 'akame.glb' || name === 'akame-mixamo.glb') continue
-    if (/^kn_(vow|apse|embrace|requiem|riven|parting)\.wav$/.test(name)) continue
+    if (/^kn_(vow|apse|embrace|requiem|riven|parting|edict|vespers)\.wav$/.test(name)) continue
     const type = mime[extname(name)]
     if (!['model/gltf-binary', 'audio/wav', 'image/jpeg'].includes(type)) continue
     const path = './' + dir + '/' + name

@@ -1,3 +1,4 @@
+import { spiderTheatre } from './widow'
 import { duet } from './duet'
 import { sacrament } from './sacrament'
 import { bequest } from './bequest'
@@ -252,7 +253,7 @@ export function retinue(scene, effects, pipe, boss, source, sister) {
   const spectacle = procession(silk, pipe),
     works = clockwork(root, pipe)
   const { start, stroke, write, cord, finish, texture } = textiles(silk, pipe)
-  let rite, blades
+  let rite, blades, spider
   const plates = impressions()
   const actors = company(root, boss, pipe),
     props = mechanisms(root, pipe, source),
@@ -349,12 +350,15 @@ export function retinue(scene, effects, pipe, boss, source, sister) {
     tip.copy(boss.tip).sub(root.position)
     props.update(f, tip)
     spectacle.update(f, reduced)
-    const holy = a?.id === 'sisters' || a?.id === 'blessing'
+    const holy = a?.id === 'sisters',
+      widow = a?.id === 'widow'
+    if (widow && !spider) spider = spiderTheatre(root, silk, pipe, texture, cord, boss)
+    spider?.(f, reduced)
     if (holy && !rite) rite = sacrament(root, boss, cord, sister, pipe)
     rite?.(f, camera, holy, reduced)
     if (a?.id === 'sisters' && !blades) blades = duet(silk, pipe, boss, texture, cord)
     blades?.(f, reduced, camera)
-    if (holy) {
+    if (holy || widow) {
       ground(null, null, reduced)
       fade(null, null, reduced)
       burst(null, -1, false)

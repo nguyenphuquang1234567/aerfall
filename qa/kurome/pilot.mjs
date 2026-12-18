@@ -14,9 +14,49 @@ export function pilot(g, strike = true) {
     return h > 0.29 ? [dx / h, dz / h] : [0, 0]
   }
   const offset = (q, n) => go(q.x + n * cos(p.yaw), q.z - n * sin(p.yaw))
+  if (a?.id === 'widow' && !p && a.fired < 3) return [0, 0]
   if (p && !p.canceled) {
-    if (p.kind === 'edict') return offset(p, p.x * cos(p.yaw) - p.z * sin(p.yaw) < 0 ? 4 : -4)
-    if (p.kind === 'sanctum') return go(p.x, p.z)
+    if (a.id === 'widow') {
+      if (!p.exit) {
+        let best = Infinity
+        const centre = Math.atan2(f.x - f.ox, f.z - f.oz)
+        for (let i = 0; i < 72; i++) {
+          const angle = centre + (i * Math.PI) / 36
+          const X = sin(angle),
+            Z = cos(angle)
+          for (let step = 0.75; step <= 5.15; step += 0.25) {
+            const x = f.x + step * X,
+              z = f.z + step * Z
+            if (hypot(x, z) > 13.22) continue
+            const dx = f.x - f.ox,
+              dz = f.z - f.oz
+            const foot = Math.max(0, Math.min(step, -dx * X - dz * Z))
+            if (hypot(dx + foot * X, dz + foot * Z) < 1.255) continue
+            if (
+              danger(p, x, z) ||
+              danger(p, x + 0.36, z) ||
+              danger(p, x - 0.36, z) ||
+              danger(p, x, z + 0.36) ||
+              danger(p, x, z - 0.36)
+            )
+              continue
+            const gap = hypot(x - f.ox, z - f.oz)
+            const score =
+              p.kind === 'shroud'
+                ? step + 0.18 * gap
+                : Math.abs(gap - 2.88) * 0.82 +
+                  Math.abs(step - 4.51) * 0.49 -
+                  0.79 * a.sign * sin(angle - centre)
+            if (score < best) {
+              p.exit = { x, z }
+              best = score
+            }
+          }
+        }
+      }
+      if (strike && p.kind !== 'shroud' && d < 0.15 && danger(p, f.x, f.z) && !g.cd.dash) g.press('dash')
+      if (p.exit) return go(p.exit.x, p.exit.z)
+    }
     if (a.id === 'sisters') {
       if (p.knot && !p.locked) return go(p.knot.x, p.knot.z)
       if (p.petals) {

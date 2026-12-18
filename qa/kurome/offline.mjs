@@ -35,7 +35,7 @@ try {
     assert.equal(await page.locator('#hard').isVisible(), true)
     await tap('#hard')
     assert.equal(await page.locator('#hard').getAttribute('aria-pressed'), 'true')
-    await tap('#normal')
+    if (touch) await tap('#normal')
     await shot('Bill')
     await tap('#enter-rift')
     await page.waitForSelector('[data-play=intro]')
@@ -52,7 +52,14 @@ try {
       new Set(['Cindermaw', 'Vesper', 'Tideglass', 'Nightbloom', 'Skyweaver', 'Viridia']),
     )
     await page.waitForSelector('#instruction.active')
-    await page.waitForTimeout(1280)
+    if (touch) await page.waitForTimeout(1280)
+    else {
+      await page.waitForFunction(
+        () => document.querySelector('#instruction b')?.textContent === 'Widow’s Stitch',
+      )
+      await page.waitForTimeout(4010)
+      await shot('Web')
+    }
     await tap('.skill.q')
     await page.waitForFunction(
       () => document.querySelector('.boss-life i').style.transform !== 'scaleX(1)',
@@ -65,7 +72,7 @@ try {
     await shot('Pause')
     await tap('#reset')
     await page.waitForSelector('#enter-rift:visible')
-    assert.equal(await page.locator('#normal').getAttribute('aria-pressed'), 'true')
+    assert.equal(await page.locator(touch ? '#normal' : '#hard').getAttribute('aria-pressed'), 'true')
     await tap('#return')
     await page.waitForURL(/mode=expeditions/)
     await ready()

@@ -99,18 +99,41 @@ export function lastFerry(scene, assets, effects, pipe) {
         small ? 56 : 37,
         smooth(0, 0.56, f.result),
       )
-    else if (a?.id === 'blessing' && g.action?.id !== 'r') {
-      const d = (small ? 16 : 12.7) + g.distance * 0.25
-      const x = g.x * 0.43 - f.ox * 0.28,
-        z = g.z * 0.43 - f.oz * 0.28
+    else if (a?.id === 'widow' && g.action?.id !== 'r') {
+      // Keep the two old knots in frame as the silk tightens, preserving orbit.
+      const web = smooth(2.67, 3.58, a.t) * (1 - smooth(4.79, 5.51, a.t))
+      let X = g.x,
+        Z = g.z
+      for (const p of a.marks) {
+        const k = smooth(p.start, p.start + 0.48, a.t)
+        X = lerp(X, p.x - f.ox, k)
+        Z = lerp(Z, p.z - f.oz, k)
+      }
+      const relax = smooth(4.79, 5.52, a.t)
+      const first = a.marks[0]
+      const dx = first ? first.x - f.ox : 0
+      const dz = first ? first.z - f.oz : 0
+      const spread = smooth(0.38, 0.84, a.t) * smooth(4.5, 9, Math.hypot(dx, dz))
+      const x = lerp(g.x * 0.4 + X * 0.38 + dx * spread * 0.23, g.x * 0.61 - f.ox * 0.39, relax)
+      const z = lerp(g.z * 0.4 + Z * 0.38 + dz * spread * 0.23, g.z * 0.61 - f.oz * 0.39, relax)
+      const d = lerp(
+        (small ? 13.4 : 10.45) + g.distance * 0.26 + web * 0.56 + spread * 1.55,
+        (small ? 15 : 11.3) + g.distance * 0.22,
+        relax,
+      )
+      const y = lerp(
+        9.12 + g.distance * 0.25 + web * 2.66 + spread * 1.8,
+        9.62 + g.distance * 0.19,
+        relax,
+      )
       shot(
         x + d * sin(cam.yaw),
-        7.32 + g.distance * 0.14,
+        y - (still ? 0 : 0.29 * impact) * (1 - relax),
         z + d * cos(cam.yaw),
         x,
-        2.41,
+        lerp(1.03 + 0.18 * web, 0.77, relax),
         z,
-        small ? 78 : 62,
+        lerp((small ? 76 : 59) + spread * 3, (small ? 77 : 61) + impact * 3, relax),
         active,
       )
     } else if (a?.id === 'sisters') {

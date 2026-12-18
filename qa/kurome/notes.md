@@ -120,7 +120,33 @@ Các thử nghiệm độc lập chạy bằng `npm test`, `node qa/kurome/model
 
 Kurome có 238.500 HP. Sát thương tăng 30%. Ba mốc 68%, 51% và 34% lần lượt gọi Waltz of the Unburied, The Ninth String và Eternal Sisterhood. Sáu vũ khí đều dùng được. Normal giữ nguyên hai mốc cũ.
 
-**Silent Benediction** kéo dài 4,72 giây. Lúc 1,96 giây, tránh bóng kiếm. Nhớ vị trí đường cắt đầu vì lúc 3,68 giây chính nó là nơi trú duy nhất. Có thể lướt xuyên cú đầu. Đến cú sau phải đứng đúng chỗ.
+### Widow’s Stitch · Khâu bóng
+
+[Dụ nhện bẫy Kurome](../../Aerfall-Kurome-Widows-Stitch.mp4) · [Né từ xa, tắt bloom và giảm chuyển động](../../Aerfall-Kurome-Widows-Stitch-Touch.mp4)
+
+Đòn thường mở màn Hard kéo dài 5,52 giây. Kurome nhấc nhện rối khỏi mũi kiếm, tay trái kéo chỉ. Giáp đen sơn mài, bụng đồng hồ cát đỏ và viền kim loại sáng giúp đọc hướng vồ. Mặt lưới có 12 múi cong. Viền trên sàn cố định khi lưới nhấc lên.
+
+| Giây trong chiêu | Dấu hiệu | Cách né |
+|---|---|---|
+| 0,38 → 1,62 | Nhện co chân, khóa vị trí thứ nhất rồi vồ, gây 2.834 sát thương | Chạy khỏi tơ đỏ hoặc lướt đúng nhịp |
+| 1,87 → 2,96 | Nhện xoay từ ghim đầu, vồ 3.146 sát thương | Dẫn ghim thứ hai vòng qua Kurome |
+| 3,25 → 4,56 | Ghim thứ ba chốt vị trí người chơi. Tơ căng giữa ba ghim rồi siết, gây 4.836 sát thương | Ra hẳn ngoài viền. Vẫn ở trong khi lướt sẽ trúng đòn |
+| 4,56 → 5,52 | Tơ quấn mục tiêu, nhện thu về mũi kiếm | Nếu Kurome nằm trong lưới còn Liora thoát, Kurome mất 3.900 điểm thế. Tận dụng lúc cô ấy chao người |
+
+Ba ghim thẳng hàng hoặc trùng nhau vẫn tạo vùng nguy hiểm rộng thêm 1,67 đơn vị quanh mép. Tơ chỉ gây sát thương cho Liora, không trói chân người chơi. Lưới hụt cả hai sẽ thu lại mà không tạo nút thắt.
+
+Sáu âm thanh phối từ các bản Stable Audio 3 đã có ở `nocturne` và `bloodline`. Chạy `python3 work/sound/kurome/widow/mix.py` để dựng lại. Tiếng chân, phóng tơ và kéo chỉ đi theo động tác. Hai cú vồ và tiếng siết phát theo thời điểm tính sát thương.
+
+Kiểm tra bằng `npm test` (219 bài), `HARD=1 node qa/kurome/clear.mjs` (sáu vũ khí) và `node qa/kurome/widow.mjs` (tọa độ va chạm, âm thanh đã nạp, nhện thu về và ngắt chiêu khi phá thế). Bản độc lập đã thử vào Hard trên máy tính và Normal với màn hình cảm ứng giả lập.
+
+Chạy `WIDOW=1 sh qa/kurome/hard.sh` khi Vite ở cổng 5177. Hai bản quay đều dùng bot di chuyển theo vùng báo. Máy tính bắt đầu cách Kurome 3,25 đơn vị để minh họa bẫy ngược. Thêm `TOUCH=1` để giữ khoảng cách mở màn, giảm chuyển động và tắt bloom.
+
+| Bản quay Chrome | Lượt vẽ trước chiêu → đỉnh | Lượt VFX đỉnh | Tam giác đỉnh | Khung hình thu được mỗi giây |
+|---|---:|---:|---:|---:|
+| 1280 × 720, bẫy ngược | 25 → 35 | 4 | 453.387 | 59,02 |
+| 844 × 390, giả lập trên máy tính, né xa | 22 → 31 | 3 | 450.696 | 60,14 |
+
+### Eternal Sisterhood · Nghi thức đoàn tụ
 
 **Eternal Sisterhood** kéo dài 36,8 giây. Giây 5,70 Kurome chém qua vị trí đã chốt. Giây 7,42 Akame cắt qua chính vị trí ấy từ góc khác. Giây 9,50 hai chị em kẹp chéo tại chỗ đứng mới.
 

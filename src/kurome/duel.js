@@ -1,3 +1,4 @@
+import { stitch, bite, woven } from './snare.js'
 import { vows, cues, verses, inscribe, bound, listen, dancerPose } from './bond.js'
 import { BossRift, Theatre, rim } from '../rift/duel.js'
 import { smooth, clamp, turn, lerp } from '../combat.js'
@@ -16,18 +17,20 @@ function score(name, length, orders, music, ultimate = false) {
   }
 }
 export const moves = {
-  blessing: score(
-    'Silent Benediction',
-    4.72,
+  widow: score(
+    'Widow’s Stitch',
+    5.52,
     [
-      [1.96, 'edict', 1.6, 2670, 'edict', 0.57],
-      [3.68, 'sanctum', 1.64, 3220, 'glass', 0.76],
+      [1.62, 'fang', 1.24, 2180, 'fang', 0.45],
+      [2.96, 'bite', 1.09, 2420, 'bite', 0.53],
+      [4.56, 'shroud', 1.31, 3720, 'drawtight', 0.72],
     ],
     [
-      [0, 'vespers', 0.61],
-      [1.43, 'silver', 0.68],
-      [2.21, 'velvet', 0.45],
-      [3.62, 'edict', 0.59, 0.69],
+      [0.02, 'scuttle', 0.73],
+      [1.18, 'silkcast', 0.61],
+      [1.92, 'scuttle', 0.53, 1.39],
+      [2.59, 'silkcast', 0.63, 1.18],
+      [3.16, 'windweb', 0.75],
     ],
   ),
   sisters: score('Eternal Sisterhood', 36.8, vows, cues, true),
@@ -170,7 +173,7 @@ export const moves = {
   ),
 }
 export const sounds =
-  'hush silver iaido velvet scissor snip key tick glass breath needle silk dancers waltz shoe chime fall pull choir loom palm pluck cutoff grave bye vespers edict heirloom carmine ivory harrow coronet spindle'
+  'hush silver iaido velvet scissor snip key tick glass breath needle silk dancers waltz shoe chime fall pull choir loom palm pluck cutoff grave bye scuttle fang bite silkcast windweb drawtight heirloom carmine ivory harrow coronet spindle'
     .split(' ')
     .map((k) => 'kn_' + k)
 const cue = (g, k, vol = 0.57, rate = 1, pan = 0) => g.emit('cue', ['kn_' + k, vol, rate, pan])
@@ -185,8 +188,9 @@ function near(p, x, z) {
   return hypot(x - p.x, z - p.z)
 }
 export const directions = {
-  edict: 'Leave the blade’s shadow',
-  sanctum: 'Return to the shadow',
+  fang: 'Lure the bite · leave the mark',
+  bite: 'Bait the second bite',
+  shroud: 'Escape the web',
   ...verses,
   legacy: 'Slip inside the sword’s reach',
   close: 'Leave the open blades',
@@ -208,11 +212,11 @@ export function danger(p, x, z) {
   if (!p || p.canceled) return false
   const d = near(p, x, z)
   switch (p.kind) {
-    case 'edict':
-    case 'sanctum': {
-      const outside = abs((x - p.x) * cos(p.yaw) - (z - p.z) * sin(p.yaw)) > p.r
-      return p.kind === 'edict' ? !outside : outside
-    }
+    case 'fang':
+    case 'bite':
+      return bite(p, x, z)
+    case 'shroud':
+      return woven(p, x, z)
     case 'write':
     case 'read':
     case 'scissors':
@@ -298,15 +302,11 @@ function order(f, g, a, i) {
   }
   const H = a.marks[0]
   switch (kind) {
-    case 'edict':
-    case 'sanctum': {
-      // The sword leaves a shadow on the floor. Only the shadow survives the reply.
-      p.yaw = H?.yaw ?? yaw
-      p.x = H?.x ?? T.x
-      p.z = H?.z ?? T.z
-      p.r = 2.12
+    case 'fang':
+    case 'bite':
+    case 'shroud':
+      stitch(p, a, f)
       break
-    }
     case 'write':
     case 'read':
     case 'scissors':
@@ -417,7 +417,7 @@ function order(f, g, a, i) {
   }
   a.marks.push(p)
 }
-const normals = ['heir', 'tailor', 'trace', 'casket', 'blessing']
+const normals = ['heir', 'tailor', 'trace', 'casket', 'widow']
 class Opera extends Theatre {
   kurome = true
   sounds = { enter: 'kn_hush', win: 'kn_bye', lost: 'kn_cutoff', perfect: 'kn_chime' }
@@ -506,6 +506,7 @@ class Opera extends Theatre {
       this.hpGate = false
       this.poise = 10300
     }
+    if (id === 'widow') a.yaw = atan2(g.x, g.z)
     if (id === 'sisters') {
       a.choice = this.x * cos(a.view) - this.z * sin(a.view) < 0 ? -1 : 1
       a.ku = dancerPose(a, false, {})
@@ -599,8 +600,8 @@ class Opera extends Theatre {
       a.id === 'sisters'
         ? a.ku.yaw +
           PI * (1 - smooth(2.4, 3.62, a.t) + smooth(25.35, 27.02, a.t) - smooth(35.86, 36.8, a.t))
-        : a.id === 'blessing'
-          ? (a.marks[0]?.yaw ?? a.yaw)
+        : a.id === 'widow'
+          ? (a.marks.at(-1)?.yaw ?? atan2(g.x, g.z))
           : a.id === 'ninth'
             ? a.view
             : a.id === 'ball'
@@ -616,6 +617,12 @@ class Opera extends Theatre {
           this.poise = max(0, this.poise - 3900)
           cue(g, 'chime', 0.9)
         }
+        if (p.kind === 'shroud' && !safe) a.caught = pt(this.x, this.z)
+        if (p.kind === 'shroud' && p.trap && safe) {
+          a.tangled = true
+          this.poise = max(0, this.poise - 3900)
+          cue(g, 'chime', 0.61, 0.83)
+        }
         g.emit('accent', { a, i })
         cue(g, p.hit, 0.82, 1.02 - i * 0.017, clamp((p.x - this.x) * 0.03, -0.33, 0.33))
         if (p.kind === 'fold') a.kept = this.x * sin(p.yaw) + this.z * cos(p.yaw) >= 0 ? 1 : -1
@@ -627,7 +634,7 @@ class Opera extends Theatre {
         const mandatory = [
           'fold',
           'locket',
-          'sanctum',
+          'shroud',
           'partner',
           'chandelier',
           'future',
@@ -642,7 +649,13 @@ class Opera extends Theatre {
         } else if (!safe) this.wound(g, p.damage, !mandatory)
         if (!this.life) return
       }
-      a.hint = a.sealed ? 'Buried · strike now' : a.orders[i + 1] ? directions[a.orders[i + 1][1]] : ''
+      a.hint = a.tangled
+        ? 'Snared · strike now'
+        : a.sealed
+          ? 'Buried · strike now'
+          : a.orders[i + 1]
+            ? directions[a.orders[i + 1][1]]
+            : ''
     }
     if (a.t >= a.length) {
       if (a.id === 'sisters' && a.freed === 3) {
