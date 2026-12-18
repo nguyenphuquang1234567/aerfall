@@ -235,3 +235,153 @@ test('The Ninth String goes through the centre of the pendant and exits on its f
   }
   assert.ok(side(CONTACT + 0.21) < -1.1)
 })
+
+test('Hard locks at all three thresholds and releases the sister only after three interceptions', () => {
+  const g = new Kurome(() => {}, kits[0])
+  const f = g.field
+  g.setHard(true)
+  f.enter(g)
+  f.begin(g)
+  assert.equal(g.maxLife, 238500)
+  assert.equal(f.select(g), 'blessing')
+  f.life = 99999
+  for (const [id, fraction] of [
+    ['ball', 0.68],
+    ['ninth', 0.51],
+    ['sisters', 0.34],
+  ]) {
+    g.damage(1e6)
+    assert.equal(g.hp, Math.round(g.maxLife * fraction))
+    until(g, () => f.cast?.id === id)
+    const a = f.cast
+    for (let i = 0; i < 2500 && f.cast; i++) g.tick(1 / 60, ...pilot(g, false))
+    assert.equal(f.cast, null)
+    if (id === 'sisters') {
+      assert.equal(a.freed, 3)
+      assert.equal(a.marks.filter((p) => p.cut).length, 3)
+      assert.ok(f.open > 2.7)
+    }
+  }
+})
+test('An untouched ritual keeps all threads, narrows the refuge and grants no opening', () => {
+  const { g, f } = round(kits[0])
+  f.life = 99999
+  f.conduct(g, 'sisters')
+  const a = f.cast
+  until(g, () => !f.cast, 2500)
+  assert.equal(a.freed || 0, 0)
+  assert.equal(a.marks.at(-1).r, 1.89)
+  assert.equal(f.open, 0)
+})
+
+test('Benediction inverts exactly the same strip after the player moves', () => {
+  for (const angle of [-2.51, -0.4, 0, 1.25, 2.96]) {
+    const { g, f } = round(kits[0])
+    g.x = f.x = 6 * Math.sin(angle)
+    g.z = f.z = 6 * Math.cos(angle)
+    f.conduct(g, 'blessing')
+    until(g, () => f.current?.kind === 'edict')
+    const first = f.current
+    g.x = f.x = -5
+    g.z = f.z = 1
+    until(g, () => f.current?.kind === 'sanctum')
+    const next = f.current
+    for (const d of [-3, -2.121, -2.119, 0, 2.119, 2.121, 3]) {
+      const x = first.x + d * Math.cos(first.yaw),
+        z = first.z - d * Math.sin(first.yaw)
+      assert.equal(danger(first, x, z), Math.abs(d) <= first.r)
+      assert.notEqual(danger(first, x, z), danger(next, x, z))
+    }
+  }
+})
+test('Both sword orders can be completed from the outer edge without an invulnerability window', () => {
+  for (const angle of [0, 0.84, 2.61, -1.5])
+    for (const side of [-1, 1]) {
+      const { g, f } = round(kits[0])
+      f.view = angle
+      g.x = f.x = side * 12.8 * Math.cos(angle)
+      g.z = f.z = -side * 12.8 * Math.sin(angle)
+      f.conduct(g, 'sisters')
+      const a = f.cast,
+        life = f.life
+      for (let i = 0; i < 2500 && f.cast; i++) {
+        g.tick(1 / 60, ...pilot(g, false))
+        assert.notEqual(g.action?.id, 'dash')
+      }
+      assert.equal(a.choice, side)
+      assert.equal(a.freed, 3)
+      assert.equal(f.life, life)
+    }
+})
+
+test('Both sisters share the aperture and timing on all equipped weapons, even at low frame rates', () => {
+  for (const hz of [30, 60, 120])
+    for (const [i, kit] of kits.entries()) {
+      const { g, f, events } = round(kit)
+      g.setHard(true)
+      f.view = i * 0.71
+      const health = f.life
+      f.conduct(g, 'sisters')
+      const a = f.cast
+      let locked
+      for (let j = 0; j < 38 * hz && f.cast; j++) {
+        g.tick(1 / hz, ...pilot(g, false))
+        const p = f.current
+        if (p?.locked) {
+          if (p !== locked?.p) locked = { p, angle: p.nodes[0].yaw }
+          assert.equal(p.nodes[0].yaw, locked.angle)
+        }
+        for (const q of [a.ku, a.sis]) assert.ok(Number.isFinite(q.x + q.z + q.yaw + q.lift))
+        assert.notEqual(g.action?.id, 'dash')
+      }
+      assert.equal(a.fired, 10)
+      assert.equal(f.life, health)
+      assert.equal(a.freed, 3)
+      const [first, reply, cross] = a.marks
+      assert.equal(first.nodes[0].white, false)
+      assert.equal(reply.nodes[0].white, true)
+      assert.equal(reply.nodes[0].x, first.x)
+      assert.equal(reply.nodes[0].z, first.z)
+      assert.deepEqual(
+        cross.nodes.map((q) => q.white),
+        [false, true],
+      )
+      const finish = a.marks.at(-1)
+      const x = finish.side * Math.sin(finish.yaw) * 7,
+        z = finish.side * Math.cos(finish.yaw) * 7
+      assert.equal(danger(finish, x, z), false)
+      assert.equal(danger(finish, -x, -z), true)
+      for (const step of [-0.001, 0.001]) {
+        const dx = (finish.r + step) * Math.cos(finish.yaw),
+          dz = -(finish.r + step) * Math.sin(finish.yaw)
+        assert.equal(danger(finish, x + dx, z + dz), step > 0)
+      }
+      for (const name of ['kn_heirloom', 'kn_coronet'])
+        assert.equal(events.filter(([type, data]) => type === 'cue' && data[0] === name).length, 1)
+    }
+})
+
+test('Baiting the blade without leaving the rose does not free the puppet', () => {
+  const { g, f } = round(kits[0])
+  f.conduct(g, 'sisters')
+  f.life = 99999
+  const a = f.cast
+  for (let i = 0; i < 910 && a.fired < 4; i++) {
+    const p = f.current
+    if (p?.knot && p.locked) g.tick(1 / 60, 0, 0)
+    else g.tick(1 / 60, ...pilot(g, false))
+  }
+  assert.equal(a.marks[3].aligned, true)
+  assert.equal(a.freed, 0)
+  assert.ok(f.life < 99999)
+})
+
+test('A flight into the ritual has complete actor poses on frame zero', () => {
+  const { g, f } = round(kits[0])
+  f.flightPlan = { id: 'sisters', x: 4, z: -5, t: 0.839, start: f.yaw }
+  g.tick(1 / 60)
+  const a = f.cast
+  assert.equal(a.t, 0)
+  for (const body of [a.ku, a.sis])
+    for (const k of ['x', 'z', 'yaw', 'lift', 'lean', 'strike']) assert.ok(Number.isFinite(body[k]), k)
+})

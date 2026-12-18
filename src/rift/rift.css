@@ -671,9 +671,41 @@ nav .rift-entry {
     justify-content: center;
   }
 }
-.ferry #hard {display:none}
+
 .ferry #playbill{background:linear-gradient(90deg,#0f0e20ee,#21122298 35%,transparent 67%)}
 .ferry .bill-sub,.ferry .bill-sign,.ferry #instruction b{color:#ffcca5}
 .ferry #enter-rift{background:linear-gradient(110deg,#823042,#be3c42);color:#fff1cc}
 .ferry #playbill h1{text-shadow:0 .06em .38em #5e1c28}
 @media(max-width:950px){#playbill .rivals{gap:.26em;max-width:74vw;flex-wrap:wrap;justify-content:flex-end}#playbill .rivals button{font-size:clamp(10px,1.6vw,14px);padding:.36em .59em}}
+#sister-verse{position:absolute;bottom:21%;left:50%;transform:translateX(-50%);font:italic 600 clamp(14px,1.62vw,26px) Alegreya,serif;white-space:nowrap;color:#fff3db;text-shadow:0 2px 4px #170818,0 0 9px #130d20;pointer-events:none}
+#sister-verse:not(:empty){padding:.15em 2em;background:linear-gradient(90deg,transparent,#1d0c2290,transparent)}
+@media(max-height:500px){#sister-verse{bottom:26%;font-size:13px}}
+
+.ferry.reunion #movement,.ferry.reunion #instruction {visibility:hidden}
+/* Keep the crown and eye line free of the life bar in the last vow. */
+@media (min-aspect-ratio: 1/1) {
+  .ferry.last-vow #movement {
+    top: 2.1vh;
+    left: 2.8vw;
+    transform: none;
+    width: min(27vw, 20em);
+  }
+  .ferry.last-vow #movement b,
+  .ferry.last-vow #movement small {display:none}
+  .ferry.last-vow #instruction {top:calc(2.1vh + 3.21em)}
+}
+.ferry.sword-duet #sister-verse {
+  bottom: auto;
+  top: max(14%, 5.8em);
+}
+
+/* The whispered lines fall outside the playable strikes. Leave the pause,
+   mute and touch controls accessible as the shot moves to the sisters. */
+.ferry.reunion .hints,
+.ferry.reunion .player {opacity:0}
+@media (pointer:fine) {
+  .ferry.reunion .abilities,.ferry.reunion #swap {visibility:hidden}
+}
+.ferry.reunion nav {opacity:.36}
+.ferry.reunion nav:hover,.ferry.reunion nav:focus-within {opacity:1}
+.ferry.reunion #sister-verse {bottom:9%;letter-spacing:.018em}

@@ -289,8 +289,10 @@ export function harbour(scene, assets) {
     floaters.position.y = 0.076 * sin(f.clock * 2) + wake.value * 0.7
     lamps.position.y = -u * (1.18 + 3.07 * smooth(0, 0.85, t) * (1 - smooth(20.94, 21.8, t)))
     fog.color.setRGB(0.18 - 0.115 * u, 0.048 - 0.034 * u, 0.095 - 0.044 * u + 0.05 * wake.value)
-    key.intensity = 2.71 + impact * 2.3
-    fill.intensity = 1.75 - 0.42 * u
+    const bond = a?.id === 'sisters' ? u : 0
+    const bright = bond * smooth(1.22, 1.8, a?.t || 0) * (1 + impact * 0.71)
+    key.intensity = 2.71 + impact * 2.3 + bright * 1.25
+    fill.intensity = 1.75 - 0.42 * u + bright * 1.04
     lantern.emissive.setRGB(0.106 + impact * 0.28, 0.018 + wake.value * 0.064, 0.025 + wake.value * 0.061)
   }
 }

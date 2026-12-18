@@ -7,7 +7,14 @@ const { sin, cos, exp, max } = Math
 export function lastFerry(scene, assets, effects, pipe) {
   const boss = puppeteer(scene, assets.kurome.scene),
     set = harbour(scene, assets),
-    fx = retinue(scene, effects, pipe, boss, assets.rig.scene.getObjectByProperty('isSkinnedMesh', true))
+    fx = retinue(
+      scene,
+      effects,
+      pipe,
+      boss,
+      assets.rig.scene.getObjectByProperty('isSkinnedMesh', true),
+      assets['akame-ritual'].scene,
+    )
   const pos = new T.Vector3(),
     rot = new T.Quaternion()
   let active = 0,
@@ -92,7 +99,91 @@ export function lastFerry(scene, assets, effects, pipe) {
         small ? 56 : 37,
         smooth(0, 0.56, f.result),
       )
-    else if (a?.ultimate) {
+    else if (a?.id === 'blessing' && g.action?.id !== 'r') {
+      const d = (small ? 16 : 12.7) + g.distance * 0.25
+      const x = g.x * 0.43 - f.ox * 0.28,
+        z = g.z * 0.43 - f.oz * 0.28
+      shot(
+        x + d * sin(cam.yaw),
+        7.32 + g.distance * 0.14,
+        z + d * cos(cam.yaw),
+        x,
+        2.41,
+        z,
+        small ? 78 : 62,
+        active,
+      )
+    } else if (a?.id === 'sisters') {
+      const t = a.t
+      const meeting = still ? 0 : smooth(0.06, 0.71, t) * (1 - smooth(2.16, 3.52, t))
+      const ending = still
+        ? +(t >= 33.67 && t < 36.01)
+        : smooth(32.61, 33.73, t) * (1 - smooth(35.98, 36.77, t))
+      const picture = meeting + ending
+      const codaTime = still ? 34.73 : t
+      const lift =
+        smooth(25.03, 26.49, t) * (1 - smooth(26.76, 27.96, t)) +
+        0.65 * smooth(30.01, 31.45, t) * (1 - smooth(32.13, 32.94, t))
+      const azimuth =
+        cam.yaw +
+        Math.atan2(sin(a.view - cam.yaw), cos(a.view - cam.yaw)) * picture +
+        meeting * (0.44 - 0.205 * t) +
+        ending * (1.37 + 0.94 * smooth(33.12, 35.88, codaTime))
+      const radius = lerp(
+        (small ? 21.1 : 18.2) + 1.6 * lift,
+        6.07 - (4.54 + 0.46 * smooth(33.43, 35.84, codaTime)) * ending,
+        picture,
+      )
+      const lead = 0.396 * (1 - picture)
+      const closeness = smooth(33.72, 34.63, codaTime)
+      const offsetX =
+          (sin(a.view) * (0.314 - 0.13 * closeness) + 0.067 * cos(a.view) * closeness) * ending,
+        offsetZ = (cos(a.view) * (0.314 - 0.13 * closeness) - 0.067 * sin(a.view) * closeness) * ending
+      // The apparition passes between windows on a free orbit. Only the
+      // likeness in the glass follows. All combat positions stay in world space.
+      const rel = azimuth - a.view
+      a.apse = azimuth - 0.64 * sin(rel)
+      if (t >= 32.33) {
+        if (a.coda == null) a.coda = Math.atan2(sin(a.apse - a.view), cos(a.apse - a.view))
+        a.apse = a.view + a.coda * (1 - smooth(32.33, 33.62, t))
+      }
+      const high = (1 - cos(azimuth - a.apse)) * (1 - picture)
+      const impactDip = still ? 0 : impact * (1 - picture)
+      shot(
+        sin(azimuth) * radius + f.x * lead - f.ox - offsetX,
+        lerp(
+          15.82 - lift * 1.89 + high * 7 - impactDip * 0.64,
+          1.59 + meeting * 0.11 + ending * 0.068,
+          picture,
+        ),
+        cos(azimuth) * radius + f.z * lead - f.oz - offsetZ,
+        f.x * lead - f.ox - offsetX,
+        lerp(
+          1.74 + lift * 2.43,
+          4.02 - ending * (2.48 + 0.088 * smooth(35.16, 35.85, codaTime)),
+          picture,
+        ),
+        f.z * lead - f.oz - offsetZ,
+        small ? 77 - ending * 21 : 64 - 6 * meeting - 24 * ending,
+        Math.max(ending, u),
+        -0.025 * meeting,
+      )
+      if (!still && t > 0.31 && t < 1.29) {
+        const b = a.view + Math.PI - 0.49 + 0.15 * (t - 0.31)
+        const d = (small ? 1.43 : 1.18) + 0.17 * (1.29 - t)
+        shot(
+          focus.x + d * sin(b),
+          focus.y - 0.084,
+          focus.z + d * cos(b),
+          focus.x,
+          focus.y - 0.038,
+          focus.z,
+          36,
+          1,
+          0.018 * (1 - t),
+        )
+      }
+    } else if (a?.ultimate) {
       const queen = a.id === 'ninth',
         time = a.t
       const reveal = still ? 1 : smooth(0.65, queen ? 2.54 : 2.27, time)

@@ -1,3 +1,5 @@
+import { duet } from './duet'
+import { sacrament } from './sacrament'
 import { bequest } from './bequest'
 import { impressions } from './shroud'
 import { scorePlate } from './score'
@@ -242,7 +244,7 @@ function petals(root) {
     m.instanceMatrix.needsUpdate = true
   }
 }
-export function retinue(scene, effects, pipe, boss, source) {
+export function retinue(scene, effects, pipe, boss, source, sister) {
   const root = new T.Group(),
     silk = new T.Group()
   scene.add(root)
@@ -250,6 +252,7 @@ export function retinue(scene, effects, pipe, boss, source) {
   const spectacle = procession(silk, pipe),
     works = clockwork(root, pipe)
   const { start, stroke, write, cord, finish, texture } = textiles(silk, pipe)
+  let rite, blades
   const plates = impressions()
   const actors = company(root, boss, pipe),
     props = mechanisms(root, pipe, source),
@@ -346,6 +349,18 @@ export function retinue(scene, effects, pipe, boss, source) {
     tip.copy(boss.tip).sub(root.position)
     props.update(f, tip)
     spectacle.update(f, reduced)
+    const holy = a?.id === 'sisters' || a?.id === 'blessing'
+    if (holy && !rite) rite = sacrament(root, boss, cord, sister, pipe)
+    rite?.(f, camera, holy, reduced)
+    if (a?.id === 'sisters' && !blades) blades = duet(silk, root, pipe, boss, texture)
+    blades?.(f, reduced)
+    if (holy) {
+      ground(null, null, reduced)
+      fade(null, null, reduced)
+      burst(null, -1, false)
+      finish()
+      return
+    }
     ground(a, p, reduced)
     fade(a, l, reduced)
     const big = l?.kind === 'chandelier'

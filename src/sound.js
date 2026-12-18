@@ -116,13 +116,13 @@ export class Sound {
     if (loop) src.level = gain.gain
     gain.gain.value = vol
     src.connect(gain).connect(p).connect(this.mix)
-    if (k === 'n_fable' || k === 'kn_waltz' || k === 'kn_choir') {
+    if (k==='kn_heirloom'||k === 'n_fable' || k === 'kn_waltz' || k === 'kn_choir') {
       this.story = {
         src,
         gain,
         vol,
         k,
-        id: k === 'kn_waltz' ? 'ball' : k === 'kn_choir' ? 'ninth' : 'final',
+        id: k==='kn_heirloom'?'sisters':k === 'kn_waltz' ? 'ball' : k === 'kn_choir' ? 'ninth' : 'final',
         at: k === 'kn_waltz' ? 4.05 : k === 'kn_choir' ? 10.04 : 0,
         started: ctx.currentTime - offset,
       }

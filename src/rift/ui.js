@@ -7,7 +7,7 @@ import './rift.css'
 const $ = (s) => document.querySelector(s)
 function travel(state, mode) {
   const url = new URL(location.href)
-  if (mode === 'expeditions' || mode === 'kurome') url.searchParams.delete('difficulty')
+  if (mode === 'expeditions') url.searchParams.delete('difficulty')
   url.searchParams.set('mode', mode)
   url.searchParams.set('style', state.g.kit)
   location.assign(url.href)
@@ -67,7 +67,7 @@ export function riftUI(state, input) {
   $('.reference').insertAdjacentHTML(
     'beforeend',
     ferry
-      ? '<br>Silver graves seal the buried. Red marks danger.<br>Return to footprints and follow the ivory dancer.<br>Stand in a handprint to survive the final cut.'
+      ? '<br>Silver graves seal the buried. Red marks danger.<br>Return to footprints and follow the ivory dancer.<br>Stand in a handprint to survive the final cut.<br>Hard · Lead Akame’s blade through the rose, then<br>sidestep on the click. Each cut widens the white petals.'
       : veil
         ? '<br>Sever the Seam reads your escape. Turn out of the second cut<br>or cross the silver scar to reflect it and damage her guard.<span id="veil-guide" hidden><br>Vespers of Ruin · Avoid glass lanes and all echo pillars.<br>Run in as the walls fall, then out before the bell drops.<br>Funeral for Two · Leave all five red lilies. Hide in either silver lily.</span>'
         : folio
@@ -107,12 +107,15 @@ export function riftUI(state, input) {
  <div id="movement"><small></small><b>${title}</b>
  <div class="boss-life"><i></i></div><div class="resolve"><i></i></div><em></em></div>
  <div id="instruction"><b></b><span></span><i></i></div>
+ ${ferry ? '<div id="sister-verse"></div>' : ''}
  <div id="applause"><strong></strong></div>
  <div id="endscreen"><div class="bill-sign"><i></i>${emblem}<i></i></div><div class="bill-over">Boss Rift</div><b></b><p></p><button id="retry">Fight again</button><button id="leave-rift">Return to Expeditions</button></div>`,
   )
-  const names = (veil ? Object.values(hardSpells) : repertoire(state.g.field).map((id) => hardMoves[id]))
-    .map((move) => move.name)
-    .join('  ·  ')
+  const names = ferry
+    ? 'Silent Benediction  ·  Eternal Sisterhood'
+    : (veil ? Object.values(hardSpells) : repertoire(state.g.field).map((id) => hardMoves[id]))
+        .map((move) => move.name)
+        .join('  ·  ')
   function syncDifficulty() {
     const hard = state.g.hard
     hud.classList.toggle('hard', hard)
@@ -120,7 +123,7 @@ export function riftUI(state, input) {
     $('#normal').setAttribute('aria-pressed', String(!hard))
     $('#hard').setAttribute('aria-pressed', String(hard))
     $('#risk').textContent = hard
-      ? veil
+      ? veil || ferry
         ? '+50% HP  ·  +30% DMG  ·  3 ultimates'
         : '+50% HP  ·  +30% DMG  ·  2 new moves'
       : '4 abilities  ·  2 ultimates'
@@ -130,7 +133,6 @@ export function riftUI(state, input) {
     $('#endscreen .bill-over').textContent = hard ? 'Boss Rift · Hard' : 'Boss Rift'
   }
   function choose(hard) {
-    if (ferry) return
     if (state.g.field.state !== 'ready' || state.g.hard === hard) return
     const url = new URL(location.href)
     if (hard) url.searchParams.set('difficulty', 'hard')
@@ -192,8 +194,26 @@ export function riftUI(state, input) {
         a = f.cast
       hud.classList.toggle(
         'rift-aria',
-        !!a?.ultimate || (night && (a?.id === 'dive' || a?.id === 'wire')),
+        !!a?.ultimate ||
+          (ferry && a?.id === 'blessing') ||
+          (night && (a?.id === 'dive' || a?.id === 'wire')),
       )
+      if (ferry) {
+        hud.classList.toggle('sword-duet', a?.id === 'sisters' && a.t > 2.69 && a.t < 25)
+        hud.classList.toggle('last-vow', a?.id === 'sisters' && a.t > 24.99)
+        hud.classList.toggle('reunion', a?.id === 'sisters' && (a.t < 2.69 || a.t > 32.18))
+        let line = ''
+        if (a?.id === 'sisters') {
+          const t = a.t
+          if (t > 0.56 && t < 2.87) line = 'Welcome home, Sis.'
+          else if (t > 3.23 && t < 5.48) line = 'Follow my lead, just like old times.'
+          else if (t > 10.05 && t < 12.18) line = 'Don’t cut that thread.'
+          else if (t > 16.32 && t < 18.68) line = 'Don’t leave me alone again!'
+          else if (t > 25.72 && t < 28.13) line = 'Now we’ll always be together.'
+          else if (t > 33.46 && t < 35.98) line = 'Hey… will you hold me?'
+        }
+        show('#sister-verse', line)
+      }
       if (hud.dataset.play !== f.state) hud.dataset.play = f.state
       $('.title-shot').style.opacity = f.intro > 5.05 && f.intro < 6.93 ? 1 : 0
       $('#endscreen').classList.toggle('result', f.result > 1.7)
@@ -235,22 +255,24 @@ export function riftUI(state, input) {
       show(
         '#movement em',
         [
-          ferry && a?.sealed
-            ? 'Grave sealed'
-            : ferry && a?.id === 'ball'
-              ? 'Steps  ' +
-                (a.dances || 0) +
-                ' / 6' +
-                (a.knots ? '   ·   Curse +' + 22 * a.knots + '%' : '')
-              : ferry && a?.id === 'ninth' && a.t > 4.84
-                ? 'Imprints  ' + (a.t >= 9.12 ? 2 : 1) + ' / 2'
-                : a?.id === 'cocoon' && !a.broken && a.t < a.beats[0]
-                  ? 'Cocoon ' + fmt(a.seal)
-                  : f.hpGate
-                    ? 'Guarded'
-                    : g.venom.stacks
-                      ? 'Venom ×' + g.venom.stacks
-                      : '',
+          ferry && a?.id === 'sisters'
+            ? 'Threads cut  ' + (a.freed || 0) + ' / 3'
+            : ferry && a?.sealed
+              ? 'Grave sealed'
+              : ferry && a?.id === 'ball'
+                ? 'Steps  ' +
+                  (a.dances || 0) +
+                  ' / 6' +
+                  (a.knots ? '   ·   Curse +' + 22 * a.knots + '%' : '')
+                : ferry && a?.id === 'ninth' && a.t > 4.84
+                  ? 'Imprints  ' + (a.t >= 9.12 ? 2 : 1) + ' / 2'
+                  : a?.id === 'cocoon' && !a.broken && a.t < a.beats[0]
+                    ? 'Cocoon ' + fmt(a.seal)
+                    : f.hpGate
+                      ? 'Guarded'
+                      : g.venom.stacks
+                        ? 'Venom ×' + g.venom.stacks
+                        : '',
           f.locked ? '◆ Locked' : '',
         ]
           .filter(Boolean)

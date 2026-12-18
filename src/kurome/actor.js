@@ -46,7 +46,138 @@ const slash = (t) => [
   [t, strike],
   [t + 0.18, end],
 ]
+const prayer = P(0.078, -0.21, -0.16, 0.06, pull, high, 1.08, -0.44)
+const cradle = P(0.118, 0.22, 0.15, -0.14, pluck, hilt, -0.12, 0.27)
 const tracks = {
+  blessing: [
+    [0, idle],
+    [0.67, shy],
+    [1.42, prayer],
+    [1.77, lift],
+    [1.96, strike],
+    [2.19, end],
+    [2.94, cradle],
+    [3.49, returning],
+    [3.68, direct],
+    [3.89, bow],
+    [4.72, idle],
+  ],
+  sisters: [
+    [0, idle],
+    [0.51, shy],
+    [1.45, P(0.034, 0.18, -0.13, -0.09, reach, low, -0.38, -0.39)],
+    [2.18, prayer],
+    [3.11, cradle],
+    [3.75, call],
+    [4.61, ready],
+    ...slash(5.7),
+    [6.41, cradle],
+    [7.15, lift],
+    [7.42, tug],
+    [7.83, shy],
+    [8.44, returning],
+    ...slash(9.5),
+    [10.32, cradle],
+    ...[13.7, 19.45, 25.05].flatMap((t, i) => [
+      [t - 2.61, i === 0 ? prayer : call],
+      [t - 1.63, P(0.068, -0.51, -0.18, 0.13, high, trail, -0.73, -0.26)],
+      [t - 1.01, direct],
+      [t - 0.33, P(0.148, 0.37, 0.04, -0.06, reach, hilt, 0.7, -0.05)],
+      [t, tug],
+      [t + 0.31, P(0.18, -0.41, 0.34, 0.08, pull, arm, 0.57, 0.12)],
+      ...(i === 0
+        ? [...slash(15.5), [16.34, fold]]
+        : i === 1
+          ? [
+              [20.21, bow],
+              [20.88, lift],
+              [21.18, P(0.28, -0.93, 0.48, 0.16, trail, reach, -1.03)],
+              [21.47, returning],
+              [22, shy],
+            ]
+          : []),
+    ]),
+    [25.87, shy],
+    [26.65, cradle],
+    [27.86, prayer],
+    [28.39, lift],
+    [28.6, direct],
+    [29.09, bow],
+    [30.05, P(0.09, 0.27, -0.13, 0.04, arm, trail, -0.23, -0.33)],
+    [31.47, P(0.05, -0.13, -0.17, 0, high, high, -0.16, -0.54)],
+    [31.92, prayer],
+    [32.1, P(0.23, 0.29, 0.3, 0.05, pull, hilt, 0.82, 0.14)],
+    [32.5, fold],
+    // Let go of the hilt. The hands reach first, then close behind her back.
+    [33.14, P(0.116, -0.22, 0.15, -0.04, pluck, low, -0.13, -0.27)],
+    [
+      33.79,
+      P(
+        0.048,
+        0.06,
+        -0.045,
+        0.054,
+        [0.57, -0.22, 0.83, -0.2, 0.52, 1],
+        [0.73, -0.52, 0.52, 0.17, -0.18, 1],
+        0.12,
+        -0.25,
+      ),
+    ],
+    [
+      34.24,
+      P(
+        0.03,
+        0.05,
+        0.105,
+        0.067,
+        [0.44, -0.12, 1, -0.23, 0.17, 0.97],
+        [0.63, -0.42, 1, -0.22, 0.35, 0.95],
+        0.18,
+        -0.144,
+      ),
+    ],
+    [
+      34.63,
+      P(
+        0.049,
+        0.03,
+        0.19,
+        0.103,
+        [0.99, -0.22, 0.55, 0.37, 0.38, 1],
+        [-0.18, -0.39, 1, -0.6, 0.41, 1],
+        0.18,
+        0.03,
+      ),
+    ],
+    [
+      35.38,
+      P(
+        0.072,
+        0.022,
+        0.225,
+        0.129,
+        [0.98, -0.22, 0.56, 0.35, 0.4, 1],
+        [-0.25, -0.36, 1, -0.6, 0.41, 1],
+        0.21,
+        0.13,
+      ),
+    ],
+    [
+      35.87,
+      P(
+        0.125,
+        0.06,
+        0.34,
+        0.095,
+        [0.35, -0.25, 0.91, -1, 0.56, 0.32],
+        [0.24, -0.43, 0.9, -1, 0.52, 0.4],
+        0.14,
+        0.27,
+      ),
+    ],
+    [36.33, bow],
+    [36.8, idle],
+  ],
   intro: [
     [0, ready],
     [1.34, shy],
@@ -294,8 +425,10 @@ export function puppeteer(scene, model) {
       // only those front fragments; keep the brow and eyes on the rear surface.
       const motion = { value: new T.Vector2() }
       m.userData.motion = motion
+      m.userData.candle = { value: 0 }
       m.onBeforeCompile = (s) => {
         s.uniforms.sway = motion
+        s.uniforms.candle = m.userData.candle
         s.uniforms.thigh = { value: thigh }
         s.uniforms.patella = { value: patella }
         s.vertexShader =
@@ -328,7 +461,7 @@ export function puppeteer(scene, model) {
         `,
         )
         s.fragmentShader =
-          'varying float panel; varying vec3 restPoint;\n' +
+          'uniform float candle; varying float panel; varying vec3 restPoint;\n' +
           s.fragmentShader.replace(
             '#include <map_fragment>',
             `
@@ -356,6 +489,8 @@ export function puppeteer(scene, model) {
           `
  float rim=pow(max(.0001,1.-abs(dot(normal,normalize(vViewPosition+vec3(1.e-6))))),3.);
  outgoingLight=diffuseColor.rgb*.84+outgoingLight*.27+vec3(.35,.095,.068)*rim+emissive;
+ outgoingLight*=1.-candle*vec3(.13,.235,.226);
+ outgoingLight+=candle*vec3(.67,.21,.068)*rim;
  #include <opaque_fragment>`,
         )
       }
@@ -436,18 +571,31 @@ export function puppeteer(scene, model) {
     const glide = id === 'ball' ? smooth(1.48, 2.92, t) * (1 - smooth(19.06, 19.33, t)) : 0
     const leap = f.leap ? sin(PI * smooth(0, f.leap.span, t - f.leap.start)) : 0
     const jump = flight ? sin(PI * smooth(0.13, 0.75, t)) : 0
+    const boundLift =
+      id === 'sisters'
+        ? a.ku.lift + 0.36 * a.ku.lean + 1.05 * smooth(25.62, 27.09, t) * (1 - smooth(32, 33.17, t))
+        : 0
     const height =
+      boundLift +
       hanging * (1.36 + 0.18 * sin(3 * t) + 0.94 * smooth(17.4, 20.4, t)) +
       glide * (0.42 + 0.24 * cos(t * 3.2) + 2.46 * smooth(16.39, 18.96, t)) +
       leap * 1.13 +
       jump * 0.94
-    const pose = land(id, dt, reset, height, Math.max(jump, leap, hanging, glide))
+    const pose = land(
+      id,
+      dt,
+      reset,
+      height,
+      Math.max(jump, leap, hanging, glide, Math.min(1, boundLift * 2)),
+    )
     const air = pose.air
     const st = pivot(f.yaw, air, dt, reset)
     const hurt = exp(-max(0, time - f.hitAt) * 17),
       breath = sin(time * 2.5)
-    const y = p[1],
-      x = p[2] + 0.014 * breath - hurt * 0.11,
+    const snap = id === 'sisters' && a.marks[a.fired - 1]?.cut ? t - a.marks[a.fired - 1].time : -1
+    const recoil = snap >= 0 ? sin(16 * snap) * exp(-4 * snap) : 0
+    const y = p[1] + 0.32 * recoil,
+      x = p[2] - 0.28 * recoil + 0.014 * breath - hurt * 0.11,
       z = p[3] + st.lean + hanging * 0.092 * sin(t * 3.21)
     for (const m of mat) {
       m.emissive.setRGB(
@@ -455,6 +603,13 @@ export function puppeteer(scene, model) {
         hurt * 0.13 + glide * 0.034,
         hurt * 0.07 + glide * 0.036,
       )
+      m.userData.candle.value =
+        id === 'sisters'
+          ? smooth(0.0, 0.29, t) -
+            smooth(2.62, 3.32, t) +
+            smooth(33.12, 33.57, t) -
+            smooth(35.92, 36.57, t)
+          : 0
       const sway = m.userData.motion.value
       if (reset) sway.set(0, 0)
       const k = 1 - exp(-dt * 12)
@@ -526,7 +681,9 @@ export function puppeteer(scene, model) {
     root.position.y = pose.height
     root.updateMatrixWorld(true)
     root.localToWorld(hand)
-    blade.visible = !(id === 'heir' && t > 1.67 && t < 2.68)
+    const release = id === 'sisters' ? smooth(32.26, 32.93, t) - smooth(36.18, 36.8, t) : 0
+    blade.visible = release < 1 && !(id === 'heir' && t > 1.67 && t < 2.68)
+    blade.scale.setScalar(1 - release)
     blade.localToWorld(tip.set(0.07, 1.027, 0))
     b.Head.getWorldPosition(focus)
     focus.y += 0.065

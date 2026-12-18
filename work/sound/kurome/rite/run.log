@@ -1,0 +1,320 @@
+vespers
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  SA3 → MLX  text-to-audio
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+      prompt  'A single pair of huge raven wings unfurling, close detailed heavy feather rustling, a hushed cathedral ambience, dark fantasy game sound.'
+  neg prompt  'speech, lyrics, pop drums, EDM, clipping, distorted recording, background noise'  (ignored: --cfg=1.0, no uncond branch)
+         dit  medium          decoder  same-l    
+        σmax  1.00
+     seconds  4.0s              steps  8                  seed  392617
+   DiT dtype  fp16                cfg  1.0
+       T_lat  44 (4.09s → trimmed to 4.0s)
+
+  [1/5] T5Gemma encode ·································   403 ms
+        embeds (1, 256, 768) mlx.core.float16
+  [2/5] Conditioning ···································     5 ms
+        cross_attn (1, 257, 768)   global (1, 768)
+  [3/5] DiT — load + sample (8 steps, σmax=1.00)
+        load 2.0s
+        schedule  1.000 · 0.994 · 0.984 · 0.958 · 0.891 · 0.746 · 0.512 · 0.274 · 0.000
+        sample 1493 ms  (187 ms/step)
+  [4/5] Decoder (same-l, FP32)
+        load 499 ms
+        decode un-chunked  →  157 ms   patches (1, 512, 704)
+  [5/5] Unpatch + write WAV ····························     2 ms
+        audio (2, 176400)   peak 0.778   rms 0.122
+
+  Peak RAM by stage
+    T5Gemma encode  █████···················    748 MB
+    Conditioning    ███·····················    539 MB
+    DiT load        █████████████████·······   2.71 GB
+    DiT sample      ████████████████████████   3.81 GB ←  max
+    Decoder load    ██████████··············   1.59 GB
+    Decode          █████████████████·······   2.69 GB
+    Unpatch + WAV   ██████████··············   1.59 GB
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  done   4.61s wall  →  4.0s audio  →  0.87× realtime   peak RAM  3.81 GB   seed 392617
+  ▸ saved  /Users/quangvictornguyen/Downloads/mihoyo/work/sound/kurome/rite/vespers.wav
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+edict
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  SA3 → MLX  text-to-audio
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+      prompt  'A single brutal downstroke of a ceremonial sword through a heavy iron harp, bright blade attack deep impact, strings snapping with metallic resonance.'
+  neg prompt  'speech, lyrics, pop drums, EDM, clipping, distorted recording, background noise'  (ignored: --cfg=1.0, no uncond branch)
+         dit  medium          decoder  same-l    
+        σmax  1.00
+     seconds  3.0s              steps  8                  seed  392618
+   DiT dtype  fp16                cfg  1.0
+       T_lat  33 (3.07s → trimmed to 3.0s)
+
+  [1/5] T5Gemma encode ·································   214 ms
+        embeds (1, 256, 768) mlx.core.float16
+  [2/5] Conditioning ···································     4 ms
+        cross_attn (1, 257, 768)   global (1, 768)
+  [3/5] DiT — load + sample (8 steps, σmax=1.00)
+        load 1.1s
+        schedule  1.000 · 0.994 · 0.984 · 0.958 · 0.891 · 0.746 · 0.512 · 0.274 · 0.000
+        sample 1520 ms  (190 ms/step)
+  [4/5] Decoder (same-l, FP32)
+        load 500 ms
+        decode chunked (chunk=2, ovl=2)  →  425 ms   patches (1, 512, 528)
+  [5/5] Unpatch + write WAV ····························     1 ms
+        audio (2, 132300)   peak 0.401   rms 0.028
+
+  Peak RAM by stage
+    T5Gemma encode  █████···················    748 MB
+    Conditioning    ███·····················    539 MB
+    DiT load        █████████████████·······   2.71 GB
+    DiT sample      ████████████████████████   3.80 GB ←  max
+    Decoder load    ██████████··············   1.59 GB
+    Decode          ████████████············   1.93 GB
+    Unpatch + WAV   ██████████··············   1.59 GB
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  done   3.79s wall  →  3.0s audio  →  0.79× realtime   peak RAM  3.80 GB   seed 392618
+  ▸ saved  /Users/quangvictornguyen/Downloads/mihoyo/work/sound/kurome/rite/edict.wav
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+vow
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  SA3 → MLX  text-to-audio
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+      prompt  'A haunting intimate wordless solo soprano humming a quiet bittersweet lullaby, large stone chapel reverb, D minor, no accompaniment.'
+  neg prompt  'speech, lyrics, pop drums, EDM, clipping, distorted recording, background noise'  (ignored: --cfg=1.0, no uncond branch)
+         dit  medium          decoder  same-l    
+        σmax  1.00
+     seconds  8.0s              steps  8                  seed  392619
+   DiT dtype  fp16                cfg  1.0
+       T_lat  87 (8.08s → trimmed to 8.0s)
+
+  [1/5] T5Gemma encode ·································   201 ms
+        embeds (1, 256, 768) mlx.core.float16
+  [2/5] Conditioning ···································     3 ms
+        cross_attn (1, 257, 768)   global (1, 768)
+  [3/5] DiT — load + sample (8 steps, σmax=1.00)
+        load 1.2s
+        schedule  1.000 · 0.994 · 0.984 · 0.958 · 0.891 · 0.746 · 0.512 · 0.274 · 0.000
+        sample 1744 ms  (218 ms/step)
+  [4/5] Decoder (same-l, FP32)
+        load 503 ms
+        decode chunked (chunk=2, ovl=2)  →  1219 ms   patches (1, 512, 1392)
+  [5/5] Unpatch + write WAV ····························     4 ms
+        audio (2, 352800)   peak 0.328   rms 0.055
+
+  Peak RAM by stage
+    T5Gemma encode  █████···················    748 MB
+    Conditioning    ███·····················    539 MB
+    DiT load        █████████████████·······   2.71 GB
+    DiT sample      ████████████████████████   3.86 GB ←  max
+    Decoder load    ██████████··············   1.59 GB
+    Decode          ████████████············   1.94 GB
+    Unpatch + WAV   ██████████··············   1.59 GB
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  done   4.92s wall  →  8.0s audio  →  1.63× realtime   peak RAM  3.86 GB   seed 392619
+  ▸ saved  /Users/quangvictornguyen/Downloads/mihoyo/work/sound/kurome/rite/vow.wav
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+apse
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  SA3 → MLX  text-to-audio
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+      prompt  'Heavy stone vault opening, deep stone scraping, a deep church bell toll and a long cavernous echo, cinematic foley.'
+  neg prompt  'speech, lyrics, pop drums, EDM, clipping, distorted recording, background noise'  (ignored: --cfg=1.0, no uncond branch)
+         dit  medium          decoder  same-l    
+        σmax  1.00
+     seconds  5.0s              steps  8                  seed  392620
+   DiT dtype  fp16                cfg  1.0
+       T_lat  54 (5.02s → trimmed to 5.0s)
+
+  [1/5] T5Gemma encode ·································   174 ms
+        embeds (1, 256, 768) mlx.core.float16
+  [2/5] Conditioning ···································     4 ms
+        cross_attn (1, 257, 768)   global (1, 768)
+  [3/5] DiT — load + sample (8 steps, σmax=1.00)
+        load 1.0s
+        schedule  1.000 · 0.994 · 0.984 · 0.958 · 0.891 · 0.746 · 0.512 · 0.274 · 0.000
+        sample 1424 ms  (178 ms/step)
+  [4/5] Decoder (same-l, FP32)
+        load 502 ms
+        decode un-chunked  →  206 ms   patches (1, 512, 864)
+  [5/5] Unpatch + write WAV ····························     2 ms
+        audio (2, 220500)   peak 0.622   rms 0.068
+
+  Peak RAM by stage
+    T5Gemma encode  █████···················    748 MB
+    Conditioning    ███·····················    539 MB
+    DiT load        █████████████████·······   2.71 GB
+    DiT sample      ████████████████████████   3.82 GB ←  max
+    Decoder load    ██████████··············   1.59 GB
+    Decode          ██████████████████······   2.92 GB
+    Unpatch + WAV   ██████████··············   1.59 GB
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  done   3.41s wall  →  5.0s audio  →  1.47× realtime   peak RAM  3.82 GB   seed 392620
+  ▸ saved  /Users/quangvictornguyen/Downloads/mihoyo/work/sound/kurome/rite/apse.wav
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+embrace
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  SA3 → MLX  text-to-audio
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+      prompt  'A tight braided silk rope suddenly pulled taut with a fast snapping whip and deep resonant cello string pluck.'
+  neg prompt  'speech, lyrics, pop drums, EDM, clipping, distorted recording, background noise'  (ignored: --cfg=1.0, no uncond branch)
+         dit  medium          decoder  same-l    
+        σmax  1.00
+     seconds  3.0s              steps  8                  seed  392621
+   DiT dtype  fp16                cfg  1.0
+       T_lat  33 (3.07s → trimmed to 3.0s)
+
+  [1/5] T5Gemma encode ·································   212 ms
+        embeds (1, 256, 768) mlx.core.float16
+  [2/5] Conditioning ···································     3 ms
+        cross_attn (1, 257, 768)   global (1, 768)
+  [3/5] DiT — load + sample (8 steps, σmax=1.00)
+        load 1.0s
+        schedule  1.000 · 0.994 · 0.984 · 0.958 · 0.891 · 0.746 · 0.512 · 0.274 · 0.000
+        sample 1480 ms  (185 ms/step)
+  [4/5] Decoder (same-l, FP32)
+        load 469 ms
+        decode chunked (chunk=2, ovl=2)  →  424 ms   patches (1, 512, 528)
+  [5/5] Unpatch + write WAV ····························     2 ms
+        audio (2, 132300)   peak 0.793   rms 0.073
+
+  Peak RAM by stage
+    T5Gemma encode  █████···················    748 MB
+    Conditioning    ███·····················    539 MB
+    DiT load        █████████████████·······   2.71 GB
+    DiT sample      ████████████████████████   3.80 GB ←  max
+    Decoder load    ██████████··············   1.59 GB
+    Decode          ████████████············   1.93 GB
+    Unpatch + WAV   ██████████··············   1.59 GB
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  done   3.63s wall  →  3.0s audio  →  0.83× realtime   peak RAM  3.80 GB   seed 392621
+  ▸ saved  /Users/quangvictornguyen/Downloads/mihoyo/work/sound/kurome/rite/embrace.wav
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+requiem
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  SA3 → MLX  text-to-audio
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+      prompt  'Gothic orchestral tragedy in D minor, sorrowful solo cello interrupted by frantic string ostinato and a majestic pipe organ crescendo, massive cathedral acoustics.'
+  neg prompt  'speech, lyrics, pop drums, EDM, clipping, distorted recording, background noise'  (ignored: --cfg=1.0, no uncond branch)
+         dit  medium          decoder  same-l    
+        σmax  1.00
+     seconds  12.0s             steps  8                  seed  392622
+   DiT dtype  fp16                cfg  1.0
+       T_lat  130 (12.07s → trimmed to 12.0s)
+
+  [1/5] T5Gemma encode ·································   186 ms
+        embeds (1, 256, 768) mlx.core.float16
+  [2/5] Conditioning ···································     4 ms
+        cross_attn (1, 257, 768)   global (1, 768)
+  [3/5] DiT — load + sample (8 steps, σmax=1.00)
+        load 1.0s
+        schedule  1.000 · 0.994 · 0.984 · 0.958 · 0.891 · 0.746 · 0.512 · 0.274 · 0.000
+        sample 1851 ms  (231 ms/step)
+  [4/5] Decoder (same-l, FP32)
+        load 482 ms
+        decode un-chunked  →  469 ms   patches (1, 512, 2080)
+  [5/5] Unpatch + write WAV ····························     5 ms
+        audio (2, 529200)   peak 1.082   rms 0.178
+
+  Peak RAM by stage
+    T5Gemma encode  ████····················    748 MB
+    Conditioning    ███·····················    539 MB
+    DiT load        █████████████████·······   2.71 GB
+    DiT sample      ████████████████████████   3.92 GB ←  max
+    Decoder load    ██████████··············   1.59 GB
+    Decode          ████████████████████····   3.24 GB
+    Unpatch + WAV   ██████████··············   1.60 GB
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  done   4.07s wall  →  12.0s audio  →  2.95× realtime   peak RAM  3.92 GB   seed 392622
+  ▸ saved  /Users/quangvictornguyen/Downloads/mihoyo/work/sound/kurome/rite/requiem.wav
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+riven
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  SA3 → MLX  text-to-audio
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+      prompt  'One catastrophic strike of a gigantic steel sword, splintering porcelain and breaking chains scattering across marble, powerful cinematic bass impact.'
+  neg prompt  'speech, lyrics, pop drums, EDM, clipping, distorted recording, background noise'  (ignored: --cfg=1.0, no uncond branch)
+         dit  medium          decoder  same-l    
+        σmax  1.00
+     seconds  4.0s              steps  8                  seed  392623
+   DiT dtype  fp16                cfg  1.0
+       T_lat  44 (4.09s → trimmed to 4.0s)
+
+  [1/5] T5Gemma encode ·································   201 ms
+        embeds (1, 256, 768) mlx.core.float16
+  [2/5] Conditioning ···································     3 ms
+        cross_attn (1, 257, 768)   global (1, 768)
+  [3/5] DiT — load + sample (8 steps, σmax=1.00)
+        load 0.9s
+        schedule  1.000 · 0.994 · 0.984 · 0.958 · 0.891 · 0.746 · 0.512 · 0.274 · 0.000
+        sample 1514 ms  (189 ms/step)
+  [4/5] Decoder (same-l, FP32)
+        load 463 ms
+        decode un-chunked  →  162 ms   patches (1, 512, 704)
+  [5/5] Unpatch + write WAV ····························     2 ms
+        audio (2, 176400)   peak 1.220   rms 0.183
+
+  Peak RAM by stage
+    T5Gemma encode  █████···················    748 MB
+    Conditioning    ███·····················    539 MB
+    DiT load        █████████████████·······   2.71 GB
+    DiT sample      ████████████████████████   3.81 GB ←  max
+    Decoder load    ██████████··············   1.59 GB
+    Decode          █████████████████·······   2.69 GB
+    Unpatch + WAV   ██████████··············   1.59 GB
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  done   3.29s wall  →  4.0s audio  →  1.21× realtime   peak RAM  3.81 GB   seed 392623
+  ▸ saved  /Users/quangvictornguyen/Downloads/mihoyo/work/sound/kurome/rite/riven.wav
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+parting
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  SA3 → MLX  text-to-audio
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+      prompt  'Two isolated slow falling notes from a delicate antique celesta echoing into silence in an empty church, wistful.'
+  neg prompt  'speech, lyrics, pop drums, EDM, clipping, distorted recording, background noise'  (ignored: --cfg=1.0, no uncond branch)
+         dit  medium          decoder  same-l    
+        σmax  1.00
+     seconds  5.0s              steps  8                  seed  392624
+   DiT dtype  fp16                cfg  1.0
+       T_lat  54 (5.02s → trimmed to 5.0s)
+
+  [1/5] T5Gemma encode ·································   168 ms
+        embeds (1, 256, 768) mlx.core.float16
+  [2/5] Conditioning ···································     3 ms
+        cross_attn (1, 257, 768)   global (1, 768)
+  [3/5] DiT — load + sample (8 steps, σmax=1.00)
+        load 0.9s
+        schedule  1.000 · 0.994 · 0.984 · 0.958 · 0.891 · 0.746 · 0.512 · 0.274 · 0.000
+        sample 1373 ms  (172 ms/step)
+  [4/5] Decoder (same-l, FP32)
+        load 550 ms
+        decode un-chunked  →  232 ms   patches (1, 512, 864)
+  [5/5] Unpatch + write WAV ····························     2 ms
+        audio (2, 220500)   peak 0.505   rms 0.056
+
+  Peak RAM by stage
+    T5Gemma encode  █████···················    748 MB
+    Conditioning    ███·····················    539 MB
+    DiT load        █████████████████·······   2.71 GB
+    DiT sample      ████████████████████████   3.82 GB ←  max
+    Decoder load    ██████████··············   1.59 GB
+    Decode          ██████████████████······   2.92 GB
+    Unpatch + WAV   ██████████··············   1.59 GB
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  done   3.29s wall  →  5.0s audio  →  1.52× realtime   peak RAM  3.82 GB   seed 392624
+  ▸ saved  /Users/quangvictornguyen/Downloads/mihoyo/work/sound/kurome/rite/parting.wav
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

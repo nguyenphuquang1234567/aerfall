@@ -28,9 +28,12 @@ try {
     await page.waitForSelector('#load', { state: 'detached' })
     assert.equal(await page.evaluate(() => typeof window.qa), 'undefined')
     assert.equal(await page.locator('#playbill h1').textContent(), 'Kurome')
-    assert.equal(media.filter((s) => s.startsWith('kn_')).length, 25)
+    assert.equal(media.filter((s) => s.startsWith('kn_')).length, 33)
     assert.ok(
-      media.includes('kurome.glb') && !media.includes('mirelle.glb') && !media.includes('ilyra.glb'),
+      media.includes('kurome.glb') &&
+        media.includes('akame-ritual.glb') &&
+        !media.includes('mirelle.glb') &&
+        !media.includes('ilyra.glb'),
     )
     await hit('#enter-rift')
     await page.waitForSelector('[data-play=intro]')

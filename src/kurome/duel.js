@@ -1,3 +1,4 @@
+import { vows, cues, verses, inscribe, bound, listen, dancerPose } from './bond.js'
 import { BossRift, Theatre, rim } from '../rift/duel.js'
 import { smooth, clamp, turn, lerp } from '../combat.js'
 const { cos, sin, hypot, abs, atan2, min, max, PI } = Math
@@ -15,6 +16,21 @@ function score(name, length, orders, music, ultimate = false) {
   }
 }
 export const moves = {
+  blessing: score(
+    'Silent Benediction',
+    4.72,
+    [
+      [1.96, 'edict', 1.6, 2670, 'edict', 0.57],
+      [3.68, 'sanctum', 1.64, 3220, 'glass', 0.76],
+    ],
+    [
+      [0, 'vespers', 0.61],
+      [1.43, 'silver', 0.68],
+      [2.21, 'velvet', 0.45],
+      [3.62, 'edict', 0.59, 0.69],
+    ],
+  ),
+  sisters: score('Eternal Sisterhood', 36.8, vows, cues, true),
   heir: score(
     'A Sword by Inheritance',
     4.32,
@@ -154,7 +170,7 @@ export const moves = {
   ),
 }
 export const sounds =
-  'hush silver iaido velvet scissor snip key tick glass breath needle silk dancers waltz shoe chime fall pull choir loom palm pluck cutoff grave bye'
+  'hush silver iaido velvet scissor snip key tick glass breath needle silk dancers waltz shoe chime fall pull choir loom palm pluck cutoff grave bye vespers edict heirloom carmine ivory harrow coronet spindle'
     .split(' ')
     .map((k) => 'kn_' + k)
 const cue = (g, k, vol = 0.57, rate = 1, pan = 0) => g.emit('cue', ['kn_' + k, vol, rate, pan])
@@ -169,6 +185,9 @@ function near(p, x, z) {
   return hypot(x - p.x, z - p.z)
 }
 export const directions = {
+  edict: 'Leave the blade’s shadow',
+  sanctum: 'Return to the shadow',
+  ...verses,
   legacy: 'Slip inside the sword’s reach',
   close: 'Leave the open blades',
   open: 'Return between the blades',
@@ -189,6 +208,20 @@ export function danger(p, x, z) {
   if (!p || p.canceled) return false
   const d = near(p, x, z)
   switch (p.kind) {
+    case 'edict':
+    case 'sanctum': {
+      const outside = abs((x - p.x) * cos(p.yaw) - (z - p.z) * sin(p.yaw)) > p.r
+      return p.kind === 'edict' ? !outside : outside
+    }
+    case 'write':
+    case 'read':
+    case 'scissors':
+    case 'pin':
+    case 'prison':
+    case 'filament':
+    case 'fold':
+    case 'locket':
+      return bound(p, x, z)
     case 'legacy':
       return d >= p.inner && d <= p.r
     case 'close':
@@ -265,6 +298,25 @@ function order(f, g, a, i) {
   }
   const H = a.marks[0]
   switch (kind) {
+    case 'edict':
+    case 'sanctum': {
+      // The sword leaves a shadow on the floor. Only the shadow survives the reply.
+      p.yaw = H?.yaw ?? yaw
+      p.x = H?.x ?? T.x
+      p.z = H?.z ?? T.z
+      p.r = 2.12
+      break
+    }
+    case 'write':
+    case 'read':
+    case 'scissors':
+    case 'pin':
+    case 'prison':
+    case 'filament':
+    case 'fold':
+    case 'locket':
+      inscribe(p, a)
+      break
     case 'legacy': {
       const origin = i
         ? limit(
@@ -365,7 +417,7 @@ function order(f, g, a, i) {
   }
   a.marks.push(p)
 }
-const normals = ['heir', 'tailor', 'trace', 'casket']
+const normals = ['heir', 'tailor', 'trace', 'casket', 'blessing']
 class Opera extends Theatre {
   kurome = true
   sounds = { enter: 'kn_hush', win: 'kn_bye', lost: 'kn_cutoff', perfect: 'kn_chime' }
@@ -377,7 +429,7 @@ class Opera extends Theatre {
     [6.82, 'kn_iaido', 0.65],
   ]
   history = []
-  counters = [0, 0, 0, 0]
+  counters = [0, 0, 0, 0, 0]
   get current() {
     return this.cast?.marks[this.cast.fired]
   }
@@ -392,7 +444,10 @@ class Opera extends Theatre {
   resolve(g) {
     // Her knees are above head height during the last sword lift. Keep
     // the straight return route underneath her open even from the far rim.
-    if (this.cast?.id === 'ninth' && this.cast.t >= 16.86 && this.cast.t < 21.64) {
+    if (
+      this.cast?.id === 'sisters' ||
+      (this.cast?.id === 'ninth' && this.cast.t >= 16.86 && this.cast.t < 21.64)
+    ) {
       this.x = g.x + this.ox
       this.z = g.z + this.oz
       limit(this, rim)
@@ -407,10 +462,11 @@ class Opera extends Theatre {
       g.distance > 7 ? 2 : 1,
       hypot(g.vx, g.vz) > 2.6 ? 3 : 0.4,
       g.distance > 5 ? 2 : 1,
+      this.index === 0 ? 5 : 2.35,
     ]
     let best = -Infinity,
       n = 0
-    for (let j = 0; j < 4; j++) {
+    for (let j = 0; j < (g.hard ? 5 : 4); j++) {
       const w = scores[j] - this.counters[j] * 2.6 + ((j + this.index + this.phase) % 4) * 0.32
       if (w > best && !this.history.includes(normals[j])) {
         n = j
@@ -440,7 +496,8 @@ class Opera extends Theatre {
       hint: directions[spec.orders[0][1]],
     })
     if (a.ultimate) {
-      const next = id === 'ball' ? 2 : 3
+      if (g.hard && id === 'ninth') this.encore = true
+      const next = id === 'ball' || (g.hard && id === 'ninth') ? 2 : 3
       if (next > this.phase) {
         this.phase = next
         this.ultCycle = 0
@@ -448,6 +505,13 @@ class Opera extends Theatre {
       this.index = 0
       this.hpGate = false
       this.poise = 10300
+    }
+    if (id === 'sisters') {
+      a.choice = this.x * cos(a.view) - this.z * sin(a.view) < 0 ? -1 : 1
+      a.ku = dancerPose(a, false, {})
+      a.sis = dancerPose(a, true, {})
+      a.freed = 0
+      a.hint = 'Watch the sisters'
     }
     if (id === 'ball') {
       a.yaw += sign * 0.864
@@ -485,7 +549,15 @@ class Opera extends Theatre {
       return
     }
     if (!this.cast && (this.idle -= dt) <= 0) {
-      const u = this.hpGate ? (this.phase === 1 ? 'ball' : 'ninth') : this.repeatUlt(g, 'ball', 'ninth')
+      const u = this.hpGate
+        ? this.phase === 1
+          ? 'ball'
+          : g.hard && this.encore
+            ? 'sisters'
+            : 'ninth'
+        : g.hard
+          ? this.repeatUlt(g, 'ball', 'sisters', 'ninth')
+          : this.repeatUlt(g, 'ball', 'ninth')
       if (u && hypot(this.ox, this.oz) > 0.3) {
         this.flightPlan = { id: u, x: this.ox, z: this.oz, t: 0, start: this.yaw }
         cue(g, 'velvet')
@@ -517,7 +589,23 @@ class Opera extends Theatre {
       this.move(g, lerp(j.x, j.X, k), lerp(j.z, j.Z, k))
       if (k === 1) this.leap = null
     }
-    const face = a.id === 'ninth' ? a.view : a.id === 'ball' ? dancer(a, a.t) : atan2(g.x, g.z)
+    if (a.id === 'sisters') {
+      if (listen(this, p, a.t)) cue(g, 'tick', 0.77, p.aligned ? 1.27 : 0.79)
+      const body = dancerPose(a, false, a.ku)
+      dancerPose(a, true, a.sis)
+      this.move(g, body.x, body.z)
+    }
+    const face =
+      a.id === 'sisters'
+        ? a.ku.yaw +
+          PI * (1 - smooth(2.4, 3.62, a.t) + smooth(25.35, 27.02, a.t) - smooth(35.86, 36.8, a.t))
+        : a.id === 'blessing'
+          ? (a.marks[0]?.yaw ?? a.yaw)
+          : a.id === 'ninth'
+            ? a.view
+            : a.id === 'ball'
+              ? dancer(a, a.t)
+              : atan2(g.x, g.z)
     this.yaw = turn(this.yaw, face, 1 - Math.exp(-dt * 8))
     if (p && a.t >= p.time) {
       a.fired++
@@ -530,7 +618,21 @@ class Opera extends Theatre {
         }
         g.emit('accent', { a, i })
         cue(g, p.hit, 0.82, 1.02 - i * 0.017, clamp((p.x - this.x) * 0.03, -0.33, 0.33))
-        const mandatory = ['partner', 'chandelier', 'future', 'sever'].includes(p.kind)
+        if (p.kind === 'fold') a.kept = this.x * sin(p.yaw) + this.z * cos(p.yaw) >= 0 ? 1 : -1
+        if (p.knot && safe && p.aligned) {
+          a.freed = (a.freed || 0) + 1
+          p.cut = true
+          cue(g, 'snip', 0.53, 1.08)
+        }
+        const mandatory = [
+          'fold',
+          'locket',
+          'sanctum',
+          'partner',
+          'chandelier',
+          'future',
+          'sever',
+        ].includes(p.kind)
         if (p.kind === 'partner') {
           // Each missed step pulls another string taut. A clean beat cuts all of them.
           const knots = a.knots || 0
@@ -543,6 +645,10 @@ class Opera extends Theatre {
       a.hint = a.sealed ? 'Buried · strike now' : a.orders[i + 1] ? directions[a.orders[i + 1][1]] : ''
     }
     if (a.t >= a.length) {
+      if (a.id === 'sisters' && a.freed === 3) {
+        this.open = 2.75
+        g.emit('broken')
+      }
       if (a.id === 'ball' && a.dances === 6 && (this.phase === 3 || g.hp > g.gateHP)) {
         this.open = 2.75
         cue(g, 'chime', 0.68)
@@ -561,9 +667,10 @@ export class Kurome extends BossRift {
   constructor(emit, kit) {
     super(emit, kit, new Opera())
   }
-  setHard() {
-    this.hard = false
-    if (!this.field || this.field.state === 'ready') this.hp = this.maxLife = 159000
+  setHard(hard) {
+    if (this.field && this.field.state !== 'ready') return
+    this.hard = !!hard
+    this.hp = this.maxLife = this.hard ? 238500 : 159000
   }
   damage(power, a) {
     // A player may keep attacking through the show, but the final bow

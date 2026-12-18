@@ -62,6 +62,7 @@ if (rift)
     ferry ? 'kurome' : veil ? 'veyra' : folio ? 'nemi' : rooftop ? 'sayo' : garden ? 'mirelle' : 'ilyra',
   )
 else glbs.push('island', 'gate')
+if (ferry) glbs.push('akame-ritual')
 if (expedition) glbs.push(...Object.keys(species), 'windmill', 'spire', 'arcade')
 else if (!rift) glbs.push('dummy')
 const assets = {}

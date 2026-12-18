@@ -113,3 +113,31 @@ Thời gian trung bình chạy mô phỏng trước khi trận kết thúc, tín
 | Kurome | 13,7 | 31,0 | 28,0 |
 
 Các thử nghiệm độc lập chạy bằng `npm test`, `node qa/kurome/model.mjs`, `node qa/kurome/clear.mjs` và `node qa/kurome/pressure.mjs`. Các bài `check.mjs`, `ends.mjs`, `views.mjs`, `clearance.mjs` và `record.sh` dùng máy chủ phát triển cổng 5177. Sau khi chạy `npm run offline`, dùng `preview.mjs` với biến `AERFALL_URL` trỏ đến máy chủ bản dựng và `offline.mjs` để thử tệp HTML độc lập.
+
+## Hard · Eternal Sisterhood
+
+[Vào Hard](http://127.0.0.1:5177/?mode=kurome&difficulty=hard) · [Cắt ba dây](../../Aerfall-Eternal-Sisterhood.mp4) · [Còn một dây, giảm chuyển động](../../Aerfall-Eternal-Sisterhood-Touch.mp4)
+
+Kurome có 238.500 HP. Sát thương tăng 30%. Ba mốc 68%, 51% và 34% lần lượt gọi Waltz of the Unburied, The Ninth String và Eternal Sisterhood. Sáu vũ khí đều dùng được. Normal giữ nguyên hai mốc cũ.
+
+**Silent Benediction** kéo dài 4,72 giây. Lúc 1,96 giây, tránh bóng kiếm. Nhớ vị trí đường cắt đầu vì lúc 3,68 giây chính nó là nơi trú duy nhất. Có thể lướt xuyên cú đầu. Đến cú sau phải đứng đúng chỗ.
+
+**Eternal Sisterhood** kéo dài 36,8 giây. Giây 5,70 Kurome chém qua vị trí đã chốt. Giây 7,42 Akame cắt qua chính vị trí ấy từ góc khác. Giây 9,50 hai chị em kẹp chéo tại chỗ đứng mới.
+
+Dẫn đường kiếm của Akame qua tâm hoa hồng cho đến khi hoa trắng. Nghe tiếng chốt rồi bước ngang ra khỏi đường kiếm. Ba nhát cắt ở giây 13,70, 19,45 và 25,05 có thời gian rời đường lần lượt là 1,38, 1,22 và 1,04 giây. Đứng yên trên hoa sẽ trúng đòn. Cẩn thận cú chặn của Kurome ở giây 15,50 và 21,18, vùng gai ngoài mép sân lấn vào sâu hơn ở lần hai.
+
+Giây 28,60 chọn một trong hai cánh trắng. Giây 32,10 chỉ còn nửa bên kia sau khi hoa xoay. Hai lần này cần đứng trong vùng trắng, lướt xuyên không cứu được. Mỗi dây cắt được tăng 0,59 đơn vị vào mỗi bên tại phần rộng nhất của cánh. Cắt hết ba dây thì Akame với về phía em bằng một tay và Kurome mất thế 2,75 giây sau chiêu. Còn dây thì cả hai cổ tay bị giật lên.
+
+Nhạc và tiếng động được dựng từ chín bản Stable Audio 3 Medium MLX trong work/sound/kurome/bloodline. Sáu lời thoại dùng một lần thu Eleven v4, giọng Yuki (JTlYtJrcTzPC71hMLOxo), tệp kurome-ja.wav. Từ thư mục gốc chạy `python3 work/sound/kurome/bloodline/mix.py` để phối lại. Nhạc và lời dùng chung đồng hồ chiêu, tiếng kiếm và chốt dây phát theo sự kiện.
+
+[Akame dùng trong trận](../../public/assets/akame-ritual.glb) giữ bộ xương Mixamo và texture nhúng của tệp Meshy. Chạy `python3 work/akame_weights.py` rồi `python3 work/akame_ritual.py` với đường dẫn GLB gốc nếu nằm ngoài Downloads. Bước hai kiểm tra chỉ tọa độ UV thay đổi giữa hai bản. `node qa/kurome/mixamo.mjs` so sánh mặt, khớp và các chuyển động với tệp gốc.
+
+Chạy `npm test` để kiểm tra mốc máu, biên vùng đánh, lựa chọn trái và phải, hai kết cục và nhịp va chạm. `HARD=1 node qa/kurome/clear.mjs` chạy mô phỏng sáu vũ khí. Khi Vite chạy ở cổng 5177, `bash qa/kurome/hard.sh` quay hai chiêu theo thứ tự cố định. Thêm `TOUCH=1` để kiểm tra giao diện cảm ứng giả lập và bỏ lỡ nút thứ hai. Thêm `FULL=1` riêng để chạy trận tự động từ đầy máu theo lịch ra đòn của game.
+
+## Bản nghiên cứu cũ từ Sis.png
+
+[Xoay nhân vật](http://127.0.0.1:5177/qa/kurome/akame.html) · [Bản xem offline](../../Akame-Viewer.html) · [GLB](../../public/assets/akame.glb) · [Cảnh trong nghi lễ](../../Aerfall-Akame.mp4)
+
+Bản GLB toàn thân mở mắt ở tư thế chữ T. Khung xương có 24 khớp, gồm hai nhóm điều khiển mắt và mí riêng, hai khóe miệng, tóc, cà vạt và một nhóm ngón cho mỗi tay. Tư thế ôm, nét mặt, vương miện và dây chỉ được điều khiển trong game tại `src/kurome/sister.js`. Cảnh triệu hồi chỉ để lộ thân trên. Cận cảnh diễn ra từ giây 1,09 đến 2,66 nếu không bật giảm chuyển động.
+
+Từ thư mục dự án, chạy `node work/sister.mjs ../Sis.png` với ảnh gốc 1536 × 1024 để dựng lại GLB. Sau đó chạy `node work/sister-viewer.mjs` và `npm run offline` để đóng gói. `node qa/kurome/sister-rig.mjs` kiểm tra trọng số, khớp tay trái phải và pháp tuyến. Với Vite đang chạy ở cổng 5177, `node qa/kurome/sister.mjs` và `node qa/kurome/sister-stage.mjs` ghi các góc model và các mốc nghi lễ vào `work/record/kurome/sis/`.

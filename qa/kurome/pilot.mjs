@@ -15,6 +15,33 @@ export function pilot(g, strike = true) {
   }
   const offset = (q, n) => go(q.x + n * cos(p.yaw), q.z - n * sin(p.yaw))
   if (p && !p.canceled) {
+    if (p.kind === 'edict') return offset(p, p.x * cos(p.yaw) - p.z * sin(p.yaw) < 0 ? 4 : -4)
+    if (p.kind === 'sanctum') return go(p.x, p.z)
+    if (a.id === 'sisters') {
+      if (p.knot && !p.locked) return go(p.knot.x, p.knot.z)
+      if (p.petals) {
+        const k = p.side ? p.side * 7 : f.x * sin(p.yaw) + f.z * cos(p.yaw) > 0 ? 7 : -7
+        return go(k * sin(p.yaw), k * cos(p.yaw))
+      }
+      // Select the nearest clear patch with half a step of clearance.
+      if (!p.exit) {
+        let best = 1e3
+        for (let x = -13; x <= 13; x += 0.5)
+          for (let z = -13; z <= 13; z += 0.5) {
+            if (hypot(x, z) > (p.rim || 14) - 0.6) continue
+            if (
+              p.nodes.some((q) => Math.abs((x - q.x) * cos(q.yaw) - (z - q.z) * sin(q.yaw)) < q.r + 0.68)
+            )
+              continue
+            const score = hypot(f.x - x, f.z - z) + hypot(x, z) * 0.17
+            if (score < best) {
+              best = score
+              p.exit = { x, z }
+            }
+          }
+      }
+      return go(p.exit.x, p.exit.z)
+    }
     if (p.kind === 'coffin') return go(p.nodes[p.white].x, p.nodes[p.white].z)
     if (p.kind === 'partner' || p.kind === 'chandelier') return go(p.x, p.z)
     if (p.kind === 'sever' || p.kind === 'future') {

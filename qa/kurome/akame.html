@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="vi">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link rel="icon" href="data:," />
+  <title>Akame · Eternal Sisterhood</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #211c28;
+      color: #fff5f1;
+      font: 16px system-ui;
+      overflow: hidden;
+    }
+    main {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(ellipse at 50% 43%, #88717c 0%, #584758 43%, #201c29 92%);
+    }
+    header,
+    nav {
+      position: fixed;
+      left: clamp(14px, 4vw, 66px);
+      z-index: 2;
+    }
+    header {
+      top: 6%;
+      pointer-events: none;
+    }
+    h1 {
+      font:
+        italic 64px Georgia,
+        serif;
+      margin: 6px 0;
+    }
+    small {
+      font-size: 11px;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: #eac7ac;
+    }
+    nav {
+      bottom: 6%;
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      max-width: 94vw;
+    }
+    button {
+      border: 1px solid #ebcbba66;
+      color: #faece6;
+      font: 500 14px system-ui;
+      background: #211828b0;
+      padding: 10px 14px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    button:hover,
+    button[aria-pressed='true'] {
+      background: #f1d6be;
+      color: #391929;
+    }
+    aside {
+      position: fixed;
+      bottom: 6%;
+      right: 4%;
+      font-size: 12px;
+      opacity: 0.8;
+      pointer-events: none;
+    }
+    @media (max-width: 870px) {
+      h1 {
+        font-size: 38px;
+      }
+      aside {
+        display: none;
+      }
+      button {
+        font-size: 12px;
+        padding: 8px;
+      }
+      nav {
+        bottom: 3%;
+        max-width: 90vw;
+      }
+      header {
+        top: 3%;
+      }
+    }
+  </style>
+  <main></main>
+  <header>
+    <small>Eternal Sisterhood</small>
+    <h1>Akame</h1>
+  </header>
+  <nav>
+    <button id="face" aria-pressed="true">Cận mặt</button>
+    <button id="body">Toàn thân</button>
+    <button id="back">Mặt sau</button>
+    <button id="eyes" aria-pressed="false">Nhắm mắt</button>
+    <button id="gold" aria-pressed="false">Vương miện</button>
+  </nav>
+  <aside>Kéo để xoay · Cuộn để thu phóng</aside>
+  <script type="module">
+    import * as T from 'three'
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+    import { diadem } from '../../src/kurome/sister.js'
+    const canvas = new T.WebGLRenderer({ alpha: true, antialias: true })
+    document.querySelector('main').append(canvas.domElement)
+    const camera = new T.PerspectiveCamera(26, 1, 0.01, 20),
+      scene = new T.Scene()
+    const orbit = new OrbitControls(camera, canvas.domElement)
+    orbit.minDistance = 0.25
+    orbit.maxDistance = 12
+    orbit.minPolarAngle = Math.PI * 0.31
+    orbit.maxPolarAngle = Math.PI * 0.69
+    const { scene: model } = await new GLTFLoader().loadAsync('/assets/akame.glb')
+    scene.add(model, new T.HemisphereLight(0xfffafa, 0xb991a7, 2.05))
+    const bone = (name) => model.getObjectByName(name)
+    diadem(bone('Head'))
+    bone('VotiveGold').visible = false
+    let active = 'face'
+    const render = () => canvas.render(scene, camera)
+    function frame(id) {
+      active = id
+      const close = id === 'face'
+      const target = close ? 1.546 : 0.85
+      const w = close ? 0.47 : 1.96
+      const radius = Math.max(w, (close ? 0.33 : 1.42) / camera.aspect) / 0.46
+      orbit.target.set(0, target, 0)
+      camera.position.set(0, target, id === 'back' ? -radius : radius)
+      orbit.update()
+      for (const k of ['face', 'body', 'back'])
+        document.getElementById(k).setAttribute('aria-pressed', k === active)
+      render()
+    }
+    function resize() {
+      camera.aspect = innerWidth / innerHeight
+      camera.updateProjectionMatrix()
+      canvas.setPixelRatio(Math.min(2, devicePixelRatio))
+      canvas.setSize(innerWidth, innerHeight)
+      frame(active)
+    }
+    for (const k of ['face', 'body', 'back']) document.getElementById(k).onclick = () => frame(k)
+    for (const k of ['eyes', 'gold']) {
+      const button = document.getElementById(k)
+      button.onclick = () => {
+        const on = button.getAttribute('aria-pressed') !== 'true'
+        button.setAttribute('aria-pressed', on)
+        if (k === 'gold') bone('VotiveGold').visible = on
+        else {
+          bone('Eyes').scale.setScalar(on ? 0.0001 : 1)
+          bone('Lids').scale.setScalar(on ? 1 : 0.0001)
+          bone('LSmile').rotation.z = on ? 0.31 : 0
+          bone('RSmile').rotation.z = on ? -0.31 : 0
+        }
+        render()
+      }
+    }
+    orbit.addEventListener('change', render)
+    window.addEventListener('resize', resize)
+    resize()
+  </script>
+</html>
