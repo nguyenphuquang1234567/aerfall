@@ -63,7 +63,7 @@ try {
                   ? ['Reliquary0', 'Reliquary1', 'Manacles', 'WardKey', 'Escutcheon']
                   : id === 'ball'
                     ? ['Chandelier', 'Lustre0', 'Lustre1', 'MusicBox', 'WardKey']
-                    : ['Execution', 'SwordHand', 'Digits', 'Sabres', 'HeartTop', 'HeartBase']
+                    : ['Execution', 'SwordHand', 'Digits', 'Sabres', 'RegentCrown', 'RegentJaw']
           const matrix = scene.matrixWorld.clone(),
             instance = matrix.clone()
           const toBlade = matrix.clone(),
@@ -161,7 +161,7 @@ try {
                   'Sabres',
                 ]) {
                   const prop = qa.effects.getObjectByName(key) ?? scene.getObjectByName(key)
-                  if (prop.visible) throw Error('Leftover ' + key + ' during the heart cut')
+                  if (prop.visible) throw Error('Leftover ' + key + ' during the jaw cut')
                 }
               }
             }
@@ -187,10 +187,10 @@ try {
               const point = sword.position.clone().set(0.166 * 0.61 * 0.61, 3.29 * 0.61, 0)
               sword.localToWorld(point)
               const dist = scene
-                .getObjectByName('HeartTop')
+                .getObjectByName('RegentCrown')
                 .getWorldPosition(sword.position.clone())
                 .distanceTo(point)
-              if (!(dist < 0.018)) throw Error('blade missed ruby by ' + dist)
+              if (!(dist < 0.018)) throw Error('blade missed seam by ' + dist)
             }
             if (id === 'trace' && Math.abs(f.cast.t - 1.89) < 0.005) {
               // Sample actual vertices of the captured running pose. Bone matrices
@@ -312,7 +312,7 @@ try {
       report.samples === 0 ||
       report.min < 0 ||
       (id === 'ninth' &&
-        ['Execution', 'HeartTop', 'HeartBase'].some((key) => report.byMesh[key] === undefined))
+        ['Execution', 'RegentCrown', 'RegentJaw'].some((key) => report.byMesh[key] === undefined))
     )
       errors.push(id + ' floor penetration')
   }

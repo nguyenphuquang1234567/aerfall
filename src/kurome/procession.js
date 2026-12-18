@@ -8,7 +8,7 @@ import { moves, dancer } from './duel'
 import { portraits } from './shroud'
 import { wake } from './marionette'
 import { barAngle } from './clockwork'
-import { CONTACT, HEART_Y, HEART_Z } from './cut'
+import { CONTACT, SEAM_Y, SEAM_Z } from './cut'
 const { sin, cos, PI, max, min, abs, hypot } = Math
 const marrow = 0xd59c86,
   umber = 0x6b2125,
@@ -163,7 +163,7 @@ function mourner() {
   return b.finish()
 }
 // Curved flight feather with a hard quill, cut vanes and an inset eye.
-// +Y runs from the heart to the distal tip. Each flank has real thickness.
+// +Y runs from the seam to the distal tip. Each flank has real thickness.
 function quill() {
   const b = atelier()
   function spine(u) {
@@ -486,8 +486,8 @@ export function procession(parent, pipe) {
         const lift = smooth(17.55 + u * 0.65, 19.14 + 0.51 * u, t)
         const spread = unfold * (0.45 - u * 0.94)
         const X = side * (1.45 + u * 0.51 + recoil * (5.21 + 1.13 * u))
-        const Y = HEART_Y + 1.12 - (1 - rise) * 3.68 - 1.61 * u + recoil * (2.76 - u * 3.4)
-        const Z = HEART_Z - 2.6 - u * 1.87 - 4.26 * unfold - 2.71 * recoil
+        const Y = SEAM_Y + 1.12 - (1 - rise) * 3.68 - 1.61 * u + recoil * (2.76 - u * 3.4)
+        const Z = SEAM_Z - 2.6 - u * 1.87 - 4.26 * unfold - 2.71 * recoil
         const loose = smooth(0.09 + u * 0.09, 0.83, u * 0.1 + dt)
         const roll = -side * (1.27 + u * 0.18 - spread + 0.41 * (1 - lift) + (0.27 + 0.69 * u) * loose)
         const h = lift * (1.97 - 0.76 * u) * (0.63 + 0.37 * unfold) * (1 - loose * 0.21)
@@ -508,7 +508,7 @@ export function procession(parent, pipe) {
       }
     }
     // Eight separate hooked anchors match the eight ropes. Swing out of
-    // the boards after the heart is severed, never into a handprint.
+    // the boards after the jaw falls, never into a handprint.
     const marks = cast.marks[0],
       other = cast.marks[2]
     for (let i = 0; i < 8; i++) {

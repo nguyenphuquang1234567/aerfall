@@ -975,177 +975,192 @@ export function arch() {
   return b.finish()
 }
 
-// Two closed solids share an equator at local y=0. The cross-section is
-// polished ruby too, so the fresh cut is visible from overhead and behind.
-export function locket(top) {
+// The regent's death mask. The two cut surfaces meet at the blade station.
+export function regent(top) {
   const b = atelier(),
-    sign = top ? 1 : -1
+    s = top ? 1 : -1,
+    bone = 0xedd7b9,
+    iron = 0x201324,
+    shadow = 0x090516
   const path = top
     ? [
-        [2.42, 0],
-        [2.53, 0.62],
-        [2.34, 1.23],
-        [1.71, 1.8],
-        [0.86, 1.84],
-        [0.33, 1.58],
-        [0, 1.22],
+        [0, 0.98, 0.74],
+        [0.33, 1.11, 0.91],
+        [0.67, 1.52, 1.06],
+        [1.17, 1.63, 1.09],
+        [1.61, 1.53, 1.12],
+        [2.03, 1.29, 0.97],
+        [2.32, 0.82, 0.64],
+        [2.46, 0.02, 0.01],
       ]
     : [
-        [2.42, 0],
-        [2.1, -0.58],
-        [1.58, -1.19],
-        [0.78, -1.86],
-        [0, -2.71],
+        [0, 0.98, 0.74],
+        [0.4, 1.05, 0.86],
+        [0.82, 0.94, 0.81],
+        [1.14, 0.59, 0.62],
+        [1.28, 0.02, 0.01],
       ]
-  const line = new T.CatmullRomCurve3(path.map(([x, y]) => new V(x, y, 0)))
-  const rim = Array.from({ length: 25 }, (_, i) => line.getPointAt(i / 24))
-  const side = new T.Color(0.79, 0.009, 0.036),
-    ember = new T.Color(1.86, 0.018, 0.037)
-  for (const s of [-1, 1]) {
-    for (const face of [-1, 1]) {
-      // Radial facets run from the girdle to a recessed table.
-      const shape = surface(12, 6, (u, v) => {
-        const p = rim[Math.round(u * 24)]
-        const r = [1, 0.976, 0.819, 0.64, 0.493, 0.35, 0][Math.round(v * 6)]
-        const z = [0, 0.25, 0.61, 0.837, 0.93, 0.989, 1.1][Math.round(v * 6)]
-        return [s * p.x * r, p.y * r, face * z]
-      }).toNonIndexed()
-      shape.computeVertexNormals()
-      b.shape(shape, side)
-      b.stem(
-        rim.map((p) => [s * p.x, p.y, face * 0.08]),
-        0.116,
-        gold,
-        0.84,
-        35,
-      )
-      b.stem(
-        rim.map((p) => [s * p.x * 0.948, p.y * 0.948, face * 0.387]),
-        0.039,
-        pearl,
-        0.89,
-        35,
-      )
-      b.stem(
-        rim.map((p) => [s * p.x * 0.663, p.y * 0.663, face * 0.822]),
-        0.034,
-        shade,
-        0.74,
-        33,
-      )
-      b.stem(
-        [
-          [s * 1.51, sign * 0.045, face * 0.857],
-          [s * 0.82, 0.44 * sign, face * 0.977],
-          [s * 0.17, 0.97 * sign, face * 0.986],
-          [0, sign * 1.17, face * 0.83],
-        ],
-        0.052,
-        gold,
-        0.18,
-        20,
-      )
-      b.stem(
-        [
-          [s * 0.496, sign * 0.028, face * 1.08],
-          [s * 0.22, sign * 0.51, face * 1.08],
-          [0, sign * 0.79, face * 1.064],
-        ],
-        0.052,
-        pearl,
-        0.11,
-        17,
-      )
-      b.shape(
-        surface(6, 1, (u, v) => {
-          const p = [2.42, 2.362, 1.982, 1.549, 1.193, 0.847, 0][Math.round(u * 6)]
-          const z = [0, 0.25, 0.61, 0.837, 0.93, 0.989, 1.1][Math.round(u * 6)]
-          return [s * p, -sign * 0.002, face * z * v]
-        }),
-        ember,
-      )
-      b.gem(0, sign * 0.375, face * 1.097, 0.155, 0.37, pearl)
-    }
+  const curve = new T.CatmullRomCurve3(path.map(([a, x, z]) => new V(x, a, z)))
+  b.shape(
+    surface(36, 64, (u, v) => {
+      const { x, y, z } = curve.getPointAt(u),
+        a = v * TAU
+      return [x * sin(a), s * y, z * cos(a)]
+    }),
+    bone,
+  )
+  b.egg(0, 0, 0, 0.98, 0.022, 0.74, fire)
+  for (const j of [-1, 1]) {
     if (top) {
+      // Sunken eyes set below a raised bone brow and a gilt tear.
+      b.egg(j * 0.714, 1.086, 0.936, 0.595, 0.48, 0.221, shadow, j * 0.26)
+      b.egg(j * 0.734, 1.084, 1.13, 0.133, 0.118, 0.045, wine)
+      b.gem(j * 0.734, 1.084, 1.18, 0.063, 0.196, fire)
       b.stem(
         [
-          [s * 1.5, 1.82, 0],
-          [s * 1.05, 2.17, 0],
-          [s * 0.78, 2.76, 0],
-          [s * 0.92, 3.03, 0],
-          [s * 1.168, 2.77, 0],
-          [s * 0.97, 2.58, 0],
+          [0.13 * j, 1.38, 1.083],
+          [0.61 * j, 1.58, 1.085],
+          [1.18 * j, 1.67, 0.756],
+          [1.52 * j, 1.36, 0.4],
         ],
-        0.083,
-        shade,
-        0.25,
-        26,
+        0.113,
+        bone,
+        0.35,
       )
+      b.egg(1.209 * j, 0.659, 0.692, 0.333, 0.221, 0.26, bone, j * 0.43)
+      b.egg(0.092 * j, 0.552, 1.003, 0.109, 0.24, 0.078, shadow, j * 0.29)
       b.stem(
         [
-          [s * 2.49, 0.21, 0],
-          [s * 2.97, 1.37, 0],
-          [s * 3.12, 1.83, 0],
-          [s * 2.59, 1.99, 0],
-          [s * 2.64, 1.61, 0],
+          [0.91 * j, 0.764, 1.04],
+          [1.05 * j, 0.534, 0.917],
+          [0.87 * j, 0.359, 0.69],
         ],
-        0.089,
+        0.043,
         gold,
-        0.18,
-        24,
+        0.11,
       )
-      b.gem(s * 2.819, 1.84, 0, 0.127, 0.287, ruby)
     } else {
       b.stem(
         [
-          [s * 2.47, -0.07, 0],
-          [s * 2.42, -0.81, 0],
-          [s * 1.83, -1.14, 0],
-          [s * 1.69, -1.73, 0],
-          [s * 1.14, -1.68, 0],
+          [0, -1.23, 0.26],
+          [0.86 * j, -0.88, 0.45],
+          [1.46 * j, -0.37, 0.09],
+          [1.56 * j, -0.06, 0],
         ],
-        0.073,
-        gold,
-        0.33,
-        21,
+        0.19,
+        bone,
+        0.56,
       )
       b.stem(
         [
-          [s * 1.55, -1.25, 0],
-          [s * 1.53, -1.8, 0],
-          [s * 1.49, -2.16, 0],
+          [0, -1.42, 0.28],
+          [1.06 * j, -1.04, 0.51],
+          [1.67 * j, -0.35, 0.12],
+          [1.72 * j, -0.04, 0],
         ],
-        0.029,
-        shade,
-        1,
+        0.105,
+        gold,
+        0.32,
       )
-      b.gem(1.49 * s, -2.28, 0, 0.132, 0.289, pearl)
+    }
+    // Hooked black antlers brace the upper crown and the inverted lower jaw.
+    const rail = [
+      [0.83 * j, 0.11 * s, 0],
+      [1.83 * j, 0.57 * s, 0],
+      [2.51 * j, 1.18 * s, 0],
+      [2.99 * j, 2.23 * s, -0.46],
+    ]
+    b.stem(rail, 0.31, iron, 0.01, 25, 10)
+    b.stem(
+      rail.map(([x, y, z], i) => [x, y, z + 0.29 - i * 0.088]),
+      0.045,
+      gold,
+      0.08,
+      24,
+    )
+    b.stem(
+      [
+        [1.69 * j, 0.54 * s, 0],
+        [2.36 * j, 0.49 * s, 0],
+        [3.21 * j, 0.82 * s, -0.27],
+      ],
+      0.148,
+      iron,
+      0.01,
+    )
+    b.gem(j * 2.21, 0.91 * s, 0.28, 0.123, 0.26, ruby)
+    for (let i = 0; i < 3; i++) {
+      const x = j * (1.4 + 0.35 * i),
+        y = s * (0.49 + 0.24 * i)
+      b.stem(
+        [
+          [x, y, 0],
+          [x - 0.23 * j, y + 0.46 * s, 0],
+          [x - 0.13 * j, y + 0.93 * s, 0],
+        ],
+        0.125,
+        gold,
+        0.03,
+      )
     }
   }
+  // Nine bone fastenings pierced by a single zigzag of scarlet thread.
+
+  for (let i = -4; i <= 4; i++) {
+    const a = i * 0.235,
+      x = 1.129 * sin(a),
+      z = 0.949 * cos(a)
+    b.egg(x, s * 0.164, z, 0.125, 0.174, 0.118, ivory, 0, 0, a)
+    b.gem(x, 0.242 * s, z + 0.116, 0.056, 0.076, iron)
+    b.stem(
+      [
+        [x, s * 0.24, z + 0.167],
+        [x + 0.113, 0.004 * s, z + 0.167],
+      ],
+      0.039,
+      fire,
+      1,
+      4,
+    )
+  }
   if (top) {
-    b.post(0, 1.86, 0, 0.138, 1.38, shade)
-    b.gem(0, 2.157, 0, 0.371, 0.731, gold)
-    b.gem(0, 2.157, 0.236, 0.157, 0.463, fire)
-    for (const s of [-1, 1])
+    for (let i = -3; i <= 3; i++) {
+      const x = i * 0.462,
+        y = 1.77 + 0.044 * i * i,
+        h = i === 0 ? 1.63 : 1.09 - 0.25 * (i % 2 === 0)
+      const z = 1.04 - 0.095 * i * i
+      b.gem(x, y + 0.31, z, 0.378, 0.612, iron)
       b.stem(
         [
-          [0, 2.63, 0],
-          [s * 0.36, 2.92, 0],
-          [s * 0.33, 3.27, 0],
-          [0, 3.47, 0],
+          [x, y, z],
+          [x * 1.08, y + h * 0.49, z],
+          [x * 1.22, y + h, z - 0.25],
         ],
-        0.09,
-        pearl,
-        0.91,
-        18,
+        0.185,
+        gold,
+        0.012,
       )
+      b.gem(x, y + 0.41, z + 0.228, 0.102, 0.245, i === 0 ? fire : ruby)
+    }
   } else {
-    b.gem(0, -2.57, 0, 0.21, 0.387, gold)
-    b.gem(0, -3.051, 0, 0.117, 0.273, fire)
+    b.gem(0, -1.64, 0.14, 0.61, 1.43, iron)
+    b.gem(0, -1.7, 0.51, 0.264, 1.08, gold)
+    b.gem(0, -1.59, 0.72, 0.159, 0.66, fire)
+    for (const j of [-1, 1])
+      b.stem(
+        [
+          [1.58 * j, -0.76, 0],
+          [0.97 * j, -1.69, 0],
+          [0.13 * j, -2.48, 0.15],
+          [0, -3.06, 0],
+        ],
+        0.137,
+        gold,
+        0.04,
+      )
   }
   return b.finish()
 }
-
 // Paired halves of a small clasp, split on local x. The bronzework moves
 // with the enamel instead of leaving a floating decal.
 export function clasp(side) {

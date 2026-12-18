@@ -1,5 +1,5 @@
 import { Vector3 } from 'three'
-import { execution, CONTACT, HEART_Y, HEART_Z, STATION, bladePoint } from '../src/kurome/cut.js'
+import { execution, CONTACT, SEAM_Y, SEAM_Z, STATION, bladePoint } from '../src/kurome/cut.js'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Kurome, moves, danger } from '../src/kurome/duel.js'
@@ -213,7 +213,7 @@ test('The Ninth String goes through the centre of the pendant and exits on its f
   assert.equal(CONTACT, moves.ninth.orders.find((o) => o[1] === 'sever')[0])
   const point = new Vector3(),
     pose = {}
-  const core = new Vector3(0, HEART_Y, HEART_Z)
+  const core = new Vector3(0, SEAM_Y, SEAM_Z)
   function side(time) {
     const p = execution(time, pose)
     // Find the section nearest the centre in X. Specifically check depth
@@ -226,7 +226,7 @@ test('The Ninth String goes through the centre of the pendant and exits on its f
       else hi = u
     }
     assert.ok(Math.abs(point.x) < 0.001)
-    return point.z - HEART_Z
+    return point.z - SEAM_Z
   }
   assert.ok(side(CONTACT - 0.058) > 1.1)
   for (const dt of [0, 0.007, 0.017, 0.033]) {

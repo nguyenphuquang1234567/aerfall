@@ -1,10 +1,10 @@
 // All positions relative to the deck. Rigid props and sprung enamel share
-// the opaque depth pass with the actors, including the two halves of the gem.
+// the opaque depth pass with the actors, including the crown and jaw.
 import * as T from 'three'
 import { V, mesh, surface, rng, TAU } from '../mesh'
 import { smooth, lerp } from '../combat'
 import { moves } from './duel'
-import { HEART_Y, HEART_Z, CONTACT } from './cut'
+import { SEAM_Y, SEAM_Z, CONTACT } from './cut'
 import * as G from './porcelain'
 import { duplicate, pinHeight } from './company'
 const { sin, cos, max, PI } = Math
@@ -173,14 +173,14 @@ function splinter() {
 
 export function mechanisms(root, pipe, source) {
   const mat = G.porcelain(pipe),
-    gem = G.porcelain(pipe, true)
+    gem = G.porcelain(pipe)
   const rig = new T.Group()
   root.add(rig)
-  rig.name = 'HeartPivot'
-  const crown = mesh(G.locket(true), gem, rig),
-    base = mesh(G.locket(false), gem, rig)
-  crown.name = 'HeartTop'
-  base.name = 'HeartBase'
+  rig.name = 'RegentPivot'
+  const crown = mesh(G.regent(true), gem, rig),
+    base = mesh(G.regent(false), gem, rig)
+  crown.name = 'RegentCrown'
+  base.name = 'RegentJaw'
   const locks = [-1, 1].map((s) => batch(root, 'Clasp' + s, G.clasp(s), mat, 5))
   const knot = new T.Vector2()
   const wires = batch(root, 'Ligatures', braid(), ligatures(pipe, knot), 20)
@@ -295,14 +295,14 @@ export function mechanisms(root, pipe, source) {
       chips(q.x, 0.15, q.z, t - withdraw, 5, 0.89, ice, 0, i * 7)
     }
   }
-  function heart(t, yaw) {
+  function regent(t, yaw) {
     const dt = t - CONTACT,
       lift = smooth(17.41, 19.66, t),
       k = smooth(17.23, 18.51, t)
     const pulse = (1 - smooth(-0.63, -0.27, dt)) * max(0, cos(10.4 * dt)) ** 6
-    const size = k * (1 + 0.052 * pulse)
-    const y = lerp(4.15, HEART_Y, lift),
-      z = HEART_Z
+    const size = k * (1 + 0.014 * pulse)
+    const y = lerp(4.15, SEAM_Y, lift),
+      z = SEAM_Z
     const pull = smooth(0.018, 0.58, dt),
       fall = smooth(0.023, 0.72, dt)
     const hot = smooth(-0.055, 0, dt) * (1 - smooth(0.03, 0.225, dt))
@@ -328,7 +328,7 @@ export function mechanisms(root, pipe, source) {
     for (let i = 0; i < 8; i++) {
       const th = ((i + 0.5) * PI) / 4
       a.set(14.04 * sin(th + yaw), 0.22, 14.04 * cos(th + yaw))
-      b.set(sin(th) * 1.57, -1.17, 0.73 * cos(th))
+      b.set(sin(th) * 1.21, -0.69, 0.67 * cos(th))
         .applyMatrix4(base.matrix)
         .applyMatrix4(rig.matrix)
       const u = smooth(17.32 + i * 0.059, 18.49 + i * 0.091, t) * (1 - smooth(0, 0.24 + i * 0.014, dt))
@@ -373,7 +373,7 @@ export function mechanisms(root, pipe, source) {
       if (first && cast.id === 'tailor') cutCloth(t, first, control.jaws)
       if (first && cast.id === 'trace') remember(t, first.nodes, tip)
       if (cast?.id === 'ninth') {
-        if (t > 17.22 && t < CONTACT + 1.15) heart(t, cast.view)
+        if (t > 17.22 && t < CONTACT + 1.15) regent(t, cast.view)
         const m = cast.marks[cast.fired - 1]
         if (m && m.kind !== 'sever' && t < m.time + 0.68) {
           if (m.kind === 'hand') chips(m.x, 0.14, m.z, t - m.time, 21, 1.4, brass)
