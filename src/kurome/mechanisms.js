@@ -308,7 +308,7 @@ export function mechanisms(root, pipe, source) {
     const hot = smooth(-0.055, 0, dt) * (1 - smooth(0.03, 0.225, dt))
     const draw = smooth(19.32, CONTACT - 0.054, t)
     knot.set(draw, hot + 0.65 * pulse)
-    gem.emissive.setRGB(0.057 + 0.19 * pulse + hot * 1.26, 0.009 + hot * 0.37, 0.016 + hot * 0.14)
+    gem.emissive.setRGB(0.009 + 0.031 * pulse + hot * 0.52, 0.003 + hot * 0.74, 0.009 + hot * 1.28)
     rig.rotation.y = yaw
     rig.updateMatrix()
     crown.scale.setScalar(size * (1 - smooth(0.51, 1.13, dt)))
@@ -337,7 +337,7 @@ export function mechanisms(root, pipe, source) {
       chip(a.x, 0.44, a.z, 0.18 * u, 0.91 * u, 0, th, brass)
     }
     if (dt >= 0 && dt < 1) {
-      for (let j = 0; j < 32; j++) {
+      for (let j = 0; j < 10; j++) {
         const [p, v, h, q] = seeds[j],
           u = dt * (0.87 + h * 0.56)
         const scale = (1 - smooth(0.25, 0.89, u)) * (0.42 + q)

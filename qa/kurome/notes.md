@@ -44,9 +44,9 @@ Dùng chung bộ đệm độ sâu, HDR, bloom và hiệu ứng va chạm hiện
 
 ## Di cốt của Vua Rối
 
-[Toàn chiêu](../../Aerfall-Kurome-Puppet-King.mp4) · [Cận cảnh](../../Aerfall-Kurome-King-Cut.mp4)
+[Toàn chiêu](../../Aerfall-Kurome-Unbound.mp4) · [Cú chém](../../Aerfall-Kurome-Souls.mp4) · [Cảm ứng giả lập](../../Aerfall-Kurome-Souls-Touch.mp4)
 
-Tám dây kéo từ vành sân đến xương hàm. Sọ sứ trắng ngà, vương miện thép đen viền vàng và chín mũi chỉ đỏ dùng chung lượt dựng chiều sâu của nhân vật. Hai phần hiện từ giây 17,23, nâng tới 19,66, giữ khi kiếm lấy đà rồi tách ở 21,34. Vương miện giật lên theo móc, hàm rơi và thu hết ở 22,13. Giữ hiệu ứng va chạm và bloom có sẵn. Bản máy tính đo 25 lượt vẽ khi chờ, tối đa 43 trong chiêu.
+Tám dây nâng hàm sọ xám tro từ giây 17,23. Vương miện đen dừng ở 19,66, kiếm chạm đường chỉ lúc 21,34. Ánh lạnh lóe trong hàm, cánh đỏ thu trong 0,62 giây. [Tám linh hồn](../../src/kurome/requiem.js) thoát từ vết cắt sau 55 mili giây, tỏa thành bốn cặp lệch nhịp rồi tan hết trước 23,94. Áo liệm xanh chàm, mặt tối và viền bạc. Một lượt vẽ cho cả nhóm, dùng lại độ sâu, HDR, bloom và phản ứng va chạm. Không thêm đèn hoặc bản đồ màu. Giảm chuyển động hạn chế độ văng của vạt áo. Máy tính từ 25 tới 43 lượt vẽ trong chiêu, cảm ứng giả lập tắt bloom tối đa 40. Kiểm tra ở 120 bước mỗi giây xác nhận tám bóng xuất hiện sau khi kiếm chạm, biến mất trước khi hết chiêu.
 
 ## Tư liệu trước khi thay trái tim
 

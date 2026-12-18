@@ -25,7 +25,7 @@ try {
     ball: [18.31, 19.32, 19.94, 21.16],
     ninth: [
       4.5, 4.84, 5.01, 7.04, 9.12, 11.51, 12.97, 13.14, 14.82, 16.94, 17.44, 19.93, 21.212, 21.345,
-      21.475, 21.81, 22.93,
+      21.475, 21.81, 22.34, 22.93, 23.97,
     ],
   })) {
     const report = { min: Infinity, samples: 0, byMesh: {} }
@@ -148,6 +148,16 @@ try {
                   if (point.distanceTo(delta.setFromMatrixPosition(instance)) > 0.001)
                     throw Error('Detached doll ' + j)
                 }
+              }
+              const souls = qa.effects.getObjectByName('ReleasedSouls')
+              if ((a.t < 21.395 || a.t > 23.94) && (souls.visible || souls.count))
+                throw Error('Souls outside release window')
+              if (a.t > 22 && a.t < 23 && (!souls.visible || souls.count !== 8))
+                throw Error('Missing soul')
+              for (let i = 0; i < souls.count; i++) {
+                souls.getMatrixAt(i, instance)
+                if (!instance.elements.every(Number.isFinite) || instance.elements[13] < 6.5)
+                  throw Error('Invalid release transform')
               }
               if (a.t >= 17.23) {
                 for (const key of [

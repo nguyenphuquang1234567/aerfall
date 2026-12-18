@@ -1,3 +1,4 @@
+import { requiem } from './requiem'
 // Props emerge through the inlay. The batches live exclusively in
 // the effects scene, after the stage and all characters have written depth.
 import * as T from 'three'
@@ -475,7 +476,7 @@ export function procession(parent, pipe) {
     const rise = smooth(17.51, 19.48, t)
     const fire = rush(dt)
     const recoil = smooth(0.017, 0.59, dt)
-    const retract = 1 - smooth(0.21, 1.24, dt)
+    const retract = 1 - smooth(0.08, 0.62, dt)
     const unfold = smooth(18.46, 20.86, t)
     const focus = 1 - smooth(-0.16, -0.064, dt) * (1 - smooth(0.006, 0.14, dt))
     for (const side of sides) {
@@ -570,8 +571,10 @@ export function procession(parent, pipe) {
       }
     }
   }
+  const souls = requiem(parent, pipe)
   const cues = wake(cast, put, rush, mobile, chips)
   function update(f, still) {
+    souls.update(f.cast, still)
     reduced = still
     for (const m of pool) m.count = 0
     const a = f.cast,
@@ -597,6 +600,7 @@ export function procession(parent, pipe) {
       m.geometry.dispose()
       m.dispose()
     }
+    souls.dispose()
     mat.dispose()
   }
   return { update, dispose }
