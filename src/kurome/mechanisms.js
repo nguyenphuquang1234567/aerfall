@@ -7,8 +7,7 @@ import { moves } from './duel'
 import * as G from './porcelain'
 import { duplicate, pinHeight } from './company'
 const { sin, cos, max, PI } = Math
-const [snip, release] = moves.tailor.beats,
-  [pierce, withdraw] = moves.trace.beats
+const [pierce, withdraw] = moves.trace.beats
 const up = new V(0, 1, 0)
 const brass = new T.Color(1.98, 0.83, 0.21),
   ruby = new T.Color(0.94, 0.011, 0.037),
@@ -171,11 +170,10 @@ function splinter() {
 
 export function mechanisms(root, pipe, source) {
   const mat = G.porcelain(pipe)
-  const locks = [-1, 1].map((s) => batch(root, 'Clasp' + s, G.clasp(s), mat, 5))
   const knot = new T.Vector2()
   const wires = batch(root, 'Ligatures', braid(), ligatures(pipe, knot), 20)
   const shards = batch(root, 'Splinters', splinter(), mat, 84)
-  const pools = [...locks, wires, shards]
+  const pools = [wires, shards]
   const o = new T.Object3D(),
     a = new V(),
     b = new V(),
@@ -223,51 +221,6 @@ export function mechanisms(root, pipe, source) {
       )
     }
   }
-  function cutCloth(t, p, jaws) {
-    const s = sin(p.yaw),
-      c = cos(p.yaw),
-      dt = t - snip
-    const pull = smooth(-0.68, -0.077, dt)
-    knot.set(1.15 * pull - 0.09, pull)
-    for (let j = 0; j < 2; j++) {
-      const side = 2 * j - 1,
-        jaw = jaws[j]
-      jaw.updateMatrix()
-      for (let i = 0; i < 5; i++) {
-        const z = 2.71 + i * 2.45
-        const k = smooth(0.29 + i * 0.09, 0.61 + i * 0.09, t) * (1 - smooth(0.36, 0.78, dt))
-        const fly = max(0, dt),
-          x = side * fly * (3.91 + i * 0.48)
-        const y = 0.98 + fly * (5.71 + sin(i * 3.67) - 10.8 * fly)
-        const X = p.x + c * x + s * (z + fly),
-          Z = p.z - s * x + c * (z + fly)
-        if (k > 0.001) {
-          o.position.set(X, max(0.98 * k, y), Z)
-          o.rotation.set(-0.65 + fly * 6.7, p.yaw + side * fly * 5, -side * fly * 3.4, 'YXZ')
-          o.scale.setScalar(k)
-          push(locks[j])
-        }
-        a.set(side * 0.106, 0.144, z).applyMatrix4(jaw.matrix)
-        if (dt <= 0) {
-          b.set(X, 0.98, Z)
-          tie(a, b, 0.043 * k * (1 - smooth(-0.092, 0, dt)), ruby)
-        }
-        chips(p.x + s * z, 0.68, p.z + c * z, dt, 3, 0.65, brass, side, i * 5 + j)
-        // Barbs pivot out of the very same blades on the return stroke.
-        const dt2 = t - release
-        const h = smooth(-0.49, -0.087, dt2) * (1 - smooth(0.06, 0.31, dt2))
-        if (h > 0) {
-          const yaw = jaw.rotation.y
-          const ext = side * (0.31 + 1.11 * h)
-          o.position.set(a.x + cos(yaw) * ext, a.y + 0.04, a.z - sin(yaw) * ext)
-          o.rotation.set(0, yaw, -side * 1.57, 'YXZ')
-          o.scale.set(0.28 * h, 2.21 * h, 0.47 * h)
-          push(shards, i % 2 ? brass : ruby)
-          chips(a.x, a.y, a.z, dt2, 3, 0.84, ruby, side, i * 5 + j)
-        }
-      }
-    }
-  }
   function remember(t, path, tip) {
     const tug = smooth(pierce - 0.77, pierce - 0.024, t)
     knot.set(1.12 * tug - 0.06, tug)
@@ -284,14 +237,12 @@ export function mechanisms(root, pipe, source) {
     }
   }
   const control = {
-    jaws: null,
     update(f, tip) {
       for (const pool of pools) pool.count = 0
       const cast = f.cast,
         first = cast?.marks[0],
         t = cast?.t
       snap(f, cast?.id === 'trace' && t < pierce + 0.33 ? first?.nodes : null)
-      if (first && cast.id === 'tailor') cutCloth(t, first, control.jaws)
       if (first && cast.id === 'trace') remember(t, first.nodes, tip)
       for (const m of pools) {
         m.visible = m.count > 0

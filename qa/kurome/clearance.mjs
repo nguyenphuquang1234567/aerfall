@@ -51,7 +51,7 @@ try {
             byMesh = {}
           const models =
             id === 'tailor'
-              ? ['Clasp-1', 'Clasp1', 'LeftShear', 'RightShear']
+              ? ['Yatsufusa', 'Silt • heart']
               : id === 'trace'
                 ? ['Pins']
                 : ['Chandelier', 'Lustre0', 'Lustre1', 'MusicBox', 'WardKey']

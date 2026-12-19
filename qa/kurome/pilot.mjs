@@ -46,7 +46,7 @@ export function pilot(g, strike = true) {
       }
       return go(X, Z)
     }
-    if (a.id === 'retainers') {
+    if (a.id === 'retainers' || p.home) {
       if (!p.exit) {
         let best = Infinity
         const centre = Math.atan2(f.x - f.ox, f.z - f.oz)
@@ -124,13 +124,6 @@ export function pilot(g, strike = true) {
     if (p.kind === 'past') {
       if (d > 0.94) return offset(p, 1.7)
       return offset(p, -4.53)
-    }
-    if (p.kind === 'close' || p.kind === 'open') {
-      const x = p.x + sin(p.yaw) * 3,
-        z = p.z + cos(p.yaw) * 3
-      const s = x * cos(p.yaw) - z * sin(p.yaw) < 0 ? 1 : -1
-      if (d < 0.19 && danger(p, f.x, f.z) && !g.cd.dash) g.press('dash')
-      return offset({ x, z }, p.kind === 'open' ? 0 : s * 5.07)
     }
   }
   if (p && danger(p, f.x, f.z) && d < 0.2 && !g.cd.dash) g.press('dash')

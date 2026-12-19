@@ -2,6 +2,7 @@ import { bladeContact, path as bladePath } from '../src/kurome/bond.js'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Kurome, moves, danger } from '../src/kurome/duel.js'
+import { exposed, seal, nearHeart, reach } from '../src/kurome/home.js'
 import { lock, cross } from '../src/kurome/retainers.js'
 import { pilot } from './kurome/pilot.mjs'
 import { kits } from '../src/combat.js'
@@ -205,13 +206,165 @@ test('Sidestepping is sufficient, even without a weapon action', () => {
   }
   assert.equal(f.cast, null)
 })
-test('Opening the shears reverses the cut around the same hinge', () => {
-  const { g, f } = round()
-  f.conduct(g, 'tailor')
-  until(g, () => f.current?.kind === 'open')
-  const [p, q] = f.cast.marks
-  for (let x = -12; x <= 12; x++)
-    for (let z = -12; z <= 12; z++) assert.notEqual(danger(p, x, z), danger(q, x, z))
+test('The Stay With Me shortcut chooses only the first normal and records it in the regular rotation', () => {
+  for (const hard of [false, true]) {
+    const g = new Kurome(() => {}, kits[0])
+    g.setHard(hard)
+    const f = g.field
+    f.startWithHome = true
+    assert.equal(f.select(g), 'tailor')
+    assert.deepEqual(f.history, ['tailor'])
+    assert.equal(f.counters[1], 1)
+    assert.notEqual(f.select(g), 'tailor')
+    assert.notEqual(f.select(g), 'tailor')
+    assert.equal(f.index, 3)
+  }
+})
+test('A late break redirects the landing within the rail without a jump in position', () => {
+  for (const serial of [0, 1]) {
+    const { f, g } = round()
+    f.serial = serial
+    f.z = g.z = 13.49
+    f.conduct(g, 'tailor')
+    until(g, () => f.cast.t > 2.05)
+    const a = f.cast,
+      p = a.marks[1]
+    g.x = p.hx - f.ox
+    g.z = p.hz - f.oz
+    until(g, () => a.t > 3.02)
+    const before = f.ox
+    g.press('attack')
+    g.tick(1 / 60)
+    assert.ok(a.severed)
+    assert.ok(Math.abs(f.ox - before) < 0.05)
+    while (f.cast) {
+      g.tick(1 / 60)
+      assert.ok(Math.hypot(f.ox, f.oz) < 13.5)
+    }
+    assert.ok(p.side * (f.ox - p.tx) > 0.72)
+    assert.equal(f.life, 18640 - 2930)
+  }
+})
+test('Stay With Me commits the bite and ribs separately, with contact only at the announced times', () => {
+  for (const hard of [false, true])
+    for (const hz of [30, 60, 120]) {
+      const g = new Kurome(() => {}, kits[0]),
+        f = g.field
+      g.setHard(hard)
+      f.enter(g)
+      f.begin(g)
+      f.conduct(g, 'tailor')
+      const a = f.cast,
+        hp = f.life
+      assert.equal(a.ultimate, false)
+      for (let i = 0; i < 2; i++) {
+        while (!f.current) g.tick(1 / hz)
+        const p = f.current,
+          factor = hard ? 1.3 : 1
+        const at = (u, v) => danger(p, p.x + p.c * u + p.s * v, p.z - p.s * u + p.c * v)
+        for (const side of [-1, 1]) {
+          for (const u of [0, side * 1.2]) {
+            const v = p.index ? p.bend * u * u : 0
+            const edge = p.index ? p.r : Math.min(1, (1 - Math.abs(u) / p.r) / 0.36) * p.span
+            assert.equal(at(u, v + side * (edge - 0.001)), true)
+            assert.equal(at(u, v + side * (edge + 0.001)), false)
+          }
+        }
+        const mark = structuredClone(p)
+        while (a.t < p.time - 1.01 / hz) {
+          f.view += 0.117
+          g.tick(1 / hz)
+          assert.deepEqual(p, mark)
+        }
+        const before = f.life
+        while (a.fired === i) g.tick(1 / hz)
+        assert.equal(f.life, before - Math.round(factor * p.damage))
+        assert.equal(p.landed, true)
+        assert.ok(g.stop > 0)
+      }
+      assert.equal(f.life, hp - (hard ? 9113 : 7010))
+      assert.ok(a.length - a.t > 1.2)
+    }
+})
+test('All six basic attacks can sever the exposed heart. No second impact or late hit sound', () => {
+  for (const kit of kits)
+    for (const hz of [30, 60, 120]) {
+      const { f, g, events } = round(kit)
+      f.conduct(g, 'tailor')
+      const a = f.cast
+      while (a.t < 1.5) g.tick(1 / hz, a.t > 0.79 ? 1 : 0, 0)
+      while (!a.marks[1]) g.tick(1 / hz)
+      const p = a.marks[1]
+      assert.ok(Math.abs(a.marks[0].x - p.x) > 2)
+      while (a.t < exposed || !nearHeart(p, f)) {
+        assert.ok(a.t < seal)
+        const x = p.hx - f.x,
+          z = p.hz - f.z,
+          d = Math.hypot(x, z)
+        g.tick(1 / hz, x / d, z / d)
+      }
+      const before = f.poise
+      g.press('attack')
+      g.tick(1 / hz)
+      assert.ok(p.canceled && a.severed, kit)
+      assert.ok(f.recovering)
+      assert.equal(f.poise, before - 3150)
+      assert.ok(!danger(p, p.x, p.z))
+      until(g, () => !f.cast)
+      assert.equal(f.life, 18640)
+      assert.deepEqual(
+        events.filter(([name]) => name === 'accent').map((e) => e[1].i),
+        [0],
+      )
+      const sound = events.filter((e) => e[0] === 'cue').map((e) => e[1][0])
+      assert.equal(sound.filter((k) => k === 'kn_sw_split').length, 1)
+      assert.ok(sound.includes('kn_sw_stay'))
+      assert.ok(!sound.includes('kn_sw_shut') && !sound.includes('kn_sw_welcome'))
+    }
+})
+test('The heart expires, requires a fresh swing in reach, and respects interruptions', () => {
+  for (const [when, dist] of [
+    [exposed - 0.1, 0],
+    [seal + 0.023, 0],
+    [exposed + 0.15, reach + 0.13],
+  ]) {
+    const { f, g } = round()
+    f.conduct(g, 'tailor')
+    until(g, () => f.cast.t >= when)
+    const p = f.current
+    g.x = p.hx - f.ox + dist
+    g.z = p.hz - f.oz
+    g.press('attack')
+    until(g, () => f.cast.t >= 3.1)
+    assert.ok(!p.canceled)
+    f.poise = 0
+    g.tick(1 / 60)
+    assert.equal(f.cast, null)
+    assert.equal(f.open, 2.75)
+  }
+})
+test('Walkable from the rail, no mandatory roll or attack, both hands and either shoulder', () => {
+  for (let i = 0; i < 32; i++) {
+    const { g, f } = round(kits[i % kits.length])
+    const angle = (i * Math.PI) / 16
+    f.move(g, 6.8 * Math.sin(3 * angle), 6.8 * Math.cos(3 * angle))
+    f.x = 13.49 * Math.sin(angle)
+    f.z = 13.49 * Math.cos(angle)
+    g.x = f.x - f.ox
+    g.z = f.z - f.oz
+    f.serial = i % 2
+    f.conduct(g, 'tailor')
+    const a = f.cast
+    while (f.cast) {
+      g.tick(1 / 60, ...pilot(g, false))
+      assert.equal(g.action, null)
+      assert.ok(Math.hypot(f.ox, f.oz) <= 13.501)
+    }
+    assert.equal(f.life, 18640)
+    const p = a.marks[1]
+    assert.ok(Math.hypot(p.hx, p.hz) <= 13.5)
+    assert.equal(danger(p, p.hx, p.hz), true)
+  }
 })
 test('Returning to a marked footprint is necessary even mid-dash', () => {
   const { g, f } = round()

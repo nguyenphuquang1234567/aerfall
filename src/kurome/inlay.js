@@ -9,8 +9,8 @@ import { clamp } from '../combat'
 // including the snapped trail and open half-planes.
 const type = [
   null, // Retired slot.
-  'close',
-  'open',
+  null,
+  null,
   'past',
   'future',
   null,
@@ -21,8 +21,6 @@ const type = [
 const lifetime = {
   partner: 0.204,
   chandelier: 1.44,
-  close: 0.235,
-  open: 0.71,
   past: 0.235,
   future: 0.71,
 }
@@ -63,7 +61,6 @@ export function inlay(parent, crest, stave, plates, noise) {
    vec2 nearestNode=vec2(0.);
    vec2 q=deck-center;float x=dot(q,axis),z=dot(q,vec2(-axis.y,axis.x)),d=length(q);
    float edge=r-d;bool refuge=false;
-   if(mode==1||mode==2){edge=min(.69*z+1.14-abs(x),z+1.1); if(mode==2)edge=-edge;}
    if(mode==7||mode==8)edge=-edge;
    if(mode==3||mode==4||mode==10||mode==11||mode==12){
     edge=-99.;
@@ -76,7 +73,7 @@ export function inlay(parent, crest, stave, plates, noise) {
     }
     if(mode==4||mode==12)edge=-edge;
    }
-   refuge=(mode==4||mode==7||mode==8||mode==12||mode==2)&&edge<0.;
+   refuge=(mode==4||mode==7||mode==8||mode==12)&&edge<0.;
    float f=max(fwidth(edge),.025);
    float danger=smoothstep(-f,f,edge);
    if((mode>=1&&mode<=4)||(mode>=9&&mode<=11)){

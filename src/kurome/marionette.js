@@ -5,7 +5,6 @@ import { surface, TAU } from '../mesh'
 import { smooth } from '../combat'
 import { atelier } from './porcelain'
 import { halfFace, poppet, sleeve, link } from './masque'
-import { moves } from './duel'
 
 const { sin, cos, PI, max, min, abs, hypot, sqrt } = Math
 const jet = 0x170c1e,
@@ -15,88 +14,6 @@ const blood = new T.Color(1.38, 0.018, 0.049),
   pearl = new T.Color(1.56, 1.19, 0.87),
   gilt = new T.Color(1.45, 0.61, 0.22)
 const sides = [-1, 1]
-// A climbing stem, barbed calyx, and an open damask rose. Alternating
-// revolutions curl the lobes inward so it reads from above or grazing.
-function briar() {
-  const b = atelier()
-  const path = [
-    [0, 0, 0],
-    [0.14, 0.43, 0.28],
-    [-0.03, 0.89, 0.36],
-    [0.03, 1.49, 0.17],
-  ]
-  b.stem(path, 0.102, jet, 0.56, 16)
-  b.stem(
-    path.map(([x, y, z]) => [x + 0.078, y, z]),
-    0.027,
-    gilt,
-    0.2,
-    16,
-  )
-  for (const sign of sides) {
-    b.stem(
-      [
-        [0.08, 0.31, 0.24],
-        [0.49 * sign, 0.51, 0.15],
-        [0.66 * sign, 1.16, -0.15],
-      ],
-      0.128,
-      maroon,
-      0.02,
-      11,
-    )
-    b.stem(
-      [
-        [0.08, 0.35, 0.19],
-        [0.56 * sign, 0.5, 0.12],
-        [0.66 * sign, 1.16, -0.15],
-      ],
-      0.042,
-      gilt,
-      0.03,
-      11,
-    )
-    b.stem(
-      [
-        [0, 0.91, 0.34],
-        [0.22 * sign, 1.13, 0.39],
-        [0.39 * sign, 1.54, 0.31],
-      ],
-      0.117,
-      jet,
-      0.026,
-      11,
-    )
-  }
-  for (let layer = 0; layer < 3; layer++) {
-    const n = 6 - layer,
-      r = 0.62 - layer * 0.181
-    for (let j = 0; j < n; j++) {
-      const start = (TAU * j) / n + layer * 1.3
-      const lobe = (u, v) => {
-        const a = start + (v - 0.5) * (1.71 + 0.36 * layer) * (0.54 + u * 0.67) + 0.57 * u
-        const dist = r * (0.41 + 0.58 * u - 0.13 * sin(v * PI * 2) * u)
-        return [
-          dist * sin(a),
-          1.13 + 0.71 * u + 0.28 * u * sin(PI * v) + 0.14 * layer - 0.12 * dist,
-          0.16 + dist * cos(a),
-        ]
-      }
-      b.shape(surface(5, 8, lobe), layer === 2 ? blood : j % 2 ? 0x9a0a35 : 0x490527)
-      b.stem(
-        [0, 0.22, 0.5, 0.77, 1].map((v) => lobe(1, v)),
-        0.021,
-        layer === 0 ? blood : gilt,
-        0.38,
-        9,
-        4,
-      )
-    }
-  }
-  return b.finish()
-}
-// Fragments of a shattered porcelain face. A raised gold repair and a
-// painted eye survive on the outside of each curved piece.
 function china() {
   const b = atelier()
   const profile = (u, v) => {
@@ -296,7 +213,6 @@ export function swordPose(m, j, t, pose, strike) {
 // All of the following geometry belongs to the depth-softened effects
 // pass. The pool is shared by the threats and their short recoveries.
 export function wake(cast, put, rush, mobile, shards) {
-  const roses = cast(briar(), 10, 'BlackBriar')
   const porcelain = cast(china(), 7, 'ShatteredMask')
   const masks = sides.map((s) => cast(halfFace(s), 1, 'Porcelain' + s))
   const children = cast(poppet(), 5, 'Poppets')
@@ -304,41 +220,6 @@ export function wake(cast, put, rush, mobile, shards) {
   const chain = cast(link(mobile), mobile ? 90 : 110, 'Fetters')
   const claws = cast(hook(), 5, 'NeedleJaw')
   const scratch = new T.Object3D()
-  const open = moves.tailor.beats[1]
-  function pruning(m, t) {
-    const dt = t - open
-    if (dt < -0.78 || dt > 0.76) return
-    const s = sin(m.yaw),
-      c = cos(m.yaw)
-    for (const hand of sides)
-      for (let j = 0; j < 5; j++) {
-        const z = 1.02 + j * 2.83
-        const x = (2.61 + 0.69 * z) * hand
-        const X = m.x + c * x + s * z,
-          Z = m.z - s * x + c * z
-        if (hypot(X, Z) > 13.94) continue
-        const latch = smooth(-0.724 + j * 0.071, -0.091, dt)
-        const breakOff = smooth(0.05, 0.72, dt)
-        const thrust = smooth(-0.039, 0.11, dt)
-        const k = latch * (1 - breakOff)
-        const w = 0.91 + 0.27 * cos(j * 5.13)
-        put(
-          roses,
-          X,
-          0.09,
-          Z,
-          m.yaw - 0.56 * hand,
-          -hand * (0.34 + 0.44 * thrust),
-          0.09,
-          w * k,
-          (0.26 + 0.87 * thrust + 0.14 * sin(j)) * k,
-          0.9 * k,
-          0.55 * rush(dt),
-        )
-      }
-  }
-  // An upturned sleeping face fills the print. The centre seam parts on
-  // contact and the two cheek shells roll up on either side of the palm.
   function stamp(m, t, still, yaw) {
     const d = t - m.time
     if (d < -0.77 || d > 0.61) return
@@ -538,10 +419,6 @@ export function wake(cast, put, rush, mobile, shards) {
   }
   return function score(a, still) {
     const t = a.t
-    if (a.id === 'tailor') {
-      pruning(a.marks[0], t)
-      return
-    }
     if (a.id !== 'ninth' || t >= 17.22) return
     for (let i = max(0, a.fired - 1); i < a.marks.length; i++) {
       const m = a.marks[i]

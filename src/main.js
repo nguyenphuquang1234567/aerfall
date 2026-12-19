@@ -136,7 +136,7 @@ function dispatch(event, data) {
       fx.reset()
       sfx.focus(false)
     }
-    if (event === 'wound' && g.field.cast?.id !== 'heir') {
+    if (event === 'wound' && g.field.cast?.id !== 'heir' && g.field.cast?.id !== 'tailor') {
       cam.impact(0.73)
       const spell = (folio || garden) && g.field.cast?.id
       pipe.impact(
@@ -171,7 +171,7 @@ function dispatch(event, data) {
       pipe.impact(0.47)
     }
     if (event === 'accent' || event === 'clash') {
-      if (data.a.id === 'heir' && !data.a.marks[data.i].landed) return
+      if ((data.a.id === 'heir' || data.a.id === 'tailor') && !data.a.marks[data.i].landed) return
       const force = data.a.forces?.[data.i] ?? (data.a.ultimate ? 1.02 : 0.32)
       cam.impact(force)
       pipe.impact(force, false, !ferry && !veil && data.a.id !== 'final')
@@ -277,6 +277,7 @@ function start(kit) {
               : expedition
                 ? new Expedition(dispatch, kit)
                 : new Combat(dispatch, kit)
+  if (ferry && params.get('opening') === 'stay-with-me') game.field.startWithHome = true
   if (rift) game.setHard(new URLSearchParams(location.search).get('difficulty') === 'hard')
   if (game.field) game.field.rebase = cam.rebase
   return game

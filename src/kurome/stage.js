@@ -32,9 +32,9 @@ export function lastFerry(scene, assets, effects, pipe) {
       active = 0
       formation = false
     }
-    if (a) formation = a.id === 'retainers' || a.id === 'phantom' || a.id === 'heir'
+    if (a) formation = a.id === 'retainers' || a.id === 'phantom' || a.id === 'heir' || a.id === 'tailor'
     // Retain the same view for linked casts, then ease back in recovery.
-    const target = a && !a.ultimate && g.action?.id !== 'r' ? 1 : 0
+    const target = a && !a.ultimate && g.action?.id !== 'r' && !(a.id === 'tailor' && a.t > 4.08) ? 1 : 0
     // A close approach or input cancels the cut-in for the rest of this cast.
     // Never cut back in when an attack ends or the player backs out.
     if (a?.id !== 'heir' || a.t < 0.18) skipPortrait = false
@@ -250,7 +250,33 @@ export function lastFerry(scene, assets, effects, pipe) {
     } else if (active > 0.001 && g.action?.id !== 'r' && f.state === 'duel') {
       const dx = sin(cam.yaw),
         dz = cos(cam.yaw)
-      if (formation) {
+      if (a?.id === 'tailor') {
+        const t = a.t
+        const back = smooth(1.52, 2.183, t) - smooth(3.28, 3.94, t)
+        const lead = 0.45 - 0.27 * back
+        const pull = smooth(3.35, 3.905, t) - smooth(4.06, 4.66, t)
+        const wide = Math.min(13, g.distance)
+        const d = (small ? 8.58 : 6.98) + wide * 0.41 - (still ? 0 : pull * 1.28)
+        const x = g.x * (1 - lead),
+          z = g.z * (1 - lead)
+        const h = 4.29 + wide * 0.29 + back * 1.59 - (still ? 0 : pull * 1.53)
+        // Break the overlap between the two silhouettes while the skull
+        // settles. Never orbit during either of the two escape windows.
+        const approach = a.marks[1]?.side ?? a.sign
+        const offset = still ? 0 : -approach * pull * 0.56 * cos(cam.yaw - (a.marks[1]?.yaw ?? a.yaw))
+        const az = cam.yaw + offset
+        shot(
+          x + d * sin(az),
+          h,
+          z + d * cos(az),
+          x,
+          0.79,
+          z,
+          (small ? 69 : 53) - (still ? 0 : pull * 9),
+          active,
+        )
+        if (t > 4.08) active = Math.min(active, 1 - smooth(4.08, 4.59, t))
+      } else if (formation) {
         // Frame the melee around Liora, including the space behind her.
         // Following boss distance here would snap the lens on the cross-through.
         // Only the execution contact transfers a tiny lateral impulse.

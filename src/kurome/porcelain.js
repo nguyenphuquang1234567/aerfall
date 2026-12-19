@@ -642,87 +642,6 @@ export function pin() {
   b.gem(0, 0.24, 0.22, 0.21, 0.38, ruby)
   return b.finish()
 }
-export function shears(s) {
-  const b = atelier()
-  b.shape(
-    surface(28, 8, (u, v) => {
-      const a = TAU * v,
-        r = (1 - u ** 6) * (0.25 + 0.32 * sin(PI * u))
-      return [cos(a) * r + s * 0.61 * u * (1 - u), 0.12 * sin(a), u * 15.3]
-    }),
-    ink,
-  )
-  for (const k of [-1, 1]) {
-    b.stem(
-      [
-        [0, 0.04, 0],
-        [k * 0.41 + s * 0.12, 0.08, 3.7],
-        [k * 0.56 + s * 0.13, 0.06, 10.4],
-        [0, 0.04, 15.39],
-      ],
-      0.068,
-      k === s ? gold : pearl,
-      0.05,
-      23,
-    )
-  }
-  for (let i = 0; i < 2; i++) {
-    const ribbon = []
-    for (let j = 0; j <= 24; j++)
-      ribbon.push([s * (1.18 + 1.03 * cos((j * TAU) / 24)), 0, -2.31 + sin((j * TAU) / 24) * 1.89])
-    b.stem(ribbon, i ? 0.078 : 0.144, i ? ruby : gold, 1, 42)
-  }
-  b.stem(
-    [
-      [0, 0, 2],
-      [0.04 * s, 0, 0],
-      [0.54 * s, 0, -0.79],
-    ],
-    0.148,
-    gold,
-    0.88,
-  )
-  b.post(0, 0.086, 0, 0.562, 0.274, shade, 0.87, 20)
-  b.post(0, 0.216, 0, 0.518, 0.083, gold, 0.842, 20)
-  b.gem(0, 0.284, 0, 0.331, 0.201, fire)
-  b.shape(
-    surface(32, 4, (u, v) => {
-      const w = (1 - u ** 6) * (0.25 + 0.32 * sin(PI * u))
-      return [s * (0.61 * u * (1 - u) - w * (0.34 + 0.68 * v)), 0.136 - 0.096 * v * v, 15.3 * u]
-    }),
-    pearl,
-  )
-  for (let j = 0; j < 6; j++) {
-    let z = 0.92 + j * 1.83
-    b.stem(
-      [
-        [0.09 * s, 0.127, z],
-        [0.397 * s, 0.127, z + 0.48],
-        [0.44 * s, 0.121, z + 0.89],
-        [0.134 * s, 0.119, z + 1.41],
-      ],
-      0.025,
-      gold,
-      0.15,
-    )
-  }
-  b.stem(
-    [
-      [s * 0.33, 0, -0.37],
-      [s * 1.97, 0, -0.75],
-      [s * 2.74, 0, -1.76],
-      [s * 2.56, 0, -3.21],
-      [s * 1.12, 0, -4.73],
-    ],
-    0.123,
-    shade,
-    0.01,
-    28,
-  )
-  b.gem(s * 1.13, 0, -4.23, 0.259, 0.166, ruby)
-  for (let j = 0; j < 8; j++) b.gem(0.094 * s, 0.124, 1.09 + j * 1.44, 0.112, 0.093, j % 2 ? pearl : ruby)
-  return b.finish()
-}
 export function canopyRib(i) {
   const b = atelier(),
     R = i ? 3.94 : 2.61,
@@ -1136,48 +1055,6 @@ export function regent(top) {
         gold,
         0.04,
       )
-  }
-  return b.finish()
-}
-// Paired halves of a small clasp, split on local x. The bronzework moves
-// with the enamel instead of leaving a floating decal.
-export function clasp(side) {
-  const b = atelier()
-  const outline = [
-    [0, -0.87],
-    [0.31, -0.51],
-    [0.5, -0.17],
-    [0.39, 0.263],
-    [0.18, 0.59],
-    [0, 0.83],
-  ]
-  const pts = outline.map(([x, y]) => new T.Vector2(x * side, y))
-  const g = new T.ExtrudeGeometry(new T.Shape(pts), {
-    depth: 0.18,
-    bevelThickness: 0.035,
-    bevelSize: 0.017,
-    bevelSegments: 2,
-  })
-  b.shape(g, ink, 0, 0, -0.09)
-  for (const s of [-1, 1]) {
-    b.stem(
-      outline.map(([x, y]) => [x * side, y, 0.105 * s]),
-      0.048,
-      gold,
-      1,
-      18,
-    )
-    b.stem(
-      [
-        [side * 0.061, -0.529, s * 0.163],
-        [side * 0.257, -0.13, s * 0.168],
-        [side * 0.051, 0.54, s * 0.163],
-      ],
-      0.076,
-      ruby,
-      0.26,
-    )
-    b.gem(side * 0.143, -0.089, s * 0.124, 0.116, 0.21, pearl)
   }
   return b.finish()
 }

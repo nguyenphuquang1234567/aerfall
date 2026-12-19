@@ -4,6 +4,32 @@
 
 Trong Sweet Madness, Kurome hạ Yatsufusa, ăn một chiếc bánh rồi lao vào chém bảy nhát. Tám bạn nhảy trong vũ hội gợi tám linh hồn trong kiếm. Trong Kingdom of the Dead, chỉ một cử động của lưỡi kiếm cũng đủ khiến cả vương quốc quỳ gối.
 
+## Stay With Me · Normal Ability
+
+[Mở bản offline](../../Aerfall-Kurome-Stay-With-Me.html) · [Chơi trên Vite](http://127.0.0.1:5177/?mode=kurome&opening=stay-with-me) · [Video Normal](../../Aerfall-Kurome-Stay-With-Me.mp4) · [Video Hard, cảm ứng giả lập](../../Aerfall-Kurome-Stay-With-Me-Touch.mp4) · [Góc cận](../../Aerfall-Kurome-Stay-With-Me-Close.mp4)
+
+Lối tắt offline cần nằm cạnh `Aerfall.html`. Nhấn Enter hai lần để vào thẳng trận. Mỗi lần chơi lại qua lối tắt, Kurome mở đầu bằng Stay With Me. Vào từ bản đồ vẫn dùng AI chọn đòn theo khoảng cách và vận tốc. Chiêu này thay The Tailor’s Due ở cả hai độ khó, giữ mã `tailor` cho bộ điều khiển và các kịch bản kiểm thử.
+
+Trong [tập 16](https://akame.tv/story_16.html), Yatsufusa cho phép Kurome điều khiển cả xác của một quái thú cấp cao. Ở [tập 22](https://akame.tv/story_22.html), biết mình sắp chết, cô đi tìm chị để giải quyết chuyện giữa hai người. Cách diễn giải ở đây là Kurome cố giữ những gì mình yêu lại bên cạnh bằng đúng thứ vũ khí dùng để giết chúng. Silt, con rồng sông đeo chuông, cùng trái tim ngọc là sáng tạo riêng của trận đấu này.
+
+Thêm một chuỗi kiếm sẽ lặp lại Sweet Madness. Thêm một đạo quân sẽ lấn sang Kingdom of the Dead. Ở đây chỉ có một con vật. Khi nó quay về, Kurome đón mõm nó vào tay và nói **「おかえり」**. Nếu người chơi phá tim, mắt nó tắt, Kurome đổi hướng giữa cú nhảy để đỡ lấy đầu nó và nói **「置いていかないで」**. Chính lúc ấy cô để hở thế thủ.
+
+| Giây | Dấu hiệu và cách xử lý |
+|---|---|
+| 0–1,56 | Tiếng chuông báo Silt ngẩng đầu. Từ 0,53, vết răng trên sàn đứng yên. Đi ra trước cú ngoạm ở 1,56 để tránh 2.930 sát thương. |
+| 2,04–3,32 | Silt lật ngửa dưới vị trí mới của Liora. Chạy qua cạnh gần của dải đỏ cong trước lúc 13 đôi sườn khép ở 3,32 để tránh 4.080 sát thương. |
+| 2,34–3,075 | Có thể đi **vào** dải đỏ. Tới sát tim ngọc và bắt đầu đánh thường khi thấy **Attack now**. Dùng J, chuột trái hoặc nút kiếm cảm ứng. Đứng cạnh tim mà không đánh vẫn trúng đòn. |
+| Đến 4,66 | Phá tim hủy cú khép, trừ ngay 3.150 điểm thế và mở sớm hệ số phá thế ×1,85 cho các đòn tiếp theo. Nếu để sườn khép, vẫn còn 1,34 giây để áp sát phản công. |
+
+[Logic chiến đấu](../../src/kurome/home.js) tính thời điểm bắt đầu vung vũ khí để cả sáu bộ chiêu có cùng cửa sổ phản đòn 735 ms. [Mô hình](../../src/kurome/reliquary.js) có hàm dưới tách riêng, các đốt sống và sườn xoay độc lập. [Hiệu ứng](../../src/kurome/homeFX.js) lấy tọa độ từ mũi Yatsufusa, tay trái và hai vị trí đã chốt trên sàn. Mực dùng độ sâu có sẵn của cảnh, không thêm lượt hậu kỳ toàn màn hình.
+
+[Stable Audio 3 Medium](../../work/sound/kurome/home/generate.py) chạy MLX, decoder same-l, 8 bước, seed 624819–624828. [Bản phối](../../work/sound/kurome/home/mix.py) dùng 10 bản thu nguồn cho 12 hiệu ứng. Hai câu nói dùng ElevenLabs v4, Yuki, cùng ID `JTlYtJrcTzPC71hMLOxo` với Sweet Madness, lấy ở lượt đọc đầu và giữ cao độ gốc.
+
+- Chạy `npm test` để kiểm tra thời gian ở 30/60/120 Hz, biên vùng sát thương, các pha đánh hụt, ngắt chiêu và 32 vị trí sát mép sân.
+- Sau `npm run offline`, chạy `node qa/kurome/home-offline.mjs` để Chrome ngắt mạng, mở lối tắt, đổi lần lượt cả sáu vũ khí, lùi né và đánh vào tim bằng J. Kiểm tra đủ 18.640 HP sau từng lượt, xen kẽ Normal và Hard.
+- `node qa/kurome/home-camera.mjs` dựng lại hai lượt Normal bằng mô phỏng 60 Hz và thay góc máy để xem bàn tay, hàm và vai. Clip này dùng lại âm thanh đã ghi trong trận Normal, cần chạy `node qa/kurome/home.mjs` trước.
+- Khi Vite chạy cổng 5177, `node qa/kurome/home.mjs` và `TOUCH=1 node qa/kurome/home.mjs` ghi hình Nightbloom và âm thanh đầu ra của game. Kịch bản gọi cùng chiêu hai lần để so sánh. Lượt đầu đứng yên mất 7.010 HP ở Normal hoặc 9.113 HP ở Hard. Lượt sau phá tim mất 0 HP. Chrome trên máy phát triển ghi nhận 26 đến 37 lượt vẽ ở 1366×768 và 23 đến 34 ở 844×390 khi giả lập cảm ứng, giảm chuyển động và tắt bloom. Chưa đo trên điện thoại thật.
+
 ## Cách đọc sân khấu
 
 Vùng viền đỏ đồng gây sát thương ở thời điểm thanh báo kết thúc. Khi A Body Remembers rút ghim, các bóng tím cũng nằm trong vùng nguy hiểm. Vùng xanh ngọc chỉ chỗ cần đứng hoặc cơ hội phong ấn. Đúng vị trí lúc chạm là đủ. Có thể lướt để tới đó. Miễn sát thương khi lướt chỉ có tác dụng với những nhịp không bắt buộc đứng đúng chỗ.
@@ -11,7 +37,7 @@ Vùng viền đỏ đồng gây sát thương ở thời điểm thanh báo kế
 | Chiêu | Diễn biến và cách đối phó |
 |---|---|
 | Sweet Madness | Phá thế khi Kurome lấy bánh. Cô đón đầu người chạy thẳng. Khi dấu đỏ hiện ra, đổi hướng, lướt hoặc đánh thường sát lúc chạm. Sau sáu nhát liên tiếp, đợi cô khựng lại rồi né nhát cuối. |
-| The Tailor’s Due | Hai tử thi kéo lưỡi kéo khép quanh người chơi. Chạy ngang khỏi chữ V rồi quay về giữa hai lưỡi khi chúng mở. |
+| Stay With Me | Bước khỏi dấu răng. Khi lồng sườn trồi lên, thoát khỏi dải đỏ cong hoặc áp sát tim ngọc và đánh thường để phá nó. |
 | A Body Remembers | Tám dấu chân được ghi trong khoảng 1,56 giây đầu. Rời đường ghim trước lúc kiếm rơi, quay lại bất cứ dấu nào trước lúc kiếm bị giật lên. Nhịp quay lại bắt buộc đúng vị trí. |
 | Phantom Requiem | Bước ngang ra khỏi lưỡi đỏ. Mũi sáng báo hướng Kurome xuất hiện. Đếm bốn nhát, chờ nhịp nghỉ rồi né lần cuối. Đánh thường sát lúc chạm cũng đỡ được kiếm. Bóng đỏ giữ nguyên tư thế và không gây sát thương. |
 | Waltz of the Unburied | Sáu lần đứng dưới chìa bạc đúng nhịp. Lúc hai con rối đổi vai, chạy thẳng tới lỗ khóa xanh được rọi sáng. Mỗi bước trượt thêm 22% cho bước kế, tối đa 66%. Bắt đúng một nhịp xóa hết. Chạy qua cửa lồng về phía lỗ khóa cuối để né đèn chùm. Cả bảy mốc đều kiểm tra vị trí. Đủ sáu bước được 2,75 giây phá thế sau màn diễn nếu chưa chạm ngưỡng chuyển hồi. |
@@ -85,7 +111,7 @@ Sáu vũ khí và chỉ số sát thương giữ nguyên. Các mốc dưới đ�
 | Chiêu | Hình khối, nơi phát và màu từ tối đến sáng | Mốc chính |
 |---|---|---|
 | Sweet Madness | Tay trái cầm bánh. Mũi và gốc lưỡi kiếm tay phải kéo vệt đen, đỏ thẫm, viền ngà. Ba bóng lưu khi tăng tốc, vệt xước và đá dưới gót, tia thép dọc kiếm và tại chỗ va. | 1,14 · 1,68 · 2,68–4,71 · 5,58 · 7,84 |
-| Tailor | Đường chỉ chạy trong khoảng hai lưỡi kéo. Năm khóa men bật khi kéo khép. Đến nhịp mở, gai hồng nhung mọc dọc mép lưỡi, hoa văn lan ra phần gỗ phía ngoài. Giữa hai lưỡi là lối né xanh ngọc. | 0,29 · 1,38 · 1,56 · 2,98 · 3,94 |
+| Stay With Me | Mực đen in dấu răng đỏ đồng. Tim ngọc nhô khỏi lồng sườn. Nếu tim vỡ, hốc mắt tắt lửa và xương ngà chuyển xanh tro khi Kurome ôm lấy đầu con thú. | 0,53 · 1,56 · 2,04 · 2,34–3,075 · 3,32 · 4,66 |
 | Remembers | Ghim xuyên bóng của Liora để lại dấu mực. Lúc rút ghim, sáu khuôn mặt hiện dưới lớp sơn tím. Bàn tay xương trồi từ miệng từng bóng, bỏ qua những vị trí gần đường về. | 0,09 · 1,56 · 2,52 · 3,92 · 4,76 |
 | Phantom Requiem | Mũi kiếm lóe sáng. Chém ngang, trả kiếm, xoay chém xuống, rút kiếm từ thấp. Bốn bóng giữ nguyên tư thế và Yatsufusa. Sau nhịp lặng là đường chém xuyên đen đỏ. | 0,06 / 0,436 / 0,76 / 1,16 / 1,56 / 1,98 / 2,126 / 2,78 / 3,50 |
 | Waltz | Sân khấu thành hộp nhạc. Tám thanh điều khiển kéo cổ tay rối, phím ngà hạ nhịp, ống đàn vươn cao. Nhịp cuối khóa lồng vào sàn, ngọc vỡ dưới từng chân lồng. Ánh kim chạy lên theo các thanh sắt đến lúc chìa trên đỉnh xoay mở khóa. | 0,62 · 5,47 · 7,72 / 9,77 / 11,79 / 13,94 / 16,09 · 19,32 · 21,80 |
@@ -111,7 +137,7 @@ Tám dây nâng hàm sọ xám tro từ giây 17,23. Vương miện đen dừng 
 
 [Clip riêng của chiêu](../../Aerfall-Kurome-Ninth-String.mp4) bắt đầu trước lúc thi triển 0,31 giây. Mặt nạ vỡ ở giây 5,15 và 9,43. Năm rối con được kéo lên ở giây 7,04 và 11,51. Ba hàng kiếm cắt xích ở giây 13,34, 15,02 và 17,16. Kiếm đi qua tim ở giây 21,65. [Bản đối chiếu](../../Aerfall-Kurome-Ninth-Compare.mp4) đồng bộ hai lần quay theo lúc bắt đầu chiêu, dùng tiếng của bản mới và dừng ngay trước đoạn nâng tim.
 
-[Bản máy tính đầy đủ](../../Aerfall-Kurome-Masque.mp4) và [bản cảm ứng giả lập](../../Aerfall-Kurome-Masque-Mobile.mp4) gồm The Tailor’s Due, A Body Remembers và The Ninth String. Chạy `MASQUE=1 bash qa/kurome/record.sh` rồi `MASQUE=1 node qa/kurome/stills.mjs`. Thêm `TOUCH=1` vào cả hai lệnh cho bản cảm ứng giả lập, giảm chuyển động và tắt bloom.
+[Bản máy tính](../../Aerfall-Kurome-Masque.mp4) và [bản cảm ứng giả lập](../../Aerfall-Kurome-Masque-Mobile.mp4) là tư liệu cũ của The Tailor’s Due, A Body Remembers và The Ninth String. Các số đo Masque bên dưới thuộc phiên bản đó.
 
 ## Tư liệu bản trước
 

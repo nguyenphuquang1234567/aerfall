@@ -35,10 +35,6 @@ export function company(root, boss, pipe) {
   crystal.forEach((m, i) => {
     m.name = 'Lustre' + i
   })
-  const shears = signs.map((s) => mesh(G.shears(s), mat, root))
-  shears[0].name = 'LeftShear'
-  shears[1].name = 'RightShear'
-
   pins.name = 'Pins'
   const dummy = new T.Object3D(),
     local = new T.Object3D(),
@@ -95,12 +91,10 @@ export function company(root, boss, pipe) {
   }
   let thread,
     flying = 0
-  return (f, line, camera, jewels, works) => {
-    jewels.jaws = shears
+  return (f, line, camera, works) => {
     thread = line
     for (const m of props) m.count = 0
     fixture.visible = false
-    for (const o of shears) o.visible = false
     const a = f.cast,
       id = a?.id,
       t = a?.t || 0,
@@ -138,25 +132,6 @@ export function company(root, boss, pipe) {
               0,
             )
         }
-    }
-    if (id === 'tailor' && first) {
-      const k = smooth(0.13, 0.67, t) * (1 - smooth(3.21, 3.92, t))
-      const close = smooth(1.38, 1.56, t) - smooth(2.74, 2.98, t)
-      const opening =
-        0.618 - 0.636 * close + 0.017 * sin(47 * (t - 1.56)) * close * (1 - smooth(1.56, 1.83, t))
-      for (let j = 0; j < 2; j++) {
-        const o = shears[j],
-          s = signs[j],
-          yaw = first.yaw + s * opening
-        o.visible = k > 0.001
-        o.position.set(first.x, 0.53 + 0.29 * j + 0.29 * sin(PI * close), first.z)
-        o.rotation.set(0.003 + 0.011 * (1 - k), yaw, s * 0.083, 'YXZ')
-        o.scale.setScalar(k)
-        const x = first.x + cos(yaw) * s * 0.86 - sin(yaw) * 2,
-          z = first.z - sin(yaw) * s * 0.86 - cos(yaw) * 2
-        doll(x, 0.88 + close * 0.93, z, yaw, 0.21 * s, k, 0.45 - 0.89 * close, 0.22, false, true)
-        thread(anchor.x, anchor.y, anchor.z, x, 1.27 + close * 0.93, z, 0.023 * k, 0)
-      }
     }
     if (id === 'trace' && first) {
       const path = first.nodes

@@ -20,6 +20,26 @@ const { sin, cos, PI, exp, max, abs, sqrt } = Math
 // thumb rotation around the blade, inclination of the chin.
 // Blade bearing and elevation in the travelling hip frame. Separating the
 // edge from the shoulder curve lets the wrist lead and then brake the steel.
+const homeEdge = [
+  [0.07, -1.11, -0.39],
+  [0.26, -0.5, -0.52],
+  [0.69, -1.36, 0.06],
+  [0.944, -1.27, 1.031],
+  [1.16, -2.33, 0.629],
+  [1.29, -1.28, 0.369],
+  [1.39, -0.18, -0.041],
+  [1.56, 0.93, -0.38],
+  [1.78, 1.12, -0.42],
+  [2.044, -0.31, -0.17],
+  [2.389, -1.51, 1.204],
+  [2.78, -2.42, -0.104],
+  [3.087, -2.74, 0.08],
+  [3.28, -1.713, -0.328],
+  [3.52, -1.48, -0.411],
+  [3.94, -1.2, -0.37],
+  [4.281, -0.771, -0.36],
+  [4.588, -1.049, -0.337],
+]
 const phantomEdge = [
   [0.14, -1.35, -0.51],
   [0.418, -2.4, -0.25],
@@ -275,18 +295,37 @@ const tracks = {
     [0.82, idle],
   ],
   heir: phrases(P, idle),
+  // Offer the empty hand, send the beast out with the point, draw the
+  // blade behind the shoulder to jump, then absorb the skull's weight.
   tailor: [
     [0, idle],
-    [0.46, P(0.071, 0.47, 0.04, 0.16, pluck, hilt, 0.35, -0.15)],
-    [1.17, P(0.15, -0.38, -0.13, -0.14, trail, arm, 1.25, -0.07)],
-    [1.44, P(0.17, -0.31, -0.08, -0.07, trail, arm, 1.18, -0.12)],
-    [1.56, P(0.19, 0.56, 0.26, 0.09, pull, hilt, -0.33, 0.23)],
-    [1.72, P(0.22, 0.63, 0.32, 0.11, pull, hilt, -0.31, 0.2)],
-    [2.34, P(0.09, 0.22, 0.04, 0.05, pluck, reach, 0.26, -0.2)],
-    [2.8, P(0.19, 0.29, 0.26, 0.14, pull, hilt, 0.12, 0.16)],
-    [2.98, P(0.08, -0.46, -0.16, -0.12, command, arm, 1.12, -0.17)],
-    [3.17, P(0.07, -0.76, -0.11, -0.16, trail, arm, 1.41, -0.23)],
-    [3.94, idle],
+    [0.19, P(0.14, -0.41, 0.32, 0.07, [0.33, -0.73, 0.62, 0.24, -0.33, 0.94], hilt, -0.42, 0.32)],
+    [0.57, P(0.065, 0.29, -0.04, -0.12, [0.79, -0.41, 0.19, 0.68, 0.54, 0.37], arm, 0.32, -0.16)],
+    [0.91, P(0.068, 0.44, -0.143, -0.083, [0.81, 0.05, 0.34, 0.61, 0.73, 0.48], high, 1.03, -0.29)],
+    [1.092, P(0.153, -0.61, 0.09, 0.13, command, [0.92, 0.11, -0.45, 0.69, 0.74, -0.15], 1.22, -0.17)],
+    [1.19, P(0.19, -0.81, 0.28, 0.175, command, arm, 0.97, -0.12)],
+    [1.36, P(0.164, 0.027, 0.34, -0.063, trail, reach, 0.46, -0.024)],
+    [1.56, P(0.251, 0.94, 0.59, -0.16, trail, [-0.06, -0.79, 0.61, -0.61, -0.48, 0.57], -0.53, 0.093)],
+    [1.73, P(0.234, 1.07, 0.51, -0.171, trail, low, -0.68, 0.061)],
+    [2.044, P(0.146, 0.402, 0.319, -0.027, pluck, hilt, -0.17, 0.21)],
+    [2.39, P(0.083, -0.487, -0.12, 0.083, command, high, 0.96, 0.022)],
+    [2.59, P(0.156, -0.711, 0.137, 0.11, command, arm, 0.34, -0.093)],
+    [2.781, P(0.278, -0.77, 0.62, 0.193, [0.53, -0.28, 0.76, 0.23, -0.16, 1], trail, -0.48, -0.187)],
+    [
+      2.963,
+      P(0.074, 0.067, 0.187, -0.07, command, [0.65, -0.43, -0.64, 0.59, -0.14, -0.75], -0.84, -0.172),
+    ],
+    [3.155, P(0.117, 0.41, 0.266, -0.136, [0.87, 0.07, 0.236, 0.47, 0.35, 0.87], arm, -0.46, -0.12)],
+    [
+      3.318,
+      P(0.279, -0.37, 0.676, 0.165, [0.78, -0.482, 0.414, 0.63, -0.26, 0.756], trail, -0.75, 0.157),
+    ],
+    [3.489, P(0.291, -0.284, 0.566, 0.185, [0.69, -0.367, 0.671, 0.56, 0.024, 0.847], low, -0.59, 0.069)],
+    [3.701, P(0.195, 0.096, 0.29, 0.13, [0.53, -0.673, 0.41, -0.23, 0.33, 0.91], low, -0.461, 0.337)],
+    [3.973, P(0.154, 0.171, 0.337, 0.091, [0.44, -0.711, 0.42, -0.57, 0.46, 0.68], low, -0.33, 0.438)],
+    [4.21, P(0.137, 0.109, 0.307, 0.054, [0.52, -0.78, 0.33, 0.081, -0.21, 0.92], hilt, -0.22, 0.37)],
+    [4.46, P(0.064, -0.101, 0.14, 0.033, loose, low, -0.24, 0.117)],
+    [4.66, idle],
   ],
   trace: [
     [0, idle],
@@ -677,6 +716,11 @@ export function puppeteer(scene, model) {
     last = time
     const p = play(f, id, t)
     const glide = id === 'ball' ? smooth(1.48, 2.92, t) * (1 - smooth(19.06, 19.33, t)) : 0
+    const home = id === 'tailor'
+    const leap = home ? clamp((t - 2.79) / 0.49) : 0
+    const spring = 4 * leap * (1 - leap)
+    const flinch = home && a.severed ? sin(PI * smooth(0, 0.327, t - a.severed)) : 0
+    const catchHead = home ? smooth(3.34, 3.71, t) - smooth(4.08, 4.44, t) : 0
     const madness = id === 'heir'
     const strain = madness ? tremor(t) : 0
     const tension = madness ? smooth(1.66, 2.11, t) - smooth(6.88, 7.64, t) : 0
@@ -686,7 +730,18 @@ export function puppeteer(scene, model) {
         0.52 * (smooth(5.98, 6.39, t) - smooth(7.12, 7.57, t))
       : 0
     if (madness) expressionAt(sweet.value, t)
-    else sweet.value.set(0, 0, 0, 0)
+    else if (home) {
+      const voice = t - (a.severed ? 3.391 : 3.552)
+      const syllables =
+        smooth(0.051, 0.152, voice) *
+        (1 - smooth(a.severed ? 0.846 : 0.566, a.severed ? 1.071 : 0.754, voice))
+      sweet.value.set(
+        syllables,
+        a.severed ? 0 : 0.51 * syllables,
+        syllables * (0.27 + 0.196 * sin(voice * 32)),
+        0,
+      )
+    } else sweet.value.set(0, 0, 0, 0)
     const bound = madness
       ? 0.72 * sin(PI * smooth(2.31, 2.648, t)) +
         1.8 * sin(PI * smooth(3.389, 3.695, t)) +
@@ -708,6 +763,7 @@ export function puppeteer(scene, model) {
     const vault = 4 * arcTime * (1 - arcTime)
     const retreat = madness ? sin(PI * smooth(4.82, 5.108, t)) : 0
     const height =
+      spring * 0.86 +
       0.19 * retreat +
       0.97 * vault +
       boundLift +
@@ -720,7 +776,16 @@ export function puppeteer(scene, model) {
       dt,
       reset,
       height,
-      Math.max(jump, bound, glide, vault * 0.75, retreat * 0.53, flightStep, Math.min(1, boundLift * 2)),
+      Math.max(
+        spring,
+        jump,
+        bound,
+        glide,
+        vault * 0.75,
+        retreat * 0.53,
+        flightStep,
+        Math.min(1, boundLift * 2),
+      ),
     )
     const air = pose.air
     const flash = id === 'phantom',
@@ -729,7 +794,10 @@ export function puppeteer(scene, model) {
       f.yaw,
       air,
       dt,
-      reset || (madness && t > 1.88 && t < 6.45) || (flash && t > 0.435 && t < 3.12),
+      reset ||
+        (home && spring > 0) ||
+        (madness && t > 1.88 && t < 6.45) ||
+        (flash && t > 0.435 && t < 3.12),
     )
     const seat = madness ? 0.89 * tension : flash ? smooth(0.09, 0.33, t) - smooth(3.09, 3.46, t) : 0
     let kick = 0,
@@ -769,12 +837,28 @@ export function puppeteer(scene, model) {
       : ritual
         ? smooth(4.49, 4.9, t) - smooth(4.93, 5.24, t)
         : 0
-    const snapLight = ritual ? max(0, 1 - 12 * Math.min(abs(t - 0.46), abs(t - 4.34))) : 0
+    const snapLight = home
+      ? max(0, 1 - 9 * Math.min(abs(t - 1.416), abs(t - (a.severed || 3.32))))
+      : ritual
+        ? max(0, 1 - 12 * Math.min(abs(t - 0.46), abs(t - 4.34)))
+        : 0
     // Counter-rotate the head on each footfall. Hips lead the shoulder
     // through the cut, then the trailing sleeve catches up during braking.
-    const torque = madness ? -drive * trailLeg : 0
-    const y = p[1] + 0.32 * recoil + 0.029 * strain,
-      x = p[2] - 0.28 * recoil + 0.014 * breath - hurt * 0.11,
+    const brace = home ? smooth(0.93, 1.39, t) - smooth(1.78, 2.14, t) : 0
+    const torque = home
+      ? 0.73 * brace - 0.48 * spring + 0.33 * catchHead
+      : madness
+        ? -drive * trailLeg
+        : 0
+    const shoulder = home && a.marks[1]?.side < 0 ? catchHead : 0
+    const y = p[1] + 0.32 * recoil + 0.029 * strain - 0.69 * shoulder,
+      x =
+        p[2] -
+        0.21 * flinch +
+        (a?.severed ? 0.141 * catchHead : 0) -
+        0.28 * recoil +
+        0.014 * breath -
+        hurt * 0.11,
       z = p[3] + st.lean + 0.012 * strain
     for (const m of mat) {
       m.emissive.setRGB(
@@ -782,14 +866,16 @@ export function puppeteer(scene, model) {
         hurt * 0.13 + glide * 0.034,
         hurt * 0.07 + glide * 0.036,
       )
-      m.userData.candle.value = royal
-        ? smooth(0.22, 0.86, t) - smooth(1.62, 2.25, t)
-        : id === 'sisters'
-          ? smooth(0.0, 0.29, t) -
-            smooth(2.62, 3.32, t) +
-            smooth(33.12, 33.57, t) -
-            smooth(35.92, 36.57, t)
-          : 0
+      m.userData.candle.value = home
+        ? 0.41 * catchHead + 0.59 * snapLight
+        : royal
+          ? smooth(0.22, 0.86, t) - smooth(1.62, 2.25, t)
+          : id === 'sisters'
+            ? smooth(0.0, 0.29, t) -
+              smooth(2.62, 3.32, t) +
+              smooth(33.12, 33.57, t) -
+              smooth(35.92, 36.57, t)
+            : 0
       const sway = m.userData.motion.value
       if (reset) sway.set(0, 0)
       const k = 1 - exp(-dt * 12)
@@ -798,6 +884,7 @@ export function puppeteer(scene, model) {
         ((madness ? 0.013 : 0.007) * y +
           kick * 0.01 * y +
           0.009 * snapLight +
+          0.019 * spring +
           0.004 * air * sin(6 * time) +
           0.002 * sin(3 * time) -
           sway.x)
@@ -828,8 +915,13 @@ export function puppeteer(scene, model) {
     angle(b.neck, x * 0.6, y * 0.51, z * 0.52)
     angle(
       b.Head,
-      0.22 * x + p[17],
-      y * (madness && tension ? 0.11 : 0.22) + 0.045 * sin(time * 1.53) + 1.29 * glance,
+      0.22 * x + p[17] - flinch * 0.29,
+      y * (madness && tension ? 0.11 : 0.22) +
+        0.045 * sin(time * 1.53) +
+        1.29 * glance +
+        0.44 * catchHead -
+        0.93 * shoulder +
+        (home ? 0.47 * a.sign * (smooth(0.21, 0.66, t) - smooth(1.01, 1.38, t)) : 0),
       z * 0.36 - 0.04 * cos(time * 1.94) + (madness ? 0.111 * sweet.value.y : 0),
     )
     provisions.update(root, madness ? t : -1)
@@ -858,6 +950,15 @@ export function puppeteer(scene, model) {
             (s > 0 ? 0.161 * step + 0.16 * dash : -0.103 * dash),
         )
         .applyAxisAngle(up, heading)
+      if (home) {
+        // The lead foot steps through the first command, returns, then
+        // folds underneath her in flight. Land wide before collecting.
+        const plant = smooth(3.056, 3.28, t) - smooth(4.04, 4.46, t)
+        const step = s > 0 ? brace : plant
+        foot.x += s * (step * 0.082 + spring * 0.06)
+        foot.y += 0.108 * sin(PI * step) + spring * (s > 0 ? 0.116 : 0.069)
+        foot.z += step * (s > 0 ? 0.209 : -0.209) + spring * (s > 0 ? 0.374 : -0.163)
+      }
       if (madness) steps(a, f, t, s, foot)
       v.subVectors(foot, hip)
       const l = clamp(v.length(), 0.05, leg.len + shin.len - 0.00001),
@@ -903,16 +1004,26 @@ export function puppeteer(scene, model) {
         grip.palm.scale.set(1 + 0.036 * tension, 1 - 0.035 * tension, 1 - 0.052 * tension)
         blade.position.copy(grip.joint)
         blade.quaternion.copy(grip.rot)
-        if (flash || royal || madness) {
-          const w = madness
-            ? smooth(0.03, 0.32, t) - smooth(7.51, 7.836, t)
-            : royal
-              ? smooth(0.08, 0.53, t) -
-                smooth(2.35, 2.86, t) +
-                smooth(12.25, 12.95, t) -
-                smooth(14.97, 15.75, t)
-              : smooth(0.06, 0.297, t) - smooth(3.18, 3.436, t)
-          const guide = edge(t, socket, madness ? edgeKeys : royal ? royalEdge : phantomEdge)
+        if (flash || royal || madness || home) {
+          const w = home
+            ? smooth(0.029, 0.227, t) - smooth(4.36, 4.623, t)
+            : madness
+              ? smooth(0.03, 0.32, t) - smooth(7.51, 7.836, t)
+              : royal
+                ? smooth(0.08, 0.53, t) -
+                  smooth(2.35, 2.86, t) +
+                  smooth(12.25, 12.95, t) -
+                  smooth(14.97, 15.75, t)
+                : smooth(0.06, 0.297, t) - smooth(3.18, 3.436, t)
+          const guide = edge(
+            t,
+            socket,
+            home ? homeEdge : madness ? edgeKeys : royal ? royalEdge : phantomEdge,
+          )
+          if (home) {
+            const limit = (0.155 - v.y) / 1.075
+            if (guide.y < limit) guide.setY(limit).normalize()
+          }
           if (madness) {
             // Aim the curved steel through the centre of the committed
             // footprint. This is in the planted hip frame, independent of

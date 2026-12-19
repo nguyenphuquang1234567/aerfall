@@ -1,3 +1,4 @@
+import { homeFX } from './homeFX'
 import { sweetFX } from './sweetFX'
 import { kingdomFX } from './kingdomFX'
 import { phantomFX } from './phantomFX'
@@ -189,7 +190,7 @@ function textiles(group, pipe) {
     clock.value = t
     count = 0
     tension = -1
-    if (cast?.id === 'tailor' || cast?.id === 'trace') {
+    if (cast?.id === 'trace') {
       tension = 0
       for (const beat of cast.beats) {
         const dt = cast.t - beat
@@ -257,6 +258,7 @@ export function retinue(scene, effects, pipe, boss, source, sister) {
     works = clockwork(root, pipe)
   const { start, stroke, write, cord, finish, texture } = textiles(silk, pipe)
   let rite, blades
+  const home = homeFX(root, silk, pipe, texture, boss)
   const shape = silhouette(boss)
   const guard = inkWake(root, silk, pipe, texture, boss, shape)
   const madness = sweetFX(root, silk, pipe, texture, boss, shape)
@@ -308,7 +310,7 @@ export function retinue(scene, effects, pipe, boss, source, sister) {
     silk.position.copy(root.position)
     start(f.clock, a)
     works.begin(reduced)
-    actors(f, cord, camera, props, works)
+    actors(f, cord, camera, works)
     works.finish()
     curtain(f, reduced)
     tip.copy(boss.tip).sub(root.position)
@@ -317,6 +319,7 @@ export function retinue(scene, effects, pipe, boss, source, sister) {
     const holy = a?.id === 'sisters',
       march = a?.id === 'retainers'
     court(f, reduced, tip, camera)
+    home(f, reduced)
     guard(f, reduced, camera)
     phantom(f, reduced)
     madness(f, reduced, camera)
@@ -324,7 +327,14 @@ export function retinue(scene, effects, pipe, boss, source, sister) {
     rite?.(f, camera, holy, reduced)
     if (a?.id === 'sisters' && !blades) blades = duet(silk, pipe, boss, texture, cord)
     blades?.(f, reduced, camera)
-    if (holy || march || a?.id === 'heir' || a?.id === 'kingdom' || a?.id === 'phantom') {
+    if (
+      holy ||
+      march ||
+      a?.id === 'tailor' ||
+      a?.id === 'heir' ||
+      a?.id === 'kingdom' ||
+      a?.id === 'phantom'
+    ) {
       ground(null, null, reduced)
       fade(null, null, reduced)
       burst(null, -1, false)
@@ -334,7 +344,7 @@ export function retinue(scene, effects, pipe, boss, source, sister) {
     ground(a, p, reduced)
     fade(a, l, reduced)
     const big = l?.kind === 'chandelier'
-    const metal = a?.id === 'tailor' || a?.id === 'trace'
+    const metal = a?.id === 'trace'
     burst(metal || l?.kind === 'partner' ? null : l, age, big)
     if (age >= 0 && age < 0.37 && !l.canceled && !metal) {
       pipe.focusImpact(

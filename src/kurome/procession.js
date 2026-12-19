@@ -16,75 +16,7 @@ const gilt = new T.Color(1.36, 0.46, 0.126),
   scarlet = new T.Color(1.57, 0.022, 0.046),
   pearl = new T.Color(2.19, 1.18, 0.53)
 const sides = [-1, 1]
-const [snip, spring] = moves.tailor.beats,
-  [nail, recall] = moves.trace.beats
-// Embossed scissor jaws. Asymmetric hollow notches and a cutting bevel,
-// a separate quillon, a riveted gemstone and openwork chased in brass.
-function barb() {
-  const b = atelier()
-  function section(u) {
-    return (
-      0.027 +
-      0.319 * (1 - u ** 0.73) * (0.97 + 0.47 * sin(PI * u)) * (1 - 0.33 * Math.exp(-abs(u - 0.24) * 42))
-    )
-  }
-  b.shape(
-    surface(29, 10, (u, v) => {
-      const a = v * TAU,
-        r = section(u)
-      return [0.23 * u * u + r * cos(a), u * 2.21, 0.46 * r * sin(a)]
-    }),
-    lacquer,
-  )
-  for (const s of sides) {
-    const rim = []
-    for (let i = 0; i <= 29; i++) {
-      const u = i / 29
-      rim.push([0.23 * u * u + s * section(u), u * 2.21, 0])
-    }
-    b.stem(rim, 0.042, s === 1 ? pearl : gilt, 0.25, 25)
-    b.stem(
-      [
-        [0.03, 0.08, s * 0.15],
-        [-0.05, 0.61, s * 0.126],
-        [0.102, 1.46, s * 0.063],
-        [0.235, 2.21, 0],
-      ],
-      0.065,
-      scarlet,
-      0.02,
-      17,
-    )
-    b.stem(
-      [
-        [0, 0.11, 0],
-        [0.29 * s, 0.28, 0],
-        [0.47 * s, 0.53, 0],
-        [0.451 * s, 0.82, 0],
-      ],
-      0.109,
-      garnet,
-      0.03,
-      11,
-    )
-    b.stem(
-      [
-        [0, 0.18, s * 0.14],
-        [0.19, 0.485, s * 0.091],
-        [0.116, 0.73, s * 0.083],
-        [0, 0.78, s * 0.124],
-        [-0.154, 0.51, s * 0.128],
-        [0, 0.18, s * 0.14],
-      ],
-      0.029,
-      gilt,
-      0.86,
-      17,
-    )
-    b.gem(0.011, 0.48, s * 0.141, 0.086, 0.177, pearl)
-  }
-  return b.finish()
-}
+const [nail, recall] = moves.trace.beats
 // A tapering forearm ends in five independently shaped phalange chains.
 // Negative space between the finger bones remains visible at battle scale.
 function mourner() {
@@ -279,7 +211,6 @@ export function procession(parent, pipe) {
     pool.push(m)
     return m
   }
-  const barbs = cast(barb(), 48, 'Seam')
   const chips = cast(enamelChip(), 48, 'Enamel')
   const grasp = cast(mourner(), 24, 'Revenants')
   const pose = new T.Object3D(),
@@ -299,30 +230,6 @@ export function procession(parent, pipe) {
   }
   function timing(d, life) {
     return smooth(-0.37, -0.146, d) * (1 - smooth(life * 0.39, life, d))
-  }
-  function scissors(p, t) {
-    const opening = t > spring - 0.48
-    const dt = t - (opening ? spring : snip)
-    if (dt < -0.38 || dt > 0.83) return
-    const cut = smooth(-0.025, 0.065, dt),
-      recoil = smooth(0.087, 0.48, dt)
-    const heat = rush(dt)
-    const alpha = timing(dt, opening ? 0.79 : 0.55)
-    const c = cos(p.yaw),
-      s = sin(p.yaw)
-    for (const side of sides) {
-      for (let i = 0; i < 11; i++) {
-        const z = 1.04 + i * 1.35
-        const x = side * (opening ? 1.48 + 0.69 * z : 0.69 + 0.47 * recoil)
-        const X = p.x + c * x + s * z,
-          Z = p.z - s * x + c * z
-        if (X * X + Z * Z > 196) continue
-        const k = sin(i * 2.61 + side)
-        const grow = alpha * (0.091 + cut * (1.06 + 0.21 * k + 0.35 * (i % 2)) * (1 - 0.48 * recoil))
-        const tilt = opening ? 0.52 + 0.41 * recoil : 0.68 + 0.59 * recoil
-        put(barbs, X, 0.075, Z, p.yaw, -side * tilt, 0.24 + 0.14 * k, 0.92 * alpha, grow, alpha, heat)
-      }
-    }
   }
   const prints = new Array(8)
   function hands(p, t) {
@@ -463,7 +370,6 @@ export function procession(parent, pipe) {
       t = a?.t,
       p = a?.marks[0]
     if (p) {
-      if (a.id === 'tailor') scissors(p, t)
       if (a.id === 'trace') hands(p, t)
       if (a.id === 'ball') downbeat(a, t)
     }

@@ -94,7 +94,8 @@ export function director(camera) {
       // During the close-quarters casts, keep the player's heading through the
       // parry and recovery even when Kurome ends up behind the player.
       const keepHeading =
-        (field?.cast?.id === 'retainers' ||
+        (field?.cast?.id === 'tailor' ||
+          field?.cast?.id === 'retainers' ||
           field?.cast?.id === 'phantom' ||
           field?.cast?.id === 'heir') &&
         id !== 'r'
