@@ -57,36 +57,44 @@ const inlay =
     col=mix(col,coal+ox*pow(max(.001,wind),4.)*2.,foot);
     alpha=max(alpha,foot);
   }
-  // Keep the previous contact below the new warning. The mark is fixed
-  // to the lock even if the player is already out of reach.
+  // Narrow reflections under the spear and scythe. The axe cuts the
+  // boards instead: two broken banks of hot splinters along the grain.
   if(scar.x>=0. && scar.y<.57){
     vec2 q=p-imprint.xy;
     vec2 m=vec2(dot(q,vec2(imprint.w,-imprint.z)),dot(q,imprint.zw));
     float age=scar.y;
-    float burn=(1.-smoothstep(.017,.17,age))*(1.-quiet*.57);
-    float split=abs(m.x+.035*(wind-.5));
-    float brush=length(m*vec2(1.38,.47))+.42*(wind-.5);
-    float rim=split+.064*abs(m.y);
-    vec3 shine=vec3(1.83,.077,.028);
+    float burn=(1.-smoothstep(.025,.27,age))*(1.-quiet*.55);
+    float reach=0.,edge=0.,soot=0.;
+    vec3 shine=vec3(1.92,.47,.083);
     if(scar.x==0.){
-      brush=length(vec2(1.57*m.x,(m.y+.76)*.42))+.34*(wind-.5);
-      rim=split+.031*abs(m.y+.65);
+      reach=1.-smoothstep(.0,2.03,abs(m.y+.68));
+      edge=1.-smoothstep(.01,.04,abs(m.x));
+      soot=(1.-smoothstep(.0,.28,abs(m.x)))*.44;
     }else if(scar.x==1.){
-      vec2 h=m+vec2(0.,2.19);
-      float angle=atan(h.x,h.y+.0001);
-      float r=length(h);
-      brush=1.57*abs(r-2.39)+.76*(wind-.5)+max(0.,abs(angle)-1.21)*2.45;
-      brush+=1.54*smoothstep(-.21,.36,angle-1.66*smoothstep(.0,.19,age));
-      rim=abs(r-2.66+.18*sin(angle*2.2))+.06*abs(angle);
-      shine=vec3(.67,.124,.211);
+      vec2 b=m+vec2(0.,2.19);
+      float angle=atan(b.x,b.y+.0001);
+      reach=1.-smoothstep(.0,1.22,abs(angle-.04-1.31*smoothstep(.0,.18,age)));
+      float groove=abs(length(b)-2.66);
+      edge=1.-smoothstep(.0,.035,groove);
+      soot=.39*(1.-smoothstep(.01,.27,groove));
+      shine=vec3(.72,.47,1.28);
     }else{
-      brush=length(m*vec2(.64,.67))+.53*(wind-.5);
-      rim=abs(m.x+.22*(wind-.5)+.047*sin(m.y*14.));
+      float x=m.x, y=m.y;
+      float cut=abs(x+.087*(wind-.49)+.026*sin(y*14.));
+      reach=1.-smoothstep(.46,1.72,length(vec2(.94*x,.97*y)));
+      float bite=smoothstep(.0,.084,age);
+      float r=abs(x);
+      float fissure=abs(fract((y-.48*r+.12*wind+.03*sin(22.*r)) * 1.61 + step(.0,x)*.43)-.5);
+      float join=1.-smoothstep(.04,.11,fissure);
+      float split=join*(1.-smoothstep(.28*bite,1.53*bite+.03,r))*(.28+.72*wind);
+      edge=max(1.-smoothstep(.012,.048,cut),split);
+      soot=max(split,1.-smoothstep(.041,.21+.18*wind,cut));
+      shine=vec3(3.42,.38,.034);
     }
-    float soot=(1.-smoothstep(.58,1.42,brush))*(1.-smoothstep(.138,.55,age));
-    vec3 cut=mix(coal,ox,.38*wind)+shine*(.22*burn+.85*(1.-smoothstep(.013,.085+.065*burn,rim)));
-    cut*=.57+.52*wind;
-    col=mix(col,cut,soot);alpha=max(alpha,soot);
+    float power=reach*(1.-smoothstep(.172,.54,age));
+    float a=max(edge*burn,soot)*power;
+    col=mix(col,coal+shine*edge*burn,a);
+    alpha=max(alpha,a);
   }
   if(index>-.5){
     vec2 q=p-base;
@@ -144,30 +152,31 @@ const ribbons =
  void main(){
   float depth=gap();
   if(depth<-.006||view.z>-.1||P.y<.0)discard;
-  float x=st.x,y=st.y,kind=attr.x;
+  float x=st.x,y=st.y;
   float n=noise(vec2(.73*x-clock*1.21,.33*y+attr.z));
   float vein=noise(vec2(1.14*x-clock*.65,.81*y+attr.z));
   float contour=smoothstep(0.,.1,x)*(1.-smoothstep(.83,1.,x));
-  float ridge=smoothstep(.6,.79,y+.13*(n-.5));
-  float trim=1.-smoothstep(.014,.049,abs(y-.829-.043*(n-.5)));
-  float ink=smoothstep(.18,.44,n*.41+y*.59+.14*contour);
-  float tang=pow(max(.0001,sin(3.14159265*y)),.69);
-  float opacity=attr.y*contour*ink;
-  vec3 col=mix(coal,ox,.4*vein+.38*y);
-  col=mix(col,red,ridge*(.49+.45*vein))+milk*trim;
-  if(kind<.5){
-    // Turbulent, layered, curling grave vapour. Soft intersections.
-    opacity=attr.y*contour*tang*smoothstep(.23,.64,.61*n+.39*vein)*smoothstep(0.,.21,depth);
-    col=coal+vec3(.092,.026,.059)*vein+ox*pow(max(.001,n),5.);
-  }else if(kind<1.5){
-    opacity*=tang;col=mix(coal,red,vein*.5)+red*trim*.71;
-  }else if(kind>2.5){
-    // A split in the image, restricted to the inside of the killing stroke.
-    vec2 screen=gl_FragCoord.xy/viewport;
-    vec2 uv=clamp(screen+(1.-quiet)*vec2(-.009,.016)*attr.y*(vein-.31)*tang,.002,.998);
-    col=mix(texture2D(sceneColor,uv).rgb*.67,coal,smoothstep(.21,.47,y));
-    col=mix(col,red,ridge)+milk*trim*1.48;
-    opacity*=smoothstep(.0,.019,1.-y);
+  float opacity=attr.y*contour;
+  vec3 col=coal;
+  if(attr.x<.5){
+    float tang=pow(max(.0001,sin(3.14159265*y)),.69);
+    opacity*=tang*smoothstep(.23,.64,.61*n+.39*vein)*smoothstep(0.,.21,depth);
+    col+=vec3(.092,.026,.059)*vein+ox*pow(max(.001,n),5.);
+  }else if(attr.x>1.5){
+    // The five lips raised by the planted sword belong to the summon.
+    float ridge=smoothstep(.6,.79,y+.13*(n-.5));
+    float trim=1.-smoothstep(.014,.049,abs(y-.829-.043*(n-.5)));
+    opacity*=smoothstep(.18,.44,n*.41+y*.59+.14*contour);
+    col=mix(coal,ox,.4*vein+.38*y);
+    col=mix(col,red,ridge*(.49+.45*vein))+milk*trim;
+  }else{
+    float width=.026+.059*contour;
+    float thread=abs(y-.47-.13*sin(5.*x));
+    float pin=1.-smoothstep(.004,width,thread);
+    float silk=1.-smoothstep(.13,.42,thread+.24*(n-.46));
+    float glint=1.-smoothstep(.0,.18,abs(x-.76));
+    col+=red*(.3*vein*silk+.82*pin)+milk*pin*glint;
+    opacity*=max(pin,silk*(.19+.62*n))*smoothstep(.0,.065,depth);
   }
   opacity*=mix(.27,1.,clearSight());
   if(opacity<.01)discard;
@@ -200,7 +209,7 @@ export function layer(root, g, u, frag, extra = '', body = '') {
 function stream(root, u) {
   const rows = 30,
     cols = 9,
-    capacity = 35,
+    capacity = 14, // five lips on the pulse plus up to nine wisps
     count = (rows + 1) * (cols + 1)
   const g = new T.BufferGeometry(),
     index = []
@@ -234,6 +243,7 @@ function stream(root, u) {
   m.name = 'Blood and soot'
   let n = 0
   const point = new V()
+  const streams = [pos, attr]
   function band(kind, amount, fn) {
     if (amount < 0.01) return
     const seed = (n / count) * 0.31
@@ -257,7 +267,7 @@ function stream(root, u) {
       m.visible = n > 0
       g.setDrawRange(0, (n / count) * rows * cols * 6)
       if (n)
-        for (const b of [pos, attr]) {
+        for (const b of streams) {
           b.clearUpdateRanges()
           b.addUpdateRange(0, n * 3)
           b.needsUpdate = true
@@ -435,7 +445,6 @@ export function inkWake(scene, fx, pipe, grain, boss, { skin, rigid, g }) {
     viewport: pipe.size,
     heroView: pipe.heroView,
     grain: { value: grain },
-    sceneColor: pipe.sceneColor,
     clock: { value: 0 },
     quiet: { value: 0 },
     tip: { value: new T.Vector2() },
@@ -460,9 +469,10 @@ export function inkWake(scene, fx, pipe, grain, boss, { skin, rigid, g }) {
   )
   floor.name = 'The last footfall'
   floor.renderOrder = 2
-  const strikes = armaments(veil, u, haze, layer)
+  const strikes = armaments(veil, u, haze, layer, boss)
   const pen = stream(veil, u),
     dust = ashes(root),
+    returnPoint = new V(),
     at = {},
     tip = u.tip.value
   const { band } = pen
@@ -487,10 +497,10 @@ export function inkWake(scene, fx, pipe, grain, boss, { skin, rigid, g }) {
       })
     }
   }
-  return (f, reduced) => {
+  return (f, reduced, camera) => {
     const a = f.cast
     const live = a?.id === 'retainers'
-    strikes.begin()
+    strikes.begin(f, camera, reduced)
     root.visible = veil.visible = live
     if (!live) {
       if (last) {
@@ -520,6 +530,11 @@ export function inkWake(scene, fx, pipe, grain, boss, { skin, rigid, g }) {
     dust.begin()
     pulse(tip.x, tip.y, t - 0.46, 1.53, 5)
     dust.emit(tip.x, 0, tip.y, t - 0.46, reduced ? 7 : 14, 0.72)
+    if (t > 3.47 && t < 4.11) {
+      boss.blade.localToWorld(returnPoint.set(0, 0.18, 0))
+      returnPoint.x += f.ox
+      returnPoint.z += f.oz
+    }
     let mark = null
     for (let i = 0; i < 3; i++) {
       const p = a.marks[i],
@@ -527,7 +542,7 @@ export function inkWake(scene, fx, pipe, grain, boss, { skin, rigid, g }) {
         delta = t - a.beats[i],
         age = t - riseAt[i]
       const weapon = guards[i](a, t)
-      strikes.paint(i, p, delta, weapon, reduced)
+      strikes.paint(i, p, delta, weapon)
       station(a, i, t, at)
       const { x, y, z } = at
       const spawn = smooth(-0.08, 0.19, age) - smooth(0.34, 0.96, age)
@@ -564,18 +579,17 @@ export function inkWake(scene, fx, pipe, grain, boss, { skin, rigid, g }) {
         band(1, sin(PI * k) ** 0.47, (o, s, v, h) => {
           const d = k * k + (1 - k) * s,
             arc = sin(PI * d)
-          const side = sin(TAU * d + 2 * i) * arc * (0.6 + 0.08 * v)
+          const side = sin(TAU * d + 2 * i) * arc * 0.48 + h * (v - 0.5) * 0.18
           o.set(
-            lerp(at.x, tip.x, d) + side,
-            0.04 + d * 0.75 + arc * (0.31 + 0.26 * i) + h * 0.28 * v,
-            lerp(at.z, tip.y, d) + side * 0.48,
+            lerp(at.x, returnPoint.x, d) + side,
+            lerp(0.04, returnPoint.y, d) + arc * (0.61 + 0.31 * i) + h * 0.25 * (v - 0.5),
+            lerp(at.z, returnPoint.z, d) + side * 0.48,
           )
         })
       }
       if (!p || delta > 0.41) continue
       if (delta <= 0.16) mark = p
     }
-    strikes.finish()
     const fin = a.marks[3]
     if (fin) {
       const d = t - fin.time
@@ -586,34 +600,10 @@ export function inkWake(scene, fx, pipe, grain, boss, { skin, rigid, g }) {
         if (age >= 0)
           dust.emit(e.group.position.x, 0.42, e.group.position.z, age - 0.059, reduced ? 4 : 11, 0.61)
       }
-      dust.emit(fin.x, 0.29, fin.z, d, reduced ? 8 : 21, 1.19)
-      // The black kerf opens at the lock, not at Kurome's landing place.
-      // A knife-edge of porcelain light catches only its raised bevel.
-      const slice = smooth(-0.076, 0.023, d)
-      const w = slice * (1 - smooth(0.053, 0.358, d))
-      for (const j of [0, 1, 2]) {
-        band(j ? 1 : 3, w * (j ? 0.72 : 1), (o, s, v, h) => {
-          const q = (s - 0.48) * slice
-          const breadth = h * h * (0.45 + 0.13 * sin(PI * s)) * (1 - smooth(0.034, 0.32, d))
-          const side = q * 5.97 + v * breadth + 0.08 * j
-          const along = q * 1.47 + sin(PI * s) * 0.34 + (v - 0.5) * 0.91 * h
-          o.set(
-            fin.x + side * fin.c + along * fin.s,
-            1.11 - 2.86 * q + v * breadth + 0.19 * j * (j === 2 ? -1 : 1),
-            fin.z - side * fin.s + along * fin.c,
-          )
-        })
-      }
-      if (d > -0.18 && d < 0.23)
-        band(1, smooth(-0.18, -0.064, d) * (1 - smooth(0, 0.227, d)), (o, b, v, h) => {
-          const side = 1.07 * h * (v - 0.5)
-          o.set(
-            lerp(fin.sx, f.ox, b) + side * fin.c,
-            0.37 + 0.54 * b + 0.33 * v * h,
-            lerp(fin.sz, f.oz, b) - side * fin.s,
-          )
-        })
+      if (fin.landed) dust.emit(fin.hitX, 0.29, fin.hitZ, d, reduced ? 5 : 14, 0.89)
+      strikes.paint(3, fin, d)
     }
+    strikes.finish()
     u.index.value = mark?.index ?? -1
     if (mark) {
       u.base.value.set(mark.sx, mark.sz)
@@ -630,16 +620,6 @@ export function inkWake(scene, fx, pipe, grain, boss, { skin, rigid, g }) {
       u.scar.value.set(hit.index, t - hit.time)
       u.imprint.value.set(hit.x, hit.z, hit.s, hit.c)
     }
-    const focal = mark && mark.index < 3 && mark.time - t < 0.105 ? mark : hit
-    if (focal && t - focal.time < 0.21)
-      pipe.focusImpact(
-        focal.x - f.ox,
-        focal.index === 2 ? 0.21 : 0.96,
-        focal.z - f.oz,
-        t - focal.time,
-        a.forces[focal.index] * (focal.index === 3 ? 0.43 : 1.14),
-        false,
-      )
     pen.finish()
     dust.finish()
   }

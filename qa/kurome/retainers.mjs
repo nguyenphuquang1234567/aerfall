@@ -16,7 +16,7 @@ try {
   await page.keyboard.press('Enter')
   await page.click('#skip-rift')
   await page.waitForFunction(() => qa.g.field.state === 'duel')
-  const summary = await page.evaluate(async () => {
+  async function inspect(hz) {
     qa.freeze()
     const { g, scene, effects, sfx, frame } = qa
     const f = g.field
@@ -50,12 +50,27 @@ try {
     const ink = effects.getObjectByName('Retainers • ink')
     const arm = ink.getObjectByName('Three Before Me • armaments')
     const blades = arm.geometry
-    const strikes = [0, 0, 0]
+    const strikes = [0, 0, 0, 0]
+    const band = ink.getObjectByName('Blood and soot').geometry
     const u = ink.getObjectByName('The last footfall').material.uniforms
     const poses = rig.children.filter((o) => o.name.includes('negative'))
     const ash = rig.children.find((o) => o.isInstancedMesh)
     const sword = scene.getObjectByName('Yatsufusa')
-    const tip = () => sword.localToWorld(qa.camera.position.clone().set(0.068, 1.027, 0))
+    const tip = () => sword.localToWorld(qa.camera.position.clone().set(0.07, 1.027, 0))
+    function edge(i) {
+      if (i === 3) {
+        const v = tip()
+        v.x += f.ox
+        v.z += f.oz
+        return v
+      }
+      // The hook and axe cheek are measured in the weapon joint's frame.
+      const v = qa.camera.position.clone()
+      if (i === 0) v.set(0, 0, 2.299)
+      else if (i === 1) v.set(0.7625, 0, 2.183 + 0.162 * 0.5 ** 0.73 * 1.37)
+      else v.set(0, -0.43 - 0.231 * Math.sin(0.62 * Math.PI) - 0.041 * 0.38, 0.511 + 1.182 * 0.62)
+      return v.applyMatrix4(guards[i].material.uniforms.bones.value[3]).applyMatrix4(guards[i].matrix)
+    }
     const clean = () => {
       ok(!rig.visible && !ink.visible && poses.every((o) => !o.visible) && !ash.count, 'Stale summon')
       ok(!arm.visible && !blades.drawRange.count, 'Stale weapon effect')
@@ -63,7 +78,7 @@ try {
     let peak = 0
     function seek(t) {
       for (let j = 0; j < 400 && f.cast && f.cast.t < t; j++) {
-        frame(1 / 60, false)
+        frame(1 / hz, false)
         if (!f.cast) break
         const p = f.current
         if (p) {
@@ -112,8 +127,12 @@ try {
             ash.instanceMatrix.array.subarray(0, 16 * ash.count).every(Number.isFinite),
           'Ash',
         )
-        const band = ink.getObjectByName('Blood and soot').geometry
         ok(band.drawRange.count <= band.index.count, 'Ribbon overflow')
+        if (f.cast.t > 0.51 && f.cast.t < 0.8)
+          ok(band.drawRange.count && band.attributes.paint.getX(0) === 2, 'Missing summon pulse')
+        if (f.cast.t > 0.9)
+          for (let j = 0; j < band.drawRange.count; j += 3)
+            ok(band.attributes.paint.getX(band.index.getX(j)) !== 2, 'Pulse after summon')
         if (arm.visible) {
           const n = blades.drawRange.count
           ok(n > 0 && n % 3 === 0 && n <= blades.index.count, 'Weapon index overflow')
@@ -126,8 +145,16 @@ try {
               'Weapon geometry',
             )
           }
-          for (let i = 0; i < strikes.length; i++)
-            if (Math.abs(f.cast.t - f.cast.beats[i]) < 0.05) strikes[i] = Math.max(strikes[i], n / 3)
+          const { position, profile } = blades.attributes
+          for (let j = 0; j <= last; j++) {
+            const i = profile.getZ(j)
+            if (i > 3 || profile.getX(j) !== 1 || profile.getY(j) !== 0) continue
+            if (Math.abs(f.cast.t - f.cast.beats[i]) < 0.05) strikes[i]++
+            if (i > 0 || f.cast.t < f.cast.beats[0] - 0.039) {
+              const actual = qa.camera.position.clone().fromBufferAttribute(position, j)
+              ok(actual.distanceTo(edge(i)) < 0.001, 'Detached edge ' + i)
+            }
+          }
         }
         peak = Math.max(ash.count, peak)
       }
@@ -140,12 +167,12 @@ try {
     for (const body of guards) ok(body.visible, body.name)
     ok(point.distanceTo(tip()) < 0.015, 'Grip slipped')
     seek(3.54)
+    ok(point.distanceTo(tip()) < 0.015, 'Grip drift')
+    seek(4.41)
     ok(
       strikes.every((count) => count > 0),
       'Missing contact geometry',
     )
-    ok(point.distanceTo(tip()) < 0.015, 'Grip drift')
-    seek(4.41)
     ok(poses.length === 3 && poses.every((o) => o.visible), 'Exposure count')
     const palettes = poses.map((o) => o.material.uniforms.bones.value)
     for (let i = 1; i < 3; i++) {
@@ -183,8 +210,9 @@ try {
     f.end(g, false)
     frame(0)
     clean()
-    return { damage, contacts: a.fired, peak, clips: keys.size, strikes }
-  })
+    return { hz, damage, contacts: a.fired, peak, clips: keys.size, strikes }
+  }
+  const summary = await page.evaluate(inspect, Number(process.env.HZ ?? 60))
   assert.equal(summary.damage, 11050)
   assert.equal(summary.contacts, 4)
   assert.equal(summary.clips, 13)

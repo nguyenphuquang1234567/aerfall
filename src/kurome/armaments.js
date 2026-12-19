@@ -1,101 +1,136 @@
-// The weapon is the emitter. Model-space ornament grows out of joint 3.
-// At the bite, the fragments transfer to the locked strike's arena frame.
+// Three Before Me. Four different cutting edges, one dynamic draw. All
+// sockets and the airborne filings use the same arena frame as the marks.
 import * as T from 'three'
 import { rng, V } from '../mesh'
-import { smooth } from '../combat'
-import { reap } from './retainers'
-const { min, max, sin, cos, PI, abs, pow } = Math
+import { smooth, clamp } from '../combat'
+const { min, max, sin, cos, PI } = Math
 
+// s runs from the oldest point to the live socket. v = 0 is the actual
+// cutting edge. Cover subpixel lines by area instead of snapping them on.
 const steel = `
  varying vec4 coat;
  varying float beat;
+ float nib(float d,float width,float aa){
+   return (1.-smoothstep(max(0.,width-aa),width+aa,abs(d)))*min(1.,1.62*width/aa);
+ }
  void main(){
+   float s=clamp(coat.x,0.,1.),v=coat.y,id=coat.z,a=coat.w;
+   float aa=clamp(.62*fwidth(v),.002,.145);
    float z=gap();
-   if(z<-.008 || P.y<.006 || view.z>-.08) discard;
-   float s=coat.x,v=coat.y,k=coat.z,a=coat.w;
-   float w=abs(v), u=1.-w;
-   float n=noise(vec2(s*1.3+beat*.21,v*.32));
-   vec3 gold=vec3(1.31,.62,.21), pearl=vec3(3.9,2.74,1.67);
-   float bevel=1.-smoothstep(.02,.12,abs(w-.83));
-   float spine=1.-smoothstep(.02,.088,w);
-   float strike = (1.-smoothstep(.014,.085,abs(beat)))*(1.-.67*quiet);
-   vec3 c;
-   if(k<.5) {
-     // The Rook. Garnet flutes, polished brass, a porcelain cutting edge.
-     float b=abs(w-.48-.13*sin(3.14159*s));
-     float groove=1.-smoothstep(.018,.055,b);
-     float facet=smoothstep(.41,.45,w)*(1.-smoothstep(.68,.7,w));
-     float slice=smoothstep(.8,.99,s+.04*n);
-     c=mix(vec3(.034,.004,.026),vec3(1.,.025,.059),(.32+.51*n)*(1.-facet));
-     c+=vec3(.72,.016,.024)*(u*u + .52*strike);
-     c+=gold*(groove*.83+bevel*.53)+pearl*(spine*.94+smoothstep(.9,.99,w)+slice*.83);
-   }else if(k<1.5){
-     // Cold silver barbs over a folded, blue-black vane.
-     float quill=s+.26*w*w+.13*w;
-     float teeth=fract(quill*25.);
-     float barb=(1.-smoothstep(.05,.16,abs(teeth-.69)))*(1.-smoothstep(.01,.08,fwidth(quill)));
-     float tear=step(.19,teeth);
-     a*=1.-smoothstep(.67,.99,w)*(1.-tear)*smoothstep(.5,.83,n);
-     float seam=1.-smoothstep(.09,.16,abs(w-.72+.19*s));
-     c=mix(vec3(.012,.006,.049),vec3(.092,.039,.104),n+.29*step(.0,v));
-     c+=vec3(.36,.29,.38)*(.28*barb+.11*seam+.23*s*s);
-     c+=vec3(1.63,1.45,1.82)*(smoothstep(.92,.99,w)+smoothstep(.85,1.,s)+spine*.42);
-     c+=vec3(.7,.023,.068)*strike*u + vec3(.7,.04,.055)*seam*step(.0,v);
-   }else if(k<2.5){
-     // The descending axe has a solid black spine and a garnet bevel.
-     c=mix(coal,vec3(.56,.004,.024),n*w);
-     c+=vec3(1.6,.055,.017)*smoothstep(.53,.92,w)+.51*spine*gold;
-     c+=pearl*(smoothstep(.93,.99,w)+.13*strike*u);
-   }else if(k<3.5){
-     // Flipped floor stones. Face and broken edge have different inlays.
-     float side=step(.9,w);
-     float face=1.-smoothstep(.002,.042,min(s,1.-s));
-     float vein=1.-smoothstep(.0,.039,abs(.32*w+s-.64));
-     c=vec3(.032,.016,.046)+vec3(.118,.072,.084)*n;
-     c+=vec3(.26,.03,.025)*u*s+gold*(.32*vein+.23*face);
-     c=mix(c,vec3(.18,.003,.02)+vec3(.76,.024,.042)*n+strike*gold*.5,side);
-     c+=gold*.13*bevel;
-   }else if(k<4.5){
-     // Flecks of worked metal and compact impact splinters.
-     c=mix(vec3(.061,.004,.012),gold*(.43+strike*2.),smoothstep(.36,.79,s)) + .2*spine*gold;
-   }else if(k<5.5){
-     c=mix(coal,vec3(1.29,.55,.59),u*s)+.45*spine;
-   }else if(k<6.5){
-     float g=noise(P.xz*.44+vec2(P.y*.56,beat*.28));
-     c=mix(vec3(.039,.013,.033),vec3(.67,.3,.19),smoothstep(.12,.89,g)*s);
-     c+=vec3(.5,.029,.01)*strike;
-     a*=smoothstep(.0,.16,z)*smoothstep(.16,.55,g+.26*u-.37*s)*u*(1.-smoothstep(.48,.99,s));
+   float n=noise(vec2(.42*s+.19*id-.14*beat,1.04*v));
+   float dry=noise(vec2(.89*s+.022*n,3.4*v-.16*beat));
+   float grain=smoothstep(.27,.75,.67*n+.48*dry);
+   float q=4.*s*(1.-s);
+   vec3 ivory=vec3(4.6,3.29,2.31), gold=vec3(2.7,.67,.099);
+   vec3 pearl=vec3(2.65,3.01,4.9), iris=vec3(.48,.21,1.24);
+   vec3 blood=vec3(2.23,.006,.071), color=coal;
+   if(id<3.5){
+     // Keep a single continuous polished edge. Lift the ink in finer
+     // strokes at different stations, cutting gaps between the bristles.
+     float swell=q*(.43+.99*s);
+     float peak=1.-smoothstep(.012,.42,abs(s-.68));
+     float edge=nib(v,.008*q+.018*swell,aa);
+     float line=nib(v-.029*swell,.055*swell,aa);
+     float drag=q*(1.23-.92*s);
+     float taper=smoothstep(.0,.12,s)*(1.-smoothstep(.966,1.,s));
+     float cool=smoothstep(.019,.205,beat);
+     float body, hair, foil;
+     vec3 tint,white;
+     if(id<.5){
+       // A narrow brass spear. The two lines split away from the shaft
+       // during the thrust and meet again at the point.
+       float wing=.43+.38*smoothstep(-.17,.01,beat)+.21*cool;
+       float y=abs(v-.047*q);
+       body=nib(y,.24*swell,aa);
+       hair=nib(y-wing*drag,.029*q,aa)*(.32+.68*grain);
+       foil=nib(y-.27*drag,.023*swell,aa);
+       tint=gold;
+       white=ivory;
+     }else if(id<1.5){
+       // Mourner. A cool silver lip and slivers of missing dark enamel
+       // pulled out behind the hook. The inner edge evaporates first.
+       float lip=.28*swell*(.6+.77*n);
+       body=nib(v-lip,lip,aa);
+       float barb=nib(v-(.26+.54*s)*drag,.11*q*(.31+.69*grain),aa);
+       body=max(body,barb*grain);
+       hair=nib(v+(.065+.19*s)*q,.014*swell,aa)+
+            nib(v-(.72+.16*n)*drag,.028*drag,aa)*grain;
+       foil=nib(v-.51*drag,.016*swell,aa)*(.37+.63*grain);
+       tint=iris;
+       white=pearl;
+     }else if(id<2.5){
+       // The axe draws its weight down one side of the groove. Cracked
+       // charcoal chips away to reveal a hot copper seam.
+       float thick=swell*(.29+.34*grain);
+       body=nib(v-.38*thick,.69*thick,aa);
+       hair=nib(v-.74*drag,.048*q,aa)*grain+
+            nib(v+.28*q,.014*q,aa);
+       foil=nib(v-(.19+.09*n)*swell,.042*swell,aa)*grain;
+       tint=vec3(2.83,.111,.017);
+       white=vec3(4.82,1.84,.46);
+     }else{
+       // Yatsufusa. One long black stroke under vermilion lacquer. Two
+       // different lengths of split silk unravel as the point runs out.
+       float torn=.36*swell*(.68+.64*n);
+       body=nib(v-.86*torn,torn,aa);
+       body=max(body,nib(v-.53*drag,.089*drag,aa)*(.36+.64*grain));
+       hair=nib(v-(.68+.14*n)*drag,.032*q,aa)*grain+
+            nib(v+(.051+.184*s)*q,.015*q,aa);
+       foil=nib(v-(.27+.28*s)*q,.022*drag,aa)*(.24+.76*grain);
+       tint=blood;
+       white=ivory;
+     }
+     float scratch=nib(v-.118*drag,.055*q,aa);
+     float gleam=clamp(max(hair,foil),0.,1.);
+     color=mix(coal,tint,.059*grain*body*(1.-scratch));
+     color=mix(color,tint,max(line,gleam)*(.55+.39*grain));
+     color+=tint*line*.27+white*(edge*(.09+.86*peak)+.21*foil);
+     a*=max(max(body*(.69+.25*grain),gleam),max(line,edge))*taper;
+     a*=1.-cool*(1.-grain)*.69;
+     if(id>2.5){
+       float thread=nib(v+.235*q,.023*q,aa)*(.34+.66*grain);
+       color+=blood*(thread+.21*body*grain);
+       a=max(a,coat.w*thread*taper);
+     }
+   }else if(id<6.5){
+     // Short, curved sparks. A single hot corner cools toward the tail.
+     vec3 c=id<4.5?gold:id<5.5?pearl:blood;
+     color=mix(coal,c,smoothstep(.02,.52,s));
+     color+=ivory*nib(v,.32,aa)*smoothstep(.17,.96,s);
+     a*=1.-smoothstep(.36,1.,abs(v));
+   }else if(id<7.5){
+     // Small folded flakes, with a single reflective facet.
+     color=mix(coal,vec3(.19,.066,.066),smoothstep(-.54,.36,v)*(.45+.4*n));
+     color+=gold*(1.-smoothstep(.03,.23,abs(v-.88)))*s*s;
+   }else if(id<8.5){
+     // Dust directly above the fracture. Soft intersections with the deck.
+     float cloud=noise(vec2(P.x*.39+beat*.29,P.y*.56+P.z*.31));
+     color=mix(vec3(.064,.021,.038),vec3(.57,.28,.16),cloud*s);
+     a*=smoothstep(.0,.25,z)*smoothstep(.27,.72,cloud+.16*q)
+       *(1.-smoothstep(.05,1.,abs(v)))*q;
+   }else{
+     // A caustic on the moving metal or a very short contact catch.
+     float sharp=nib(v,.18,aa);
+     color=mix(id<9.5?gold:id<10.5?iris:blood,ivory,sharp);
+     a*=1.-smoothstep(.18,.94,abs(v));
    }
-   else if (k<7.5){
-     // Pitch-black wake, polished on only one edge.
-     float serration=noise(vec2(s*.27-beat*.57,2.3*v));
-     c=coal+vec3(.26,.006,.037)*smoothstep(.39,.84,serration+.14*v);
-     c+=vec3(1.18,.023,.076)*smoothstep(.74,.98,v)+pearl*.45*smoothstep(.97,.99,v);
-     a*=smoothstep(.25,.58,serration+u*.45+.15*s)*smoothstep(.0,.16,z);
-   } else {
-     // A single frame of sheared ivory at the bite. Direction follows the contact.
-     c=mix(vec3(1.83,.027,.041),pearl,smoothstep(.06,.44,u));
-     a*=smoothstep(.02,.45,u+.23*n);
-   }
-   float light=1.-smoothstep(.0,.085,z);
-   c*=.78+.34*n+.15*step(0.,v);
-   c+=mix(vec3(.85,.19,.05),vec3(.13,.43,.66),step(.5,k)*step(k,1.5))*light*.18;
-   a*=mix(.21,1.,clearSight())*smoothstep(.0,.11,P.y);
-   if(a<.016)discard;
-   gl_FragColor=vec4(min(c,vec3(4.4)),a);
+   a*=smoothstep(0.,.063,z)*smoothstep(.0,.083,P.y)*(.46+.54*clearSight());
+   if(a<.005||view.z>-.08)discard;
+   gl_FragColor=vec4(min(color,vec3(5.)),a);
  }`
 
-export function armaments(root, u, haze, layer) {
+export function armaments(root, u, haze, layer, boss) {
   // All surfaces of a strike share a streaming mesh and one draw. Index
   // ranges are written only for the profiles active at the sampled time.
+  const capacity = 4800
   const geo = new T.BufferGeometry()
-  const coords = new T.BufferAttribute(new Float32Array(11200 * 3), 3).setUsage(T.DynamicDrawUsage)
-  const colors = new T.BufferAttribute(new Float32Array(11200 * 4), 4).setUsage(T.DynamicDrawUsage)
-  const index = new T.BufferAttribute(new Uint16Array(11200 * 6), 1).setUsage(T.DynamicDrawUsage)
+  const coords = new T.BufferAttribute(new Float32Array(capacity * 3), 3).setUsage(T.DynamicDrawUsage)
+  const colors = new T.BufferAttribute(new Float32Array(capacity * 4), 4).setUsage(T.DynamicDrawUsage)
+  const index = new T.BufferAttribute(new Uint16Array(capacity * 6), 1).setUsage(T.DynamicDrawUsage)
   geo.setAttribute('position', coords)
   geo.setAttribute('profile', colors)
   geo.setIndex(index)
-  const time = new T.BufferAttribute(new Float32Array(11200), 1).setUsage(T.DynamicDrawUsage)
+  const time = new T.BufferAttribute(new Float32Array(capacity), 1).setUsage(T.DynamicDrawUsage)
   geo.setAttribute('age', time)
   const art = layer(
     root,
@@ -108,7 +143,7 @@ export function armaments(root, u, haze, layer) {
   art.name = 'Three Before Me • armaments'
   art.renderOrder = 8
   const rand = rng(55512)
-  const bits = Array.from({ length: 30 }, () => [rand(), rand(), rand(), rand()])
+  const bits = Array.from({ length: 52 }, () => [rand(), rand(), rand(), rand()])
   const pos = new V()
   let vertex = 0,
     tri = 0,
@@ -134,356 +169,369 @@ export function armaments(root, u, haze, layer) {
     time.setX(vertex, d)
     colors.setXYZW(vertex++, s, v, k, a)
   }
-  function blade(x, y, z, s, v, k, a) {
-    pos.set(x, y, z).applyMatrix4(frame)
-    put(pos.x, pos.y, pos.z, s, v, k, a)
+
+  const eye = new V(),
+    right = new V(),
+    up = new V(),
+    tangent = new V(),
+    side = new V()
+  const tip = new V(),
+    inward = new V(),
+    point = new V(),
+    axis = new V(),
+    span = new V()
+  const origin = new V(),
+    velocity = new V(),
+    normal = new V()
+  const offsets = new V()
+  function at(x, y, z, s, v, kind, a) {
+    put(p.x + x * p.c + z * p.s, y, p.z - x * p.s + z * p.c, s, v, kind, a)
   }
-  function at(x, y, z, s, v, k, a) {
-    put(p.x + p.c * x + p.s * z, y, p.z - p.s * x + p.c * z, s, v, k, a)
+  function ink(s, v, kind, a) {
+    put(pos.x, pos.y, pos.z, s, v, kind, a)
   }
-  // Rook: a hollow, bifurcated lance. Two swept guards peel away
-  // from the socket at contact, unlocking a longer central blade.
+
+  // Measured on joint 3 of the forged meshes in regalia.js. The scythe
+  // socket rides the outer lip, the axe socket the underside of its cheek.
+  function readEdge(i) {
+    if (i === 3) {
+      tip.copy(boss.tip).add(offsets)
+      boss.blade.localToWorld(inward.set(0, 0.078, 0)).add(offsets)
+    } else {
+      if (i === 0) tip.set(0, 0, 2.299)
+      if (i === 1) tip.set(0.7625, 0, 2.183 + 0.162 * 0.5 ** 0.73 * 1.37)
+      if (i === 2) tip.set(0, -0.43 - 0.231 * sin(0.62 * PI) - 0.041 * 0.38, 0.511 + 1.182 * 0.62)
+      tip.applyMatrix4(frame)
+      inward.setFromMatrixPosition(frame)
+    }
+    inward.sub(tip).normalize()
+  }
+
+  // A folded needle with pinched ends. Use the same batch for the drawn
+  // point, glints, parry sparks and individually tumbling stone fragments.
+  function fleck(center, dir, across, length, width, kind, a) {
+    if (a < 0.008 || length < 0.001 || width < 0.0003) return
+    grid(3, 2)
+    for (let j = 0; j <= 3; j++) {
+      const s = j / 3
+      const w = width * (j === 1 ? 0.61 : j === 2 ? 1 : 0.002)
+      for (let v = -1; v <= 1; v++) {
+        pos
+          .copy(center)
+          .addScaledVector(dir, length * (s - 0.5))
+          .addScaledVector(across, w * v)
+          .addScaledVector(eye, v === 0 ? w * 0.43 : 0)
+        ink(s, v, kind, a)
+      }
+    }
+  }
+  function glint(center, size, roll, id, alpha) {
+    const c = cos(roll),
+      s = sin(roll)
+    tangent.copy(right).multiplyScalar(c).addScaledVector(up, s)
+    side.copy(up).multiplyScalar(c).addScaledVector(right, -s)
+    point.copy(center).addScaledVector(eye, 0.056)
+    fleck(point, tangent, side, size, 0.059 * size, id, alpha)
+    fleck(point, side, tangent, 0.49 * size, 0.038 * size, id, alpha)
+  }
+  // The two flutes grow down the shaft, ending precisely at the tip.
+  // On the thrust only the fine leading point continues past the lock.
   function lance() {
-    const draw = smooth(-0.48, -0.24, d),
-      fire = smooth(-0.137, 0.008, d)
-    const snap = smooth(0, 0.098, d),
-      shed = smooth(0.044, 0.315, d)
-    const strength = (0.5 * draw + 0.5 * fire) * (1 - shed)
-    const past = min(1.31, p.past + 0.15)
-    for (let j = -2; j <= 2; j++) {
-      const wing = abs(j),
-        dir = Math.sign(j)
-      const start = wing === 0 ? 0.5 : wing === 1 ? 1.33 : 0.83
-      const len =
-        wing === 0
-          ? 1.82 + past * fire + 0.03 * snap
-          : wing === 1
-            ? 1.04 + 0.51 * fire
-            : 0.81 + 0.53 * fire
-      grid(22, 8)
-      for (let l = 0; l <= 22; l++) {
-        const t = l / 22,
-          bend = sin(PI * t)
-        const sweep =
-          wing === 0
-            ? 0
-            : dir *
-              (0.1 + 0.13 * wing + 0.18 * bend) *
-              (0.31 * draw + 0.71 * fire + 0.64 * snap) *
-              pow(t, 0.8)
-        const w =
-          (wing === 0 ? 0.324 : 0.122) *
-          pow(bend, 0.64) *
-          (1.34 - 0.94 * t) *
-          (0.38 * draw + 0.72 * fire) *
-          (1 - shed)
-        const z = start + len * t + (0.46 + 0.28 * wing) * shed
-        for (let q = 0; q <= 8; q++) {
-          const v = q / 4 - 1
-          const bank = j * 0.49 + 0.34 * t - 0.32 * fire
-          const edge = (1 - abs(v)) * w * 0.61
-          blade(
-            sweep + w * v * cos(bank) - edge * sin(bank),
-            0.26 * sweep + edge * cos(bank) + v * w * sin(bank),
-            z,
-            t,
-            v,
-            0,
-            strength,
+    const load = smooth(-0.38, -0.17, d)
+    const fire = smooth(-0.177, -0.006, d)
+    const cool = smooth(0.023, 0.187, d)
+    const power = (0.37 * load + 0.63 * fire) * (1 - cool)
+    if (power < 0.004) return
+    const back = 0.26 + load * 0.62 + 1.57 * fire
+    const reach = min(1.22, p.past) * smooth(-0.039, 0.04, d)
+    const w = (0.098 + 0.31 * fire) * (1 - 0.64 * cool)
+    grid(34, 8)
+    for (let j = 0; j <= 34; j++) {
+      const s = j / 34,
+        h = sin(PI * s)
+      const angle = 1.46 * s - 0.77 + fire * 0.83
+      for (let k = -4; k <= 4; k++) {
+        const v = k * 0.25
+        const bend = 0.23 * h * (1 - v * v)
+        pos
+          .set(
+            w * (v * cos(angle) - bend * sin(angle)),
+            w * (v * sin(angle) + bend * cos(angle)),
+            2.299 - back * (1 - s) + reach * s,
           )
-        }
+          .applyMatrix4(frame)
+        ink(s, v, 0, power)
       }
     }
   }
 
-  // Mourner: grow a fan of flight feathers from the actual curved blade.
-  // Each primary releases at a different angle and twists around its quill.
-  function plumage() {
-    const open = smooth(-0.34, -0.115, d)
-    const cut = smooth(-0.15, 0.056, d)
-    const drift = smooth(0.082, 0.425, d)
-    const count = quiet ? 8 : 12
-    const head = reap(d) + 0.285
-    const baseY = frame.elements[13]
+  // Only one edge is swinging at a time. Keep the tip path in 3D after
+  // the actor's joint transforms, including the translation of the dash.
+  const pool = Array.from({ length: 40 }, () => ({
+    tip: new V(),
+    path: new V(),
+    axis: new V(),
+    t: 0,
+    r: 0,
+  }))
+  const nMax = pool.length
+  let stroke = -1,
+    head = 0,
+    count = 0
+  const row = (j) => pool[(head - j + nMax) % nMax]
+  const aHandle = new V(),
+    bHandle = new V()
+  function sweep(i) {
+    const start = i === 1 ? -0.164 : i === 2 ? -0.186 : -0.126
+    const stop = i === 1 ? 0.303 : i === 2 ? 0.154 : 0.209
+    if (d < start || d >= stop) return
+    if (stroke !== i || d < row(0).t || d - row(0).t > 0.091) count = 0
+    stroke = i
+    // The current frame is provisional. Commit it only when it is far
+    // enough from the last saved pose. Using the incoming time here
+    // would lock in near-duplicates on alternating fast and slow frames.
+    if (!count || (d > row(0).t && (count === 1 || row(0).t - row(1).t >= 0.011))) {
+      head = (head + 1) % nMax
+      count = min(nMax, count + 1)
+    }
+    const live = row(0)
+    live.tip.copy(tip)
+    live.axis.copy(inward)
+    live.t = d
+    live.r = count > 1 ? row(1).r + live.tip.distanceTo(row(1).tip) : 0
+    if (count < 2) return
+    const life = (quiet ? 0.78 : 1) * (i === 1 ? 0.148 : i === 2 ? 0.105 : 0.156)
+    while (count > 2 && d - row(count - 2).t >= life) count--
+    const tail = row(count - 1),
+      next = row(count - 2)
+    const trim = clamp((d - life - tail.t) / max(0.00001, next.t - tail.t))
+    const first = tail.r + trim * (next.r - tail.r)
+    const length = live.r - first
+    const fade = 1 - smooth(i === 1 ? 0.171 : i === 2 ? 0.013 : 0.064, stop, d)
+    const power = fade * smooth(0.045, 0.57, length) * smooth(start, start + 0.057, d)
+    if (power < 0.007) return
+    const width = (quiet ? 0.75 : 1) * min(1, length / 1.83) * (i === 1 ? 0.73 : i === 2 ? 0.6 : 0.79)
+    // Fair the inside samples only. A direction change on an animation
+    // key must not put a corner in the light or move either endpoint.
     for (let j = 0; j < count; j++) {
-      const f = j / (count - 1),
-        side = j % 2 ? 1 : -1
-      const k =
-        smooth(-0.41 + 0.137 * f, -0.22 + 0.13 * f, d) *
-        (1 - smooth(0.137 + 0.065 * f, 0.311 + 0.088 * f, d))
-      if (k < 0.002) continue
-      const sweep = head - (0.07 * open + 1.73 * cut) * f + 0.56 * drift * f
-      const reach = 1.72 + 0.91 * open + 0.67 * cut + 0.14 * side - 0.95 * f * f + 0.16 * sin(11 * f)
-      const extension = 0.67 + 1.03 * cut + 0.26 * sin(f * 7.4) - 0.62 * f * f
-      grid(16, 6)
-      for (let l = 0; l <= 16; l++) {
-        const t = l / 16,
-          curl = sin(PI * t)
-        const w = (0.09 + 0.225 * cut) * pow(curl, 0.63) * k
-        const r = reach - (1 - t) * extension + 0.43 * drift
-        const ang = sweep + 0.16 - (0.07 + 0.47 * cut) * t * t - 0.06 * curl - 0.24 * side * drift
-        const lift =
-          baseY +
-          0.87 * f +
-          0.18 * curl +
-          0.088 * side * t +
-          0.12 * sin(5.1 * f) +
-          drift * (0.37 + f * 0.98)
-        for (let q = 0; q <= 6; q++) {
-          const v = q / 3 - 1
-          const cross = v * w
-          const X = sin(ang) * r + cos(ang) * cross,
-            Z = cos(ang) * r - sin(ang) * cross
-          at(
-            X,
-            lift + 0.52 * cross + 0.37 * w * (1 - abs(v)) - 0.47 * t,
-            Z - 2.19,
-            t,
-            v,
-            1,
-            k * (0.69 + 0.29 * cut),
-          )
+      const a = row(j)
+      a.path.copy(a.tip)
+      if (!j || j === count - 1) continue
+      const prev = row(j - 1),
+        next = row(j + 1)
+      const h = (prev.r - a.r) / max(0.00001, prev.r - next.r)
+      point.lerpVectors(prev.tip, next.tip, h)
+      a.path.lerp(point, (i === 3 ? 0.47 : 0.28) * min(1, 0.033 / (prev.t - next.t)))
+    }
+    const steps = 6
+    grid((count - 1) * steps, 8)
+    for (let j = 0; j < count - 1; j++) {
+      const a = row(j),
+        b = row(j + 1)
+      const prior = row(max(0, j - 1)),
+        after = row(min(count - 1, j + 2))
+      const chord = a.r - b.r
+      // Chord-weighted handles can shrink all the way to zero during
+      // the brief catch of the scythe. Never bridge that hold in time.
+      aHandle.subVectors(b.path, prior.path).multiplyScalar(chord / max(0.00001, prior.r - b.r))
+      bHandle.subVectors(after.path, a.path).multiplyScalar(chord / max(0.00001, a.r - after.r))
+      const last = j === count - 2
+      const samples = last ? steps + 1 : steps
+      for (let k = 0; k < samples; k++) {
+        const h = (k / steps) * (last ? 1 - trim : 1)
+        const s = clamp((a.r - chord * h - first) / length)
+        point
+          .lerpVectors(a.path, b.path, h * h * (3 - 2 * h))
+          .addScaledVector(aHandle, h * (1 - h) * (1 - h))
+          .addScaledVector(bHandle, -h * h * (1 - h))
+        axis.lerpVectors(a.axis, b.axis, h).normalize()
+        tangent
+          .subVectors(b.path, a.path)
+          .multiplyScalar(6 * h * (1 - h))
+          .addScaledVector(aHandle, 1 - 4 * h + 3 * h * h)
+          .addScaledVector(bHandle, 3 * h * h - 2 * h)
+        normal.crossVectors(tangent, eye).normalize()
+        if (i === 2) {
+          // The axe rolls over the joint. Carry the section across the
+          // blade instead of twisting the two sides through one another.
+          span.set(p.c, 0, -p.s).addScaledVector(axis, 0.63).normalize()
+        } else {
+          const facing = normal.dot(axis)
+          span
+            .copy(axis)
+            .addScaledVector(normal, 1.41 * facing * (1 - facing * facing))
+            .normalize()
+        }
+        for (let l = -2; l <= 6; l++) {
+          const v = l / 6
+          pos
+            .copy(point)
+            .addScaledVector(span, width * v)
+            .addScaledVector(eye, width * 0.24 * v * (1 - v) * sin(PI * s))
+          ink(s, v, i, power)
         }
       }
+    }
+    if (quiet) return
+    // Shed the slivers from sampled locations, moving on their old
+    // tangents even when the edge has already gone around the corner.
+    for (let j = 0; j < 22; j++) {
+      const [r, h, l, lift] = bits[j]
+      const born = start + 0.014 + (j + 0.66 * r) * (i === 1 ? 0.015 : 0.01)
+      const t = d - born
+      if (t <= 0 || t > 0.143) continue
+      let k = 1
+      while (k < count && row(k).t > born) k++
+      if (k >= count) continue
+      const a = row(k),
+        b = row(k - 1)
+      const dt = max(0.00001, b.t - a.t)
+      velocity.subVectors(b.tip, a.tip)
+      if (velocity.lengthSq() < 16 * dt * dt) continue
+      velocity.setLength(min(9, (velocity.length() * 0.31) / dt))
+      if (i === 2) velocity.addScaledVector(span, (r - 0.5) * 9)
+      else velocity.addScaledVector(a.axis, -0.85 - 3.19 * h)
+      origin.lerpVectors(a.tip, b.tip, (born - a.t) / dt).addScaledVector(velocity, t)
+      origin.y += t * (3.41 * lift - 1.17 - 9 * t)
+      tangent.copy(velocity).normalize()
+      side.crossVectors(tangent, eye).normalize()
+      const strength = power * (1 - smooth(0.012, 0.067 + 0.076 * h, t))
+      const feather = i === 1 && j % 3 === 0
+      fleck(
+        origin,
+        tangent,
+        side,
+        (0.052 + 0.34 * l * l) * strength,
+        (feather ? 0.063 : 0.023) * strength,
+        feather ? 7 : i === 1 ? 5 : i === 2 ? 4 : 6,
+        strength,
+      )
     }
   }
 
-  // Headsman: the cheek of the blade spreads into an obsidian wedge.
-  // Raised floor stones hinge along two broken banks, never a radial wave.
-  function guillotine() {
-    const lift = smooth(-0.52, -0.26, d),
-      drop = smooth(-0.18, 0, d)
-    const fade = 1 - smooth(0.03, 0.228, d)
-    if (fade > 0.001) {
-      // Follow the forged cutting edge. The solid heel accelerates ahead of
-      // the silk-thin trailing edge, then punches down below the floor.
-      grid(32, 10)
-      for (let l = 0; l <= 32; l++) {
-        const t = l / 32
-        const h = pow(sin(PI * t), 0.63)
-        for (let q = 0; q <= 10; q++) {
-          const v = q / 5 - 1
-          const back = 0.12 + 0.66 * h + 0.34 * drop * h
-          const edge = -0.4 - 0.44 * h - 0.16 * drop
-          const y = edge + (1 - v) * 0.5 * (back - edge) * h
-          const z = 0.2 + 0.53 * (1 - lift) + t * (1.15 + 0.86 * lift) - 0.46 * h * (1 - v)
-          blade((1 - abs(v)) * 0.29 * h, y, z, t, v, 2, lift * fade)
-        }
-      }
-    }
-    if (d < -0.018) return
-    for (let j = 0; j < 12; j++) {
-      const i = j >> 1,
-        side = j % 2 ? 1 : -1
-      const [r, h, w, b] = bits[j]
-      const age = d - 0.009 * abs(i - 2) - r * 0.018
-      const toss = smooth(-0.023, 0.072, age)
-      const fall = smooth(0.106, 0.426, age)
-      const a = toss * (1 - fall)
-      if (a < 0.001) continue
-      const L = (1.03 + 0.82 * h) * (0.56 + 0.44 * sin(i * 0.59 + 0.3))
-      const offset = (0.079 + 0.51 * r + 0.46 * fall) * side
-      const z = (i - 2.5) * 0.53 + 0.28 * b
-      const width = 0.25 + w * 0.29
-      const arch = (0.19 + 0.94 * r) * a
-      grid(6, 8)
-      for (let row = 0; row <= 6; row++) {
-        const s = row / 6
-        const ends = 0.64 + 0.46 * sin(PI * s) + 0.17 * sin(18 * s + j)
-        for (let l = 0; l <= 8; l++) {
-          const v = l / 4 - 1,
-            c = abs(v)
-          const cut = c === 1 ? 0.21 : 0
-          const x =
-            offset + side * (L * s * (1 - cut) + 0.24 * v * sin(j * 3.42) + 0.176 * sin(v * 3.7 + j))
-          const y = 0.038 + arch * (1 - 0.87 * s + 0.1 * v - 0.041 * c) - cut * 1.94
-          at(x, y, z + width * v * ends + s * (w - 0.45) * 1.4, s, v, 3, 1 - fall)
-        }
-      }
-    }
-    // Two low billows, cut away at the central blade and softened against opaque depth.
-    for (let j = 0; j < 6; j++) {
-      const side = j % 2 ? 1 : -1,
-        t = d - 0.014 * (j >> 1)
-      const k = smooth(0, 0.105, t) - smooth(0.157, 0.534, t)
-      if (k < 0.01) continue
-      grid(12, 10)
-      for (let l = 0; l <= 12; l++) {
-        const s = l / 12
-        for (let row = 0; row <= 10; row++) {
-          const v = row / 5 - 1
-          const x = 0.32 + 1.62 * smooth(0, 0.365, t) + 0.56 * s - 0.19 * v * v + 0.35 * sin(PI * s)
-          const y = 0.035 + k * s * (1.21 - v * v + 0.13 * cos(7 * v + 5 * j))
-          at(side * x, y, ((j >> 1) - 1) * 0.84 + v * (0.71 + 0.4 * s) + t * 0.7, s, v, 6, k)
+  // Shattered slate is local to the deck. Keep the centre open and let
+  // the warm edge of the fracture show under two low puffs of dust.
+  function fracture() {
+    for (let j = 0; j < (quiet ? 2 : 6); j++) {
+      const sign = j % 2 ? 1 : -1
+      const [b, r, l] = bits[j + 28]
+      const t = d - 0.011 * (j >> 1),
+        k = smooth(0, 0.096, t) - smooth(0.103, 0.438, t)
+      if (k < 0.005) continue
+      grid(10, 8)
+      for (let row = 0; row <= 10; row++) {
+        const s = row / 10
+        for (let q = -4; q <= 4; q++) {
+          const v = q * 0.25
+          const x = 0.052 + (1.22 + 0.51 * b) * smooth(0.0, 0.34, t) + 0.43 * sin(PI * s) + 0.38 * s
+          const y = 0.024 + s * k * (0.51 + 0.47 * l) * (1 - 0.58 * v * v)
+          at(sign * x, y, ((j >> 1) - 1) * 0.64 + v * (0.48 + 0.32 * s) + r * 0.26, s, v, 8, k * 0.79)
         }
       }
     }
   }
-  // A single heavy dark mass under the polished blade. It builds on the
-  // thrust axis, scythe hinge or descending edge, never on the camera.
-  function shadow(i) {
-    const enter = smooth(-0.148, -0.018, d)
-    const fade = 1 - smooth(0.057, 0.282, d)
-    if (enter * fade < 0.01) return
-    if (i === 1) {
-      const edge = reap(d) + 0.285
-      grid(40, 10)
-      for (let l = 0; l <= 40; l++) {
-        const t = l / 40,
-          h = pow(sin(PI * t), 0.58)
-        for (let j = 0; j <= 10; j++) {
-          const v = j / 5 - 1
-          const theta = edge + 0.36 * t - 2.12 * enter * (1 - t) - 0.29 * (1 - v) * h
-          const r = 0.84 + enter * (1.08 + t * 1.25) + (0.68 * v + 0.14) * h
-          at(
-            sin(theta) * r,
-            0.51 + 0.67 * h + 0.34 * (1 - t) + 0.36 * h * v,
-            cos(theta) * r - 2.19,
-            t,
-            v,
-            7,
-            enter * fade,
-          )
-        }
-      }
-      return
+  function impact(i) {
+    // The axe always bites stone. Only a real hit or parry throws
+    // contact sparks from the player's body.
+    const floor = i === 2
+    if (d < 0 || d > 0.46 || (!floor && !p.landed)) return
+    const x = floor ? p.x : p.hitX,
+      z = floor ? p.z : p.hitZ
+    const y = floor ? 0.113 : i === 0 ? 0.898 : 1.045
+    const stamp = 1 - smooth(0.006, 0.109, d)
+    if (stamp > 0.001) {
+      origin.set(x, y, z).addScaledVector(eye, floor ? 0.03 : 0.24)
+      const length = (i === 3 ? 1.54 : 1.02) * stamp * (quiet ? 0.56 : 1)
+      glint(
+        origin,
+        length,
+        i === 3 ? -0.81 : i === 1 ? 0.24 : -0.27,
+        p.parried ? 10 : i === 1 ? 10 : 9,
+        stamp,
+      )
     }
-    if (i === 0) {
-      for (let side = -1; side <= 1; side += 2) {
-        grid(23, 8)
-        for (let j = 0; j <= 23; j++) {
-          const t = j / 23,
-            h = min(t * (3.8 + 0.7 * side), (1 - t) * 1.25)
-          const z = min(1.26, p.past) * enter - (1 - t) * (p.range + min(1.25, p.past) + 0.5) - 0.22
-          for (let q = 0; q <= 8; q++) {
-            const v = q / 4 - 1
-            at(
-              side * (0.05 + 0.39 * h + 0.16 * v * h) * enter,
-              0.81 + 0.19 * side * h + 0.31 * h * v,
-              z,
-              t,
-              v,
-              7,
-              enter * fade * h,
-            )
-          }
-        }
-      }
-      return
-    }
-    const fall = smooth(-0.14, 0.008, d)
-    const base = 4 * (1 - fall)
-    const collapse = 1 - smooth(0.004, 0.127, d)
-    if (collapse < 0.01) return
-    for (let side = -1; side <= 1; side += 2) {
-      grid(28, 10)
-      for (let j = 0; j <= 28; j++) {
-        const t = j / 28,
-          h = sin(PI * t)
-        for (let q = 0; q <= 10; q++) {
-          const v = q / 5 - 1
-          const x = side * (0.08 + (0.5 + 0.27 * v) * h * enter + 0.51 * pow(1 - t, 4))
-          const y = base + 3.8 * t * collapse
-          at(x, y, 0.64 - 1.2 * t * t - 0.18 * h * v, t, v, 7, enter * fade * (1 - smooth(0.19, 0.94, t)))
-        }
-      }
-    }
-  }
-  function bite(i) {
-    const spike = smooth(-0.026, 0.017, d) * (1 - smooth(0.03, 0.133, d))
-    if (spike < 0.001 || quiet) return
-    const n = i === 2 ? 8 : 5
+    const n = quiet ? 10 : floor ? 48 : i === 3 ? 34 : 21
     for (let j = 0; j < n; j++) {
-      const [a, b, c, r] = bits[j + 9]
-      const dir = j % 2 ? 1 : -1
-      const len = (0.92 + 1.32 * a) * (0.57 + 0.43 * spike)
-      const dx = i === 0 ? dir * 0.35 : i === 1 ? dir * 0.95 : dir * (0.36 + 0.74 * b)
-      const dy = i === 2 ? 0.23 + 1.06 * c : (c - 0.52) * 1.88
-      const dz = i === 0 ? 0.83 : i === 1 ? b - 0.5 : r - 0.5
-      grid(7, 4)
-      for (let l = 0; l <= 7; l++) {
-        const s = l / 7,
-          w = pow(1 - s, 2) * (0.086 + 0.2 * r)
-        const t = len * (s + 0.36 * smooth(0.028, 0.132, d))
-        for (let q = 0; q <= 4; q++) {
-          const v = q * 0.5 - 1
-          at(
-            t * dx + w * v * dz,
-            (i === 2 ? 0.15 : 0.87) + dy * t + 0.71 * w * v,
-            t * dz - w * v * dx,
-            s,
-            v,
-            8,
-            spike * (1 - s * s),
-          )
-        }
+      const [h, b, r, l] = bits[j]
+      const rock = floor && j % 3 === 0
+      const age = d - 0.035 * h,
+        life = rock ? 0.29 + 0.17 * r : 0.115 + 0.19 * b
+      if (age < 0 || age > life) continue
+      const sign = j % 2 ? 1 : -1
+      const k = age / life
+      const fade = 1 - smooth(0.12, 1, k)
+      const speed = (quiet ? 0.59 : 1) * (3.5 + 7.9 * l)
+      const dx = i === 0 ? sign * (0.08 + 0.62 * b) : i === 1 ? 0.54 + 0.64 * b : sign * (0.46 + 0.56 * r)
+      const dz = i === 0 ? 0.86 : (b - 0.5) * (floor ? 1.34 : 0.86)
+      const dy = floor ? 0.21 + 0.74 * h : i === 3 ? -dx * 0.53 + (h - 0.5) * 0.83 : (h - 0.52) * 0.86
+      velocity
+        .set(dx * p.c + dz * p.s, dy, dz * p.c - dx * p.s)
+        .multiplyScalar(rock ? 0.69 * speed : speed)
+      origin.set(x, y, z).addScaledVector(velocity, age * (1 - 0.28 * k))
+      origin.y -= age * age * (rock ? 13.4 : 7.64)
+      if (floor) {
+        origin.x += p.s * (r - 0.5) * 0.75
+        origin.z += p.c * (r - 0.5) * 0.75
       }
+      tangent.copy(velocity).multiplyScalar(1 - 0.56 * k)
+      tangent.y -= (rock ? 26.8 : 15.28) * age
+      tangent.normalize()
+      side.crossVectors(tangent, eye).normalize()
+      if (rock) side.applyAxisAngle(tangent, 11 * age + PI * l)
+      const len = rock ? 0.074 + 0.164 * b : 0.082 + (0.21 + 0.31 * l) * fade
+      const w = rock ? 0.054 + 0.093 * r : 0.012 + 0.017 * r
+      const tint = rock ? 7 : j % 3 === 0 ? 4 : i === 1 || p.parried ? 5 : i === 3 ? 6 : 4
+      fleck(origin, tangent, side, len * fade, w * fade, tint, fade)
     }
   }
-  // Directional short-lived fragments. Ejection follows each weapon's
-  // tangent, then gravity bends heavier chips down towards the boards.
-  function scatter(i) {
-    const count = quiet ? 10 : i === 2 ? 28 : 19
-    for (let j = 0; j < count; j++) {
-      const [a, b, c, r] = bits[j]
-      const age = d - 0.045 * a
-      const time = 0.205 + 0.213 * r
-      if (age < 0 || age > time) continue
-      const k = age / time,
-        side = j % 2 ? 1 : -1
-      const speed = (4.8 + 6.7 * b) * (1 - 0.41 * k)
-      const dx = i === 0 ? side * (0.14 + 0.79 * b) : i === 1 ? 0.39 + 0.66 * a : side * (0.44 + 0.37 * a)
-      const dz = i === 0 ? 0.74 + 0.34 * a : (b - 0.5) * 1.37
-      const dy = i === 2 ? 3.85 + 6.65 * c : (c - 0.39) * 10.3
-      const y0 = i === 2 ? 0.11 : 0.92
-      const length = (0.049 + 0.074 * r) * (1 - k)
-      const w = (i === 2 && j % 3 === 1 ? 0.135 : 0.038) * (0.45 + b) * (1 - k * k)
-      grid(4, 4)
-      for (let row = 0; row <= 4; row++) {
-        const s = row / 4,
-          t = age + (s - 0.5) * length
-        const y = y0 + t * (dy - 12 * t)
-        for (let q = 0; q <= 4; q++) {
-          const v = q * 0.5 - 1,
-            h = sin(PI * s) * w
-          const u = 1 - abs(v)
-          at(
-            t * dx * speed + v * h * dz,
-            y + u * h + v * h * 0.73,
-            t * dz * speed - v * h * dx,
-            s,
-            v,
-            i === 2 && j % 3 === 1 ? 3 : i === 1 ? 5 : 4,
-            1 - smooth(0.31, 1, k),
-          )
-        }
-      }
-    }
-  }
+
+  const buffers = [coords, colors, time, index]
+  let cast
   return {
-    begin() {
+    begin(f, camera, reduced) {
       vertex = tri = 0
       art.visible = false
       geo.setDrawRange(0, 0)
+      if (cast !== f.cast) {
+        cast = f.cast
+        count = 0
+        stroke = -1
+      }
+      if (cast?.id !== 'retainers') return
+      offsets.set(f.ox, 0, f.oz)
+      quiet = reduced
+      right.setFromMatrixColumn(camera.matrixWorld, 0)
+      up.setFromMatrixColumn(camera.matrixWorld, 1)
+      eye.setFromMatrixColumn(camera.matrixWorld, 2)
     },
-    paint(i, mark, dt, weapon, reduced) {
-      if (!weapon || !mark || dt < -0.53 || dt > 0.54) return
+    paint(i, mark, dt, weapon) {
+      if (!mark || mark.canceled || dt < -0.53 || dt > 0.469 || (!weapon && i < 3)) return
       p = mark
       d = dt
       frame = weapon
-      quiet = reduced
-      shadow(i)
-      if (i === 0 && d <= 0.32) lance()
-      if (i === 1 && d <= 0.485) plumage()
-      if (i === 2) guillotine()
-      bite(i)
-      if (d >= 0) scatter(i)
+      readEdge(i)
+      const catchAt = i === 3 ? -0.131 : -0.205
+      const light = smooth(catchAt - 0.167, catchAt, d) * (1 - smooth(catchAt, catchAt + 0.081, d))
+      if (light > 0.004) {
+        origin.copy(tip).addScaledVector(inward, 0.79 * (1 - light))
+        glint(
+          origin,
+          (quiet ? 0.34 : 0.81) * light,
+          -0.21 + 0.28 * i,
+          i === 1 ? 10 : i === 3 ? 11 : 9,
+          light,
+        )
+      }
+      if (i === 0) lance()
+      else sweep(i)
+      if (i === 2 && d > 0) fracture()
+      impact(i)
     },
     finish() {
       geo.setDrawRange(0, tri)
       art.visible = tri > 0
       if (!tri) return
-      for (const buf of [coords, colors, time, index]) {
+      for (const buf of buffers) {
         buf.clearUpdateRanges()
         buf.addUpdateRange(0, buf === index ? tri : vertex * buf.itemSize)
         buf.needsUpdate = true

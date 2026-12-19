@@ -317,7 +317,7 @@ export function retinue(scene, effects, pipe, boss, source, sister) {
     const holy = a?.id === 'sisters',
       march = a?.id === 'retainers'
     court(f, reduced, tip, camera)
-    guard(f, reduced)
+    guard(f, reduced, camera)
     phantom(f, reduced)
     madness(f, reduced, camera)
     if (holy && !rite) rite = sacrament(root, boss, cord, sister, pipe)

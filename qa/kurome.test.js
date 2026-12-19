@@ -382,6 +382,8 @@ test('The three graves are distinct and the four contacts use the original playe
       const life = f.life
       until(g, () => a.fired > i)
       assert.equal(life - f.life, p.damage)
+      assert.equal(p.landed, true)
+      assert.deepEqual([p.hitX, p.hitZ], [f.x, f.z])
       if (i < 3) assert.ok(g.stop > 0 && g.stop <= 0.045)
       assert.equal(f.current, undefined)
       assert.ok(a.t - beat < 0.018)
@@ -410,6 +412,7 @@ test('Three Before Me can be walked out of at the rail and on the inside', () =>
         }
         assert.equal(f.life, 18640, 'rim ' + [hz, angle, r])
         assert.equal(a.fired, 4)
+        assert.ok(a.marks.every((p) => !p.landed))
       }
 })
 test('The finishing draw takes a short step back, crosses the lock on time and stops inside the rail', () => {
@@ -452,6 +455,7 @@ test('A fresh attack meets the pike or the blade on every kit, a held attack doe
         g.press('attack')
         until(g, () => a.fired > i)
         assert.equal(!!a.marks[i].parried, !early)
+        if (!early) assert.equal(a.marks[i].landed, true)
         // A lunging basic can physically leave the lane even if too early.
         const inside = danger(a.marks[i], f.x, f.z)
         assert.equal(life - f.life, early && inside ? a.marks[i].damage : 0)

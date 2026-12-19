@@ -67,9 +67,11 @@ const fragment = `
     lit+=rim*mix(vec3(.15,.036,.041),vec3(.42,.21,.135),metal)*(.58+.52*call);
     lit+=vec3(.009,.006,.016)+vec3(.061,.004,.009)*(1.-smoothstep(.0,.55,P.y));
     lit+=vec3(1.86,.042,.048)*(1.-smoothstep(.0,.067,ink));
-    float polishLine = 1.-smoothstep(.04,.28,abs(local.z-.18-2.05*charge.x));
+    // Let the glint travel off the edge during the swing, leaving the
+    // face dark enough to read the forged ridges even with bloom on.
+    float polishLine = 1.-smoothstep(.008,.117,abs(local.z-.18-2.27*charge.x));
     float edge = blade * smoothstep(.43,1.29,local.z);
-    lit+=lacquer*(edge*(1.85*polishLine+.24+rim)+.38*rim)*charge.y;
+    lit+=lacquer*(edge*(1.36*polishLine+.088+.44*rim)+.32*rim)*charge.y;
     gl_FragColor=vec4(lit,1.);
   }`
 export function guard(parent, i, pipe, grain) {
@@ -91,7 +93,7 @@ export function guard(parent, i, pipe, grain) {
     call: { value: 0 },
     lacquer: {
       value:
-        i === 1 ? new V(1.18, 0.76, 0.91) : i === 0 ? new V(2.2, 0.56, 0.22) : new V(1.94, 0.083, 0.043),
+        i === 1 ? new V(0.71, 0.61, 1.12) : i === 0 ? new V(2.2, 0.56, 0.22) : new V(1.94, 0.083, 0.043),
     },
     charge: { value: new T.Vector2() },
     heroView: pipe.heroView,

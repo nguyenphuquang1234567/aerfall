@@ -181,9 +181,9 @@ Kurome có 238.500 HP. Sát thương tăng 30%. Ba mốc 68%, 51% và 34% lần 
 
 ### Three Before Me · Ba kẻ đi trước
 
-[Trúng cả ba đòn của lính](../../Aerfall-Kurome-Three-Before-Me-Contact.mp4) · [Né ba đòn rồi đỡ nhát chém cuối](../../Aerfall-Kurome-Three-Before-Me.mp4) · [Né cả bốn nhịp trên màn hình cảm ứng giả lập](../../Aerfall-Kurome-Three-Before-Me-Touch.mp4)
+[So sánh cũ và mới ở tốc độ 0,4×](../../Aerfall-Kurome-Three-Before-Me-Edge.mp4) · [Trúng cả bốn đòn](../../Aerfall-Kurome-Three-Before-Me-All.mp4) · [Trúng cả ba đòn của lính](../../Aerfall-Kurome-Three-Before-Me-Contact.mp4) · [Né ba đòn rồi đỡ nhát chém cuối](../../Aerfall-Kurome-Three-Before-Me.mp4) · [Né cả bốn nhịp trên màn hình cảm ứng giả lập](../../Aerfall-Kurome-Three-Before-Me-Touch.mp4)
 
-Đòn thường mở màn Hard kéo dài 5,48 giây. Kurome cắm Yatsufusa ở giây 0,46. Bóng dưới mũi kiếm tách ba nhánh. Ba tử thi lần lượt trồi lên ở giây 0,59, 0,81 và 1,04.
+Đòn thường mở màn Hard kéo dài 5,48 giây. Kurome cắm Yatsufusa ở giây 0,46. Vòng sóng đỏ lan dưới chân, bóng dưới mũi kiếm tách ba nhánh. Ba tử thi lần lượt trồi lên ở giây 0,59, 0,81 và 1,04.
 
 Máy quay giữ góc cận chiến sau Liora từ lúc Kurome cắm kiếm đến khi kết thúc chiêu. Cả bốn nhịp giữ nguyên khoảng cách, góc nhìn và hướng người chơi chọn, kể cả khi Kurome lao ra sau lưng.
 
@@ -196,9 +196,11 @@ Ba tử thi có giáp, trang phục và vũ khí riêng. The Rook đội mũ lô
 | 2,58 → 3,36 | The Headsman bật lên, bổ rìu xuống | 2.743 | Rời vòng báo ngay khi thấy điểm đáp |
 | 3,40 → 4,34 | Kurome hút bóng về kiếm rồi lao xuyên qua vị trí đã khóa | 4.004 | Bước ngang hoặc đỡ nhát chém chéo |
 
-The Rook rút giáo, đạp chân sau rồi đóng mũi giáo vào điểm đã khóa. Hai ngạnh tách ra khi chạm đích. The Mourner xoay hông trước khi lưỡi hái kéo theo một cánh quạ bạc, gập lại sau cú quét. The Headsman dừng ở đỉnh cú nhảy rồi bổ rìu, khuỵu xuống và hất hai dải đá vỡ khỏi sàn.
+Hai đường sáng vàng chạy dọc thân giáo của The Rook rồi khép lại ở mũi. Lưỡi hái của The Mourner kéo theo một vệt bạc tím mảnh, vuốt nhọn dần khi xoay hết đà. Rìu của The Headsman để lại vệt đồng nóng và làm nứt sàn kể cả khi đánh hụt. Kurome thu ba sợi bóng về kiếm rồi cắt một đường đỏ có lõi sáng. Cả bốn hiệu ứng dùng chung một lượt vẽ.
 
-Ba cú va làm khựng lần lượt 19, 27 và 44 mili giây khi mất máu hoặc đỡ giáo. Né thành công thì nhịp di chuyển liên tục. Các mốc trong bảng tính theo đồng hồ chiêu. Bụi, lông và đá văng sau va chạm không gây thêm sát thương.
+Vệt lưỡi hái, rìu và kiếm nối các vị trí liên tiếp của lưỡi vũ khí trong sân. Khi các khung hình cách nhau quá ít, lần lấy mẫu mới thay thế điểm gần nhất để vệt giữ được độ cong. Vòng sóng chỉ xuất hiện lúc triệu hồi. Tia va chạm trên người Liora chỉ bật khi trúng đòn hoặc đỡ thành công.
+
+Ba cú va làm khựng lần lượt 19, 27 và 44 mili giây khi mất máu hoặc đỡ giáo. Né thành công thì nhịp di chuyển liên tục. Các mốc trong bảng tính theo đồng hồ chiêu. Bụi, tia lửa và đá văng sau va chạm không gây thêm sát thương.
 
 Cả sáu vũ khí đều có thể đỡ mũi giáo và nhát chém cuối bằng cách bắt đầu một đòn đánh thường trong 0,13 giây trước khi trúng. Mỗi lần đỡ thành công làm Kurome mất 3.200 điểm thế. Từ giây 4,58 đến hết chiêu, đánh vào Kurome gây sát thương thế gấp 1,85 lần.
 
@@ -206,13 +208,14 @@ Cùng một vị trí khóa điều khiển vùng báo, đường lao và va ch�
 
 Chín bản thu nguồn do Stable Audio 3 Medium tạo được phối thành 13 âm thanh. Hai tiếng va kim loại có thêm lớp ivory từ bộ bloodline. Chạy `python3 work/sound/kurome/retainers/generate.py <đường-dẫn-optimized/mlx>` để tạo nguồn còn thiếu, sau đó `python3 work/sound/kurome/retainers/mix.py` để phối lại. Tiếng chạm vũ khí dùng chung mốc với sát thương.
 
-Chạy `npm test` và `HARD=1 node qa/kurome/clear.mjs` để kiểm tra chiến đấu. Với Vite ở cổng 5177, chạy `node qa/kurome/retainers.mjs` để kiểm tra vị trí mũi kiếm, vùng báo, camera, các tư thế, hình học vũ khí, âm thanh và dọn hiệu ứng khi ngắt chiêu. Chạy `RETAINERS=1 sh qa/kurome/hard.sh` để quay lại bằng bot. Thêm `CONTACT=1` để nhận đủ ba đòn và đỡ nhát cuối, hoặc `TOUCH=1` để giả lập cảm ứng với bloom tắt và giảm chuyển động.
+Chạy `npm test` và `HARD=1 node qa/kurome/clear.mjs` để kiểm tra chiến đấu. Với Vite ở cổng 5177, chạy `node qa/kurome/retainers.mjs` để kiểm tra vị trí mũi kiếm, vùng báo, camera, các tư thế, hình học vũ khí, âm thanh và dọn hiệu ứng khi ngắt chiêu. Có thể đặt `HZ=30`, `HZ=60` hoặc `HZ=120` khi chạy bài kiểm tra để đối chiếu đường vũ khí và thời gian xuất hiện vòng triệu hồi. Chạy `RETAINERS=1 sh qa/kurome/hard.sh` để quay lại bằng bot. Thêm `CONTACT=1` để nhận đủ ba đòn và đỡ nhát cuối, hoặc `TOUCH=1` để giả lập cảm ứng với bloom tắt và giảm chuyển động.
 
 | Bản quay Chrome trên máy tính | Lượt vẽ trước chiêu → đỉnh | Lượt VFX đỉnh | Tam giác đỉnh | Khung hình thu được mỗi giây |
 |---|---:|---:|---:|---:|
-| 1280 × 720, trúng ba đòn và đỡ nhát cuối | 26 → 36 | 6 | 517.706 | 60,14 |
-| 1280 × 720, né ba đòn và đỡ nhát cuối | 26 → 36 | 6 | 517.706 | 60,14 |
-| 844 × 390, cảm ứng giả lập | 23 → 30 | 3 | 506.723 | 60,14 |
+| 1280 × 720, trúng cả bốn đòn | 26 → 33 | 3 | 506.576 | 60,14 |
+| 1280 × 720, trúng ba đòn và đỡ nhát cuối | 26 → 36 | 6 | 516.728 | 60,14 |
+| 1280 × 720, né ba đòn và đỡ nhát cuối | 26 → 36 | 6 | 516.692 | 60,00 |
+| 844 × 390, cảm ứng giả lập | 23 → 30 | 3 | 505.187 | 60,14 |
 
 ### Eternal Sisterhood · Nghi thức đoàn tụ
 

@@ -582,8 +582,14 @@ class Opera extends Theatre {
             p.landed = true
             g.stop = max(g.stop, i === 4 ? 0.054 : 0.009)
           }
-          if (a.id === 'retainers' && i < 3 && this.life && (this.life < before || p.parried))
-            g.stop = max(g.stop, i === 0 ? 0.019 : i === 1 ? 0.027 : 0.044)
+          if (a.id === 'retainers' && this.life && (this.life < before || p.parried)) {
+            // The weapon stays on its locked path. Pin the contact flecks
+            // to where the hero was struck, even on a glancing hit.
+            p.landed = true
+            p.hitX = this.x
+            p.hitZ = this.z
+            if (i < 3) g.stop = max(g.stop, i === 0 ? 0.019 : i === 1 ? 0.027 : 0.044)
+          }
         }
         if (!this.life) return
       }
