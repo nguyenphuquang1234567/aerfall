@@ -95,7 +95,7 @@ try {
        ${code}
        // Codes 160..250 encode fractional strand coverage, 255 protects
        // adjacent charts. Other zones retain their original discrete IDs.
-       float coverage=portraitMask>6.5?(160.+90.*diffuseColor.a)/255.:portraitMask/10.;
+       float coverage=portraitMask>7.5?0.58:portraitMask>6.5?(160.+90.*diffuseColor.a)/255.:portraitMask/10.;
        gl_FragColor=vec4(sRGBTransferOETF(diffuseColor).rgb,coverage);
      }`,
       })
@@ -189,7 +189,7 @@ const touched = []
 for (let j = 0; j < baked.length; j += 8) {
   const i = baked.readUInt32LE(j)
   const code = baked[j + 7]
-  zones[i] = code >= 160 ? 1 : Math.round(code / 25.5)
+  zones[i] = code >= 160 ? 1 : code === 148 ? 8 : Math.round(code / 25.5)
   if (code >= 160) alpha[i] = Math.round(((code - 160) * 255) / 90)
   const delta = Math.max(...[0, 1, 2].map((k) => Math.abs(original[3 * i + k] - baked[j + 4 + k])))
   if (delta < 3 && alpha[i] === 255) continue

@@ -29,6 +29,11 @@ export function tagPortrait(geometry) {
   // Sclera shares a chart with the iris. Keep both out of the shader pass.
   tags[6292] = tags[10615] = 6
   for (const i of bangs) tags[i] = 7
+  // Left hand only, excluding the separate red bracer and wrist buckle.
+  for (const i of [
+    18125, 18130, 18156, 18159, 18357, 18474, 18658, 18691, 18692, 18718, 18770, 18787, 18791, 19279,
+  ])
+    tags[i] = 8
   for (let i = 0; i < n; i++) tags[i] = tags[roots[i]]
 }
 
@@ -38,7 +43,18 @@ export const separateLayers = `
   vec3 p=1000.*restPoint;
   float x=abs(p.x), y=p.y;
   vec3 base=diffuseColor.rgb;
-  if((portraitMask<1.5 || portraitMask>6.5) && y<938.){
+  if(portraitMask>7.5){
+    // All sides of each finger must share a single seam in the rest pose.
+    float z=p.z;
+    float seam=z<30.5?361.:z<40.?370.5:z<50.?373.:370.;
+    float d=z>60.?(.8*x+.6*z-311.4):x-seam;
+    float skin=smoothstep(-.32,.32,d);
+    float spill=max(smoothstep(.038,.075,base.r),smoothstep(.009,.02,base.r-base.g));
+    vec3 leather=mix(base,vec3(.026,.019,.024),spill);
+    leather*=1.-.32*exp(-pow(abs(d+1.)/.48,2.));
+    vec3 tip=mix(vec3(.68,.395,.352),vec3(.923,.743,.696),smoothstep(-.3,3.8,d));
+    diffuseColor.rgb=mix(base,mix(leather,tip,skin),smoothstep(293.,301.,x));
+  }else if((portraitMask<1.5 || portraitMask>6.5) && y<938.){
     float temple=smoothstep(62.,84.,p.z);
     float light=smoothstep(.049,.065,base.r);
     float edge=1.-smoothstep(.005,.016,base.r);
