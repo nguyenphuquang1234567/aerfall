@@ -14,13 +14,9 @@ const type = [
   'past',
   'future',
   null,
-  null, // Slots 5 and 6 retired. Shared stage shaders use 7–12.
+  null, // Slots 5 and 6 retired. Shared stage shaders use 7–8.
   'partner',
   'chandelier',
-  'hand',
-  'suture',
-  'thrall',
-  'sever',
 ]
 const lifetime = {
   partner: 0.204,
@@ -29,10 +25,6 @@ const lifetime = {
   open: 0.71,
   past: 0.235,
   future: 0.71,
-  hand: 0.23,
-  suture: 0.24,
-  thrall: 0.18,
-  sever: 1.49,
 }
 export function inlay(parent, crest, stave, plates, noise) {
   const U = {

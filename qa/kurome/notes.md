@@ -1,8 +1,8 @@
 # Kurome · The Velvet Wake
 
-[Vào Kurome](http://127.0.0.1:5177/?mode=kurome) · [The Ninth String](../../Aerfall-Kurome-Ninth-String.mp4) · [So sánh trước và sau](../../Aerfall-Kurome-Ninth-Compare.mp4) · [Ảnh trích](masque.jpg) · [Cận cảnh kiếm](steel.jpg) · [Tư thế cầm](grip.jpg) · [Bốn hướng camera](clearance.jpg) · [Video cảm ứng giả lập](../../Aerfall-Kurome-Ninth-String-Mobile.mp4) · [Ảnh bản giảm chuyển động](reduced.jpg)
+[Vào Kurome](http://127.0.0.1:5177/?mode=kurome) · [Kingdom of the Dead](../../Aerfall-Kurome-Kingdom-of-the-Dead.mp4) · [Cảm ứng giả lập](../../Aerfall-Kurome-Kingdom-of-the-Dead-Mobile.mp4) · [Các nhịp giao chiến](kingdom.jpg) · [Bốn mẫu 3D](kingdom-models.jpg)
 
-Kurome nhường Yatsufusa cho một người chết trong nhát chém thứ hai. Đến hồi cuối, chính cô trở thành con rối. Tám bạn nhảy trong vũ hội gợi tám linh hồn trong kiếm. Sợi thứ chín là lời nguyền buộc người cầm kiếm vào họ.
+Kurome nhường Yatsufusa cho một người chết trong nhát chém thứ hai. Tám bạn nhảy trong vũ hội gợi tám linh hồn trong kiếm. Trong Kingdom of the Dead, chỉ một cử động của lưỡi kiếm cũng đủ khiến cả vương quốc quỳ gối.
 
 ## Cách đọc sân khấu
 
@@ -15,9 +15,23 @@ Vùng viền đỏ đồng gây sát thương ở thời điểm thanh báo kế
 | A Body Remembers | Tám dấu chân được ghi trong khoảng 1,56 giây đầu. Rời đường ghim trước lúc kiếm rơi, quay lại bất cứ dấu nào trước lúc kiếm bị giật lên. Nhịp quay lại bắt buộc đúng vị trí. |
 | Phantom Requiem | Bước ngang ra khỏi lưỡi đỏ. Mũi sáng báo hướng Kurome xuất hiện. Đếm bốn nhát, chờ nhịp nghỉ rồi né lần cuối. Đánh thường sát lúc chạm cũng đỡ được kiếm. Bóng đỏ giữ nguyên tư thế và không gây sát thương. |
 | Waltz of the Unburied | Sáu lần đứng dưới chìa bạc đúng nhịp. Lúc hai con rối đổi vai, chạy thẳng tới lỗ khóa xanh được rọi sáng. Mỗi bước trượt thêm 22% cho bước kế, tối đa 66%. Bắt đúng một nhịp xóa hết. Chạy qua cửa lồng về phía lỗ khóa cuối để né đèn chùm. Cả bảy mốc đều kiểm tra vị trí. Đủ sáu bước được 2,75 giây phá thế sau màn diễn nếu chưa chạm ngưỡng chuyển hồi. |
-| The Ninth String | Hai bàn tay khóa vị trí rồi đập. Rời lòng bàn tay, quay vào giữa khi năm đầu ngón tay giật dây. Luồn qua ba hàng kiếm đổi trục. Chọn một trong hai dấu tay đã đặt để sống sót sau nhát cắt. Có thể chạy thẳng dưới Kurome khi cô bị treo lên. |
+| Kingdom of the Dead | Lách qua kiếm, ra khỏi hàng tên rồi tránh cả hai đầu búa. Qua hai nắm đấm, chọn một trong hai lối xanh ngọc giữa lưỡi đại kiếm và đoàn quân. |
 
 Trận Normal có 159.000 HP. Mốc 68% và 34% mở hai màn diễn. Kurome lựa đòn theo khoảng cách, vận tốc và lịch sử, loại hai chiêu thường gần nhất. Thời gian nghỉ giữa các chiêu giảm từ 0,35 xuống 0,17 rồi 0,08 giây. Qua tám chiêu thường ở hồi II hoặc III, một màn diễn có thể trở lại. Giữ luật khóa R khi chuyển hồi và khi boss tung ultimate, phá thế tăng 48% sát thương. Khi Kurome còn 1 HP trong ultimate, đòn kết liễu có hiệu lực từ 0,24 giây cuối.
+
+## Kingdom of the Dead · Normal và Hard
+
+Chiêu thay The Ninth String ở mốc 34% HP Normal và 51% HP Hard. [Nhịp sát thương](../../src/kurome/kingdom.js) tính bằng giây mô phỏng. Camera cận kết thúc trước lệnh đầu tiên. Từ lúc ra lệnh, vị trí các vùng đã khóa đứng yên cả khi người chơi xoay máy.
+
+- **0–2,38** · Kurome nâng kiếm. Bóng tối lan dọc nền. Ba tầng lính trỗi dậy trong sân khấu chìm.
+- **2,38–6,68** · [Ba binh chủng](../../src/kurome/legion.js) có ba dáng giáp, bộ vũ khí và nhịp riêng. Tối đa năm kiếm sĩ, tám cung thủ, hai lính búa xung trận theo từng lượt. Hàng sau có 96 hình nhân, giảm còn 57 khi cảm ứng là cách điều khiển chính. [Cận mẫu](kingdom-models.mjs) dùng đúng tư thế trong game và tách nền để soi giáp, tay, ngàm tên và kiếm.
+- **6,68–11,65** · [Colossus](../../src/kurome/emperor.js) có hai tay trước đập lần lượt, hai tay sau giữ đại kiếm. Vị trí nắm đấm khớp trục dải đỏ. Đổi phía ngay sau cú đập đầu.
+- **11,65–14,65** · Đoàn quân quỳ. Hai lối an toàn nằm cách trục kiếm hơn 4,38 và dưới 9,18 đơn vị. Sau khoảng lặng, đòn xử quyết chạm đất ở 14,38. Chế độ giảm chuyển động tắt khung tương phản đỏ và cận cảnh mở màn.
+- **14,65–16,62** · Tro tàn rơi, từng hàng biến mất. Sau mốc 14,38 không còn lần tính sát thương nào của chiêu này.
+
+[Stable Audio 3 Medium](../../work/sound/kurome/kingdom/generate.py) tạo 17 âm nguồn, seed 785621–785637. [Phối âm](../../work/sound/kurome/kingdom/mix.py) xuất 14 tệp stereo gồm nền hợp xướng, bước chân, dây cung, xích và những tiếng chạm. Hệ thống phát nhạc theo đồng hồ chiêu.
+
+[Kiểm tra cảnh](kingdom.mjs) lấy mẫu 26 mốc, xoay góc máy, so vùng báo với lệnh tấn công, thử kết thúc sớm và chạy các chiêu còn lại. [Máy tính](kingdom-metrics.json) 1280 × 720 tối đa 40 lượt vẽ, 652.847 tam giác. [Cảm ứng giả lập](kingdom-mobile-metrics.json) 844 × 390 giảm chuyển động, tắt bloom, tối đa 37 lượt vẽ, 593.916 tam giác. Cả hai quay trong Chrome trên máy tính, dùng điều khiển tự động theo dấu sàn. Chạy `KINGDOM=1 bash qa/kurome/record.sh` rồi `KINGDOM=1 node qa/kurome/stills.mjs` để quay và trích khung. Thêm `TOUCH=1` cho bản cảm ứng.
 
 ## Phantom Requiem · Normal và Hard
 
@@ -41,9 +55,9 @@ Sáu vũ khí và chỉ số sát thương giữ nguyên. Các mốc dưới đ�
 | Remembers | Ghim xuyên bóng của Liora để lại dấu mực. Lúc rút ghim, sáu khuôn mặt hiện dưới lớp sơn tím. Bàn tay xương trồi từ miệng từng bóng, bỏ qua những vị trí gần đường về. | 0,09 · 1,56 · 2,52 · 3,92 · 4,76 |
 | Phantom Requiem | Mũi kiếm lóe sáng. Chém ngang, trả kiếm, xoay chém xuống, rút kiếm từ thấp. Bốn bóng giữ nguyên tư thế và Yatsufusa. Sau nhịp lặng là đường chém xuyên đen đỏ. | 0,06 / 0,436 / 0,76 / 1,16 / 1,56 / 1,98 / 2,126 / 2,78 / 3,50 |
 | Waltz | Sân khấu thành hộp nhạc. Tám thanh điều khiển kéo cổ tay rối, phím ngà hạ nhịp, ống đàn vươn cao. Nhịp cuối khóa lồng vào sàn, ngọc vỡ dưới từng chân lồng. Ánh kim chạy lên theo các thanh sắt đến lúc chìa trên đỉnh xoay mở khóa. | 0,62 · 5,47 · 7,72 / 9,77 / 11,79 / 13,94 / 16,09 · 19,32 · 21,80 |
-| Ninth | Bàn tay đập tách mặt nạ sứ theo đường khâu vàng. Năm đầu ngón tay kéo năm rối nhỏ mặc váy tang lên từ từng móc. Ba hàng kiếm tiếp nhau chém xích thép, hai đầu xích giật ngược dọc làn. Rối lớn kéo lên chiếc sọ đội vương miện rồi chém ngang đường chỉ khâu hàm. | 1,62 · 4,84 → 6,73 và 9,12 → 11,20 (đập rồi kéo móc) · 13,03 / 14,71 / 16,85 (kiếm) · 17,23 · 21,34 · 24,40 |
+| Kingdom | Kiếm, tên, búa, hai tay của Colossus rồi nhát xử quyết. Tro đổ về Yatsufusa trước khi đại kiếm hạ xuống. | 3,74 · 4,97 · 6,41 · 9,88 · 11,38 · 14,38 · hết chiêu ở 16,62 |
 
-Lượt chỉnh hình ảnh giữ nguyên luật né, mốc sát thương, điều khiển, nhân vật Kurome, rig và 25 âm thanh đã tạo bằng Stable Audio 3 Medium trên MLX với seed 928510–928534. [Lời mô tả và cấu hình](../../work/sound/kurome/nocturne/generate.py) · [Điểm cắt và phối lớp](../../work/sound/kurome/nocturne/mix.py). Nhạc waltz vào ở 4,05 giây và hợp xướng vào ở 10,04 giây của màn tương ứng. Nhạc theo đồng hồ chiến đấu trong khoảng dừng ngắn khi đánh trúng. Vẫn dùng tiếng va trầm chung của game.
+Lượt chỉnh hình ảnh trước Kingdom of the Dead giữ nguyên luật né, mốc sát thương, điều khiển, nhân vật Kurome, rig và 25 âm thanh đã tạo bằng Stable Audio 3 Medium trên MLX với seed 928510–928534. [Lời mô tả và cấu hình](../../work/sound/kurome/nocturne/generate.py) · [Điểm cắt và phối lớp](../../work/sound/kurome/nocturne/mix.py). Nhạc waltz vào ở 4,05 giây và hợp xướng vào ở 10,04 giây của màn tương ứng. Nhạc theo đồng hồ chiến đấu trong khoảng dừng ngắn khi đánh trúng. Vẫn dùng tiếng va trầm chung của game.
 
 ## Cắt dây và trao kiếm
 
@@ -53,7 +67,7 @@ Lượt chỉnh hình ảnh giữ nguyên luật né, mốc sát thương, đi�
 
 Dùng chung bộ đệm độ sâu, HDR, bloom và hiệu ứng va chạm hiện có. Không thêm đèn hoặc texture. Mức giảm chuyển động rút ngắn mảnh vỡ và giảm khoảng bật của khóa. Lượt vẽ khi chờ, intro và lúc đánh lần lượt đạt 25, 31, 37 trên máy tính và 25, 28, 34 khi giả lập cảm ứng tắt bloom. Kiểm tra trọng số cổ ủng và đế bằng `node qa/kurome/model.mjs`.
 
-## Di cốt của Vua Rối
+## Tư liệu The Ninth String đã gỡ · Di cốt của Vua Rối
 
 [Toàn chiêu](../../Aerfall-Kurome-Unbound.mp4) · [Cú chém](../../Aerfall-Kurome-Souls.mp4) · [Cảm ứng giả lập](../../Aerfall-Kurome-Souls-Touch.mp4)
 
@@ -129,7 +143,7 @@ Các thử nghiệm độc lập chạy bằng `npm test`, `node qa/kurome/model
 
 [Vào Hard](http://127.0.0.1:5177/?mode=kurome&difficulty=hard) · [Bốn nhịp mới trong 14 giây](../../Aerfall-Eternal-Sisterhood-V4-Highlights.mp4) · [Cắt ba dây](../../Aerfall-Eternal-Sisterhood-V4.mp4) · [Còn một dây, giảm chuyển động](../../Aerfall-Eternal-Sisterhood-V4-Touch.mp4)
 
-Kurome có 238.500 HP. Sát thương tăng 30%. Ba mốc 68%, 51% và 34% lần lượt gọi Waltz of the Unburied, The Ninth String và Eternal Sisterhood. Sáu vũ khí đều dùng được. Normal giữ nguyên hai mốc cũ.
+Kurome có 238.500 HP. Sát thương tăng 30%. Ba mốc 68%, 51% và 34% lần lượt gọi Waltz of the Unburied, Kingdom of the Dead và Eternal Sisterhood. Sáu vũ khí đều dùng được. Normal giữ nguyên hai mốc cũ.
 
 ### Three Before Me · Ba kẻ đi trước
 

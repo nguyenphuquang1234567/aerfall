@@ -26,9 +26,9 @@ try {
     ['phantom', 1.82, 1.2],
     ['ball', 1.34, 0.0],
     ['ball', 3.27, -1.25],
-    ['ninth', 1.62, 0.7],
-    ['ninth', 4.84, -0.72],
-    ['ninth', 21.58, -0.34],
+    ['kingdom', 1.56, 0.7],
+    ['kingdom', 12.38, -0.72],
+    ['kingdom', 14.42, -0.34],
   ]) {
     await page.evaluate(
       ([id, t, angle, hem]) => {
@@ -40,7 +40,7 @@ try {
           while (f.intro < t) frame(1 / 60, false)
         } else if (id !== 'ready') {
           if (f.state !== 'duel') f.begin(g)
-          f.life = 18640
+          f.life = 100000
           if (f.cast?.id !== id) {
             f.move(g, 0, 0)
             f.x = g.x = 0

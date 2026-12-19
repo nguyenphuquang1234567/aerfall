@@ -1,0 +1,37 @@
+{
+  "ready": {
+    "frames": 42,
+    "calls": 26,
+    "fx": 0,
+    "tris": 375357,
+    "first": 0
+  },
+  "intro": {
+    "frames": 4,
+    "calls": 23,
+    "fx": 0,
+    "tris": 375354,
+    "first": 0.687999963760376
+  },
+  "duel": {
+    "frames": 58,
+    "calls": 23,
+    "fx": 0,
+    "tris": 375354,
+    "first": 0.7549998760223389
+  },
+  "kingdom": {
+    "frames": 997,
+    "calls": 37,
+    "fx": 4,
+    "tris": 593916,
+    "first": 0.8929998874664307
+  },
+  "phantom": {
+    "frames": 7,
+    "calls": 25,
+    "fx": 2,
+    "tris": 375420,
+    "first": 18.338000059127808
+  }
+}

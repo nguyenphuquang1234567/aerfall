@@ -1,6 +1,4 @@
 import { bladeContact, path as bladePath } from '../src/kurome/bond.js'
-import { Vector3 } from 'three'
-import { execution, CONTACT, SEAM_Y, SEAM_Z, STATION, bladePoint } from '../src/kurome/cut.js'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Kurome, moves, danger } from '../src/kurome/duel.js'
@@ -26,7 +24,7 @@ test('The Velvet Wake respects both HP locks, the new repeat rule and Normal onl
     assert.equal(g.hard, false)
     for (const [id, phase] of [
       ['ball', 2],
-      ['ninth', 3],
+      ['kingdom', 3],
     ]) {
       assert.equal(
         g.damage(1e6),
@@ -41,7 +39,7 @@ test('The Velvet Wake respects both HP locks, the new repeat rule and Normal onl
       until(g, () => !f.cast)
       assert.equal(f.phase, phase)
     }
-    for (const expected of ['ninth', 'ball', 'ninth']) {
+    for (const expected of ['kingdom', 'ball', 'kingdom']) {
       f.index = 8
       f.idle = 0
       until(g, () => !!f.cast)
@@ -233,7 +231,7 @@ test('Returning to a marked footprint is necessary even mid-dash', () => {
   assert.equal(f.life, life - q.damage)
 })
 test('The dancer and the marks are independent of the camera. Six safe beats earn a break', () => {
-  for (const id of ['ball', 'ninth']) {
+  for (const id of ['ball', 'kingdom']) {
     const { g, f } = round()
     f.move(g, 0, 0)
     f.view = 1.8
@@ -245,10 +243,6 @@ test('The dancer and the marks are independent of the camera. Six safe beats ear
       const p = f.current
       if (p && a.marks.length > marks) {
         marks++
-        if (p.kind === 'sever') {
-          assert.deepEqual(p.nodes, [a.marks[0], a.marks[2]])
-          assert.ok(p.nodes.every((q) => !danger(p, q.x, q.z)))
-        }
         const frozen = structuredClone(p)
         g.tick(1 / 60, ...pilot(g, false))
         assert.deepEqual(p, frozen)
@@ -275,22 +269,25 @@ test('An ivory step cuts all accumulated strings after consecutive misses', () =
   until(g, () => f.cast.fired === 3)
   assert.equal(f.cast.knots, 0)
 })
-test('The last cut is reachable on foot from the rim even if both hands land together', () => {
-  const { g, f } = round()
-  f.move(g, 0, 0)
-  f.life = 1e5
-  f.conduct(g, 'ninth')
-  g.z = 9.9
-  until(g, () => f.current?.kind === 'sever')
-  const life = f.life
-  g.z = -13.45
-  f.resolve(g)
-  while (f.cast.fired < 8) g.tick(1 / 60, 0, 1)
-  assert.equal(f.life, life)
+test('Kingdom has a walkable route without dodging from all edges and either marching order', () => {
+  for (let i = 0; i < 16; i++) {
+    const { f, g } = round()
+    f.move(g, 0, 0)
+    f.view = 0.58
+    g.x = f.x = Math.cos((i * Math.PI) / 8) * 13.49
+    g.z = f.z = Math.sin((i * Math.PI) / 8) * 13.49
+    f.serial = i % 2
+    f.conduct(g, 'kingdom')
+    const a = f.cast
+    while (f.cast) g.tick(1 / (i % 2 ? 30 : 60), ...pilot(g, false))
+    assert.equal(a.fired, 6)
+    assert.equal(f.life, 18640, 'rim ' + i)
+    assert.equal(f.current, undefined)
+  }
 })
 test('A finisher resolves even against lethal burst damage. Death clears commands.', () => {
   const { g, f } = round()
-  f.conduct(g, 'ninth')
+  f.conduct(g, 'kingdom')
   g.damage(1e6)
   assert.equal(g.hp, 1)
   f.life = 1
@@ -305,31 +302,22 @@ test('Eight decisions cover all four families without repeating either of the pr
   for (let j = 2; j < 8; j++) assert.ok(!attacks.slice(j - 2, j).includes(attacks[j]))
 })
 
-test('The Ninth String goes through the centre of the pendant and exits on its far side', () => {
-  assert.equal(CONTACT, moves.ninth.orders.find((o) => o[1] === 'sever')[0])
-  const point = new Vector3(),
-    pose = {}
-  const core = new Vector3(0, SEAM_Y, SEAM_Z)
-  function side(time) {
-    const p = execution(time, pose)
-    // Find the section nearest the centre in X. Specifically check depth
-    // to distinguish a cut from a sword passing across the camera.
-    let lo = 0,
-      hi = 1
-    for (let j = 0; j < 26; j++) {
-      const u = (lo + hi) * 0.5
-      if (bladePoint(point, p, u).x > 0) lo = u
-      else hi = u
-    }
-    assert.ok(Math.abs(point.x) < 0.001)
-    return point.z - SEAM_Z
-  }
-  assert.ok(side(CONTACT - 0.058) > 1.1)
-  for (const dt of [0, 0.007, 0.017, 0.033]) {
-    bladePoint(point, execution(CONTACT + dt, pose), STATION)
-    assert.ok(point.distanceTo(core) < 1e-6)
-  }
-  assert.ok(side(CONTACT + 0.21) < -1.1)
+test('The execution has two clear aisles and the emperor punishes camping either edge', () => {
+  const { g, f } = round()
+  f.view = 0
+  f.life = 1e5
+  f.conduct(g, 'kingdom')
+  until(g, () => f.current?.kind === 'judgment')
+  for (const side of [-1, 1])
+    for (const [x, hit] of [
+      [0, true],
+      [4.38, true],
+      [4.39, false],
+      [9.17, false],
+      [9.18, true],
+      [13, true],
+    ])
+      assert.equal(danger(f.current, side * x, 0), hit)
 })
 
 test('Hard locks at all three thresholds and releases the sister only after three interceptions', () => {
@@ -343,7 +331,7 @@ test('Hard locks at all three thresholds and releases the sister only after thre
   f.life = 99999
   for (const [id, fraction] of [
     ['ball', 0.68],
-    ['ninth', 0.51],
+    ['kingdom', 0.51],
     ['sisters', 0.34],
   ]) {
     g.damage(1e6)

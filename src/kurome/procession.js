@@ -1,4 +1,3 @@
-import { requiem } from './requiem'
 // Props emerge through the inlay. The batches live exclusively in
 // the effects scene, after the stage and all characters have written depth.
 import * as T from 'three'
@@ -7,9 +6,7 @@ import { smooth } from '../combat'
 import { atelier } from './porcelain'
 import { moves, dancer } from './duel'
 import { portraits } from './shroud'
-import { wake } from './marionette'
 import { barAngle } from './clockwork'
-import { CONTACT, SEAM_Y, SEAM_Z } from './cut'
 const { sin, cos, PI, max, min, abs, hypot } = Math
 const marrow = 0xd59c86,
   umber = 0x6b2125,
@@ -163,56 +160,6 @@ function mourner() {
   }
   return b.finish()
 }
-// Curved flight feather with a hard quill, cut vanes and an inset eye.
-// +Y runs from the seam to the distal tip. Each flank has real thickness.
-function quill() {
-  const b = atelier()
-  function spine(u) {
-    return 0.37 * sin(PI * u) - 0.67 * u * u
-  }
-  for (const sign of sides) {
-    b.shape(
-      surface(52, 8, (u, v, i) => {
-        const a = v * TAU
-        const split = i === 27 || i === 38 || i === 45
-        const w = (0.025 + sin(PI * u) * (0.81 - 0.32 * u)) * (split ? 0.51 : 1)
-        const x = w * 0.5 * (1 + cos(a))
-        return [
-          spine(u) + x * sign,
-          6.83 * u - 0.47 * x,
-          0.17 * sin(a) * w + 0.33 * sin(PI * u) + x * x * 0.41,
-        ]
-      }),
-      sign < 0 ? garnet : lacquer,
-    )
-    const outline = [],
-      ridge = []
-    for (let i = 0; i <= 32; i++) {
-      const u = i / 32,
-        w = 0.025 + sin(PI * u) * (0.81 - 0.32 * u)
-      outline.push([spine(u) + w * sign, 6.83 * u - 0.47 * w, 0.33 * sin(PI * u) + w * w * 0.41])
-      ridge.push([spine(u), 6.83 * u, 0.33 * sin(PI * u) + sign * 0.071])
-    }
-    b.stem(outline, 0.037, sign < 0 ? scarlet : gilt, 0.32, 32)
-    b.stem(ridge, 0.085, sign < 0 ? umber : gilt, 0.04, 24)
-    b.stem(
-      [
-        [0.159, 0.63, 0.184],
-        [0.337 * sign + 0.225, 1.48, 0.347],
-        [0.31 * sign + 0.2, 2.18, 0.484],
-        [0.133, 3.25, 0.482],
-      ],
-      0.038,
-      pearl,
-      0.19,
-      14,
-    )
-  }
-  b.gem(0.21, 1.78, 0.411, 0.179, 0.57, scarlet)
-  b.gem(0.21, 1.78, 0.537, 0.053, 0.29, pearl)
-  return b.finish()
-}
-
 function haunted(pipe) {
   return new T.ShaderMaterial({
     vertexColors: true,
@@ -335,7 +282,6 @@ export function procession(parent, pipe) {
   const barbs = cast(barb(), 48, 'Seam')
   const chips = cast(enamelChip(), 48, 'Enamel')
   const grasp = cast(mourner(), 24, 'Revenants')
-  const wing = cast(quill(), 32, 'Pinions')
   const pose = new T.Object3D(),
     value = new T.Color()
   function put(m, x, y, z, yaw, roll, pitch, w, h, alpha, hot, cold = 0) {
@@ -468,67 +414,6 @@ export function procession(parent, pipe) {
       }
     }
   }
-  function verdict(cast, t) {
-    const yaw = cast.view,
-      s = sin(yaw),
-      c = cos(yaw),
-      dt = t - CONTACT
-    const rise = smooth(17.51, 19.48, t)
-    const fire = rush(dt)
-    const recoil = smooth(0.017, 0.59, dt)
-    const retract = 1 - smooth(0.08, 0.62, dt)
-    const unfold = smooth(18.46, 20.86, t)
-    const focus = 1 - smooth(-0.16, -0.064, dt) * (1 - smooth(0.006, 0.14, dt))
-    for (const side of sides) {
-      // Back-swept feathers open from under the pendant and break off in
-      // two banks. Cut edges kick upwards, away from the refuge on the floor.
-      for (let i = 0; i < 9; i++) {
-        const u = i / 8
-        const lift = smooth(17.55 + u * 0.65, 19.14 + 0.51 * u, t)
-        const spread = unfold * (0.45 - u * 0.94)
-        const X = side * (1.45 + u * 0.51 + recoil * (5.21 + 1.13 * u))
-        const Y = SEAM_Y + 1.12 - (1 - rise) * 3.68 - 1.61 * u + recoil * (2.76 - u * 3.4)
-        const Z = SEAM_Z - 2.6 - u * 1.87 - 4.26 * unfold - 2.71 * recoil
-        const loose = smooth(0.09 + u * 0.09, 0.83, u * 0.1 + dt)
-        const roll = -side * (1.27 + u * 0.18 - spread + 0.41 * (1 - lift) + (0.27 + 0.69 * u) * loose)
-        const h = lift * (1.97 - 0.76 * u) * (0.63 + 0.37 * unfold) * (1 - loose * 0.21)
-        put(
-          wing,
-          X * c + Z * s,
-          Y,
-          Z * c - X * s,
-          yaw + side * (0.6 - 0.39 * unfold),
-          roll,
-          -0.32 + u * 0.35,
-          1.41 * lift,
-          h,
-          lift * retract * (0.27 + 0.66 * focus),
-          0.074 + 0.98 * fire,
-          side < 0 ? -1 : -2,
-        )
-      }
-    }
-    // Eight separate hooked anchors match the eight ropes. Swing out of
-    // the boards after the jaw falls, never into a handprint.
-    const marks = cast.marks[0],
-      other = cast.marks[2]
-    for (let i = 0; i < 8; i++) {
-      const angle = yaw + ((i + 0.5) * PI) / 4
-      for (let j = mobile ? 0 : -1; j <= (mobile ? 0 : 1); j++) {
-        const th = angle + j * 0.095
-        const x = 13.87 * sin(th),
-          z = 13.87 * cos(th)
-        const d = dt - 0.026 * abs(j)
-        const erupt = smooth(-0.015, 0.091, d),
-          rest = smooth(0.11, 0.67, d)
-        const k = (j === 0 ? 1 : 0.62) * (0.21 + erupt * 2.04) * (1 - 0.43 * rest)
-        const alpha = smooth(18.48, 19.68, t) * (1 - smooth(0.51, 1.12, d))
-        const near = min(hypot(marks.x - x, marks.z - z), hypot(other.x - x, other.z - z))
-        if (near < 3.69) continue
-        put(barbs, x, 0.077, z, th, -j * 0.24, 0.26 + 0.47 * rest, 1.38 * alpha, k, alpha, fire * 0.93)
-      }
-    }
-  }
   function downbeat(a, t) {
     const last = a.fired - 1
     if (last < 0) return
@@ -571,23 +456,16 @@ export function procession(parent, pipe) {
       }
     }
   }
-  const souls = requiem(parent, pipe)
-  const cues = wake(cast, put, rush, mobile, chips)
   function update(f, still) {
-    souls.update(f.cast, still)
     reduced = still
     for (const m of pool) m.count = 0
     const a = f.cast,
       t = a?.t,
       p = a?.marks[0]
     if (p) {
-      cues(a, still)
       if (a.id === 'tailor') scissors(p, t)
       if (a.id === 'trace') hands(p, t)
       if (a.id === 'ball') downbeat(a, t)
-      if (a.id === 'ninth') {
-        if (t > 17.5 && t < 22.66) verdict(a, t)
-      }
     }
     for (const m of pool) {
       m.visible = m.count > 0
@@ -600,7 +478,6 @@ export function procession(parent, pipe) {
       m.geometry.dispose()
       m.dispose()
     }
-    souls.dispose()
     mat.dispose()
   }
   return { update, dispose }

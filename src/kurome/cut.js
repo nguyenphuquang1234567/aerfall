@@ -1,9 +1,8 @@
 // Stage coordinates. At contact the centre of the stitched jaw, the knot in the
 // suspension and station 61% along the katana are the same point.
 import { smooth, lerp } from '../combat.js'
-import { moves } from './duel.js'
 const { sin, cos } = Math
-export const CONTACT = moves.ninth.beats.at(-1)
+export const CONTACT = 21.34
 export const SEAM_Y = 6.96,
   SEAM_Z = -2.81,
   STATION = 0.61

@@ -1,3 +1,4 @@
+import { kingdomFX } from './kingdomFX'
 import { phantomFX } from './phantomFX'
 import { inkWake, silhouette } from './inkwake'
 import { duet } from './duet'
@@ -187,7 +188,7 @@ function textiles(group, pipe) {
     clock.value = t
     count = 0
     tension = -1
-    if (cast?.id === 'tailor' || cast?.id === 'trace' || cast?.id === 'ninth') {
+    if (cast?.id === 'tailor' || cast?.id === 'trace') {
       tension = 0
       for (const beat of cast.beats) {
         const dt = cast.t - beat
@@ -258,6 +259,7 @@ export function retinue(scene, effects, pipe, boss, source, sister) {
   const shape = silhouette(boss)
   const guard = inkWake(root, silk, pipe, texture, boss, shape)
   const phantom = phantomFX(silk, pipe, texture, boss, shape)
+  const court = kingdomFX(root, silk, pipe, texture)
   const plates = impressions()
   const actors = company(root, boss, pipe),
     props = mechanisms(root, pipe, source),
@@ -325,20 +327,6 @@ export function retinue(scene, effects, pipe, boss, source, sister) {
       rise * end * (0.139 + 0.119 * smooth(p.time - 0.59, p.time, a.t)),
     )
   }
-  function ninth(a) {
-    const t = a.t
-    const u = smooth(0.49, 2.81, t) * (1 - smooth(21.43, 23.5, t))
-    for (let j = 0; j < 2; j++) {
-      const mark = a.marks[2 * j]
-      if (
-        mark &&
-        t > mark.time &&
-        (!j || Math.hypot(mark.x - a.marks[0].x, mark.z - a.marks[0].z) > 1.5)
-      ) {
-        shaft(mark.x, mark.z, 0.03, 7.74, 2.79, 2, u * (0.09 + 0.061 * smooth(16.99, 20, t)))
-      }
-    }
-  }
   return (f, camera, reduced) => {
     const a = f.cast,
       p = f.current,
@@ -356,13 +344,14 @@ export function retinue(scene, effects, pipe, boss, source, sister) {
     spectacle.update(f, reduced)
     const holy = a?.id === 'sisters',
       march = a?.id === 'retainers'
+    court(f, reduced, tip, camera)
     guard(f, reduced)
     phantom(f, reduced)
     if (holy && !rite) rite = sacrament(root, boss, cord, sister, pipe)
     rite?.(f, camera, holy, reduced)
     if (a?.id === 'sisters' && !blades) blades = duet(silk, pipe, boss, texture, cord)
     blades?.(f, reduced, camera)
-    if (holy || march || a?.id === 'phantom') {
+    if (holy || march || a?.id === 'kingdom' || a?.id === 'phantom') {
       ground(null, null, reduced)
       fade(null, null, reduced)
       burst(null, -1, false)
@@ -372,7 +361,7 @@ export function retinue(scene, effects, pipe, boss, source, sister) {
     ground(a, p, reduced)
     fade(a, l, reduced)
     const big = l?.kind === 'chandelier'
-    const metal = a?.id === 'tailor' || a?.id === 'trace' || a?.id === 'ninth'
+    const metal = a?.id === 'tailor' || a?.id === 'trace'
     burst(metal || l?.kind === 'partner' ? null : l, age, big)
     if (age >= 0 && age < 0.37 && !l.canceled && !metal) {
       pipe.focusImpact(
@@ -390,7 +379,6 @@ export function retinue(scene, effects, pipe, boss, source, sister) {
         cord(tip.x, tip.y, tip.z, p.x, 0.6, p.z, 0.019 * grow, 0)
       }
       if (a.id === 'ball') waltz(a)
-      if (a.id === 'ninth') ninth(a)
       weave(a, l)
       weave(a, p)
     }

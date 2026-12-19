@@ -177,72 +177,68 @@ export function lastFerry(scene, assets, effects, pipe) {
           0.018 * (1 - t),
         )
       }
-    } else if (a?.ultimate) {
-      const queen = a.id === 'ninth',
-        time = a.t
-      const reveal = still ? 1 : smooth(0.65, queen ? 2.54 : 2.27, time)
-      const closing = queen
-        ? smooth(16.96, 19.22, time) * (1 - smooth(21.41, 23.48, time))
-        : smooth(15.51, 17.84, time) * (1 - smooth(19.38, 20.52, time))
-      const yaw = cam.yaw + (still ? 0 : (1 - reveal) * (0.44 - time * 0.31))
-      const dip =
-        still || queen
-          ? 0
-          : smooth(16.48, 18.17, time) * (1 - smooth(18.61, 19.22, time)) +
-            0.89 * smooth(19.33, 19.92, time) * (1 - smooth(20.12, 21.31, time))
-      const detail = queen && !still ? smooth(21.34, 21.57, time) * (1 - smooth(21.9, 22.68, time)) : 0
-      // Briefly follow the weight of the falling wrist. No orbit change
-      // and no camera intervention during the final ruby sequence.
-      let weight = 0
-      if (queen && !still && time < 17.22) {
-        for (const beat of a.beats) {
-          const age = time - beat
-          weight = max(weight, smooth(-0.23, 0.06, age) * (1 - smooth(0.078, 0.365, age)))
-        }
-      }
-      const tracking = queen ? 0.36 : 0.27
-      const x = g.x * tracking - f.ox * (1 - tracking),
-        z = g.z * tracking - f.oz * (1 - tracking)
-      // Leave space for the nearer cheek to open, including a second
-      // stamp locked at the near edge. The player still owns the orbit.
-      let margin = 0
-      if (queen && !small && !still && time < 10.85) {
-        for (const mark of a.marks) {
-          if (mark.kind !== 'hand') continue
-          const near = mark.x * sin(yaw) + mark.z * cos(yaw)
-          const age = time - mark.time
-          const hold = smooth(-2.04, -0.61, age) * (1 - smooth(0.38, 1.63, age))
-          margin = max(margin, 3.86 * smooth(3.1, 9.84, near) * hold)
-        }
-      }
-      const d = lerp(queen ? 8 : 4.13, (small ? 23 : 18.9) + closing * 1.27 + margin, reveal)
-      // Raise the boom as it orbits across a giant hand or the blade's path.
-      const side = queen ? smooth(0.24, 1.09, 1 - cos(yaw - a.view)) : 0
-      const h = lerp(
-        1.04,
-        queen
-          ? 13.5 - 1.28 * weight - closing * 2.38 + side * (4.76 + closing * 6.81)
-          : 14.65 + closing * 2.15 - dip * 7.71,
-        reveal,
-      )
-      const focusY = lerp(
-        queen ? 3.3 : 1.47,
-        queen ? 3.02 + closing * 2.58 + detail * 0.84 : 1.04 + closing * 1.36 + dip * 1.65,
-        reveal,
-      )
+    } else if (a?.id === 'kingdom') {
+      // The only close-up ends before the first order. Keep the orbit axis
+      // invariant while playing. Lift the camera if the titan is in front.
+      const t = a.t,
+        yaw = cam.yaw,
+        side = 1 - cos(yaw - a.view)
+      const reveal = smooth(6.52, 8.43, t) - smooth(8.48, 9.51, t)
+      const end = smooth(11.6, 13.78, t) - smooth(14.52, 15.88, t)
+      const giant = smooth(6.71, 8.61, t) - smooth(14.83, 16.25, t)
+      const back = smooth(0.29, 1.35, side) * giant
+      const dip = still ? 0 : reveal + end * 0.57
+      const march = smooth(1.8, 2.5, t) - smooth(6.31, 7.72, t)
+      const d = (small ? 17.6 : 15.9) + giant * 2.95 - 3.72 * march
+      const x = f.x * (0.46 + 0.2 * march) - f.ox,
+        z = f.z * (0.46 + 0.2 * march) - f.oz
+      const height =
+        12.1 + 1.71 * giant - 6.6 * dip - 2.68 * march + 11 * back - (still ? 0 : 0.38 * impact)
       shot(
-        x * reveal + sin(yaw) * d,
-        h,
-        z * reveal + cos(yaw) * d,
-        x * reveal,
-        focusY,
-        z * reveal,
-        lerp(
-          queen ? 58 : 39,
-          small ? 85 : queen ? 65 - detail * 10 - 3.8 * weight : 59 - dip * 5,
-          reveal,
-        ) +
-          impact * 3,
+        x + sin(yaw) * d,
+        height,
+        z + cos(yaw) * d,
+        x,
+        1.06 + giant * 2.06 + dip * 1.21 + end * 1.19,
+        z,
+        small ? 74 : 60 + 6 * giant,
+        smooth(0, still ? 0.83 : 0.45, t) * (1 - smooth(15.19, 16.62, t)),
+      )
+      if (!still && t < 2.37) {
+        const b = a.view - 0.34 + 0.236 * t,
+          detail = smooth(0.34, 1.54, t)
+        const r = (small ? 2.56 : 1.92) - detail * 0.81
+        shot(
+          focus.x + sin(b) * r,
+          focus.y - 0.204 + 0.18 * detail,
+          focus.z + cos(b) * r,
+          focus.x,
+          focus.y - 0.057,
+          focus.z,
+          41,
+          (smooth(0.02, 0.48, t) - smooth(1.59, 2.37, t)) * smooth(1.45, 2.94, g.distance),
+        )
+      }
+    } else if (a?.ultimate) {
+      const time = a.t,
+        reveal = still ? 1 : smooth(0.65, 2.27, time)
+      const closing = smooth(15.51, 17.84, time) * (1 - smooth(19.38, 20.52, time))
+      const yaw = cam.yaw + (still ? 0 : (1 - reveal) * (0.44 - time * 0.31))
+      const dip = still
+        ? 0
+        : smooth(16.48, 18.17, time) * (1 - smooth(18.61, 19.22, time)) +
+          0.89 * smooth(19.33, 19.92, time) * (1 - smooth(20.12, 21.31, time))
+      const x = (g.x * 0.27 - f.ox * 0.73) * reveal,
+        z = (g.z * 0.27 - f.oz * 0.73) * reveal
+      const d = lerp(4.13, (small ? 23 : 18.9) + closing * 1.27, reveal)
+      shot(
+        x + sin(yaw) * d,
+        lerp(1.04, 14.65 + closing * 2.15 - dip * 7.71, reveal),
+        z + cos(yaw) * d,
+        x,
+        lerp(1.47, 1.04 + closing * 1.36 + dip * 1.65, reveal),
+        z,
+        lerp(39, small ? 85 : 59 - dip * 5, reveal) + impact * 3,
         smooth(0, 0.48, time) * (1 - smooth(a.length - 1.35, a.length, time)),
         (1 - reveal) * -0.04,
       )

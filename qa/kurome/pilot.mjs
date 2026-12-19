@@ -16,6 +16,36 @@ export function pilot(g, strike = true) {
   const offset = (q, n) => go(q.x + n * cos(p.yaw), q.z - n * sin(p.yaw))
   if (a?.id === 'retainers' && !p && a.fired < 4) return [0, 0]
   if (p && !p.canceled) {
+    if (p.kingdom) {
+      // Walk to the nearest clear position, with a margin for braking.
+      let best = Infinity,
+        X = f.x,
+        Z = f.z
+      const inside = (x, z) =>
+        danger(p, x, z) ||
+        danger(p, x + 0.47, z) ||
+        danger(p, x - 0.47, z) ||
+        danger(p, x, z - 0.47) ||
+        danger(p, x, z + 0.47)
+      if (!inside(X, Z)) return [0, 0]
+      for (let i = 0; i < 32; i++) {
+        const angle = (i * Math.PI) / 16
+        for (let l = 0.55; l < 8; l += 0.25) {
+          const x = f.x + sin(angle) * l,
+            z = f.z + cos(angle) * l,
+            r = hypot(x, z)
+          if (r > 13.35 || inside(x, z)) continue
+          const cost = l + 0.13 * r
+          if (cost < best) {
+            best = cost
+            X = x
+            Z = z
+          }
+          break
+        }
+      }
+      return go(X, Z)
+    }
     if (a.id === 'retainers') {
       if (!p.exit) {
         let best = Infinity
@@ -87,7 +117,7 @@ export function pilot(g, strike = true) {
       return go(p.exit.x, p.exit.z)
     }
     if (p.kind === 'partner' || p.kind === 'chandelier') return go(p.x, p.z)
-    if (p.kind === 'sever' || p.kind === 'future') {
+    if (p.kind === 'future') {
       const q = p.nodes.reduce((best, r) => (dist(r) < dist(best) ? r : best))
       return go(q.x, q.z)
     }
@@ -101,24 +131,6 @@ export function pilot(g, strike = true) {
       const s = x * cos(p.yaw) - z * sin(p.yaw) < 0 ? 1 : -1
       if (d < 0.19 && danger(p, f.x, f.z) && !g.cd.dash) g.press('dash')
       return offset({ x, z }, p.kind === 'open' ? 0 : s * 5.07)
-    }
-    if (p.kind === 'hand') {
-      const s = p.x * cos(p.yaw) - p.z * sin(p.yaw) < 0 ? 1 : -1
-      return offset(p, s * 6.1)
-    }
-    if (p.kind === 'suture') {
-      // During the reel, demonstrate two geographically distinct shelters.
-      if (!strike && p.index === 1) {
-        const q = p.nodes[2]
-        const yaw = Math.atan2(q.x - p.x, q.z - p.z)
-        if (d < 0.17 && danger(p, f.x, f.z) && !g.cd.dash) g.press('dash')
-        return go(p.x + sin(yaw) * 8.83, p.z + cos(yaw) * 8.83)
-      }
-      return go(p.x, p.z)
-    }
-    if (p.kind === 'thrall') {
-      const s = p.x * cos(p.yaw) - p.z * sin(p.yaw) < 0 ? 1 : -1
-      return offset(p, 3.03 * s)
     }
     if (p.kind === 'legacy' && !strike) {
       if (d < 0.17 && danger(p, f.x, f.z) && !g.cd.dash) g.press('dash')

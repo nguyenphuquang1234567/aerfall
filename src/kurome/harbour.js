@@ -265,7 +265,6 @@ export function harbour(scene, assets) {
     lantern.emissiveIntensity = 1 - 0.95 * u
     night.value = u
     sun.value = impact
-    wake.value = f.cast?.id === 'ninth' ? u : 0
     stage(f, u, impact)
     deck.rotation.z = f.cast?.id === 'ball' ? (dancer(f.cast, f.cast.t) - f.cast.yaw) * u : 0
     const phase = deck.rotation.z

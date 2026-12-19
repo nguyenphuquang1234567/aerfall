@@ -41,6 +41,7 @@ export function pipeline(renderer, scene, effects, camera) {
     size = { value: new T.Vector2() },
     center = { value: new T.Vector2() },
     aria = { value: 0 },
+    verdict = { value: 0 },
     night = { value: 0 },
     eclipse = { value: 0 },
     furnace = { value: 0 },
@@ -159,7 +160,7 @@ export function pipeline(renderer, scene, effects, camera) {
   const bx = blur(a.texture, 6, 0),
     by = blur(b.texture, 0, 6)
   const grade = screen(
-    `uniform sampler2D soft;uniform float flash,wave,bloom,thermal;uniform vec4 pulse;uniform vec2 center,size;
+    `uniform sampler2D soft;uniform float flash,wave,bloom,thermal,verdict;uniform vec4 pulse;uniform vec2 center,size;
  void main(){
   vec2 diff=v-center;
   float d=length(diff*vec2(size.x/size.y,1.));
@@ -187,6 +188,12 @@ export function pipeline(renderer, scene, effects, camera) {
   col*=exposure*(1.035-.43*dot(v-.5,v-.5));
   col=mix(vec3(dot(col,vec3(.2126,.7152,.0722))),col,1.10);
   col+=flash*vec3(.62,.48,.32)+w*vec3(.14,.08,.03);
+  if(verdict>0.){
+    float l=dot(col,vec3(.28,.61,.11));
+    float dye=smoothstep(.068,.38,col.r-col.g*1.6);
+    vec3 ink=mix(vec3(.009,.004,.013),vec3(1.4,1.25,1.14),smoothstep(.05,.29,l));
+    col=mix(col,mix(ink,vec3(1.15,.008,.018),dye),verdict);
+  }
   col=max(vec3(0.),col);
   vec3 over=max(vec3(0.),col-.77);
   col=min(col,vec3(.77))+.23*(1.-exp(-over*4.34));
@@ -198,6 +205,7 @@ export function pipeline(renderer, scene, effects, camera) {
       soft: { value: c.texture },
       size,
       flash,
+      verdict,
       wave,
       center,
       bloom,
@@ -296,6 +304,10 @@ export function pipeline(renderer, scene, effects, camera) {
       time.value = g.time
       eclipse.value = g.sword ? night.value : 0
       const cast = g.field?.rift && g.field.cast
+      verdict.value =
+        !reduced && cast?.id === 'kingdom' && cast.fired === cast.beats.length
+          ? 0.86 * (1 - smooth(0.028, 0.116, cast.t - cast.beats.at(-1)))
+          : 0
       aria.value = cast
         ? (cast.ultimate ? 0.79 : 0.39) *
           smooth(0, 0.43, cast.t) *

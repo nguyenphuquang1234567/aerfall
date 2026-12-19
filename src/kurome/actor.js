@@ -10,7 +10,7 @@ const { sin, cos, PI, exp, max, abs, sqrt } = Math
 // thumb rotation around the blade, inclination of the chin.
 // Blade bearing and elevation in the travelling hip frame. Separating the
 // edge from the shoulder curve lets the wrist lead and then brake the steel.
-const edgeKeys = [
+const phantomEdge = [
   [0.14, -1.35, -0.51],
   [0.418, -2.4, -0.25],
   [0.65, -2.14, 0.01],
@@ -35,7 +35,25 @@ const edgeKeys = [
   [3.202, 1.209, -0.672],
   [3.43, -1.21, -0.4],
 ]
-function edge(t, out) {
+const royalEdge = [
+  [0.04, -1.24, -0.43],
+  [0.67, 0.86, 0.22],
+  [1.01, 1.46, 0.185],
+  [1.51, 1.59, -0.082],
+  [1.98, 1.28, 0.2],
+  [2.34, 1.44, -0.35],
+  [2.78, 0.91, -0.58],
+  [12.26, -1.32, -0.41],
+  [12.82, -1.51, 0.31],
+  [13.38, -1.63, 1.29],
+  [14.19, -1.91, 1.09],
+  [14.29, -1.2, 1.17],
+  [14.38, 0.29, -0.29],
+  [14.55, 1.44, -0.56],
+  [14.98, 1.83, -0.34],
+  [15.72, -0.82, 0.18],
+]
+function edge(t, out, edgeKeys = phantomEdge) {
   let k = 1
   while (k < edgeKeys.length - 1 && edgeKeys[k][0] < t) k++
   const a = edgeKeys[k - 1],
@@ -353,42 +371,43 @@ const tracks = {
     [20.88, shy],
     [21.8, idle],
   ],
-  ninth: [
+  kingdom: [
     [0, idle],
-    [0.74, P(0.04, 0.16, 0.13, 0.04, pluck, hilt, 0.06, 0.08)],
-    [1.62, fold],
-    [2.25, P(0.19, 0.09, 0.53, 0.1, loose, low, 0.44, 0.44)],
-    [3.33, P(0.02, -0.35, -0.21, 0.16, trail, arm, 1.06, 0.05)],
-    [4.65, P(0.06, -0.12, -0.17, 0.22, command, high, 0.71, -0.25)],
-    [4.84, P(0.12, 0.23, 0.39, -0.27, pull, low, 0.44, 0.57)],
-    [5.54, P(0.17, 0.38, 0.26, -0.13, loose, low, 0.21, 0.33)],
-    [6.49, shy],
-    [6.73, lift],
-    [7.16, P(0.03, 0.1, -0.18, 0.05, trail, arm, 0.27, 0.09)],
-    [8.96, P(0.071, 0.54, -0.08, -0.27, trail, high, 1.37, -0.32)],
-    [9.12, P(0.18, -0.29, 0.55, 0.24, command, low, 0.24, 0.38)],
-    [9.74, bow],
-    [10.99, tug],
-    [11.2, P(0.02, 0.18, -0.28, 0.06, trail, high, 1, -0.24)],
-    ...[13.03, 14.71, 16.85].flatMap((t, i) => {
-      const s = i === 1 ? -1 : 1
-      return [
-        [t - 0.63, P(0.06, -s * 0.8, -0.13, s * 0.3, pull, high, 1.71, -0.23)],
-        [t - 0.1, P(0.07, -s * 0.58, 0.05, s * 0.2, trail, high, 1.4, 0.25)],
-        [t, P(0.18, s * 0.61, 0.53, -0.15 * s, loose, reach, 0.14, 0.29)],
-        [t + 0.26, P(0.15, 0.78 * s, 0.62, 0.13, loose, low, -0.12, 0.51)],
-      ]
-    }),
-    [18.2, P(0.17, 0.09, 0.42, -0.04, loose, low, 0.04, 0.5)],
-    [19.19, P(0.04, 0.06, -0.14, 0.14, trail, arm, 0.37, -0.25)],
-    [20.17, P(0.02, 0.03, -0.29, 0.02, command, high, 0.82, -0.21)],
-    [21.09, P(0.065, -0.92, -0.17, -0.12, pull, high, 1.31, -0.14)],
-    [21.34, P(0.21, 1.2, 0.46, -0.12, trail, reach, 0.61, 0.18)],
-    [21.56, P(0.294, 1.32, 0.61, -0.11, trail, hilt, 0.16, 0.33)],
-    [22.06, fold],
-    [22.72, bow],
-    [23.53, shy],
-    [24.4, idle],
+    [0.38, shy],
+    [0.9, P(0.058, -0.12, 0.012, 0.018, loose, [0.51, -0.84, 0.3, -0.29, 0.71, 0.65], 0.24, 0.11)],
+    [1.56, P(0.023, 0.11, -0.045, -0.035, pluck, [0.38, -0.72, 0.48, -0.16, 0.51, 0.77], 0.38, 0.058)],
+    [1.96, P(0.045, 0.27, 0.018, -0.04, pull, [0.56, -0.39, 0.67, -0.32, 0.64, 0.72], 0.61, -0.067)],
+    [2.31, P(0.127, 0.58, 0.14, -0.12, trail, reach, 0.8, 0.012)],
+    [2.88, ready],
+    [3.32, tug],
+    [3.62, direct],
+    [3.94, call],
+    [4.39, lift],
+    [4.69, shy],
+    [5.16, ready],
+    [5.8, call],
+    [6.23, direct],
+    [6.51, shy],
+    [6.94, lift],
+    [7.88, P(0.02, -0.26, -0.112, 0.04, loose, high, 0.96, -0.18)],
+    [8.81, call],
+    [9.42, tug],
+    [9.84, direct],
+    [10.22, shy],
+    [10.84, call],
+    [11.37, P(0.126, -0.21, 0.23, 0.115, pull, reach, 0.54, 0.08)],
+    [11.72, ready],
+    [12.12, P(0.073, 0.14, 0.07, 0.025, pluck, low, -0.08, 0.13)],
+    [12.69, P(0.04, -0.21, 0.01, -0.017, loose, hilt, -0.14, 0.03)],
+    [13.32, lift],
+    [13.99, P(0.068, -0.76, -0.08, 0.08, command, high, 1.08, -0.19)],
+    [14.24, P(0.18, -0.92, 0.085, 0.11, command, [0.81, 0.38, -0.4, 0.24, 0.95, 0.31], 1.12, -0.117)],
+    [14.38, P(0.26, 0.24, 0.53, -0.12, trail, reach, 0.06, 0.14)],
+    [14.52, P(0.294, 1.16, 0.596, -0.23, trail, [-0.25, -0.72, 0.51, -0.76, -0.36, 0.54], -0.44, 0.04)],
+    [14.92, P(0.214, 1.23, 0.42, -0.16, trail, hilt, -0.3, 0.082)],
+    [15.56, P(0.058, 0.44, 0.113, 0.09, pull, arm, 0.18, 0.048)],
+    [16.14, shy],
+    [16.62, idle],
   ],
   broken: [
     [0, bow],
@@ -651,7 +670,6 @@ export function puppeteer(scene, model) {
     prev = f
     last = time
     const p = play(f, id, t)
-    const hanging = id === 'ninth' ? smooth(1.8, 3.42, t) * (1 - smooth(21.34, 21.94, t)) : 0
     const glide = id === 'ball' ? smooth(1.48, 2.92, t) * (1 - smooth(19.06, 19.33, t)) : 0
     const leap = f.leap ? sin(PI * smooth(0, f.leap.span, t - f.leap.start)) : 0
     const jump = flight ? sin(PI * smooth(0.13, 0.75, t)) : 0
@@ -667,7 +685,6 @@ export function puppeteer(scene, model) {
     const height =
       boundLift +
       0.122 * flightStep +
-      hanging * (1.36 + 0.18 * sin(3 * t) + 0.94 * smooth(17.4, 20.4, t)) +
       glide * (0.42 + 0.24 * cos(t * 3.2) + 2.46 * smooth(16.39, 18.96, t)) +
       leap * 1.13 +
       jump * 0.94
@@ -676,10 +693,11 @@ export function puppeteer(scene, model) {
       dt,
       reset,
       height,
-      Math.max(jump, leap, hanging, glide, flightStep, Math.min(1, boundLift * 2)),
+      Math.max(jump, leap, glide, flightStep, Math.min(1, boundLift * 2)),
     )
     const air = pose.air
-    const flash = id === 'phantom'
+    const flash = id === 'phantom',
+      royal = id === 'kingdom'
     const st = pivot(f.yaw, air, dt, reset || (flash && t > 0.435 && t < 3.12))
     const seat = flash ? smooth(0.09, 0.33, t) - smooth(3.09, 3.46, t) : 0
     let kick = 0,
@@ -711,15 +729,16 @@ export function puppeteer(scene, model) {
     const snapLight = ritual ? max(0, 1 - 12 * Math.min(abs(t - 0.46), abs(t - 4.34))) : 0
     const y = p[1] + 0.32 * recoil,
       x = p[2] - 0.28 * recoil + 0.014 * breath - hurt * 0.11,
-      z = p[3] + st.lean + hanging * 0.092 * sin(t * 3.21)
+      z = p[3] + st.lean
     for (const m of mat) {
       m.emissive.setRGB(
-        hurt * 0.38 + hanging * 0.073 + snapLight * 0.21,
+        hurt * 0.38 + snapLight * 0.21,
         hurt * 0.13 + glide * 0.034,
         hurt * 0.07 + glide * 0.036,
       )
-      m.userData.candle.value =
-        id === 'sisters'
+      m.userData.candle.value = royal
+        ? smooth(0.22, 0.86, t) - smooth(1.62, 2.25, t)
+        : id === 'sisters'
           ? smooth(0.0, 0.29, t) -
             smooth(2.62, 3.32, t) +
             smooth(33.12, 33.57, t) -
@@ -764,16 +783,22 @@ export function puppeteer(scene, model) {
     for (const { leg, shin, ankle, arm, fore, wrist, s, lift, yaw } of legs) {
       const heading = turn(st.yaw, yaw, 1) - st.yaw
       leg.getWorldPosition(hip)
+      const stride = royal ? (s > 0 ? 0.58 * smooth(11.75, 12.25, t) : 0.5 * smooth(12.27, 12.84, t)) : 0
+      const pace = royal ? 0.58 * smooth(11.75, 12.25, t) + 0.5 * smooth(12.27, 12.84, t) : 0
       foot
         .set(
           (0.142 + 0.049 * seat) * s,
           ankle.start.y +
+            (royal ? 0.116 * sin((PI * stride) / (s > 0 ? 0.58 : 0.5)) : 0) +
             lift +
             drive * (s === trailLeg ? 0.218 : 0.082) +
             kick * (s === trailLeg ? 0.096 : 0) +
             air * (s > 0 ? 0.08 : 0.19) +
             (s > 0 ? 0.091 * sin(PI * step) : 0.115 * sin(PI * dash)),
           s * 0.124 +
+            stride * 2 -
+            pace -
+            0.08 * smooth(0.1, 0.58, stride) * s +
             seat * (s === trailLeg ? -0.194 : 0.214) -
             drive * 0.18 -
             air * 0.22 +
@@ -821,9 +846,14 @@ export function puppeteer(scene, model) {
         grip.place(v, dir, body, p[16], 0, 0, 0)
         blade.position.copy(grip.joint)
         blade.quaternion.copy(grip.rot)
-        if (flash) {
-          const w = smooth(0.06, 0.297, t) - smooth(3.18, 3.436, t)
-          const guide = edge(t, socket)
+        if (flash || royal) {
+          const w = royal
+            ? smooth(0.08, 0.53, t) -
+              smooth(2.35, 2.86, t) +
+              smooth(12.25, 12.95, t) -
+              smooth(14.97, 15.75, t)
+            : smooth(0.06, 0.297, t) - smooth(3.18, 3.436, t)
+          const guide = edge(t, socket, royal ? royalEdge : phantomEdge)
           // Keep the knuckles wrapped about the same axis as the tang.
           pole.copy(dir).addScaledVector(guide, -dir.dot(guide)).normalize()
           pole.multiplyScalar(0.933).addScaledVector(guide, 0.36).normalize()

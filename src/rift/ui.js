@@ -264,8 +264,8 @@ export function riftUI(state, input) {
                   (a.dances || 0) +
                   ' / 6' +
                   (a.knots ? '   ·   Curse +' + 22 * a.knots + '%' : '')
-                : ferry && a?.id === 'ninth' && a.t > 4.84
-                  ? 'Imprints  ' + (a.t >= 9.12 ? 2 : 1) + ' / 2'
+                : ferry && a?.id === 'kingdom'
+                  ? a.chapter || ''
                   : a?.id === 'cocoon' && !a.broken && a.t < a.beats[0]
                     ? 'Cocoon ' + fmt(a.seal)
                     : f.hpGate

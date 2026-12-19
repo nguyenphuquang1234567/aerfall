@@ -4,23 +4,26 @@ const b = await chromium.launch({
   channel: 'chrome',
   args: ['--use-angle=metal', '--autoplay-policy=no-user-gesture-required'],
 })
+const kingdom = !!process.env.KINGDOM
 const box = !!process.env.MUSICBOX
 const masque = !!process.env.MASQUE
 const needles = masque || !!process.env.NEEDLES
-const short = needles || box || !!process.env.THREADCUT
+const short = kingdom || needles || box || !!process.env.THREADCUT
 const touch = short && !!process.env.TOUCH
 const revision =
-  (masque
-    ? 'masque'
-    : needles
-      ? process.env.BASELINE
-        ? 'before-needles'
-        : 'needles'
-      : box
+  (kingdom
+    ? 'kingdom'
+    : masque
+      ? 'masque'
+      : needles
         ? process.env.BASELINE
-          ? 'before-box'
-          : 'musicbox'
-        : 'carmine') + (touch ? '-mobile' : '')
+          ? 'before-needles'
+          : 'needles'
+        : box
+          ? process.env.BASELINE
+            ? 'before-box'
+            : 'musicbox'
+          : 'carmine') + (touch ? '-mobile' : '')
 const dir = 'work/record/kurome/' + (short ? revision + '-take' : 'take')
 fs.mkdirSync(dir, { recursive: true })
 try {
@@ -112,16 +115,26 @@ try {
   // Showcase each attack in simulation time. Choose the director's next
   // action and a movement input only; leave the animation and SFX clocks live.
   await page.evaluate(
-    async ([short, box]) => {
+    async ([short, box, kingdom]) => {
       const { pilot } = await import('/qa/kurome/pilot.mjs')
       const { g } = qa,
         f = g.field,
         play = g.tick.bind(g)
-      const order = box
-        ? ['phantom', 'ball', 'ninth']
-        : short
-          ? ['tailor', 'trace', 'ninth']
-          : ['heir', 'tailor', 'trace', 'phantom', 'ball', 'ninth']
+      const order = kingdom
+        ? ['kingdom']
+        : box
+          ? ['phantom', 'ball', 'kingdom']
+          : short
+            ? ['tailor', 'trace', 'kingdom']
+            : ['heir', 'tailor', 'trace', 'phantom', 'ball', 'kingdom']
+      if (kingdom) {
+        f.cast = null
+        f.leap = null
+        f.phase = 2
+        f.move(g, 0, 0)
+        g.z = f.z = 4.8
+        g.x = f.x = 1.45
+      }
       f.idle = 0.23
       g.tick = (dt, ...args) => {
         if (!f.cast && !f.flightPlan && f.idle < 0.12 && f.state === 'duel') {
@@ -130,8 +143,8 @@ try {
             window.done = true
             return play(dt, ...args)
           }
-          if (short && id === 'ninth') f.phase = 2
-          if (id === 'ball' || id === 'ninth') {
+          if (short && id === 'kingdom') f.phase = 2
+          if (id === 'ball' || id === 'kingdom') {
             g.hp = g.gateHP
             f.idle = 0
           } else f.conduct(g, id)
@@ -146,7 +159,7 @@ try {
         return play(dt, ...pilot(g, false))
       }
     },
-    [short, box],
+    [short, box, kingdom],
   )
   await page.waitForFunction(() => window.done || qa.g.field.result > 0, null, { timeout: 102000 })
   await wait(200)
@@ -160,7 +173,7 @@ try {
   const sound = await page.evaluate(() => window.finish())
   const metrics = await page.evaluate(() => window.metrics)
   if (errors.length) throw Error(errors.join('\n'))
-  if (!metrics.ninth || metrics.ninth.frames < 60) throw Error('Did not reach finale')
+  if (!metrics.kingdom || metrics.kingdom.frames < 60) throw Error('Did not reach finale')
   fs.writeFileSync(
     short ? 'qa/kurome/' + revision + '-metrics.json' : 'qa/kurome/metrics.json',
     JSON.stringify(metrics, null, 2),

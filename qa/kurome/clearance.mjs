@@ -22,10 +22,6 @@ try {
     tailor: [1.32, 1.56, 1.76, 2.98, 3.92],
     trace: [1.51, 2.53, 3.94, 4.54],
     ball: [18.31, 19.32, 19.94, 21.16],
-    ninth: [
-      4.5, 4.84, 5.01, 7.04, 9.12, 11.51, 12.97, 13.14, 14.82, 16.94, 17.44, 19.93, 21.212, 21.345,
-      21.475, 21.81, 22.34, 22.93, 23.97,
-    ],
   })) {
     const report = { min: Infinity, samples: 0, byMesh: {} }
     let hits = 0
@@ -58,120 +54,16 @@ try {
               ? ['Clasp-1', 'Clasp1', 'LeftShear', 'RightShear']
               : id === 'trace'
                 ? ['Pins']
-                : id === 'ball'
-                  ? ['Chandelier', 'Lustre0', 'Lustre1', 'MusicBox', 'WardKey']
-                  : ['Execution', 'SwordHand', 'Digits', 'Sabres', 'RegentCrown', 'RegentJaw']
+                : ['Chandelier', 'Lustre0', 'Lustre1', 'MusicBox', 'WardKey']
           const matrix = scene.matrixWorld.clone(),
             instance = matrix.clone()
-          const toBlade = matrix.clone(),
-            bind = matrix.clone(),
-            point = scene.position.clone(),
+          const point = scene.position.clone(),
             delta = point.clone()
-          const digit = scene.getObjectByName('Digits')
-          const pose = { morphTargetInfluences: digit.geometry.morphAttributes.position.map(() => 0) }
-          const sword = scene.getObjectByName('Execution')
-          // Read the actual chisel tip from the indexed blade.
-          const sabres = scene.getObjectByName('Sabres')
-          const vertices = sabres.geometry.attributes.position
-          const tip = point.clone().fromBufferAttribute(vertices, 0)
-          for (let i = 1; i < vertices.count; i++)
-            if (vertices.getY(i) > tip.y) tip.fromBufferAttribute(vertices, i)
-          const links = qa.effects.getObjectByName('Fetters')
-          const hooks = qa.effects.getObjectByName('NeedleJaw')
-          const dolls = qa.effects.getObjectByName('Poppets')
-          const left = qa.effects.getObjectByName('Porcelain-1'),
-            right = qa.effects.getObjectByName('Porcelain1')
           if (qa.effects.getObjectByName('Undertow') || qa.effects.getObjectByName('BloodIron'))
             throw Error('Old plume or spire geometry still registered')
           while (f.cast && f.cast.t < t) {
             f.life = 18640
             frame(1 / 120, false)
-            if (id === 'ninth') {
-              const a = f.cast,
-                m = a.marks[a.fired - 1]
-              const hook = m?.kind === 'suture'
-              if ((hook || m?.kind === 'thrall') && a.t - m.time < 1 / 120) {
-                const group = hook
-                  ? qa.effects.getObjectByName('NeedleJaw')
-                  : scene.getObjectByName('Sabres')
-                const c = Math.cos(m.yaw),
-                  s = Math.sin(m.yaw)
-                let checked = 0
-                for (const q of m.nodes) {
-                  const axis = q.x * c - q.z * s
-                  if (!hook && Math.abs(axis) >= 14.16 + m.r) continue
-                  group.getMatrixAt(checked++, instance)
-                  const { x, y, z } = hook
-                    ? point.setFromMatrixPosition(instance)
-                    : point.copy(tip).applyMatrix4(instance)
-                  if (!hook) {
-                    if (!links.visible || y > 0.36 || y < 0.09)
-                      throw Error('Blade height ' + y + ' at ' + m.time)
-                    let nearest = Infinity
-                    for (let i = 0; i < links.count; i++) {
-                      links.getMatrixAt(i, instance)
-                      delta.setFromMatrixPosition(instance)
-                      nearest = Math.min(nearest, Math.hypot(delta.x - x, delta.z - z))
-                    }
-                    if (nearest > 0.79) throw Error('Chain missed point by ' + nearest + ' at ' + m.time)
-                  }
-                  const deviation = hook
-                    ? Math.hypot(x - q.x, z - q.z)
-                    : Math.abs(x * c - z * s - Math.min(14.16, Math.max(-14.16, axis)))
-                  if (!group.visible || !(deviation < 0.001) || (hook && Math.abs(y - 0.049) > 0.001))
-                    throw Error(m.kind + ' off mark at ' + m.time)
-                }
-                if (group.count !== checked || !checked)
-                  throw Error('Wrong number of ' + m.kind + ' at ' + m.time)
-                hits++
-              }
-              const age = m ? a.t - m.time : -1
-              if (m?.kind === 'hand' && age < 0.22) {
-                if (!left.visible || !right.visible) throw Error('Missing mask at ' + a.t)
-                left.getMatrixAt(0, instance)
-                point.setFromMatrixPosition(instance)
-                right.getMatrixAt(0, instance)
-                const span = point.distanceTo(delta.setFromMatrixPosition(instance))
-                if ((age < 0.009 && span > 1.1) || (age > 0.153 && span < 4))
-                  throw Error('Seam separation ' + span)
-              }
-              if (hook && age > 0.21 && age < 0.41) {
-                if (dolls.count !== 5 || hooks.count !== 5 || !dolls.visible)
-                  throw Error('Missing puppets at ' + a.t)
-                for (let j = 0; j < 5; j++) {
-                  hooks.getMatrixAt(j, instance)
-                  point.setFromMatrixPosition(instance)
-                  dolls.getMatrixAt(j, instance)
-                  if (point.distanceTo(delta.setFromMatrixPosition(instance)) > 0.001)
-                    throw Error('Detached doll ' + j)
-                }
-              }
-              const souls = qa.effects.getObjectByName('ReleasedSouls')
-              if ((a.t < 21.395 || a.t > 23.94) && (souls.visible || souls.count))
-                throw Error('Souls outside release window')
-              if (a.t > 22 && a.t < 23 && (!souls.visible || souls.count !== 8))
-                throw Error('Missing soul')
-              for (let i = 0; i < souls.count; i++) {
-                souls.getMatrixAt(i, instance)
-                if (!instance.elements.every(Number.isFinite) || instance.elements[13] < 6.5)
-                  throw Error('Invalid release transform')
-              }
-              if (a.t >= 17.23) {
-                for (const key of [
-                  'NeedleJaw',
-                  'ShatteredMask',
-                  'Porcelain-1',
-                  'Porcelain1',
-                  'Poppets',
-                  'Sleeves',
-                  'Fetters',
-                  'Sabres',
-                ]) {
-                  const prop = qa.effects.getObjectByName(key) ?? scene.getObjectByName(key)
-                  if (prop.visible) throw Error('Leftover ' + key + ' during the jaw cut')
-                }
-              }
-            }
             if (id === 'ball') {
               const target = f.cast.marks[f.cast.fired]
               const until = target?.time - f.cast.t
@@ -185,20 +77,6 @@ try {
               }
             }
             if (f.cast.t < (id === 'ball' ? 13.6 : 0.1)) continue
-            const gripping = id === 'ninth' && sword.visible
-            if (gripping) {
-              sword.updateWorldMatrix(true, false)
-              toBlade.copy(sword.matrixWorld).invert()
-            }
-            if (id === 'ninth' && f.cast.t >= 21.34 && f.cast.t < 21.37) {
-              const point = sword.position.clone().set(0.166 * 0.61 * 0.61, 3.29 * 0.61, 0)
-              sword.localToWorld(point)
-              const dist = scene
-                .getObjectByName('RegentCrown')
-                .getWorldPosition(sword.position.clone())
-                .distanceTo(point)
-              if (!(dist < 0.018)) throw Error('blade missed seam by ' + dist)
-            }
             if (id === 'trace' && Math.abs(f.cast.t - 1.89) < 0.005) {
               // Sample actual vertices of the captured running pose. Bone matrices
               // already encode world translation, including a moving stage.
@@ -238,13 +116,8 @@ try {
                   m.getMatrixAt(k, instance)
                   matrix.multiplyMatrices(m.matrixWorld, instance)
                 } else matrix.copy(m.matrixWorld)
-                const test = gripping && (key === 'SwordHand' || (key === 'Digits' && k >= 5))
-                if (test) bind.multiplyMatrices(toBlade, matrix)
-                // Instanced finger poses live in the morph texture. The rest
-                // vertices alone miss the moving knuckles during the grasp.
                 const shapes = m.geometry.morphAttributes.position
-                if (m === digit) m.getMorphAt(k, pose)
-                const weights = m === digit ? pose.morphTargetInfluences : m.morphTargetInfluences
+                const weights = m.morphTargetInfluences
                 const e = matrix.elements
                 for (let j = 0; j < p.count; j++) {
                   point.fromBufferAttribute(p, j)
@@ -255,24 +128,6 @@ try {
                       point.addScaledVector(delta.fromBufferAttribute(p, j), -weights[i])
                     }
                   const y = e[1] * point.x + e[5] * point.y + e[9] * point.z + e[13]
-                  if (test) {
-                    const v = point.applyMatrix4(bind)
-                    const grip = Math.abs(v.y + 0.391) <= 0.386 && Math.hypot(v.x, v.z) < 0.066
-                    const gem =
-                      (Math.abs(v.x) + Math.abs(Math.abs(v.z) - 0.079)) / 0.135 +
-                        Math.abs(v.y - 0.183) / 0.22 <
-                        1 ||
-                      (Math.abs(v.x) + Math.abs(Math.abs(v.z) - 0.159)) / 0.095 +
-                        Math.abs(v.y - 0.177) / 0.167 <
-                        1 ||
-                      (Math.abs(v.x) + Math.abs(Math.abs(v.z) - 0.24)) / 0.02 +
-                        Math.abs(v.y - 0.191) / 0.081 <
-                        1
-                    if (grip || gem)
-                      throw Error(
-                        key + ' ' + k + ' inside ' + (grip ? 'handle' : 'guard gem') + ' at ' + f.cast.t,
-                      )
-                  }
                   if (y < min) {
                     min = y
                     closest = f.cast.t
@@ -296,7 +151,7 @@ try {
         report.min = stats.min
         report.closest = stats.closest
       }
-      if (t === 3.92 || t === 21.16 || t === 22.93 || t === 4.54 || t === 4.14) continue
+      if (t === 3.92 || t === 21.16 || t === 4.54 || t === 4.14) continue
       for (const rot of [0, 1.39, Math.PI, -0.72]) {
         await page.evaluate((r) => {
           const { cam, frame, g } = qa
@@ -310,18 +165,12 @@ try {
         )
       }
     }
-    if (id === 'ball' || id === 'ninth') {
-      assert.equal(hits, id === 'ball' ? 7 : 5)
+    if (id === 'ball') {
+      assert.equal(hits, 7)
       report.aligned = hits
     }
     console.log(id, report)
-    if (
-      report.samples === 0 ||
-      report.min < 0 ||
-      (id === 'ninth' &&
-        ['Execution', 'RegentCrown', 'RegentJaw'].some((key) => report.byMesh[key] === undefined))
-    )
-      errors.push(id + ' floor penetration')
+    if (report.samples === 0 || report.min < 0) errors.push(id + ' floor penetration')
   }
   await sharp({
     create: {
@@ -333,7 +182,7 @@ try {
   })
     .composite(views.map((input, i) => ({ input, left: (i % 4) * 324, top: Math.floor(i / 4) * 183 })))
     .jpeg({ quality: 91 })
-    .toFile('qa/kurome/clearance.jpg')
+    .toFile('work/record/kurome/clearance.jpg')
   assert.deepEqual(errors, [])
 } finally {
   await b.close()

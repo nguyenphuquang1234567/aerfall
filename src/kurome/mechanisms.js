@@ -1,10 +1,9 @@
 // All positions relative to the deck. Rigid props and sprung enamel share
-// the opaque depth pass with the actors, including the crown and jaw.
+// the opaque depth pass with the actors.
 import * as T from 'three'
-import { V, mesh, surface, rng, TAU } from '../mesh'
-import { smooth, lerp } from '../combat'
+import { V, surface, rng, TAU } from '../mesh'
+import { smooth } from '../combat'
 import { moves } from './duel'
-import { SEAM_Y, SEAM_Z, CONTACT } from './cut'
 import * as G from './porcelain'
 import { duplicate, pinHeight } from './company'
 const { sin, cos, max, PI } = Math
@@ -15,7 +14,6 @@ const brass = new T.Color(1.98, 0.83, 0.21),
   ruby = new T.Color(0.94, 0.011, 0.037),
   ice = new T.Color(0.33, 1.38, 1.17),
   glint = new T.Color(3.05, 1.97, 1.21)
-const garnet = new T.Color(0.43, 0.007, 0.043)
 function batch(root, name, geo, mat, n) {
   const m = new T.InstancedMesh(geo, mat, n)
   m.name = name
@@ -172,15 +170,7 @@ function splinter() {
 }
 
 export function mechanisms(root, pipe, source) {
-  const mat = G.porcelain(pipe),
-    gem = G.porcelain(pipe)
-  const rig = new T.Group()
-  root.add(rig)
-  rig.name = 'RegentPivot'
-  const crown = mesh(G.regent(true), gem, rig),
-    base = mesh(G.regent(false), gem, rig)
-  crown.name = 'RegentCrown'
-  base.name = 'RegentJaw'
+  const mat = G.porcelain(pipe)
   const locks = [-1, 1].map((s) => batch(root, 'Clasp' + s, G.clasp(s), mat, 5))
   const knot = new T.Vector2()
   const wires = batch(root, 'Ligatures', braid(), ligatures(pipe, knot), 20)
@@ -189,9 +179,7 @@ export function mechanisms(root, pipe, source) {
   const o = new T.Object3D(),
     a = new V(),
     b = new V(),
-    dir = new V(),
-    hook = new V(),
-    hand = new V()
+    dir = new V()
   const snap = memories(root, source, pipe)
   const random = rng(8322),
     seeds = Array.from({ length: 84 }, () => [random(), random(), random(), random()])
@@ -295,91 +283,16 @@ export function mechanisms(root, pipe, source) {
       chips(q.x, 0.15, q.z, t - withdraw, 5, 0.89, ice, 0, i * 7)
     }
   }
-  function regent(t, yaw) {
-    const dt = t - CONTACT,
-      lift = smooth(17.41, 19.66, t),
-      k = smooth(17.23, 18.51, t)
-    const pulse = (1 - smooth(-0.63, -0.27, dt)) * max(0, cos(10.4 * dt)) ** 6
-    const size = k * (1 + 0.014 * pulse)
-    const y = lerp(4.15, SEAM_Y, lift),
-      z = SEAM_Z
-    const pull = smooth(0.018, 0.58, dt),
-      fall = smooth(0.023, 0.72, dt)
-    const hot = smooth(-0.055, 0, dt) * (1 - smooth(0.03, 0.225, dt))
-    const draw = smooth(19.32, CONTACT - 0.054, t)
-    knot.set(draw, hot + 0.65 * pulse)
-    gem.emissive.setRGB(0.009 + 0.031 * pulse + hot * 0.52, 0.003 + hot * 0.74, 0.009 + hot * 1.28)
-    rig.rotation.y = yaw
-    rig.updateMatrix()
-    crown.scale.setScalar(size * (1 - smooth(0.51, 1.13, dt)))
-    base.scale.setScalar(size * (1 - smooth(0.41, 0.79, dt)))
-    crown.visible = crown.scale.x > 0.001
-    base.visible = base.scale.x > 0.001
-    crown.position.set(-4.82 * pull, y + 4.03 * pull, z - 1.21 * pull)
-    base.position.set(4.36 * fall, y - 5.69 * fall, z + 0.46 * fall)
-    crown.rotation.set(0.42 * pull, -0.3 * pull, 0.61 * pull)
-    base.rotation.set(-1.57 * fall, 1.19 * fall, -0.91 * fall)
-    crown.updateMatrix()
-    base.updateMatrix()
-    a.set(0, 3.39, 0).applyMatrix4(crown.matrix).applyMatrix4(rig.matrix)
-    tie(a, hook, 0.105 * crown.scale.x, ruby)
-    b.set(0, -3.05, 0).applyMatrix4(base.matrix).applyMatrix4(rig.matrix)
-    tie(b, hand, 0.068 * size * (1 - smooth(0.001, 0.066, dt)), ruby)
-    for (let i = 0; i < 8; i++) {
-      const th = ((i + 0.5) * PI) / 4
-      a.set(14.04 * sin(th + yaw), 0.22, 14.04 * cos(th + yaw))
-      b.set(sin(th) * 1.21, -0.69, 0.67 * cos(th))
-        .applyMatrix4(base.matrix)
-        .applyMatrix4(rig.matrix)
-      const u = smooth(17.32 + i * 0.059, 18.49 + i * 0.091, t) * (1 - smooth(0, 0.24 + i * 0.014, dt))
-      b.lerp(a, 1 - u)
-      tie(a, b, 0.054 * u, i % 2 ? garnet : ruby)
-      chip(a.x, 0.44, a.z, 0.18 * u, 0.91 * u, 0, th, brass)
-    }
-    if (dt >= 0 && dt < 1) {
-      for (let j = 0; j < 10; j++) {
-        const [p, v, h, q] = seeds[j],
-          u = dt * (0.87 + h * 0.56)
-        const scale = (1 - smooth(0.25, 0.89, u)) * (0.42 + q)
-        a.set(
-          (p * 2 - 1) * (2.41 + u * 12.6) - u * 2.19,
-          y + u * (13.24 * v - 4.13 - 8.28 * u),
-          z + (h - 0.5) * (1.64 + u * 8.37),
-        ).applyMatrix4(rig.matrix)
-        chip(
-          a.x,
-          a.y,
-          a.z,
-          0.18 * scale,
-          0.69 * scale,
-          PI * 0.5 + u * 11 * p,
-          p * TAU,
-          j % 5 === 0 ? glint : j % 3 ? ruby : brass,
-        )
-      }
-    }
-  }
   const control = {
-    hand,
-    hook,
     jaws: null,
     update(f, tip) {
       for (const pool of pools) pool.count = 0
-      crown.visible = base.visible = false
       const cast = f.cast,
         first = cast?.marks[0],
         t = cast?.t
       snap(f, cast?.id === 'trace' && t < pierce + 0.33 ? first?.nodes : null)
       if (first && cast.id === 'tailor') cutCloth(t, first, control.jaws)
       if (first && cast.id === 'trace') remember(t, first.nodes, tip)
-      if (cast?.id === 'ninth') {
-        if (t > 17.22 && t < CONTACT + 1.15) regent(t, cast.view)
-        const m = cast.marks[cast.fired - 1]
-        if (m && m.kind !== 'sever' && t < m.time + 0.68) {
-          if (m.kind === 'hand') chips(m.x, 0.14, m.z, t - m.time, 21, 1.4, brass)
-          else for (const p of m.nodes) chips(p.x, 0.24, p.z, t - m.time, 7, 1.06, brass)
-        }
-      }
       for (const m of pools) {
         m.visible = m.count > 0
         if (m.visible) {

@@ -30,7 +30,7 @@ const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k]
 const blend = (a, b, u) => a.map((x, i) => x * (1 - u) + b[i] * u)
 const curve = ([a, b, c], u) => blend(blend(a, b, u), blend(b, c, u), u)
 
-function carver() {
+export function carver() {
   const points = [],
     colors = [],
     props = [],

@@ -9,7 +9,7 @@ const scores = new Map([
   ['kn_tomb', ['retainers', .48]],
   ['kn_heirloom', ['sisters', 0]],
   ['kn_waltz', ['ball', 4.05]],
-  ['kn_choir', ['ninth', 10.04]],
+  ['kn_requiemarmy', ['kingdom', 0]],
   ['n_fable', ['final', 0]],
 ])
 export class Sound {
