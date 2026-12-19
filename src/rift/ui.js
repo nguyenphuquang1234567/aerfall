@@ -195,7 +195,7 @@ export function riftUI(state, input) {
       hud.classList.toggle(
         'rift-aria',
         !!a?.ultimate ||
-          (ferry && (a?.id === 'retainers' || a?.id === 'phantom')) ||
+          (ferry && (a?.id === 'retainers' || a?.id === 'phantom' || a?.id === 'heir')) ||
           (night && (a?.id === 'dive' || a?.id === 'wire')),
       )
       if (ferry) {
@@ -211,6 +211,10 @@ export function riftUI(state, input) {
           else if (t > 16.32 && t < 18.68) line = 'Don’t leave me alone again!'
           else if (t > 25.72 && t < 28.13) line = 'Now we’ll always be together.'
           else if (t > 33.46 && t < 35.98) line = 'Hey… will you hold me?'
+        }
+        if (a?.id === 'heir') {
+          if (a.t > 0.07 && a.t < 1.25) line = 'Just one bite.'
+          if (a.t > 6.72 && a.t < 7.81) line = 'I can still fight.'
         }
         show('#sister-verse', line)
       }
@@ -257,8 +261,8 @@ export function riftUI(state, input) {
         [
           ferry && a?.id === 'sisters'
             ? 'Threads cut  ' + (a.freed || 0) + ' / 3'
-            : ferry && a?.id === 'phantom'
-              ? 'Cuts  ' + a.fired + ' / 5'
+            : ferry && (a?.id === 'phantom' || a?.id === 'heir')
+              ? 'Cuts  ' + a.fired + ' / ' + a.beats.length
               : ferry && a?.id === 'ball'
                 ? 'Steps  ' +
                   (a.dances || 0) +
@@ -285,7 +289,9 @@ export function riftUI(state, input) {
         beat >= 0 ||
         (a?.id === 'surge' && a.t < 3.2)
       const opening =
-        ferry && (a?.id === 'retainers' || a?.id === 'phantom') && a.fired === a.beats.length
+        ferry &&
+        (a?.id === 'retainers' || a?.id === 'phantom' || a?.id === 'heir') &&
+        a.fired === a.beats.length
       $('#instruction').classList.toggle('active', !!(warn || opening || f.open || (f.hpGate && !a)))
       $('#instruction').classList.toggle(
         'jade',

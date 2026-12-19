@@ -14,6 +14,13 @@ fps=60
 if [ -n "$FULL" ]; then dir=work/record/kurome/hard-duel;out=Aerfall-Kurome-Hard-Duel.mp4;fps=30;fi
 node qa/kurome/hard.mjs
 start=0
+if [ -n "$SWEET" ]; then
+  dir=work/record/kurome/sweet-live
+  if [ -n "$TOUCH" ]; then dir=work/record/kurome/sweet-touch;fi
+  out="Aerfall-Kurome-Sweet-Madness${TOUCH:+-Touch}.mp4"
+  if [ -n "$RUN" ] && [ -z "$TOUCH" ]; then dir=work/record/kurome/sweet-run;out=Aerfall-Kurome-Sweet-Madness-Hard.mp4;fi
+  start=$(node -p "Math.max(0, require('./'+process.argv[1]+'.json').heir.first-.14)" "$dir")
+fi
 if [ -n "$PHANTOM" ]; then
   dir=work/record/kurome/phantom-live
   if [ -n "$TOUCH" ]; then dir=work/record/kurome/phantom-touch;fi

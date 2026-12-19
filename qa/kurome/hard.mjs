@@ -6,26 +6,34 @@ const b = await chromium.launch({
 })
 const touch = !!process.env.TOUCH
 const full = !!process.env.FULL
+const sweet = !!process.env.SWEET
+const run = sweet && !touch && !!process.env.RUN
 const phantom = !!process.env.PHANTOM
 const retainers = !!process.env.RETAINERS
 const receive = retainers && !touch && !!process.env.CONTACT
 const dir =
   'work/record/kurome/' +
-  (phantom
-    ? touch
-      ? 'phantom-touch'
-      : 'phantom-live'
-    : retainers
-      ? receive
-        ? 'retainers-contact'
-        : touch
-          ? 'retainers-touch'
-          : 'retainers-live'
-      : full
-        ? 'hard-duel'
-        : touch
-          ? 'hard-touch'
-          : 'hard-live')
+  (sweet
+    ? run
+      ? 'sweet-run'
+      : touch
+        ? 'sweet-touch'
+        : 'sweet-live'
+    : phantom
+      ? touch
+        ? 'phantom-touch'
+        : 'phantom-live'
+      : retainers
+        ? receive
+          ? 'retainers-contact'
+          : touch
+            ? 'retainers-touch'
+            : 'retainers-live'
+        : full
+          ? 'hard-duel'
+          : touch
+            ? 'hard-touch'
+            : 'hard-live')
 fs.mkdirSync(dir, { recursive: true })
 try {
   const errors = []
@@ -39,7 +47,7 @@ try {
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text())
   })
-  const mode = phantom && !touch ? 'normal' : 'hard'
+  const mode = (phantom || sweet) && !touch && !run ? 'normal' : 'hard'
   await page.goto('http://127.0.0.1:5177/?mode=kurome&style=nightbloom&difficulty=' + mode)
   await page.waitForFunction(() => !!window.qa && !document.querySelector('#load'))
   if (touch)
@@ -117,14 +125,20 @@ try {
   // Showcase each attack in simulation time. Choose the director's next
   // action and a movement input only; leave the animation and SFX clocks live.
   await page.evaluate(
-    async ([touch, full, retainers, receive, phantom]) => {
+    async ([touch, full, retainers, receive, phantom, sweet, run]) => {
       const { pilot } = await import('/qa/kurome/pilot.mjs')
       const { g } = qa,
         f = g.field,
         play = g.tick.bind(g)
-      const order = phantom ? ['phantom'] : retainers ? ['retainers'] : ['retainers', 'sisters']
-      if (g.hard !== (!phantom || touch)) throw Error('Incorrect difficulty')
-      if (phantom || (retainers && !touch)) {
+      const order = sweet
+        ? ['heir']
+        : phantom
+          ? ['phantom']
+          : retainers
+            ? ['retainers']
+            : ['retainers', 'sisters']
+      if (g.hard !== (!(phantom || sweet) || touch || run)) throw Error('Incorrect difficulty')
+      if (sweet || phantom || (retainers && !touch)) {
         f.ox = 0
         f.oz = 0
         g.x = f.x = 0
@@ -150,7 +164,8 @@ try {
             f.idle = 0
           } else f.conduct(g, id)
         }
-        if (phantom && !touch) return play(dt, 0, 0)
+        if (run) return play(dt, f.cast?.id === 'heir' && f.cast.t >= 1.9 && f.cast.t < 5.68 ? 1 : 0, 0)
+        if ((sweet || phantom) && !touch) return play(dt, 0, 0)
         if (retainers && !touch && f.current?.kind === 'execute') {
           if (f.current.time - f.cast.t < 0.073 && !g.action) g.press('attack')
           return play(dt, 0, 0)
@@ -161,7 +176,7 @@ try {
         return play(dt, ...pilot(g, false))
       }
     },
-    [touch, full, retainers, receive, phantom],
+    [touch, full, retainers, receive, phantom, sweet, run],
   )
   await page.waitForFunction(() => window.done || qa.g.field.result > 0, null, {
     timeout: full ? 360000 : 102000,
@@ -178,7 +193,9 @@ try {
   const metrics = await page.evaluate(() => window.metrics)
   if (errors.length) throw Error(errors.join('\n'))
   if (full && !(await page.evaluate(() => qa.g.field.state === 'won'))) throw Error('Duel failed')
-  if (phantom ? !metrics.phantom : retainers ? !metrics.retainers : !metrics.sisters)
+  if (
+    sweet ? !metrics.heir : phantom ? !metrics.phantom : retainers ? !metrics.retainers : !metrics.sisters
+  )
     throw Error('Missing cast')
   fs.writeFileSync(dir + '.json', JSON.stringify(metrics, null, 2))
   console.table(metrics)

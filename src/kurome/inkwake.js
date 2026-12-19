@@ -309,9 +309,14 @@ export function silhouette(boss) {
   g.setIndex(indices)
   return { skin, rigid, g }
 }
-function exposure(root, skin, rigid, g, grain) {
+export function exposure(root, skin, rigid, g, grain, lifetime = 0.535, opacity = 1) {
   const bones = Array.from({ length: skin.skeleton.bones.length + rigid.length }, () => new T.Matrix4())
-  const u = { bones: { value: bones }, grain: { value: grain }, age: { value: 0 } }
+  const u = {
+    bones: { value: bones },
+    grain: { value: grain },
+    opacity: { value: opacity },
+    age: { value: 0 },
+  }
   const mat = new T.ShaderMaterial({
     uniforms: u,
     side: T.DoubleSide,
@@ -331,14 +336,14 @@ function exposure(root, skin, rigid, g, grain) {
     fragmentShader: `
       varying vec3 pt,N;
       uniform sampler2D grain;
-      uniform float age;
+      uniform float age, opacity;
       void main(){
         float n=texture2D(grain,pt.xy*.39+pt.z*.14).r;
         float keep=.99-age*1.19+n*.58-.33*pt.y;
         if(keep<=0.||!gl_FrontFacing)discard;
-        float rim=pow(1.-min(1.,abs(normalize(N+vec3(.00001)).z)),2.);
+        float rim=pow(max(.0001,1.-min(1.,abs(normalize(N+vec3(.00001)).z))),2.);
         vec3 col=mix(vec3(.029,.002,.025),vec3(2.39,.046,.103),min(1.,rim+.43*(1.-smoothstep(.0,.08,keep))));
-        gl_FragColor=vec4(col,(1.-age)*.84);
+        gl_FragColor=vec4(col,(1.-age)*.84*opacity);
       }`,
   })
   mat.forceSinglePass = true
@@ -363,7 +368,7 @@ function exposure(root, skin, rigid, g, grain) {
         for (let j = 0; j < rigid.length; j++)
           bones[skin.skeleton.bones.length + j].copy(rigid[j].matrixWorld)
       }
-      const age = smooth(0.03, 0.535, f.cast.t - born)
+      const age = smooth(0.03, lifetime, f.cast.t - born)
       group.visible = born > 0 && age < 1
       u.age.value = age
       return group.visible ? age : -1

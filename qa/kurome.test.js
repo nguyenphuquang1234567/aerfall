@@ -85,7 +85,10 @@ for (const id in moves)
         a.beats.map((_, i) => i),
       )
       for (const p of a.marks) {
-        assert.ok(p.time - p.start > 0.65)
+        if (p.sweet) {
+          assert.ok(p.lead >= 0.27 && p.time - p.start >= p.lead - 1 / hz - 1e-6)
+          assert.ok(p.start <= p.launch)
+        } else assert.ok(p.time - p.start > 0.65)
         let safe = 0,
           unsafe = 0
         for (let x = -13; x <= 13; x++)
@@ -575,4 +578,138 @@ test('Missed threads leave the metal, floor reflection and camera punch inside t
   assert.equal(bladeContact({ aligned: true, knot }, scratch), knot)
   const fold = Object.freeze({ x: 0, z: 0, petals: true })
   assert.equal(bladeContact(fold, scratch), fold)
+})
+
+function snackRound(kit, hard = false, dist = 3.25) {
+  const events = []
+  const g = new Kurome((kind, data) => events.push([kind, data]), kit)
+  g.setHard(hard)
+  const f = g.field
+  f.enter(g)
+  f.begin(g)
+  f.move(g, 0, 0)
+  f.x = g.x = 0
+  f.z = g.z = dist
+  f.conduct(g, 'heir')
+  return { g, f, a: f.cast, events }
+}
+test('Sweet Madness locks seven real steps, accelerates and leaves two seconds to punish', () => {
+  for (const hard of [false, true])
+    for (const hz of [30, 60, 120]) {
+      const { g, f, a, events } = snackRound(kits[0], hard)
+      assert.equal(a.name, 'Sweet Madness')
+      assert.ok(!a.ultimate && a.length <= 8)
+      assert.equal(a.beats.length, 7)
+      for (let i = 2; i < 6; i++) assert.ok(a.beats[i] - a.beats[i - 1] < a.beats[i - 1] - a.beats[i - 2])
+      assert.ok(a.beats[6] - a.beats[5] > 0.75)
+      assert.ok(a.length - a.beats[6] > 2)
+      let hp = f.life,
+        fired = 0
+      const locked = new Map()
+      for (let j = 0; f.cast && j < 9 * hz; j++) {
+        const x = f.ox,
+          z = f.oz
+        g.tick(1 / hz)
+        assert.ok(Math.hypot(f.ox - x, f.oz - z) < 12 / hz, 'Warp')
+        assert.ok(!a.vanished)
+        assert.ok(Math.hypot(f.x, f.z - 3.25) < 0.001, 'Moved player')
+        for (const p of a.marks) {
+          const save = [p.x, p.z, p.yaw, p.s, p.c, p.flare, p.r]
+          if (!locked.has(p)) locked.set(p, save)
+          assert.deepEqual(locked.get(p), save)
+          const at = (u, v) => danger(p, p.x + p.s * v + p.c * u, p.z + p.c * v - p.s * u)
+          assert.equal(at(0, -0.01), false)
+          assert.equal(at(0, p.r + 0.01), false)
+          assert.equal(at(0, p.reach), true)
+          assert.equal(at(0.34 + p.flare + 0.001, 1), false)
+          assert.equal(at(0.34 + p.flare - 0.001, 1), true)
+        }
+        if (a.fired !== fired) {
+          const p = a.marks[fired++]
+          assert.equal(a.poseTime, p.time)
+          assert.ok(p.landed)
+          assert.ok(Math.hypot(f.ox - p.x, f.oz - p.z) < 0.0001)
+          hp -= Math.round(p.damage * (hard ? 1.3 : 1))
+          assert.ok(g.stop > 0)
+        }
+        assert.equal(f.life, hp)
+      }
+      assert.equal(fired, 7)
+      assert.equal(f.cast, null)
+      assert.equal(events.filter(([k]) => k === 'wound').length, 7)
+      assert.equal(events.filter(([k, d]) => k === 'cue' && d[0] === 'kn_sm_bite').length, 1)
+    }
+})
+test('Sweet Madness allows a parry on each cut with every kit and a dodge after taking the opener', () => {
+  for (const kit of kits) {
+    for (let i = 0; i < 7; i++) {
+      const { g, f, a } = snackRound(kit)
+      until(g, () => a.t >= a.beats[i] - 0.066)
+      const hp = f.life
+      g.press('attack')
+      until(g, () => a.fired > i)
+      assert.ok(a.marks[i].parried, kit + ' ' + i)
+      assert.equal(f.life, hp)
+    }
+    const { g, f, a } = snackRound(kit)
+    until(g, () => a.t >= a.beats[1] - 0.074)
+    const hp = f.life
+    assert.ok(a.marks[0].landed)
+    g.press('dash')
+    until(g, () => a.t > a.beats[1] + 0.08)
+    assert.ok(f.life >= hp && !a.marks[1].landed)
+  }
+})
+test('Sweet Madness can be broken before the bite or during backlash. A miss never freezes movement', () => {
+  for (const t of [0.3, 1.05, 1.77, 6.24]) {
+    const { g, f, a, events } = snackRound(kits[1])
+    until(g, () => a.t >= t)
+    const hp = g.hp,
+      poise = f.poise
+    g.damage(500)
+    assert.equal(g.hp, hp - 500)
+    assert.equal(f.poise, poise - 500 * (t > 6 ? 1.85 : 1))
+    g.damage(10300)
+    g.tick(1 / 60)
+    assert.equal(f.cast, null)
+    assert.equal(f.open, 2.75)
+    if (t < 1.14) assert.ok(!events.some(([k, d]) => k === 'cue' && d[0] === 'kn_sm_bite'))
+  }
+  const { g, f, a, events } = snackRound(kits[1], false, 4.5)
+  const hp = f.life
+  for (let j = 0; f.cast && j < 550; j++) {
+    g.tick(1 / 60, ...pilot(g, false))
+    assert.equal(g.stop, 0)
+  }
+  assert.equal(f.life, hp)
+  assert.equal(a.fired, 7)
+  assert.ok(!events.some(([k, d]) => k === 'cue' && a.orders.some((o) => 'kn_' + o[4] === d[0])))
+})
+
+test('Sweet Madness intercepts a steady run but commits before the player can reverse', () => {
+  for (const hard of [false, true]) {
+    for (const hz of [30, 60, 120]) {
+      for (const direction of [-1, 1]) {
+        const { g, f, a } = snackRound(kits[0], hard)
+        const locked = []
+        while (f.cast && a.t < 8) {
+          const x = f.ox,
+            z = f.oz
+          g.tick(1 / hz, a.t < 1.9 ? 0 : direction, 0)
+          assert.ok(Math.hypot(f.ox - x, f.oz - z) < 24 / hz)
+          for (const p of a.marks) {
+            locked[p.index] ??= [p.x, p.z, p.yaw]
+            assert.deepEqual([p.x, p.z, p.yaw], locked[p.index])
+            assert.ok(p.time - p.start >= (hard ? 0.229 : 0.272) - 1 / hz - 1e-6)
+            assert.ok(p.start <= p.launch)
+          }
+        }
+        assert.ok(a.marks.filter((p) => p.landed).length >= (hard ? 5 : 3))
+      }
+      const { g, f, a } = snackRound(kits[0], hard)
+      while (f.cast && a.t < 8) g.tick(1 / hz, ...pilot(g, false))
+      assert.equal(a.fired, 7)
+      assert.ok(!a.marks.some((p) => p.landed))
+    }
+  }
 })

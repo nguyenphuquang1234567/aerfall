@@ -40,11 +40,6 @@ export function company(root, boss, pipe) {
   shears[1].name = 'RightShear'
 
   pins.name = 'Pins'
-  const borrowed = boss.blade.clone()
-  root.add(borrowed)
-  const catchPoint = new V(),
-    spinPose = new T.Quaternion(),
-    spinFrame = new T.Euler()
   const dummy = new T.Object3D(),
     local = new T.Object3D(),
     mx = new T.Matrix4()
@@ -77,7 +72,6 @@ export function company(root, boss, pipe) {
       if (flying) wrists[s < 0 ? 0 : 1].set(0.566, 0.059, 0.11).applyMatrix4(mx)
       if (tether) {
         wrist.set(0.64, 0.05, 0.1).applyMatrix4(mx)
-        if (s === 1) catchPoint.copy(wrist)
         if (s === 1 && flying < 0.5)
           thread(
             wrist.x,
@@ -105,7 +99,7 @@ export function company(root, boss, pipe) {
     jewels.jaws = shears
     thread = line
     for (const m of props) m.count = 0
-    fixture.visible = borrowed.visible = false
+    fixture.visible = false
     for (const o of shears) o.visible = false
     const a = f.cast,
       id = a?.id,
@@ -144,38 +138,6 @@ export function company(root, boss, pipe) {
               0,
             )
         }
-    }
-    if (id === 'heir') {
-      const q = a.marks[1]
-      if (q) {
-        const k = smooth(1.43, 1.81, t) * (1 - smooth(2.51, 3.03, t))
-        const spin = smooth(2.18, 2.58, t)
-        doll(
-          q.x,
-          0.48 + sin(t * 5) * 0.19,
-          q.z,
-          q.yaw + spin * 5.12,
-          -0.14,
-          k * 1.24,
-          0.2 - spin * 0.8,
-          0.24,
-          false,
-          true,
-        )
-        const u = smooth(1.67, 2.03, t) * (1 - smooth(2.47, 2.68, t))
-        if (t > 1.67 && t < 2.68) {
-          borrowed.visible = true
-          boss.blade.getWorldPosition(borrowed.position).sub(root.position)
-          borrowed.position.lerp(catchPoint, u)
-          borrowed.position.y += sin(u * PI) * 1.36
-          boss.blade.getWorldQuaternion(borrowed.quaternion)
-          spinPose.setFromEuler(spinFrame.set(0, q.yaw + spin * 5.12, -PI / 2, 'YXZ'))
-          borrowed.quaternion.slerp(spinPose, u)
-          borrowed.scale.setScalar(1 + u * 0.41)
-          const { x, y, z } = borrowed.position
-          thread(anchor.x, anchor.y, anchor.z, x, y, z, 0.024, 1)
-        }
-      }
     }
     if (id === 'tailor' && first) {
       const k = smooth(0.13, 0.67, t) * (1 - smooth(3.21, 3.92, t))

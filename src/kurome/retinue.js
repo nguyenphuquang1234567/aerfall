@@ -1,3 +1,4 @@
+import { sweetFX } from './sweetFX'
 import { kingdomFX } from './kingdomFX'
 import { phantomFX } from './phantomFX'
 import { inkWake, silhouette } from './inkwake'
@@ -17,7 +18,7 @@ import { mechanisms } from './mechanisms'
 import { company } from './company'
 const { sin, cos, PI, max, abs } = Math
 // One preallocated stream of 3D surfaces for the articulated strings,
-// stage spotlights and inheritance cuts. The renderer has
+// stage spotlights and tethers. The renderer has
 // already drawn Liora and the doll bodies to a separate HDR depth target.
 const N = 40,
   S = 8,
@@ -258,6 +259,7 @@ export function retinue(scene, effects, pipe, boss, source, sister) {
   let rite, blades
   const shape = silhouette(boss)
   const guard = inkWake(root, silk, pipe, texture, boss, shape)
+  const madness = sweetFX(root, silk, pipe, texture, boss, shape)
   const phantom = phantomFX(silk, pipe, texture, boss, shape)
   const court = kingdomFX(root, silk, pipe, texture)
   const plates = impressions()
@@ -271,36 +273,6 @@ export function retinue(scene, effects, pipe, boss, source, sister) {
 
   const tip = new V()
   const curtain = bequest(root, boss, cord)
-  function weave(a, m) {
-    if (!m || m.canceled || a.id !== 'heir') return
-    const d = a.t - m.time,
-      fall = 1 - smooth(0.08, 0.68, d)
-    if (fall < 0.005) return
-    const hold = smooth(-0.39, -0.14, d) * (1 - 0.52 * smooth(-0.136, -0.064, d))
-    const power = fall * (0.62 * hold + smooth(-0.062, 0.0, d) * 0.7),
-      k = smooth(-0.22, 0.05, d)
-    if (m.kind === 'legacy') {
-      for (let j = 0; j < 3; j++) {
-        if (!stroke(j === 1 ? 1 : 0, power, 1.48)) continue
-        for (let u = 0; u <= N; u++) {
-          const t = u / N,
-            angle = m.yaw + (m.index === 1 ? -1 : 1) * ((j * TAU) / 3 + (t - 0.5) * 2.16 + k * 1.82)
-          const A = sin(angle),
-            B = cos(angle)
-          for (let v = 0; v <= S; v++) {
-            const f = v / S,
-              R =
-                m.inner +
-                (m.r - m.inner) *
-                  (0.07 + 0.93 * k) *
-                  (0.09 + 0.91 * f) *
-                  (0.48 + 0.58 * Math.sqrt(sin(t * PI)))
-            write(m.x + A * R, 0.24 + t * 1.08 + sin(angle * 2) * 0.32 + sin(PI * f) * 0.29, m.z + B * R)
-          }
-        }
-      }
-    }
-  }
   function shaft(x, z, y, h, w, tone, opacity) {
     if (!stroke(tone, opacity, -4)) return
     for (let u = 0; u <= N; u++)
@@ -347,11 +319,12 @@ export function retinue(scene, effects, pipe, boss, source, sister) {
     court(f, reduced, tip, camera)
     guard(f, reduced)
     phantom(f, reduced)
+    madness(f, reduced, camera)
     if (holy && !rite) rite = sacrament(root, boss, cord, sister, pipe)
     rite?.(f, camera, holy, reduced)
     if (a?.id === 'sisters' && !blades) blades = duet(silk, pipe, boss, texture, cord)
     blades?.(f, reduced, camera)
-    if (holy || march || a?.id === 'kingdom' || a?.id === 'phantom') {
+    if (holy || march || a?.id === 'heir' || a?.id === 'kingdom' || a?.id === 'phantom') {
       ground(null, null, reduced)
       fade(null, null, reduced)
       burst(null, -1, false)
@@ -373,15 +346,7 @@ export function retinue(scene, effects, pipe, boss, source, sister) {
         false,
       )
     }
-    if (a) {
-      if (p && !p.canceled && a.id === 'heir') {
-        const grow = smooth(p.start, p.start + 0.27, a.t)
-        cord(tip.x, tip.y, tip.z, p.x, 0.6, p.z, 0.019 * grow, 0)
-      }
-      if (a.id === 'ball') waltz(a)
-      weave(a, l)
-      weave(a, p)
-    }
+    if (a?.id === 'ball') waltz(a)
     finish()
   }
 }

@@ -237,6 +237,33 @@ export function harbour(scene, assets) {
       0.65 + 0.68 * random(),
     ])
   const lamps = scatter(lamp(), 32, (i) => [(TAU * i) / 32, 15.2, -0.76, 0.82 + 0.24 * (i % 2)])
+  // On the pursuit camera the player can run all the way to the rim.
+  // Lower only the lamps between the lens and the deck's tangent plane,
+  // restoring the authored transforms as soon as the shot clears them.
+  const lampPose = lamps.instanceMatrix.array
+  const lift = new Float32Array(lamps.count)
+  let parked = false
+  for (let i = 0; i < lamps.count; i++) lift[i] = lampPose[i * 16 + 13]
+  function sightline(f, camera) {
+    const close = f.cast?.id === 'heir'
+    if (!close && !parked) return
+    const x = camera.position.x + f.ox,
+      z = camera.position.z + f.oz
+    let dirty = false
+    parked = false
+    for (let i = 0; i < lamps.count; i++) {
+      const j = i * 16 + 12
+      const distance = (lampPose[j] * x + lampPose[j + 2] * z) / 15.2
+      const lower = close ? smooth(12.4, 14.58, distance) : 0
+      const y = Math.fround(lift[i] - 3.75 * lower)
+      if (lower > 0) parked = true
+      if (lampPose[j + 1] !== y) {
+        lampPose[j + 1] = y
+        dirty = true
+      }
+    }
+    if (dirty) lamps.instanceMatrix.needsUpdate = true
+  }
   const pier = builder()
   for (let j = -4; j <= 4; j++) {
     pier.post(j * 1.44, 0, 0, 0.19, 4.86, 0x622531)
@@ -251,7 +278,8 @@ export function harbour(scene, assets) {
     key = new T.DirectionalLight(0xffc194, 2.71)
   key.position.set(6, 8, -7)
   scene.add(key, fill)
-  return (f, u, impact) => {
+  return (f, u, impact, camera) => {
+    sightline(f, camera)
     world.position.set(-f.ox, 0, -f.oz)
     time.value = f.clock
     const a = f.cast,

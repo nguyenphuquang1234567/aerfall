@@ -6,6 +6,8 @@ export const fieldCues =
   'meadow rapids pine basalt bells grunt clack flap cap owl snarl stormcall rift fault vaelcast bruise evade clear'
 // Lengthy cues follow simulation time, even through a player ultimate.
 const scores = new Map([
+  ['kn_sm_taste', ['heir', .06]],
+  ['kn_sm_again', ['heir', 6.71]],
   ['kn_tomb', ['retainers', .48]],
   ['kn_heirloom', ['sisters', 0]],
   ['kn_waltz', ['ball', 4.05]],
@@ -163,6 +165,21 @@ export class Sound {
       music.src.stop(now + 0.28)
       this.story = null
       return
+    }
+    // The player can start an ultimate during either spoken line. Hold the
+    // phrase at its current sample instead of playing the onset repeatedly.
+    if (music.id === 'heir') {
+      const stalled = music.position === cast.t
+      if (stalled !== !!music.held) {
+        music.src.playbackRate.value = stalled ? 0 : 1
+        if (stalled) music.held = now
+        else {
+          music.started += now - music.held
+          music.held = null
+        }
+      }
+      music.position = cast.t
+      if (stalled) return
     }
     const drift = now - music.started - (cast.t - music.at)
     if (Math.abs(drift) > 0.115) {

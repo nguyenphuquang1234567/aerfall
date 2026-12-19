@@ -136,7 +136,7 @@ function dispatch(event, data) {
       fx.reset()
       sfx.focus(false)
     }
-    if (event === 'wound') {
+    if (event === 'wound' && g.field.cast?.id !== 'heir') {
       cam.impact(0.73)
       const spell = (folio || garden) && g.field.cast?.id
       pipe.impact(
@@ -170,7 +170,8 @@ function dispatch(event, data) {
       cam.impact(0.61)
       pipe.impact(0.47)
     }
-    if (event === 'accent') {
+    if (event === 'accent' || event === 'clash') {
+      if (data.a.id === 'heir' && !data.a.marks[data.i].landed) return
       const force = data.a.forces?.[data.i] ?? (data.a.ultimate ? 1.02 : 0.32)
       cam.impact(force)
       pipe.impact(force, false, !ferry && !veil && data.a.id !== 'final')

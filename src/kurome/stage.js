@@ -18,6 +18,7 @@ export function lastFerry(scene, assets, effects, pipe) {
   const pos = new T.Vector3(),
     rot = new T.Quaternion()
   let active = 0,
+    skipPortrait = false,
     formation = false,
     duel
   return (g, c, cam, dt = 0) => {
@@ -31,18 +32,22 @@ export function lastFerry(scene, assets, effects, pipe) {
       active = 0
       formation = false
     }
-    if (a) formation = a.id === 'retainers' || a.id === 'phantom'
+    if (a) formation = a.id === 'retainers' || a.id === 'phantom' || a.id === 'heir'
     // Retain the same view for linked casts, then ease back in recovery.
     const target = a && !a.ultimate && g.action?.id !== 'r' ? 1 : 0
+    // A close approach or input cancels the cut-in for the rest of this cast.
+    // Never cut back in when an attack ends or the player backs out.
+    if (a?.id !== 'heir' || a.t < 0.18) skipPortrait = false
+    else if (still || g.action || g.distance < (small ? 2.33 : 2.14)) skipPortrait = true
     if (dt > 0) active = lerp(active, target, 1 - exp(-dt * (target ? 7.7 : 2.37)))
     let impact = 0
     if (a)
       for (const p of a.marks)
-        if (!p.canceled && a.t >= p.time) impact = max(impact, exp((p.time - a.t) * 6))
+        if (!p.canceled && (!p.sweet || p.landed) && a.t >= p.time)
+          impact = max(impact, exp((p.time - a.t) * 6))
     if (still) impact *= 0.25
     const u = a?.ultimate ? smooth(0, 1.65, a.t) * (1 - smooth(a.length - 1.78, a.length, a.t)) : 0
     boss.animate(f, cam.reverseAngle)
-    set(f, u, impact)
     const focus = boss.focus
     function shot(x, y, z, X, Y, Z, fov, k = 1, roll = 0) {
       pos.copy(c.position)
@@ -263,6 +268,27 @@ export function lastFerry(scene, assets, effects, pipe) {
           small ? 72 : 55,
           active,
         )
+        const t = a?.t
+        // After a cross-through the gameplay camera can be behind Kurome.
+        // Cut on the reach and the hilt squeeze. Blending the two camera
+        // positions would send the lens straight through her head.
+        if (a?.id === 'heir' && !skipPortrait && t >= 0.18 && t < 1.876) {
+          const yaw = f.yaw + 0.43 - 0.21 * t - 0.14 * smooth(1.19, 1.74, t)
+          const r =
+            (small ? 1.52 : 1.33) +
+            0.133 * (1 - smooth(0.18, 0.54, t)) -
+            0.53 * smooth(0.54, 1.09, t) -
+            0.107 * smooth(1.27, 1.71, t)
+          shot(
+            focus.x + r * sin(yaw),
+            focus.y - 0.054 - 0.062 * smooth(1.45, 1.87, t),
+            focus.z + r * cos(yaw),
+            focus.x + 0.051 * cos(yaw),
+            focus.y - 0.258 + 0.182 * smooth(0.55, 1.01, t) + 0.055 * smooth(1.43, 1.76, t),
+            focus.z - 0.051 * sin(yaw),
+            38,
+          )
+        }
       } else {
         const x = g.x * 0.61 - f.ox * 0.39,
           z = g.z * 0.61 - f.oz * 0.39
@@ -279,6 +305,7 @@ export function lastFerry(scene, assets, effects, pipe) {
         )
       }
     }
+    set(f, u, impact, c)
     c.updateProjectionMatrix()
     c.updateMatrixWorld()
     pipe.resetPulse()

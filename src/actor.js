@@ -374,7 +374,7 @@ export function makeHero(asset, scene, weapon, catalyst, lyre, orchid, lions, la
         const recoil = Math.exp(-10 * (g.field.clock - g.field.lastWound)) * (down ? 0.18 : 1)
         obj.rotation.x = Math.cos(g.field.hurtDir) * recoil * 0.27
         obj.rotation.z = -Math.sin(g.field.hurtDir) * recoil * 0.27
-        style.flash.value = recoil
+        style.flash.value = recoil * (g.field.cast?.id === 'heir' ? 0.23 : 1)
       }
       lastSpin = down ? spinAtHit * (1 - smooth(0, 0.27, down)) : p[18] * rad
       alignToGround(ctrl, g, down, lastSpin)

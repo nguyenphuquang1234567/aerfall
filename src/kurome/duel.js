@@ -1,3 +1,4 @@
+import * as sweet from './sweet.js'
 import { campaign, marchMusic, kingdomSounds, decrees, advance, decree, condemned } from './kingdom.js'
 import {
   slashes,
@@ -11,7 +12,7 @@ import {
 import { blows, riseAt, muster, lock, inReach, cross } from './retainers.js'
 import { vows, cues, verses, inscribe, bound, listen, dancerPose } from './bond.js'
 import { BossRift, Theatre, rim } from '../rift/duel.js'
-import { smooth, clamp, turn, lerp } from '../combat.js'
+import { smooth, clamp, turn } from '../combat.js'
 const { cos, sin, hypot, abs, atan2, min, max, PI } = Math
 // Contact time, command, advance notice, damage, transient, camera impulse.
 // Animation, audio, collision and the ground inlay all read this one score.
@@ -44,23 +45,7 @@ export const moves = {
     [4.62, 'dust', 0.51, 0.77],
   ]),
   sisters: score('Eternal Sisterhood', 36.8, vows, cues, true),
-  heir: score(
-    'A Sword by Inheritance',
-    4.32,
-    [
-      [1.36, 'legacy', 1.32, 3020, 'iaido', 0.46],
-      [2.41, 'legacy', 0.98, 2720, 'silver', 0.42],
-      [3.56, 'legacy', 1.09, 3510, 'cutoff', 0.67],
-    ],
-    [
-      [0, 'silver'],
-      [0.78, 'velvet', 0.34, 1.35],
-      [1.51, 'hush', 0.47],
-      [2.43, 'silk', 0.51, 1.26],
-      [3.17, 'silver'],
-      [3.56, 'iaido', 0.65],
-    ],
-  ),
+  heir: score('Sweet Madness', sweet.duration, sweet.cuts, sweet.music),
   tailor: score(
     'The Tailor’s Due',
     3.94,
@@ -133,7 +118,7 @@ export const moves = {
 export const sounds =
   'hush silver iaido velvet scissor snip key tick glass breath needle silk dancers waltz shoe chime fall pull loom palm pluck cutoff bye plant tomb unfold pike scythe axe reel verdict dust draw rush heave vaultaxe heirloom carmine ivory harrow coronet spindle'
     .split(' ')
-    .concat(phantomClips, kingdomSounds)
+    .concat(phantomClips, kingdomSounds, sweet.sweetClips)
     .map((k) => 'kn_' + k)
 const cue = (g, k, vol = 0.57, rate = 1, pan = 0) => g.emit('cue', ['kn_' + k, vol, rate, pan])
 const pt = (x, z) => ({ x, z })
@@ -152,7 +137,7 @@ export const directions = {
   inter: 'Leave the landing site',
   execute: 'Sidestep or attack on contact',
   ...verses,
-  legacy: 'Slip inside the sword’s reach',
+  ...sweet.advice,
   close: 'Leave the open blades',
   open: 'Return between the blades',
   past: 'Lead the nails away, then leave',
@@ -172,6 +157,7 @@ export function danger(p, x, z) {
   if (!p || p.canceled) return false
   const d = near(p, x, z)
   if (p.kingdom) return condemned(p, x, z)
+  if (p.sweet) return sweet.inReach(p, x, z)
   if (p.phantom) return inCut(p, x, z)
   switch (p.kind) {
     case 'pierce':
@@ -188,8 +174,6 @@ export function danger(p, x, z) {
     case 'fold':
     case 'locket':
       return bound(p, x, z)
-    case 'legacy':
-      return d >= p.inner && d <= p.r
     case 'close':
     case 'open': {
       const u = (x - p.x) * cos(p.yaw) - (z - p.z) * sin(p.yaw)
@@ -251,6 +235,11 @@ function order(f, g, a, i) {
     a.marks.push(p)
     return
   }
+  if (a.id === 'heir') {
+    sweet.lockStep(p, a, f, g)
+    a.marks.push(p)
+    return
+  }
   const H = a.marks[0]
   if (a.id === 'phantom') {
     p.phantom = true
@@ -275,23 +264,6 @@ function order(f, g, a, i) {
     case 'locket':
       inscribe(p, a)
       break
-    case 'legacy': {
-      const origin = i
-        ? limit(
-            pt(
-              T.x + sin(yaw + sign * (i === 1 ? 1.87 : -1.4)) * 3.45,
-              T.z + cos(yaw + sign * (i === 1 ? 1.87 : -1.4)) * 3.45,
-            ),
-            12,
-          )
-        : pt(f.ox, f.oz)
-      p.x = origin.x
-      p.z = origin.z
-      p.r = i === 0 ? max(6.53, g.distance + 1.92) : i === 1 ? 6.1 : 7.38
-      p.inner = i === 1 ? 1.81 : 2.27
-      if (i === 2) f.leap = { x: f.ox, z: f.oz, X: p.x, Z: p.z, start: a.t, span: 0.63 }
-      break
-    }
     case 'close': {
       // Hinge five metres behind the target. The wide side can never
       // face the rim with no usable escape on either side.
@@ -329,6 +301,7 @@ function order(f, g, a, i) {
 const normals = ['heir', 'tailor', 'trace', 'phantom', 'retainers']
 class Opera extends Theatre {
   kurome = true
+  leap = null // Retained for replay readers. This slot now travels via locked steps.
   sounds = { enter: 'kn_hush', win: 'kn_bye', lost: 'kn_cutoff', perfect: 'kn_chime' }
   introScore = [
     [0.31, 'kn_silver', 0.54],
@@ -349,6 +322,7 @@ class Opera extends Theatre {
   }
   get hint() {
     const p = this.current
+    if (this.cast?.id === 'heir' && this.cast.t < 1.9) return 'Break her guard'
     if (p?.kind === 'sentence' && this.cast.t >= 2.47) return 'Step aside or parry'
     return p?.hint || this.cast?.hint || ''
   }
@@ -357,6 +331,7 @@ class Opera extends Theatre {
     // a timed passage or push a stationary player into a locked strike.
     if (
       (this.cast?.id === 'retainers' && this.cast.t >= 4.14 && this.cast.t < 4.6) ||
+      (this.cast?.id === 'heir' && this.cast.t >= 1.89 && this.cast.t < 6.08) ||
       (this.cast?.id === 'phantom' && this.cast.t >= 0.415 && this.cast.t < 3.1) ||
       this.cast?.id === 'sisters' ||
       this.cast?.id === 'kingdom'
@@ -371,7 +346,7 @@ class Opera extends Theatre {
   select(g) {
     // Choose an unrepeated phrase in response to spacing and player habits.
     const scores = [
-      g.distance < 5 ? 3 : 1,
+      g.distance < 5.5 ? 3 : 1,
       g.distance > 7 ? 2 : 1,
       hypot(g.vx, g.vz) > 2.6 ? 3 : 0.4,
       g.distance > 5 ? 2.9 : 1.5,
@@ -419,6 +394,7 @@ class Opera extends Theatre {
       this.hpGate = false
       this.poise = 10300
     }
+    if (id === 'heir' && g.hard) a.orders = sweet.hardCuts
     if (id === 'phantom') {
       a.bearing = atan2(g.x, g.z)
       a.back = g.yaw + PI
@@ -461,7 +437,7 @@ class Opera extends Theatre {
     }
     if (!this.hpGate && !this.cast?.ultimate && this.poise <= 0) {
       this.open = 2.75
-      this.cast = this.leap = null
+      this.cast = null
       this.idle = 0.21
       cue(g, 'glass')
       g.emit('broken')
@@ -490,18 +466,20 @@ class Opera extends Theatre {
       return
     }
     a.t += dt
-    const phantom = a.id === 'phantom'
+    const phantom = a.id === 'phantom',
+      madness = a.id === 'heir'
     if (a.id === 'kingdom') advance(this, g, a)
     // Announce the next entry in advance. The bright mark is always the
     // only armed edge, even if two targets have already been committed.
-    if (phantom) {
+    if (phantom || madness) {
       while (a.marks.length < a.orders.length) {
         const j = a.marks.length,
           row = a.orders[j]
         if (a.t < row[0] - row[2]) break
         order(this, g, a, j)
       }
-      phantomStep(this, g, a, dt)
+      if (madness) sweet.advance(this, g, a, dt)
+      else phantomStep(this, g, a, dt)
     }
     while (a.sound < a.music.length && a.music[a.sound][0] <= a.t) {
       const [, name, v, rate, pan] = a.music[a.sound++]
@@ -509,24 +487,18 @@ class Opera extends Theatre {
         ? cueSide(a.marks[pan], this.view ?? a.view)
         : a.id === 'kingdom'
           ? (pan ?? 0) * a.sign * cos((this.view ?? a.view) - a.view)
-          : a.id === 'retainers'
+          : a.id === 'retainers' || madness
             ? (pan ?? 0) * a.sign
             : 0
       cue(g, name, v, rate, side)
     }
     const i = a.fired,
       o = a.orders[i]
-    if (!phantom && o && !this.current && a.t >= o[0] - o[2]) order(this, g, a, i)
+    if (!phantom && !madness && o && !this.current && a.t >= o[0] - o[2]) order(this, g, a, i)
     const p = this.current
     if (p?.kind === 'past') {
       const n = p.nodes.length
       if (n < 8 && a.t >= 0.21 * n + 0.09) p.nodes.push(pt(this.x, this.z))
-    }
-    const j = this.leap
-    if (j) {
-      const k = smooth(0, j.span, a.t - j.start)
-      this.move(g, lerp(j.x, j.X, k), lerp(j.z, j.Z, k))
-      if (k === 1) this.leap = null
     }
     if (a.id === 'sisters') {
       if (listen(this, p, a.t)) cue(g, 'tick', 0.77, p.aligned ? 1.27 : 0.79)
@@ -550,8 +522,18 @@ class Opera extends Theatre {
             : a.id === 'ball'
               ? dancer(a, a.t)
               : atan2(g.x, g.z)
-    if (!phantom) this.yaw = turn(this.yaw, face, 1 - Math.exp(-dt * 8))
-    if (p && a.t >= p.time) {
+    if (!phantom && !madness) this.yaw = turn(this.yaw, face, 1 - Math.exp(-dt * 8))
+    if (madness) {
+      const strike = p && a.t >= p.time
+      const blade = strike ? p : a.marks[i - 1]
+      if (strike) a.fired++
+      sweet.contact(this, g, a, blade, strike)
+      if (strike) g.emit('accent', { a, i })
+      if (!this.life) return
+      if (a.fired === a.beats.length) a.hint = 'Strike now'
+      else if (blade?.parried) a.hint = 'Parried'
+      else if (strike) a.hint = directions[a.orders[a.fired][1]]
+    } else if (p && a.t >= p.time) {
       a.fired++
       if (!p.canceled) {
         const safe = !danger(p, this.x, this.z)
@@ -625,13 +607,9 @@ class Opera extends Theatre {
         cue(g, 'chime', 0.68)
         g.emit('broken')
       }
-      this.cast = this.leap = null
+      this.cast = null
       this.idle = a.ultimate ? 0.83 : this.hpGate ? 0.01 : [0.35, 0.17, 0.08][this.phase - 1]
     }
-  }
-  end(g, win) {
-    this.leap = null
-    super.end(g, win)
   }
 }
 export class Kurome extends BossRift {

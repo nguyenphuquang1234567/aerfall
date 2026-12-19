@@ -42,6 +42,7 @@ export function pipeline(renderer, scene, effects, camera) {
     center = { value: new T.Vector2() },
     aria = { value: 0 },
     verdict = { value: 0 },
+    overdrive = { value: new T.Vector2() },
     night = { value: 0 },
     eclipse = { value: 0 },
     furnace = { value: 0 },
@@ -54,7 +55,7 @@ export function pipeline(renderer, scene, effects, camera) {
     wave = { value: 0 },
     bloom = { value: 1 }
   const copy = screen(
-    `uniform float aria,night,eclipse,ocean,dusk,jungle,furnace,festival,time;uniform sampler2D depthMap; uniform vec2 size;
+    `uniform vec2 overdrive; uniform float aria,night,eclipse,ocean,dusk,jungle,furnace,festival,time;uniform sampler2D depthMap; uniform vec2 size;
  float zAt(vec2 uv){return 10.8/max(.001,180.-texture2D(depthMap,uv).r*179.94);}
  void main(){
   vec3 col=safeColor(texture2D(base,v).rgb);
@@ -66,6 +67,16 @@ export function pipeline(renderer, scene, effects, camera) {
   col=mix(col,vec3(.037,.024,.063),ink*.57);
   col*=mix(vec3(1.),vec3(.29,.31,.57),aria*smoothstep(2.,9.,z));
   col*=mix(vec3(1.),vec3(.068,.125,.29),night*.83+dark*.17);
+  if(overdrive.x>0.){
+    float rear=smoothstep(3.9,7.7,z);
+    float side=smoothstep(.145,.65,length((v-.5)*vec2(1.32,1.)));
+    float amount=clamp(overdrive.x*(.33+.7*rear+.33*side),0.,1.);
+    float l=dot(col,vec3(.23,.66,.11));
+    // Suppress the warm lanterns behind the fighters as the edge is
+    // drawn. Leave the red threat and steel in the later, linear FX pass.
+    col=mix(col,mix(col*vec3(.46,.25,.51),l*vec3(.24,.18,.42),.58),amount);
+    col*=1.-overdrive.y*(.19+.53*rear+.19*side);
+  }
   float portrait=smoothstep(1.42,2.6,z);
   col*=mix(vec3(2.55,2.04,1.45),vec3(.62,.44,.86),portrait)*eclipse+(1.-eclipse);
   if(festival>.001){
@@ -130,6 +141,7 @@ export function pipeline(renderer, scene, effects, camera) {
     {
       base: { value: opaque.texture },
       aria,
+      overdrive,
       night,
       eclipse,
       ocean,
@@ -188,6 +200,13 @@ export function pipeline(renderer, scene, effects, camera) {
   col*=exposure*(1.035-.43*dot(v-.5,v-.5));
   col=mix(vec3(dot(col,vec3(.2126,.7152,.0722))),col,1.10);
   col+=flash*vec3(.62,.48,.32)+w*vec3(.14,.08,.03);
+  if(verdict<0.){
+    float value=dot(col,vec3(.26,.6,.14));
+    float pigment=smoothstep(.09,.78,col.r-1.62*col.g);
+    vec3 paper=mix(vec3(.006,.004,.013),vec3(1.38,1.28,1.13),smoothstep(.19,.34,value));
+    vec3 edge=mix(vec3(1.5,.006,.018),vec3(3.6,2.2,1.35),smoothstep(.8,1.72,col.g));
+    col=mix(col,mix(paper,edge,pigment),-verdict);
+  }
   if(verdict>0.){
     float l=dot(col,vec3(.28,.61,.11));
     float dye=smoothstep(.068,.38,col.r-col.g*1.6);
@@ -308,6 +327,19 @@ export function pipeline(renderer, scene, effects, camera) {
         !reduced && cast?.id === 'kingdom' && cast.fired === cast.beats.length
           ? 0.86 * (1 - smooth(0.028, 0.116, cast.t - cast.beats.at(-1)))
           : 0
+      overdrive.value.set(0, 0)
+      if (cast?.id === 'heir') {
+        const time = cast.t,
+          end = time - cast.marks[6]?.contactAt
+        const tense = smooth(1.56, 1.85, time) - smooth(5.8, 6.69, time)
+        const breath = smooth(4.99, 5.37, time) - smooth(5.498, 5.59, time)
+        const dip = smooth(2.024, 2.186, time) - smooth(2.217, 2.44, time)
+        overdrive.value.set(
+          (reduced ? 0.43 : 0.92) * tense * (1 - night.value),
+          reduced ? 0 : breath + 0.66 * dip,
+        )
+        if (!reduced && end >= 0 && end < 0.058) verdict.value = -0.92 * (1 - smooth(0.021, 0.057, age))
+      }
       aria.value = cast
         ? (cast.ultimate ? 0.79 : 0.39) *
           smooth(0, 0.43, cast.t) *

@@ -107,7 +107,7 @@ export function pilot(g, strike = true) {
       }
       return go(p.exit.x, p.exit.z)
     }
-    if (p.phantom) {
+    if (p.phantom || (p.sweet && !strike)) {
       if (!p.exit) {
         const side = p.x * p.c - p.z * p.s > 0 ? -1 : 1
         const k = side * (p.r + 0.69)
@@ -131,10 +131,6 @@ export function pilot(g, strike = true) {
       const s = x * cos(p.yaw) - z * sin(p.yaw) < 0 ? 1 : -1
       if (d < 0.19 && danger(p, f.x, f.z) && !g.cd.dash) g.press('dash')
       return offset({ x, z }, p.kind === 'open' ? 0 : s * 5.07)
-    }
-    if (p.kind === 'legacy' && !strike) {
-      if (d < 0.17 && danger(p, f.x, f.z) && !g.cd.dash) g.press('dash')
-      return go(p.x, p.z)
     }
   }
   if (p && danger(p, f.x, f.z) && d < 0.2 && !g.cd.dash) g.press('dash')

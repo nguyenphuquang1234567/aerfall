@@ -8,7 +8,7 @@ import { clamp } from '../combat'
 // Positive inside the cut. The physical footprint is taken from duel.order,
 // including the snapped trail and open half-planes.
 const type = [
-  'legacy',
+  null, // Retired slot.
   'close',
   'open',
   'past',
@@ -38,7 +38,6 @@ export function inlay(parent, crest, stave, plates, noise) {
     center: { value: new T.Vector2() },
     axis: { value: new T.Vector2() },
     r: { value: 0 },
-    inner: { value: 0 },
     nodes: { value: Array.from({ length: 8 }, () => new T.Vector2()) },
     count: { value: 0 },
     mode: { value: 0 },
@@ -55,7 +54,7 @@ export function inlay(parent, crest, stave, plates, noise) {
       uniforms: U,
       vertexShader: `varying vec2 deck;void main(){deck=vec2(position.x,-position.y);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
       fragmentShader: `
- varying vec2 deck;uniform vec2 center,axis,nodes[8];uniform float time,progress,age,life,r,inner;uniform int count,mode;
+ varying vec2 deck;uniform vec2 center,axis,nodes[8];uniform float time,progress,age,life,r;uniform int count,mode;
  float ink(float d,float w){float a=max(.013,fwidth(d)*.7);return 1.-smoothstep(w-a,w+a,abs(d));}
  ${music}
  ${embroidery}
@@ -64,7 +63,6 @@ export function inlay(parent, crest, stave, plates, noise) {
    vec2 nearestNode=vec2(0.);
    vec2 q=deck-center;float x=dot(q,axis),z=dot(q,vec2(-axis.y,axis.x)),d=length(q);
    float edge=r-d;bool refuge=false;
-   if(mode==0)edge=min(r-d,d-inner);
    if(mode==1||mode==2){edge=min(.69*z+1.14-abs(x),z+1.1); if(mode==2)edge=-edge;}
    if(mode==7||mode==8)edge=-edge;
    if(mode==3||mode==4||mode==10||mode==11||mode==12){
@@ -179,7 +177,6 @@ export function inlay(parent, crest, stave, plates, noise) {
     const axis = p.kind === 'hand' ? a.view : p.yaw
     U.axis.value.set(Math.cos(axis), -Math.sin(axis))
     U.r.value = p.r
-    U.inner.value = p.inner || 0
     if (a.id === 'ball') {
       U.turn.value = dancer(a, a.t)
       const elapsed = a.t - a.beats[Math.max(0, a.fired - 1)]

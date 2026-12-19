@@ -1,3 +1,13 @@
+import {
+  biscuitGrip,
+  edgeKeys,
+  snack,
+  phrases,
+  steps,
+  tremor,
+  expression,
+  expressionAt,
+} from './sweetPose'
 import * as T from 'three'
 import { separateFringe } from './fringe'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -264,24 +274,7 @@ const tracks = {
     [0.72, bow],
     [0.82, idle],
   ],
-  heir: [
-    [0, idle],
-    [0.39, P(0.14, -0.64, 0.17, -0.17, pull, hilt, 0.28, 0.18)],
-    [1.08, P(0.25, -1.05, 0.38, 0.02, pluck, hilt, -0.15, 0.06)],
-    [1.27, P(0.21, -0.83, 0.24, 0.09, command, hilt, -0.1, -0.13)],
-    [1.36, P(0.13, 0.68, 0.09, -0.19, trail, arm, 1.28, -0.12)],
-    [1.58, P(0.21, 1.19, 0.31, -0.11, trail, reach, 1.32, 0.2)],
-    [1.99, P(0.06, 0.57, -0.1, 0.01, pluck, high, 0.64, -0.19)],
-    [2.33, P(0.09, 0.61, -0.08, 0.16, command, high, 0.73, -0.09)],
-    [2.41, P(0.18, -0.2, 0.3, -0.17, pull, arm, 0.12, 0.17)],
-    [2.54, fold],
-    [2.91, P(0.08, -1.1, -0.11, 0.31, trail, high, 1.37, -0.19)],
-    [3.22, P(0.21, -0.89, 0.25, 0.07, pull, high, 1.12, 0.21)],
-    [3.45, P(0.17, -0.73, 0.28, 0.11, pluck, high, 1.27, 0.18)],
-    [3.56, P(0.27, 0.83, 0.51, 0.14, command, reach, 0.34, 0.2)],
-    [3.73, P(0.31, 1.11, 0.66, 0.08, trail, hilt, 0.16, 0.24)],
-    [4.32, idle],
-  ],
+  heir: phrases(P, idle),
   tailor: [
     [0, idle],
     [0.46, P(0.071, 0.47, 0.04, 0.16, pluck, hilt, 0.35, -0.15)],
@@ -505,6 +498,8 @@ export function puppeteer(scene, model) {
   root.updateMatrixWorld(true)
   const thigh = [new V(), new V()],
     patella = [new V(), new V()]
+  const sweet = { value: new T.Vector4() }
+  const pinch = { value: 0 }
   let skin
   model.traverse((o) => {
     if (o.isMesh) {
@@ -520,12 +515,14 @@ export function puppeteer(scene, model) {
       m.userData.motion = motion
       m.userData.candle = { value: 0 }
       m.onBeforeCompile = (s) => {
+        s.uniforms.sweet = sweet
+        s.uniforms.pinch = pinch
         s.uniforms.sway = motion
         s.uniforms.candle = m.userData.candle
         s.uniforms.thigh = { value: thigh }
         s.uniforms.patella = { value: patella }
         s.vertexShader =
-          'uniform vec3 thigh[2], patella[2]; uniform vec2 sway; attribute float _panel; varying float panel; varying vec3 restPoint;\n' +
+          'uniform float pinch; attribute vec3 pinchOffset; uniform vec4 sweet; uniform vec3 thigh[2], patella[2]; uniform vec2 sway; attribute float _panel; varying float panel; varying vec3 restPoint;\n' +
           s.vertexShader.replace(
             '#include <begin_vertex>',
             `
@@ -534,6 +531,8 @@ export function puppeteer(scene, model) {
         float ends=smoothstep(.803,.831,position.y)*(1.-smoothstep(.835,.936,position.y));
         ends*=max(smoothstep(.061,.079,abs(position.x)),1.-smoothstep(-.006,.015,position.z));
         transformed.xz+=sway*ends;
+        if(_panel==1.) transformed.xz+=sweet.x*sway*(1.-smoothstep(.47,.59,position.y))*.61;
+        transformed+=pinch*pinchOffset;
         `,
           )
         // Push the outside of each pleat clear of the animated thigh.
@@ -554,11 +553,12 @@ export function puppeteer(scene, model) {
         `,
         )
         s.fragmentShader =
-          'uniform float candle; varying float panel; varying vec3 restPoint;\n' +
+          'uniform vec4 sweet; uniform float candle; varying float panel; varying vec3 restPoint;\n' +
           s.fragmentShader.replace(
             '#include <map_fragment>',
             `
         #include <map_fragment>
+        ${expression}
         // The input sword lay against the pleats. Remove the red reflection
         // and skin spill only on the cloth island beneath the belt.
         if(panel>.5 && panel<1.5 && restPoint.y<.578){
@@ -577,6 +577,7 @@ export function puppeteer(scene, model) {
  float rim=pow(max(.0001,1.-abs(dot(normal,normalize(vViewPosition+vec3(1.e-6))))),3.);
  outgoingLight=diffuseColor.rgb*.84+outgoingLight*.27+vec3(.35,.095,.068)*rim+emissive;
  outgoingLight*=1.-candle*vec3(.13,.235,.226);
+ outgoingLight+=sweet.w*vec3(.82,.004,.026)*rim;
  outgoingLight+=candle*vec3(.67,.21,.068)*rim;
  #include <opaque_fragment>`,
         )
@@ -588,6 +589,7 @@ export function puppeteer(scene, model) {
       o.bind = o.getWorldQuaternion(new Q())
     }
   })
+  biscuitGrip(skin.geometry)
   separateFringe(skin)
   const legs = [1, -1].map((s) => {
     const bone = (n) => b[(s === 1 ? 'Left' : 'Right') + n],
@@ -633,6 +635,10 @@ export function puppeteer(scene, model) {
     pinNormal = new V(),
     pinSide = new V(),
     down = new Q().setFromAxisAngle(new V(1, 0, 0), PI)
+  const provisions = snack(scene, b)
+  root.addEventListener('removed', provisions.dispose)
+  // The left hand solves to the right forearm on recovery, so pose that arm first.
+  const arms = [legs[1], legs[0]]
   const land = landing()
   const play = posePlayer(tracks, idle, ready, [4, 7, 10, 13], 0.145),
     pivot = footwork(legs, { threshold: 0.26, duration: 0.16, height: 0.055, shift: 0.027 })
@@ -671,7 +677,21 @@ export function puppeteer(scene, model) {
     last = time
     const p = play(f, id, t)
     const glide = id === 'ball' ? smooth(1.48, 2.92, t) * (1 - smooth(19.06, 19.33, t)) : 0
-    const leap = f.leap ? sin(PI * smooth(0, f.leap.span, t - f.leap.start)) : 0
+    const madness = id === 'heir'
+    const strain = madness ? tremor(t) : 0
+    const tension = madness ? smooth(1.66, 2.11, t) - smooth(6.88, 7.64, t) : 0
+    pinch.value = madness
+      ? smooth(0.17, 0.354, t) -
+        smooth(1.28, 1.69, t) +
+        0.52 * (smooth(5.98, 6.39, t) - smooth(7.12, 7.57, t))
+      : 0
+    if (madness) expressionAt(sweet.value, t)
+    else sweet.value.set(0, 0, 0, 0)
+    const bound = madness
+      ? 0.72 * sin(PI * smooth(2.31, 2.648, t)) +
+        1.8 * sin(PI * smooth(3.389, 3.695, t)) +
+        1.23 * sin(PI * smooth(4.448, 4.694, t))
+      : 0
     const jump = flight ? sin(PI * smooth(0.13, 0.75, t)) : 0
     const boundLift =
       id === 'sisters'
@@ -686,20 +706,25 @@ export function puppeteer(scene, model) {
       boundLift +
       0.122 * flightStep +
       glide * (0.42 + 0.24 * cos(t * 3.2) + 2.46 * smooth(16.39, 18.96, t)) +
-      leap * 1.13 +
+      bound * 0.096 +
       jump * 0.94
     const pose = land(
       id,
       dt,
       reset,
       height,
-      Math.max(jump, leap, glide, flightStep, Math.min(1, boundLift * 2)),
+      Math.max(jump, bound, glide, flightStep, Math.min(1, boundLift * 2)),
     )
     const air = pose.air
     const flash = id === 'phantom',
       royal = id === 'kingdom'
-    const st = pivot(f.yaw, air, dt, reset || (flash && t > 0.435 && t < 3.12))
-    const seat = flash ? smooth(0.09, 0.33, t) - smooth(3.09, 3.46, t) : 0
+    const st = pivot(
+      f.yaw,
+      air,
+      dt,
+      reset || (madness && t > 1.88 && t < 6.45) || (flash && t > 0.435 && t < 3.12),
+    )
+    const seat = madness ? 0.89 * tension : flash ? smooth(0.09, 0.33, t) - smooth(3.09, 3.46, t) : 0
     let kick = 0,
       drive = 0,
       trailLeg = -1
@@ -713,8 +738,19 @@ export function puppeteer(scene, model) {
         trailLeg = mark.index === 1 || mark.index === 3 ? 1 : -1
         break
       }
+    if (madness)
+      for (const mark of a.marks) {
+        if (t < mark.launch || t > mark.time + 0.147) continue
+        drive = sin(PI * smooth(mark.launch, mark.time + 0.069, t))
+        trailLeg = mark.index % 2 ? 1 : -1
+        kick = sin(PI * smooth(mark.time - 0.06, mark.time + 0.147, t))
+        break
+      }
     const hurt = exp(-max(0, time - f.hitAt) * 17),
-      breath = sin(time * 2.5)
+      breath =
+        madness && t > 5.81
+          ? sin(time * 2.5) + 2.62 * sin((t - 5.81) * 12) * (1 - smooth(6.7, 7.76, t))
+          : sin(time * 2.5)
     const snap = id === 'sisters' && a.marks[a.fired - 1]?.cut ? t - a.marks[a.fired - 1].time : -1
     const recoil = snap >= 0 ? sin(16 * snap) * exp(-4 * snap) : 0
     const ritual = id === 'retainers'
@@ -727,9 +763,12 @@ export function puppeteer(scene, model) {
         ? smooth(4.49, 4.9, t) - smooth(4.93, 5.24, t)
         : 0
     const snapLight = ritual ? max(0, 1 - 12 * Math.min(abs(t - 0.46), abs(t - 4.34))) : 0
-    const y = p[1] + 0.32 * recoil,
+    // Counter-rotate the head on each footfall. Hips lead the shoulder
+    // through the cut, then the trailing sleeve catches up during braking.
+    const torque = madness ? -drive * trailLeg : 0
+    const y = p[1] + 0.32 * recoil + 0.029 * strain,
       x = p[2] - 0.28 * recoil + 0.014 * breath - hurt * 0.11,
-      z = p[3] + st.lean
+      z = p[3] + st.lean + 0.012 * strain
     for (const m of mat) {
       m.emissive.setRGB(
         hurt * 0.38 + snapLight * 0.21,
@@ -749,14 +788,20 @@ export function puppeteer(scene, model) {
       const k = 1 - exp(-dt * 12)
       sway.x +=
         k *
-        (0.007 * y +
+        ((madness ? 0.013 : 0.007) * y +
           kick * 0.01 * y +
           0.009 * snapLight +
           0.004 * air * sin(6 * time) +
           0.002 * sin(3 * time) -
           sway.x)
       sway.y +=
-        k * (-0.016 * drive - 0.009 * kick - 0.009 * x - 0.008 * air + 0.002 * cos(3.6 * time) - sway.y)
+        k *
+        (-(madness ? 0.034 : 0.016) * drive -
+          0.009 * kick -
+          0.009 * x -
+          0.008 * air +
+          0.002 * cos(3.6 * time) -
+          sway.y)
     }
     root.visible = !hide && !a?.vanished
     root.rotation.y = 0
@@ -765,10 +810,10 @@ export function puppeteer(scene, model) {
     const h = b.Hips
     h.position.copy(h.start)
     h.position.y -= p[0] + st.y + 0.006 * breath
-    h.position.x += st.x - z * 0.12
+    h.position.x += st.x - z * 0.12 + 0.061 * torque
     h.position.z += 0.063 * drive + 0.077 * step + 0.081 * dash
     h.parent.worldToLocal(h.position)
-    angle(h, 0.12 * x, (0.22 + 0.23 * seat) * y, 0.32 * z)
+    angle(h, 0.12 * x, (0.22 + 0.23 * seat) * y + 0.248 * torque, 0.32 * z)
     angle(b.Spine02, 0.41 * x, 0.46 * y, 0.59 * z)
     angle(b.Spine01, 0.73 * x, 0.73 * y, 0.77 * z)
     body.setFromEuler(e.set(x, y, z, 'YXZ'))
@@ -777,10 +822,11 @@ export function puppeteer(scene, model) {
     angle(
       b.Head,
       0.22 * x + p[17],
-      y * 0.22 + 0.045 * sin(time * 1.53) + 1.29 * glance,
-      z * 0.36 - 0.04 * cos(time * 1.94),
+      y * (madness && tension ? 0.11 : 0.22) + 0.045 * sin(time * 1.53) + 1.29 * glance,
+      z * 0.36 - 0.04 * cos(time * 1.94) + (madness ? 0.111 * sweet.value.y : 0),
     )
-    for (const { leg, shin, ankle, arm, fore, wrist, s, lift, yaw } of legs) {
+    provisions.update(root, madness ? t : -1)
+    for (const { leg, shin, ankle, arm, fore, wrist, s, lift, yaw } of madness ? arms : legs) {
       const heading = turn(st.yaw, yaw, 1) - st.yaw
       leg.getWorldPosition(hip)
       const stride = royal ? (s > 0 ? 0.58 * smooth(11.75, 12.25, t) : 0.5 * smooth(12.27, 12.84, t)) : 0
@@ -791,20 +837,21 @@ export function puppeteer(scene, model) {
           ankle.start.y +
             (royal ? 0.116 * sin((PI * stride) / (s > 0 ? 0.58 : 0.5)) : 0) +
             lift +
-            drive * (s === trailLeg ? 0.218 : 0.082) +
-            kick * (s === trailLeg ? 0.096 : 0) +
+            (madness ? 0 : drive * (s === trailLeg ? 0.218 : 0.082)) +
+            kick * (!madness && s === trailLeg ? 0.096 : 0) +
             air * (s > 0 ? 0.08 : 0.19) +
             (s > 0 ? 0.091 * sin(PI * step) : 0.115 * sin(PI * dash)),
           s * 0.124 +
             stride * 2 -
             pace -
             0.08 * smooth(0.1, 0.58, stride) * s +
-            seat * (s === trailLeg ? -0.194 : 0.214) -
+            (madness ? 0 : seat * (s === trailLeg ? -0.194 : 0.214)) -
             drive * 0.18 -
             air * 0.22 +
             (s > 0 ? 0.161 * step + 0.16 * dash : -0.103 * dash),
         )
         .applyAxisAngle(up, heading)
+      if (madness) steps(a, f, t, s, foot)
       v.subVectors(foot, hip)
       const l = clamp(v.length(), 0.05, leg.len + shin.len - 0.00001),
         mid = (l * l + leg.len ** 2 - shin.len ** 2) / (2 * l)
@@ -838,22 +885,49 @@ export function puppeteer(scene, model) {
         d.normalize().lerp(v.subVectors(hinge, hip).normalize(), planted)
         dir.normalize().lerp(v.subVectors(socket, hinge).normalize(), planted)
       }
+      if (madness) provisions.solve(arm, fore, s > 0, d, dir)
       aim(arm, d)
       aim(fore, dir)
       aim(wrist, dir)
+      if (madness && s > 0) provisions.hand(wrist, dir, set)
       wrist.getWorldPosition(v)
       if (s < 0) {
         grip.place(v, dir, body, p[16], 0, 0, 0)
+        grip.palm.scale.set(1 + 0.036 * tension, 1 - 0.035 * tension, 1 - 0.052 * tension)
         blade.position.copy(grip.joint)
         blade.quaternion.copy(grip.rot)
-        if (flash || royal) {
-          const w = royal
-            ? smooth(0.08, 0.53, t) -
-              smooth(2.35, 2.86, t) +
-              smooth(12.25, 12.95, t) -
-              smooth(14.97, 15.75, t)
-            : smooth(0.06, 0.297, t) - smooth(3.18, 3.436, t)
-          const guide = edge(t, socket, royal ? royalEdge : phantomEdge)
+        if (flash || royal || madness) {
+          const w = madness
+            ? smooth(0.03, 0.32, t) - smooth(7.51, 7.836, t)
+            : royal
+              ? smooth(0.08, 0.53, t) -
+                smooth(2.35, 2.86, t) +
+                smooth(12.25, 12.95, t) -
+                smooth(14.97, 15.75, t)
+              : smooth(0.06, 0.297, t) - smooth(3.18, 3.436, t)
+          const guide = edge(t, socket, madness ? edgeKeys : royal ? royalEdge : phantomEdge)
+          if (madness) {
+            // Aim the curved steel through the centre of the committed
+            // footprint. This is in the planted hip frame, independent of
+            // the player's live position. The outer edge bends 68 mm.
+            for (const m of a.marks) {
+              const weight = 1 - smooth(0, 0.093, abs(t - m.time))
+              if (!weight) continue
+              const along = m.reach - v.z - 0.075 * dir.z
+              const side = v.x + 0.075 * dir.x + 0.068 * clamp(along / 1.075)
+              guide.applyAxisAngle(up, weight * Math.atan2(-side, max(0.32, along)))
+              break
+            }
+            guide.x += strain * 0.033
+            guide.y += strain * 0.021
+            guide.normalize()
+            // A low wrist can tip the point under the floor in a deep crouch.
+            const floor = (0.135 - v.y) / 1.075
+            if (guide.y < floor) {
+              const f = sqrt(max(0, 1 - floor * floor) / max(0.00001, 1 - guide.y * guide.y))
+              guide.set(guide.x * f, floor, guide.z * f)
+            }
+          }
           // Keep the knuckles wrapped about the same axis as the tang.
           pole.copy(dir).addScaledVector(guide, -dir.dot(guide)).normalize()
           pole.multiplyScalar(0.933).addScaledVector(guide, 0.36).normalize()
@@ -894,9 +968,10 @@ export function puppeteer(scene, model) {
     root.rotation.y = st.yaw
     root.position.y = pose.height
     root.updateMatrixWorld(true)
+    if (madness) provisions.sync(root)
     root.localToWorld(hand)
     const release = id === 'sisters' ? smooth(32.26, 32.93, t) - smooth(36.18, 36.8, t) : 0
-    blade.visible = release < 1 && !(id === 'heir' && t > 1.67 && t < 2.68)
+    blade.visible = release < 1
     blade.scale.setScalar(1 - release)
     blade.localToWorld(tip.set(0.07, 1.027, 0))
     b.Head.getWorldPosition(focus)
