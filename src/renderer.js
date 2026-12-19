@@ -89,10 +89,10 @@ export function pipeline(renderer, scene, effects, camera) {
       float u=dot(q,vec2(.75,-.66*split.z));
       float h=dot(q,vec2(.66*split.z,.75));
       float dry=fract(sin(floor(h*460.+u*3.))*1997.17);
-      float rag=abs(h)+abs(u)*.13+dry*.14;
-      float fiber=1.-smoothstep(.15,.52,rag);
+      float rag=abs(h)+abs(u)*.22+dry*.12;
+      float fiber=1.-smoothstep(.067,.46,rag);
       vec3 paper=mix(vec3(.008,.002,.012),vec3(1.35,.023,.034),fiber);
-      paper=mix(paper,vec3(1.7,1.52,1.29),smoothstep(.71,.93,fiber));
+      paper=mix(paper,vec3(1.7,1.52,1.29),smoothstep(.79,.97,fiber));
       vec3 printInk=mix(vec3(.003,.001,.007),vec3(.77,.007,.014),smoothstep(.29,.36,l));
       col=mix(col,mix(paper,printInk,max(figure,.89*ink)),-verdict);
     }
@@ -221,8 +221,9 @@ export function pipeline(renderer, scene, effects, camera) {
     vec2 axis=vec2(.75,-.66*split.z);
     vec2 q=(v-split.xy)*vec2(size.x/size.y,1.);
     float d=dot(q,vec2(-axis.y,axis.x));
-    float slip=sign(d)*(1.-smoothstep(.01,.175,abs(d)));
-    p=clamp(p+axis*vec2(size.y/size.x,1.)*slip*.022*split.w,.001,.999);
+    float slip=(2.*smoothstep(-.028,.028,d)-1.)*(1.-smoothstep(.031,.132,abs(d)));
+    slip*=1.-smoothstep(.078,.27,abs(dot(q,axis)));
+    p=clamp(p+axis*vec2(size.y/size.x,1.)*slip*.013*split.w,.001,.999);
   }
   vec3 col=texture2D(base,p).rgb;
   if(w>.001){col.r=texture2D(base,p-diff*w*.027).r;col.b=texture2D(base,p+diff*w*.023).b;}

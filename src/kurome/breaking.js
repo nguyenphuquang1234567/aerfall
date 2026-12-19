@@ -2,60 +2,73 @@
 // coordinates as the locked step, even as the scene rebases under the player.
 import * as T from 'three'
 import { layer, haze } from './inkwake'
-import { V } from '../mesh'
+import { edgeInk } from './sweetEdge'
+import { V, surface } from '../mesh'
 import { smooth } from '../combat'
 const { hypot } = Math
 
-// A single slash of torn lacquer laid across the contact. A solid ivory
-// cutting edge parts two asymmetric masses of ink. Let the bristles break
-// into islands as the lacquer thins, then leave just the cut in the floor.
+// A hooked, folded edge opens at the contact and separates into slivers.
+// Coordinates stay in metres even as the trailing fibres peel away.
 const print =
-  haze +
+  edgeInk +
   `
   varying vec2 stroke;
   uniform float elapsed;
   void main(){
     float z=gap();
-    if(z<0.)discard;
-    float u=stroke.x,v=stroke.y;
-    float k=smoothstep(.0,.29,elapsed);
-    float n=noise(vec2(.32*u-.18*k,2.7*v));
-    float hair=noise(vec2(.64*u-.43*k,15.*v+.12*n));
-    float r=abs(u+.053);
-    float end=1.-smoothstep(.44,.996,r);
-    float taper=max(.001,(1.-r)*(.63+.31*n));
-    // Pointed exit, split bristles on the entry side. Fade into the
-    // deck before it clips the stroke at the lower end of the cut.
-    float contact=smoothstep(.0,1.16,z);
-    float y=(v+.081*u*u)/max(.09,contact);
-    float diagonal=hair+.43*n;
-    float streak=sin((v*.83+u*.058+n*.034)*113.);
-    float teeth=smoothstep(.35,.65,hair+.28*n-.29*k);
-    float side=abs(y)/(y>0.?1.:.51);
-    float width=taper*(.18+.75*n+.39*teeth)*(1.-k);
-    float edge=1.-smoothstep(.013,.041,abs(y)/taper);
-    float dry=1.-smoothstep(.29,.62,side/max(.001,width));
-    float under=1.-smoothstep(.81,1.1,side/max(.001,width));
-    float breakage=smoothstep(.22,.73,hair+.23*n+.21*end-.9*k);
-    float root=1.-smoothstep(.05,.14,abs(y-.051));
-    vec3 lacquer=mix(coal,vec3(1.55,.008,.042),dry*(.28+.72*teeth));
-    lacquer=mix(lacquer,coal,smoothstep(.13,.54,y+.18*n)*teeth);
-    lacquer=mix(lacquer,coal,.77*smoothstep(.47,.92,diagonal+.26*streak));
-    lacquer+=vec3(1.4,.013,.027)*root*teeth;
-    float crack=abs(y+.075*u-.05*(n-.5));
-    float flake=(1.-smoothstep(.008,.022,crack))*(1.-teeth);
-    lacquer+=vec3(2.55,.049,.022)*flake;
-    float rim=1.-smoothstep(.006,.026,abs(y+.176-.082*u));
-    float split=1.-smoothstep(.005,.017,abs(y-.307-.173*u));
-    float gleam=max(rim*.78,split)*end*(.37+.63*teeth);
-    float blade=1.-smoothstep(.004,.009+.023*end*end*(1.-.85*k),abs(y));
-    float brush=smoothstep(.39,.78,hair+.17*streak)*smoothstep(.21,.44,abs(y));
-    gleam+=.48*brush*under;
-    vec3 c=mix(lacquer,vec3(4.6,3.1,2.24),max(edge,blade));
-    c+=gleam*vec3(2.65,.07,.09);
-    float alpha=max(under*(.26+.74*breakage),max(gleam,blade))*smoothstep(.0,.64,end);
-    gl_FragColor=vec4(min(c,vec3(5.)),alpha*(1.-smoothstep(.096,.285,elapsed))*smoothstep(.0,.43,z));
+    float x=stroke.x, y=stroke.y;
+    float aa=clamp(.62*fwidth(y),.002,.045);
+    float open=smoothstep(.0,.073,elapsed);
+    float dry=smoothstep(.029,.263,elapsed);
+    float life=1.-dry;
+    float u=clamp((x+3.28)/5.38,0.,1.);
+    float end=smoothstep(.0,.46,u)*(1.-smoothstep(.48,1.,u));
+    float split=smoothstep(.12,.75,u)*(1.-smoothstep(.76,1.,u));
+    float q=4.*u*(1.-u);
+    float age=dry*(.47+.53*smoothstep(-2.,1.,x));
+    float peel=q*(.1+.19*open+.39*age);
+    float n=noise(vec2(.21*x+.055*dry,y*2.9));
+    float grain=noise(vec2(.47*x-.07*dry,y*6.1+.035*n));
+    float ink=smoothstep(.29,.74,n+.21*grain-.43*age);
+    float heat=smoothstep(.35,.78,grain+.29*n-.27*dry);
+    // A needle-sharp edge with the flare concentrated at the crossing.
+    float ridge=filament(y,(.005*q+.012*end)*life,aa);
+    float flare=filament(y,.017*end*life+.034*end*end*life*life,aa);
+    float rim=filament(y,.044*q*life,aa);
+    float thickness=(.041+.18*n+.093*ink)*end*life;
+    float belly=filament(y-.68*thickness,thickness,aa);
+    float back=filament(y+(.045+.14*u)*q,.072*split*life*(.33+grain),aa);
+    // The hooks converge at the tip but separate along their length.
+    float hook=filament(y-peel*(.52+.69*u),(.006+.052*ink)*end,aa);
+    float nick=filament(y-peel*(.93-.74*u),(.006+.016*heat)*q,aa);
+    float broken=filament(y+peel*(.57+.36*u),(.009+.019*ink)*split,aa);
+    float spray=filament(y-(.048+.59*u)*q-peel*.56,.022*ink*end,aa);
+    float fine=filament(y+.47*q-.32*split,.005*q,aa);
+    float glints=max(nick*heat,max(fine,broken*ink));
+    float under=max(belly*(.68+.32*ink),max(back,hook)*ink);
+    float threads=max(glints,max(hook*heat,spray*heat*ink));
+    vec3 c=mix(coal,ox,.34*heat*ink);
+    c+=vec3(1.31,.002,.029)*ink*hook;
+    c=mix(c,vec3(2.37,.013,.071),max(.88*rim,threads));
+    c+=vec3(1.42,.036,.017)*flare*life;
+    c=mix(c,vec3(5.,3.84,2.87),ridge);
+    c+=vec3(1.34,.5,.15)*glints*heat;
+    float burn=smoothstep(.26,.9,dry+.24*(1.-ink));
+    float a=max(max(under,threads),max(rim,ridge))*(1.-burn*(1.-heat));
+    a*=smoothstep(.0,.23,q)*smoothstep(.0,.42,z)*(1.-smoothstep(.13,.285,elapsed));
+    if(a<.003)discard;
+    gl_FragColor=vec4(min(c,vec3(5.)),a);
   }`
+
+// The long entry leans back and the point turns toward the deck. Fold
+// the lip forward along the cutting edge, keeping the centre on the hit.
+function incisionBlade() {
+  return surface(60, 6, (u, v) => {
+    const x = u * 5.38 - 3.28
+    const y = (v - 0.5) * 1.68
+    return [x, y + 0.108 * x * x, 0.18 * x - 0.28 * Math.abs(y)]
+  })
+}
 
 const score =
   haze +
@@ -80,11 +93,11 @@ export function breakingPoint(root, u, boss) {
   const elapsed = { value: 0 }
   const slash = layer(
     root,
-    new T.PlaneGeometry(2, 2),
+    incisionBlade(),
     { ...u, elapsed },
     print,
     'varying vec2 stroke;',
-    'stroke=position.xy;',
+    'stroke=vec2(position.x,(uv.y-.5)*1.68);',
   )
   slash.name = 'Sweet Madness · sever'
   slash.renderOrder = 12
@@ -128,11 +141,8 @@ export function breakingPoint(root, u, boss) {
       slash.position.set(p.hitX, 0.94, p.hitZ).addScaledVector(front, 0.39)
       slash.quaternion.copy(camera.quaternion)
       slash.rotateZ(-0.722 * side)
-      slash.scale.set(
-        size * (5.45 + 1.64 * smooth(0, 0.086, age)),
-        size * (1.08 - 0.72 * smooth(0, 0.24, age)),
-        1,
-      )
+      const grow = size * (0.82 + 0.32 * smooth(0, 0.077, age))
+      slash.scale.set(side * grow, grow, size)
     }
     // Record only the portion that physically scrapes. Build each new
     // cross section perpendicular to the measured path of the sword tip.

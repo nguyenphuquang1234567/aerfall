@@ -143,6 +143,7 @@ try {
       }
     }
     const accents = find('Sweet Madness · cut accents')
+    const filings = find('Sweet Madness · filings')
     const sever = find('Sweet Madness · sever')
     const incision = find('Sweet Madness · incision')
     function clean() {
@@ -267,7 +268,16 @@ try {
           const geo = stream.geometry,
             attr = geo.attributes.position
           ok(geo.drawRange.count <= geo.index.count, 'Stream overflow')
-          ok(attr.array.every(Number.isFinite), 'Non-finite trail')
+          const brush = geo.attributes.brush
+          ok(attr.array.every(Number.isFinite) && brush.array.every(Number.isFinite), 'Non-finite trail')
+          // Column six lies on the true tip path. Both ends must reach
+          // the shader's zero-alpha range even on the first short swing.
+          const rows = geo.drawRange.count / (8 * 6)
+          ok(brush.getX(6) === 1 && brush.getX(9 * rows + 6) < 1e-5, 'Clipped taper')
+          for (let j = 6; j < rows * 9; j += 9) {
+            ok(brush.getX(j) >= brush.getX(j + 9), 'Reversed brush')
+            ok(brush.getY(j) === 0, 'Crest moved off the tip')
+          }
           const front = point(stream, ...v.fromBufferAttribute(attr, 6).toArray())
           ok(
             front.distanceTo(tip) < 0.014,
@@ -275,7 +285,12 @@ try {
           )
           peak = Math.max(peak, geo.drawRange.count)
         }
+        if (fx.visible && filings.visible) {
+          ok(filings.count <= filings.instanceMatrix.count, 'Filing overflow')
+          ok(filings.instanceMatrix.array.every(Number.isFinite), 'Non-finite filing')
+        }
         if (a.fired > fired) {
+          ok(stream.visible, 'Missing trail on strike ' + fired)
           const p = a.marks[fired],
             D = tip.clone().sub(base),
             q = base.clone()
@@ -289,7 +304,9 @@ try {
             ),
           )
           fired++
+          const range = stream.geometry.drawRange.count
           frame(0)
+          ok(stream.geometry.drawRange.count === range, 'Trail advanced during hitstop')
         }
       }
       clean()
@@ -368,6 +385,8 @@ try {
     at(5.35)
     g.x += 4
     f.x += 4
+    at(5.696)
+    ok(stream.visible && !sever.visible, 'Missing blade follow-through on dodge')
     at(5.77)
     ok(!f.cast.marks[6].landed && !sever.visible && incision.visible, 'False impact on miss')
     for (const time of [0.681, 1.14, 2.481, 3.68, 5.425, 5.641, 5.795, 6.28]) {

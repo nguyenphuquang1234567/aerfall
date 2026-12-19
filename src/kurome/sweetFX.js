@@ -2,6 +2,7 @@ import * as T from 'three'
 import { layer, haze, exposure } from './inkwake'
 import { surface, V, rng } from '../mesh'
 import { smooth, clamp } from '../combat'
+import { bladeStroke } from './sweetEdge'
 import { breakingPoint } from './breaking'
 import { pulse } from './sweetPose'
 const { sin, min, max, PI } = Math
@@ -71,145 +72,9 @@ const tell =
    if(a<.008)discard;
    gl_FragColor=vec4(col,a*smoothstep(-.008,.018,depth));
  }`
-const steel =
-  haze +
-  `
- varying vec2 brush;
- uniform float power,amount;
- void main(){
-   float gapZ=gap();
-   if(gapZ<0.)discard;
-   float u=brush.x,v=brush.y;
-   float grain0=noise(vec2(u*.41-clock*.77,v*3.9));
-   float split=noise(vec2(u*.63,v*10.7+.29*grain0));
-   float taper=smoothstep(.0,.68,u);
-   float bleed=(1.-taper)*.46+(1.-power)*.11;
-   float inside=smoothstep(.01,.082,v-bleed+.27*(grain0-.48));
-   float nick=1.-smoothstep(.006,.036,abs(v-.79+.051*(grain0-.45)));
-   float edge=1.-smoothstep(.018,.058,abs(v-.946));
-   float splitInk=1.-smoothstep(.009,.042,abs(v-.46-.16*(split-.5)));
-   float hatch=smoothstep(.42,.60,split+.12*sin(59.*v+4.*u));
-   float scratch=1.-smoothstep(.003,.016,abs(v-.614+.065*(grain0-.5)));
-   float redline=smoothstep(.44,.78,v+grain0*.2)*(.63+.36*split);
-   vec3 ink=mix(coal,ox,.51*hatch*grain0);
-   ink=mix(ink,vec3(1.72,.008,.048),redline*power);
-   ink=mix(ink,coal,splitInk);
-   ink+=nick*red*power+edge*milk*(.32+.84*power)*(.62+.5*split)+.74*scratch*red*hatch;
-   float mask=inside*smoothstep(.006,.35,u+.14*(split-.5))*amount;
-   mask*=1.-.84*(1.-hatch)*(1.-taper)*(1.-edge);
-   float cut=1.-smoothstep(.028,.14,gapZ);
-   ink+=vec3(.87,.122,.064)*cut*edge;
-   if(quiet<.5){
-     vec2 uv=gl_FragCoord.xy/max(viewport,vec2(1.));
-     vec2 slip=vec2(.004,-.002)*power*(split-.51)*smoothstep(.07,.45,u);
-     ink=mix(texture2D(sceneColor,clamp(uv+slip,.001,.999)).rgb,ink,.89+.11*redline);
-   }
-   gl_FragColor=vec4(min(vec3(4.),ink),mask*smoothstep(.0,.067,gapZ)*(.71+.29*clearSight()));
- }`
-
-// Sample both sockets in world space after IK. Subdivide along the actual
-// directions to retain the curvature of a fast arc on a 30 Hz display.
-function bladeStroke(root, u, boss) {
-  const cap = 30,
-    sub = 4,
-    span = 6
-  const g = new T.BufferGeometry()
-  const count = cap * sub * (span + 1)
-  const pos = new T.BufferAttribute(new Float32Array(count * 3), 3).setUsage(T.DynamicDrawUsage)
-  const uv = new T.BufferAttribute(new Float32Array(count * 2), 2).setUsage(T.DynamicDrawUsage)
-  const indices = []
-  for (let j = 1; j < cap * sub; j++)
-    for (let k = 1; k <= span; k++) {
-      const b = j * (span + 1) + k,
-        c = b - span - 1
-      indices.push(c - 1, b - 1, c, c, b - 1, b)
-    }
-  g.setAttribute('position', pos)
-  g.setAttribute('uv', uv)
-  g.setIndex(indices)
-  const amount = { value: 0 },
-    power = { value: 0 }
-  const strip = layer(root, g, { ...u, amount, power }, steel, 'varying vec2 brush;', 'brush=uv;')
-  strip.name = 'Sweet Madness · edge'
-  strip.renderOrder = 8
-  const history = Array.from({ length: cap }, () => ({ h: new V(), axis: new V(), time: -1 }))
-  const base = new V(),
-    dir = new V(),
-    normal = new V(),
-    v = new V()
-  let tail = 0,
-    n = 0,
-    last = -1
-  function reset() {
-    last = -1
-    n = 0
-    tail = 0
-    strip.visible = false
-    g.setDrawRange(0, 0)
-  }
-  function sample(f, p, t, still) {
-    if (!p || t < p.time - 0.173 || t > p.time + 0.249) {
-      reset()
-      return
-    }
-    if (p.index === 6 && t < p.time - 0.097) {
-      reset()
-      return
-    }
-    const d = t - p.time,
-      i = p.index
-    if (last !== i) {
-      reset()
-      last = i
-    }
-    if (!n || t - history[tail].time > 0.004) {
-      tail = (tail + 1) % cap
-      n = min(n + 1, cap)
-    }
-    const s = history[tail]
-    s.time = t
-    boss.blade.localToWorld(s.h.set(0, 0.078, 0))
-    s.axis.subVectors(boss.tip, s.h)
-    s.h.x += f.ox
-    s.h.z += f.oz
-    const end = i === 6
-    const life = (end ? 0.21 : 0.117 + i * 0.006) * (still ? 0.71 : 1)
-    power.value = end ? 1 : 0.73 + i * 0.043
-    amount.value = smooth(-0.151, -0.038, d) * (1 - smooth(end ? 0.084 : 0.057, end ? 0.246 : 0.19, d))
-    let rows = 0
-    for (let j = 0; j < n - 1; j++) {
-      const a = history[(tail - j + cap) % cap],
-        b = history[(tail - j - 1 + cap) % cap]
-      if (t - a.time > life) break
-      normal.crossVectors(a.axis, b.axis).normalize()
-      for (let k = 0; k < sub; k++) {
-        const h = k / sub
-        const u = 1 - (t - a.time + (a.time - b.time) * h) / life
-        if (u < 0) break
-        base.lerpVectors(a.h, b.h, h)
-        dir.lerpVectors(a.axis, b.axis, h).setLength(a.axis.length())
-        const width = (end ? 1.03 : 0.53 + 0.036 * i) * (0.24 + 0.76 * u)
-        for (let y = 0; y <= span; y++) {
-          const f = y / span,
-            q = rows * (span + 1) + y
-          v.copy(base)
-            .addScaledVector(dir, 1 - width * (1 - f))
-            .addScaledVector(normal, (end ? 0.152 : 0.124) * sin(f * PI) * u)
-          pos.setXYZ(q, v.x, v.y, v.z)
-          uv.setXY(q, u, f)
-        }
-        rows++
-      }
-    }
-    strip.visible = rows > 1 && amount.value > 0.003
-    g.setDrawRange(0, max(0, rows - 1) * span * 6)
-    pos.needsUpdate = uv.needsUpdate = true
-  }
-  return { sample, reset }
-}
 
 // One batch of tapered chips for scuffed stone, shear lines and steel splinters.
-function splinters(root, u, boss) {
+function splinters(root, u, boss, stroke) {
   const seed = rng(110619),
     random = Float32Array.from({ length: 144 }, () => seed())
   const g = new T.OctahedronGeometry(1)
@@ -361,6 +226,7 @@ function splinters(root, u, boss) {
         )
       }
     }
+    if (!still) stroke.shed(shard)
     grit.visible = grit.count > 0
     if (grit.visible) {
       grit.instanceMatrix.needsUpdate = true
@@ -398,11 +264,11 @@ function accents(root, u, boss) {
       if(depth<0.)discard;
       float x=stroke.x,y=abs(stroke.y),hot=stroke.z;
       float fleck=noise(vec2(x*.42-clock*.83,.48*stroke.y));
-      float foil=1.-smoothstep(.028,.19+hot*.16,y);
+      float foil=1.-smoothstep(.0,.29+hot*.28,y);
       float ink=1.-smoothstep(.38,.78,y+.47*(fleck-.45));
       vec3 rim=mix(4.*ox,red,clamp(.46+fleck*.6,0.,1.));
-      vec3 color=mix(coal,rim,ink);
-      color=mix(color,vec3(4.,2.38,1.45),foil*hot);
+      vec3 color=mix(coal,rim,ink*(.29+.71*hot));
+      color=mix(color,vec3(4.7,2.73,1.68),foil*hot);
       float a=stroke.w*(1.-smoothstep(.77,1.,y))*smoothstep(.0,.05,depth);
       gl_FragColor=vec4(color,a);
     }`,
@@ -496,15 +362,15 @@ function accents(root, u, boss) {
           const fade = 1 - smooth(0.17, 1, k)
           const theta = -0.722 * side + (j % 2 ? PI : 0) + (seed[j] - 0.5) * (j % 3 ? 0.8 : 2.06)
           const flight = 1 - (1 - k) ** 3
-          const reach = 0.41 + seed[j + 11] * 1.94 + flight * (1.36 + seed[j + 65] * 2.15)
-          const w = (j % 3 ? 0.044 : 0.122) * (0.33 + seed[j + 50]) * fade * size
+          const reach = 0.14 + seed[j + 11] * 1.39 + flight * (0.57 + seed[j + 65] * 1.87)
+          const w = (j % 3 ? 0.017 : 0.075) * (0.33 + seed[j + 50]) * fade * size
           origin.set(p.hitX, 0.94 - 3.4 * age * age, p.hitZ).addScaledVector(front, 0.21)
           pen(
             theta,
             reach * size,
-            (0.15 + seed[j + 16] * 0.58) * size * (1 - 0.67 * flight),
+            (0.04 + seed[j + 16] * (j % 3 ? 0.49 : 0.24)) * size * (1 - 0.76 * flight),
             w,
-            j % 4 ? 0.02 : 1,
+            j % 3 ? (j % 4 ? 0.43 : 1) : 0.01,
             fade,
             0.13,
             (seed[j + 14] - 0.5) * 0.8,
@@ -521,39 +387,23 @@ function accents(root, u, boss) {
         const size = (still ? 0.57 : 1) * (0.77 + p.index * 0.067)
         const out = 1 - (1 - z) ** 3
         origin.set(p.hitX, level[p.index], p.hitZ).addScaledVector(front, 0.294)
-        const cut = size * (0.76 + 0.55 * out)
-        pen(slash, 0.09 * cut, cut, 0.104 * size * alpha, 1, alpha, 0.076)
-        pen(
-          slash + 0.052,
-          -0.19 * cut,
-          0.66 * cut,
-          0.026 * size * alpha,
-          0.74,
-          alpha,
-          -0.031,
-          0.082 * size,
-        )
-        pen(
-          slash - 0.06,
-          0.21 * cut,
-          0.467 * cut,
-          0.049 * size * alpha,
-          0.17,
-          alpha,
-          0.174,
-          -0.073 * size,
-        )
+        // A single catch of light on contact. Let the real blade draw
+        // the cut across the body, even when the attack is foreshortened.
+        const point = p.index === 3
+        const cut = size * (point ? 0.78 : 0.46) * (1 - 0.58 * out)
+        pen(slash, 0, cut, 0.066 * size * alpha, 1, alpha)
+        pen(slash + 1.3, 0, 0.46 * cut, 0.042 * size * alpha, 1, alpha)
         const shards = still ? 6 : 12
         for (let j = 0; j < shards; j++) {
           const dir = slash + (j % 2 ? PI : 0) + (seed[j] - 0.49) * (j % 4 ? 1.43 : 3.79)
-          const len = (0.15 + seed[j + 34] * 0.36) * size
+          const len = (0.064 + seed[j + 34] * 0.26) * size
           const at = (0.041 + 0.43 * seed[j + 67] + out * (0.47 + seed[j + 39] * 0.86)) * size
           pen(
             dir,
             at,
             len * (1 - 0.63 * out),
-            (0.018 + 0.052 * seed[j + 17]) * size * alpha,
-            j % 3 ? 0.11 : 0.93,
+            (0.012 + 0.029 * seed[j + 17]) * size * alpha,
+            j % 3 ? 0.23 : 1,
             alpha * (0.7 + 0.3 * seed[j + 4]),
             (seed[j + 51] - 0.5) * 0.48,
           )
@@ -593,7 +443,7 @@ export function sweetFX(stage, fx, pipe, grain, boss, shape) {
   )
   floor.name = 'Sweet Madness · warning'
   const stroke = bladeStroke(root, u, boss),
-    scatter = splinters(root, u, boss),
+    scatter = splinters(root, u, boss, stroke),
     finisher = breakingPoint(root, u, boss),
     cuts = accents(root, u, boss)
   const trace = exposure(stage, shape.skin, shape.rigid, shape.g, grain, 0.193, 0.63)
@@ -661,7 +511,7 @@ export function sweetFX(stage, fx, pipe, grain, boss, shape) {
     floor.visible = !!a.marks[first] || u.heel.value.z > 0.018 || sliding
     const t = a.poseTime ?? a.t
     const p = f.current && t > f.current.time - 0.173 ? f.current : a.marks[a.fired - 1]
-    stroke.sample(f, p, t, reduced)
+    stroke.sample(f, p, t, reduced, camera)
     scatter(a, reduced, f)
     cuts(f, a, camera, reduced)
     finisher.draw(f, a, t, camera, reduced)
