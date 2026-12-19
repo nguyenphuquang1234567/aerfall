@@ -429,9 +429,7 @@ export function puppeteer(scene, model) {
       map.anisotropy = 8
       const m = (o.material = new T.MeshLambertMaterial({ map, side: T.DoubleSide }))
       mat.push(m)
-      // T3 frontal projection crosses the depth discontinuity at the brow.
-      // The bangs are 8–17 mm ahead of the face in bind units. Repair
-      // only those front fragments; keep the brow and eyes on the rear surface.
+      // The separation between hair and face is baked per UV chart in work/kurome-portrait.mjs.
       const motion = { value: new T.Vector2() }
       m.userData.motion = motion
       m.userData.candle = { value: 0 }
@@ -485,12 +483,6 @@ export function puppeteer(scene, model) {
         if(panel>1.5 && restPoint.y<.378 && restPoint.y>.165){
           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.057,.042,.053),smoothstep(.09,.18,diffuseColor.g));
         }
-        float projected=restPoint.z+9.1*restPoint.x*restPoint.x;
-        float fringe=smoothstep(.108,.112,projected)*smoothstep(.881,.892,restPoint.y)
-           *(1.-smoothstep(.922,.944,restPoint.y))*(1.-smoothstep(.043,.054,abs(restPoint.x)));
-        float tip=abs(abs(restPoint.x)-.028)-.0065;
-        float taper=smoothstep(.878,.891,restPoint.y-max(0.,tip)*1.7);
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.031,.023,.034)+.13*min(diffuseColor.rgb,vec3(.085)),fringe*taper);
         `,
           )
         s.fragmentShader = s.fragmentShader.replace(

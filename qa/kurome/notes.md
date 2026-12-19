@@ -195,3 +195,13 @@ Chạy `npm test` để kiểm tra mốc máu, biên vùng đánh, lựa chọn 
 Bản GLB toàn thân mở mắt ở tư thế chữ T. Khung xương có 24 khớp, gồm hai nhóm điều khiển mắt và mí riêng, hai khóe miệng, tóc, cà vạt và một nhóm ngón cho mỗi tay. Tư thế ôm, nét mặt, vương miện và dây chỉ được điều khiển trong game tại `src/kurome/sister.js`. Cảnh triệu hồi chỉ để lộ thân trên. Cận cảnh diễn ra từ giây 1,09 đến 2,66 nếu không bật giảm chuyển động.
 
 Từ thư mục dự án, chạy `node work/sister.mjs ../Sis.png` với ảnh gốc 1536 × 1024 để dựng lại GLB. Sau đó chạy `node work/sister-viewer.mjs` và `npm run offline` để đóng gói. `node qa/kurome/sister-rig.mjs` kiểm tra trọng số, khớp tay trái phải và pháp tuyến. Với Vite đang chạy ở cổng 5177, `node qa/kurome/sister.mjs` và `node qa/kurome/sister-stage.mjs` ghi các góc model và các mốc nghi lễ vào `work/record/kurome/sis/`.
+
+## Cận mặt Kurome
+
+[Trên là trước, dưới là sau](face/comparison.jpg) · [Chính diện](face/0.png) · [45°](face/45.png) · [90°](face/90.png) · [−45°](face/-45.png) · [−90°](face/-90.png) · [Mở màn](face/intro.png) · [Tám tư thế chiến đấu](face/moves.jpg)
+
+Khi ẩn tóc, trên da vẫn có dấu lọn tóc. Khi ẩn mặt, trên mái vẫn có màu da và nét mắt. Mái và mặt có vùng UV riêng. Ở phần trước mắt có khoảng cách giữa hai lớp hình học. Một số mép chạm nhau gần thái dương. Sai màu nằm sẵn trong ảnh màu gốc. Lớp phủ cũ theo độ sâu cũng bỏ sót các chóp tóc.
+
+Bản sửa lấy mẫu từ chính tóc, má, nét mày và mi còn sạch trên cùng bản đồ màu 2048 × 2048. Hai vùng mắt được khóa trừ viền lòng trắng bị lem và khoảng đệm. Không đổi mesh, UV, dữ liệu xương hay chuyển động. Bản gốc và mã tô màu cũ nằm tại [thư mục sao lưu](../../work/backup/kurome-face-93e1430/).
+
+Để tạo lại đúng bản này từ bản sao lưu, chạy `node work/kurome-portrait.mjs public/assets/kurome.glb`. Lệnh `node work/kurome.mjs` chỉ dựng bản thân người trước khi sửa mặt. Để kiểm tra, chạy `node qa/kurome/model.mjs`. Khi máy chủ game chạy ở cổng 5177, dùng `BEFORE=1 node qa/kurome/face.mjs` rồi `node qa/kurome/face.mjs` để chụp lại hai bộ ảnh ở cùng tư thế. `CLIP=1 node qa/kurome/face.mjs` ghi các khung hình mở màn vào `work/record/kface/clip`.
