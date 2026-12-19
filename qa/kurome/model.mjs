@@ -79,3 +79,47 @@ assert.ok(
     normalError < 1e-4 &&
     degenerates === 0,
 )
+
+// Only the three fringe charts may soften over the face, including the four
+// neighbouring texels touched by bilinear filtering along each chart's seams.
+const { chartRoots, bangs } = await import('../../src/kurome/fringe.js')
+const { default: sharp } = await import('sharp')
+const map = mesh.getMaterial().getBaseColorTexture()
+assert.equal(mesh.getMaterial().getAlphaMode(), 'MASK')
+const { data: alpha, info } = await sharp(map.getImage())
+  .extractChannel('alpha')
+  .raw()
+  .toBuffer({ resolveWithObject: true })
+const roots = chartRoots({
+  attributes: { position: { count: pos.getCount() } },
+  index: { array: indices },
+})
+const uv = mesh.getAttribute('TEXCOORD_0').getArray()
+let fringeTriangles = 0,
+  transparent = 0,
+  soft = 0
+for (let i = 0; i < indices.length; i += 3) {
+  const a = indices[i] * 2,
+    b = indices[i + 1] * 2,
+    c = indices[i + 2] * 2
+  const fringe = bangs.includes(roots[indices[i]])
+  if (fringe) fringeTriangles++
+  for (let j = 0; j <= 5; j++)
+    for (let k = 0; k <= 5 - j; k++) {
+      const coord = (axis, size) =>
+        Math.floor(((j * uv[a + axis] + k * uv[b + axis] + (5 - j - k) * uv[c + axis]) * size) / 5 - 0.5)
+      const x = coord(0, info.width),
+        y = coord(1, info.height)
+      for (let u = x; u <= x + 1; u++)
+        for (let v = y; v <= y + 1; v++) {
+          const opacity =
+            alpha[((u + info.width) % info.width) + info.width * ((v + info.height) % info.height)]
+          if (!fringe) assert.equal(opacity, 255, `Unexpected coverage at triangle ${i / 3}`)
+          else if (opacity === 0) transparent++
+          else if (opacity < 255) soft++
+        }
+    }
+}
+assert.equal(fringeTriangles, 508)
+assert(transparent > 0 && soft > 0)
+console.log({ fringeTriangles, transparent, soft })

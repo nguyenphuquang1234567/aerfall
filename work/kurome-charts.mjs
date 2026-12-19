@@ -1,4 +1,5 @@
 import { BufferAttribute } from 'three'
+import { bangs, chartRoots } from '../src/kurome/fringe.js'
 
 // Vertex seeds in the shipped Kurome GLB. The face and fringe touch at
 // welded seams, but have independent UV charts. Do not weld positions.
@@ -19,18 +20,7 @@ export function tagPortrait(geometry) {
   geometry.setAttribute('portraitZone', new BufferAttribute(tags, 1))
   const idx = geometry.index.array
   if (n !== 19492 || idx.length !== 73167) throw Error('Unexpected Kurome topology')
-  const parent = Uint16Array.from({ length: n }, (_, i) => i)
-  function find(i) {
-    while (parent[i] !== i) i = parent[i] = parent[parent[i]]
-    return i
-  }
-  for (let i = 0; i < idx.length; i += 3) {
-    for (let j = 1; j <= 2; j++) {
-      const a = find(idx[i]),
-        b = find(idx[i + j])
-      parent[Math.max(a, b)] = Math.min(a, b)
-    }
-  }
+  const roots = chartRoots(geometry)
   for (const i of hair) tags[i] = 1
   for (const i of face) tags[i] = 2
   for (const i of eyelids) tags[i] = 3
@@ -38,7 +28,8 @@ export function tagPortrait(geometry) {
   for (const i of socket) tags[i] = 5
   // Sclera shares a chart with the iris. Keep both out of the shader pass.
   tags[6292] = tags[10615] = 6
-  for (let i = 0; i < n; i++) tags[i] = tags[find(i)]
+  for (const i of bangs) tags[i] = 7
+  for (let i = 0; i < n; i++) tags[i] = tags[roots[i]]
 }
 
 // Sample small intact pieces of this model's own atlas in bind space.
@@ -47,7 +38,7 @@ export const separateLayers = `
   vec3 p=1000.*restPoint;
   float x=abs(p.x), y=p.y;
   vec3 base=diffuseColor.rgb;
-  if(portraitMask>.5 && portraitMask<1.5 && y<938.){
+  if((portraitMask<1.5 || portraitMask>6.5) && y<938.){
     float temple=smoothstep(62.,84.,p.z);
     float light=smoothstep(.049,.065,base.r);
     float edge=1.-smoothstep(.005,.016,base.r);
@@ -59,6 +50,60 @@ export const separateLayers = `
     vec3 strand=textureLod(map,lock/2048.,0.).rgb;
     strand*=.86+.23*smoothstep(76.,107.,p.z)+.16*smoothstep(108.,119.,p.z);
     diffuseColor.rgb=mix(base,strand,spill*(1.-smoothstep(918.,938.,y)));
+
+    // Use the painted contour, not the ends of the underlying triangles,
+    // to finish the fringe. Coordinates are in the unposed head's frame.
+    if(portraitMask>6.5 && y<917. && p.z>96. && x<38.) {
+      float taper=1.-smoothstep(865.,877.,y);
+      float h=y-865.+.93*taper, u=p.x;
+      float left=7.46+.71*taper-h*(1.19-.0153*h);
+      float right=8.24+.71*taper-h*(.275-h*(.0229-.00024*h));
+      float width=min(u-left,right-u);
+      float end=smoothstep(-.59,.95,width)*smoothstep(-.52,1.46,h);
+      float lift=smoothstep(893.,898.8,y);
+      float axis=y-880.;
+      float curl=axis-6.;
+      if(u< -15. || u>16.25){
+        bool outer=x>26.;
+        float bottom=outer?(u<0.?886.1:884.3):(u<0.?881.3:882.2);
+        float strength=smoothstep(bottom-3.7,bottom+6.6,y);
+        float inside=u<0.?19.25-.008*curl*curl:17.01+.205*axis-.005*axis*axis;
+        float outside=u<0.?20.69+.14*axis:18.+axis*(.318-.0039*axis);
+        float distance=min(x-inside,outside-x);
+        if(outer) {
+          float d=y-bottom;
+          distance=u<0.?min(x-33.06+.208*d,34.06+.39*d-x)
+                        :min(x-32.36+.255*d,33.87+.056*d-x);
+        }
+        float strandEdge=smoothstep(-.66,.65,distance);
+        strength*=mix(strandEdge,1.,smoothstep(890.,899.,y));
+        end=max(end,strength);
+        diffuseColor.rgb*=1.+.75*(1.-smoothstep(bottom,901.,y));
+      }
+      diffuseColor.a=mix(end,1.,lift);
+      // Ease the angular joins at brow height into the two side locks.
+      vec2 cusp=vec2(u+16.85,(y-894.1)*1.3);
+      diffuseColor.a*=mix(.46,1.,smoothstep(.18,3.44,length(cusp)));
+      float gap=u<0.?-26.25:25.4;
+      float t=(u<0.?911.2:907.)-y;
+      float spread=u<0.?.23:.316;
+      float dist=abs(u-gap)-max(0.,t)*spread;
+      diffuseColor.a*=mix(1.,smoothstep(-.57,.85,dist),smoothstep(-1.,1.,t)*(1.-smoothstep(8.,17.,t)));
+      diffuseColor.a=1.-pow(1.-diffuseColor.a,1.57);
+      if(p.x>-16. && p.x<16.25 && p.z>99.) {
+        // Retain Meshy's original charcoal-to-plum wash and painted split.
+        // Extend only the missing section at the very end with the adjacent
+        // hair hue. Skin, black ink and the eyebrow remain excluded.
+        float line=abs(p.x-(-6.+.33*(895.-y)+.0053*(895.-y)*(895.-y)));
+        float shade=1.-smoothstep(866.,908.,y);
+        vec3 colour=mix(vec3(.038,.029,.042),vec3(.124,.088,.106),shade);
+        colour*=1.-.63*(1.-smoothstep(.25,1.28,line))*(1.-smoothstep(880.,895.,y));
+        float valid=smoothstep(.022,.037,base.r)*(1.-smoothstep(.131,.168,base.r));
+        valid*=smoothstep(.0005,.006,base.b-base.g);
+        valid*=smoothstep(-.32,1.05,width)*smoothstep(870.,875.,y);
+        diffuseColor.rgb=mix(diffuseColor.rgb,mix(colour,base,valid),1.-smoothstep(901.,915.,y));
+      }
+    }
   }
 
   if(portraitMask>1.5 && portraitMask<5.5 && y>830. && p.z>32.){

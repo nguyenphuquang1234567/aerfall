@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { separateFringe } from './fringe'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { surface, mesh, V, TAU } from '../mesh'
 import { makeGrip } from '../rift/grip'
@@ -502,6 +503,7 @@ export function puppeteer(scene, model) {
       o.bind = o.getWorldQuaternion(new Q())
     }
   })
+  separateFringe(skin)
   const legs = [1, -1].map((s) => {
     const bone = (n) => b[(s === 1 ? 'Left' : 'Right') + n],
       leg = bone('UpLeg'),

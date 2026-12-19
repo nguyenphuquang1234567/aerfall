@@ -204,4 +204,8 @@ Khi ẩn tóc, trên da vẫn có dấu lọn tóc. Khi ẩn mặt, trên mái v
 
 Bản sửa lấy mẫu từ chính tóc, má, nét mày và mi còn sạch trên cùng bản đồ màu 2048 × 2048. Hai vùng mắt được khóa trừ viền lòng trắng bị lem và khoảng đệm. Không đổi mesh, UV, dữ liệu xương hay chuyển động. Bản gốc và mã tô màu cũ nằm tại [thư mục sao lưu](../../work/backup/kurome-face-93e1430/).
 
+[So sánh riêng tóc mái](face/fringe.png) gồm bản gốc bên trái, bản đầu sau khi làm sạch mặt ở giữa và bản đã chỉnh lại độ mềm bên phải. Màu tóc phủ kín đến tận đỉnh tam giác từng làm lọn giữa trông dài thêm 26 px. Trong ảnh chính diện 1080 × 1080, điểm cuối của lọn giữa lần lượt ở (583, 721), (592, 747) và (582, 720). Phép đo lấy hàng tối cuối cùng giữa trán với kênh đỏ dưới 158, rồi lấy trung vị theo chiều ngang. Số đo chỉ áp dụng cho điểm cuối ở góc này.
+
+Ba vùng UV của mái dùng kênh alpha để giữ chuyển sắc ở đuôi tóc. Game vẽ riêng 508 tam giác này bằng cùng khung xương với đầu. Trình xem GLB dùng ngưỡng cắt alpha có thể hiện viền cứng hơn trong game. Khi đổi topology cần kiểm tra lại ba vùng trong `src/kurome/fringe.js` trước khi tạo bản đồ màu.
+
 Để tạo lại đúng bản này từ bản sao lưu, chạy `node work/kurome-portrait.mjs public/assets/kurome.glb`. Lệnh `node work/kurome.mjs` chỉ dựng bản thân người trước khi sửa mặt. Để kiểm tra, chạy `node qa/kurome/model.mjs`. Khi máy chủ game chạy ở cổng 5177, dùng `BEFORE=1 node qa/kurome/face.mjs` rồi `node qa/kurome/face.mjs` để chụp lại hai bộ ảnh ở cùng tư thế. `CLIP=1 node qa/kurome/face.mjs` ghi các khung hình mở màn vào `work/record/kface/clip`.

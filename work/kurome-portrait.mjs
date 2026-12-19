@@ -89,11 +89,14 @@ try {
      varying float portraitMask;
      uniform sampler2D map;uniform int tileBase;
      void main(){
-       if(portraitMask<.5 || portraitMask>5.5){gl_FragColor=vec4(0.,0.,0.,1.);return;}
+       if(portraitMask<.5 || (portraitMask>5.5 && portraitMask<6.5)){gl_FragColor=vec4(0.,0.,0.,1.);return;}
        ivec2 texel=ivec2(gl_FragCoord.xy/3.)+ivec2(0,tileBase);
        vec4 diffuseColor=texelFetch(map,texel,0);
        ${code}
-       gl_FragColor=vec4(sRGBTransferOETF(diffuseColor).rgb,portraitMask/10.);
+       // Codes 160..250 encode fractional strand coverage, 255 protects
+       // adjacent charts. Other zones retain their original discrete IDs.
+       float coverage=portraitMask>6.5?(160.+90.*diffuseColor.a)/255.:portraitMask/10.;
+       gl_FragColor=vec4(sRGBTransferOETF(diffuseColor).rgb,coverage);
      }`,
       })
       const object = new T.Mesh(mesh, material)
@@ -117,13 +120,15 @@ try {
             r = 0,
             g = 0,
             b = 0,
-            zone = 0
+            zone = 0,
+            coverage = 0
           for (let y = 0; y < 3; y++)
             for (let x = 0; x < 3; x++) {
               const at = v + 4 * (x + y * width * 3)
               const z = buf[at + 3]
               if (!z) continue
               zone = Math.max(zone, z)
+              coverage += z
               r += buf[at]
               g += buf[at + 1]
               b += buf[at + 2]
@@ -133,7 +138,7 @@ try {
           out[j] = Math.round(r / n)
           out[j + 1] = Math.round(g / n)
           out[j + 2] = Math.round(b / n)
-          out[j + 3] = zone
+          out[j + 3] = zone >= 160 && zone < 255 ? Math.round(coverage / n) : zone
         }
       }
       target.dispose()
@@ -179,12 +184,15 @@ const [baked, guard] = samples
 const original = await source.raw().toBuffer()
 const material = Buffer.from(original)
 const zones = new Uint8Array(width * height)
+const alpha = Buffer.alloc(width * height, 255)
 const touched = []
 for (let j = 0; j < baked.length; j += 8) {
   const i = baked.readUInt32LE(j)
-  zones[i] = Math.round(baked[j + 7] / 25.5)
+  const code = baked[j + 7]
+  zones[i] = code >= 160 ? 1 : Math.round(code / 25.5)
+  if (code >= 160) alpha[i] = Math.round(((code - 160) * 255) / 90)
   const delta = Math.max(...[0, 1, 2].map((k) => Math.abs(original[3 * i + k] - baked[j + 4 + k])))
-  if (delta < 3) continue
+  if (delta < 3 && alpha[i] === 255) continue
   baked.copy(material, 3 * i, j + 4, j + 7)
   touched.push(i)
 }
@@ -201,6 +209,7 @@ for (const step of [1, 2, 4, 5]) {
         const j = i + y * width + x
         if (j < 0 || j >= zones.length || zones[j] || protectedAt(j)) continue
         zones[j] = 7
+        alpha[j] = alpha[i]
         material.copy(material, 3 * j, 3 * i, 3 * i + 3)
         pad++
       }
@@ -244,11 +253,13 @@ console.log({
   }, {}),
 })
 const png = await sharp(material, { raw: { width, height, channels: 3 } })
+  .joinChannel(alpha, { raw: { width, height, channels: 1 } })
   .withXmp(xmpAsString)
   .png()
   .toBuffer()
 assert.equal(image.byteOffset + Math.ceil(image.byteLength / 4) * 4, json.buffers[0].byteLength)
 image.byteLength = png.length
+json.materials[0].alphaMode = 'MASK'
 const binSize = image.byteOffset + Math.ceil(png.length / 4) * 4
 json.buffers[0].byteLength = binSize
 const meta = Buffer.from(JSON.stringify(json))
