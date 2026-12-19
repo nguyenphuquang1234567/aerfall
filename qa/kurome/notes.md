@@ -4,6 +4,41 @@
 
 Trong Sweet Madness, Kurome hạ Yatsufusa, ăn một chiếc bánh rồi lao vào chém bảy nhát. Tám bạn nhảy trong vũ hội gợi tám linh hồn trong kiếm. Trong Kingdom of the Dead, chỉ một cử động của lưỡi kiếm cũng đủ khiến cả vương quốc quỳ gối.
 
+## VFX · Sweet Madness và Three Before Me
+
+[Hai chiêu liên tiếp](../../Aerfall-Kurome-VFX.mp4) · [Xem chậm 0,5×](../../Aerfall-Kurome-VFX-Slow.mp4) · [Cảm ứng giả lập](../../Aerfall-Kurome-VFX-Touch.mp4) · [Cũ bên trái, mới bên phải](signatures.jpg)
+
+Các mốc dưới đây tính từ lúc bắt đầu từng chiêu theo đồng hồ chiến đấu. Video giữ cả khoảng khựng khi đòn trúng. Bản desktop ghi cảnh nhận đủ đòn ở 1280 × 720. Bản cảm ứng giả lập ở 844 × 390 có né đòn, bật giảm chuyển động và tắt bloom. Kịch bản chọn chiêu và vị trí xuất phát trong trận. Hoạt ảnh, va chạm và tiếng game chạy theo thời gian thực.
+
+| Nhịp | [Sweet Madness](../../Aerfall-Kurome-Sweet-Madness-VFX.mp4) | [Three Before Me](../../Aerfall-Kurome-Three-Before-Me-VFX.mp4) |
+| --- | --- | --- |
+| Lấy đà | 0,36–1,14 giây. Chỉ vàng cuốn vào chiếc bánh trên tay trái. Khi Kurome cắn, bụi sáng chuyển sang bám theo môi. | 0,13–0,46 giây. Ánh đỏ chạy theo mũi Yatsufusa tới lúc cắm xuống sàn. |
+| Mở cảnh | 1,14–1,88 giây. Hoa bỉ ngạn cuộn cánh sau đầu, bướm vỗ cánh, mắt bắt sáng theo nhịp tim. | 0,59 / 0,81 / 1,04 giây. Ba vòm kính màu nhô lên phía sau ba lính. Ánh kính đổ lên sàn dưới vùng cảnh báo. |
+| Tấn công | 1,88–4,71 giây. Từ cụm hoa trên sàn, Kurome lao vào sáu nhát chém. Tia sáng bật ra ở điểm chạm. | 1,76 / 2,55 / 3,36 giây. Thương kéo sét vàng, lưỡi hái quét tím và rìu đội đá nóng lên khỏi sàn. Từng ô kính vỡ theo lượt. |
+| Kết đòn | 5,43–5,58 giây. Kurome giữ thế rồi chém nhát bảy. Khi trúng, hoa và bướm bung ra từ vị trí đối thủ. | 3,46–4,34 giây. Ba luồng sáng tụ về kiếm. Nhát chém trúng trực diện đổi màu khung hình trong thoáng chốc và hất mảnh kính sang hai bên. |
+| Hạ màn | Hoa và bướm tan trước 7,24 giây. Hết chiêu ở 7,84 giây. | Mảnh kính rơi và ánh đèn sàn đấu trở lại trước khi hết chiêu ở 5,48 giây. |
+
+[Hoa và bướm](../../src/kurome/lycoris.js) dùng lưới 3D chung cho từng loại, viền đỏ rượu, thân đỏ son và nhụy vàng trắng. [Vòm kính](../../src/kurome/roseWindows.js) có nền chàm tối, thân màu hổ phách, tím và đồng, viền sáng vàng hoặc xanh băng. [Mảnh kính và cột đá](../../src/kurome/salvo.js) có mặt cắt riêng. [Dải sáng](../../src/kurome/filigree.js) dùng chung bộ đệm hình học và bản đồ nhiễu 128 × 128 của trận.
+
+[Bộ dựng hình](../../src/renderer.js) dùng lại độ sâu của cảnh đặc, HDR half-float, bloom từ 1,05 đến 1,55 với cường độ 0,34 và bước hậu kỳ va chạm hiện có. Không thêm đèn điểm hay lượt xử lý toàn màn hình. Desktop dùng MSAA 2×. Trên cảm ứng, game bỏ MSAA, giảm số đoạn trên cánh hoa từ 21 xuống 12 và giảm số mảnh kính ở nhát cuối từ 168 xuống 53. Chế độ giảm chuyển động giữ góc rộng khi cắn bánh, bỏ chớp đổi màu và méo hình của hai chiêu.
+
+| Khi quay trận | Tổng lượt vẽ | Lượt vẽ hiệu ứng | Riêng phần mới | Tam giác |
+| --- | ---: | ---: | ---: | ---: |
+| Desktop chờ | 26 | 0 | 0 | 375.357 |
+| Desktop · Sweet Madness | 36 | 9 | 3 | 466.184 |
+| Desktop · Three Before Me | 35 | 6 | 3 | 508.706 |
+| Cảm ứng giả lập chờ | 23 | 0 | 0 | 375.354 |
+| Cảm ứng giả lập · Sweet Madness | 32 | 8 | 3 | 385.860 |
+| Cảm ứng giả lập · Three Before Me | 32 | 6 | 3 | 505.283 |
+
+Mỗi cột ghi đỉnh riêng trong lúc quay. Các số này chưa đo tốc độ trên điện thoại thật. Với Vite ở cổng 5177, [bài kiểm tra hình](signatures.mjs) chụp 53 mốc mỗi lượt, kiểm tra dữ liệu hình học, phát lại, giữ khung và ngắt chiêu. Ảnh cùng số liệu được lưu trong `work/record/duovfx`.
+
+```sh
+node qa/kurome/signatures.mjs desktop
+NOBLOOM=1 node qa/kurome/signatures.mjs no-bloom
+TOUCH=1 QUIET=1 NOBLOOM=1 node qa/kurome/signatures.mjs touch
+```
+
 ## Stay With Me · Normal Ability
 
 [Mở bản offline](../../Aerfall-Kurome-Stay-With-Me.html) · [Chơi trên Vite](http://127.0.0.1:5177/?mode=kurome&opening=stay-with-me) · [Video Normal](../../Aerfall-Kurome-Stay-With-Me.mp4) · [Video Hard, cảm ứng giả lập](../../Aerfall-Kurome-Stay-With-Me-Touch.mp4) · [Góc cận](../../Aerfall-Kurome-Stay-With-Me-Close.mp4)

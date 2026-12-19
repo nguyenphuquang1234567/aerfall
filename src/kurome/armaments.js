@@ -119,7 +119,7 @@ const steel = `
    gl_FragColor=vec4(min(color,vec3(5.)),a);
  }`
 
-export function armaments(root, u, haze, layer, boss) {
+export function armaments(root, u, haze, layer, boss, tips) {
   // All surfaces of a strike share a streaming mesh and one draw. Index
   // ranges are written only for the profiles active at the sampled time.
   const capacity = 4800
@@ -244,7 +244,7 @@ export function armaments(root, u, haze, layer, boss) {
     if (power < 0.004) return
     const back = 0.26 + load * 0.62 + 1.57 * fire
     const reach = min(1.22, p.past) * smooth(-0.039, 0.04, d)
-    const w = (0.098 + 0.31 * fire) * (1 - 0.64 * cool)
+    const w = (0.12 + 0.49 * fire) * (1 - 0.64 * cool)
     grid(34, 8)
     for (let j = 0; j <= 34; j++) {
       const s = j / 34,
@@ -310,7 +310,7 @@ export function armaments(root, u, haze, layer, boss) {
     const fade = 1 - smooth(i === 1 ? 0.171 : i === 2 ? 0.013 : 0.064, stop, d)
     const power = fade * smooth(0.045, 0.57, length) * smooth(start, start + 0.057, d)
     if (power < 0.007) return
-    const width = (quiet ? 0.75 : 1) * min(1, length / 1.83) * (i === 1 ? 0.73 : i === 2 ? 0.6 : 0.79)
+    const width = (quiet ? 0.75 : 1) * min(1, length / 1.83) * (i === 1 ? 1.18 : i === 2 ? 0.96 : 1.18)
     // Fair the inside samples only. A direction change on an animation
     // key must not put a corner in the light or move either endpoint.
     for (let j = 0; j < count; j++) {
@@ -510,6 +510,7 @@ export function armaments(root, u, haze, layer, boss) {
       d = dt
       frame = weapon
       readEdge(i)
+      if (i < 3) tips[i].copy(tip)
       const catchAt = i === 3 ? -0.131 : -0.205
       const light = smooth(catchAt - 0.167, catchAt, d) * (1 - smooth(catchAt, catchAt + 0.081, d))
       if (light > 0.004) {

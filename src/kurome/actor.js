@@ -876,6 +876,12 @@ export function puppeteer(scene, model) {
               smooth(33.12, 33.57, t) -
               smooth(35.92, 36.57, t)
             : 0
+      const swell = madness
+        ? smooth(1.14, 1.33, t) - smooth(1.42, 1.93, t)
+        : ritual
+          ? smooth(0.38, 0.5, t) - smooth(0.55, 0.98, t)
+          : 0
+      m.userData.candle.value += 0.71 * swell
       const sway = m.userData.motion.value
       if (reset) sway.set(0, 0)
       const k = 1 - exp(-dt * 12)
@@ -884,6 +890,7 @@ export function puppeteer(scene, model) {
         ((madness ? 0.013 : 0.007) * y +
           kick * 0.01 * y +
           0.009 * snapLight +
+          0.011 * swell * sin(11 * t) +
           0.019 * spring +
           0.004 * air * sin(6 * time) +
           0.002 * sin(3 * time) -
@@ -893,7 +900,8 @@ export function puppeteer(scene, model) {
         (-(madness ? 0.034 : 0.016) * drive -
           0.009 * kick -
           0.009 * x -
-          0.008 * air +
+          0.008 * air -
+          0.017 * swell +
           0.002 * cos(3.6 * time) -
           sway.y)
     }
@@ -1095,5 +1103,14 @@ export function puppeteer(scene, model) {
     b.Head.getWorldPosition(focus)
     focus.y += 0.065
   }
-  return { root, animate, tip, focus, hand, blade }
+  return {
+    root,
+    animate,
+    tip,
+    focus,
+    hand,
+    blade,
+    cookie: provisions.cookie,
+    bitePoint: provisions.bitePoint,
+  }
 }

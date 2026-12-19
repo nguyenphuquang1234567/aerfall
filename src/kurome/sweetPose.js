@@ -214,6 +214,8 @@ if(sweet.w>0. && restPoint.z>.071 && restPoint.y>.84 && abs(restPoint.x)<.064){
   float mask=1.-smoothstep(.74,1.02,length(iris));
   float value=dot(diffuseColor.rgb,vec3(.28,.61,.11));
   float glint=1.-smoothstep(.43,.73,value);
+  float spark=1.-smoothstep(.019,.064,abs(iris.x+.21)*abs(iris.y+.13));
+  diffuseColor.rgb+=vec3(2.31,.56,.083)*mask*spark*smoothstep(.64,1.36,sweet.w);
   float shade=smoothstep(.847,.885,restPoint.y);
   diffuseColor.rgb*=1.-vec3(.22,.44,.37)*min(sweet.w,1.)*shade;
   diffuseColor.rgb+=vec3(.67,.009,.018)*glint*mask*sweet.w*(.28+value*2.1);
@@ -501,7 +503,9 @@ export function snack(scene, b) {
       cookie.position.copy(pinch).applyQuaternion(palm).add(wrist.getWorldPosition(tmp))
     }
   }
+  const bitePoint = new V()
   function sync(root) {
+    root.localToWorld(bitePoint.copy(lip))
     group.rotation.copy(root.rotation)
     group.position.copy(root.position)
   }
@@ -514,5 +518,5 @@ export function snack(scene, b) {
     particles.material.dispose()
     particles.dispose()
   }
-  return { update, solve, hand, sync, dispose }
+  return { update, solve, hand, sync, dispose, cookie, bitePoint }
 }

@@ -48,7 +48,7 @@ const lacquer =
     float fleck=smoothstep(.44,.71,grain+.25*n);
     float split=(.64+.46*n+.25*fleck);
     float crest=y+.024*swell*(x-.5);
-    float shoulder=.4*width*split;
+    float shoulder=.56*width*split;
     float lip=smoothstep(.0,.14,x)*(1.-smoothstep(.96,1.,x));
     float blade=filament(crest,.007+.021*width,aa);
     float redEdge=filament(crest-.041*width,.01+.06*width,aa);
@@ -69,7 +69,7 @@ const lacquer =
     float cutout=filament(crest-.43*peel,.067*pressure,aa)*(.58+.42*fray);
     float gloss=blade*(.18+.82*flare)*(.72+.28*heat);
     vec3 c=mix(coal,ox,.07+.26*fray);
-    c+=vec3(.26,.001,.017)*fleck*body*(1.-tear);
+    c+=vec3(.61,.001,.027)*fleck*body*(1.-tear);
     c=mix(c,coal,max(.97*splitInk,tear*fray));
     c=mix(c,vec3(2.28,.009,.076),max(redEdge,foil)*(.56+.44*heat));
     c+=gloss*vec3(2.7,2.55,1.92)+spin*grain*vec3(1.5,.84,.33);
@@ -171,7 +171,7 @@ export function bladeStroke(root, u, boss) {
     const distance = s.along - start
     // On a hit, hand the highlight to the contact edge during hitstop.
     // A dodge keeps the full follow-through, down to the scrape.
-    release.value = landed ? 0.49 + 0.51 * smooth(0, 0.088, d) : smooth(cool, stop, d)
+    release.value = landed ? 0.24 + 0.76 * smooth(0, 0.138, d) : smooth(cool, stop, d)
     heat.value = smooth(-0.106, -0.01, d) * (1 - smooth(0.008, stop, d))
     amount.value =
       smooth(0.035, 0.41, distance) * smooth(i === 6 ? -0.102 : -0.147, -0.064, d) * (1 - release.value)
@@ -182,7 +182,7 @@ export function bladeStroke(root, u, boss) {
     }
 
     front.setFromMatrixColumn(camera.matrixWorld, 2)
-    const broad = width * min(1, distance / 1.98) * (still ? 0.78 : 1)
+    const broad = width * min(1, distance / 1.98) * (still ? 0.84 : 1.6)
     let rows = 0
     for (let j = 0; j < n - 1; j++) {
       const a = row(j),

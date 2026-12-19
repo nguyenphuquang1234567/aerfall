@@ -15,6 +15,7 @@ const tell =
  uniform vec4 aim[2],limits[2],skid[2];
  uniform vec2 wear[2];
  uniform vec3 heel;
+ uniform vec4 blossom;
  void main(){
    float depth=gap();
    if(depth<-.008)discard;
@@ -22,6 +23,21 @@ const tell =
    shadow.x+=.12*heel.z*sin(shadow.y*12.-clock*32.);
    float a=.41*heel.z*exp(-3.*dot(shadow,shadow));
    vec3 col=coal;
+   // Root shadows and fine gold sap under the opening flowers. Markers
+   // are laid down last and always keep their original silhouette.
+   if(blossom.w>0.){
+     vec2 delta=P.xz-blossom.xy;
+     vec2 dir=vec2(cos(blossom.z),-sin(blossom.z));
+     float x=dot(dir,delta), y=dot(vec2(-dir.y,dir.x),delta);
+     float r=abs(x);
+     float n=noise(vec2(.16*x,.31*y));
+     float path=y+.22*r+.47*sin(r*1.34)*sign(x)+.26*(n-.48);
+     float mask=exp(-.043*r*r-.49*path*path)*blossom.w;
+     float roots=abs(fract(.86*path+.24*r+.41*n)-.5);
+     float vein=(1.-smoothstep(.006,.042,roots))*(.28+.72*n);
+     col=mix(col,vec3(.033,.0004,.012)+ox*(.51+n)+red*vein*.83,mask);
+     a=max(a,mask*(.68+.29*n));
+   }
    // Broken dry-brush scuffs behind the departing heel. Keep them below
    // the next lock, with a blunt toe and a split, cooling graphite tail.
    for(int j=0;j<2;j++){
@@ -434,6 +450,7 @@ export function sweetFX(stage, fx, pipe, grain, boss, shape) {
     skid: pair(),
     wear: { value: [new T.Vector2(), new T.Vector2()] },
     heel: { value: new V() },
+    blossom: { value: new T.Vector4() },
   }
   const floor = layer(
     root,
@@ -508,7 +525,17 @@ export function sweetFX(stage, fx, pipe, grain, boss, shape) {
       wear.set(age, min(1.89, len * 0.75))
       sliding = true
     }
-    floor.visible = !!a.marks[first] || u.heel.value.z > 0.018 || sliding
+    const end = a.marks[6]
+    const begin = a.marks[0]
+    const bloomAge = end?.landed ? a.t - end.contactAt : a.t - 1.79
+    const growth = smooth(0.012, 0.25, bloomAge) - smooth(0.43, 1.14, bloomAge)
+    u.blossom.value.set(
+      end?.hitX ?? begin?.fromX ?? f.ox,
+      end?.hitZ ?? begin?.fromZ ?? f.oz,
+      a.view,
+      growth,
+    )
+    floor.visible = growth > 0 || !!a.marks[first] || u.heel.value.z > 0.018 || sliding
     const t = a.poseTime ?? a.t
     const p = f.current && t > f.current.time - 0.173 ? f.current : a.marks[a.fired - 1]
     stroke.sample(f, p, t, reduced, camera)

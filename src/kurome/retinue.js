@@ -1,3 +1,4 @@
+import { signatures } from './signatures'
 import { homeFX } from './homeFX'
 import { sweetFX } from './sweetFX'
 import { kingdomFX } from './kingdomFX'
@@ -260,7 +261,8 @@ export function retinue(scene, effects, pipe, boss, source, sister) {
   let rite, blades
   const home = homeFX(root, silk, pipe, texture, boss)
   const shape = silhouette(boss)
-  const guard = inkWake(root, silk, pipe, texture, boss, shape)
+  const signature = signatures(silk, pipe, texture, boss)
+  const guard = inkWake(root, silk, pipe, texture, boss, shape, signature)
   const madness = sweetFX(root, silk, pipe, texture, boss, shape)
   const phantom = phantomFX(silk, pipe, texture, boss, shape)
   const court = kingdomFX(root, silk, pipe, texture)
@@ -323,6 +325,7 @@ export function retinue(scene, effects, pipe, boss, source, sister) {
     guard(f, reduced, camera)
     phantom(f, reduced)
     madness(f, reduced, camera)
+    signature.update(f, camera, reduced)
     if (holy && !rite) rite = sacrament(root, boss, cord, sister, pipe)
     rite?.(f, camera, holy, reduced)
     if (a?.id === 'sisters' && !blades) blades = duet(silk, pipe, boss, texture, cord)

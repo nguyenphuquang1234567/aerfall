@@ -28,7 +28,7 @@ const inlay =
  uniform vec2 tip,axis,base,shape;
  uniform vec4 imprint;
  uniform vec2 scar;
- uniform vec4 graves[3],feet[3];
+ uniform vec4 graves[3],feet[3],panes[3];
  uniform float index,progress,phase,arc,inner;
  void main(){
   vec2 p=P.xz;
@@ -42,6 +42,25 @@ const inlay =
   vec3 col=mix(coal,red,.73*(1.-smoothstep(.01,.26,abs(front))));
   float alpha=wake*(1.-smoothstep(.085,1.,abs(front+.46)));
   for(int i=0;i<3;i++){
+    // Broken stained light on the planks beneath each open window.
+    // Composite this under the warning, never over its safe inner edge.
+    vec4 lamp=panes[i];
+    vec2 delta=p-lamp.xy;
+    if(lamp.w>.0 && dot(delta,delta)<33.){
+      vec2 ray=vec2(sin(lamp.z),cos(lamp.z));
+      float u=dot(delta,vec2(ray.y,-ray.x));
+      float v=dot(delta,ray)-.23*u*u;
+      float x=u/max(.1,1.+.1*v)+.045*(wind-.5);
+      float bar=abs(abs(x)-1.28);
+      float pool=exp(-.29*v*v-.21*u*u)*smoothstep(-1.06,.03,v);
+      float crest=1.-smoothstep(.0,.067,bar);
+      float seam=abs(fract(.93*v+1.67*abs(x)+.21*wind)-.5);
+      float relief=smoothstep(.13,.8,wind)*(1.-smoothstep(1.2,1.65,abs(x)));
+      vec3 tint=i==0?vec3(1.74,.51,.049):i==1?vec3(.32,.19,1.38):vec3(1.73,.094,.021);
+      float spill=lamp.w*pool;
+      col=mix(col,tint*(.28+.72*crest+.37*relief*seam),clamp(spill*2.,0.,1.));
+      alpha=max(alpha,spill*(.29+.46*relief+.19*crest));
+    }
     vec4 q=graves[i];
     vec2 v=q.xy-tip;
     float k=clamp(dot(origin,v)/max(.001,dot(v,v)),0.,1.);
@@ -430,7 +449,7 @@ function ashes(root) {
     },
   }
 }
-export function inkWake(scene, fx, pipe, grain, boss, { skin, rigid, g }) {
+export function inkWake(scene, fx, pipe, grain, boss, { skin, rigid, g }, signature) {
   const root = new T.Group(),
     veil = new T.Group()
   root.name = 'Three Before Me'
@@ -452,6 +471,7 @@ export function inkWake(scene, fx, pipe, grain, boss, { skin, rigid, g }) {
     imprint: { value: new T.Vector4() },
     graves: { value: three() },
     feet: { value: three() },
+    panes: signature.panes,
     axis: { value: new T.Vector2() },
     base: { value: new T.Vector2() },
     shape: { value: new T.Vector2() },
@@ -469,7 +489,7 @@ export function inkWake(scene, fx, pipe, grain, boss, { skin, rigid, g }) {
   )
   floor.name = 'The last footfall'
   floor.renderOrder = 2
-  const strikes = armaments(veil, u, haze, layer, boss)
+  const strikes = armaments(veil, u, haze, layer, boss, signature.tips)
   const pen = stream(veil, u),
     dust = ashes(root),
     returnPoint = new V(),

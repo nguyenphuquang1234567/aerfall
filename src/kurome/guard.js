@@ -65,6 +65,7 @@ const fragment = `
     lit+=metal*polish*(tint+.197);
     lit*=.88+.23*tooth;
     lit+=rim*mix(vec3(.15,.036,.041),vec3(.42,.21,.135),metal)*(.58+.52*call);
+    lit+=lacquer*rim*(.15+.26*call);
     lit+=vec3(.009,.006,.016)+vec3(.061,.004,.009)*(1.-smoothstep(.0,.55,P.y));
     lit+=vec3(1.86,.042,.048)*(1.-smoothstep(.0,.067,ink));
     // Let the glint travel off the edge during the swing, leaving the

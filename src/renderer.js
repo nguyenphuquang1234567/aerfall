@@ -43,6 +43,7 @@ export function pipeline(renderer, scene, effects, camera) {
     aria = { value: 0 },
     verdict = { value: 0 },
     overdrive = { value: new V() },
+    passage = { value: new T.Vector4() },
     deck = { value: new T.Vector4() },
     split = { value: new T.Vector4() },
     night = { value: 0 },
@@ -57,7 +58,7 @@ export function pipeline(renderer, scene, effects, camera) {
     wave = { value: 0 },
     bloom = { value: 1 }
   const copy = screen(
-    `uniform vec4 deck,split; uniform float verdict; uniform vec3 overdrive; uniform float aria,night,eclipse,ocean,dusk,jungle,furnace,festival,time;uniform sampler2D depthMap; uniform vec2 size;
+    `uniform vec4 deck,split,passage; uniform float verdict; uniform vec3 overdrive; uniform float aria,night,eclipse,ocean,dusk,jungle,furnace,festival,time;uniform sampler2D depthMap; uniform vec2 size;
  float zAt(vec2 uv){return 10.8/max(.001,180.-texture2D(depthMap,uv).r*179.94);}
  void main(){
   vec3 col=safeColor(texture2D(base,v).rgb);
@@ -69,6 +70,15 @@ export function pipeline(renderer, scene, effects, camera) {
   col=mix(col,vec3(.037,.024,.063),ink*.57);
   col*=mix(vec3(1.),vec3(.29,.31,.57),aria*smoothstep(2.,9.,z));
   col*=mix(vec3(1.),vec3(.068,.125,.29),night*.83+dark*.17);
+  if(passage.x>0.){
+    // Darken the distant lanterns behind the cut-in, keeping the face,
+    // fingers and biscuit at full exposure. A short warm backlight on the bite.
+    float outer=smoothstep(.12,.64,length((v-.5)*vec2(1.6,1.)));
+    float back=smoothstep(1.66,3.02,z);
+    vec3 tint=mix(vec3(.49,.22,.12),vec3(.071,.018,.057),passage.y);
+    col=mix(col,col*tint*(1.-.71*outer)+vec3(.116,.005,.008)*passage.z,back*passage.x);
+    col+=passage.z*vec3(.32,.075,.019)*ink;
+  }
   if(overdrive.x>0.){
     float rear=smoothstep(3.9,7.7,z);
     float side=smoothstep(.145,.65,length((v-.5)*vec2(1.32,1.)));
@@ -78,7 +88,8 @@ export function pipeline(renderer, scene, effects, camera) {
     float figure=overdrive.z*smoothstep(.012,.14,height)*(1.-smoothstep(11.,15.,z));
     float amount=clamp(overdrive.x*(.33+.7*rear+.33*side),0.,1.);
     float l=dot(col,vec3(.23,.66,.11));
-    vec3 dim=mix(col*vec3(.46,.25,.51),l*vec3(.24,.18,.42),.58);
+    vec3 dim=mix(col*vec3(.26,.076,.21),l*vec3(.116,.047,.19),.58);
+    if(passage.w>0.)dim=mix(col*vec3(.083,.16,.36),l*vec3(.042,.101,.24),.51);
     col=mix(col,dim,amount*(1.-figure*.89));
     col*=1.-overdrive.y*(.19+.53*rear+.19*side)*(1.-figure);
     col+=figure*overdrive.y*vec3(.32,.023,.019)*ink;
@@ -94,6 +105,12 @@ export function pipeline(renderer, scene, effects, camera) {
       vec3 paper=mix(vec3(.008,.002,.012),vec3(1.35,.023,.034),fiber);
       paper=mix(paper,vec3(1.7,1.52,1.29),smoothstep(.79,.97,fiber));
       vec3 printInk=mix(vec3(.003,.001,.007),vec3(.77,.007,.014),smoothstep(.29,.36,l));
+      if(passage.w>0.){
+        float facet=abs(fract(7.*h+2.*u+dry*.074)-.5);
+        float blade=1.-smoothstep(.0,.015,facet);
+        paper=mix(vec3(.015,.012,.091),vec3(.41,.63,1.64),fiber)+blade*vec3(.32,.19,.092);
+        printInk=mix(vec3(.002,.002,.014),vec3(1.47,.93,.54),smoothstep(.31,.38,l));
+      }
       col=mix(col,mix(paper,printInk,max(figure,.89*ink)),-verdict);
     }
   }
@@ -162,6 +179,7 @@ export function pipeline(renderer, scene, effects, camera) {
       base: { value: opaque.texture },
       aria,
       overdrive,
+      passage,
       deck,
       split,
       verdict,
@@ -354,32 +372,65 @@ export function pipeline(renderer, scene, effects, camera) {
           : 0
       overdrive.value.set(0, 0, 0)
       split.value.w = 0
-      if (cast?.id === 'heir') {
+      passage.value.set(0, 0, 0, 0)
+      if (cast?.id === 'heir' || cast?.id === 'retainers') {
         const time = cast.t,
           last = cast.marks[6]
         const m = camera.matrixWorld.elements,
           lens = camera.projectionMatrix.elements
         deck.value.set(m[1] / lens[0], m[5] / lens[5], -m[9], m[13])
-        const tense = smooth(1.56, 1.85, time) - smooth(5.8, 6.69, time)
-        const breath = smooth(4.99, 5.37, time) - smooth(5.498, 5.59, time)
-        const dip = smooth(2.024, 2.186, time) - smooth(2.217, 2.44, time)
-        overdrive.value.set(
-          (reduced ? 0.43 : 0.92) * tense * (1 - night.value),
-          reduced ? 0 : breath + 0.66 * dip,
-          smooth(4.805, 5.07, time),
-        )
-        if (!reduced && last?.landed && time - last.contactAt < 0.16) {
-          // The simulation is frozen at contact. Advance the print on
-          // the renderer clock just for that hold, once per landed cut.
-          const elapsed = time - last.contactAt
-          view.set(last.hitX - g.field.ox, 0.94, last.hitZ - g.field.oz).project(camera)
-          split.value.set(
-            view.x * 0.5 + 0.5,
-            view.y * 0.5 + 0.5,
-            last.c * m[0] - last.s * m[2] >= 0 ? 1 : -1,
-            1 - smooth(0, 0.15, elapsed),
+        if (cast.id === 'retainers') {
+          const rise = smooth(0.11, 0.58, time) - smooth(4.64, 5.4, time)
+          const held = smooth(3.77, 4.08, time) - smooth(4.175, 4.34, time)
+          // The three colours remain live over a cool negative for the
+          // first two frames of a direct hit. A parry keeps its own cue.
+          const mark = cast.marks[3]
+          passage.value.w = 1
+          if (!reduced && mark?.landed && !mark.parried && time - mark.time < 0.18) {
+            const t = time - mark.time
+            view.set(mark.hitX - g.field.ox, 1, mark.hitZ - g.field.oz).project(camera)
+            split.value.set(
+              0.5 + 0.5 * view.x,
+              0.5 + 0.5 * view.y,
+              mark.c * m[0] - mark.s * m[2] >= 0 ? 1 : -1,
+              0.87 * (1 - smooth(0.0, 0.17, t)),
+            )
+            verdict.value = -0.94 * (1 - smooth(0.028, 0.069, t))
+          }
+          overdrive.value.set(
+            (reduced ? 0.52 : 0.97) * rise * (1 - night.value),
+            reduced ? 0 : 0.74 * held,
+            1,
           )
-          if (elapsed === 0) verdict.value = -(1 - smooth(0.028, 0.064, age))
+        } else {
+          if (camera.fov < 40 && time < 1.876)
+            passage.value.set(
+              smooth(0.25, 0.86, time),
+              smooth(1.012, 1.32, time),
+              reduced ? 0 : smooth(1.123, 1.16, time) - smooth(1.178, 1.43, time),
+              0,
+            )
+          const tense = smooth(1.56, 1.85, time) - smooth(5.8, 6.69, time)
+          const breath = smooth(4.99, 5.37, time) - smooth(5.498, 5.59, time)
+          const dip = smooth(2.024, 2.186, time) - smooth(2.217, 2.44, time)
+          overdrive.value.set(
+            (reduced ? 0.43 : 0.92) * tense * (1 - night.value),
+            reduced ? 0 : breath + 0.66 * dip,
+            smooth(1.84, 1.944, time),
+          )
+          if (!reduced && last?.landed && time - last.contactAt < 0.16) {
+            // The simulation is frozen at contact. Advance the print on
+            // the renderer clock just for that hold, once per landed cut.
+            const elapsed = time - last.contactAt
+            view.set(last.hitX - g.field.ox, 0.94, last.hitZ - g.field.oz).project(camera)
+            split.value.set(
+              view.x * 0.5 + 0.5,
+              view.y * 0.5 + 0.5,
+              last.c * m[0] - last.s * m[2] >= 0 ? 1 : -1,
+              1 - smooth(0, 0.15, elapsed),
+            )
+            if (elapsed === 0) verdict.value = -(1 - smooth(0.028, 0.064, age))
+          }
         }
       }
       aria.value = cast
