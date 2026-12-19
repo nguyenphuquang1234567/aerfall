@@ -1,4 +1,4 @@
-"""Edit the 16 SA3 stems and Yuki's first directed take into gameplay cues."""
+"""Edit the 18 SA3 stems and Yuki's first directed take into gameplay cues."""
 from pathlib import Path
 import subprocess
 
@@ -64,8 +64,11 @@ mix('tear',.541,('shear',1.053,.93,.95,0,44),('whisk',.121,.87,.57,.036,257),('p
 mix('hit',.178,('edge',.057,1.16,.81,0,98),('point',.074,1.18,.44,0,341))
 mix('chop',.207,('edge',.059,.88,.83,0,62),('whisk',0,1.36,.45,0,324))
 mix('point',.182,('point',.061,1.27,.77,0,167),('edge',.064,1.16,.55,0,120))
-mix('break',.67,('crack',.362,.91,1.06,0,39),('edge',.059,.69,.72,0,37),('whisk',0,1.19,.66,0,230),
-    ('shear',1.097,.72,.88,.009,42),('pulse',0,.76,.63,.004,27),('point',.063,.91,.52,.028,462))
+# The body of the strike is contact-only. The metal drag belongs to
+# the actual landing and is audible on a clean dodge as well.
+mix('break',.77,('crack',.362,.94,1.11,0,39),('edge',.059,.69,.76,0,37),
+    ('drop',.077,1.075,.79,.014,31),('shear',1.097,.78,.69,.009,88),('point',.063,.91,.52,.028,462))
+mix('drag',.49,('stone',.372,1.15,.87,0,144),('foot',.69,.81,.69,0,58),('scrape',.493,1.09,.51,.016,103))
 
 mix('latch',.302,('tsuba',.268,1.04,.81,0,206),('grip',.45,1.19,.25,0,350))
 mix('launch',.384,('launch',.007,.91,.91,0,35),('scrape',.427,1.19,.47,.016,158),('cut',.147,.81,.39,.049,127))

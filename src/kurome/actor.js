@@ -702,7 +702,14 @@ export function puppeteer(scene, model) {
         ? Math.min(1, a.marks[3]?.draw ?? 0) * sin(PI * smooth(3.999, 4.16, t)) +
           0.66 * sin(PI * smooth(4.16, 4.438, t))
         : 0
+    // Small retreat followed by a spring off the loaded leg. Both soles
+    // clear the deck together, with a separate knee tuck in steps().
+    const arcTime = madness ? clamp((t - 5.274) / 0.306) : 0
+    const vault = 4 * arcTime * (1 - arcTime)
+    const retreat = madness ? sin(PI * smooth(4.82, 5.108, t)) : 0
     const height =
+      0.19 * retreat +
+      0.97 * vault +
       boundLift +
       0.122 * flightStep +
       glide * (0.42 + 0.24 * cos(t * 3.2) + 2.46 * smooth(16.39, 18.96, t)) +
@@ -713,7 +720,7 @@ export function puppeteer(scene, model) {
       dt,
       reset,
       height,
-      Math.max(jump, bound, glide, flightStep, Math.min(1, boundLift * 2)),
+      Math.max(jump, bound, glide, vault * 0.75, retreat * 0.53, flightStep, Math.min(1, boundLift * 2)),
     )
     const air = pose.air
     const flash = id === 'phantom',

@@ -22,6 +22,8 @@ cues = {
     'tsuba': (2, 'One delicate bright short high metallic shink, steel blade clicking against its sword guard and ringing briefly. Close crisp foley, silent background.'),
     'launch': (2, 'A sprinter pushes off stone with explosive force, one gritty hard crunching boot impact and a very fast rush of air. Punchy deep close-up dry cinematic game foley.'),
     'crack': (3, 'A single tremendous short dry bullwhip snap striking thick bamboo, a sharp splitting crack layered with deep bass impact. Close and clean cinematic fighting game sound effect.'),
+    'stone': (2, 'Close-up steel sword tip dragging hard across rough slate, a single quick metallic scraping skid with granular gravel crackling, a high steel zing trailing off. Detailed dry foley, silence at the end.'),
+    'drop': (2, 'A single crushing heavy impact, huge tight low end cinematic slam with the snap of splitting rock, deep brief bass decay into silence, dry punchy game sound effect.'),
 }
 for i, (name, (seconds, text)) in enumerate(cues.items()):
     target = dest / (name + ".wav")

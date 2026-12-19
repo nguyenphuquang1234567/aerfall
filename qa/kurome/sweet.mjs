@@ -71,7 +71,8 @@ try {
   }, touch)
   const keys = [
     0.37, 0.48, 0.6, 0.71, 0.86, 1.055, 1.138, 1.24, 1.55, 1.71, 1.8, 1.91, 2.25, 2.47, 2.585, 2.68,
-    2.747, 3.22, 3.68, 4.075, 4.41, 4.63, 4.71, 5.08, 5.4, 5.51, 5.58, 5.65, 5.88, 6.34, 6.95, 7.59, 7.86,
+    2.747, 3.22, 3.68, 4.075, 4.41, 4.63, 4.71, 5.08, 5.23, 5.4, 5.46, 5.51, 5.58, 5.65, 5.88, 6.04, 6.34,
+    6.95, 7.59, 7.86,
   ]
   if (!process.env.SKIP_STILLS)
     for (const time of keys) {
@@ -142,11 +143,16 @@ try {
       }
     }
     const accents = find('Sweet Madness · cut accents')
+    const sever = find('Sweet Madness · sever')
+    const incision = find('Sweet Madness · incision')
     function clean() {
       ok(
         !fx.visible &&
           !shadow.visible &&
           !biscuit.parent.visible &&
+          !sever.visible &&
+          !incision.visible &&
+          !incision.geometry.drawRange.count &&
           !stream.visible &&
           !stream.geometry.drawRange.count,
         'Stale geometry',
@@ -159,6 +165,8 @@ try {
       let fired = 0,
         low = 10,
         last = -1,
+        apex = 0,
+        scoreLength = 0,
         minLip = 10,
         maxReach = 0,
         peak = 0,
@@ -174,6 +182,30 @@ try {
         ok(obj.visible && sword.visible, 'Hidden')
         const tip = point(sword, 0.07, 1.027),
           base = point(sword, 0, 0.078)
+        if (t > 5.27 && t < 5.58) apex = Math.max(apex, tip.y)
+        if (t > 5.28 && t < 6.12) ok(Math.abs(qa.camera.fov - 55) < 0.01, 'Lost wide framing')
+        const cut = a.marks[6]
+        ok(sever.visible === (!!cut?.landed && t - cut.contactAt < 0.285), 'Contact effect out of phase')
+        if (incision.visible) {
+          const geo = incision.geometry,
+            count = geo.drawRange.count
+          ok(
+            count > 0 && count <= geo.index.count && geo.attributes.position.array.every(Number.isFinite),
+            'Invalid incision',
+          )
+          const i = count / 3
+          const ink = geo.attributes.score
+          scoreLength = Math.max(scoreLength, ink.getY(i))
+          if (Math.abs(ink.getZ(i) - t) < 1e-6) {
+            const pos = geo.attributes.position
+            const x = 0.5 * (pos.getX(i) + pos.getX(i + 1)),
+              z = 0.5 * (pos.getZ(i) + pos.getZ(i + 1))
+            ok(
+              tip.y < 0.087 && Math.hypot(x - f.ox - tip.x, z - f.oz - tip.z) < 0.001,
+              'Gouge detached from tip',
+            )
+          }
+        }
         if (tip.y < low) {
           low = tip.y
           last = t
@@ -262,6 +294,7 @@ try {
       }
       clean()
       ok(fired === 7, 'Missed attacks')
+      ok(apex > 3.1 && scoreLength > 0.7, 'Incomplete descent ' + [apex, scoreLength])
       ok(
         shots.every((s) => s[2] < 0.085 && s[3] > 0.42 && s[3] < 1.65),
         'Off blade ' + JSON.stringify(shots),
@@ -282,6 +315,8 @@ try {
         hz,
         probe,
         shots,
+        apex,
+        scoreLength,
         low,
         last,
         minLip,
@@ -327,7 +362,15 @@ try {
     g.z = f.z = 3.25
     at(1.14)
     ok(head.getWorldPosition(v).distanceTo(eye.position) > 2, 'Portrait restarted after approach')
-    for (const time of [0.681, 1.14, 2.481, 3.68, 5.641, 6.28]) {
+    // Leave the committed footprint after the final lock. Only the
+    // physical landing and scrape should survive a miss.
+    beginSweet()
+    at(5.35)
+    g.x += 4
+    f.x += 4
+    at(5.77)
+    ok(!f.cast.marks[6].landed && !sever.visible && incision.visible, 'False impact on miss')
+    for (const time of [0.681, 1.14, 2.481, 3.68, 5.425, 5.641, 5.795, 6.28]) {
       beginSweet()
       at(time)
       f.poise = 0

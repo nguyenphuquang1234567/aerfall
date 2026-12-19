@@ -21,15 +21,15 @@ Trận Normal có 159.000 HP. Mốc 68% và 34% mở hai màn diễn. Kurome l�
 
 ## Sweet Madness · Normal và Hard
 
-[Tay cầm bánh cũ bên trái và mới bên phải, chậm 2,5×](../../Aerfall-Kurome-Sweet-Madness-Grip.mp4) · [Normal đứng yên](../../Aerfall-Kurome-Sweet-Madness.mp4) · [Hard chạy ngang](../../Aerfall-Kurome-Sweet-Madness-Hard.mp4) · [Hard né trên cảm ứng giả lập](../../Aerfall-Kurome-Sweet-Madness-Touch.mp4) · [Âm thanh trong trận](../../work/record/sweet/Sweet-Madness-Ingame.wav)
+[Nhát thứ bảy cũ bên trái và mới bên phải, chậm 3×](../../Aerfall-Kurome-Sweet-Madness-Finish.mp4) · [Tay cầm bánh cũ bên trái và mới bên phải, chậm 2,5×](../../Aerfall-Kurome-Sweet-Madness-Grip.mp4) · [Normal đứng yên](../../Aerfall-Kurome-Sweet-Madness.mp4) · [Hard chạy ngang](../../Aerfall-Kurome-Sweet-Madness-Hard.mp4) · [Hard né trên cảm ứng giả lập](../../Aerfall-Kurome-Sweet-Madness-Touch.mp4) · [Âm thanh trong trận](../../work/record/sweet/Sweet-Madness-Ingame.wav)
 
 Sweet Madness thay A Sword by Inheritance trong ô `heir` của AI. Ô này vẫn chịu quy tắc loại hai chiêu vừa dùng. [Lịch ra kiếm](../../src/kurome/sweet.js), [chuyển động](../../src/kurome/sweetPose.js) và [hiệu ứng](../../src/kurome/sweetFX.js) dùng giây mô phỏng.
 
 - **0–1,68** · Tay trái lấy bánh từ túi. Ngón cái và ngón trỏ kẹp bánh đường kính 58 mm, ba ngón còn lại khum theo lòng bàn tay. Model thiếu xương ngón nên dùng hình dạng nắm tay dựng từ lưới gốc. Khuỷu hạ dần khi cổ tay xoay. Ở giây 1,14, mép bánh tới môi và vụn rơi xuống. Có thể đánh và phá thế ngay lúc này.
 - **1,68–2,68** · Mắt chuyển đỏ, vai chùng, tay siết chuôi, chân đạp đất theo nhịp tim. Máy cắt về cảnh đấu ở 1,876 trước khi dấu đầu hiện ra. Áp sát hoặc ra đòn hủy cảnh cận cho phần còn lại của lần thi triển.
 - **2,68–4,71** · Chém ngang, trả ngược, bổ chéo, đâm, hất từ dưới rồi xoay chém. Mốc chạm là 2,68 / 3,22 / 3,68 / 4,075 / 4,41 / 4,71. Khi hiện từng dấu, Kurome dùng vận tốc hiện tại của người chơi để đón đầu, giới hạn bởi tầm bước và mép sàn. Dấu đã hiện giữ nguyên vị trí và hướng. Cả sáu loại vũ khí đều có thể đỡ bằng đòn thường trong 130 ms trước khi chạm.
-- **4,71–5,58** · Khựng gối, run tay, giữ thế rồi tung nhát cuối. Mỗi nhát chỉ tính một lần. Cửa sổ trúng đòn là 43 ms, riêng nhát cuối 67 ms. Nhát cuối dừng hình 65 ms nếu trúng hoặc bị đỡ. Trượt và né hoàn hảo không gây dừng hình.
-- **5,58–7,84** · Trượt theo đà, hạ kiếm và đỡ cẳng tay. Sau 0,24 giây, hệ số phá thế trong hồi phục là 1,85. Chịu cả bảy nhát mất 9.510 HP ở Normal và 12.363 HP ở Hard.
+- **4,71–5,58** · Kurome bật lùi chéo từ chỗ đặt chân nhát sáu, chùng gối và giữ thế. Ở 5,274, cô bật lên, co một gối và giơ kiếm qua vai. Lưỡi kiếm bắt sáng ở đỉnh rồi bổ xuống đúng điểm đã chốt. Máy vẫn giữ góc rộng của Three Before Me. Mỗi nhát chỉ tính một lần. Cửa sổ trúng đòn là 43 ms, riêng nhát cuối 67 ms. Nhát cuối dừng hình 65 ms nếu trúng hoặc bị đỡ. Trượt và né hoàn hảo không gây dừng hình.
+- **5,58–7,84** · Trượt theo đà tối đa 1,85 m, miết lưỡi kiếm xuống mặt sàn rồi đỡ cẳng tay. Khi sát lan can, Kurome hãm chân và trượt chếch vào trong. Sau 0,24 giây, hệ số phá thế trong hồi phục là 1,85. Chịu cả bảy nhát mất 9.510 HP ở Normal và 12.363 HP ở Hard.
 
 | Độ khó | Thời gian báo trước cho bảy nhát, tính bằng ms | Chạy sang phải | Né theo dấu |
 |---|---|---|---|
@@ -38,20 +38,20 @@ Sweet Madness thay A Sword by Inheritance trong ô `heir` của AI. Ô này vẫ
 
 Mô phỏng ở 60 Hz bắt đầu cách 3,25 m và di chuyển từ giây 1,9. Trước lần chỉnh này, cùng đường chạy sang phải tránh được cả bảy nhát ở cả hai độ khó. Kết quả phụ thuộc hướng chạy và vị trí ban đầu.
 
-Vệt đen, đỏ thẫm và trắng ngà nối các vị trí gốc và mũi Yatsufusa. Bóng lưu ngắn xuất hiện ở 2,355 / 4,512 / 5,358. Gót giày để dấu quệt và hất vụn đá, tia thép chạy dọc lưỡi. Va chạm phát tia nhọn tại điểm chạm. Nhát cuối có khung tương phản đỏ đen. Đèn lồng sát mép sàn hạ khỏi đường ngắm khi cần.
+Vệt đen, đỏ thẫm và trắng ngà nối các vị trí gốc và mũi Yatsufusa. Bóng lưu ngắn xuất hiện ở 2,355 / 4,512 / 5,432. Gót giày để dấu quệt và hất vụn đá, tia thép chạy dọc lưỡi. Va chạm phát tia nhọn tại điểm chạm. [Nhát cuối](../../src/kurome/breaking.js) có vệt mực đen đỏ viền ngà và khung tương phản khi trúng hoặc bị đỡ. Bản vẽ dùng độ sâu để tách người và sàn. Vệt cắt tan trong 285 ms. Kể cả khi trượt mục tiêu, mũi kiếm vẫn cào đá, để lại rãnh có tia lửa. Rãnh bám theo các điểm lấy mẫu từ mũi kiếm và nguội dần trong 780 ms. Rãnh và tia lửa không gây thêm sát thương. Đèn lồng sát mép sàn hạ khỏi đường ngắm khi cần.
 
-Dùng lại bộ đệm độ sâu, màu HDR, nhiễu và bloom của game với ngưỡng 1,05 và cường độ 0,34. Khúc xạ chỉ nằm trên vệt kiếm, khung tương phản dùng bước chỉnh màu hiện có. Không thêm đèn, sóng hoặc lượt hậu kỳ toàn màn hình. Giảm chuyển động tắt cận mặt, bóng lưu, dấu trượt, khúc xạ và khung tương phản, đồng thời thu ngắn vệt kiếm.
+Dùng lại bộ đệm độ sâu, màu HDR, nhiễu và bloom của game với ngưỡng 1,05 và cường độ 0,34. Khúc xạ nằm trên vệt kiếm. Lúc va chạm, cảnh lệch nhẹ dọc nét chém trong 150 ms bằng bước chỉnh màu hiện có. Không thêm đèn, sóng hoặc lượt hậu kỳ toàn màn hình. Giảm chuyển động tắt cận mặt, bóng lưu, dấu trượt, khúc xạ và khung tương phản, đồng thời thu ngắn vệt kiếm.
 
 | Lượt quay Chrome | Lượt vẽ khi chờ → cao nhất | Đỉnh tam giác | Đỉnh lượt vẽ hiệu ứng, gồm cả người chơi |
 |---|---|---|---|
-| 1280 × 720, Normal đứng yên và Hard chạy ngang | 26 → 32 | 420.172 | 4 |
-| 844 × 390, Hard né, giả lập cảm ứng, giảm chuyển động, tắt bloom | 23 → 30 | 382.432 | 6 |
+| 1280 × 720, Normal đứng yên và Hard chạy ngang | 26 → 33 | 420.406 | 6 |
+| 844 × 390, Hard né, giả lập cảm ứng, giảm chuyển động, tắt bloom | 23 → 31 | 382.564 | 7 |
 
 Cả ba lượt quay trên máy tính thu được khoảng 60 khung hình mỗi giây. Chưa đo trên điện thoại thật. Chạy `SWEET=1 sh qa/kurome/hard.sh` để quay Normal. Thêm `RUN=1` cho Hard chạy ngang hoặc `TOUCH=1` cho Hard né. Các lượt quay chỉ định chiêu và đầu vào. Khi chạy [mô phỏng trọn trận](clear.mjs), AI tự chọn chiêu và cả sáu bộ vũ khí đều thắng trên mỗi độ khó.
 
-[Stable Audio 3 Medium trên MLX](../../work/sound/kurome/sweet/generate.py) tạo 16 bản gốc, seed 419760–419775 và decoder same-l. Ba bản cuối dùng cho tiếng chốt kiếm, đạp chân và cú kết. [Bản thu tiếng Nhật](../../work/sound/kurome/sweet/yuki.wav) giữ giọng Yuki của ElevenLabs, ID `JTlYtJrcTzPC71hMLOxo`. Chạy `python3 work/sound/kurome/sweet/mix.py` để phối lại 25 tệp phát trong game.
+[Stable Audio 3 Medium trên MLX](../../work/sound/kurome/sweet/generate.py) tạo 18 bản gốc, seed 419760–419777 và decoder same-l. Hai bản mới là tiếng thép cào đá (419776) và tiếng va trầm (419777). Tiếng va chỉ phát khi có tiếp xúc, tiếng cào bắt đầu ở 5,636 kể cả khi né được. [Bản thu tiếng Nhật](../../work/sound/kurome/sweet/yuki.wav) giữ giọng Yuki của ElevenLabs, ID `JTlYtJrcTzPC71hMLOxo`. Chạy `python3 work/sound/kurome/sweet/mix.py` để phối lại 26 tệp phát trong game.
 
-Khi Vite chạy ở cổng 5177, dùng `node qa/kurome/sweet.mjs` và `TOUCH=1 node qa/kurome/sweet.mjs`. Ở 30, 60 và 120 Hz với mục tiêu đứng yên, độ lệch ngang lớn nhất của lưỡi kiếm dưới 2,7 cm. Góc giữa bàn tay và cẳng tay dưới 54° khi cầm bánh. Khoảng hở nhỏ nhất tại ngón cái và trỏ lần lượt khoảng 0,53 và 0,43 mm. Các đỉnh tay và mặt đã đo nằm ngoài bánh, kể cả phần viền lượn và mép vát. Phép đo bỏ qua các hạt sô-cô-la trang trí và chưa kiểm tra từng cặp tam giác. Kiểm tra thêm bốn hướng camera, áp sát giữa cảnh cận, gián đoạn, xóa hình và đồng bộ dấu báo. Đã mở bản offline khi tắt mạng, để AI nối từ Phantom Requiem sang Sweet Madness và [kiểm tra cảnh cận](../../work/record/sweet/offline.jpg).
+Khi Vite chạy ở cổng 5177, dùng `node qa/kurome/sweet.mjs` và `TOUCH=1 node qa/kurome/sweet.mjs`. Ở 30, 60 và 120 Hz với mục tiêu đứng yên, độ lệch ngang lớn nhất của lưỡi kiếm dưới 2,7 cm. Ở nhát bảy, mũi kiếm lên tới 3,36–3,39 m, lưỡi lệch ngang tối đa 1,52 cm so với tâm mục tiêu khi tính trúng. Chiều dài rãnh đo được là 1,81–1,89 m. Góc giữa bàn tay và cẳng tay dưới 54° khi cầm bánh. Khoảng hở nhỏ nhất tại ngón cái và trỏ lần lượt khoảng 0,53 và 0,43 mm. Các đỉnh tay và mặt đã đo nằm ngoài bánh, kể cả phần viền lượn và mép vát. Phép đo bỏ qua các hạt sô-cô-la trang trí và chưa kiểm tra từng cặp tam giác. Kiểm tra thêm bốn hướng camera, áp sát giữa cảnh cận, gián đoạn, xóa hình và đồng bộ dấu báo. Đã mở bản offline khi tắt mạng, để AI nối từ Phantom Requiem sang Sweet Madness và [kiểm tra cảnh cận](../../work/record/sweet/offline.jpg).
 
 ## Kingdom of the Dead · Normal và Hard
 

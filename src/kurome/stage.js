@@ -256,7 +256,13 @@ export function lastFerry(scene, assets, effects, pipe) {
         // Only the execution contact transfers a tiny lateral impulse.
         // Keep both focal length and the manual yaw constant.
         const delta = a?.id === 'phantom' && a.marks[4]?.landed && !still ? a.t - a.beats[4] : -1
-        const nudge = delta < 0 ? 0 : 0.058 * Math.sin(delta * 105) * exp(-delta * 18)
+        const cleave = a?.id === 'heir' && a.marks[6]?.landed && !still ? a.t - a.marks[6].contactAt : -1
+        const nudge =
+          cleave >= 0
+            ? 0.121 * a.sign * sin(cleave * 81) * exp(-cleave * 15)
+            : delta < 0
+              ? 0
+              : 0.058 * sin(delta * 105) * exp(-delta * 18)
         const d = small ? 8.15 : 6.85
         shot(
           g.x + d * dx + nudge * dz,

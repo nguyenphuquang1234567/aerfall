@@ -2,7 +2,7 @@ import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { surface, V, TAU, mesh } from '../mesh'
 import { smooth, clamp } from '../combat'
-import { bite, duration, finish } from './sweet.js'
+import { bite, duration, finish, recoilStep, skid } from './sweet.js'
 const { sin, cos, PI, abs, max, min, sqrt, exp } = Math
 
 // Wrist roll is independent of the chest. The point crosses the front of
@@ -38,15 +38,18 @@ export const edgeKeys = [
   [4.622, 1.43, 0.01],
   [4.71, 0, -0.12],
   [4.807, -2.23, -0.38],
-  [4.95, -2.19, -0.5],
-  [5.086, -2.08, -0.37],
-  [5.339, -2.775, 0.85],
-  [5.463, -2.835, 0.93],
-  [5.518, -1.67, 0.48],
+  [4.934, -2.57, -0.12],
+  [5.095, -1.79, -0.44],
+  [5.225, -1.67, -0.34],
+  [5.32, -2.37, 0.13],
+  [5.413, -1.27, 0.71],
+  [5.495, -0.926, 0.881],
+  [5.539, -0.706, 0.34],
   [finish, 0, -0.15],
-  [5.655, 1.96, -0.42],
-  [5.797, 2.36, -0.36],
-  [6.015, 1.23, -0.56],
+  [5.642, 1.014, -0.91],
+  [5.755, 1.76, -0.96],
+  [5.962, 2.18, -0.94],
+  [6.135, 1.19, -0.53],
   [6.32, -0.32, -0.94],
   [6.9, -0.49, -1.01],
   [7.15, -0.58, -0.91],
@@ -105,15 +108,21 @@ export function phrases(P, idle) {
     [4.609, P(0.142, 0.88, 0.23, -0.25, guard, cross, 0.148, -0.1)],
     [4.71, P(0.209, -0.173, 0.373, 0.12, back, [0.03, -0.26, 0.93, 0.54, -0.18, 0.83], 0.014, -0.097)],
     [4.832, P(0.35, -1.191, 0.866, 0.327, point, back, -0.46, -0.061)],
-    // A buckle and a held breath before the last drive.
-    [4.987, P(0.184, -0.635, 0.324, 0.143, rest, slack, -0.36, 0.24)],
-    [5.115, P(0.32, -0.93, 0.64, 0.293, guard, back, -0.11, 0.327)],
-    [5.332, P(0.376, -1.31, 0.758, 0.299, point, [0.67, 0.21, -0.57, 0.73, 0.79, -0.21], 0.66, -0.18)],
-    [5.463, P(0.381, -1.33, 0.761, 0.299, point, [0.69, 0.19, -0.58, 0.73, 0.79, -0.26], 0.67, -0.19)],
-    [5.51, P(0.303, -0.97, 0.602, 0.211, point, [0.72, 0.21, -0.41, 0.81, 0.52, 0.26], 0.41, -0.16)],
+    // Recoil on the balls of the feet. The sword arm hangs for a beat,
+    // then the elbow leads the point up and over the shoulder.
+    [4.963, P(0.047, -0.77, 0.14, -0.18, fly, back, -0.21, -0.07)],
+    [5.108, P(0.307, -0.77, 0.68, 0.29, point, [0.57, -0.53, -0.53, 0.61, -0.67, 0.23], -0.51, 0.14)],
+    [5.231, P(0.417, -1.08, 0.83, 0.24, point, [0.63, -0.49, -0.39, 0.66, -0.52, 0.08], -0.56, -0.18)],
+    [5.302, P(0.146, -1.12, 0.47, 0.16, guard, back, 0.26, -0.18)],
+    [5.419, P(0.023, -0.728, -0.23, 0.27, [0.46, -0.62, 0.75, -0.54, -0.3, 0.88], high, 0.81, 0.18)],
+    [5.492, P(0.054, -0.57, -0.175, 0.32, point, [0.85, 0.56, 0.32, 0.59, 0.82, 0.23], 0.89, 0.21)],
+    [5.535, P(0.096, -0.642, 0.155, 0.21, fly, [0.51, 0.57, 0.71, 0.29, 0.31, 0.93], 0.52, 0.019)],
     [finish, P(0.183, 0.19, 0.456, -0.165, fly, [0.16, -0.19, 0.97, -0.46, -0.01, 0.91], -0.08, -0.133)],
-    [5.696, P(0.302, 1.49, 0.76, -0.28, fly, [-0.23, -0.43, 0.86, -0.64, -0.28, 0.72], -0.585, -0.184)],
-    [5.877, P(0.358, 1.24, 0.932, -0.145, fly, guard, -0.733, 0.04)],
+    // Cut down across the front knee, then skid on the outside edge of
+    // the boot. Let the sword and free sleeve trail behind the hips.
+    [5.655, P(0.423, 1.044, 0.948, -0.423, fly, [-0.24, -0.43, 0.89, -0.71, -0.19, 0.69], -0.72, -0.318)],
+    [5.811, P(0.362, 1.425, 0.78, -0.36, fly, [-0.23, -0.55, 0.85, -0.72, -0.38, 0.64], -0.91, -0.38)],
+    [5.96, P(0.39, 1.26, 0.95, -0.24, fly, guard, -0.79, 0.014)],
     // Catch the trembling forearm and recover in two uneven breaths.
     [6.124, P(0.28, 0.34, 0.68, 0.07, rest, slack, -0.29, 0.39)],
     [6.377, P(0.311, 0.16, 0.72, 0.16, guard, rest, -0.4, 0.41)],
@@ -162,9 +171,20 @@ export function steps(a, f, t, s, foot) {
   const takeZ = p.fromZ - oldX * d + oldZ * c
   const landX = p.x + x * p.c + z * p.s
   const landZ = p.z - x * p.s + z * p.c
-  const slip = j === 6 ? smooth(0, 0.32, t - p.time) : 0
-  const dx = takeX + (landX - takeX) * stride - f.ox + slip * (p.slideX || 0)
-  const dz = takeZ + (landZ - takeZ) * stride - f.oz + slip * (p.slideZ || 0)
+  const slip = j === 6 ? skid(t - p.time) : 0
+  const back = j === 5 ? recoilStep(t) : 0
+  const dx =
+    takeX +
+    (landX - takeX) * stride -
+    f.ox +
+    (back ? (p.springX - p.x) * back : 0) +
+    slip * (p.slideX || 0)
+  const dz =
+    takeZ +
+    (landZ - takeZ) * stride -
+    f.oz +
+    (back ? (p.springZ - p.z) * back : 0) +
+    slip * (p.slideZ || 0)
   const unwind = smooth(s > 0 ? 6.89 : 7.21, s > 0 ? 7.23 : 7.55, t)
   const reach = min(1, 0.415 / max(0.001, Math.hypot(dx, dz)))
   const right = dx * cos(f.yaw) - dz * sin(f.yaw),
@@ -174,6 +194,11 @@ export function steps(a, f, t, s, foot) {
   const gather = j === 5 ? sin(PI * smooth(4.441, 4.738, t)) : 0
   foot.x += (s * max(0.105, s * right * reach) - foot.x) * weight
   foot.z += ((1 - 0.68 * gather) * forward * reach - foot.z) * weight
+  if (j === 6) {
+    const knee = sin(PI * smooth(p.launch, p.time, t))
+    foot.y += knee * (trail ? 0.057 : 0.325)
+    foot.z += knee * (trail ? -0.31 : 0.29)
+  }
   foot.y += flight * (trail ? (j === 5 ? 0.288 : 0.195) : 0.119) + 0.062 * sin(PI * unwind)
 }
 

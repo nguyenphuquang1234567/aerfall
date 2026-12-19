@@ -713,3 +713,29 @@ test('Sweet Madness intercepts a steady run but commits before the player can re
     }
   }
 })
+
+test('Sweet Madness springs from the sixth plant, then brakes inside the rail without another hit', () => {
+  for (const hard of [false, true])
+    for (const direction of [-1, 0, 1]) {
+      const { g, f, a, events } = snackRound(kits[0], hard)
+      const step = () => g.tick(1 / 60, a.t < 1.9 ? 0 : direction, 0)
+      while (a.t < 5.13 && f.cast) step()
+      const pivot = a.marks[5]
+      assert.ok(Math.hypot(f.ox - pivot.springX, f.oz - pivot.springZ) < 0.001)
+      while (a.t < 5.26 && f.cast) step()
+      const edge = a.marks[6]
+      assert.equal(edge.fromX, pivot.springX)
+      assert.equal(edge.fromZ, pivot.springZ)
+      assert.ok(Math.hypot(edge.slideX, edge.slideZ) <= 1.85001)
+      while (a.t < 6.05 && f.cast) step()
+      assert.ok(Math.hypot(f.ox - edge.x - edge.slideX, f.oz - edge.z - edge.slideZ) < 0.001)
+      assert.ok(Math.hypot(f.ox, f.oz) < 12.13)
+      const count = (key) => events.filter(([type, data]) => type === 'cue' && data[0] === key).length
+      assert.equal(count('kn_sm_drag'), 1)
+      assert.equal(count('kn_sm_break'), edge.landed ? 1 : 0)
+      assert.equal(
+        events.filter(([type]) => type === 'wound').length,
+        a.marks.filter((p) => p.landed).length,
+      )
+    }
+})

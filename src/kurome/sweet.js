@@ -14,7 +14,7 @@ export const cuts = [
   [4.075, 'stinger', 0.32, 1010, 'sm_point', 0.11],
   [4.41, 'upswing', 0.291, 1120, 'sm_hit', 0.14],
   [4.71, 'pivot', 0.272, 1230, 'sm_chop', 0.16],
-  [finish, 'breaking', 0.422, 3180, 'sm_break', 0.52],
+  [finish, 'breaking', 0.422, 3180, 'sm_break', 0.89],
 ]
 export const advice = {
   drawcut: 'Change direction or parry',
@@ -45,14 +45,14 @@ export const music = [
   [2.022, 'sm_heart', 0.64, 1.1],
   [2.12, 'sm_exhale', 0.59],
   [2.154, 'sm_latch', 0.49, 0.93],
-  [5.148, 'sm_latch', 0.64, 1.24],
+  [5.382, 'sm_latch', 0.41, 1.53],
   [2.275, 'sm_heart', 0.66, 1.27],
   ...cuts.flatMap(([t], i) => [
     [
       t - drive[i],
       i === 0 || i === 6 ? 'sm_launch' : 'sm_step',
-      i === 6 ? 0.78 : 0.43 + 0.038 * i,
-      i === 6 ? 0.84 : 0.96 + i * 0.057,
+      i === 6 ? 0.67 : 0.43 + 0.038 * i,
+      i === 6 ? 1.16 : 0.96 + i * 0.057,
       side[i] * 0.41,
     ],
     [
@@ -66,7 +66,7 @@ export const music = [
   [4.81, 'sm_skid', 0.43, 1.36],
   [4.96, 'sm_heart', 0.65, 0.89],
   [5.105, 'sm_grip', 0.51, 1.41],
-  [5.75, 'sm_skid', 0.7, 0.92],
+  [finish + 0.056, 'sm_drag', 0.71, 1, 0.41],
   [6.014, 'sm_gasp', 0.72],
   [6.48, 'sm_strain', 0.4],
   [6.71, 'sm_again', 0.79],
@@ -123,13 +123,29 @@ export function lockStep(p, a, f, g) {
   p.until = p.time + (i === 6 ? 0.067 : 0.043)
   p.heading = heading
   p.sweep = min(0.32, hypot(u, v) * scale * 0.106) * (i % 2 ? -1 : 1) * a.sign
+  if (i === 5) {
+    // Recoil from the pivot before the seventh lock. The hop is entirely
+    // determined by the sixth plant. It cannot follow a last-second dodge.
+    const retreatX = p.x - 0.92 * p.s - 0.48 * p.c * a.sign
+    const retreatZ = p.z - 0.92 * p.c + 0.48 * p.s * a.sign
+    const retreatFit = min(1, rim / max(0.001, hypot(retreatX, retreatZ)))
+    p.springX = retreatX * retreatFit
+    p.springZ = retreatZ * retreatFit
+  }
   if (i === 6) {
-    const slide = min(0.51, max(0, dist - 1.12))
-    const x = p.x + p.s * slide + p.c * 0.353,
-      z = p.z + p.c * slide - p.s * 0.353,
-      k = min(1, rim / max(0.001, hypot(x, z)))
-    p.slideX = x * k - p.x
-    p.slideZ = z * k - p.z
+    p.fromX = prior.springX
+    p.fromZ = prior.springZ
+    // Brake across the grain at the rail. Leave room for the outside
+    // leg and the trailing point without ever shifting the locked strike.
+    const across = 1.68 * a.sign
+    const x = p.x + p.s * 0.76 + p.c * across,
+      z = p.z + p.c * 0.76 - p.s * across,
+      k = min(1, (rim - 1.38) / max(0.001, hypot(x, z)))
+    const dx = x * k - p.x,
+      dz = z * k - p.z
+    const brake = min(1, 1.85 / max(0.001, hypot(dx, dz)))
+    p.slideX = dx * brake
+    p.slideZ = dz * brake
   }
 }
 // This clipped footprint is also evaluated on the floor in sweetFX.
@@ -140,6 +156,9 @@ export function inReach(p, x, z) {
     v = dx * p.s + dz * p.c
   return v >= 0.08 && u <= 0.34 + p.flare * v && v + 0.43 * u <= p.r
 }
+export const recoilStep = (t) => smooth(4.82, 5.108, t)
+// Fast runout into a braking knee. Foot IK samples the same deceleration.
+export const skid = (d) => 1 - (1 - clamp(d / 0.365)) ** 2
 export function advance(f, g, a, dt) {
   const t = a.t
   const p = a.marks[min(6, a.fired)] ?? a.marks[a.fired - 1]
@@ -157,7 +176,13 @@ export function advance(f, g, a, dt) {
   // Hook around the planted foot. The drift has zero value and velocity
   // at both ends, so every contact still passes through the actual lock.
   const hook = p.sweep * sin(PI * k)
-  const slide = i === 6 ? smooth(0.0, 0.32, local) : 0
+  if (i === 5 && a.poseTime >= 4.82) {
+    const u = recoilStep(a.poseTime)
+    f.move(g, p.x + (p.springX - p.x) * u, p.z + (p.springZ - p.z) * u)
+    f.yaw = p.yaw
+    return
+  }
+  const slide = i === 6 ? skid(local) : 0
   const x = p.fromX + (p.x - p.fromX) * k + p.c * hook + (p.slideX || 0) * slide,
     z = p.fromZ + (p.z - p.fromZ) * k - p.s * hook + (p.slideZ || 0) * slide
   const fit = min(1, rim / max(0.001, hypot(x, z)))

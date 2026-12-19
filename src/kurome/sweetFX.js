@@ -2,6 +2,7 @@ import * as T from 'three'
 import { layer, haze, exposure } from './inkwake'
 import { surface, V, rng } from '../mesh'
 import { smooth, clamp } from '../combat'
+import { breakingPoint } from './breaking'
 import { pulse } from './sweetPose'
 const { sin, min, max, PI } = Math
 
@@ -151,6 +152,10 @@ function bladeStroke(root, u, boss) {
       reset()
       return
     }
+    if (p.index === 6 && t < p.time - 0.097) {
+      reset()
+      return
+    }
     const d = t - p.time,
       i = p.index
     if (last !== i) {
@@ -168,7 +173,7 @@ function bladeStroke(root, u, boss) {
     s.h.x += f.ox
     s.h.z += f.oz
     const end = i === 6
-    const life = (end ? 0.167 : 0.117 + i * 0.006) * (still ? 0.71 : 1)
+    const life = (end ? 0.21 : 0.117 + i * 0.006) * (still ? 0.71 : 1)
     power.value = end ? 1 : 0.73 + i * 0.043
     amount.value = smooth(-0.151, -0.038, d) * (1 - smooth(end ? 0.084 : 0.057, end ? 0.246 : 0.19, d))
     let rows = 0
@@ -183,7 +188,7 @@ function bladeStroke(root, u, boss) {
         if (u < 0) break
         base.lerpVectors(a.h, b.h, h)
         dir.lerpVectors(a.axis, b.axis, h).setLength(a.axis.length())
-        const width = (end ? 0.84 : 0.53 + 0.036 * i) * (0.24 + 0.76 * u)
+        const width = (end ? 1.03 : 0.53 + 0.036 * i) * (0.24 + 0.76 * u)
         for (let y = 0; y <= span; y++) {
           const f = y / span,
             q = rows * (span + 1) + y
@@ -204,7 +209,7 @@ function bladeStroke(root, u, boss) {
 }
 
 // One batch of tapered chips for scuffed stone, shear lines and steel splinters.
-function splinters(root, u) {
+function splinters(root, u, boss) {
   const seed = rng(110619),
     random = Float32Array.from({ length: 144 }, () => seed())
   const g = new T.OctahedronGeometry(1)
@@ -243,7 +248,15 @@ function splinters(root, u) {
     grit.setColorAt(grit.count, col.setHex(tint).multiplyScalar(tint === 0xffdeb5 ? 2.38 : 1))
     grit.setMatrixAt(grit.count++, o.matrix)
   }
+  // Keep the metal filings where the steel left them as she skids away.
+  const chips = Array.from({ length: 23 }, () => ({ x: 0, z: 0, at: -1 }))
+  let cast,
+    spawned = 0
   return (a, still, f) => {
+    if (cast !== a || a.t < 5.58) {
+      cast = a
+      spawned = 0
+    }
     grit.count = 0
     for (const p of a.marks) {
       const age = a.t - p.launch,
@@ -287,6 +300,39 @@ function splinters(root, u) {
             0.014,
             size,
             j === 2 ? 0xe34439 : 0x290c1b,
+          )
+        }
+      }
+      if (end && a.t >= p.time) {
+        const t = a.t - p.time
+        if (t < 0.37 && boss.tip.y < 0.1 && Math.hypot(boss.tip.x + f.ox, boss.tip.z + f.oz) < 13.89) {
+          const count = Math.floor((still ? 9 : 23) * smooth(0.028, 0.34, t))
+          while (spawned < count) {
+            const chip = chips[spawned++]
+            chip.at = a.t
+            chip.x = boss.tip.x + f.ox
+            chip.z = boss.tip.z + f.oz
+          }
+        }
+        for (let j = 0; j < spawned; j++) {
+          const chip = chips[j],
+            h = a.t - chip.at
+          const vy = 1.6 + random[j] * 3.26,
+            y = 0.046 + h * (vy - 9.2 * h)
+          if (y <= 0 || h > 0.5) continue
+          const x = -p.slideX * (0.63 + random[j + 56]) + p.c * (random[j + 87] - 0.51) * 4
+          const z = -p.slideZ * (0.68 + random[j + 66]) - p.s * (random[j + 87] - 0.51) * 4
+          const k = 1 - smooth(0.085, 0.46, h)
+          shard(
+            chip.x + x * h,
+            y,
+            chip.z + z * h,
+            x,
+            vy - 18.4 * h,
+            z,
+            (j % 3 ? 0.013 : 0.04) * k,
+            (0.057 + random[j + 31] * 0.139) * k,
+            j % 3 ? 0xffdeb5 : 0x330d26,
           )
         }
       }
@@ -376,8 +422,8 @@ function accents(root, u, boss) {
     base = new V()
   const rand = rng(41234),
     seed = Float32Array.from({ length: 128 }, () => rand())
-  const tilt = [0.12, -0.23, -0.91, 0.074, 0.76, -0.36, -0.533]
-  const level = [1.04, 0.83, 0.79, 0.97, 1.45, 0.78, 0.89]
+  const tilt = [0.12, -0.23, -0.91, 0.074, 0.76, -0.36]
+  const level = [1.04, 0.83, 0.79, 0.97, 1.45, 0.78]
   let n = 0
   function pen(angle, shift, length, width, hot, alpha, cant = 0, offset = 0) {
     if (alpha < 0.005 || width < 0.0001 || n >= cap) return
@@ -405,8 +451,8 @@ function accents(root, u, boss) {
     front.setFromMatrixColumn(camera.matrixWorld, 2)
     // Edge catch runs out from the guard on the two audible grip clicks.
     const end = t > 4.92
-    const glint = end ? smooth(5.138, 5.337, t) : smooth(2.024, 2.218, t)
-    const strength = glint * (1 - smooth(end ? 5.39 : 2.23, end ? 5.48 : 2.324, t))
+    const glint = end ? smooth(5.261, 5.414, t) : smooth(2.024, 2.218, t)
+    const strength = glint * (1 - smooth(end ? 5.46 : 2.23, end ? 5.524 : 2.324, t))
     if (strength > 0) {
       boss.blade.localToWorld(base.set(0, 0.082, 0))
       tip.copy(boss.tip)
@@ -414,20 +460,65 @@ function accents(root, u, boss) {
       origin.x += f.ox
       origin.z += f.oz
       const size = (still ? 0.56 : 1) * strength
-      pen(0.07, 0, (end ? 0.54 : 0.38) * size, 0.036 * size, 1, strength)
+      if (end) {
+        // Squeeze inward toward the rising point. The diagonal across
+        // its apex catches light for the last instant before the drop.
+        const closing = 1 - glint
+        for (let j = 0; j < (still ? 4 : 12); j++) {
+          const dir = j * 0.52 + 0.08 * seed[j]
+          pen(
+            dir,
+            0.11 + closing * (1.47 + seed[j + 9]),
+            (0.091 + closing * 0.49) * size,
+            0.031 * size,
+            0.72,
+            strength,
+            0.03,
+          )
+        }
+        pen(0.131, 0, 1.38 * size, 0.052 * size, 1, strength)
+        pen(-1.263, 0, 0.513 * size, 0.058 * size, 1, strength)
+      } else pen(0.07, 0, 0.38 * size, 0.036 * size, 1, strength)
       pen(1.189, 0, 0.197 * size, 0.034 * size, 1, strength)
       pen(-0.67, 0, 0.114 * size, 0.024 * size, 0.78, strength)
     }
     const p = a.marks[a.fired - 1]
-    if (p?.landed) {
-      const age = a.t - p.contactAt,
-        last = p.index === 6
-      const life = last ? 0.303 : 0.161,
+    if (p?.landed && p.index === 6) {
+      // Paired fans of torn black slips run along the cut, followed by
+      // thinner flecks that drop under gravity, leaving the middle open.
+      const age = a.t - p.contactAt
+      const side = p.c * right.x - p.s * right.z >= 0 ? 1 : -1
+      const size = (still ? 0.51 : 1) * (p.parried ? 0.69 : 1)
+      if (age < 0.47) {
+        for (let j = 0; j < (still ? 12 : 42); j++) {
+          const k = age / (0.23 + 0.24 * seed[j + 37])
+          if (k >= 1) continue
+          const fade = 1 - smooth(0.17, 1, k)
+          const theta = -0.722 * side + (j % 2 ? PI : 0) + (seed[j] - 0.5) * (j % 3 ? 0.8 : 2.06)
+          const flight = 1 - (1 - k) ** 3
+          const reach = 0.41 + seed[j + 11] * 1.94 + flight * (1.36 + seed[j + 65] * 2.15)
+          const w = (j % 3 ? 0.044 : 0.122) * (0.33 + seed[j + 50]) * fade * size
+          origin.set(p.hitX, 0.94 - 3.4 * age * age, p.hitZ).addScaledVector(front, 0.21)
+          pen(
+            theta,
+            reach * size,
+            (0.15 + seed[j + 16] * 0.58) * size * (1 - 0.67 * flight),
+            w,
+            j % 4 ? 0.02 : 1,
+            fade,
+            0.13,
+            (seed[j + 14] - 0.5) * 0.8,
+          )
+        }
+      }
+    } else if (p?.landed) {
+      const age = a.t - p.contactAt
+      const life = 0.161,
         z = age / life
       if (z >= 0 && z < 1) {
         const alpha = 1 - smooth(0.23, 0.98, z),
           slash = tilt[p.index] * a.sign
-        const size = (still ? 0.57 : 1) * (last ? 1.56 : 0.77 + p.index * 0.067)
+        const size = (still ? 0.57 : 1) * (0.77 + p.index * 0.067)
         const out = 1 - (1 - z) ** 3
         origin.set(p.hitX, level[p.index], p.hitZ).addScaledVector(front, 0.294)
         const cut = size * (0.76 + 0.55 * out)
@@ -452,7 +543,7 @@ function accents(root, u, boss) {
           0.174,
           -0.073 * size,
         )
-        const shards = still ? 6 : last ? 28 : 12
+        const shards = still ? 6 : 12
         for (let j = 0; j < shards; j++) {
           const dir = slash + (j % 2 ? PI : 0) + (seed[j] - 0.49) * (j % 4 ? 1.43 : 3.79)
           const len = (0.15 + seed[j + 34] * 0.36) * size
@@ -502,7 +593,8 @@ export function sweetFX(stage, fx, pipe, grain, boss, shape) {
   )
   floor.name = 'Sweet Madness · warning'
   const stroke = bladeStroke(root, u, boss),
-    scatter = splinters(root, u),
+    scatter = splinters(root, u, boss),
+    finisher = breakingPoint(root, u, boss),
     cuts = accents(root, u, boss)
   const trace = exposure(stage, shape.skin, shape.rigid, shape.g, grain, 0.193, 0.63)
   trace.group.name = 'Sweet Madness · shutter'
@@ -525,9 +617,10 @@ export function sweetFX(stage, fx, pipe, grain, boss, shape) {
     last = -1
   return (f, reduced, camera) => {
     const a = f.cast
-    root.visible = a?.id === 'heir' && a.t >= 1.65 && a.t < 6.08
+    root.visible = a?.id === 'heir' && a.t >= 1.65 && a.t < 6.76
     if (!root.visible || a !== previous || a.t < last || a.t - last > 0.16) {
       stroke.reset()
+      finisher.reset()
       trace.reset()
     }
     previous = a
@@ -571,7 +664,8 @@ export function sweetFX(stage, fx, pipe, grain, boss, shape) {
     stroke.sample(f, p, t, reduced)
     scatter(a, reduced, f)
     cuts(f, a, camera, reduced)
-    const age = t - (t < 4.3 ? 2.355 : t < 4.9 ? 4.512 : 5.358)
+    finisher.draw(f, a, t, camera, reduced)
+    const age = t - (t < 4.3 ? 2.355 : t < 4.9 ? 4.512 : 5.432)
     if (reduced || touch || age < 0 || age > 0.203) trace.reset()
     else trace.update(f, age)
   }
