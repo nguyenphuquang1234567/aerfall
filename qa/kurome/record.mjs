@@ -118,10 +118,10 @@ try {
         f = g.field,
         play = g.tick.bind(g)
       const order = box
-        ? ['casket', 'ball', 'ninth']
+        ? ['phantom', 'ball', 'ninth']
         : short
           ? ['tailor', 'trace', 'ninth']
-          : ['heir', 'tailor', 'trace', 'casket', 'ball', 'ninth']
+          : ['heir', 'tailor', 'trace', 'phantom', 'ball', 'ninth']
       f.idle = 0.23
       g.tick = (dt, ...args) => {
         if (!f.cast && !f.flightPlan && f.idle < 0.12 && f.state === 'duel') {
@@ -138,7 +138,7 @@ try {
         }
         // During recording, run across the stage long enough to leave several
         // distinct poses, then step past the final pin before returning.
-        if (box && f.cast?.id === 'casket' && f.cast.t < 1.94) return play(dt, 0, 0)
+        if (box && f.cast?.id === 'phantom' && f.cast.t < 1.94) return play(dt, 0, 0)
         if (short && f.cast?.id === 'trace' && f.cast.t < 2.4) {
           const x = f.cast.marks[0]?.x ?? f.x
           return play(dt, x < 0 ? 1 : -1, 0)

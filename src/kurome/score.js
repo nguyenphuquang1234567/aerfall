@@ -53,7 +53,7 @@ export function scorePlate() {
 export const music = `
  uniform sampler2D stave;
  uniform float turn,beat;
- // A keyhole with a brass lip. Also used for the silver grave.
+ // A keyhole with a brass lip.
  float ward(vec2 v){
    float top=length(v-vec2(.0,-.29))-.507;
    float stem=max(abs(v.x)-.188-.171*v.y,abs(v.y-.532)-.54);
@@ -84,15 +84,5 @@ export const music = `
    wood+=vec3(.41,.021,.042)*(1.-smoothstep(-.13,.0,mark));
    wood+=vec3(.94,.052,.019)*light*press*(.18+smoothstep(8.,14.,r)*.48);
    return wood;
- }
- vec3 crypt(vec2 v,float edge,float press){
-    float pane=abs(fract(v.x*1.2+.5)-.5);
-    float peak=abs(v.y)+pane*1.6;
-    float carve=ink(abs(v.x)-.344,.032)+ink(peak-2.4,.062)*smoothstep(.44,1.12,abs(v.x));
-    float ribs=ink(pane-.4,.04)*smoothstep(.37,1.53,abs(v.x));
-    float stud=abs(fract(v.y*.64)-.5)+abs(abs(v.x)-.77);
-    vec3 velvet=vec3(.093,.003,.028)+vec3(.29,.008,.022)*(.39+.34*cos(v.x*7.53));
-    vec3 accent=vec3(.73,.286,.081)*(carve+.61*ribs+ink(stud-.24,.048));
-    return velvet+accent*(.46+press*1.73)+vec3(1.,.108,.009)*exp(-abs(edge)*1.51)*(.57+press);
  }
 `

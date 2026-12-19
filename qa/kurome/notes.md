@@ -13,11 +13,22 @@ Vùng viền đỏ đồng gây sát thương ở thời điểm thanh báo kế
 | A Sword by Inheritance | Đi vào khoảng trống ngay dưới chuôi hoặc thoát ngoài tầm. Nhát hai lấy con rối cầm kiếm làm tâm. Kurome nhảy sang điểm thứ ba để đón kiếm. |
 | The Tailor’s Due | Hai tử thi kéo lưỡi kéo khép quanh người chơi. Chạy ngang khỏi chữ V rồi quay về giữa hai lưỡi khi chúng mở. |
 | A Body Remembers | Tám dấu chân được ghi trong khoảng 1,56 giây đầu. Rời đường ghim trước lúc kiếm rơi, quay lại bất cứ dấu nào trước lúc kiếm bị giật lên. Nhịp quay lại bắt buộc đúng vị trí. |
-| Room for One | Đứng trong quan tài bạc lúc nó chạm sàn để trừ 3.900 thế và chặn đợt sau. Nếu bỏ qua, hai tử thi bật dậy đánh rộng hơn nắp quan tài. |
+| Phantom Requiem | Bước ngang ra khỏi lưỡi đỏ. Mũi sáng báo hướng Kurome xuất hiện. Đếm bốn nhát, chờ nhịp nghỉ rồi né lần cuối. Đánh thường sát lúc chạm cũng đỡ được kiếm. Bóng đỏ giữ nguyên tư thế và không gây sát thương. |
 | Waltz of the Unburied | Sáu lần đứng dưới chìa bạc đúng nhịp. Lúc hai con rối đổi vai, chạy thẳng tới lỗ khóa xanh được rọi sáng. Mỗi bước trượt thêm 22% cho bước kế, tối đa 66%. Bắt đúng một nhịp xóa hết. Chạy qua cửa lồng về phía lỗ khóa cuối để né đèn chùm. Cả bảy mốc đều kiểm tra vị trí. Đủ sáu bước được 2,75 giây phá thế sau màn diễn nếu chưa chạm ngưỡng chuyển hồi. |
 | The Ninth String | Hai bàn tay khóa vị trí rồi đập. Rời lòng bàn tay, quay vào giữa khi năm đầu ngón tay giật dây. Luồn qua ba hàng kiếm đổi trục. Chọn một trong hai dấu tay đã đặt để sống sót sau nhát cắt. Có thể chạy thẳng dưới Kurome khi cô bị treo lên. |
 
 Trận Normal có 159.000 HP. Mốc 68% và 34% mở hai màn diễn. Kurome lựa đòn theo khoảng cách, vận tốc và lịch sử, loại hai chiêu thường gần nhất. Thời gian nghỉ giữa các chiêu giảm từ 0,35 xuống 0,17 rồi 0,08 giây. Qua tám chiêu thường ở hồi II hoặc III, một màn diễn có thể trở lại. Giữ luật khóa R khi chuyển hồi và khi boss tung ultimate, phá thế tăng 48% sát thương. Khi Kurome còn 1 HP trong ultimate, đòn kết liễu có hiệu lực từ 0,24 giây cuối.
+
+## Phantom Requiem · Normal và Hard
+
+[Trúng năm nhát, có tiếng](../../Aerfall-Kurome-Phantom-Requiem.mp4) · [Né bằng bước ngang trên giao diện cảm ứng giả lập](../../Aerfall-Kurome-Phantom-Requiem-Touch.mp4)
+
+- Mỗi hướng khóa trước 0,70–0,72 giây. Vệt ngắn, mờ báo lần xuất hiện kế tiếp. Hướng đã khóa giữ nguyên dù đổi camera. Sát thương chỉ xét ở năm mốc trong bảng. Khi ở sát mép, Kurome đổi điểm vào trước lúc hiện cảnh báo và hãm bước ở lan can. Đánh thường trong 0,13 giây trước va chạm để đỡ. Lướt đúng nhịp hồi tối đa 560 HP. Sau nhát cuối có 0,72 giây hồi thế.
+- [Tư thế](../../src/kurome/actor.js) và [di chuyển](../../src/kurome/phantom.js) cùng lấy mẫu đúng thời điểm lưỡi kiếm chạm trên khung hình đầu tiên vượt mốc. Khớp hông, cổ tay và hướng kiếm đổi theo từng nhịp. Camera cận chiến giữ hướng người chơi chọn. Nhát cuối dừng tối đa 54 mili giây do va chạm của chiêu.
+- [Hình ảnh](../../src/kurome/phantomFX.js) gồm bóng co dưới chân, dấu cắt vát hai đầu trên sàn, mặt thép gấp màu đen và đỏ thẫm, nét trắng ngà, vệt nối chuôi và mũi kiếm qua các khung hình và tro rơi. Mỗi lần biến mất chụp một bộ xương và các món gắn cứng. Bóng đầu tan trước khi bốn bóng chiến đấu cùng hiện. Hiệu ứng dùng lại bản đồ độ sâu, màu cảnh HDR, nhiễu 128 px và bộ hậu kỳ của game. Khúc xạ chỉ ở mép đường chém cuối. Giảm chuyển động tắt lệch máy và khúc xạ, hạ độ đậm của bóng và giảm tro từ chín mảnh xuống ba mỗi bóng.
+- [Stable Audio 3 Medium](../../work/sound/kurome/phantom/generate.py) tạo 11 âm nguồn với seed 918322–918332, bộ giải mã same-l, 8 bước. [Bản phối](../../work/sound/kurome/phantom/mix.py) xuất 13 âm stereo 32 kHz. Tiếng gió và bước chân đến từ hướng áp sát, tiếng thép đi qua phía bên kia. Ngắt đuôi gió trước lần xuất hiện thứ năm.
+- [Kiểm tra trong Chrome](phantom.mjs) ở 30, 60 và 120 bước mô phỏng mỗi giây. Với Liora đứng tại tâm dấu, khoảng cách ngang lớn nhất giữa đoạn kiếm và tâm người khi tính sát thương là 0,077 đơn vị. Mũi kiếm thật cao hơn mặt sàn ít nhất 0,224 đơn vị ở những khung hình hiện thân đã lấy mẫu. Kiểm tra năm tư thế khác nhau, hủy khi vỡ thế và khi thua, cùng lần thi triển kế tiếp.
+- Bản quay Chrome 1280 × 720 tăng từ 26 lên tối đa 32 lượt vẽ và từ 375.357 lên 547.597 tam giác. Bản 844 × 390 giả lập cảm ứng, giảm chuyển động, tắt bloom tăng từ 23 lên 29 lượt vẽ và từ 375.354 lên 547.464 tam giác. Cả hai có tối đa sáu lượt vẽ hiệu ứng trong lần quay, khoảng 60 khung hình thu được mỗi giây trên máy thử. Đây là phép đo trên máy tính. Trình quay chỉ định chiêu và đầu vào, giữ nguyên đồng hồ game, âm thanh và camera. Mô phỏng cả trận dùng [điều khiển theo cảnh báo](pilot.mjs) thắng cả sáu bộ vũ khí trên mỗi độ khó.
 
 ## Dàn dựng
 
@@ -28,7 +39,7 @@ Sáu vũ khí và chỉ số sát thương giữ nguyên. Các mốc dưới đ�
 | Inheritance | Lưỡi kiếm thật chuyển từ bàn tay Kurome sang cổ tay rối. Ba vệt cong vuốt nhọn xoay theo người cầm. Mận thẫm, đỏ son, thép ngà. | 0,39 · 1,36 · 2,41 · 3,56 · 4,32 |
 | Tailor | Đường chỉ chạy trong khoảng hai lưỡi kéo. Năm khóa men bật khi kéo khép. Đến nhịp mở, gai hồng nhung mọc dọc mép lưỡi, hoa văn lan ra phần gỗ phía ngoài. Giữa hai lưỡi là lối né xanh ngọc. | 0,29 · 1,38 · 1,56 · 2,98 · 3,94 |
 | Remembers | Ghim xuyên bóng của Liora để lại dấu mực. Lúc rút ghim, sáu khuôn mặt hiện dưới lớp sơn tím. Bàn tay xương trồi từ miệng từng bóng, bỏ qua những vị trí gần đường về. | 0,09 · 1,56 · 2,52 · 3,92 · 4,76 |
-| Room | Ba áo quan vát góc bị khóa chéo bằng xích. Chìa bạc chạm đúng nắp phong ấn. Nếu trượt, mắt xích đứt bắn ra, hai nắp sẫm mở để lộ phù điêu mặt nạ tang. Chông sắt dựng dọc biên vùng đánh bồi. | 0,16 · 1,38 · 1,82 · 3,39 · 4,25 |
+| Phantom Requiem | Mũi kiếm lóe sáng. Chém ngang, trả kiếm, xoay chém xuống, rút kiếm từ thấp. Bốn bóng giữ nguyên tư thế và Yatsufusa. Sau nhịp lặng là đường chém xuyên đen đỏ. | 0,06 / 0,436 / 0,76 / 1,16 / 1,56 / 1,98 / 2,126 / 2,78 / 3,50 |
 | Waltz | Sân khấu thành hộp nhạc. Tám thanh điều khiển kéo cổ tay rối, phím ngà hạ nhịp, ống đàn vươn cao. Nhịp cuối khóa lồng vào sàn, ngọc vỡ dưới từng chân lồng. Ánh kim chạy lên theo các thanh sắt đến lúc chìa trên đỉnh xoay mở khóa. | 0,62 · 5,47 · 7,72 / 9,77 / 11,79 / 13,94 / 16,09 · 19,32 · 21,80 |
 | Ninth | Bàn tay đập tách mặt nạ sứ theo đường khâu vàng. Năm đầu ngón tay kéo năm rối nhỏ mặc váy tang lên từ từng móc. Ba hàng kiếm tiếp nhau chém xích thép, hai đầu xích giật ngược dọc làn. Rối lớn kéo lên chiếc sọ đội vương miện rồi chém ngang đường chỉ khâu hàm. | 1,62 · 4,84 → 6,73 và 9,12 → 11,20 (đập rồi kéo móc) · 13,03 / 14,71 / 16,85 (kiếm) · 17,23 · 21,34 · 24,40 |
 
@@ -81,13 +92,13 @@ Tám dây nâng hàm sọ xám tro từ giây 17,23. Vương miện đen dừng 
 | 00:54 | Đảo vai giữa Kurome và rối khổng lồ |
 | 01:15 | Chém đứt sân khấu |
 
-## Kiểm chứng
+## Kiểm chứng các bản trước
 
 - Tại bước tính sát thương, cả hai lượt kéo móc và ba hàng kiếm đều đạt sai số dưới 0,001 đơn vị cho vị trí móc hoặc độ lệch ngang của mũi kiếm so với tâm làn giới hạn trong mép sân. Mũi kiếm thật cách tâm mắt xích gần nhất tối đa 0,79 đơn vị trên mặt sân. Bài thử còn kiểm tra độ tách hai nửa mặt nạ, vị trí của năm rối con theo từng móc và việc thu hết các đạo cụ trước cảnh nâng sọ từ giây 17,23. Đã đối chiếu chín mốc cuối với bản trước ở mỗi chế độ hiển thị.
 
-- [Kiểm tra khoảng hở](clearance.mjs) lấy vị trí đã biến đổi của các đỉnh hình học trong game ở 120 bước mô phỏng mỗi giây. Khoảng cách nhỏ nhất tới mặt sàn y = 0, tính theo đơn vị thế giới, là 0,002 với mảnh khóa đang thu nhỏ, 0,365 với kéo, 0,103 với ghim, 0,032 với quan tài, 0,127 với đèn chùm, 0,349 với ngón tay, 0,066 với bàn tay cầm kiếm, 0,348 với lồng, 0,158 với chìa, 0,120 với hàng kiếm và 5,574 với kiếm lớn. Vương miện và hàm dưới cách sàn ít nhất 4,140 và 0,407 ở các mẫu kiểm tra. Đo ở quỹ đạo thử, gồm chạy ngang lúc ghi dấu chân và đứng yên lúc triệu hồi rối. Kiểm tra xuyên sàn không chứng minh mọi cặp bề mặt đều tách biệt. [Ảnh](clearance.jpg) có bốn góc nhìn mỗi hàng. Máy quay nâng cao ở phía sườn, hạ rối nền khi người chơi xoay ra sau, giữ tay tấn công và dấu né trên sân.
+- [Kiểm tra khoảng hở](clearance.mjs) lấy vị trí đã biến đổi của các đỉnh hình học trong game ở 120 bước mô phỏng mỗi giây. Khoảng cách nhỏ nhất tới mặt sàn y = 0, tính theo đơn vị thế giới, là 0,002 với mảnh khóa đang thu nhỏ, 0,365 với kéo, 0,103 với ghim, 0,127 với đèn chùm, 0,349 với ngón tay, 0,066 với bàn tay cầm kiếm, 0,348 với lồng, 0,158 với chìa, 0,120 với hàng kiếm và 5,574 với kiếm lớn. Vương miện và hàm dưới cách sàn ít nhất 4,140 và 0,407 ở các mẫu kiểm tra. Đo ở quỹ đạo thử, gồm chạy ngang lúc ghi dấu chân và đứng yên lúc triệu hồi rối. Kiểm tra xuyên sàn không chứng minh mọi cặp bề mặt đều tách biệt. [Ảnh](clearance.jpg) có bốn góc nhìn mỗi hàng. Máy quay nâng cao ở phía sườn, hạ rối nền khi người chơi xoay ra sau, giữ tay tấn công và dấu né trên sân.
 - [Quỹ đạo kiếm](../../src/kurome/cut.js) đi qua tâm đường khâu ở giây 21,340, giữ 34 mili giây rồi thoát ra phía bên kia. Kiểm tra trong game đo khoảng cách từ điểm 61% dọc lưỡi đến tâm đường khâu, đồng thời lấy mẫu đỉnh trên ba bóng Liora để đối chiếu với các điểm ghi dấu. Sát thương vẫn tính theo hai dấu tay trên sân. [Kiếm mới](../../src/kurome/dirk.js) ghép mặt thép, dây quấn, chắn kiếm chạm thủng và hồng ngọc thành một lượt vẽ cho kiếm lớn với 13.928 tam giác. [Ảnh kiểm tra](steel.jpg) tách riêng thanh kiếm đang dùng trong game.
-- Cả bảy lần hạ chìa được so với tâm từng vùng né trước lúc trừ máu một bước mô phỏng, sai số cho phép 0,001 đơn vị. Kiểm tra hai nhánh Room for One ở giây 3,43. Chỉ nhánh trượt phong ấn còn cổng sắt và hai phù điêu.
+- Cả bảy lần hạ chìa được so với tâm từng vùng né trước lúc trừ máu một bước mô phỏng, sai số cho phép 0,001 đơn vị.
 
 - Clip ba chiêu dùng Chrome 1280 × 720 và âm thanh từ bộ trộn trong game. Trình quay chọn chiêu, chuyển đến ngưỡng máu của hồi cuối và gửi thao tác di chuyển cho Liora. Kết quả thắng thua lấy riêng từ các trận bắt đầu đầy máu, để AI tự chọn chiêu.
 - Đã thử 54 mốc với [bloom mặc định](default.jpg) và cùng 54 mốc [giảm chuyển động, tắt bloom, có cảm ứng giả lập](reduced.jpg). Máy quay bỏ nghiêng khung hình, bỏ cú kéo sát đầu ultimate và giảm rung ở chế độ này. Không đo trên điện thoại thật.
@@ -120,31 +131,40 @@ Các thử nghiệm độc lập chạy bằng `npm test`, `node qa/kurome/model
 
 Kurome có 238.500 HP. Sát thương tăng 30%. Ba mốc 68%, 51% và 34% lần lượt gọi Waltz of the Unburied, The Ninth String và Eternal Sisterhood. Sáu vũ khí đều dùng được. Normal giữ nguyên hai mốc cũ.
 
-### Widow’s Stitch · Khâu bóng
+### Three Before Me · Ba kẻ đi trước
 
-[Dụ nhện bẫy Kurome](../../Aerfall-Kurome-Widows-Stitch.mp4) · [Né từ xa, tắt bloom và giảm chuyển động](../../Aerfall-Kurome-Widows-Stitch-Touch.mp4)
+[Trúng cả ba đòn của lính](../../Aerfall-Kurome-Three-Before-Me-Contact.mp4) · [Né ba đòn rồi đỡ nhát chém cuối](../../Aerfall-Kurome-Three-Before-Me.mp4) · [Né cả bốn nhịp trên màn hình cảm ứng giả lập](../../Aerfall-Kurome-Three-Before-Me-Touch.mp4)
 
-Đòn thường mở màn Hard kéo dài 5,52 giây. Kurome nhấc nhện rối khỏi mũi kiếm, tay trái kéo chỉ. Giáp đen sơn mài, bụng đồng hồ cát đỏ và viền kim loại sáng giúp đọc hướng vồ. Mặt lưới có 12 múi cong. Viền trên sàn cố định khi lưới nhấc lên.
+Đòn thường mở màn Hard kéo dài 5,48 giây. Kurome cắm Yatsufusa ở giây 0,46. Bóng dưới mũi kiếm tách ba nhánh. Ba tử thi lần lượt trồi lên ở giây 0,59, 0,81 và 1,04.
 
-| Giây trong chiêu | Dấu hiệu | Cách né |
-|---|---|---|
-| 0,38 → 1,62 | Nhện co chân, khóa vị trí thứ nhất rồi vồ, gây 2.834 sát thương | Chạy khỏi tơ đỏ hoặc lướt đúng nhịp |
-| 1,87 → 2,96 | Nhện xoay từ ghim đầu, vồ 3.146 sát thương | Dẫn ghim thứ hai vòng qua Kurome |
-| 3,25 → 4,56 | Ghim thứ ba chốt vị trí người chơi. Tơ căng giữa ba ghim rồi siết, gây 4.836 sát thương | Ra hẳn ngoài viền. Vẫn ở trong khi lướt sẽ trúng đòn |
-| 4,56 → 5,52 | Tơ quấn mục tiêu, nhện thu về mũi kiếm | Nếu Kurome nằm trong lưới còn Liora thoát, Kurome mất 3.900 điểm thế. Tận dụng lúc cô ấy chao người |
+Máy quay giữ góc cận chiến sau Liora từ lúc Kurome cắm kiếm đến khi kết thúc chiêu. Cả bốn nhịp giữ nguyên khoảng cách, góc nhìn và hướng người chơi chọn, kể cả khi Kurome lao ra sau lưng.
 
-Ba ghim thẳng hàng hoặc trùng nhau vẫn tạo vùng nguy hiểm rộng thêm 1,67 đơn vị quanh mép. Tơ chỉ gây sát thương cho Liora, không trói chân người chơi. Lưới hụt cả hai sẽ thu lại mà không tạo nút thắt.
+Ba tử thi có giáp, trang phục và vũ khí riêng. The Rook đội mũ lông đỏ, The Mourner đeo mặt nạ sứ dưới mũ trùm, The Headsman mặc trọng giáp đội vương miện. Mỗi mẫu dùng 17 khớp và một lượt vẽ. Chạy `node qa/kurome/guards.mjs close` để xem [ba mẫu](../../work/record/kurome/court/close/lineup.png) và [góc giao chiến](../../work/record/kurome/court/close/fight1.43.jpg) từ các tư thế trong game.
 
-Sáu âm thanh phối từ các bản Stable Audio 3 đã có ở `nocturne` và `bloodline`. Chạy `python3 work/sound/kurome/widow/mix.py` để dựng lại. Tiếng chân, phóng tơ và kéo chỉ đi theo động tác. Hai cú vồ và tiếng siết phát theo thời điểm tính sát thương.
+| Chốt mục tiêu → va chạm (giây) | Đòn đánh | Sát thương Hard | Cách đối phó |
+|---|---|---:|---|
+| 0,99 → 1,76 | The Rook hạ giáo và đâm thẳng | 2.041 | Bước ngang hoặc đỡ |
+| 1,79 → 2,55 | The Mourner vặn hông, quét lưỡi hái | 2.262 | Áp sát vào khoảng trống trong cung chém, ra sau lưng hoặc ra ngoài mép cung |
+| 2,58 → 3,36 | The Headsman bật lên, bổ rìu xuống | 2.743 | Rời vòng báo ngay khi thấy điểm đáp |
+| 3,40 → 4,34 | Kurome hút bóng về kiếm rồi lao xuyên qua vị trí đã khóa | 4.004 | Bước ngang hoặc đỡ nhát chém chéo |
 
-Kiểm tra bằng `npm test` (219 bài), `HARD=1 node qa/kurome/clear.mjs` (sáu vũ khí) và `node qa/kurome/widow.mjs` (tọa độ va chạm, âm thanh đã nạp, nhện thu về và ngắt chiêu khi phá thế). Bản độc lập đã thử vào Hard trên máy tính và Normal với màn hình cảm ứng giả lập.
+The Rook rút giáo, đạp chân sau rồi đóng mũi giáo vào điểm đã khóa. Hai ngạnh tách ra khi chạm đích. The Mourner xoay hông trước khi lưỡi hái kéo theo một cánh quạ bạc, gập lại sau cú quét. The Headsman dừng ở đỉnh cú nhảy rồi bổ rìu, khuỵu xuống và hất hai dải đá vỡ khỏi sàn.
 
-Chạy `WIDOW=1 sh qa/kurome/hard.sh` khi Vite ở cổng 5177. Hai bản quay đều dùng bot di chuyển theo vùng báo. Máy tính bắt đầu cách Kurome 3,25 đơn vị để minh họa bẫy ngược. Thêm `TOUCH=1` để giữ khoảng cách mở màn, giảm chuyển động và tắt bloom.
+Ba cú va làm khựng lần lượt 19, 27 và 44 mili giây khi mất máu hoặc đỡ giáo. Né thành công thì nhịp di chuyển liên tục. Các mốc trong bảng tính theo đồng hồ chiêu. Bụi, lông và đá văng sau va chạm không gây thêm sát thương.
 
-| Bản quay Chrome | Lượt vẽ trước chiêu → đỉnh | Lượt VFX đỉnh | Tam giác đỉnh | Khung hình thu được mỗi giây |
+Cả sáu vũ khí đều có thể đỡ mũi giáo và nhát chém cuối bằng cách bắt đầu một đòn đánh thường trong 0,13 giây trước khi trúng. Mỗi lần đỡ thành công làm Kurome mất 3.200 điểm thế. Từ giây 4,58 đến hết chiêu, đánh vào Kurome gây sát thương thế gấp 1,85 lần.
+
+Cùng một vị trí khóa điều khiển vùng báo, đường lao và va chạm. Khi Liora áp sát, Kurome lùi lấy đà trong phạm vi mép sân. Ba tàn ảnh lưu ba tư thế thật của cả người lẫn kiếm. Tro đen và khói đỏ tan theo từng tử thi, chừa khung hình cho đường kiếm cuối. Tắt bloom và giảm chuyển động vẫn giữ vùng báo, cạnh lưỡi kiếm và các tư thế.
+
+Chín bản thu nguồn do Stable Audio 3 Medium tạo được phối thành 13 âm thanh. Hai tiếng va kim loại có thêm lớp ivory từ bộ bloodline. Chạy `python3 work/sound/kurome/retainers/generate.py <đường-dẫn-optimized/mlx>` để tạo nguồn còn thiếu, sau đó `python3 work/sound/kurome/retainers/mix.py` để phối lại. Tiếng chạm vũ khí dùng chung mốc với sát thương.
+
+Chạy `npm test` và `HARD=1 node qa/kurome/clear.mjs` để kiểm tra chiến đấu. Với Vite ở cổng 5177, chạy `node qa/kurome/retainers.mjs` để kiểm tra vị trí mũi kiếm, vùng báo, camera, các tư thế, hình học vũ khí, âm thanh và dọn hiệu ứng khi ngắt chiêu. Chạy `RETAINERS=1 sh qa/kurome/hard.sh` để quay lại bằng bot. Thêm `CONTACT=1` để nhận đủ ba đòn và đỡ nhát cuối, hoặc `TOUCH=1` để giả lập cảm ứng với bloom tắt và giảm chuyển động.
+
+| Bản quay Chrome trên máy tính | Lượt vẽ trước chiêu → đỉnh | Lượt VFX đỉnh | Tam giác đỉnh | Khung hình thu được mỗi giây |
 |---|---:|---:|---:|---:|
-| 1280 × 720, bẫy ngược | 25 → 35 | 4 | 453.387 | 59,02 |
-| 844 × 390, giả lập trên máy tính, né xa | 22 → 31 | 3 | 450.696 | 60,14 |
+| 1280 × 720, trúng ba đòn và đỡ nhát cuối | 26 → 36 | 6 | 517.706 | 60,14 |
+| 1280 × 720, né ba đòn và đỡ nhát cuối | 26 → 36 | 6 | 517.706 | 60,14 |
+| 844 × 390, cảm ứng giả lập | 23 → 30 | 3 | 506.723 | 60,14 |
 
 ### Eternal Sisterhood · Nghi thức đoàn tụ
 

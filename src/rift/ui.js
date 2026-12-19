@@ -67,7 +67,7 @@ export function riftUI(state, input) {
   $('.reference').insertAdjacentHTML(
     'beforeend',
     ferry
-      ? '<br>Silver graves seal the buried. Red marks danger.<br>Return to footprints and follow the ivory dancer.<br>Stand in a handprint to survive the final cut.<br>Hard · Bait two bites, then leave the web.<br>Trap Kurome inside to weaken her guard.<br>Lead Akame’s blade through the rose, then<br>sidestep on the click. Each cut widens the white petals.'
+      ? '<br>Requiem · Step across red. Parry on contact.<br>Return to footprints and follow the ivory dancer.<br>Stand in a handprint to survive the final cut.<br>Hard · Slip inside the sweep. Leave the axe mark.<br>Attack as spear or katana hits to parry.<br>Lead Akame’s blade through the rose, then<br>sidestep on the click. Each cut widens the white petals.'
       : veil
         ? '<br>Sever the Seam reads your escape. Turn out of the second cut<br>or cross the silver scar to reflect it and damage her guard.<span id="veil-guide" hidden><br>Vespers of Ruin · Avoid glass lanes and all echo pillars.<br>Run in as the walls fall, then out before the bell drops.<br>Funeral for Two · Leave all five red lilies. Hide in either silver lily.</span>'
         : folio
@@ -112,7 +112,7 @@ export function riftUI(state, input) {
  <div id="endscreen"><div class="bill-sign"><i></i>${emblem}<i></i></div><div class="bill-over">Boss Rift</div><b></b><p></p><button id="retry">Fight again</button><button id="leave-rift">Return to Expeditions</button></div>`,
   )
   const names = ferry
-    ? 'Widow’s Stitch  ·  Eternal Sisterhood'
+    ? 'Three Before Me  ·  Eternal Sisterhood'
     : (veil ? Object.values(hardSpells) : repertoire(state.g.field).map((id) => hardMoves[id]))
         .map((move) => move.name)
         .join('  ·  ')
@@ -195,7 +195,7 @@ export function riftUI(state, input) {
       hud.classList.toggle(
         'rift-aria',
         !!a?.ultimate ||
-          (ferry && a?.id === 'widow') ||
+          (ferry && (a?.id === 'retainers' || a?.id === 'phantom')) ||
           (night && (a?.id === 'dive' || a?.id === 'wire')),
       )
       if (ferry) {
@@ -257,8 +257,8 @@ export function riftUI(state, input) {
         [
           ferry && a?.id === 'sisters'
             ? 'Threads cut  ' + (a.freed || 0) + ' / 3'
-            : ferry && a?.sealed
-              ? 'Grave sealed'
+            : ferry && a?.id === 'phantom'
+              ? 'Cuts  ' + a.fired + ' / 5'
               : ferry && a?.id === 'ball'
                 ? 'Steps  ' +
                   (a.dances || 0) +
@@ -284,10 +284,12 @@ export function riftUI(state, input) {
         a?.broken ||
         beat >= 0 ||
         (a?.id === 'surge' && a.t < 3.2)
-      $('#instruction').classList.toggle('active', !!(warn || a?.tangled || f.open || (f.hpGate && !a)))
+      const opening =
+        ferry && (a?.id === 'retainers' || a?.id === 'phantom') && a.fired === a.beats.length
+      $('#instruction').classList.toggle('active', !!(warn || opening || f.open || (f.hpGate && !a)))
       $('#instruction').classList.toggle(
         'jade',
-        !!(a?.tangled || f.open || f.shelter || (a?.extra && beat >= 0 && threat(a, beat, f.x, f.z) > 0)),
+        !!(opening || f.open || f.shelter || (a?.extra && beat >= 0 && threat(a, beat, f.x, f.z) > 0)),
       )
       show('#instruction b', f.open ? 'Guard broken' : a?.name || 'Interlude')
       show(
@@ -314,8 +316,9 @@ export function riftUI(state, input) {
           : 0
       $('#instruction').classList.toggle('freeze', freeze && a.t >= stop)
       $('#instruction i').style.transform = 'scaleX(' + fraction + ')'
-      $('#applause').classList.toggle('active', f.clock - f.dodge < 0.73)
-      show('#applause strong', 'Perfect dodge')
+      const parry = ferry && f.clock - f.parry < 0.57
+      $('#applause').classList.toggle('active', parry || f.clock - f.dodge < 0.73)
+      show('#applause strong', parry ? 'Perfect parry' : 'Perfect dodge')
       $('.skill.r').classList.toggle('sealed', !!(a?.ultimate || f.flightPlan || f.hpGate))
     },
   }

@@ -4,6 +4,7 @@ import { execution, CONTACT, SEAM_Y, SEAM_Z, STATION, bladePoint } from '../src/
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Kurome, moves, danger } from '../src/kurome/duel.js'
+import { lock, cross } from '../src/kurome/retainers.js'
 import { pilot } from './kurome/pilot.mjs'
 import { kits } from '../src/combat.js'
 function round(kit) {
@@ -95,19 +96,113 @@ for (const id in moves)
       }
     }
   })
-test('Silver coffin can bury the second attack before the revenants can act', () => {
-  for (const seal of [true, false]) {
-    const { g, f, events } = round()
-    f.conduct(g, 'casket')
-    until(g, () => !!f.current)
-    const q = f.current.nodes[seal ? f.current.white : 1]
-    g.x = q.x - f.ox
-    g.z = q.z - f.oz
-    until(g, () => f.cast.fired === 2)
-    assert.equal(f.cast.marks[1].canceled, seal || undefined)
-    assert.equal(events.filter(([type]) => type === 'accent').length, seal ? 1 : 2)
-    assert.equal(f.life, seal ? 18640 : 18640 - 3280 - 3940)
+test('Requiem has five locked cuts and only the steel causes damage', () => {
+  for (const hard of [false, true]) {
+    const g = new Kurome(() => {}, kits[0])
+    g.setHard(hard)
+    const f = g.field
+    f.enter(g)
+    f.begin(g)
+    f.conduct(g, 'phantom')
+    const a = f.cast
+    let hp = f.life,
+      count = 0
+    const x = f.x,
+      z = f.z
+    const locked = new Map()
+    until(g, () => {
+      for (const p of a.marks) {
+        const snapshot = [p.x, p.z, p.s, p.c, p.from, p.to, p.r]
+        if (!locked.has(p)) locked.set(p, snapshot)
+        assert.deepEqual(snapshot, locked.get(p))
+        assert.ok(danger(p, p.x, p.z))
+        for (const s of [1, -1]) {
+          const offset = (u, v) => danger(p, p.x + p.c * u + p.s * v, p.z - p.s * u + p.c * v)
+          assert.equal(offset(s * (p.r + 0.001), 0), false)
+          assert.equal(offset(s * (p.r - 0.001), 0), true)
+          assert.equal(offset(s * 0.5, -p.from + 0.15), false)
+          assert.equal(offset(s * 0.5, p.to - 0.35), true)
+        }
+      }
+      if (a.fired > count) {
+        const p = a.marks[count++]
+        assert.equal(a.poseTime, p.time)
+        assert.equal(a.vanished, false)
+        assert.ok(p.landed)
+        hp -= Math.round(p.damage * (hard ? 1.3 : 1))
+      }
+      assert.equal(f.life, hp)
+      assert.ok(Math.hypot(f.x - x, f.z - z) < 0.001, 'The attacker moved Liora')
+      return !f.cast
+    })
+    assert.equal(count, 5)
+    assert.equal(a.length, 3.5)
+    assert.ok(a.beats[4] - a.beats[3] > 0.75)
+    assert.ok(a.length - a.beats[4] > 0.7)
   }
+})
+test('Requiem can be parried with each kit, dodged or interrupted during the pause', () => {
+  for (const kit of kits)
+    for (let i = 0; i < 5; i++) {
+      const { g, f } = round(kit)
+      f.conduct(g, 'phantom')
+      const a = f.cast
+      until(g, () => a.t >= a.beats[i] - 0.066)
+      const life = f.life
+      g.press('attack')
+      until(g, () => a.fired > i)
+      assert.ok(a.marks[i].parried, kit + ' ' + i)
+      assert.equal(life, f.life)
+    }
+  const { g, f, events } = round()
+  f.conduct(g, 'phantom')
+  f.life = 15000
+  until(g, () => f.cast.t > 0.732)
+  g.press('dash')
+  until(g, () => f.cast.fired === 1)
+  assert.equal(f.life, 15560)
+  assert.equal(f.cast.marks[0].landed, undefined)
+  until(g, () => f.cast.t > 2.16)
+  assert.ok(f.cast.vanished)
+  f.poise = 0
+  g.tick(1 / 60)
+  assert.equal(f.cast, null)
+  for (let j = 0; j < 53; j++) g.tick(1 / 60)
+  assert.equal(events.filter(([type]) => type === 'accent').length, 4)
+})
+test('Requiem entries, pass and braking stay inside the rail for both hands', () => {
+  for (let i = 0; i < 24; i++) {
+    const { g, f } = round()
+    const bearing = (i * Math.PI) / 12
+    f.serial = i % 2
+    g.yaw = 3.11 * bearing
+    g.x = f.x = 13.49 * Math.sin(bearing)
+    g.z = f.z = 13.49 * Math.cos(bearing)
+    f.conduct(g, 'phantom')
+    const a = f.cast
+    until(g, () => {
+      assert.ok(Math.hypot(f.ox, f.oz) <= 13.50001)
+      for (const p of a.marks) {
+        assert.ok(Math.hypot(p.entryX, p.entryZ) <= 13.50001)
+        assert.ok(Math.hypot(p.exitX, p.exitZ) <= 13.50001)
+      }
+      return !f.cast
+    })
+    assert.equal(a.fired, 5)
+  }
+})
+test('Sidestepping is sufficient, even without a weapon action', () => {
+  const { g, f } = round()
+  f.conduct(g, 'phantom')
+  const hp = f.life
+  for (let i = 0; i < 240 && f.cast; i++) {
+    const p = f.current,
+      step = pilot(g, false)
+    assert.equal(g.action, null)
+    g.tick(1 / 60, ...step)
+    assert.equal(f.life, hp, p?.kind)
+  }
+  assert.equal(f.cast, null)
 })
 test('Opening the shears reverses the cut around the same hinge', () => {
   const { g, f } = round()
@@ -244,7 +339,7 @@ test('Hard locks at all three thresholds and releases the sister only after thre
   f.enter(g)
   f.begin(g)
   assert.equal(g.maxLife, 238500)
-  assert.equal(f.select(g), 'widow')
+  assert.equal(f.select(g), 'retainers')
   f.life = 99999
   for (const [id, fraction] of [
     ['ball', 0.68],
@@ -275,77 +370,38 @@ test('An untouched ritual keeps all threads, narrows the refuge and grants no op
   assert.equal(f.open, 0)
 })
 
-test('The widow locks three positions, including collinear or repeated knots', () => {
-  for (const points of [
-    [
-      [0, 2],
-      [5, 1],
-      [-4, -3],
-    ],
-    [
-      [0, 2],
-      [0, 2],
-      [0, 2],
-    ],
-    [
-      [0, 2],
-      [0, 5],
-      [0, 9],
-    ],
-    [
-      [0, 2],
-      [-2, 4],
-      [1, 8],
-    ],
-  ]) {
-    const { g, f } = round(kits[0])
-    f.life = 1e5
-    f.conduct(g, 'widow')
+test('The three graves are distinct and the four contacts use the original player lock', () => {
+  for (const kit of kits) {
+    const { g, f } = round(kit)
+    f.conduct(g, 'retainers')
     const a = f.cast
-    for (let i = 0; i < 3; i++) {
-      const [x, z] = points[i]
-      f.x = x
-      f.z = z
-      g.x = x - f.ox
-      g.z = z - f.oz
-      until(g, () => a.marks.length === i + 1)
+    assert.equal(a.ultimate, false)
+    assert.equal(a.graves.length, 3)
+    const hp = f.life
+    for (const [i, beat] of a.beats.entries()) {
+      until(g, () => !!f.current)
       const p = f.current
-      assert.ok(danger(p, x, z))
-      if (i < 2) {
-        for (let j = 0; j < 96; j++) {
-          const theta = (j * Math.PI) / 48,
-            v = j / 8 - Math.floor(j / 8)
-          for (const gap of [-0.002, 0.002]) {
-            const r = p.r * (1 - 0.7 * v * (1 - v)) + gap
-            const U = r * Math.cos(theta),
-              V = (r * Math.sin(theta)) / 0.82
-            assert.equal(
-              danger(
-                p,
-                x + U * Math.cos(p.yaw) + V * Math.sin(p.yaw),
-                z - U * Math.sin(p.yaw) + V * Math.cos(p.yaw),
-              ),
-              gap < 0,
-            )
-          }
-        }
+      assert.equal(p.index, i)
+      assert.ok(danger(p, p.x, p.z))
+      if (i === 1) {
+        assert.equal(danger(p, p.sx, p.sz), false)
+        assert.equal(danger(p, p.sx - p.s, p.sz - p.c), false)
       }
+      until(g, () => a.t >= beat - 0.025)
+      const life = f.life
+      until(g, () => a.fired > i)
+      assert.equal(life - f.life, p.damage)
+      if (i < 3) assert.ok(g.stop > 0 && g.stop <= 0.045)
+      assert.equal(f.current, undefined)
+      assert.ok(a.t - beat < 0.018)
     }
-    const last = f.current
-    assert.deepEqual(
-      last.nodes.map((n) => [n.x, n.z]),
-      points,
-    )
-    assert.ok(danger(last, last.x, last.z))
-    assert.ok(!danger(last, 12, -1))
-    if (points.every(([x]) => x === 0)) {
-      assert.ok(danger(last, 1.669, 2))
-      assert.ok(!danger(last, 1.671, 2))
-      assert.ok(!danger(last, 0, 0.32))
-    }
+    assert.equal(hp - f.life, 8500)
+    until(g, () => f.recovering)
+    assert.ok(f.oz > f.z)
+    assert.ok(a.length - a.t > 0.865)
   }
 })
-test('Escape the web without a dash from either side or at the rim', () => {
+test('Three Before Me can be walked out of at the rail and on the inside', () => {
   for (const hz of [30, 60, 120])
     for (const angle of [0, 0.87, 2.3, -1.32])
       for (const r of [1.85, 3.25, 8.2, 13.43]) {
@@ -353,34 +409,76 @@ test('Escape the web without a dash from either side or at the rim', () => {
         f.move(g, 0, 0)
         f.x = g.x = r * Math.sin(angle)
         f.z = g.z = r * Math.cos(angle)
-        f.conduct(g, 'widow')
+        f.conduct(g, 'retainers')
         const a = f.cast
         while (f.cast) {
           g.tick(1 / hz, ...pilot(g, false))
           assert.equal(g.action, null)
+          assert.equal(g.stop, 0, 'A miss must not arrest player movement')
+          assert.ok(Math.hypot(f.ox, f.oz) <= 13.501)
         }
-        assert.equal(f.life, 18640)
-        assert.equal(!!a.tangled, a.marks[2].trap)
-        assert.equal(f.poise, 10300 - (a.tangled ? 3900 : 0))
-        if (r === 3.25) assert.ok(a.tangled)
-        if (r > 8) assert.ok(!a.tangled)
+        assert.equal(f.life, 18640, 'rim ' + [hz, angle, r])
+        assert.equal(a.fired, 4)
       }
 })
-test('The final knot requires a physical escape. A trapped player gets no guard reward', () => {
-  const { g, f } = round(kits[0])
-  f.move(g, 0, 0)
-  g.z = f.z = 3.25
-  f.conduct(g, 'widow')
-  const a = f.cast
-  while (!a.marks[2]) g.tick(1 / 60, ...pilot(g, false))
-  const p = f.current
-  assert.ok(p.trap)
-  until(g, () => p.time - a.t < 0.06)
-  g.press('dash')
-  until(g, () => a.fired === 3)
-  assert.equal(f.life, 18640 - p.damage)
-  assert.equal(f.poise, 10300)
-  assert.ok(!a.tangled)
+test('The finishing draw takes a short step back, crosses the lock on time and stops inside the rail', () => {
+  for (const [origin, target] of [
+    [0, 0.4],
+    [12.9, 13.5],
+    [-13.3, -13],
+  ]) {
+    const p = { index: 3, x: 0, z: target, time: moves.retainers.beats[3] }
+    const a = { origin: { x: 0, z: origin }, view: 0, marks: [null, null, null, p] }
+    lock(p, a)
+    assert.ok(Math.abs(p.sz - Math.max(-13.5, target - 3.14)) < 1e-6)
+    let z = origin
+    const field = {
+      move(_, x, next) {
+        assert.ok(Math.abs(x) < 1e-6 && Math.abs(next) <= 13.500001)
+        z = next
+      },
+    }
+    for (let ms = -340; ms <= 110; ms += 5) {
+      const before = z
+      a.t = p.time + ms / 1000
+      cross(field, null, a)
+      assert.ok(ms <= -180 ? z <= before + 1e-6 : z >= before - 1e-6)
+      if (ms === 0) assert.ok(Math.abs(z - target) < 1e-6)
+    }
+    assert.ok(a.landed)
+    assert.ok(Math.abs(z - Math.min(13.5, target + 2.15)) < 1e-6)
+  }
+})
+test('A fresh attack meets the pike or the blade on every kit, a held attack does not', () => {
+  for (const kit of kits)
+    for (const i of [0, 3])
+      for (const early of [false, true]) {
+        const { g, f } = round(kit)
+        f.conduct(g, 'retainers')
+        const a = f.cast
+        until(g, () => a.t >= a.beats[i] - (early ? 0.23 : 0.076))
+        const life = f.life
+        g.press('attack')
+        until(g, () => a.fired > i)
+        assert.equal(!!a.marks[i].parried, !early)
+        // A lunging basic can physically leave the lane even if too early.
+        const inside = danger(a.marks[i], f.x, f.z)
+        assert.equal(life - f.life, early && inside ? a.marks[i].damage : 0)
+      }
+})
+test('Breaking the summoner before a blow cancels all pending impacts', () => {
+  for (const at of [0.54, 1.72, 2.46, 3.24, 4.27, 4.53]) {
+    const { g, f, events } = round(kits[1])
+    f.conduct(g, 'retainers')
+    until(g, () => f.cast.t >= at)
+    const life = f.life,
+      n = f.cast.fired
+    f.poise = 0
+    for (let i = 0; i < 90; i++) g.tick(1 / 60)
+    assert.equal(f.cast, null)
+    assert.equal(f.life, life)
+    assert.equal(events.filter(([type]) => type === 'accent').length, n)
+  }
 })
 test('Both sword orders can be completed from the outer edge without an invulnerability window', () => {
   for (const angle of [0, 0.84, 2.61, -1.5])

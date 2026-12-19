@@ -14,9 +14,9 @@ export function pilot(g, strike = true) {
     return h > 0.29 ? [dx / h, dz / h] : [0, 0]
   }
   const offset = (q, n) => go(q.x + n * cos(p.yaw), q.z - n * sin(p.yaw))
-  if (a?.id === 'widow' && !p && a.fired < 3) return [0, 0]
+  if (a?.id === 'retainers' && !p && a.fired < 4) return [0, 0]
   if (p && !p.canceled) {
-    if (a.id === 'widow') {
+    if (a.id === 'retainers') {
       if (!p.exit) {
         let best = Infinity
         const centre = Math.atan2(f.x - f.ox, f.z - f.oz)
@@ -41,12 +41,7 @@ export function pilot(g, strike = true) {
             )
               continue
             const gap = hypot(x - f.ox, z - f.oz)
-            const score =
-              p.kind === 'shroud'
-                ? step + 0.18 * gap
-                : Math.abs(gap - 2.88) * 0.82 +
-                  Math.abs(step - 4.51) * 0.49 -
-                  0.79 * a.sign * sin(angle - centre)
+            const score = step + 0.16 * gap
             if (score < best) {
               p.exit = { x, z }
               best = score
@@ -54,7 +49,7 @@ export function pilot(g, strike = true) {
           }
         }
       }
-      if (strike && p.kind !== 'shroud' && d < 0.15 && danger(p, f.x, f.z) && !g.cd.dash) g.press('dash')
+      if (strike && d < 0.15 && danger(p, f.x, f.z) && !g.cd.dash) g.press('dash')
       if (p.exit) return go(p.exit.x, p.exit.z)
     }
     if (a.id === 'sisters') {
@@ -82,7 +77,15 @@ export function pilot(g, strike = true) {
       }
       return go(p.exit.x, p.exit.z)
     }
-    if (p.kind === 'coffin') return go(p.nodes[p.white].x, p.nodes[p.white].z)
+    if (p.phantom) {
+      if (!p.exit) {
+        const side = p.x * p.c - p.z * p.s > 0 ? -1 : 1
+        const k = side * (p.r + 0.69)
+        p.exit = { x: p.x + p.c * k, z: p.z - p.s * k }
+      }
+      if (d < 0.13 && danger(p, f.x, f.z) && !g.cd.dash) g.press('dash')
+      return go(p.exit.x, p.exit.z)
+    }
     if (p.kind === 'partner' || p.kind === 'chandelier') return go(p.x, p.z)
     if (p.kind === 'sever' || p.kind === 'future') {
       const q = p.nodes.reduce((best, r) => (dist(r) < dist(best) ? r : best))

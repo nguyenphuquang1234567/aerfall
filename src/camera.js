@@ -91,7 +91,10 @@ export function director(camera) {
       const flight = smooth(0, 10, field?.lift || 0)
       const steering = (clock < manualUntil || walking) && !locked && id !== 'r'
       if (!steering && field?.flight) pitch = lerp(pitch, 0.44, 1 - Math.exp(-dt * 2.4))
-      const auto = locked || (attack && !steering)
+      // During the close-quarters casts, keep the player's heading through the
+      // parry and recovery even when Kurome ends up behind the player.
+      const keepHeading = (field?.cast?.id === 'retainers' || field?.cast?.id === 'phantom') && id !== 'r'
+      const auto = !keepHeading && (locked || (attack && !steering))
       if (auto) pitch = lerp(pitch, field ? 0.28 : 0.16, 1 - Math.exp(-dt * 4))
       if (auto)
         yaw = turn(

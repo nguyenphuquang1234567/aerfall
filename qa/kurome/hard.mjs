@@ -6,18 +6,26 @@ const b = await chromium.launch({
 })
 const touch = !!process.env.TOUCH
 const full = !!process.env.FULL
-const widow = !!process.env.WIDOW
+const phantom = !!process.env.PHANTOM
+const retainers = !!process.env.RETAINERS
+const receive = retainers && !touch && !!process.env.CONTACT
 const dir =
   'work/record/kurome/' +
-  (widow
+  (phantom
     ? touch
-      ? 'widow-touch'
-      : 'widow-live'
-    : full
-      ? 'hard-duel'
-      : touch
-        ? 'hard-touch'
-        : 'hard-live')
+      ? 'phantom-touch'
+      : 'phantom-live'
+    : retainers
+      ? receive
+        ? 'retainers-contact'
+        : touch
+          ? 'retainers-touch'
+          : 'retainers-live'
+      : full
+        ? 'hard-duel'
+        : touch
+          ? 'hard-touch'
+          : 'hard-live')
 fs.mkdirSync(dir, { recursive: true })
 try {
   const errors = []
@@ -31,7 +39,8 @@ try {
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text())
   })
-  await page.goto('http://127.0.0.1:5177/?mode=kurome&style=nightbloom&difficulty=hard')
+  const mode = phantom && !touch ? 'normal' : 'hard'
+  await page.goto('http://127.0.0.1:5177/?mode=kurome&style=nightbloom&difficulty=' + mode)
   await page.waitForFunction(() => !!window.qa && !document.querySelector('#load'))
   if (touch)
     await page.evaluate(() => {
@@ -108,14 +117,14 @@ try {
   // Showcase each attack in simulation time. Choose the director's next
   // action and a movement input only; leave the animation and SFX clocks live.
   await page.evaluate(
-    async ([touch, full, widow]) => {
+    async ([touch, full, retainers, receive, phantom]) => {
       const { pilot } = await import('/qa/kurome/pilot.mjs')
       const { g } = qa,
         f = g.field,
         play = g.tick.bind(g)
-      const order = widow ? ['widow'] : ['widow', 'sisters']
-      if (!g.hard) throw Error('Hard was not selected')
-      if (widow && !touch) {
+      const order = phantom ? ['phantom'] : retainers ? ['retainers'] : ['retainers', 'sisters']
+      if (g.hard !== (!phantom || touch)) throw Error('Incorrect difficulty')
+      if (phantom || (retainers && !touch)) {
         f.ox = 0
         f.oz = 0
         g.x = f.x = 0
@@ -131,6 +140,7 @@ try {
           const id = order.shift()
           if (!id) {
             window.done = true
+            if (retainers && !touch && f.clock - f.parry > 1.9) throw Error('Missed parry')
             return play(dt, ...args)
           }
           if (id === 'sisters') {
@@ -140,17 +150,23 @@ try {
             f.idle = 0
           } else f.conduct(g, id)
         }
+        if (phantom && !touch) return play(dt, 0, 0)
+        if (retainers && !touch && f.current?.kind === 'execute') {
+          if (f.current.time - f.cast.t < 0.073 && !g.action) g.press('attack')
+          return play(dt, 0, 0)
+        }
         // Show the bound ending in the reduced-motion capture.
         if (touch && f.current?.kind === 'filament' && f.current.index === 5) return play(dt, 0, 0)
+        if (receive) return play(dt, 0, 0)
         return play(dt, ...pilot(g, false))
       }
     },
-    [touch, full, widow],
+    [touch, full, retainers, receive, phantom],
   )
   await page.waitForFunction(() => window.done || qa.g.field.result > 0, null, {
     timeout: full ? 360000 : 102000,
   })
-  await wait(full ? 2600 : widow ? 470 : 200)
+  await wait(full ? 2600 : retainers ? 470 : 200)
   console.log(await page.evaluate(() => [qa.g.field.state, qa.g.field.life, qa.pipe.stats]))
   await session.send('Page.stopScreencast')
   const { begin, total, context } = await page.evaluate(() => ({
@@ -162,7 +178,8 @@ try {
   const metrics = await page.evaluate(() => window.metrics)
   if (errors.length) throw Error(errors.join('\n'))
   if (full && !(await page.evaluate(() => qa.g.field.state === 'won'))) throw Error('Duel failed')
-  if (widow ? !metrics.widow : !metrics.sisters) throw Error('Missing cast')
+  if (phantom ? !metrics.phantom : retainers ? !metrics.retainers : !metrics.sisters)
+    throw Error('Missing cast')
   fs.writeFileSync(dir + '.json', JSON.stringify(metrics, null, 2))
   console.table(metrics)
   fs.writeFileSync(dir + '/audio.webm', Buffer.from(sound, 'base64'))

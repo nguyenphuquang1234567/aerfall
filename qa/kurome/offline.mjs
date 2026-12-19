@@ -55,10 +55,10 @@ try {
     if (touch) await page.waitForTimeout(1280)
     else {
       await page.waitForFunction(
-        () => document.querySelector('#instruction b')?.textContent === 'Widow’s Stitch',
+        () => document.querySelector('#instruction b')?.textContent === 'Three Before Me',
       )
       await page.waitForTimeout(4010)
-      await shot('Web')
+      await shot('Execution')
     }
     await tap('.skill.q')
     await page.waitForFunction(

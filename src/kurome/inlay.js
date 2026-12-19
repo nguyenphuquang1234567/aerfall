@@ -6,15 +6,15 @@ import { music } from './score'
 import { embroidery } from './mortuary'
 import { clamp } from '../combat'
 // Positive inside the cut. The physical footprint is taken from duel.order,
-// including the snapped trail, open half-planes and each individual coffin.
+// including the snapped trail and open half-planes.
 const type = [
   'legacy',
   'close',
   'open',
   'past',
   'future',
-  'coffin',
-  'revenant',
+  null,
+  null, // Slots 5 and 6 retired. Shared stage shaders use 7–12.
   'partner',
   'chandelier',
   'hand',
@@ -25,8 +25,6 @@ const type = [
 const lifetime = {
   partner: 0.204,
   chandelier: 1.44,
-  revenant: 0.6,
-  coffin: 0.239,
   close: 0.235,
   open: 0.71,
   past: 0.235,
@@ -52,7 +50,6 @@ export function inlay(parent, crest, stave, plates, noise) {
     nodes: { value: Array.from({ length: 8 }, () => new T.Vector2()) },
     count: { value: 0 },
     mode: { value: 0 },
-    white: { value: -1 },
     time: { value: 0 },
     age: { value: 0 },
     life: { value: 0 },
@@ -66,7 +63,7 @@ export function inlay(parent, crest, stave, plates, noise) {
       uniforms: U,
       vertexShader: `varying vec2 deck;void main(){deck=vec2(position.x,-position.y);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
       fragmentShader: `
- varying vec2 deck;uniform vec2 center,axis,nodes[8];uniform float time,progress,age,life,r,inner;uniform int count,mode,white;
+ varying vec2 deck;uniform vec2 center,axis,nodes[8];uniform float time,progress,age,life,r,inner;uniform int count,mode;
  float ink(float d,float w){float a=max(.013,fwidth(d)*.7);return 1.-smoothstep(w-a,w+a,abs(d));}
  ${music}
  ${embroidery}
@@ -74,23 +71,22 @@ export function inlay(parent, crest, stave, plates, noise) {
  void main(){
    vec2 nearestNode=vec2(0.);
    vec2 q=deck-center;float x=dot(q,axis),z=dot(q,vec2(-axis.y,axis.x)),d=length(q);
-   float edge=r-d,altar=-99.;bool refuge=false;
+   float edge=r-d;bool refuge=false;
    if(mode==0)edge=min(r-d,d-inner);
    if(mode==1||mode==2){edge=min(.69*z+1.14-abs(x),z+1.1); if(mode==2)edge=-edge;}
    if(mode==7||mode==8)edge=-edge;
-   if(mode==3||mode==4||mode==5||mode==6||mode==10||mode==11||mode==12){
+   if(mode==3||mode==4||mode==10||mode==11||mode==12){
     edge=-99.;
     for(int j=0;j<8;j++){
       if(j>=count)break;
       vec2 p=deck-nodes[j];
       float m=r-length(p),a=abs(dot(p,axis)),b=abs(dot(p,vec2(-axis.y,axis.x)));
       if(mode==11)m=r-a;
-      if(mode==5||mode==6)m=min(min(r-a,inner-b),r+inner-.77-a-b);
-      if(j==white)altar=m;else if(m>edge){edge=m;nearestNode=p;}
+      if(m>edge){edge=m;nearestNode=p;}
     }
     if(mode==4||mode==12)edge=-edge;
    }
-   refuge=(mode==4||mode==7||mode==8||mode==12||mode==2)&&edge<0. || (mode==5&&altar>0.);
+   refuge=(mode==4||mode==7||mode==8||mode==12||mode==2)&&edge<0.;
    float f=max(fwidth(edge),.025);
    float danger=smoothstep(-f,f,edge);
    if((mode>=1&&mode<=4)||(mode>=9&&mode<=11)){
@@ -99,7 +95,7 @@ export function inlay(parent, crest, stave, plates, noise) {
       return;
    }
    float pulse=smoothstep(.58,.96,progress);
-   float di=refuge&&mode==5?altar:edge;
+   float di=edge;
    float trim=ink(di,.046)+.51*ink(abs(di)-.225,.018);
    float stitches=ink(abs(di)-.4,.029)*smoothstep(.18,.36,cos(2.87*(deck.x+deck.y)));
    float grain=.04*cos(3.*deck.y+sin(3.*deck.x+time))+.07*cos(1.45*deck.x+1.25*deck.y);
@@ -137,21 +133,15 @@ export function inlay(parent, crest, stave, plates, noise) {
    // A short furl of embroidery along the edge, leaving the interior clear.
    col+=vec3(.7,.37,.21)*ink(di-.11,.024)*smoothstep(.09,.65,sin((x-z)*1.6-4.*time));
    float decay=1.-smoothstep(.02,life,age);
-   if(mode>=5&&mode<=8){
+   if(mode>=7&&mode<=8){
      float press=smoothstep(-.028,.01,age)*(1.-smoothstep(.035,.46,age))*mix(.42,1.,motion);
      float hush=smoothstep(-.17,-.093,age)*(1.-smoothstep(-.041,.0,age));
-     vec3 fill;
-     if(mode<=6){
-       vec2 box=vec2(dot(nearestNode,axis),dot(nearestNode,vec2(-axis.y,axis.x)));
-       fill=crypt(box,edge,press);
-     }else{
-       fill=barrel(deck,max(press,beat*mix(.42,1.,motion)),float(mode-7));
-     }
+     vec3 fill=barrel(deck,max(press,beat*mix(.42,1.,motion)),float(mode-7));
      fill*=1.-.63*hush;
      fill+=vec3(.65,.143,.067)*exp(-abs(edge)*1.16);
      fill+=vec3(1.46,.57,.17)*(trim+.41*stitches);
      if(refuge){
-        vec2 q=mode==5?deck-nodes[white]:deck-center;
+        vec2 q=deck-center;
         vec2 p=vec2(dot(q,axis),dot(q,vec2(-axis.y,axis.x)));
         float mark=ward(p*0.75);
         col=vec3(.021,.225,.279)+vec3(.044,.217,.176)*exp(-abs(di));
@@ -197,7 +187,7 @@ export function inlay(parent, crest, stave, plates, noise) {
     const axis = p.kind === 'hand' ? a.view : p.yaw
     U.axis.value.set(Math.cos(axis), -Math.sin(axis))
     U.r.value = p.r
-    U.inner.value = p.inner || p.long || 0
+    U.inner.value = p.inner || 0
     if (a.id === 'ball') {
       U.turn.value = dancer(a, a.t)
       const elapsed = a.t - a.beats[Math.max(0, a.fired - 1)]
@@ -208,7 +198,6 @@ export function inlay(parent, crest, stave, plates, noise) {
     U.progress.value = clamp((a.t - p.start) / Math.max(0.01, p.time - p.start))
     U.mode.value = type.indexOf(p.kind)
     U.count.value = p.nodes.length
-    U.white.value = p.white ?? -1
     for (let j = 0; j < p.nodes.length; j++) U.nodes.value[j].set(p.nodes[j].x, p.nodes[j].z)
   }
 }

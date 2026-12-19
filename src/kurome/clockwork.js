@@ -1,5 +1,4 @@
-// The theatre is a music box. The same key that opens a grave winds its
-// dancer. All these props are solid, in the actors' depth pass.
+// The theatre is a music box. All these props are solid in the actors' depth pass.
 import * as T from 'three'
 import { surface, TAU } from '../mesh'
 import { smooth } from '../combat'
@@ -99,48 +98,6 @@ function key() {
   for (const y of [0.09, 0.67, 0.8, 0.87]) b.post(0, y, 0, 0.158, 0.067, bronze, 1, 16)
   b.gem(0, 0.792, 0.101, 0.105, 0.19, ruby)
   for (let i = 0; i < 2; i++) b.bar(0.178, 0.126 + i * 0.214, 0, 0.29, 0.113, 0.109, brass)
-  return b.finish()
-}
-function link() {
-  return surface(16, 6, (u, v) => {
-    const q = TAU * u,
-      a = TAU * v
-    return [(0.082 + 0.029 * cos(a)) * sin(q), (0.145 + 0.029 * cos(a)) * cos(q), 0.029 * sin(a)]
-  })
-}
-function gate() {
-  const b = atelier()
-  b.post(0, 0.688, 0, 0.081, 1.372, black, 0.87)
-  b.post(0, 1.314, 0, 0.132, 0.12, bronze, 1.36)
-  b.post(0, 1.426, 0, 0.158, 0.069, ivory, 0.77)
-  b.gem(0, 1.762, 0, 0.194, 0.57, ruby)
-  b.gem(0, 1.674, 0.131, 0.071, 0.324, ivory)
-  for (const s of sides) {
-    b.stem(
-      [
-        [0.02 * s, 0.21, 0],
-        [0.086 * s, 0.936, 0],
-        [0.26 * s, 1.43, 0],
-        [0.34 * s, 1.867, 0],
-      ],
-      0.066,
-      brass,
-      0.035,
-      11,
-    )
-    b.stem(
-      [
-        [0, 0.57, 0],
-        [0.46 * s, 1.06, 0],
-        [0.61 * s, 1.02, 0],
-        [0.44 * s, 0.87, 0],
-      ],
-      0.036,
-      bronze,
-      0.34,
-      9,
-    )
-  }
   return b.finish()
 }
 function piano() {
@@ -285,55 +242,6 @@ function organ() {
   b.bar(0, 0.61, 0, 4.96, 0.073, 1.13, bronze)
   return b.finish()
 }
-function deathPlate() {
-  const b = atelier()
-  b.egg(0, 0.03, 0, 0.613, 1.21, 0.088, bronze)
-  b.egg(0, 0.025, 0.03, 0.558, 1.15, 0.104, 0x3f061c)
-  for (const s of sides) {
-    b.stem(
-      [
-        [0, -1.45, 0],
-        [s * 0.741, -0.51, 0],
-        [s * 0.61, 0.61, 0],
-        [0, 1.39, 0],
-      ],
-      0.034,
-      brass,
-      0.8,
-      30,
-    )
-    b.stem(
-      [
-        [0, -0.876, 0.1],
-        [s * 0.308, -0.34, 0.11],
-        [s * 0.493, -0.091, 0.13],
-        [s * 0.293, 0.59, 0.11],
-        [0, 0.958, 0.1],
-      ],
-      0.042,
-      brass,
-      0.82,
-      21,
-    )
-    b.stem(
-      [
-        [0, 0.11, 0.146],
-        [s * 0.217, 0.403, 0.166],
-        [s * 0.492, 0.875, 0.083],
-      ],
-      0.043,
-      ruby,
-      0.11,
-      17,
-    )
-    b.egg(s * 0.205, -0.033, 0.161, 0.168, 0.104, 0.049, black, 0, s * 0.062, s * 0.184)
-    b.gem(s * 0.204, -0.034, 0.21, 0.04, 0.094, ruby)
-    for (let j = 0; j < 3; j++)
-      b.post(s * (0.049 + j * 0.089), -0.426, 0.161, 0.027, 0.359 - j * 0.066, brass, 1, 6)
-  }
-  b.gem(0, 0.642, 0.17, 0.094, 0.211, ruby)
-  return b.finish()
-}
 function pendulum() {
   const b = atelier()
   // Marionette controller, fixed hooks at each end of the crossbar.
@@ -388,25 +296,21 @@ export function clockwork(root, pipe) {
     m.count = 0
     return m
   }
-  const keys = units('WardKey', key(), 9),
-    links = units('Manacles', link(), 150)
-  const stakes = units('Palisade', gate(), 56)
+  const keys = units('WardKey', key(), 9)
   const bars = units('Controller', pendulum(), 8),
     ivories = units('Keyboard', piano(), 8)
   const cage = units('MusicBox', rib(), 12)
-  const pipes = units('Organ', organ(), 16),
-    deaths = units('Escutcheon', deathPlate(), 2)
+  const pipes = units('Organ', organ(), 16)
   const pivot = new T.Object3D(),
     col = new T.Color(),
-    mx = new T.Matrix4(),
     point = new T.Vector3()
   const mobile = matchMedia('(pointer: coarse)').matches
   let still = false
-  function put(m, silver, heat, dim = 1, parent) {
+  function put(m, silver, heat, dim = 1) {
     if (m.count >= m.instanceMatrix.array.length / 16) throw Error('clockwork capacity: ' + m.name)
     pivot.updateMatrix()
     m.setColorAt(m.count, col.setRGB(silver, heat * (still ? 0.43 : 1), dim))
-    m.setMatrixAt(m.count++, parent ? mx.multiplyMatrices(parent, pivot.matrix) : pivot.matrix)
+    m.setMatrixAt(m.count++, pivot.matrix)
   }
   function begin(reduced) {
     still = reduced
@@ -420,102 +324,6 @@ export function clockwork(root, pipe) {
   }
   function flash(d) {
     return smooth(-0.031, 0.011, d) * (1 - smooth(0.043, 0.37, d))
-  }
-  function tomb(a, i, lid, scale) {
-    if (scale < 0.01) return
-    const t = a.t,
-      first = a.marks[0],
-      white = first.white === i
-    const dt = t - first.time
-    const strike = flash(dt),
-      shut = smooth(0, 0.39, dt)
-    const release = a.sealed || white ? 0 : smooth(0.061, 0.59, dt)
-    const turn = smooth(-0.173, 0.043, dt)
-    const latch = white ? 1 : 0
-    const k = white ? 1 - smooth(0.04, 0.44, dt) : 1 - release
-    if (k > 0.002) {
-      pivot.position.set(0, 0.56 + 2.13 * (1 - turn) + 0.21 * strike, 0)
-      pivot.rotation.set(0, PI * 0.73 * (1 - turn) + shut * PI * 0.5, 0)
-      pivot.scale.setScalar(k * (white ? 1.31 : 0.85))
-      put(keys, latch, strike, 1, lid)
-    }
-    // The crossed manacles follow the lid right up to the click. When
-    // the wrong grave opens the two halves recoil towards their cleats.
-    if (!white && !a.sealed && t > 2.18) {
-      const show = smooth(2.18, 2.69, t)
-      pivot.position.set(0, -0.048, 0.052)
-      pivot.rotation.set(PI / 2, 0, 0)
-      pivot.scale.setScalar(show)
-      put(deaths, 0, flash(t - a.beats[1]), 1, lid)
-    }
-    // Loose links fly off the four broken ends, in the space of the lid.
-    if (!a.sealed && !white && dt > 0.081 && dt < 0.588) {
-      const age = (dt - 0.081) / 0.507
-      for (const s of sides)
-        for (const r of sides)
-          for (let j = 0; j < 2; j++) {
-            const fling = age * (1.36 + j * 0.41)
-            pivot.position.set(
-              s * (0.217 + fling),
-              0.69 + (1 - age) * fling * 2.97,
-              r * (0.367 + 0.53 * fling),
-            )
-            pivot.rotation.set(age * 6 * r, j + age * 5 * s, 0.39 + fling * r)
-            pivot.scale.setScalar(1.24 * (1 - smooth(0.34, 1, age)))
-            put(links, 0, strike + 0.58, 1, lid)
-          }
-    }
-    const dim = 1 - smooth(0.28, 0.57, dt)
-    if (!a.sealed && !white && dim <= 0.003) return
-    for (const s of sides)
-      for (let j = -9; j <= 9; j++) {
-        const twist = j / 9
-        const span =
-          a.sealed || white ? twist : twist + Math.sign(twist || s) * release * (1 - abs(twist))
-        const slack = sin(PI * abs(span))
-        const y = 0.68 + 0.033 * s - 0.18 * abs(span) + (0.18 * (1 - turn) + 0.419 * release) * slack
-        pivot.position.set(0.811 * span * s, y, 1.43 * span)
-        pivot.rotation.set(1.57 + 0.33 * release, s * 0.517, (j * PI) / 2 + release * j, 'YXZ')
-        pivot.scale.setScalar(k * 0.88)
-        if (k > 0.01) put(links, white || a.sealed ? 1 : 0, strike + 0.29 * shut, 1, lid)
-      }
-  }
-  function cemetery(a) {
-    const first = a.marks[0]
-    if (!first) return
-    const t = a.t,
-      second = a.marks[1]
-    if (a.sealed || !second || second.canceled || second.kind !== 'revenant') return
-    const u = t - second.time
-    const c = cos(second.yaw),
-      s = sin(second.yaw)
-    const hide = 1 - smooth(0.158, 0.674, u)
-    const count = mobile ? 6 : 8
-    // Two broken iron gates rise only from the two expanded octagons.
-    for (let i = 0; i < 3; i++) {
-      if (i === first.white) continue
-      const q = second.nodes[i]
-      for (const side of sides) {
-        for (let j = 0; j < count; j++) {
-          const v = (2 * j) / (count - 1) - 1
-          const z = (second.long - 0.91) * v
-          const x = side * (second.r - 0.31)
-          const X = q.x + c * x + s * z,
-            Z = q.z - s * x + c * z
-          if (X * X + Z * Z > 198) continue
-          if ((i === 1 ? 1 : -1) * side * (1 - first.white) > 0) continue
-          const lag = abs(v) * 0.18
-          const prep = smooth(-0.85 + lag, -0.39 + lag, u)
-          const up = smooth(-0.059, 0.072, u)
-          const h = hide * (0.22 * prep + up * (1.72 - 0.59 * abs(v) + 0.16 * cos(PI * j)))
-          if (h < 0.004) continue
-          pivot.position.set(X, 0.02, Z)
-          pivot.rotation.set(0, second.yaw, side * 0.154 * up, 'YXZ')
-          pivot.scale.set(0.96, h, 0.94)
-          put(stakes, 0, flash(u), 0.68 + 0.32 * up)
-        }
-      }
-    }
   }
   function controller(x, y, z, yaw, roll, k, white, heat, wire) {
     if (k < 0.05) return
@@ -620,5 +428,5 @@ export function clockwork(root, pipe) {
       put(cage, lit ? -1 - dt : 0, 0.86 * flash(dt), (0.49 + 0.51 * drop) * (1 - 0.55 * hush))
     }
   }
-  return { begin, finish, tomb, controller, box, cemetery }
+  return { begin, finish, controller, box }
 }

@@ -8,6 +8,44 @@ import { clamp, smooth, turn } from '../combat'
 const { sin, cos, PI, exp, max, abs, sqrt } = Math
 // Crouch, torso twist, inclination, side bend, left and right arm directions,
 // thumb rotation around the blade, inclination of the chin.
+// Blade bearing and elevation in the travelling hip frame. Separating the
+// edge from the shoulder curve lets the wrist lead and then brake the steel.
+const edgeKeys = [
+  [0.14, -1.35, -0.51],
+  [0.418, -2.4, -0.25],
+  [0.65, -2.14, 0.01],
+  [0.76, -0.731, 0.028],
+  [0.867, 1.55, 0.14],
+  [1.062, 1.82, 0.46],
+  [1.16, 0.872, 0.17],
+  [1.264, -1.84, -0.29],
+  [1.387, -1.22, 0.91],
+  [1.48, -0.72, 1.14],
+  [1.56, -0.636, -0.31],
+  [1.663, 1.17, -0.39],
+  [1.799, -1.39, -0.51],
+  [1.88, -1.49, -0.38],
+  [1.98, -0.479, 0.183],
+  [2.102, 0.84, 1.22],
+  [2.39, -1.44, -0.29],
+  [2.665, -2.26, -0.21],
+  [2.78, -0.841, 0.12],
+  [2.875, 1.42, 0.11],
+  [3.04, 1.541, -0.47],
+  [3.202, 1.209, -0.672],
+  [3.43, -1.21, -0.4],
+]
+function edge(t, out) {
+  let k = 1
+  while (k < edgeKeys.length - 1 && edgeKeys[k][0] < t) k++
+  const a = edgeKeys[k - 1],
+    b = edgeKeys[k],
+    u = clamp((t - a[0]) / (b[0] - a[0]))
+  const w = u + 0.32 * u * (1 - u) * (2 * u - 1)
+  const yaw = a[1] + (b[1] - a[1]) * w,
+    pitch = a[2] + (b[2] - a[2]) * w
+  return out.set(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
+}
 const loose = [0.35, -1, -0.12, 0.2, -0.86, 0.42],
   pluck = [0.59, -0.34, 0.55, -0.22, 0.81, 0.56],
   command = [0.69, 0.02, 0.71, 0.22, 0.26, 1],
@@ -50,27 +88,28 @@ const slash = (t) => [
 const prayer = P(0.078, -0.21, -0.16, 0.06, pull, high, 1.08, -0.44)
 const cradle = P(0.118, 0.22, 0.15, -0.14, pluck, hilt, -0.12, 0.27)
 const tracks = {
-  widow: [
+  retainers: [
     [0, idle],
-    [0.29, P(0.136, -0.34, 0.26, -0.04, pluck, hilt, 0.25, 0.14)],
-    [0.71, P(0.048, -0.62, -0.19, 0.09, high, arm, 1.35, -0.46)],
-    [1.18, P(0.084, -0.82, -0.09, 0.14, command, high, 1.02, -0.26)],
-    [1.37, P(0.17, -0.87, 0.18, 0.15, reach, high, 1.13, -0.08)],
-    [1.46, P(0.18, -0.85, 0.21, 0.15, reach, high, 1.16, -0.06)],
-    [1.62, P(0.265, 0.29, 0.51, -0.14, trail, reach, 0.43, 0.02)],
-    [1.84, P(0.245, 0.67, 0.53, -0.23, trail, hilt, 0.17, 0.07)],
-    [2.23, P(0.071, 0.52, -0.09, -0.12, high, hilt, -0.32, -0.21)],
-    [2.69, P(0.11, 0.73, 0.08, -0.19, command, hilt, -0.57, -0.01)],
-    [2.78, P(0.12, 0.73, 0.08, -0.2, command, hilt, -0.57, -0.01)],
-    [2.96, P(0.23, -0.61, 0.39, 0.08, pull, arm, 0.8, 0.11)],
-    [3.15, P(0.225, -0.92, 0.41, 0.15, pull, trail, 1.05, 0.06)],
-    [3.64, P(0.099, -0.37, -0.08, -0.08, reach, arm, 1.17, -0.22)],
-    [4.22, P(0.038, -0.14, -0.21, 0.05, high, high, 1.45, -0.39)],
-    [4.37, P(0.046, -0.17, -0.2, 0.05, high, high, 1.43, -0.35)],
-    [4.56, P(0.31, 0.58, 0.67, -0.13, pull, reach, 0.58, 0.12)],
-    [4.76, P(0.33, 0.64, 0.73, -0.16, pull, low, 0.24, 0.17)],
-    [5.13, P(0.14, 0.28, 0.28, -0.05, loose, low, -0.18, 0.08)],
-    [5.52, idle],
+    [0.14, P(0.072, -0.42, 0.092, 0.05, pluck, hilt, -0.91, 0.18)],
+    [0.29, P(0.027, -0.34, -0.106, 0.11, pull, high, -1.46, 0.23)],
+    [0.355, P(0.05, -0.27, -0.019, 0.09, pull, high, -1.48, 0.31)],
+    [0.47, P(0.216, 0.16, 0.42, -0.06, trail, hilt, -1.61, 0.41)],
+    [0.57, P(0.22, 0.19, 0.46, -0.072, trail, hilt, -1.63, 0.36)],
+    [0.9, P(0.117, 0.16, 0.157, -0.018, loose, hilt, -1.54, 0.085)],
+    [1.24, P(0.104, 0.13, 0.086, -0.016, loose, hilt, -1.53, -0.085)],
+    [2.64, P(0.098, 0.094, 0.056, -0.024, loose, hilt, -1.53, -0.061)],
+    [3.39, P(0.104, 0.14, 0.09, -0.016, loose, hilt, -1.53, -0.039)],
+    [3.83, P(0.15, 0.3, 0.23, 0.028, pluck, hilt, -1.52, 0.24)],
+    [3.965, P(0.23, 0.39, 0.43, 0.044, pluck, hilt, -1.59, 0.26)],
+    [4.1, P(0.115, -0.49, 0.074, 0.12, command, high, -0.33, -0.136)],
+    [4.166, P(0.195, -1.026, 0.39, 0.19, command, [0.69, 0.29, -0.52, 0.4, 0.91, -0.06], 0.55, -0.15)],
+    [4.253, P(0.26, -0.75, 0.64, 0.21, command, [0.9, 0.2, -0.19, 0.87, 0.56, 0.32], 1.26, -0.087)],
+    [4.337, P(0.202, 0.29, 0.44, -0.125, trail, reach, 0.31, -0.1)],
+    [4.434, P(0.285, 1.17, 0.59, -0.27, trail, [-0.21, -0.76, 0.48, -0.7, -0.38, 0.47], -0.39, 0.06)],
+    [4.59, P(0.208, 1.31, 0.49, -0.14, trail, low, -0.68, 0.12)],
+    [4.93, P(0.103, 1.07, 0.159, -0.06, loose, low, -0.41, -0.09)],
+    [5.19, returning],
+    [5.48, idle],
   ],
   sisters: [
     [0, idle],
@@ -251,18 +290,45 @@ const tracks = {
     [4.19, P(0.05, 0.81, -0.21, 0.12, pluck, high, 1.62, 0.01)],
     [4.76, idle],
   ],
-  casket: [
+  phantom: [
     [0, idle],
-    [0.62, P(0.25, 0.09, 0.51, 0.09, loose, low, 0.28, 0.31)],
-    [1.43, P(0.06, -0.57, -0.1, -0.05, command, high, 0.85, -0.26)],
-    [1.73, P(0.05, -0.46, -0.09, -0.02, command, high, 0.9, -0.09)],
-    [1.82, P(0.31, 0.16, 0.66, 0.09, pull, low, -0.56, 0.23)],
-    [2.11, fold],
-    [2.79, P(0.18, 0.39, 0.18, 0.21, pluck, arm, 0.03, 0.13)],
-    [3.19, P(0.22, 0.71, 0.24, 0.06, pull, arm, 0.01, 0.22)],
-    [3.39, P(0.04, -0.56, -0.08, -0.19, trail, high, 1.11, -0.14)],
-    [3.6, P(0.05, -0.91, -0.09, -0.21, command, high, 1.36, -0.06)],
-    [4.25, idle],
+    [0.158, P(0.137, -0.49, 0.26, 0.09, pull, [0.38, -0.84, -0.45, 0.57, -0.32, 0.81], -0.2, -0.05)],
+    [0.361, P(0.267, -0.89, 0.56, 0.142, reach, [0.62, -0.55, -0.41, 0.78, -0.32, 0.39], 0.12, -0.14)],
+    [0.433, P(0.252, -0.97, 0.67, 0.19, reach, arm, 0.18, -0.18)],
+    // Right to left draw, off-hand counterweights the blade.
+    [0.53, P(0.19, -0.82, 0.32, 0.07, command, arm, 0.06, -0.11)],
+    [0.67, P(0.231, -1.09, 0.42, 0.161, reach, [0.59, 0.02, -0.79, 0.97, 0.07, 0.21], 0, -0.12)],
+    [0.76, P(0.174, 0.16, 0.318, -0.06, trail, [0.01, -0.24, 0.98, -0.65, 0.04, 0.77], -0.1, -0.08)],
+    [0.852, P(0.143, 1.17, 0.26, -0.14, low, [-0.36, -0.26, 0.96, -0.53, 0.16, 0.85], -0.24, -0.03)],
+    // Reverse the wrist above the other shoulder.
+    [0.964, P(0.092, 0.94, 0.19, -0.21, loose, [-0.46, 0.12, 0.94, -0.58, 0.42, 0.64], -0.33, -0.06)],
+    [1.077, P(0.17, 1.08, 0.29, -0.14, trail, [-0.42, 0.05, 0.91, -0.68, 0.37, 0.61], -0.22, -0.08)],
+    [1.16, P(0.207, -0.17, 0.44, 0.12, arm, [0.36, -0.17, 0.88, 0.69, -0.19, 0.64], 0.12, -0.14)],
+    [1.267, P(0.251, -0.99, 0.48, 0.18, reach, [0.91, -0.38, -0.18, 0.83, -0.48, 0.21], 0.17, -0.1)],
+    // Pirouette into a descending cut.
+    [1.366, P(0.114, -0.89, 0.029, 0.17, arm, [0.8, 0.37, -0.34, 0.55, 0.86, 0.23], 0.44, -0.1)],
+    [1.468, P(0.069, -0.54, -0.12, -0.11, pull, [0.6, 0.55, 0.04, 0.27, 0.95, 0.32], 0.78, 0.085)],
+    [1.56, P(0.202, 0.22, 0.42, -0.2, trail, [0.27, -0.12, 0.96, -0.51, -0.36, 0.77], -0.48, -0.14)],
+    [1.659, P(0.282, 0.872, 0.721, -0.27, trail, [-0.25, -0.46, 0.92, -0.52, -0.35, 0.76], -0.58, -0.23)],
+    // Low skimming step. Uncoil from the back foot.
+    [1.766, P(0.244, -0.35, 0.51, 0.26, pull, low, -0.47, -0.19)],
+    [1.87, P(0.319, -0.86, 0.677, 0.33, command, [0.62, -0.75, -0.22, 0.83, -0.38, 0.14], -0.58, -0.17)],
+    [1.98, P(0.165, 0.15, 0.228, 0.04, trail, [0.23, -0.21, 0.95, -0.59, 0.37, 0.68], 0.08, -0.13)],
+    [2.071, P(0.051, 0.71, -0.188, -0.137, low, [0.3, 0.634, 0.7, -0.39, 0.79, 0.4], 0.61, -0.1)],
+    [2.15, P(0.07, 0.83, -0.123, -0.16, loose, high, 0.72, -0.11)],
+    // Long loaded hold, the wrist stays behind the hips until release.
+    [2.392, P(0.164, -0.49, 0.31, 0.083, pluck, arm, 0.04, -0.12)],
+    [2.568, P(0.291, -0.96, 0.64, 0.214, reach, [0.64, -0.42, -0.71, 0.71, -0.33, -0.48], -0.12, -0.16)],
+    [2.68, P(0.321, -1.12, 0.749, 0.28, command, [0.87, -0.16, -0.53, 0.92, -0.23, -0.32], -0.17, -0.2)],
+    [
+      2.78,
+      P(0.176, 0.024, 0.491, -0.093, trail, [0.197, -0.28, 0.94, -0.62, -0.04, 0.735], -0.02, -0.16),
+    ],
+    [2.87, P(0.238, 1.045, 0.61, -0.18, trail, [-0.34, -0.43, 0.88, -0.43, -0.27, 0.94], -0.15, -0.14)],
+    [3.044, P(0.226, 0.899, 0.494, -0.047, low, [-0.16, -0.69, 0.74, -0.73, -0.43, 0.43], -0.34, -0.19)],
+    [3.197, P(0.131, 0.59, 0.26, 0.07, loose, hilt, -0.25, -0.18)],
+    [3.38, P(0.069, 0.12, 0.12, 0.073, pull, low, -0.22, -0.086)],
+    [3.5, idle],
   ],
   ball: [
     [0, idle],
@@ -539,6 +605,15 @@ export function puppeteer(scene, model) {
     blade = sword(root),
     scabbard = sword(root, true)
   grip.palm.material.color.setHex(0xb98690)
+  // Pin the knuckles, not just the blade. Two-link arm solve lets the
+  // shoulders settle and breathe without the guard skating across the floor.
+  const socket = new V(),
+    hinge = new V(),
+    palmFrame = new T.Matrix4(),
+    pin = new Q(),
+    pinNormal = new V(),
+    pinSide = new V(),
+    down = new Q().setFromAxisAngle(new V(1, 0, 0), PI)
   const land = landing()
   const play = posePlayer(tracks, idle, ready, [4, 7, 10, 13], 0.145),
     pivot = footwork(legs, { threshold: 0.26, duration: 0.16, height: 0.055, shift: 0.027 })
@@ -564,7 +639,13 @@ export function puppeteer(scene, model) {
     const time = f.clock,
       t =
         flight?.t ??
-        (id === 'intro' ? f.intro : id === 'defeat' ? f.result : f.open ? 2.75 - f.open : a?.t || 0)
+        (id === 'intro'
+          ? f.intro
+          : id === 'defeat'
+            ? f.result
+            : f.open
+              ? 2.75 - f.open
+              : (a?.poseTime ?? a?.t ?? 0))
     const reset = f !== prev || time < last,
       dt = reset ? 0 : time - last
     prev = f
@@ -578,8 +659,14 @@ export function puppeteer(scene, model) {
       id === 'sisters'
         ? a.ku.lift + 0.36 * a.ku.lean + 1.05 * smooth(25.62, 27.09, t) * (1 - smooth(32, 33.17, t))
         : 0
+    const flightStep =
+      id === 'retainers'
+        ? Math.min(1, a.marks[3]?.draw ?? 0) * sin(PI * smooth(3.999, 4.16, t)) +
+          0.66 * sin(PI * smooth(4.16, 4.438, t))
+        : 0
     const height =
       boundLift +
+      0.122 * flightStep +
       hanging * (1.36 + 0.18 * sin(3 * t) + 0.94 * smooth(17.4, 20.4, t)) +
       glide * (0.42 + 0.24 * cos(t * 3.2) + 2.46 * smooth(16.39, 18.96, t)) +
       leap * 1.13 +
@@ -589,19 +676,41 @@ export function puppeteer(scene, model) {
       dt,
       reset,
       height,
-      Math.max(jump, leap, hanging, glide, Math.min(1, boundLift * 2)),
+      Math.max(jump, leap, hanging, glide, flightStep, Math.min(1, boundLift * 2)),
     )
     const air = pose.air
-    const st = pivot(f.yaw, air, dt, reset)
+    const flash = id === 'phantom'
+    const st = pivot(f.yaw, air, dt, reset || (flash && t > 0.435 && t < 3.12))
+    const seat = flash ? smooth(0.09, 0.33, t) - smooth(3.09, 3.46, t) : 0
+    let kick = 0,
+      drive = 0,
+      trailLeg = -1
+    if (flash)
+      for (const mark of a.marks) {
+        const d = t - mark.time
+        if (d < -0.16 || d > 0.19) continue
+        const last = mark.index === 4
+        drive = sin(PI * smooth(last ? -0.134 : -0.11, last ? 0.137 : 0.103, d))
+        kick = sin(PI * smooth(-0.041, 0.181, d))
+        trailLeg = mark.index === 1 || mark.index === 3 ? 1 : -1
+        break
+      }
     const hurt = exp(-max(0, time - f.hitAt) * 17),
       breath = sin(time * 2.5)
     const snap = id === 'sisters' && a.marks[a.fired - 1]?.cut ? t - a.marks[a.fired - 1].time : -1
     const recoil = snap >= 0 ? sin(16 * snap) * exp(-4 * snap) : 0
-    const strain = id === 'widow' && a.tangled ? smooth(4.56, 4.82, t) * (1 - smooth(5.04, 5.52, t)) : 0
-    const snapLight =
-      id === 'widow' ? Math.max(0, 1 - 13 * Math.min(abs(t - 1.62), abs(t - 2.96), abs(t - 4.56))) : 0
+    const ritual = id === 'retainers'
+    const planted = ritual ? smooth(0.058, 0.288, t) - smooth(3.964, 4.113, t) : 0
+    const step = ritual ? smooth(0.08, 0.43, t) - smooth(4.15, 4.34, t) : 0
+    const dash = ritual ? smooth(4.13, 4.33, t) - smooth(4.94, 5.24, t) : 0
+    const glance = flash
+      ? smooth(2.895, 3.128, t) - smooth(3.18, 3.46, t)
+      : ritual
+        ? smooth(4.49, 4.9, t) - smooth(4.93, 5.24, t)
+        : 0
+    const snapLight = ritual ? max(0, 1 - 12 * Math.min(abs(t - 0.46), abs(t - 4.34))) : 0
     const y = p[1] + 0.32 * recoil,
-      x = p[2] - 0.28 * recoil + 0.014 * breath - hurt * 0.11 - strain * 0.81,
+      x = p[2] - 0.28 * recoil + 0.014 * breath - hurt * 0.11,
       z = p[3] + st.lean + hanging * 0.092 * sin(t * 3.21)
     for (const m of mat) {
       m.emissive.setRGB(
@@ -620,10 +729,17 @@ export function puppeteer(scene, model) {
       if (reset) sway.set(0, 0)
       const k = 1 - exp(-dt * 12)
       sway.x +=
-        k * (0.007 * y + 0.009 * snapLight + 0.004 * air * sin(6 * time) + 0.002 * sin(3 * time) - sway.x)
-      sway.y += k * (-0.009 * x - 0.008 * air + 0.002 * cos(3.6 * time) - sway.y)
+        k *
+        (0.007 * y +
+          kick * 0.01 * y +
+          0.009 * snapLight +
+          0.004 * air * sin(6 * time) +
+          0.002 * sin(3 * time) -
+          sway.x)
+      sway.y +=
+        k * (-0.016 * drive - 0.009 * kick - 0.009 * x - 0.008 * air + 0.002 * cos(3.6 * time) - sway.y)
     }
-    root.visible = !hide
+    root.visible = !hide && !a?.vanished
     root.rotation.y = 0
     root.position.y = 0
     root.updateMatrixWorld(true)
@@ -631,8 +747,9 @@ export function puppeteer(scene, model) {
     h.position.copy(h.start)
     h.position.y -= p[0] + st.y + 0.006 * breath
     h.position.x += st.x - z * 0.12
+    h.position.z += 0.063 * drive + 0.077 * step + 0.081 * dash
     h.parent.worldToLocal(h.position)
-    angle(h, 0.12 * x, 0.22 * y, 0.32 * z)
+    angle(h, 0.12 * x, (0.22 + 0.23 * seat) * y, 0.32 * z)
     angle(b.Spine02, 0.41 * x, 0.46 * y, 0.59 * z)
     angle(b.Spine01, 0.73 * x, 0.73 * y, 0.77 * z)
     body.setFromEuler(e.set(x, y, z, 'YXZ'))
@@ -641,14 +758,27 @@ export function puppeteer(scene, model) {
     angle(
       b.Head,
       0.22 * x + p[17],
-      y * 0.22 + 0.045 * sin(time * 1.53),
+      y * 0.22 + 0.045 * sin(time * 1.53) + 1.29 * glance,
       z * 0.36 - 0.04 * cos(time * 1.94),
     )
     for (const { leg, shin, ankle, arm, fore, wrist, s, lift, yaw } of legs) {
       const heading = turn(st.yaw, yaw, 1) - st.yaw
       leg.getWorldPosition(hip)
       foot
-        .set(0.142 * s, ankle.start.y + lift + air * (s > 0 ? 0.08 : 0.19), s * 0.124 - air * 0.22)
+        .set(
+          (0.142 + 0.049 * seat) * s,
+          ankle.start.y +
+            lift +
+            drive * (s === trailLeg ? 0.218 : 0.082) +
+            kick * (s === trailLeg ? 0.096 : 0) +
+            air * (s > 0 ? 0.08 : 0.19) +
+            (s > 0 ? 0.091 * sin(PI * step) : 0.115 * sin(PI * dash)),
+          s * 0.124 +
+            seat * (s === trailLeg ? -0.194 : 0.214) -
+            drive * 0.18 -
+            air * 0.22 +
+            (s > 0 ? 0.161 * step + 0.16 * dash : -0.103 * dash),
+        )
         .applyAxisAngle(up, heading)
       v.subVectors(foot, hip)
       const l = clamp(v.length(), 0.05, leg.len + shin.len - 0.00001),
@@ -662,10 +792,27 @@ export function puppeteer(scene, model) {
         .addScaledVector(pole, sqrt(max(0, leg.len ** 2 - mid ** 2)))
       aim(leg, d.subVectors(knee, hip))
       aim(shin, d.subVectors(foot, knee))
-      angle(ankle, air * 0.53, heading + s * 0.14, 0)
+      angle(ankle, drive * (s === trailLeg ? 0.86 : -0.18) + air * 0.53, heading + s * 0.14, 0)
       const i = s > 0 ? 4 : 10
       d.set(s * p[i], p[i + 1], p[i + 2]).applyQuaternion(body)
       dir.set(s * p[i + 3], p[i + 4], p[i + 5]).applyQuaternion(body)
+      if (s < 0 && planted > 0) {
+        const raise = 0.328 * (1 - smooth(0.346, 0.46, t)) + 0.33 * smooth(3.96, 4.063, t)
+        socket.set(-0.226, 1.067 + raise, 0.302)
+        arm.getWorldPosition(hip)
+        v.subVectors(socket, hip)
+        const l = clamp(v.length(), 0.05, arm.len + fore.len - 0.00001)
+        const m = (l * l + arm.len ** 2 - fore.len ** 2) / (2 * l)
+        v.normalize()
+        pole.set(-0.91, -0.73, -0.55)
+        pole.addScaledVector(v, -pole.dot(v)).normalize()
+        hinge
+          .copy(hip)
+          .addScaledVector(v, m)
+          .addScaledVector(pole, sqrt(max(0, arm.len ** 2 - m * m)))
+        d.normalize().lerp(v.subVectors(hinge, hip).normalize(), planted)
+        dir.normalize().lerp(v.subVectors(socket, hinge).normalize(), planted)
+      }
       aim(arm, d)
       aim(fore, dir)
       aim(wrist, dir)
@@ -674,6 +821,36 @@ export function puppeteer(scene, model) {
         grip.place(v, dir, body, p[16], 0, 0, 0)
         blade.position.copy(grip.joint)
         blade.quaternion.copy(grip.rot)
+        if (flash) {
+          const w = smooth(0.06, 0.297, t) - smooth(3.18, 3.436, t)
+          const guide = edge(t, socket)
+          // Keep the knuckles wrapped about the same axis as the tang.
+          pole.copy(dir).addScaledVector(guide, -dir.dot(guide)).normalize()
+          pole.multiplyScalar(0.933).addScaledVector(guide, 0.36).normalize()
+          pinSide.copy(guide).addScaledVector(pole, -0.36).normalize()
+          pinNormal.crossVectors(pinSide, pole)
+          pin.setFromRotationMatrix(palmFrame.makeBasis(pinSide, pole, pinNormal))
+          grip.palm.quaternion.slerp(pin, w)
+          blade.quaternion.slerp(pin.setFromUnitVectors(up, guide), w)
+          blade.position
+            .copy(v)
+            .add(dir.set(0, 0.075, 0.004).applyQuaternion(grip.palm.quaternion))
+            .add(d.set(0, 0.048, 0).applyQuaternion(blade.quaternion))
+        }
+        if (planted > 0) {
+          // Keep the leather around the tsuka even when rolling into reverse grip.
+          pole.set(0.02, -0.36, sqrt(1 - 0.36 ** 2 - 0.02 ** 2))
+          pinSide.copy(up).negate().addScaledVector(pole, -0.36).normalize()
+          pinNormal.crossVectors(pinSide, pole)
+          pin.setFromRotationMatrix(palmFrame.makeBasis(pinSide, pole, pinNormal))
+          grip.palm.quaternion.slerp(pin, planted)
+          blade.quaternion.slerp(down, planted)
+          dir.set(0, 0.075, 0.004).applyQuaternion(grip.palm.quaternion)
+          blade.position
+            .copy(v)
+            .add(dir)
+            .add(d.set(0, 0.048, 0).applyQuaternion(blade.quaternion))
+        }
       } else hand.copy(v).addScaledVector(dir, 0.121)
     }
     for (let i = 0; i < 2; i++) {

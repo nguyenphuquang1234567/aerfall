@@ -1,6 +1,10 @@
 set -e
-if [ -n "$WIDOW" ] && [ -n "$FULL$SISTERS" ]; then
-  echo "Choose WIDOW on its own or with TOUCH" >&2
+if [ -n "$CONTACT" ] && { [ -z "$RETAINERS" ] || [ -n "$TOUCH" ]; }; then
+  echo "CONTACT requires RETAINERS on desktop" >&2
+  exit 1
+fi
+if [ -n "$RETAINERS" ] && [ -n "$FULL$SISTERS" ]; then
+  echo "Choose RETAINERS on its own or with TOUCH" >&2
   exit 1
 fi
 dir=work/record/kurome/hard-live
@@ -10,11 +14,18 @@ fps=60
 if [ -n "$FULL" ]; then dir=work/record/kurome/hard-duel;out=Aerfall-Kurome-Hard-Duel.mp4;fps=30;fi
 node qa/kurome/hard.mjs
 start=0
-if [ -n "$WIDOW" ]; then
-  dir=work/record/kurome/widow-live
-  if [ -n "$TOUCH" ]; then dir=work/record/kurome/widow-touch;fi
-  out="Aerfall-Kurome-Widows-Stitch${TOUCH:+-Touch}.mp4"
-  start=$(node -p "Math.max(0, require('./'+process.argv[1]+'.json').widow.first-.43)" "$dir")
+if [ -n "$PHANTOM" ]; then
+  dir=work/record/kurome/phantom-live
+  if [ -n "$TOUCH" ]; then dir=work/record/kurome/phantom-touch;fi
+  out="Aerfall-Kurome-Phantom-Requiem${TOUCH:+-Touch}.mp4"
+  start=$(node -p "Math.max(0, require('./'+process.argv[1]+'.json').phantom.first-.09)" "$dir")
+fi
+if [ -n "$RETAINERS" ]; then
+  dir=work/record/kurome/retainers-live
+  if [ -n "$TOUCH" ]; then dir=work/record/kurome/retainers-touch;fi
+  out="Aerfall-Kurome-Three-Before-Me${TOUCH:+-Touch}.mp4"
+  if [ -n "$CONTACT" ]; then dir=work/record/kurome/retainers-contact; out=Aerfall-Kurome-Three-Before-Me-Contact.mp4; fi
+  start=$(node -p "Math.max(0, require('./'+process.argv[1]+'.json').retainers.first-.09)" "$dir")
 fi
 if [ -n "$SISTERS" ] && [ -z "$FULL" ]; then
   # Keep the first half-second of runway and the entire recovery in sync.

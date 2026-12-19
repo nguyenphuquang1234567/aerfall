@@ -64,7 +64,7 @@ export function company(root, boss, pipe) {
   const shears = signs.map((s) => mesh(G.shears(s), mat, root))
   shears[0].name = 'LeftShear'
   shears[1].name = 'RightShear'
-  const boxes = [batch(root, G.coffin(false), mat, 3), batch(root, G.coffin(true), mat, 1)]
+
   const mother = group(root),
     face = mesh(G.mask(true), mat, mother),
     chest = mesh(G.gown(false, true), mat, mother)
@@ -91,9 +91,6 @@ export function company(root, boss, pipe) {
   fingers.setMorphAt(0, curl)
   sabres.name = 'Sabres'
   pins.name = 'Pins'
-  boxes.forEach((m, i) => {
-    m.name = 'Reliquary' + i
-  })
   const borrowed = boss.blade.clone()
   root.add(borrowed)
   const catchPoint = new V(),
@@ -106,7 +103,7 @@ export function company(root, boss, pipe) {
     wrist = new V(),
     tip = new V()
   const sockets = Array.from({ length: 10 }, () => new V())
-  const props = [skull, skirts, bride, limbs, pins, sabres, fingers, ...crystal, ...boxes]
+  const props = [skull, skirts, bride, limbs, pins, sabres, fingers, ...crystal]
   function place(x, y, z, yaw, roll, pitch, size) {
     dummy.position.set(x, y, z)
     dummy.rotation.set(pitch, yaw, roll, 'YXZ')
@@ -287,40 +284,6 @@ export function company(root, boss, pipe) {
         false,
         false,
       )
-    }
-    if (id === 'casket' && first) {
-      works.cemetery(a)
-      for (let i = 0; i < 3; i++) {
-        const q = first.nodes[i],
-          white = i === first.white,
-          k =
-            smooth(0.16 + i * 0.077, 0.81 + i * 0.077, t) *
-            (1 - smooth(a.sealed ? 1.91 : 3.5, a.sealed ? 2.62 : 4.13, t))
-        const drop = smooth(1.38 + i * 0.042, 1.82, t),
-          up = a.sealed || white ? 0 : smooth(2.11, 2.93, t)
-        // The lower bevel stays on the boards throughout the hinge turn.
-        const y = 0.089 + (1 - drop) * 3.93 + 2.46 * sin(up * 1.43),
-          pitch = 0.99 * (1 - drop) - up * 1.43
-        place(q.x, y, q.z, first.yaw, 0, pitch, k * 1.43)
-        item(boxes[+white])
-        works.tomb(a, i, dummy.matrix, k)
-        if (k > 0.01) thread(anchor.x, anchor.y, anchor.z, q.x, y, q.z, 0.024 * k, white ? 2 : 0)
-        if (!white && up > 0) {
-          const pos = q.x + sin(first.yaw) * 1.74
-          doll(
-            pos,
-            0.43,
-            q.z + cos(first.yaw) * 1.74,
-            first.yaw + PI * smooth(3.16, 3.56, t),
-            0.1,
-            k * up * 1.42,
-            0.7 - 1.2 * smooth(3.19, 3.39, t),
-            0.29,
-            false,
-            true,
-          )
-        }
-      }
     }
     if (id === 'ball') {
       const ang = dancer(a, t),

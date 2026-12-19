@@ -18,6 +18,7 @@ export function lastFerry(scene, assets, effects, pipe) {
   const pos = new T.Vector3(),
     rot = new T.Quaternion()
   let active = 0,
+    formation = false,
     duel
   return (g, c, cam, dt = 0) => {
     const f = g.field,
@@ -28,7 +29,9 @@ export function lastFerry(scene, assets, effects, pipe) {
     if (duel !== f) {
       duel = f
       active = 0
+      formation = false
     }
+    if (a) formation = a.id === 'retainers' || a.id === 'phantom'
     // Retain the same view for linked casts, then ease back in recovery.
     const target = a && !a.ultimate && g.action?.id !== 'r' ? 1 : 0
     if (dt > 0) active = lerp(active, target, 1 - exp(-dt * (target ? 7.7 : 2.37)))
@@ -99,44 +102,7 @@ export function lastFerry(scene, assets, effects, pipe) {
         small ? 56 : 37,
         smooth(0, 0.56, f.result),
       )
-    else if (a?.id === 'widow' && g.action?.id !== 'r') {
-      // Keep the two old knots in frame as the silk tightens, preserving orbit.
-      const web = smooth(2.67, 3.58, a.t) * (1 - smooth(4.79, 5.51, a.t))
-      let X = g.x,
-        Z = g.z
-      for (const p of a.marks) {
-        const k = smooth(p.start, p.start + 0.48, a.t)
-        X = lerp(X, p.x - f.ox, k)
-        Z = lerp(Z, p.z - f.oz, k)
-      }
-      const relax = smooth(4.79, 5.52, a.t)
-      const first = a.marks[0]
-      const dx = first ? first.x - f.ox : 0
-      const dz = first ? first.z - f.oz : 0
-      const spread = smooth(0.38, 0.84, a.t) * smooth(4.5, 9, Math.hypot(dx, dz))
-      const x = lerp(g.x * 0.4 + X * 0.38 + dx * spread * 0.23, g.x * 0.61 - f.ox * 0.39, relax)
-      const z = lerp(g.z * 0.4 + Z * 0.38 + dz * spread * 0.23, g.z * 0.61 - f.oz * 0.39, relax)
-      const d = lerp(
-        (small ? 13.4 : 10.45) + g.distance * 0.26 + web * 0.56 + spread * 1.55,
-        (small ? 15 : 11.3) + g.distance * 0.22,
-        relax,
-      )
-      const y = lerp(
-        9.12 + g.distance * 0.25 + web * 2.66 + spread * 1.8,
-        9.62 + g.distance * 0.19,
-        relax,
-      )
-      shot(
-        x + d * sin(cam.yaw),
-        y - (still ? 0 : 0.29 * impact) * (1 - relax),
-        z + d * cos(cam.yaw),
-        x,
-        lerp(1.03 + 0.18 * web, 0.77, relax),
-        z,
-        lerp((small ? 76 : 59) + spread * 3, (small ? 77 : 61) + impact * 3, relax),
-        active,
-      )
-    } else if (a?.id === 'sisters') {
+    else if (a?.id === 'sisters') {
       const t = a.t
       const meeting = still ? 0 : smooth(0.06, 0.71, t) * (1 - smooth(2.16, 3.52, t))
       const ending = still
@@ -281,20 +247,41 @@ export function lastFerry(scene, assets, effects, pipe) {
         (1 - reveal) * -0.04,
       )
     } else if (active > 0.001 && g.action?.id !== 'r' && f.state === 'duel') {
-      const k = active
-      const x = g.x * 0.61 - f.ox * 0.39,
-        z = g.z * 0.61 - f.oz * 0.39
-      const d = (small ? 15 : 11.3) + g.distance * 0.22
-      shot(
-        x + d * sin(cam.yaw),
-        9.62 + g.distance * 0.19,
-        z + d * cos(cam.yaw),
-        x,
-        0.77,
-        z,
-        (small ? 77 : 61) + impact * 3,
-        k,
-      )
+      const dx = sin(cam.yaw),
+        dz = cos(cam.yaw)
+      if (formation) {
+        // Frame the melee around Liora, including the space behind her.
+        // Following boss distance here would snap the lens on the cross-through.
+        // Only the execution contact transfers a tiny lateral impulse.
+        // Keep both focal length and the manual yaw constant.
+        const delta = a?.id === 'phantom' && a.marks[4]?.landed && !still ? a.t - a.beats[4] : -1
+        const nudge = delta < 0 ? 0 : 0.058 * Math.sin(delta * 105) * exp(-delta * 18)
+        const d = small ? 8.15 : 6.85
+        shot(
+          g.x + d * dx + nudge * dz,
+          4.98,
+          g.z + d * dz - nudge * dx,
+          g.x - dx + nudge * dz,
+          0.83,
+          g.z - dz - nudge * dx,
+          small ? 72 : 55,
+          active,
+        )
+      } else {
+        const x = g.x * 0.61 - f.ox * 0.39,
+          z = g.z * 0.61 - f.oz * 0.39
+        const d = (small ? 15 : 11.3) + g.distance * 0.22
+        shot(
+          x + d * dx,
+          9.62 + g.distance * 0.19,
+          z + d * dz,
+          x,
+          0.77,
+          z,
+          (small ? 77 : 61) + impact * 3,
+          active,
+        )
+      }
     }
     c.updateProjectionMatrix()
     c.updateMatrixWorld()

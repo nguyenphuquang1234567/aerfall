@@ -4,6 +4,14 @@ import { kits } from './combat.js'
 import { resource } from './files'
 export const fieldCues =
   'meadow rapids pine basalt bells grunt clack flap cap owl snarl stormcall rift fault vaelcast bruise evade clear'
+// Lengthy cues follow simulation time, even through a player ultimate.
+const scores = new Map([
+  ['kn_tomb', ['retainers', .48]],
+  ['kn_heirloom', ['sisters', 0]],
+  ['kn_waltz', ['ball', 4.05]],
+  ['kn_choir', ['ninth', 10.04]],
+  ['n_fable', ['final', 0]],
+])
 export class Sound {
   constructor(
     field = false,
@@ -93,7 +101,9 @@ export class Sound {
     p.pan.value = pan
     // Follow the leading edge across the stereo image during a moving cut.
     if (
-      (k === 'n_flight' ||
+      (k === 'kn_rush' ||
+        k === 'kn_heave' ||
+        k === 'n_flight' ||
         k === 'n_surge' ||
         k === 'y_flit' ||
         k === 'y_sprint' ||
@@ -116,14 +126,15 @@ export class Sound {
     if (loop) src.level = gain.gain
     gain.gain.value = vol
     src.connect(gain).connect(p).connect(this.mix)
-    if (k==='kn_heirloom'||k === 'n_fable' || k === 'kn_waltz' || k === 'kn_choir') {
+    if (scores.has(k)) {
+      const [id,at]=scores.get(k)
       this.story = {
         src,
         gain,
         vol,
         k,
-        id: k==='kn_heirloom'?'sisters':k === 'kn_waltz' ? 'ball' : k === 'kn_choir' ? 'ninth' : 'final',
-        at: k === 'kn_waltz' ? 4.05 : k === 'kn_choir' ? 10.04 : 0,
+        id,
+        at,
         started: ctx.currentTime - offset,
       }
       if (offset > 0) {

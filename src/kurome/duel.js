@@ -1,4 +1,13 @@
-import { stitch, bite, woven } from './snare.js'
+import {
+  slashes,
+  sounds as flightCues,
+  phantomClips,
+  cueSide,
+  lockCut,
+  inCut,
+  phantomStep,
+} from './phantom.js'
+import { blows, riseAt, muster, lock, inReach, cross } from './retainers.js'
 import { vows, cues, verses, inscribe, bound, listen, dancerPose } from './bond.js'
 import { BossRift, Theatre, rim } from '../rift/duel.js'
 import { smooth, clamp, turn, lerp } from '../combat.js'
@@ -17,22 +26,22 @@ function score(name, length, orders, music, ultimate = false) {
   }
 }
 export const moves = {
-  widow: score(
-    'Widow’s Stitch',
-    5.52,
-    [
-      [1.62, 'fang', 1.24, 2180, 'fang', 0.45],
-      [2.96, 'bite', 1.09, 2420, 'bite', 0.53],
-      [4.56, 'shroud', 1.31, 3720, 'drawtight', 0.72],
-    ],
-    [
-      [0.02, 'scuttle', 0.73],
-      [1.18, 'silkcast', 0.61],
-      [1.92, 'scuttle', 0.53, 1.39],
-      [2.59, 'silkcast', 0.63, 1.18],
-      [3.16, 'windweb', 0.75],
-    ],
-  ),
+  retainers: score('Three Before Me', 5.48, blows, [
+    [0.09, 'draw', 0.44],
+    [0.46, 'plant', 0.85],
+    [0.48, 'tomb', 0.4],
+    ...riseAt.map((t, i) => [t, 'unfold', 0.53, 1.21 - 0.18 * i, [-0.48, 0.48, 0.11][i]]),
+    [1.51, 'rush', 0.57, 1.22, -0.46],
+    [1.97, 'dust', 0.34, 1.26],
+    [2.24, 'heave', 0.66, 1, 0.42],
+    [2.7, 'dust', 0.38, 0.87],
+    [2.84, 'vaultaxe', 0.51],
+    [3.48, 'dust', 0.36],
+    [3.56, 'reel', 0.61],
+    [4.005, 'draw', 0.59, 1.34],
+    [4.16, 'rush', 0.75, 0.81, 0.58],
+    [4.62, 'dust', 0.51, 0.77],
+  ]),
   sisters: score('Eternal Sisterhood', 36.8, vows, cues, true),
   heir: score(
     'A Sword by Inheritance',
@@ -84,22 +93,7 @@ export const moves = {
       [3.92, 'iaido', 0.75],
     ],
   ),
-  casket: score(
-    'Room for One',
-    4.25,
-    [
-      [1.82, 'coffin', 1.72, 3280, 'palm', 0.62],
-      [3.39, 'revenant', 1.5, 3940, 'silk', 0.64],
-    ],
-    [
-      [0, 'pull', 0.59, 1.48],
-      [0.69, 'hush'],
-      [1.45, 'key', 0.41],
-      [1.82, 'shoe', 0.66],
-      [2.13, 'breath', 0.44],
-      [3.39, 'cutoff', 0.77],
-    ],
-  ),
+  phantom: score('Phantom Requiem', 3.5, slashes, flightCues),
   ball: score(
     'Waltz of the Unburied',
     21.8,
@@ -173,8 +167,9 @@ export const moves = {
   ),
 }
 export const sounds =
-  'hush silver iaido velvet scissor snip key tick glass breath needle silk dancers waltz shoe chime fall pull choir loom palm pluck cutoff grave bye scuttle fang bite silkcast windweb drawtight heirloom carmine ivory harrow coronet spindle'
+  'hush silver iaido velvet scissor snip key tick glass breath needle silk dancers waltz shoe chime fall pull choir loom palm pluck cutoff grave bye plant tomb unfold pike scythe axe reel verdict dust draw rush heave vaultaxe heirloom carmine ivory harrow coronet spindle'
     .split(' ')
+    .concat(phantomClips)
     .map((k) => 'kn_' + k)
 const cue = (g, k, vol = 0.57, rate = 1, pan = 0) => g.emit('cue', ['kn_' + k, vol, rate, pan])
 const pt = (x, z) => ({ x, z })
@@ -188,17 +183,21 @@ function near(p, x, z) {
   return hypot(x - p.x, z - p.z)
 }
 export const directions = {
-  fang: 'Lure the bite · leave the mark',
-  bite: 'Bait the second bite',
-  shroud: 'Escape the web',
+  pierce: 'Sidestep or attack on contact',
+  reap: 'Step inside the sweep',
+  inter: 'Leave the landing site',
+  execute: 'Sidestep or attack on contact',
   ...verses,
   legacy: 'Slip inside the sword’s reach',
   close: 'Leave the open blades',
   open: 'Return between the blades',
   past: 'Lead the nails away, then leave',
   future: 'Return to your footprints',
-  coffin: 'Silver coffin seals the dead',
-  revenant: 'Flee the open graves',
+  flank: 'Sidestep or parry on contact',
+  reverse: 'Backhand · move across',
+  oblique: 'Downstroke · sidestep',
+  ascend: 'Low draw · keep moving',
+  sentence: 'Wait for the final draw',
   partner: 'Follow the ivory dancer',
   chandelier: 'Take her last hand',
   hand: 'Bait the palm, leave its print',
@@ -211,12 +210,13 @@ export const directions = {
 export function danger(p, x, z) {
   if (!p || p.canceled) return false
   const d = near(p, x, z)
+  if (p.phantom) return inCut(p, x, z)
   switch (p.kind) {
-    case 'fang':
-    case 'bite':
-      return bite(p, x, z)
-    case 'shroud':
-      return woven(p, x, z)
+    case 'pierce':
+    case 'reap':
+    case 'inter':
+    case 'execute':
+      return inReach(p, x, z)
     case 'write':
     case 'read':
     case 'scissors':
@@ -238,9 +238,6 @@ export function danger(p, x, z) {
     case 'past':
     case 'future':
       return p.nodes.some((q) => near(q, x, z) <= p.r) === (p.kind === 'past')
-    case 'coffin':
-    case 'revenant':
-      return p.nodes.some((q, i) => i !== p.white && coffin(q, x, z, p))
     case 'chandelier':
     case 'partner':
       return d > p.r
@@ -253,11 +250,6 @@ export function danger(p, x, z) {
     case 'sever':
       return !p.nodes.some((q) => near(q, x, z) <= p.r)
   }
-}
-export function coffin(q, x, z, p) {
-  const dx = abs((x - q.x) * cos(p.yaw) - (z - q.z) * sin(p.yaw)),
-    dz = (x - q.x) * sin(p.yaw) + (z - q.z) * cos(p.yaw)
-  return dx <= p.r && abs(dz) <= p.long && dx + abs(dz) <= p.r + p.long - 0.77
 }
 const hints = [
   'Take the first hand',
@@ -301,11 +293,18 @@ function order(f, g, a, i) {
     hint: directions[kind],
   }
   const H = a.marks[0]
+  if (a.id === 'phantom') {
+    p.phantom = true
+    lockCut(p, a)
+    a.marks.push(p)
+    return
+  }
   switch (kind) {
-    case 'fang':
-    case 'bite':
-    case 'shroud':
-      stitch(p, a, f)
+    case 'pierce':
+    case 'reap':
+    case 'inter':
+    case 'execute':
+      lock(p, a)
       break
     case 'write':
     case 'read':
@@ -356,24 +355,6 @@ function order(f, g, a, i) {
       p.nodes = H.nodes
       p.r = 2.94
       break
-    case 'coffin': {
-      p.r = 2.21
-      p.long = 3.46
-      p.white = sign === 1 ? 0 : 2
-      p.yaw = atan2(T.x, T.z)
-      const middle = limit(T, 10.7)
-      for (let j = -1; j <= 1; j++)
-        p.nodes.push(pt(middle.x + cos(p.yaw) * j * 4.57, middle.z - sin(p.yaw) * j * 4.57))
-      break
-    }
-    case 'revenant':
-      p.nodes = H.nodes
-      p.white = H.white
-      p.yaw = H.yaw
-      p.r = 4.21
-      p.long = 6.25
-      p.canceled = a.sealed
-      break
     case 'partner':
     case 'chandelier': {
       p.yaw = dancer(a, time)
@@ -417,7 +398,7 @@ function order(f, g, a, i) {
   }
   a.marks.push(p)
 }
-const normals = ['heir', 'tailor', 'trace', 'casket', 'widow']
+const normals = ['heir', 'tailor', 'trace', 'phantom', 'retainers']
 class Opera extends Theatre {
   kurome = true
   sounds = { enter: 'kn_hush', win: 'kn_bye', lost: 'kn_cutoff', perfect: 'kn_chime' }
@@ -428,6 +409,7 @@ class Opera extends Theatre {
     [5.23, 'kn_key', 0.68],
     [6.82, 'kn_iaido', 0.65],
   ]
+  parry = -10
   history = []
   counters = [0, 0, 0, 0, 0]
   get current() {
@@ -439,12 +421,15 @@ class Opera extends Theatre {
   }
   get hint() {
     const p = this.current
-    return p?.canceled ? 'Buried · strike now' : p?.hint || this.cast?.hint || ''
+    if (p?.kind === 'sentence' && this.cast.t >= 2.47) return 'Step aside or parry'
+    return p?.hint || this.cast?.hint || ''
   }
   resolve(g) {
     // Her knees are above head height during the last sword lift. Keep
     // the straight return route underneath her open even from the far rim.
     if (
+      (this.cast?.id === 'retainers' && this.cast.t >= 4.14 && this.cast.t < 4.6) ||
+      (this.cast?.id === 'phantom' && this.cast.t >= 0.415 && this.cast.t < 3.1) ||
       this.cast?.id === 'sisters' ||
       (this.cast?.id === 'ninth' && this.cast.t >= 16.86 && this.cast.t < 21.64)
     ) {
@@ -461,7 +446,7 @@ class Opera extends Theatre {
       g.distance < 5 ? 3 : 1,
       g.distance > 7 ? 2 : 1,
       hypot(g.vx, g.vz) > 2.6 ? 3 : 0.4,
-      g.distance > 5 ? 2 : 1,
+      g.distance > 5 ? 2.9 : 1.5,
       this.index === 0 ? 5 : 2.35,
     ]
     let best = -Infinity,
@@ -506,7 +491,12 @@ class Opera extends Theatre {
       this.hpGate = false
       this.poise = 10300
     }
-    if (id === 'widow') a.yaw = atan2(g.x, g.z)
+    if (id === 'phantom') {
+      a.bearing = atan2(g.x, g.z)
+      a.back = g.yaw + PI
+      a.origin = pt(this.ox, this.oz)
+    }
+    if (id === 'retainers') muster(a, this)
     if (id === 'sisters') {
       a.choice = this.x * cos(a.view) - this.z * sin(a.view) < 0 ? -1 : 1
       a.ku = dancerPose(a, false, {})
@@ -572,13 +562,30 @@ class Opera extends Theatre {
       return
     }
     a.t += dt
+    const phantom = a.id === 'phantom'
+    // Announce the next entry in advance. The bright mark is always the
+    // only armed edge, even if two targets have already been committed.
+    if (phantom) {
+      while (a.marks.length < a.orders.length) {
+        const j = a.marks.length,
+          row = a.orders[j]
+        if (a.t < row[0] - row[2]) break
+        order(this, g, a, j)
+      }
+      phantomStep(this, g, a, dt)
+    }
     while (a.sound < a.music.length && a.music[a.sound][0] <= a.t) {
-      const [, name, v, rate] = a.music[a.sound++]
-      if (!a.sealed || name === 'bye') cue(g, name, v, rate)
+      const [, name, v, rate, pan] = a.music[a.sound++]
+      const side = phantom
+        ? cueSide(a.marks[pan], this.view ?? a.view)
+        : a.id === 'retainers'
+          ? (pan ?? 0) * a.sign
+          : 0
+      cue(g, name, v, rate, side)
     }
     const i = a.fired,
       o = a.orders[i]
-    if (o && !this.current && a.t >= o[0] - o[2]) order(this, g, a, i)
+    if (!phantom && o && !this.current && a.t >= o[0] - o[2]) order(this, g, a, i)
     const p = this.current
     if (p?.kind === 'past') {
       const n = p.nodes.length
@@ -596,66 +603,77 @@ class Opera extends Theatre {
       dancerPose(a, true, a.sis)
       this.move(g, body.x, body.z)
     }
+    if (a.id === 'retainers') cross(this, g, a)
     const face =
       a.id === 'sisters'
         ? a.ku.yaw +
           PI * (1 - smooth(2.4, 3.62, a.t) + smooth(25.35, 27.02, a.t) - smooth(35.86, 36.8, a.t))
-        : a.id === 'widow'
-          ? (a.marks.at(-1)?.yaw ?? atan2(g.x, g.z))
+        : a.id === 'retainers'
+          ? a.t < 3.94
+            ? a.yaw
+            : a.t < 4.91
+              ? (a.marks[3]?.yaw ?? a.yaw)
+              : atan2(g.x, g.z)
           : a.id === 'ninth'
             ? a.view
             : a.id === 'ball'
               ? dancer(a, a.t)
               : atan2(g.x, g.z)
-    this.yaw = turn(this.yaw, face, 1 - Math.exp(-dt * 8))
+    if (!phantom) this.yaw = turn(this.yaw, face, 1 - Math.exp(-dt * 8))
     if (p && a.t >= p.time) {
       a.fired++
       if (!p.canceled) {
         const safe = !danger(p, this.x, this.z)
-        if (p.kind === 'coffin' && coffin(p.nodes[p.white], this.x, this.z, p)) {
-          a.sealed = true
-          this.poise = max(0, this.poise - 3900)
-          cue(g, 'chime', 0.9)
-        }
-        if (p.kind === 'shroud' && !safe) a.caught = pt(this.x, this.z)
-        if (p.kind === 'shroud' && p.trap && safe) {
-          a.tangled = true
-          this.poise = max(0, this.poise - 3900)
-          cue(g, 'chime', 0.61, 0.83)
-        }
         g.emit('accent', { a, i })
-        cue(g, p.hit, 0.82, 1.02 - i * 0.017, clamp((p.x - this.x) * 0.03, -0.33, 0.33))
+        if (phantom) cue(g, p.hit, i === 4 ? 0.97 : 0.78, 1, -cueSide(p, this.view ?? a.view) * 0.44)
+        else cue(g, p.hit, 0.82, 1.02 - i * 0.017, clamp((p.x - this.x) * 0.03, -0.33, 0.33))
         if (p.kind === 'fold') a.kept = this.x * sin(p.yaw) + this.z * cos(p.yaw) >= 0 ? 1 : -1
         if (p.knot && safe && p.aligned) {
           a.freed = (a.freed || 0) + 1
           p.cut = true
           cue(g, 'snip', 0.53, 1.08)
         }
-        const mandatory = [
-          'fold',
-          'locket',
-          'shroud',
-          'partner',
-          'chandelier',
-          'future',
-          'sever',
-        ].includes(p.kind)
+        const mandatory = ['fold', 'locket', 'partner', 'chandelier', 'future', 'sever'].includes(p.kind)
         if (p.kind === 'partner') {
           // Each missed step pulls another string taut. A clean beat cuts all of them.
           const knots = a.knots || 0
           if (!safe) this.wound(g, Math.round(p.damage * (1 + 0.22 * knots)), false)
           a.knots = safe ? 0 : min(3, knots + 1)
           if (safe) a.dances = (a.dances || 0) + 1
-        } else if (!safe) this.wound(g, p.damage, !mandatory)
+        } else if (!safe) {
+          const before = this.life
+          // A freshly timed basic attack meets the blade with any weapon.
+          const hand = g.action
+          if (
+            (phantom || p.kind === 'pierce' || p.kind === 'execute') &&
+            hand &&
+            ['a', 'b', 'c'].includes(hand.id) &&
+            hand.t <= 0.13
+          ) {
+            p.parried = true
+            this.poise = max(0, this.poise - (phantom && i < 4 ? 1480 : 3200))
+            cue(g, 'chime', 0.86, 1.18)
+            this.parry = this.clock
+          } else this.wound(g, p.damage, !mandatory)
+          // Only a solid contact arrests the simulation. A clean sidestep
+          // or invulnerable dodge must never take away movement time.
+          if (phantom && this.life && (this.life < before || p.parried)) {
+            p.landed = true
+            g.stop = max(g.stop, i === 4 ? 0.054 : 0.009)
+          }
+          if (a.id === 'retainers' && i < 3 && this.life && (this.life < before || p.parried))
+            g.stop = max(g.stop, i === 0 ? 0.019 : i === 1 ? 0.027 : 0.044)
+        }
         if (!this.life) return
       }
-      a.hint = a.tangled
-        ? 'Snared · strike now'
-        : a.sealed
-          ? 'Buried · strike now'
-          : a.orders[i + 1]
-            ? directions[a.orders[i + 1][1]]
-            : ''
+      a.hint =
+        (phantom || (a.id === 'retainers' && !p?.parried)) && a.fired === a.beats.length
+          ? 'Strike now'
+          : p?.parried
+            ? 'Parried'
+            : a.orders[i + 1]
+              ? directions[a.orders[i + 1][1]]
+              : ''
     }
     if (a.t >= a.length) {
       if (a.id === 'sisters' && a.freed === 3) {

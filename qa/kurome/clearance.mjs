@@ -21,7 +21,6 @@ try {
   for (const [id, times] of Object.entries({
     tailor: [1.32, 1.56, 1.76, 2.98, 3.92],
     trace: [1.51, 2.53, 3.94, 4.54],
-    casket: [1.82, 2.46, 3.44, 4.14],
     ball: [18.31, 19.32, 19.94, 21.16],
     ninth: [
       4.5, 4.84, 5.01, 7.04, 9.12, 11.51, 12.97, 13.14, 14.82, 16.94, 17.44, 19.93, 21.212, 21.345,
@@ -59,11 +58,9 @@ try {
               ? ['Clasp-1', 'Clasp1', 'LeftShear', 'RightShear']
               : id === 'trace'
                 ? ['Pins']
-                : id === 'casket'
-                  ? ['Reliquary0', 'Reliquary1', 'Manacles', 'WardKey', 'Escutcheon']
-                  : id === 'ball'
-                    ? ['Chandelier', 'Lustre0', 'Lustre1', 'MusicBox', 'WardKey']
-                    : ['Execution', 'SwordHand', 'Digits', 'Sabres', 'RegentCrown', 'RegentJaw']
+                : id === 'ball'
+                  ? ['Chandelier', 'Lustre0', 'Lustre1', 'MusicBox', 'WardKey']
+                  : ['Execution', 'SwordHand', 'Digits', 'Sabres', 'RegentCrown', 'RegentJaw']
           const matrix = scene.matrixWorld.clone(),
             instance = matrix.clone()
           const toBlade = matrix.clone(),
@@ -325,42 +322,6 @@ try {
         ['Execution', 'RegentCrown', 'RegentJaw'].some((key) => report.byMesh[key] === undefined))
     )
       errors.push(id + ' floor penetration')
-  }
-  // Both choices are sampled in-game, including the instant when the
-  // second set of spikes would normally be visible.
-  for (const seal of [true, false]) {
-    const result = await page.evaluate((seal) => {
-      const { scene, g, frame } = qa,
-        f = g.field
-      f.begin(g)
-      f.move(g, 0, 0)
-      g.x = f.x = 0
-      g.z = f.z = 6
-      frame(0, false)
-      f.conduct(g, 'casket')
-      while (!f.current) frame(1 / 120, false)
-      const p = f.current,
-        q = p.nodes[seal ? p.white : 1]
-      g.x = q.x - f.ox
-      g.z = q.z - f.oz
-      while (f.cast.t < 3.43) frame(1 / 120, false)
-      frame(0)
-      const count = (name) => {
-        const m = scene.getObjectByName(name)
-        return m.visible ? m.count : 0
-      }
-      return {
-        canceled: !!f.cast.marks[1].canceled,
-        gate: count('Palisade'),
-        plate: count('Escutcheon'),
-        keys: count('WardKey'),
-      }
-    }, seal)
-    console.log('Coffin lock', result)
-    assert.equal(result.canceled, seal)
-    assert.equal(result.gate > 0, !seal)
-    assert.equal(result.plate, seal ? 0 : 2)
-    assert.equal(result.keys, 0)
   }
   await sharp({
     create: {
