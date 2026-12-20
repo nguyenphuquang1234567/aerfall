@@ -1,3 +1,4 @@
+import { play as aporiaPlay } from './aporia/live.mjs'
 import fs from 'node:fs'
 import { chromium } from 'playwright'
 const b = await chromium.launch({
@@ -5,25 +6,46 @@ const b = await chromium.launch({
   args: ['--use-angle=metal', '--autoplay-policy=no-user-gesture-required'],
 })
 const cinder = process.argv.includes('--cindermaw')
-const dir = cinder ? 'work/record/cinder/film' : 'work/record'
+const staff = process.argv.includes('--aporia')
+const touch = staff && process.argv.includes('--touch')
+const dir = staff
+  ? 'work/record/aporia/' + (touch ? 'mobile-film' : 'film')
+  : cinder
+    ? 'work/record/cinder/film'
+    : 'work/record'
 fs.mkdirSync(dir, { recursive: true })
 try {
-  const page = await b.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 })
+  const page = await b.newPage({
+    viewport: touch ? { width: 844, height: 390 } : { width: 1280, height: 720 },
+    deviceScaleFactor: 1,
+    hasTouch: touch,
+    isMobile: touch,
+  })
+  const errors = []
+  if (staff) {
+    page.on('console', (msg) => {
+      if (msg.type() === 'error' || msg.text().includes('GL_INVALID')) errors.push(msg.text())
+    })
+    page.on('pageerror', (e) => errors.push(e.message))
+    page.on('requestfailed', (r) => errors.push(r.url()))
+  }
   page.on('pageerror', (e) => console.error(e))
   const viridia = process.argv.includes('--viridia')
   const vesper = process.argv.includes('--vesper')
   const tide = process.argv.includes('--tide')
   await page.goto(
-    'http://127.0.0.1:5177/' +
-      (cinder
-        ? '?style=cindermaw'
-        : viridia
-          ? '?style=viridia'
-          : vesper
-            ? '?style=vesper'
-            : tide
-              ? '?style=tideglass'
-              : '?style=nightbloom'),
+    (process.env.BASE || 'http://127.0.0.1:5177/') +
+      (staff
+        ? '?style=aporia'
+        : cinder
+          ? '?style=cindermaw'
+          : viridia
+            ? '?style=viridia'
+            : vesper
+              ? '?style=vesper'
+              : tide
+                ? '?style=tideglass'
+                : '?style=nightbloom'),
   )
   await page.waitForFunction(() => !!window.qa && !document.querySelector('#load'))
   const session = await page.context().newCDPSession(page),
@@ -37,7 +59,7 @@ try {
   const wait = (t) => page.waitForTimeout(t),
     key = (k) => page.keyboard.press(k)
   const blade = process.argv.includes('--sword')
-  if (!cinder && !viridia && !vesper && !tide && !blade && !process.argv.includes('--running'))
+  if (!staff && !cinder && !viridia && !vesper && !tide && !blade && !process.argv.includes('--running'))
     await key('v')
   await page.evaluate(async () => {
     const sfx = qa.sfx
@@ -70,7 +92,8 @@ try {
     maxHeight: 720,
     everyNthFrame: 1,
   })
-  if (process.argv.includes('--running')) {
+  if (staff) await aporiaPlay(page, dir, touch)
+  else if (process.argv.includes('--running')) {
     await wait(380)
     await page.keyboard.down('d')
     await wait(1900)
@@ -152,6 +175,7 @@ try {
     }
   }
   await session.send('Page.stopScreencast')
+  if (errors.length) throw Error(errors.join('\n'))
   const { begin, total, context } = await page.evaluate(() => ({
     begin: window.begin,
     total: qa.g.total,

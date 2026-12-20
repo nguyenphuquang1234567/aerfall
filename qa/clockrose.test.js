@@ -92,7 +92,7 @@ test('Failed cocoon penetrates dash, camera and arena stay bounded', () => {
   assert.equal(f.life, vitality - 10500)
   assert.ok(Math.hypot(f.x, f.z) <= rim + 0.00001)
 })
-test('Swapping and casting across all six kits', () => {
+test('Swapping and casting across all active kits', () => {
   for (const kit of kits) {
     for (const id of ['q', 'e', 'f', 'r']) {
       const { g, f } = setup(kit)

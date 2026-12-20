@@ -1,3 +1,4 @@
+import { staffMoves, alignStaff, staffPower } from './aporia/moves.js'
 import { lanternMoves, recallSeconds } from './yozora.js'
 import { cinderMoves, maxEmbers } from './cindermaw.js'
 import { Venom, viridiaMoves, venomLife, venomBonus } from './viridia.js'
@@ -120,15 +121,16 @@ export const moves = {
     ],
   },
 }
-lanternMoves.dash =
+staffMoves.dash =
+  lanternMoves.dash =
   cinderMoves.dash =
   viridiaMoves.dash =
   vesperMoves.dash =
   swordMoves.dash =
   tideMoves.dash =
     moves.dash
-export const kits = ['skyweaver', 'nightbloom', 'tideglass', 'vesper', 'cindermaw', 'viridia']
-const moveSets = [moves, swordMoves, tideMoves, vesperMoves, cinderMoves, viridiaMoves]
+export const kits = ['skyweaver', 'nightbloom', 'tideglass', 'vesper', 'cindermaw', 'aporia', 'viridia']
+const moveSets = [moves, swordMoves, tideMoves, vesperMoves, cinderMoves, staffMoves, viridiaMoves]
 export const maxHP = 40000
 export class Combat {
   constructor(emit, kit = 'skyweaver') {
@@ -143,10 +145,26 @@ export class Combat {
     this.gait = new Gait()
     this.venom = new Venom()
     this.embers = 0
+    this.foresight = false
     this.action = null
     this.next = null
     this.kits = kits.map(() => ({ q: 0, e: 0, f: 0, r: 0, dash: 0 }))
     this.pendingSwap = false
+  }
+  get staff() {
+    return this.kit === 'aporia'
+  }
+  get timeWard() {
+    const a = this.action
+    return !!a?.aligned && a.id === 'e' && !a.captured && a.t < staffMoves.e.hit[1]
+  }
+  catchWound(power) {
+    if (!this.timeWard || power <= 0) return false
+    this.action.captured = Math.min(2200, power)
+    this.action.caughtAt = this.action.t
+    this.emit('cue', ['ap_ratchet', 0.76, 1.91])
+    this.emit('cue', ['ap_key', 0.57, 0.72])
+    return true
   }
   get yozora() {
     return this.kit === 'yozora'
@@ -201,7 +219,12 @@ export class Combat {
   }
   press(key) {
     if (key === 'swap') return this.switchKit()
-    if (this.pendingSwap || this.cd[key] > 0) return
+    if (this.pendingSwap) return
+    if (this.staff && key === this.action?.id && this.moves[key]?.align) {
+      alignStaff(this.action, this.moves[key])
+      return
+    }
+    if (this.cd[key] > 0) return
     if (this.action && this.action.t < this.moves[this.action.id].cancel) {
       if (this.action.id !== 'r') this.next = { key, expires: this.time + 0.36 }
       return
@@ -221,6 +244,7 @@ export class Combat {
     if (this.viridia && id === 'r' && this.venom.stacks) this.venom.until = this.time + venomLife
     this.action = {
       id,
+      staff: this.staff,
       viridia: this.viridia,
       cinder: this.cinder,
       yozora: this.yozora,
@@ -244,6 +268,14 @@ export class Combat {
                   move.move?.[2] || 0,
                   Math.max(0, this.distance - (id === 'r' ? 2.68 : this.cinder ? 1.3 : 1.46)),
                 ),
+    }
+    // The star returning from a successful ultimate stores one release.
+    // Consume it only after the chosen spell clears cooldown and input gates.
+    if (this.foresight && this.staff && move.align) {
+      this.foresight = false
+      this.action.foreseen = this.action.aligned = true
+      this.action.t = move.release
+      this.emit('cue', ['ap_key', 0.56, 1.31])
     }
     this.emit('start', this.action)
   }
@@ -274,6 +306,7 @@ export class Combat {
       const m = this.moves[a.id],
         before = a.t
       a.t += dt
+      if (m.align && before < m.align[0] && a.t >= m.align[0]) this.emit('cue', ['ap_key', 0.46, 1.12])
       this.vx = this.vz = 0
       this.yaw = turn(a.from, a.dir, smooth(0, a.id === 'dash' ? 0.055 : 0.125, a.t))
       if (m.move) {
@@ -294,10 +327,10 @@ export class Combat {
         }
         const big =
             a.id === 'r' &&
-            (!(a.sword || a.tide || a.vesper || a.viridia || a.yozora || a.cinder) ||
+            (!(a.staff || a.sword || a.tide || a.vesper || a.viridia || a.yozora || a.cinder) ||
               i === m.hit.length - 1),
           rapid =
-            a.vesper || a.viridia || a.yozora || a.cinder
+            a.staff || a.vesper || a.viridia || a.yozora || a.cinder
               ? i < (m.rapidUntil ?? 0)
               : a.tide
                 ? a.id === 'f' && i < 7
@@ -307,14 +340,24 @@ export class Combat {
         const spent = a.viridia ? this.venom.apply(a, i, at) : 0
         const power =
           spent * venomBonus +
+          (i === 1 ? (a.captured ?? 0) : 0) +
           Math.round(
             m.power *
+              (a.aligned
+                ? staffPower(
+                    a,
+                    i,
+                    this.field?.target?.hp ?? this.hp,
+                    this.field?.target?.max ?? this.maxLife ?? maxHP,
+                  )
+                : 1) *
               (a.cinder && a.id === 'f' ? 1 + 0.27 * a.embers : 1) *
               (m.mult?.[i] ?? (i === 6 ? 2.25 : big && i === 0 ? 1.6 : 1)) *
               (1 + 0.015 * Math.min(12, this.hits)),
           )
         if (spent) a.spent = spent
         const dealt = this.damage(power, a, i) ?? power
+        if (a.staff && dealt > 0) a.confirmed = (a.confirmed || 0) | (1 << i)
         if (a.yozora && dealt > 0) {
           a.confirmed = (a.confirmed || 0) | (1 << i)
           if (a.id === 'f' && i === 1) {
@@ -334,6 +377,7 @@ export class Combat {
         this.emit('hit', { a, i, power: dealt, rapid, big, spent })
       })
       if (a.t >= m.length) {
+        if (a.staff && a.id === 'r' && a.confirmed & (1 << (m.hit.length - 1))) this.foresight = true
         this.action = null
         this.emit('end', a)
         if (this.pendingSwap) this.switchKit()

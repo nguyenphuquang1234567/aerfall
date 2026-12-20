@@ -1,3 +1,4 @@
+import { witnessShot, staffView } from './aporia/camera.js'
 import { height } from './expedition/atlas'
 import * as T from 'three'
 import { V, sin, cos } from './mesh'
@@ -70,7 +71,8 @@ export function director(camera) {
         id === 'r' &&
         !reduced &&
         t >= 0.16 &&
-        ((a.yozora && t < 1.08) ||
+        ((a.staff && t < 1.12) ||
+          (a.yozora && t < 1.08) ||
           (a.cinder && t < 1.045) ||
           (a.vesper && t < 1.068) ||
           (a.viridia && t < 1.063))
@@ -156,32 +158,36 @@ export function director(camera) {
           ? smooth(0.16, 1.15, t) *
             (1 -
               smooth(
-                a.yozora
-                  ? 3.94
-                  : a.cinder
-                    ? 3.48
-                    : a.viridia
-                      ? 4.12
-                      : a.vesper
-                        ? 3.87
-                        : a.tide
-                          ? 3.4
-                          : a.sword
-                            ? 2.95
-                            : 2.1,
-                a.yozora
-                  ? 5.1
-                  : a.cinder
-                    ? 4.6
-                    : a.viridia
-                      ? 5.26
-                      : a.vesper
-                        ? 5.12
-                        : a.tide
-                          ? 4.8
-                          : a.sword
-                            ? 4.41
-                            : 3.68,
+                a.staff
+                  ? 4.46
+                  : a.yozora
+                    ? 3.94
+                    : a.cinder
+                      ? 3.48
+                      : a.viridia
+                        ? 4.12
+                        : a.vesper
+                          ? 3.87
+                          : a.tide
+                            ? 3.4
+                            : a.sword
+                              ? 2.95
+                              : 2.1,
+                a.staff
+                  ? 5.62
+                  : a.yozora
+                    ? 5.1
+                    : a.cinder
+                      ? 4.6
+                      : a.viridia
+                        ? 5.26
+                        : a.vesper
+                          ? 5.12
+                          : a.tide
+                            ? 4.8
+                            : a.sword
+                              ? 4.41
+                              : 3.68,
                 t,
               ))
           : 0
@@ -255,21 +261,25 @@ export function director(camera) {
         target.lerp(look, w)
         fov = lerp(fov, portrait ? 61 : 44, w)
       }
+      if (a?.staff && g.moves[id].align && !reduced && !field && !steering)
+        fov = staffView(a, g, portrait, path, look, eye, target, fov)
       let roll = 0
       if (id === 'r' && !reduced) {
-        const f = a.yozora
-            ? 1 - smooth(4.01, 5.12, t)
-            : a.cinder
-              ? 1 - smooth(3.64, 4.62, t)
-              : a.viridia
-                ? 1 - smooth(4.21, 5.32, t)
-                : a.vesper
-                  ? 1 - smooth(4.19, 5.18, t)
-                  : a.tide
-                    ? 1 - smooth(3.99, 4.96, t)
-                    : a.sword
-                      ? 1 - smooth(3.39, 4.48, t)
-                      : 1 - smooth(3.0, 3.85, t),
+        const f = a.staff
+            ? 1 - smooth(4.68, 5.68, t)
+            : a.yozora
+              ? 1 - smooth(4.01, 5.12, t)
+              : a.cinder
+                ? 1 - smooth(3.64, 4.62, t)
+                : a.viridia
+                  ? 1 - smooth(4.21, 5.32, t)
+                  : a.vesper
+                    ? 1 - smooth(4.19, 5.18, t)
+                    : a.tide
+                      ? 1 - smooth(3.99, 4.96, t)
+                      : a.sword
+                        ? 1 - smooth(3.39, 4.48, t)
+                        : 1 - smooth(3.0, 3.85, t),
           angle = a.dir
         function local(at, side, height, front) {
           at.set(
@@ -282,6 +292,9 @@ export function director(camera) {
           path.copy(eye).lerp(target, 0.25 * smooth(0, 0.16, t))
           look.copy(target)
           look.y += 0.08
+        } else if (a.staff) {
+          fov = lerp(fov, witnessShot(t, portrait, g.distance, local, path, look), f)
+          roll = t < 1.12 ? 0.05 - 0.09 * smooth(0.16, 1.1, t) : -0.068 * (1 - smooth(1.12, 2.92, t))
         } else if (a.yozora) {
           const d = g.distance
           if (t < 1.08) {
@@ -498,7 +511,7 @@ export function director(camera) {
         roll *= f
       }
       // Keep the cutaway within the garden, with a high crane shot when the player is near a wall.
-      if (!field && id === 'r' && !reduced) {
+      if (!field && id === 'r' && !a.staff && !reduced) {
         let distance = Math.hypot(eye.x, eye.z),
           u = smooth(9.3, 13, distance) * smooth(1.35, 1.65, t) * (1 - smooth(3.2, 3.79, t))
         if (u > 0) {
@@ -531,7 +544,7 @@ export function director(camera) {
         }
       }
       if (!reduced) {
-        if (id === 'q') fov += 8 * smooth(0.13, 0.29, t) * (1 - smooth(0.4, 0.94, t))
+        if (id === 'q' && !a.staff) fov += 8 * smooth(0.13, 0.29, t) * (1 - smooth(0.4, 0.94, t))
         eye.x += shake * sin(clock * 109) * 0.099
         eye.y += shake * cos(clock * 132) * 0.087
         fov += kick * 4.0

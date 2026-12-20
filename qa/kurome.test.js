@@ -286,7 +286,7 @@ test('Stay With Me commits the bite and ribs separately, with contact only at th
       assert.ok(a.length - a.t > 1.2)
     }
 })
-test('All six basic attacks can sever the exposed heart. No second impact or late hit sound', () => {
+test('All styles’ basic attacks can sever the exposed heart. No second impact or late hit sound', () => {
   for (const kit of kits)
     for (const hz of [30, 60, 120]) {
       const { f, g, events } = round(kit)

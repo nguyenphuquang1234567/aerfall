@@ -103,7 +103,7 @@ try {
     assert.ok(stats.fx <= (touch ? 20 : 45))
     await page.evaluate(() => {
       qa.freeze()
-      for (let i = 0; i < 5; i++) qa.g.press('swap')
+      for (let i = 0; i < qa.g.kits.length - 1; i++) qa.g.press('swap')
       qa.pipe.bloom.value = 0
       qa.cam.reduce(true)
       qa.pipe.reduce(true)

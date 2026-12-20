@@ -47,12 +47,12 @@ try {
       assert.equal(await p.textContent('#instruction b'), opening)
       assert.match(await p.textContent('#movement small'), /^HARD/)
       const kits = new Set()
-      for (let i = 0; i < 6; i++) {
+      for (let i = 0; i < 7; i++) {
         await tap('#swap')
         await p.waitForTimeout(150)
         kits.add(await p.textContent('#swap b'))
       }
-      assert.equal(kits.size, 6)
+      assert.equal(kits.size, 7)
       await tap('#pause')
       await p.waitForSelector('.menu:visible')
       await tap('#reset')

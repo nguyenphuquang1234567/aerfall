@@ -1,3 +1,4 @@
+import { makeStaff } from './aporia/staff.js'
 import * as T from 'three'
 import { V, paint, sin, cos } from './mesh'
 import { smooth, lerp, clamp } from './combat'
@@ -52,7 +53,7 @@ function makeFingers(nodes) {
             ? 0.037 + 0.116 * pluck
             : air + 0.071 + 0.212 * pluck
           : air
-      const w = right && g.sword ? 1 : curl * (thumb ? 0.43 : 1.21 - i * 0.14)
+      const w = right && (g.sword || g.staff) ? 1 : curl * (thumb ? 0.43 : 1.21 - i * 0.14)
       bone.quaternion.copy(bone.base).multiply(q.setFromAxisAngle(axis, a * w))
     }
   }
@@ -93,6 +94,7 @@ export function makeSword(asset, nodes) {
   const inv = basis.clone().invert()
   grip.add(socket)
   socket.add(sword)
+  const staff = makeStaff(socket)
   sword.rotation.set(0, 0.14, 0)
   sword.name = 'Nightbloom'
   sword.castShadow = true
@@ -120,29 +122,32 @@ export function makeSword(asset, nodes) {
     wide = false
   return {
     sword,
+    staff,
     tip,
     heel,
     point,
     face,
     center,
     pose(g, p, amount, dt) {
-      socket.visible = g.sword
+      socket.visible = g.sword || g.staff
+      staff.root.visible = g.staff && !g.field?.down
+      sword.visible = g.sword
       digits(g, amount, p[28])
-      if (!g.sword) {
+      if (!socket.visible) {
         ready = false
         return
       }
       const a = g.action
       const stride = sin(g.gait.phase * 2 * Math.PI)
-      const az = rad * lerp(p[21], -64 + stride * 4, amount)
-      const el = rad * lerp(p[22], -22 + stride * 4.6, amount)
+      const az = rad * lerp(p[21], (g.staff ? -106 : -64) + stride * 4, amount)
+      const el = rad * lerp(p[22], (g.staff ? 41 : -22) + stride * 4.6, amount)
       const roll = rad * lerp(p[23], 94 - 6 * stride, amount)
       // The world pose is authored for the palm. The mesh never rotates inside it.
       wanted.set(az, el, roll)
-      if (!ready) {
+      if (g.staff || !ready) {
         last.copy(wanted)
         blend = 0
-        ready = true
+        ready = !g.staff
         lastAction = a
       }
       if (lastAction !== a) {
@@ -182,8 +187,9 @@ export function makeSword(asset, nodes) {
       style.flash.value =
         a?.id === 'r' ? 0.44 * smooth(0.51, 1.35, a.t) * (1 - smooth(2.84, 3.66, a.t)) : 0
     },
-    update() {
+    update(g, p) {
       if (!socket.visible) return
+      if (g.staff) return staff.update(g, p)
       sword.getWorldPosition(point)
       heel.set(0, 0.14, 0).applyMatrix4(sword.matrixWorld)
       tip.set(0, 1.207, 0).applyMatrix4(sword.matrixWorld)

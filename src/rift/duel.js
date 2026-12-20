@@ -409,6 +409,7 @@ export class Theatre {
     cue(g, ...sounds[id][0].slice(1))
   }
   wound(g, n, canEvade = true) {
+    if (canEvade && g.catchWound(g.hard ? Math.round(n * 1.3) : n)) return
     if (canEvade && g.action?.id === 'dash' && g.action.t < 0.37) {
       this.dodge = this.clock
       this.life = min(vitality, this.life + 560)

@@ -2,6 +2,10 @@
 set -eu
 clip=Aerfall.mp4
 dir=work/record
+if [ "${1:-}" = --aporia ]; then
+  clip=Aerfall-Aporia.mp4; dir=work/record/aporia/film
+  if [ "${2:-}" = --touch ]; then clip=Aerfall-Aporia-Touch.mp4; dir=work/record/aporia/mobile-film; fi
+fi
 if [ "${1:-}" = --cindermaw ]; then clip=Aerfall-Cindermaw.mp4; dir=work/record/cinder/film; fi
 if [ "${1:-}" = --viridia ]; then clip=Aerfall-Viridia.mp4; fi
 if [ "${1:-}" = --vesper ]; then clip=Aerfall-Vesper.mp4; fi

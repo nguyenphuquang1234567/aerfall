@@ -1,3 +1,4 @@
+import { staffPose } from './aporia/pose.js'
 import { makeLantern, lanternPose } from './yozoraPose'
 import { makeCinder, cinderPose } from './cinderPose'
 import { lastStand, alignToGround } from './lastStand'
@@ -261,6 +262,7 @@ export function makeHero(asset, scene, weapon, catalyst, lyre, orchid, lions, la
   return {
     obj,
     blade,
+    staff: blade.staff,
     cinder,
     yozora,
     tide,
@@ -294,7 +296,8 @@ export function makeHero(asset, scene, weapon, catalyst, lyre, orchid, lions, la
       if (g.viridia) viridiaPose(a?.id === 'dash' ? null : a, t, p)
       if (g.vesper) vesperPose(a?.id === 'dash' ? null : a, t, p)
       if (g.cinder && a?.id !== 'dash') cinderPose(a, t, p)
-      if ((!g.yozora && !g.cinder && !g.tide && !g.vesper && !g.viridia) || a?.id === 'dash')
+      if (g.staff) staffPose(a, t, p)
+      else if ((!g.yozora && !g.cinder && !g.tide && !g.vesper && !g.viridia) || a?.id === 'dash')
         evaluate(a, t, p, g.sword)
       // Solve in model coordinates before reapplying the player's world transform.
       obj.position.set(0, 0, 0)
@@ -323,7 +326,7 @@ export function makeHero(asset, scene, weapon, catalyst, lyre, orchid, lions, la
       const speed = g.gait.speed
       runAmount = a ? 0 : lerp(runAmount, clamp(speed / 4.3), 1 - Math.exp(-dt * 23))
       if (runAmount > 0.001) run(g.gait.phase, runAmount)
-      if (g.sword && runAmount > 0.001) {
+      if ((g.sword || g.staff) && runAmount > 0.001) {
         const sway = sin(g.gait.phase * Math.PI * 2)
         const arm = nodes.RightArm,
           fore = nodes.RightForeArm
@@ -380,7 +383,7 @@ export function makeHero(asset, scene, weapon, catalyst, lyre, orchid, lions, la
       alignToGround(ctrl, g, down, lastSpin)
       obj.updateMatrixWorld(true)
       cinder.update(g, down)
-      blade.update()
+      blade.update(g, p)
       vesper.update()
       yozora?.update(g, dt, p, runAmount)
       viridia.update(g, dt, p, runAmount)
@@ -395,13 +398,18 @@ export function makeHero(asset, scene, weapon, catalyst, lyre, orchid, lions, la
           prop.visible = k > 0.005
         }
       } else if (g.sword) blade.sword.visible = true
-      scarf(t, dt, g.yaw + lastSpin, speed / runSpeed, a, recoil, down, g.field?.elevation || 0)
+      const gust =
+        a?.staff && a.id !== 'dash'
+          ? smooth(0, 0.24, a.t) * (1 - smooth(g.moves[a.id].hit.at(-1), g.moves[a.id].length, a.t))
+          : 0
+      scarf(t, dt, g.yaw + lastSpin, speed / runSpeed, a, recoil + gust, down, g.field?.elevation || 0)
       style.rim.value =
         a?.id === 'r'
           ? 0.55 * smooth(0.35, 0.98, a.t) * (1 - smooth(2.8, 3.7, a.t))
           : a?.id === 'e'
             ? 0.21
             : recoil * 0.26
+      style.rim.value += gust * 0.52
       const spell = g.field?.cast
       if (spell?.id === 'vespers') {
         const light = smooth(0.37, 1.26, spell.t) * (1 - smooth(12.94, 14.11, spell.t))

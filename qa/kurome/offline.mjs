@@ -42,14 +42,14 @@ try {
     await tap('#skip-rift')
     await page.waitForSelector('[data-play=duel]')
     const kits = new Set()
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 7; i++) {
       await tap('#swap')
       await page.waitForTimeout(160)
       kits.add(await page.locator('#swap b').textContent())
     }
     assert.deepEqual(
       kits,
-      new Set(['Cindermaw', 'Vesper', 'Tideglass', 'Nightbloom', 'Skyweaver', 'Viridia']),
+      new Set(['Aporia', 'Cindermaw', 'Vesper', 'Tideglass', 'Nightbloom', 'Skyweaver', 'Viridia']),
     )
     await page.waitForSelector('#instruction.active')
     if (touch) await page.waitForTimeout(1280)

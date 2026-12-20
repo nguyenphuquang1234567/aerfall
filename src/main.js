@@ -131,6 +131,16 @@ let kick = 0,
   elapsed = 0,
   hitAt = 0
 let explorer
+const swapCue = {
+  aporia: 'ap_key',
+  yozora: 'y_suzu',
+  cindermaw: 'c_clasp',
+  viridia: 'sigil',
+  vesper: 'lyre',
+  tideglass: 'pearl',
+  nightbloom: 'draw',
+  skyweaver: 'chime',
+}
 function dispatch(event, data) {
   if (rift) {
     if (event === 'hush') sfx.focus(data)
@@ -207,28 +217,11 @@ function dispatch(event, data) {
   }
   if (
     (event === 'start' || event === 'end') &&
-    (data.sword || data.tide || data.vesper || data.viridia || data.cinder || data.yozora) &&
+    (data.staff || data.sword || data.tide || data.vesper || data.viridia || data.cinder || data.yozora) &&
     data.id === 'r'
   )
     sfx.focus(event === 'start')
-  if (event === 'swap')
-    sfx.play(
-      data === 'yozora'
-        ? 'y_suzu'
-        : data === 'cindermaw'
-          ? 'c_clasp'
-          : data === 'viridia'
-            ? 'sigil'
-            : data === 'vesper'
-              ? 'lyre'
-              : data === 'tideglass'
-                ? 'pearl'
-                : data === 'nightbloom'
-                  ? 'draw'
-                  : 'chime',
-      0.47,
-      data === 'nightbloom' ? 1.17 : 1.61,
-    )
+  if (event === 'swap') sfx.play(swapCue[data], 0.47, data === 'nightbloom' ? 1.17 : 1.61)
   if (event === 'miss') hud.miss(g)
   if (event === 'cue') sfx.play(...data)
   if (event === 'step') {
@@ -253,6 +246,7 @@ function dispatch(event, data) {
     cam.impact(kick)
     pipe.impact(kick, false, !a.yozora)
     if (!rapid) sfx.thud(big ? 0.85 : 0.52)
+    if (a.staff) return sfx.staffHit(data)
     if (a.yozora) return sfx.yozoraHit(data)
     if (a.cinder) return sfx.cinderHit(data)
     if (a.viridia) return sfx.viridiaHit(data)
@@ -342,6 +336,7 @@ const frame = (dt, draw = true) => {
   if (!held && !expedition && !rift) world(g.time)
   if (g.field) state.lock = !!g.field.locked
   cam.update(g, dt, input.lock, input.walking)
+  if (!held && !g.field) pipe.resetPulse()
   if (rift) world(g, camera, cam, sim)
   if (expedition) {
     world(g, camera, cam.reverseAngle, dt)
@@ -400,6 +395,14 @@ if (import.meta.env.DEV)
       manual = false
     },
   }
+window.addEventListener('pagehide', (event) => {
+  if (event.persisted) return
+  manual = true
+  fx.dispose()
+  hero.staff.dispose()
+  pipe.dispose()
+  renderer.dispose()
+})
 canvas.addEventListener('webglcontextlost', (e) => {
   e.preventDefault()
   input.pause(true)

@@ -1,3 +1,4 @@
+import { makeSky, skyGLSL } from './aporia/sky.js'
 import * as T from 'three'
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
 import { V } from './mesh'
@@ -57,8 +58,10 @@ export function pipeline(renderer, scene, effects, camera) {
     flash = { value: 0 },
     wave = { value: 0 },
     bloom = { value: 1 }
+  const sky = makeSky(touch)
   const copy = screen(
     `uniform vec4 deck,split,passage; uniform float verdict; uniform vec3 overdrive; uniform float aria,night,eclipse,ocean,dusk,jungle,furnace,festival,time;uniform sampler2D depthMap; uniform vec2 size;
+ ${skyGLSL}
  float zAt(vec2 uv){return 10.8/max(.001,180.-texture2D(depthMap,uv).r*179.94);}
  void main(){
   vec3 col=safeColor(texture2D(base,v).rgb);
@@ -174,8 +177,9 @@ export function pipeline(renderer, scene, effects, camera) {
     col=mix(col,col*vec3(.11,.48,.63)+abyss*.83,ocean*farAway);
     col*=mix(vec3(1.),mix(vec3(2.91,2.02,1.38),vec3(.68,1.,1.),portrait),ocean);
   }
-  gl_FragColor=vec4(col,1.);}`,
+  gl_FragColor=vec4(witnessSky(col,z,ink),1.);}`,
     {
+      ...sky.uniforms,
       base: { value: opaque.texture },
       aria,
       overdrive,
@@ -300,12 +304,22 @@ export function pipeline(renderer, scene, effects, camera) {
       thermal.value = fire && !touch ? 1 : 0
       impulse = power
     },
+    staffAtlas: sky.atlas.value,
+    staffAxes: camera.matrixWorld,
     sceneColor: { value: opaque.texture },
     heroView,
     depth,
     size,
     stats,
     bloom,
+    dispose() {
+      sky.dispose()
+      for (const pass of [copy, down, bx, by, grade]) {
+        pass.material.dispose()
+        pass.dispose()
+      }
+      for (const rt of [opaque, combined, a, b, c]) rt.dispose()
+    },
     reduce(val) {
       reduced = val
     },
@@ -349,10 +363,12 @@ export function pipeline(renderer, scene, effects, camera) {
       age += dt
     },
     draw(dt, g) {
-      pulse.value.w = !g.field || reduced ? 0 : impulse
+      pulse.value.w = reduced ? 0 : impulse
+      sky.update(g, camera, reduced)
       renderer.info.reset()
       const t = g.action?.id === 'r' ? g.action.t : 0
       night.value = smooth(0.12, 0.85, t) * (1 - smooth(g.sword ? 2.97 : 2.45, g.sword ? 4.33 : 3.68, t))
+      if (g.staff) night.value = 0
       if (g.tide) night.value = smooth(0.1, 0.83, t) * (1 - smooth(3.34, 4.78, t))
       if (g.vesper) night.value = smooth(0.117, 0.69, t) * (1 - smooth(3.692, 5.07, t))
       if (g.viridia) night.value = smooth(0.109, 0.584, t) * (1 - smooth(3.91, 5.22, t))

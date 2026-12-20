@@ -606,6 +606,7 @@ export class Field {
   }
   strike(g, h) {
     if (!inTell(h, this.x, this.z) || this.down || this.flight || !h.owner.hp) return
+    if (g.catchWound(h.damage)) return
     if (g.action?.id === 'dash' && g.action.t < 0.37) {
       if (this.clock - this.dodge > 0.5) {
         this.dodge = this.clock
@@ -624,6 +625,7 @@ export class Field {
     if (!this.life) {
       this.down = 0.001
       g.embers = 0
+      g.foresight = false
       this.fallYaw = g.yaw
       g.vx = g.vz = 0
       if (g.action) this.send('end', g.action)

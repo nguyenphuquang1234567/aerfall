@@ -18,7 +18,7 @@ try {
     page.on('requestfailed', (r) => errors.push(r.url().slice(0, 100)))
     await page.context().setOffline(true)
     const capture = (name) => page.screenshot({ path: 'qa/' + label + name + '.jpg', quality: 93 })
-    await page.goto(pathToFileURL('Aerfall.html').href+'?mode=training')
+    await page.goto(pathToFileURL('Aerfall.html').href + '?mode=training')
     await page.waitForSelector('#load', { state: 'detached', timeout: 9500 })
     assert.equal(await page.evaluate(() => Object.keys(window.AERFALL_ASSETS).length), 0)
     await capture('')
@@ -37,7 +37,7 @@ try {
       }
       await page.tap('.skill.q')
     } else await page.keyboard.press('q')
-    await page.waitForTimeout(700)
+    await page.waitForSelector('.venom[data-count="2"]', { timeout: 3500 })
     const health = () =>
       page.locator('.hp').evaluate((el) => {
         const ratio = Number(el.getAttribute('aria-valuenow')) / Number(el.getAttribute('aria-valuemax'))
@@ -48,7 +48,14 @@ try {
     const afterViridia = await health()
     assert.equal(await page.getAttribute('.venom', 'data-count'), '2')
     assert.ok(afterViridia < 100)
-    await page.waitForTimeout(690)
+    await page.waitForFunction(
+      (prev) => {
+        const hp = document.querySelector('.hp')
+        return (100 * hp.ariaValueNow) / hp.ariaValueMax < prev - 0.001
+      },
+      afterViridia,
+      { timeout: 3500 },
+    )
     assert.ok((await health()) < afterViridia)
     const afterPulse = await health()
     console.log(label, 'dummy health after Adderkiss and Venom', afterPulse)
@@ -66,6 +73,17 @@ try {
     await page.waitForTimeout(380)
     assert.equal(await health(), 100)
     const swap = () => (touch ? page.tap('#swap') : page.keyboard.press('v'))
+    await swap()
+    await page.waitForSelector('#hud.aporia')
+    assert.equal(await page.getAttribute('.skill.q', 'aria-label'), 'Parallax')
+    const fire = () => (touch ? page.tap('.skill.q') : page.keyboard.press('q'))
+    await fire()
+    await page.waitForFunction(() => !!document.querySelector('.alignment.ready:not([hidden])'))
+    await fire()
+    await page.waitForFunction(() => !!document.querySelector('.alignment.aligned:not([hidden])'))
+    await page.waitForFunction(
+      () => Number(document.querySelector('.hp').getAttribute('aria-valuenow')) < 38000,
+    )
     await swap()
     await page.waitForSelector('#hud.cinder')
     assert.equal(await page.getAttribute('.skill.q', 'aria-label'), 'Lionstep')

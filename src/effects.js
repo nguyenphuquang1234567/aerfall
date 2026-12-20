@@ -1,3 +1,4 @@
+import { makeStaffFX } from './aporia/effects.js'
 import { impactInk } from './shrineStrike'
 import { gateWarp, gateInk, forkWarp, forkInk } from './thunderShrine'
 import { cutVertex, cutInk } from './yozoraStrikes'
@@ -780,6 +781,7 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
     gold,
     glow,
   })
+  const staffFX = makeStaffFX(scene, pipe, hero, glow)
   const yozoraFX = hero.yozora && makeYozoraFX({ make, put, hero, world, glow, gem })
   const cinderFX = makeCinderFX({ make, put, hero, glow, gem })
   const viridiaFX = makeViridiaFX({ make, put, hero, world, glow, wave, waveGeo, gem })
@@ -789,7 +791,8 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
     const a = g.action,
       t = a?.t || 0,
       id =
-        (a?.sword || a?.tide || a?.vesper || a?.viridia || a?.cinder || a?.yozora) && a.id !== 'dash'
+        (a?.staff || a?.sword || a?.tide || a?.vesper || a?.viridia || a?.cinder || a?.yozora) &&
+        a.id !== 'dash'
           ? null
           : a?.id,
       sim = g.time
@@ -949,11 +952,20 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
     viridiaFX(g)
     cinderFX(g)
     yozoraFX?.(g)
+    staffFX.update(g)
     impactAge += dt
     flashLight.intensity = impactScale * 32 * Math.exp(-impactAge * 11)
   }
   return {
     update,
+    dispose() {
+      staffFX.dispose()
+      for (const o of sfx) {
+        o.geometry.dispose()
+        o.material.dispose()
+        if (o.isInstancedMesh) o.dispose()
+      }
+    },
     async warmup(camera, renderer) {
       sfx.forEach((o) => (o.visible = true))
       await renderer.compileAsync(scene, camera)
@@ -968,6 +980,7 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
       }
     },
     hit({ a, big, rapid, i }) {
+      if (a.staff) return
       impactAge = 0
       impactScale = big ? 1.75 : rapid ? 0.34 : 0.73
       const palette = a.yozora
@@ -993,6 +1006,7 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
       if (big) burst(2.28, gold, 0, 0.21, 0)
     },
     reset() {
+      staffFX.reset()
       old = null
       actions = []
       arcs.forEach((s) => (s.life = 9))

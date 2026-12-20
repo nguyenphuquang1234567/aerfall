@@ -160,6 +160,8 @@ test('Style request waits for ultimate, preserves cooldowns, can be withdrawn an
   g.press('swap')
   assert.ok(g.viridia && g.cd.r === 0)
   g.press('swap')
+  assert.ok(g.staff && g.cd.r === 0)
+  g.press('swap')
   assert.ok(g.cinder && g.cd.r === 0)
   g.press('swap')
   assert.ok(g.vesper && g.cd.r === 0)
@@ -247,6 +249,8 @@ test('Tideglass ranged combo and style changes retain cooldowns and share dash',
   run(g, 0.49)
   assert(g.viridia && g.cd.dash > 0)
   g.press('swap')
+  assert(g.staff && g.cd.dash > 0)
+  g.press('swap')
   assert(g.cinder && g.cd.dash > 0)
   g.press('swap')
   assert(g.vesper && g.cd.dash > 0)
@@ -291,7 +295,7 @@ for (const hz of [30, 60, 144]) {
     }
   })
 }
-test('Vesper combo, queue, six separate cooldowns and common dash', () => {
+test('Vesper combo, queue, separate cooldowns and common dash', () => {
   const events = []
   const g = new Combat((event, data) => {
     if (event === 'start') events.push(data.id)
@@ -306,7 +310,7 @@ test('Vesper combo, queue, six separate cooldowns and common dash', () => {
   assert(!g.pendingSwap)
   g.press('swap')
   run(g, 5.04)
-  for (const kit of ['tideglass', 'nightbloom', 'skyweaver', 'viridia', 'cindermaw']) {
+  for (const kit of ['tideglass', 'nightbloom', 'skyweaver', 'viridia', 'aporia', 'cindermaw']) {
     assert.equal(g.kit, kit)
     assert.equal(g.cd.r, 0)
     g.press('swap')
@@ -360,6 +364,8 @@ for (const hz of [30, 60, 144]) {
     g.press('a')
     g.press('swap')
     run(g, 1, false, 0, 0, hz)
+    assert(g.staff && g.venom.stacks === 1)
+    g.press('swap')
     assert(g.cinder && g.venom.stacks === 1)
     g.press('swap')
     assert(g.vesper && g.venom.stacks === 1)

@@ -80,7 +80,12 @@ export class Sound {
       )
         .split(' ')
         .filter((k) => !k.startsWith('y_') || kits.includes('yozora'))
-        .concat(extra)
+        .concat(
+          extra,
+          'ap_key ap_swish ap_spark ap_rise ap_ray ap_ratchet ap_glass ap_binary ap_nova ap_choir ap_well ap_blink ap_creation ap_dust'.split(
+            ' ',
+          ),
+        )
         .map(async (k) => {
           const response = await fetch(resource('./sfx/' + k + '.wav'))
           this.buffers[k] = await this.ctx.decodeAudioData(await response.arrayBuffer())
@@ -103,7 +108,9 @@ export class Sound {
     p.pan.value = pan
     // Follow the leading edge across the stereo image during a moving cut.
     if (
-      (k === 'kn_rush' ||
+      (k === 'ap_binary' ||
+        k === 'ap_swish' ||
+        k === 'kn_rush' ||
         k === 'kn_heave' ||
         k === 'n_flight' ||
         k === 'n_surge' ||
@@ -209,6 +216,25 @@ export class Sound {
   // Drive contact layers from confirmed hits, so a miss only plays the air cue.
   venomPulse(enhanced, count) {
     this.play('dew', enhanced ? 0.235 : 0.155, 1.12 + 0.079 * count, count % 2 ? 0.19 : -0.19)
+  }
+  staffHit({ a, i, power, big }) {
+    if (!power) return
+    if (a.aligned && i === 0) this.play('ap_key', 0.38, 1.5, -0.16)
+    if (a.id === 'r') {
+      this.play(big ? 'ap_nova' : 'ap_glass', big ? 0.55 : 0.34, [0.73, 0.49, 0.83][i])
+    } else if (a.id === 'e') {
+      this.play(i ? 'ap_glass' : 'ap_ratchet', i ? 0.86 : 0.43, i ? 0.81 : 1.96)
+    } else if (a.id === 'f') {
+      this.play(i ? 'ap_nova' : 'ap_ray', i ? 0.83 : 0.47, i ? 0.96 : 0.73)
+    } else {
+      this.play(
+        'ap_spark',
+        0.73,
+        { a: 1.16, b: 0.96, c: 0.66, q: 0.75 }[a.id],
+        a.id === 'a' ? -0.12 : 0.12,
+      )
+      if (a.id === 'q') this.play('ap_glass', a.aligned ? 0.64 : 0.41, 0.92)
+    }
   }
   yozoraHit({ a, i, big, rapid, power }) {
     if (!power) return
