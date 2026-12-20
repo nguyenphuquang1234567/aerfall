@@ -2,6 +2,14 @@
 
 Mở [Veyra.html](output/Veyra.html) để xoay nhân vật, xem cận mặt, đổi texture hoặc chạy 12 clip từ bản rig gốc. File có sẵn model và ảnh, dùng được ngoại tuyến trên trình duyệt hỗ trợ WebGL 2. Chế độ màu hiển thị trực tiếp Base Color, không cộng ánh sáng của màn chơi.
 
+[Cận mái trước và sau](qa/Fringe-Closeup.png) · [So ba góc](qa/Fringe-Before-After.png) · [Trong Vesperport](qa/Fringe-InGame.png) · [48 góc của đầu](qa/Fringe-Review-48.png)
+
+[Dáng mái](src/fringe.py) có đuôi cong, ngắn hơn và hai lọn bo vào má. [Nét tóc, vùng sáng và bóng](src/fringe-color.hpp) được dựng lại theo ảnh Nano chính diện rồi bake vào hai mảnh UV của mái. Viền đi theo bề mặt 3D để tránh in nét chân mày lên tóc. Lần sửa này đổi 21.108 pixel trên tóc và 11.831 pixel đệm. Bản game giữ 31.548 tam giác, toàn bộ UV, trọng số xương, clip và kênh alpha. Màu trên da trán, mắt và tóc dài giữ nguyên.
+
+[Mặt trong tóc sau lưng trước và sau khi sửa](qa/Veyra-Inner-Hair.png) · [48 góc trên rig](qa/LongHair-48.png)
+
+Trong chế độ **2K · Lót tím**, nhìn từ phía trước và xoay nhẹ lên xuống để kiểm tra tóc hai bên thắt lưng. Mặt trong dùng màu trên UV cố định. Các nét tóc khuất sau áo choàng được nối theo lọn dựa trên ảnh 00. Bước chiếu theo camera bỏ qua mặt trong để viền áo và thắt lưng không in lên tóc. Bóng dưới vành mũ được làm mềm theo độ nghiêng của mũ. Trong game, kênh alpha của ảnh màu trên vật liệu đục điều chỉnh cường độ bóng tiếp xúc ở hai vùng tóc này.
+
 [Hai tay trước và sau](qa/Arms-Before-After.png) · [Cận cảnh hai tay trong Vesperport](qa/Arms-InGame.png)
 
 [Phần sửa tay](src/arms.hpp) nối viền vai và cổ tay theo tọa độ 3D. Bóng giữa các ngón theo bề mặt bàn tay, dùng bảng màu da đo từ 48 ảnh Nano. Khi xoay, hai góc 04 và 12 giữ màu đã bake trên tay để nét vẽ của ảnh chụp ngang không in lên ngón tay. Bản game giữ nguyên mesh 31.548 tam giác. Chỉ màu ở tay, vai, tay áo và vùng đệm UV thay đổi.
@@ -14,7 +22,7 @@ Mở [Veyra.html](output/Veyra.html) để xoay nhân vật, xem cận mặt, đ
 
 [48 ảnh Nano](qa/LongHair-Nano48.png) · [48 góc của rig mới](qa/LongHair-48.png) · [Hai bên và sau gáy](qa/LongHair.png)
 
-Cả bốn GLB dùng [mái mới so với ảnh Nano chính diện](qa/Fringe-Nano.png). Lọn giữa hẹp hơn, các sợi mảnh tách dọc hai bên và hai lọn cong vào má. Dùng GLB trong output để thấy dáng mới. PNG chỉ chứa màu và đường viền.
+[So mái ở lần chỉnh trước với ảnh Nano chính diện](qa/Fringe-Nano.png). Dùng GLB trong output để thấy dáng mới. PNG chỉ chứa màu và đường viền.
 
 [Ảnh Nano chính diện 2K](reference/Nano-Front-2K.jpg) · [48 góc ở bước sửa mái](qa/Fringe-48.png) · [Bước bo mái ban đầu](qa/Fringe.png)
 
@@ -46,7 +54,7 @@ Trên mesh gốc, hai mặt tà áo dùng chung UV. Thay riêng PNG sẽ giữ m
 
 [Ảnh so sánh mắt](qa/Eyes.png) ghi lại bước bỏ nét tóc xiên trước khi bo mái. Ở lần chỉnh mi sau đó, 2.418 pixel thay đổi trên texture 2048 × 2048, đều nằm ở hai vùng quanh mắt. Ở bước sửa mi, bốn file GLB giữ nguyên hình học, UV, trọng số xương và các clip có sẵn. [Ảnh cận mặt trong game](qa/InGame-Eyes.png) dùng camera kiểm tra đặt gần mặt ở Vesperport.
 
-Sau khi đổi mái, phần lưới ngoài tóc, UV, trọng số xương và clip vẫn như bản đã sửa mi. So từng pixel trên các mảnh UV có bề mặt, 28.450 pixel tóc thay đổi, các vùng ngoài tóc giữ nguyên. Blender không phát hiện mặt tam giác của mái cắt da hoặc tự cắt nhau trong tư thế nghỉ. Bảng 48 góc chụp bản rig ở ba độ cao, nhiều góc bị vành mũ che. Ở [ảnh so sánh mái](qa/Fringe-Nano.png), hai bên là bản rig trước và sau ở cùng góc máy, giữa là ảnh Nano.
+Ở lần đổi mái đầu tiên sau khi sửa mi, 28.450 pixel tóc thay đổi trên các mảnh UV có bề mặt, các vùng ngoài tóc giữ nguyên. Sau lần bo đuôi mái mới nhất, Blender không phát hiện tam giác của mái cắt da hoặc tự cắt nhau trong tư thế nghỉ. Các giao điểm sẵn có với mũ và lớp tóc bên trong vẫn giữ nguyên. Bảng 48 góc chụp bản rig ở ba độ cao, nhiều góc bị vành mũ che.
 
 Ở lần sửa tóc và lưng áo, 437.069 pixel tóc, 396.545 pixel ở các mảnh trang phục và 392.944 pixel đệm ngoài UV đổi màu. So từng pixel trên 53.036 pixel UV mặt và 1.478.263 pixel UV khác ngoài các nhóm trên không thấy thay đổi. Cả bốn GLB giữ nguyên dữ liệu ngoài ảnh màu. [Khe nhỏ giữa hai lọn tóc](qa/Coat-Geometry.png) xuất hiện cả trên lưới xám. Trong bảng đối chiếu, camera sau của rig nhìn từ dưới lên 6° để thấy gáy, ảnh Nano nhìn ngang.
 
@@ -68,11 +76,13 @@ Các ảnh được căn giữa và đưa về cùng chiều cao nhân vật 1.3
 
 ## Dựng lại trên máy này
 
+Để thử riêng phần mái, chạy `bash src/stage-fringe.sh` trong thư mục này. Script dùng bốn GLB và PNG trong `output/` cùng GLB hiện tại của game, lưu các bản thử ở `bake/soft-fringe/staged/`. So sánh các góc trước khi thay file tương ứng trong `output/` và `../../public/assets/`. Chạy lại `node src/pack.mjs` và `node src/pack-splats.mjs` để cập nhật hai viewer.
+
 Chạy `bash src/rebuild.sh` từ thư mục này để bake lại bằng sáu ảnh ban đầu cho phần thân, bộ 48 ảnh Nano cho tóc và lưng áo cùng [rig gốc](../meshy/veyra/editable/Veyra-Fitted.glb). [Script lấy ảnh](src/hair-sources.mjs) kiểm tra SHA-256 và lấy ảnh còn thiếu từ commit `cab559e6` qua `git show` vào `bake/hair48/`. Giữ commit này hoặc bản sao 48 JPEG trong thư mục đó. Script cần Python với NumPy và SciPy, trình biên dịch C++17, libpng và jpeg-turbo ở Homebrew arm64, cùng các gói Node của dự án. Script ghi bản xuất trong output và không gọi API.
 
 Chạy `node src/review-hair.mjs` sau khi bake để chụp lại 48 góc trên rig bằng Chrome và Playwright. Ảnh riêng nằm trong `bake/hair48/rig-*.png`. Bảng tổng hợp ở `qa/LongHair-48.png`. Sau khi cập nhật ảnh Blender và viewer, chạy `node src/review.mjs` để kiểm tra đầu vào, số mẫu của từng góc và các file xuất.
 
-Để cập nhật riêng hai tay trên bản game nhẹ và đóng gói lại viewer sau khi bake, chạy các lệnh sau từ thư mục gốc dự án.
+Để cập nhật tay và vùng tóc đã sửa trên bản game nhẹ rồi đóng gói lại viewer sau khi bake, chạy các lệnh sau từ thư mục gốc dự án.
 
 ```sh
 node work/veyra-2k/src/game-arms.mjs

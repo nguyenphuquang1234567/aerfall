@@ -473,15 +473,24 @@ int main(int argc,char **argv){
     }
     if(!extra.eof()||!extraCount)throw runtime_error("Missing sleeve and hand samples");
     auto armMask=arms::finish(tex,ss,n);
+    vector<byte1> hairMask(S*S);
+    if(!ifstream("bake/hair48/hair-shade.mask",ios::binary).read((char*)hairMask.data(),hairMask.size()))
+        throw runtime_error("Run transfer before painting the hair");
     cout<<"2K covered texels "<<order.size()<<" at "<<ss<<"x"<<ss<<" subsamples, "<<fringeSS<<"x"<<fringeSS<<" on fringe\n";
     for(int i=0;i<order.size();i++){
         int k=order[i];
-        auto add=[&](int j){if(!n[j]){tex.d[j]=tex.d[k];armMask[j]=armMask[k]?4:0;n[j]=-1;order.push_back(j);}};
+        auto add=[&](int j){if(!n[j]){
+            tex.d[j]=tex.d[k];
+            armMask[j]=armMask[k]?4:0;
+            hairMask[j]=hairMask[k];
+            n[j]=-1;order.push_back(j);
+        }};
         if(k%S)add(k-1);
         if(k%S<S-1)add(k+1);
         if(k>=S)add(k-S);
         if(k<S*(S-1))add(k+S);
     }
     ofstream("bake/arms.mask",ios::binary).write((char*)armMask.data(),armMask.size());
+    ofstream("bake/hair-shade.mask",ios::binary).write((char*)hairMask.data(),hairMask.size());
     tex.save("output/Veyra-BaseColor-2K.png");
 }

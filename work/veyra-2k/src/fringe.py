@@ -211,6 +211,112 @@ def refine(points, triangles, uv):
     return np.array(result), np.array(faces), np.array(coords)
 
 
+def soften_tips(p, triangles):
+    """Round the drawn silhouette in camera space on the existing head skin."""
+    from scipy.interpolate import CubicSpline
+
+    # Follow the outer boundary through the two levels of Loop splits.
+    # 176 is the left temple. 171 is four refined edges towards the centre.
+    edges = triangles[:, [0, 1, 1, 2, 2, 0]].reshape(-1, 2)
+    sides, counts = np.unique(np.sort(edges, axis=1), axis=0, return_counts=True)
+    boundary = defaultdict(list)
+    for i, j in sides[counts == 1]:
+        boundary[i].append(j)
+        boundary[j].append(i)
+    def follow(start, neighbour, count):
+        path = [start, neighbour]
+        while len(path) < count:
+            path.append(next(i for i in boundary[path[-1]] if i != path[-2]))
+        return path
+
+    walks = (follow(176, j, 277) for j in boundary[176])
+    ring = next(path for path in walks if path[4] == 171)
+    assert ring[4] == 171 and ring[220] == 402
+    target = p.copy()
+
+    def trace(keys):
+        k = np.array(keys, float)
+        ids = np.arange(int(k[0, 0]), int(k[-1, 0]) + 1)
+        target[np.array(ring)[ids], :2] = CubicSpline(k[:, 0], k[:, 1:], bc_type="natural")(ids)
+
+    # Targets in the original 2048 px camera. Stagger the locks so the tips
+    # sweep across the forehead instead of ending in a straight row.
+    trace([
+        (48, -43.2, 333.2), (56, -42, 349.8), (64, -39.3, 361.8),
+        (72, -35.8, 369.8), (78, -33.1, 373.3), (82, -31.1, 374.2),
+        (85, -29.95, 373.3), (90, -30.4, 370.2), (100, -32.7, 357.6),
+        (108, -33.8, 345.3), (114, -34, 334.7), (116, -33.4, 333.3),
+        (120, -30.7, 341), (128, -24.3, 359.6), (136, -14.8, 375.1),
+        (140, -8.7, 380.4), (144, -2.4, 383.9), (150, 5.9, 386.35),
+        (155, 10.65, 386.6), (158, 12.95, 384.95), (161, 13.3, 381.6),
+        (166, 11.9, 372.9), (170, 11.55, 368.5), (172, 12.15, 367.8),
+        (177, 16.1, 374.8), (182, 20.7, 379.6), (187, 24.4, 381.55),
+        (191, 26.2, 381.8), (194, 27.25, 380.85), (197, 27, 378.9),
+        (204, 24.7, 372.3), (211, 24.1, 364.6), (214, 24.65, 362.2),
+        (216, 26.9, 363.05), (217, 30.0, 367.15), (218, 31.4, 368.4), (219, 32.65, 369.0),
+        (220, 33.85, 368.95), (221, 34.95, 368.1), (222, 35.25, 366.7), (223, 35.05, 364.1),
+        (224, 34, 355.7), (228, 34.3, 331.3)
+    ])
+    # At the temples the rim doubles back on itself at a different depth.
+    # Ease the kink before it joins the longer front curl.
+    trace([(0,-84.02,384.03), (4,-84.9,378.7), (7,-84.2,378.05),
+           (10,-82.75,378.65), (13,-80.7,378.0), (16,-78.55,375), (20,-72.79,365.12)])
+    trace([(248,67.3,367.9), (253,74,374.6), (257,78.5,377.85),
+           (261,81.1,378.4), (265,83.6,378.4), (268,84.9,379.3),
+           (271,84.55,382.2), (276,81.7,391.2)])
+
+    # A longer, softer turn on both cheek curls.
+    for i in [247, 436]:
+        trail, other = (follow(i, j, 26) for j in boundary[i])
+        if p[trail[12], 1] < p[other[12], 1]:
+            trail, other = other, trail
+        seq = other[:0:-1] + trail
+        anchors = np.array([[-25,*np.abs(p[seq[0],:2])],[-18,69.2,414.8],[-10,63.8,418.8],
+                            [-4,60.9,420.35],[0,60.05,421.55],[3,61.2,422.85],
+                            [9,66.7,423.35],[17,75.6,420.6],[25,*np.abs(p[seq[-1],:2])]])
+        curve = CubicSpline(anchors[:,0], anchors[:,1:], bc_type="natural")
+        target[seq,:2] = curve(np.arange(-25,26)) * np.array([np.sign(p[i,0]), 1])
+
+    # Let inner vertices follow the contour. Constrain the signed area of
+    # every revised triangle against its original local tangent plane.
+    a, b = sides.T
+    w = 1 / np.maximum(np.linalg.norm(p[a] - p[b], axis=1), .3)
+    graph = coo_matrix((w, (a, b)), shape=(len(p), len(p)))
+    L = laplacian(graph + graph.T).tocsr()
+    x, y, z = p.T
+    # Pin the join to the side locks, including its split UV vertices.
+    live = np.flatnonzero((y > 319) & (z > 80) & (np.abs(x) < 91))
+    free = np.setdiff1d(live, list(boundary))
+    shift = target - p
+    shift[np.setdiff1d(np.arange(len(p)), live)] = 0
+    shift[free] = spsolve(L[free][:, free], (-L @ shift)[free])
+    touched = triangles[np.isin(triangles,live).any(axis=1)]
+    u, v, w = p[touched].transpose(1,0,2)
+    ref = np.cross(v-u, w-u)
+    axis = ref / (ref*ref).sum(1)[:,None]
+    stiff = np.where(np.isin(live, list(boundary)), 32., 1.)[:,None]
+    def score(dx):
+        q = p + shift
+        dv = dx.reshape(-1,3)
+        q[live] += dv
+        a,b,c = q[touched].transpose(1,0,2)
+        r = (np.cross(b-a,c-a)*axis).sum(1)
+        err = np.minimum(0, r-.27)
+        forces = axis * (500*err[:,None])
+        grad = np.zeros_like(p)
+        for idx, side in zip(touched.T,(b-c,c-a,a-b)):
+            np.add.at(grad,idx,np.cross(side,forces))
+        return .5*(dv**2*stiff).sum()+250*err.dot(err), (grad[live]+dv*stiff).ravel()
+    out = minimize(score, np.zeros(len(live)*3), method="L-BFGS-B", jac=True,
+                   options={"maxiter":350,"ftol":1e-10})
+    result = p + shift
+    result[live] += out.x.reshape(-1,3)
+    u,v,w = result[touched].transpose(1,0,2)
+    ratio = (np.cross(v-u,w-u)*axis).sum(1)
+    assert ratio.min() > .12, ratio.min()
+    return result
+
+
 @lru_cache(maxsize=1)
 def hairstyle():
     src = np.load(D / "bake/geom.npz")
@@ -293,6 +399,7 @@ def hairstyle():
     for _ in range(2):
         cage, triangles, corners = refine(cage, triangles, corners)
     assert len(triangles) == 4079
+    cage = soften_tips(cage, triangles)
     # Reject collapsed triangles after fitting the hair to the image.
     radii = np.linalg.norm(
         np.cross(

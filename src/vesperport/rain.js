@@ -21,12 +21,15 @@ float linearZ(float z){return 10.8/max(.002,180.-179.94*z);}
 void main(){
  float z=texture2D(depth,st).r;
  gl_FragDepth=z;
- vec3 color=texture2D(back,st).rgb;
+ vec4 surface=texture2D(back,st);
+ vec3 color=surface.rgb;
  vec4 w=toWorld*vec4(st*2.-1.,z*2.-1.,1.);
  vec3 world=w.xyz/max(.000001,w.w);
  float dist=linearZ(z);
  float fade=1.-smoothstep(20.,55.,dist);
- if(dist<55.){
+ // Veyra's hair already contains painted shadows. Don't stamp the
+ // eight depth taps onto it again as the camera moves.
+ if(dist<55. && surface.a>0.){
    float occ=0.;
    vec2 radius=vec2(.125,.217)/max(1.,dist);
    vec2 rot=vec2(.64,.765);
@@ -36,7 +39,7 @@ void main(){
      occ+=smoothstep(.036,.11+u*.15,d)*(1.-smoothstep(.38,1.47,d));
      rot=mat2(-.737,-.675,.675,-.737)*rot;
    }
-   color*=1.-min(.49,occ*.105*fade);
+   color*=1.-min(surface.a,1.)*min(.49,occ*.105*fade);
  }
  if(world.y<.142&&world.y>-.025&&dist<39.){
    vec2 ground=world.xz;

@@ -16,6 +16,7 @@ bash src/build.sh locks
 cp bake/hair48/colors.bin bake/hair48/guide.bin
 bash src/build.sh transfer
 bash src/build.sh paint 3
+bash src/build.sh fringe-finish output/Veyra-BaseColor-2K.png output/Veyra-BaseColor-2K.png
 python3 src/export.py
 node src/pack.mjs
 node src/pack-splats.mjs

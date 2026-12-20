@@ -1,10 +1,70 @@
 // A source is (camera ID * 2048^2 + source pixel). Transport indices
-// first, then look up RGB once. No RGB mixing, sharpening or tint.
+// first, then look up RGB. The crown gets one continuous brim shadow.
 #include "edge.hpp"
 #include "tone.hpp"
 using namespace locks;
 constexpr int N=S*S;
 string folder="bake/hair48/";
+// Coordinates are in the 2K front camera, Y down. The warped brim hangs
+// lower on the right and at the back. Fit its tilt in rest space so every
+// camera and UV island sees the same soft edge, including under the hat.
+V crown(V p,V guide,float edge){
+    float line=382.f+.26f*p.x-.41f*p.z;
+    float shade=ramp(line+30,line-27,p.y);
+    float l=guide.luma();
+    // Remove the baked exposure steps between views. Keep dark ink, fine
+    // strand edges and the bright reflections below the fringe.
+    float ink=max(ramp(183,137,l),ramp(4,1,edge)*ramp(229,158,l));
+    float shine=ramp(224,246,l)*(1-shade);
+    V base=mix(V{235,227,240},V{196,183,208},shade);
+    base=base+V{15,16,12}*shine;
+    // The frontal view already has a single, uninterrupted painted shadow.
+    float bangs=ramp(65,130,p.z)*ramp(117,74,abs(p.x));
+    V result=mix(base,guide,max(ink,bangs));
+    // Recover the thin vertical strokes below the rear shadow. Match the
+    // brighter silver of the game texture at the bottom of this patch.
+    float exposed=ramp(418,458,p.y)*ramp(10,-70,p.z);
+    V silver=guide+V{15,16,15}*ramp(138,212,l);
+    return mix(result,silver,max(exposed*.85f,ramp(460,530,p.y)));
+}
+// Front-facing lining of the long hair, behind the cape. The cape and
+// belt occlude different parts in each source, so continue the visible
+// strokes of view 00 across the hidden region in rest space.
+V insideLocks(V p,float edge,int island,V guide){
+    float x=abs(p.x),y=p.y;
+    if(island!=7){
+        // Follow the curl from the shoulder to the hip. Keep the bright
+        // silver crest on the side locks without tracing the cape above.
+        float dy=y-820;
+        float ridge=212.f-.0026f*dy*dy+.000005f*dy*dy*dy;
+        float width=13*ramp(674,819,y)*ramp(955,840,y);
+        float reflection=ramp(width+2,width-2,abs(x-ridge))*ramp(0,5,width);
+        V silver=mix(V{201,187,213},V{240,231,244},reflection);
+        float outline=ramp(4,1,edge)*ramp(196,140,guide.luma());
+        return mix(silver,guide,outline);
+    }
+    float tip=ramp(736,922,y);
+    float side=ramp(95,177,x);
+    V c=mix(V{185,170,197},V{205,190,214},.63f*tip+.28f*side);
+    // Narrow, tapered partings measured beside the belt in the frontal
+    // source. A little asymmetry follows the different curls on each side.
+    float dy=y-780;
+    float offset=p.x>0 ? -3.f:0.f;
+    auto stroke=[&](float center,float start,float end,float width,float opacity){
+        float u=sat((y-start)/(end-start));
+        float taper=4*u*(1-u);
+        float d=abs(x-center);
+        float w=width*taper;
+        c=mix(c,V{111,91,126},opacity*ramp(w+1.1f,w-.45f,d)*ramp(0,.30f,taper));
+    };
+    stroke(137+offset-.0019f*dy*dy,665,831,.88f,.78f);
+    stroke(130+offset-.0026f*(dy-24)*(dy-24),725,822,.72f,.68f);
+    stroke(162+offset+.105f*dy-.0026f*dy*dy,625,868,.95f,.79f);
+    // Only outline physical mesh edges. A UV seam or a projected
+    // silhouette of the costume is not a boundary of a lock.
+    c=mix(c,V{158,139,176},.44f*ramp(11,1,edge));
+    return mix(c,V{93,76,108},ramp(2.4f,.36f,edge));
+}
 bool hairInk(V c){
     return c.luma()>=64&&c.luma()<158&&c.z-c.y>=4&&c.z>=c.x&&c.z-c.y<46;
 }
@@ -261,6 +321,7 @@ int main(){
     ofstream usageFile(folder+"usage.csv");usageFile<<"view,source_texels,unfiltered_texels\n";
     for(int k=0;k<views;k++)usageFile<<num(k)<<","<<usage[k]<<","<<usage[k]<<"\n";
     int isolated=0;
+    vector<byte1> hairMask(N);
     for(int m:order){
         auto& hit=picks[id[m]];
         if(hit.source<0){
@@ -277,6 +338,22 @@ int main(){
         }
         int src=hit.source;
         Pix out=category[m]==1?Pix(tone.hairColor(src/N,V(color(src)))):color(src);
+        if(category[m]==1){
+            int i=id[m];
+            V p=positions[i];
+            // The guide blends the hair observations before garment edges
+            // are transferred. Use it on the two-sided outer curtain.
+            if(part[i]==5)out=guide[m];
+            float w=ramp(670,540,p.y);
+            if(w>0){
+                out=mix(out,crown(p,guide[m],edge[i]),w);
+                hairMask[m]=pack(ramp(540,460,p.y)*255);
+            }
+            if(part[i]==3||part[i]==6||part[i]==9||part[i]==23){
+                out=mix(guide[m],insideLocks(p,edge[i],isle[m],guide[m]),ramp(415,540,p.y));
+                hairMask[m]=255;
+            }
+        }
         // The very top of the lining grazes the sleeve. Match its outer
         // edge to the fabric so a thin dark triangle cannot show through.
         if(category[m]==2)out=mix(out,V{94,83,101},ramp(554,548,positions[id[m]].y));
@@ -284,6 +361,7 @@ int main(){
         (category[m]==1?stream:extras).write((char*)&c,sizeof c);
         Mark mark{m,src};proof.write((char*)&mark,sizeof mark);
     }
+    ofstream(folder+"hair-shade.mask",ios::binary).write((char*)hairMask.data(),N);
     for(int g:{1,2,3})cout<<"group "<<g<<" direct "<<direct[g]<<" of "<<counts[g]<<endl;
     cout<<"isolated "<<isolated<<"\n";
 }

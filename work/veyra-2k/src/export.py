@@ -86,7 +86,15 @@ def attach_views(j, data):
     assert dist.max() < 0.00001
     ids = mesh[idx,8].astype(int)
     flags = np.zeros(len(p),dtype="<f4")
-    flags[np.isin(ids,[2,3,5,6,7,8,9,14,15,19,21,22,23,24])] = 1
+    flags[np.isin(ids,[2,15,19,21,24])] = 1
+    # Keep the corrected crown on its fixed UVs. Fade the captured views
+    # back in along the lower locks, below the brim (transfer.cpp).
+    # The inner sheet and its tips (3, 6, 9, 23) stay on the fixed UV
+    # material throughout. Projecting a view would reprint the cape here.
+    hair = np.isin(ids, [5, 7, 8, 14, 22])
+    y = 1024 - rest[hair, 1] * (2048 / 1.075)
+    t = np.clip((y - 540) / 130, 0, 1)
+    flags[hair] = t * t * (3 - 2 * t)
     flags[np.isin(ids,[0,25,26])] = 2
     flags[(ids==1)&(rest[:,1] < .285)] = 2
     data = pad(data)

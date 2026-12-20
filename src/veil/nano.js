@@ -30,7 +30,7 @@ export function projectNano(mesh, material, archive, invalidate = () => {}) {
   }
 
   const priorCompile = material.onBeforeCompile
-  material.customProgramCacheKey = () => 'veyra-depth-48-v2:' + priorCompile.toString()
+  material.customProgramCacheKey = () => 'veyra-depth-48-v3:' + priorCompile.toString()
   material.onBeforeCompile = function (s, renderer) {
     priorCompile.call(this, s, renderer)
     Object.assign(s.uniforms, uniforms)
@@ -77,7 +77,10 @@ export function projectNano(mesh, material, archive, invalidate = () => {}) {
     `
 
     const block = `
-      if (nanoFade > 0. && nanoTotalW > 0.001 && nanoPart > 0.5) {
+      // The outside sheet is double-sided. From the front its back faces
+      // show through between locks, where source views contain the cape.
+      bool insideHair = !gl_FrontFacing && nanoPart <= 1. && nanoRest.y < 500.;
+      if (!insideHair && nanoFade > 0. && nanoTotalW > 0.001 && nanoPart > 0.001) {
         vec3 sumCol = vec3(0.), c;
         float sumW = 0., maxSup = 0.;
         vec2 ws;
@@ -93,7 +96,8 @@ export function projectNano(mesh, material, archive, invalidate = () => {}) {
           vec3 source = sumCol / sumW;
           float cov = sumW / max(nanoTotalW, 0.001);
           float mixAmt = min(1., maxSup * smoothstep(0., 0.25, cov)) * nanoFade;
-          outgoingLight = mix(outgoingLight, source, mixAmt);
+          // Values between 0 and 1 fade from the baked crown to the lower locks.
+          outgoingLight = mix(outgoingLight, source, mixAmt * min(1., nanoPart));
         }
       }
     `

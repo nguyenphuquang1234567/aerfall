@@ -366,7 +366,10 @@ export function sorceress(scene, model) {
     if(!gl_FrontFacing && lining.r>0.) outgoingLight=lining;
     outgoingLight=outgoingLight*mix(tint,vec3(.926,.874,.889),face)*mix(1.,.88,smoothstep(.56,.89,outgoingLight.r))+(1.-face)*rim*(vec3(.224,.106,.291)+castLight*2.1);
     outgoingLight+=vec3(1.76,.67,.31)*flash+vec3(2.1,.42,1.6)*(1.-smoothstep(.0,.042,d));
-    #include <opaque_fragment>`,
+    // The opaque pass uses alpha for contact shading, never transparency.
+    float contact = smoothstep(.25, 1., diffuseColor.a);
+    #include <opaque_fragment>
+    gl_FragColor.a = contact;`,
         )
     }
   })

@@ -51,6 +51,7 @@ const code = await build({
 })
 const html = template
   .replace('%%MODEL%%', () => fs.readFileSync(file).toString('base64'))
+  .replace('%%GAME%%', () => fs.readFileSync('../../public/assets/veyra.glb').toString('base64'))
   .replace('%%OLD%%', () => fs.readFileSync('bake/old.jpg').toString('base64'))
   .replace('%%REF%%', '')
   .replace('%%JS%%', () => code.outputFiles[0].text.replaceAll('</script>', '<\\/script>'))
