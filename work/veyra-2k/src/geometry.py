@@ -7,7 +7,7 @@ from scipy.sparse.csgraph import connected_components
 
 D = Path(__file__).resolve().parents[1]
 base = D / "../meshy/veyra/veyra-base.glb"
-game = D / "../../public/assets/veyra.glb"
+game = D / "../meshy/veyra/editable/Veyra-Fitted.glb"
 anim = D / "../meshy/veyra/editable/Veyra-Animated.glb"
 
 

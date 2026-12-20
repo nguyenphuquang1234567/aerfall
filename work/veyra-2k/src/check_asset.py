@@ -41,7 +41,7 @@ def verify(path, label):
 
 
 for n, path in [
-    ("original", D / "../../public/assets/veyra.glb"),
+    ("original", D / "../meshy/veyra/editable/Veyra-Fitted.glb"),
     ("rig", D / "output/Veyra-Rig-2K.glb"),
     ("violet", D / "output/Veyra-Violet-2K.glb"),
 ]:

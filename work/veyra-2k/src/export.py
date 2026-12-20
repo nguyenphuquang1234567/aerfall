@@ -1,7 +1,8 @@
-"""Preserve the original mesh data and replace only the embedded base color."""
+"""Apply the 2K base color and round the front hair on each export."""
 
 from geometry import *
 import copy
+from fringe import fit_fringe
 
 out = D / "output"
 out.mkdir(exist_ok=True)
@@ -41,35 +42,31 @@ def change(src, dest, lining=False):
     img["mimeType"] = "image/png"
     img["name"] = "Veyra-BaseColor-2K"
     v["byteLength"] = len(png)
-    if lining:
-        data = line_coat(j, data)
+    panels = coat_panels(j, data) if lining or src == game else None
+    data, keep = fit_fringe(j, data)
+    if panels is not None:
+        assert not panels[~keep].any()
+        data = line_coat(j, data, panels[keep], runtime=src == game)
     write(out / dest, j, data)
     new, jd = glb(out / dest)
-    assert new == j and jd[:h] == old[:h] and jd[h : h + len(png)] == png
-    if not lining:
-        for k in [
-            "nodes",
-            "accessors",
-            "materials",
-            "meshes",
-            "skins",
-            "animations",
-            "samplers",
-            "textures",
-        ]:
-            assert new.get(k) == glb(src)[0].get(k)
-    print(
-        dest,
-        len(jd),
-        "bytes. Unchanged source binary geometry and animation bytes:",
-        h,
-        flush=True,
-    )
+    h = v["byteOffset"]
+    assert new == j and jd[h : h + len(png)] == png
+    source, _ = glb(src)
+    for key in ("nodes", "skins", "animations", "samplers", "textures"):
+        assert new.get(key) == source.get(key)
+    for k, view in enumerate(source["bufferViews"]):
+        if view.get("target") or k == img["bufferView"]:
+            continue
+        begin = view.get("byteOffset", 0)
+        end = begin + view["byteLength"]
+        start = new["bufferViews"][k]["byteOffset"]
+        assert old[begin:end] == jd[start : start + view["byteLength"]]
+    print(dest, len(jd), "bytes. Original rig and animation checks passed.", flush=True)
 
 
-def line_coat(j, data):
-    p, n, uv, t = read(j, data)
-    ps, ns, us, ts = read(*glb(base))
+def coat_panels(j, data):
+    _, _, uv, t = read(j, data)
+    _, _, us, ts = read(*glb(base))
     charts = np.fromfile(D / "bake/charts.bin", "<i4")
     from scipy.spatial import cKDTree
 
@@ -78,6 +75,24 @@ def line_coat(j, data):
     # Every garment triangle must match even if Blender rotated the vertex order.
     on = np.isin(charts[ids], [2, 4, 6, 8])
     assert on.sum() == np.isin(charts, [2, 4, 6, 8]).sum()
+    return on
+
+
+def lining_colors(p, ps):
+    # Interpolate the same linear plum palette for both the game and the viewer.
+    x, y, _ = ((p - p.min(0)) / np.ptp(p, axis=0) * np.ptp(ps, axis=0) + ps.min(0)).T
+    fade = np.clip((-y - 0.004) * 4.3, 0, 1)
+    value = (
+        fade * 0.81 + np.clip(abs(x) * 3.9, 0, 1) * 0.15 + np.cos(x * 92 - 3 * y) * 0.04
+    )
+    rgb = np.array([76, 48, 86]) + np.clip(value, 0, 1)[:, None] * [47, 38, 44]
+    return ((rgb / 255 + 0.055) / 1.055) ** 2.4
+
+
+def line_coat(j, data, panels, runtime):
+    p, n, uv, t = read(j, data)
+    ps, _, _, _ = read(*glb(base))
+    on = np.pad(panels, (0, len(t) - len(panels)))
 
     def append(values, kind, component=5126, idx=False):
         nonlocal data
@@ -101,6 +116,15 @@ def line_coat(j, data):
         return a
 
     original = j["meshes"][0]["primitives"][0]
+    colors = lining_colors(p, ps)
+    if runtime:
+        # Keep the entire figure in one double-sided draw for the procedural
+        # actor and its skinned copies. Only coat backs use this attribute.
+        assert not np.intersect1d(t[on], t[~on]).size
+        colors[t[~on]] = 0
+        original["attributes"]["_LINING"] = append(colors, "VEC3")
+        return data
+
     side = copy.deepcopy(j["materials"][0])
     side["doubleSided"] = False
     side["name"] = "Veyra • Coat exterior"
@@ -121,18 +145,7 @@ def line_coat(j, data):
     outside["indices"] = append(t[on].ravel(), "SCALAR", itype, True)
     linen["indices"] = append(t[on][:, ::-1].ravel(), "SCALAR", itype, True)
     linen["attributes"]["NORMAL"] = append(-n, "VEC3")
-    # Interpolate the muted plum lining palette over the back of the tails only.
-    # Use identical position and skin accessors for both faces, so there is no seam or offset.
-    x, y, z = (p - p.min(0)).T / np.ptp(p, axis=0)[:, None] * np.ptp(ps, axis=0)[
-        :, None
-    ] + ps.min(0)[:, None]
-    fade = np.clip((-y - 0.004) * 4.3, 0, 1)
-    value = (
-        fade * 0.81 + np.clip(abs(x) * 3.9, 0, 1) * 0.15 + np.cos(x * 92 - 3 * y) * 0.04
-    )
-    rgb = np.array([76, 48, 86]) + np.clip(value, 0, 1)[:, None] * [47, 38, 44]
-    c = ((rgb / 255 + 0.055) / 1.055) ** 2.4
-    linen["attributes"]["COLOR_0"] = append(c, "VEC3")
+    linen["attributes"]["COLOR_0"] = append(colors, "VEC3")
     j["meshes"][0]["primitives"] += [outside, linen]
     print("extra back-facing triangles for violet lining", int(on.sum()))
     return data

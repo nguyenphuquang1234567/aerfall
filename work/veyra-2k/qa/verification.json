@@ -106,17 +106,17 @@
         "height": 1912
       }
     ],
-    "shared": 396792,
-    "old": 33.319,
-    "uv2K": 21.846,
-    "violet2K": 20.116
+    "shared": 396912,
+    "old": 33.324,
+    "uv2K": 21.854,
+    "violet2K": 20.125
   },
   "outputs": {
-    "Veyra-Animated-2K.glb": "2b28b681cd6f3b5e9bd23a70f0f3f27321287300a49e472ea8759cd7ab447cb9",
-    "Veyra-Base-2K.glb": "efded893347b2bafe6f362f564c61d64bacc5d96d95b2adca68cc1ca243a1c0d",
-    "Veyra-BaseColor-2K.png": "b35f514f8996264c5ba105d91a95adbea1e70893b95a25d402258eaffaec602a",
-    "Veyra-Rig-2K.glb": "8227472e7f371446f9938e80c880f31ea83cd2b56e27d4fe734333f5e42d278d",
-    "Veyra-Violet-2K.glb": "d63c99499629e5ed6b5a5ca52f514ab79c9c6b39d27c306eddcd0c80c07d028f",
-    "Veyra.html": "76a283712f0ff1c52bacced3499aa6051021726c27f8a41722ab8dc70e1489a6"
+    "Veyra-Animated-2K.glb": "a0b44f0707c9b053874fe462740a1cb56e9dbf7f7c21d7422f8e042c4f5b56d8",
+    "Veyra-Base-2K.glb": "cc392e29677bbd66ef033aa6a54448c6bd145ba49a733a8a799501450a7fbd30",
+    "Veyra-BaseColor-2K.png": "cf69cf976e51078182a6daef0a0f51921414d1913927706bb471de140da0c1ae",
+    "Veyra-Rig-2K.glb": "5a748c6c9ac5dff8f856cc9fb3103ff37e1b8cc95ca9af27635f5a5682baf658",
+    "Veyra-Violet-2K.glb": "4bf31709f0ee35349c818716a02d0aa6ac3f992eb45e3cc37206b797178d3c6c",
+    "Veyra.html": "7f350bdb0110eea94cae1b6f758883d2f979d1dc1b30739c431bb26ed37dcb64"
   }
 }

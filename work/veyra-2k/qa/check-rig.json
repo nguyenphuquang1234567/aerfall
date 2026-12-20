@@ -77,11 +77,11 @@
   ],
   "objects": {
     "Mesh_0": {
-      "verts": 15614,
-      "faces": 28578,
-      "tris": 28578,
+      "verts": 17314,
+      "faces": 31548,
+      "tris": 31548,
       "ngons": 0,
-      "boundary_edges": 2721,
+      "boundary_edges": 3151,
       "nonmanifold_edges": 14,
       "wire_edges": 0,
       "loose_verts": 0,

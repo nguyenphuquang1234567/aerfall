@@ -15,7 +15,7 @@ try {
     if (name === 'veyra') {
       if (!process.argv.slice(2).includes('veyra')) continue
       mkdirSync('work/meshy/veyra/editable', { recursive: true })
-      const source = await io.read('public/assets/veyra.glb')
+      const source = await io.read('work/meshy/veyra/editable/Veyra-Fitted.glb')
       await io.write(join(dir, 'veyra.glb'), source)
       continue
     }

@@ -19,7 +19,7 @@
       }
     ]
   },
-  "../../public/assets/veyra.glb": {
+  "../meshy/veyra/editable/Veyra-Fitted.glb": {
     "numErrors": 0,
     "numWarnings": 1,
     "numInfos": 1,
@@ -82,7 +82,7 @@
       "NODE_SKINNED_MESH_NON_ROOT": 1,
       "UNUSED_OBJECT": 1
     },
-    "triangles": 28578,
+    "triangles": 31548,
     "materials": 1,
     "animations": 12,
     "issues": [
@@ -108,7 +108,7 @@
     "counts": {
       "NODE_MATRIX_DEFAULT": 1
     },
-    "triangles": 28578,
+    "triangles": 31548,
     "materials": 1,
     "animations": 0,
     "issues": [
@@ -129,7 +129,7 @@
       "NODE_SKINNED_MESH_NON_ROOT": 1,
       "UNUSED_OBJECT": 1
     },
-    "triangles": 28578,
+    "triangles": 31548,
     "materials": 1,
     "animations": 0,
     "issues": [
@@ -156,7 +156,7 @@
       "UNUSED_OBJECT": 3,
       "NODE_SKINNED_MESH_NON_ROOT": 1
     },
-    "triangles": 32448,
+    "triangles": 35418,
     "materials": 3,
     "animations": 12,
     "issues": [

@@ -3,6 +3,7 @@
 #include "surface.hpp"
 #include <set>
 #include <numeric>
+#include <tuple>
 using V=Vec;
 const V cloth{65,56,73}, ink{43,34,52}, hair{225,213,233}, plum{112,75,121}, gold{211,185,166}, skin{251,237,231};
 vector<Camera> cams;
@@ -10,6 +11,39 @@ Image design;
 float bandY[4096];
 vector<vector<int>> silhouette;
 vector<int> hairEdge,faceEdge;
+// A one-pixel stair step in the ID mask becomes very visible in close-up.
+// Trace the actual open edge in projection space for a continuous ink width.
+struct Bangs {
+    vector<pair<V,V>> segments;
+    void prep(const Camera& camera) {
+        map<array<float,6>,int> edges;
+        for(const auto& f:faces) if(f.id()==7) {
+            array<V,3> v{f.a.p,f.b.p,f.c.p};
+            for(int i=0;i<3;i++){
+                auto a=v[i], b=v[(i+1)%3];
+                if(tie(a.x,a.y,a.z)>tie(b.x,b.y,b.z))swap(a,b);
+                ++edges[{a.x,a.y,a.z,b.x,b.y,b.z}];
+            }
+        }
+        for(const auto& [e,count]:edges) if(count==1){
+            V a=camera.proj({e[0],e[1],e[2]}), b=camera.proj({e[3],e[4],e[5]});
+            if(max(a.z,b.z)<50 || min(a.y,b.y)>445)continue;
+            a.z*=.23f;
+            b.z*=.23f;
+            segments.emplace_back(a,b-a);
+        }
+    }
+    float distance(V pos) const {
+        pos.z*=.23f;
+        float closest=16;
+        for(auto [start,dir]:segments){
+            V v=pos-start;
+            V delta=v-dir*sat(v.dot(dir)/dir.dot(dir));
+            closest=min(closest,delta.dot(delta));
+        }
+        return sqrtf(closest);
+    }
+} bangs;
 bool in(int id,initializer_list<int> options){return find(options.begin(),options.end(),id)!=options.end();}
 bool hairId(int i){return in(i,{3,5,6,7,8,9,14,22,23});}
 bool brim(int c){return in(c,{0,1,46,48});}
@@ -113,6 +147,21 @@ V faceColor(V p,const Samples& s){
         float f=max(eye,mouth);
         if((original.x>182&&original.z>original.x+3)&&y<371)f=0;
         c=mix(c,original,f);
+        // Retain the original eye projection, including the fine lid crease
+        // and outer lash tips. Remove the drawn fringe only above the lid.
+        const float outward = abs(rx - 588.1f);
+        // Match the two visible arcs in the design in reference coordinates.
+        const float browOffset = outward - 34.f;
+        const float browY = 198.9f + .011f * browOffset * browOffset;
+        const float taper = ramp(12,21,outward) * ramp(50,38,outward);
+        const float brow = taper * ramp(1.43f,.18f,abs(ry - browY));
+        const V clean = mix(base,V{108,76,91},brow * .86f);
+        // Follow the crease near the nose and the two lash points at
+        // 41 and 47 pixels from the centerline of the source portrait.
+        const float edge = 209.7f + 3.6f*ramp(30,34,outward)
+                         + 1.25f*ramp(41,44,outward) + 2.35f*ramp(47.5f,49.5f,outward)
+                         + 4.0f*ramp(22,18,outward);
+        c = mix(clean,c,ramp(edge-.8f,edge+.65f,ry));
     }
     const int ix=int(x)+S*int(y);
     float att=ramp(1.f,5.2f,faceEdge[ix]);
@@ -150,7 +199,18 @@ V bakeColor(int i,V p,V n){
         float stripe=min(line1,line2);
         fringe=mix(fringe,V{143,117,157},.55f*ramp(1.55f,.15f,stripe)*ramp(387,362,fy));
         int j=int(fx)+int(fy)*S;
-        if(s.vis[0]&&hairEdge[j]>0)fringe=mix(V{130,106,145},fringe,ramp(.45f,2.65f,hairEdge[j]));
+        float oldInk = s.vis[0] && hairEdge[j]>0 ? 1-ramp(.45f,2.65f,hairEdge[j]) : 0;
+        float fade = ramp(294,320,fy)*ramp(442,426,fy)*ramp(123,107,abs(dx));
+        if(fade>0){
+            float rim = bangs.distance(s.pos[0]);
+            // Taper the outline where the locks meet at the temples.
+            float temple = ramp(77,83,abs(dx))*ramp(97,88,abs(dx))*ramp(383,371,fy);
+            float weight = (.91f-.42f*temple)*(1-ramp(.12f,2.3f,rim));
+            V soft = mix(fringe,fallback,.25f*ramp(334,385,fy));
+            soft = mix(soft,V{138,115,154},weight);
+            return mix(mix(fringe,V{130,106,145},oldInk),soft,fade);
+        }
+        fringe=mix(fringe,V{130,106,145},oldInk);
         return fringe;
     }
     if(id==24){
@@ -326,6 +386,7 @@ int main(int argc,char **argv){
     int ss=argc>1?atoi(argv[1]):2;
     mesh();rim.prep();design.open("../art/veyra-reference.png");
     for(int k:{0,8,4,12,16,32})cams.emplace_back(k);
+    bangs.prep(cams[0]);
     auto distanceToEdge=[](vector<int>& mask){
         for(int k=0;k<S*S;k++)if(mask[k])mask[k]=min(mask[k-1],mask[k-S])+1;
         for(int k=S*S-1;k>=0;k--)if(mask[k])mask[k]=min(mask[k],min(mask[k+1],mask[k+S])+1);

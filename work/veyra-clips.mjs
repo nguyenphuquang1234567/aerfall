@@ -6,7 +6,7 @@ import { readFileSync, mkdirSync } from 'node:fs'
 import { spells } from '../src/veil/duel.js'
 import assert from 'node:assert/strict'
 const io = new NodeIO(),
-  doc = await io.read('public/assets/veyra.glb')
+  doc = await io.read('work/meshy/veyra/editable/Veyra-Fitted.glb')
 const root = doc.getRoot(),
   joints = root.listSkins()[0].listJoints()
 const buffer = root.listBuffers()[0],

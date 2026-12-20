@@ -5,7 +5,7 @@ process.chdir(path.resolve(__dirname, '..'))
 async function run() {
   const files = [
     '../meshy/veyra/veyra-base.glb',
-    '../../public/assets/veyra.glb',
+    '../meshy/veyra/editable/Veyra-Fitted.glb',
     '../meshy/veyra/editable/Veyra-Animated.glb',
     ...fs
       .readdirSync('output')

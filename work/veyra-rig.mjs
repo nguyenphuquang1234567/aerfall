@@ -147,4 +147,4 @@ for (let i = 0; i < pos.getCount(); i++) {
 for (let i = 0; i < keys.length; i++) normal.setElement(i, normals.get(keys[i]).normalize().toArray())
 await doc.transform(weld())
 console.log('Veyra', bones.length, 'joints', m.getAttribute('POSITION').getCount(), 'vertices')
-await io.write('public/assets/veyra.glb', doc)
+await io.write('work/meshy/veyra/editable/Veyra-Fitted.glb', doc)
