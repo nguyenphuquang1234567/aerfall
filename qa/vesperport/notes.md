@@ -6,6 +6,22 @@ Veyra hid the moon. Now she can pull the city apart to bring the sun back. Follo
 
 You can ignore the bells and keep exploring. Catch a carriage, jump off while it is moving and use the car as the next projectile. Try reversing a collapse while standing in the street, or flying through a hole before the roof comes down. Open the grimoire and reset the district to start over.
 
+## People in the street
+
+[See the nine VRoid characters](Cast.jpg) · [Watch their reactions with sound](Crowd.mp4) · [Hear three speakers up close](Voices.mp4)
+
+Aim at someone walking out of the arcade. When [the reticle changes colour](Aim.jpg), click to cast Silk Guillotine. Press 3 over the same street to recall people and buildings. For a different encounter use 2 to pull a vehicle or a shop wall away and aim the second cast into an empty storefront. People who hear the alarm may duck, freeze, run and warn others. Watch the survivors after the noise subsides. One may [return to check on a fallen neighbour](Neighbour.jpg), then abandon the approach if new debris threatens them.
+
+All 108 residents use the nine supplied models, twelve instances per outfit. Five extra pedestrians start at the market. Three more start on each of sixteen blocks. The new scale is 30% larger than [the earlier street view](Market55.jpg), with the [same player camera](Market.jpg). Walking collisions, targeting, foot placement and physical limbs use the new dimensions.
+
+[At impact](Impact.jpg) · [On the street](AfterCut.jpg)
+
+[Blood](../../src/vesperport/blood.js) starts at the torso on the fatal hit, following the existing cast wind-up. A tapered crimson fan separates into individual drops over 0.41 s. Gravity curves their paths. Each segment checks the first surface it hits and leaves a dark irregular mark in the surface’s local coordinates. The mark follows a loose panel as it turns. It clears when that panel splits or is recalled. A larger pool forms when the torso settles, grows for 2.26 s and darkens over 14 s. Drops expire after 1.65 s in flight. Small marks last 24 s and pools last 48 s, shrinking over the last 2 s. Reviving a resident immediately clears their remaining marks and airborne drops. The effect is stylized and keeps the body intact.
+
+Two instanced draws use opaque geometry and the existing depth buffer. The wet edge is a highlight in the material. Desktop reserves 360 drops and 760 marks, touch reserves 150 and 340. New hits reuse the oldest slots once full. Reduced motion uses five slower drops per hit, down from nineteen on desktop or twelve on touch.
+
+Both clips use the game renderer and the original audio mix. Crowd starts from staged positions with camera cuts, a timed alarm and two scripted casts. The simulation determines the escape routes, impacts and recoveries. Voices isolates expressions and speech at a fixed location. The full gameplay recording above uses normal controls and the HUD.
+
 ## Night Watch
 
 Try [the market](Market.jpg) first. Slice a shop pier, suspend the collapsing floor and turn to face the opposite wall. Release the stone into a cask. Rebuild the road under the rubble to send it moving again.
@@ -46,13 +62,17 @@ Both ultimates have an 11 s cooldown from cast start. Each Warden brought down r
 
 ## Simulation
 
-The district has 16 buildings with 5 bell towers, 18 carriages, 55 pedestrians and 1,837 initial building, street and vehicle bodies. The 480 paving slabs lift away from a fixed foundation. Each of 18 lantern strings can fall if either supporting bay gives way. The sea and the distant skyline are scenery. All four sides have individual piers or bays. Two sides per building have open passages, and the ground-floor stalls and powder casks can be reached inside. Upper floors use floor plates without fully furnished apartments.
+The district has 16 buildings with 5 bell towers, 18 carriages, 108 pedestrians and 1,837 initial building, street and vehicle bodies. The 480 paving slabs lift away from a fixed foundation. Each of 18 lantern strings can fall if either supporting bay gives way. The sea and the distant skyline are scenery. All four sides have individual piers or bays. Two sides per building have open passages, and the ground-floor stalls and powder casks can be reached inside. Upper floors use floor plates without fully furnished apartments.
 
-The [support model in NVIDIA Blast](https://docs.omniverse.nvidia.com/kit/docs/blast-sdk/latest/docs/api/introduction.html) informed the structure design. Vesperport implements its own support rules in [district.js](../../src/vesperport/district.js). A missing pier can be bridged. A broken run removes support from the floors, walls and roof above it. Damage propagates from the bottom up. Each loose section becomes a rigid body in Rapier. The [character controller](https://rapier.rs/docs/user_guides/javascript/character_controller/) handles travel over debris. [Collision events](https://rapier.rs/docs/user_guides/javascript/advanced_collision_detection_js/) trigger secondary impacts based on the moving body's mass and incoming speed. The simulation steps at 60 Hz.
+The [support model in NVIDIA Blast](https://docs.omniverse.nvidia.com/kit/docs/blast-sdk/latest/docs/api/introduction.html) informed the structure design. Vesperport implements its own support rules in [district.js](../../src/vesperport/district.js). A missing pier can be bridged. A broken run removes support from the floors, walls and roof above it. Damage propagates from the bottom up. Each loose section becomes a rigid body in Rapier. The [character controller](https://rapier.rs/docs/user_guides/javascript/character_controller/) handles travel over debris. [Collision events](https://rapier.rs/docs/user_guides/javascript/advanced_collision_detection_js/) trigger secondary impacts based on the moving body's mass and incoming speed. The simulation uses 1/60 s steps. During a large collapse the solver drops from four passes to three, then two, and checks for piles that have come to rest. A new impulse can wake them. The render loop processes at most two physics steps per frame to keep input responsive. Sustained frame rates below 30 FPS can slow simulation time.
 
 A hard collision can split an airborne shop, arcade, floor or window bay into four convex pieces. [fracture.js](../../src/vesperport/fracture.js) clips the original triangles, mouldings and colours to each piece. Children inherit the parent's linear and angular motion. The extra fragment budget is 448 live pieces. Once full, other panels still fall and collide as whole bays. Restoring them frees capacity. Large roofs, trees and vehicles stay in one piece per module. The collision shapes approximate ornamental details. Repeated patterns and this fixed set of cuts are visible in heavy rubble. Repair temporarily makes returning pieces non-solid. Traffic stops and turns back when blocked. Pedestrians flee locally and can still get stuck in rubble.
 
-[Residents](../../src/vesperport/residents.js) turn, raise their arms and run from danger. Panic spreads to nearby people. Silk, the flock, both ultimates, blasts, fast vehicles and falling debris can kill. A fallen resident uses one solid capsule with angular motion. Limbs follow a pose without joint-by-joint simulation. City of Yesterday checks the current position and the original point of impact. A returning resident can speak and resume walking.
+[Residents](../../src/vesperport/residents.js) detect approaching debris along a short projected path, [react to the alarm](Reaction.jpg) and [split up to escape](Escape.jpg). They check the street at two heights, avoid neighbours and crouch if trapped. They can still get stuck in dense rubble. Silk, the flock, both ultimates, blasts, fast vehicles and falling debris can kill.
+
+Each [fallen resident](../../src/vesperport/fallen.js) has a torso with head collision and eight hinged limb segments. The physics rig uses the avatar’s measured limb lengths. Shoulder and hip movement is simplified to a hinge plane. Fallen bodies collide with the world and debris and ignore other fallen bodies. City of Yesterday checks both the current position and the original point of impact. It removes the joints, rotates the avatar upright, brings it back to the impact site and lets it resume walking.
+
+The [avatar renderer](../../src/vesperport/avatars.js) shares geometry and texture atlases between copies of the same character. The nine user-supplied VRoid Studio VRM 1.0 exports each retain their own 54 humanoid bones and 16 selected expression channels. The [conversion script](../../work/vesperport/prepare-citizens.py) preserves the close mesh and skin weights, reduces texture sizes and combines materials for three or four draws before shadows. [Mesh simplification](../../work/vesperport/distant-citizens.mjs) produces a single skinned draw at a distance, with about 5,500 to 9,800 triangles. The switch to the lighter model happens past 21 m on desktop or 15 m on touch. The close model returns at 19 m or 13 m respectively. Facial animation uses the close mesh. These are local game derivatives. The original exports are unchanged. Hair and cloth motion is procedural. Some clothing can intersect knees during sharp turns or large strides.
 
 ## Picture and sound
 
@@ -75,9 +95,11 @@ For these camera checks the harness positions three townspeople side by side and
 
 ## Checks for the bundled recording
 
-The regression suite passed 244 tests. In Chrome the check entered Vesperport from Expeditions, returned and opened the original Veyra encounter. With networking disabled, the portable file loaded and the test boarded a carriage, drove about 12 m, jumped off, flew, descended and reset the district. A separate flight claimed all five bells. Chrome also tested taking a Warden with 2, launching debris, reaching wave two, losing three integrity points and restarting. An accelerated physics check observed 90 seconds of idle traffic with no deaths or detachments, then auto-aimed Silk at locked Wardens until wave seven. That check skips rendering and human aiming.
+The offline aiming check drags the mouse to aim at an approaching pedestrian, clicks to cast and presses 3 to recall the same resident. It reads the simulation without positioning anyone. See [the recorded hit and recovery](results.json) for travel distance, joints, blood and recall counts. The separate neighbour check positions one casualty, waits for someone to return, then triggers a new alarm to verify that they leave.
 
-The [44.60 s offline run](../../Vesperport.mp4) includes all six spells, Q, three towers and a Warden. It recorded 583 secondary breaks, 157 repairs and four revivals. The first street encounter starts around 4 s, restoration around 12 s, the two ultimates around 19 s and the pursuit around 37 s. This is continuous browser input with the HUD and Web Audio output after compression. The H.264 video is 1280 × 720 at 60 fps. The decoded AAC track measured −17.0 dB mean and −1.9 dB peak in FFmpeg. The entire track was reviewed, including dialogue against the falling masonry.
+The other browser checks enter Vesperport from Expeditions, return and open the original Veyra encounter. With networking disabled, the portable file loads and the test boards a carriage, drives, jumps off, flies, descends and resets the district. A separate flight targets all five bells. Night Watch covers taking a Warden with 2, launching debris, reaching wave two, losing three integrity points and restarting. The accelerated physics check observes 90 seconds of idle traffic and then auto-aims Silk at locked Wardens until wave seven. That check skips rendering and human aiming.
+
+The [offline gameplay recording](../../Vesperport.mp4) uses continuous browser input, the HUD and the Web Audio compressor output. The H.264 video is encoded at 1280 × 720 and 60 fps. Actual browser frame rates vary by stage, as shown below.
 
 ## Visual review
 
@@ -96,14 +118,14 @@ The following scores are an art review on a scale from 0 (missing) to 3 (showcas
 | Interface | 2 | 2 | [Records](Records.jpg) and [touch](Touch.jpg) expose new actions. The narrow layout has little space for hints. |
 | Performance evidence | 2 | 2.5 | [Previous](before/results.json) and [current](results.json) desktop runs include full frame submissions and timings. Hardware coverage is limited. |
 
-Desktop peak submissions rose from 114 draws and 1.73 million triangles to 147 draws and 2.99 million triangles across all passes. The final desktop sample reported 79 geometries, 24 textures and 38 shader programs. Instancing and a cap on live fragments limit overhead, but the foliage, reflections and shadows remain expensive. Touch emulation skips multisampling. No physical phone, low-end GPU or hour-long play session was tested.
+The [per-stage measurements](results.json) include peak submitted triangles, draw calls, frame intervals and in-game sound starts. The number of collapsing structures and casualties varies across runs. Foliage, reflections, shadows and large piles of articulated bodies remain costly. Touch emulation skips multisampling. No physical phone, low-end GPU or hour-long play session was tested.
 
 ## Reproduce
 
-1. Run `npm test` and `npm run sandbox`. The latter writes the self-contained Vesperport.html. The exit button links back to the neighbouring Aerfall.html. The original offline game is only rebuilt by `npm run offline`.
+1. Install dependencies with `npm ci`, including meshoptimizer for the distant skins. To refresh the converted assets after changing the supplied VRMs, run `python3 work/vesperport/prepare-citizens.py` with NumPy and Pillow installed. Run `npm test` and `npm run sandbox`. The latter writes the self-contained Vesperport.html. The exit button links back to the neighbouring Aerfall.html. The original offline game is only rebuilt by `npm run offline`.
 2. Run `npm run preview -- --port 5191 --strictPort` and then `sh qa/vesperport/verify.sh`. The browser harness drives the menu, keyboard, mouse and emulated touch paths and records normal and bloom-disabled frames. The boarding check places Veyra beside a moving carriage before using gameplay controls. QA controls require the qa query parameter.
 3. Run `sh qa/vesperport/movie.sh` to capture an uninterrupted offline run with Chromium's screencast and the Web Audio compressor output. ffmpeg writes H.264 and AAC. The cast sequence uses live inputs. Screenshots and timing reports are in work/record/port. Frame timings are browser animation callbacks on this Mac. Touch emulation shares the Mac GPU.
-4. Run `PORTURL='http://127.0.0.1:5191/?mode=sandbox&qa' node qa/vesperport/voices.mjs --reel` for the optional staged voice close-up. The clip records the WebGL canvas and in-game audio together.
+4. Run `node qa/vesperport/street-reel.mjs` for the staged street clip, then `PORTURL='http://127.0.0.1:5191/?mode=sandbox&qa' node qa/vesperport/voices.mjs --reel` for the optional staged voice close-up. The clip records the WebGL canvas and in-game audio together.
 5. Run `node qa/vesperport/report.mjs` after both checks to collect the evidence and refresh the table below. The capture and checks require a local Chrome installation. Vite warns about the size of the single JS bundle, which includes the physics runtime for the offline edition.
 
 ## Recorded runs
@@ -112,10 +134,10 @@ Desktop peak submissions rose from 114 draws and 1.73 million triangles to 147 d
 
 | Mode | FPS | p95 ms | Draw calls | FX draws | Loose | Chain | Support | Splits | Repairs | Deaths | Revivals | Dialogue requests |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Chrome · 1280 × 720 | 59.9–60.0 | 20.6 | 88 → 147 | 13 | 1134 | 560 | 302 | 176 | 162 | 35 | 3 | 6 |
-| Touch emulation · 844 × 390 | 59.9–60.6 | 21.5 | 88 → 144 | 10 | 1225 | 502 | 386 | 148 | 213 | 29 | 4 | 6 |
-| Bloom off · 1280 × 720 | 59.9–60.4 | 21.6 | 75 → 134 | 13 | 1371 | 601 | 396 | 164 | 161 | 37 | 3 | 5 |
-| Offline recording · 1280 × 720 | 60.0–60.0 | 20.5 | 88 → 146 | 13 | 1358 | 583 | 410 | 183 | 157 | 47 | 4 | 7 |
+| Chrome · 1280 × 720 | 52.9–60.3 | 36.4 | 171 → 209 | 13 | 1430 | 592 | 430 | 189 | 250 | 40 | 6 | 5 |
+| Touch emulation · 844 × 390 | 55.0–60.2 | 26.7 | 146 → 165 | 11 | 1095 | 425 | 308 | 138 | 66 | 29 | 1 | 6 |
+| Bloom off · 1280 × 720 | 47.3–60.2 | 58.1 | 158 → 182 | 13 | 1210 | 605 | 291 | 167 | 160 | 43 | 5 | 6 |
+| Offline recording · 1280 × 720 | 47.8–60.1 | 51.2 | 171 → 201 | 13 | 1342 | 555 | 417 | 154 | 169 | 34 | 3 | 5 |
 
 All four runs used the Apple M4 Pro via ANGLE Metal. FPS shows the range of means across stages. The p95 column shows the worst stage's 95th percentile interval between animation callbacks. Draw calls go from idle to the largest total observed in a frame. FX draws include the separate transparent scene only. The [per-stage data](results.json) includes draw calls, submitted triangles, audio triggers, decode failures and browser errors.
 

@@ -53,15 +53,15 @@ export async function reel(page) {
       }
       castMembers.forEach((p, i) => {
         const age = now - cues[i][0]
-        p.fear = age >= 0 && now < 6.64 + i * 0.12 ? 1 : 0
-        p.pause = Math.max(0, 0.31 - age) * (p.fear ? 1 : 0)
+        p.fear = age >= 0 && now < 6.64 + i * 0.12 ? 5 : 0
+        p.pause = Math.max(0, 0.54 - age) * (p.fear ? 1 : 0)
         p.phase = i + 0.9 * now
         p.yaw = (1 - i) * 0.21 + 0.045 * Math.sin(i + now * 1.4)
       })
-      port.draw(0)
+      port.draw(1 / 30)
       const follow = 0.14 * Math.cos(1.28 * now - 1.55)
-      port.camera.position.set(0.13 * Math.sin(now * 0.61), 1.54, 19.56 + 0.036 * Math.sin(now))
-      port.camera.lookAt(-follow, 1.465, 18)
+      port.camera.position.set(0.13 * Math.sin(now * 0.61), 2.14, 19.95 + 0.036 * Math.sin(now))
+      port.camera.lookAt(-follow, 2.02, 18)
       port.camera.updateMatrixWorld()
       port.pipe.draw(c, port.magic, false)
     }

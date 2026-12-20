@@ -20,8 +20,11 @@ try {
     c.warp(c.feet.clone().set(0, 0, 23))
     window.castMembers = ['nana', 'atsushi', 'fuuka'].map((key, i) => {
       const p = c.locals.filter((p) => p.actor === key)[i]
-      p.pos.set((i - 1) * 0.7, 0, 18)
+      p.pos.set((i - 1) * 0.9, 0, 18)
       p.yaw = 0.23 * (1 - i)
+      p.floorY = 0.11
+      p.threat.set(0, 1, 20)
+      p.panicMode = ['shield', 'freeze', 'flee'][i]
       p.pause = 0
       p.phase = 0
       p.speed = 0
@@ -29,8 +32,8 @@ try {
     })
     window.closeup = () => {
       port.draw(0)
-      port.camera.position.set(0, 1.54, 19.48)
-      port.camera.lookAt(0, 1.47, 18)
+      port.camera.position.set(0, 2.14, 19.86)
+      port.camera.lookAt(0, 2.05, 18)
       port.camera.updateMatrixWorld()
       port.pipe.draw(c, port.magic, false)
     }
@@ -48,7 +51,7 @@ try {
         const p = castMembers[i],
           c = port.city
         c.time += 2.1
-        p.fear = 2
+        p.fear = 5
         c.residents.voice(p, ['run', 'wall', 'loss'][i])
         const line = p.speech
         if (!line) throw Error('voice was not triggered')
@@ -58,6 +61,9 @@ try {
           const pos = Math.floor((port.audio.ctx.currentTime - line.start) * line.rate * 60)
           if (line.levels[pos] > 0.55) {
             closeup()
+            const rig = port.people.rigs[p.id]
+            const [weights, index] = rig.channels.get('Fcl_MTH_A')[0]
+            if (weights[index] < 0.3) throw Error('Audio active without a matching mouth movement')
             return line.levels[pos]
           }
         }

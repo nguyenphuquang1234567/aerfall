@@ -253,6 +253,10 @@ try {
       stats: port.pipe.stats,
       parts: c.pieces.length,
       residents: {
+        blood: port.blood.stats,
+        models: port.people.stats.models,
+        dodges: c.residents.dodges,
+        visits: c.residents.vigils,
         dead: c.residents.dead,
         revived: c.residents.restored,
         deaths: c.residents.losses,
@@ -298,6 +302,9 @@ try {
   assert.deepEqual(result.decode, [])
   assert.ok(result.casts.every((v) => v >= 1))
   assert.ok(result.chain > 0)
+  assert.equal(result.mobs, 108)
+  assert.equal(result.residents.blood.bursts, result.residents.deaths)
+  assert.ok(result.residents.blood.landed > 0)
   assert.ok(result.residents.deaths > 0 && result.residents.alarms > 0)
   assert.ok(Object.keys(result.counts).some((k) => /^(atsushi|nana|fuuka)/.test(k)))
   if (!mobile) assert.ok(result.salvos > 0)

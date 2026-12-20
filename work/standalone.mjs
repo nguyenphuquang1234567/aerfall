@@ -2,7 +2,9 @@ import { readFileSync, writeFileSync, readdirSync } from 'node:fs'
 import { extname, basename } from 'node:path'
 import { kits } from '../src/combat.js'
 import { portSounds } from '../src/vesperport/sound.js'
+import { citizenModels } from '../src/vesperport/roster.js'
 const port = process.argv.includes('--sandbox')
+const crowdFiles = new Set(citizenModels.map(([file]) => file))
 const output = port ? 'Vesperport.html' : 'Aerfall.html'
 const mime = {
   '.glb': 'model/gltf-binary',
@@ -25,7 +27,7 @@ const inline = sheet.replace(/url\(([^)]+)\)/g, (match, path) => {
 })
 for (const dir of ['assets', 'sfx'])
   for (const name of readdirSync('dist/' + dir)) {
-    if (port && name !== 'veyra.glb' && !portSounds.includes(name)) continue
+    if (port && name !== 'veyra.glb' && !portSounds.includes(name) && !crowdFiles.has(name)) continue
     if (!kits.includes('yozora') && (name === 'yozora.glb' || /^y_.*\.wav$/.test(name))) continue
     if (/^kn_(choir|grave|scuttle|fang|bite|silkcast|windweb|drawtight)\.wav$/.test(name)) continue
     // The original study remains available in its separate viewer only.

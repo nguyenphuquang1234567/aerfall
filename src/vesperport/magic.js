@@ -1,4 +1,5 @@
 import { Vector3 as V } from 'three'
+import { toss } from './fallen.js'
 import { smooth } from '../combat.js'
 
 const { max, min, cos, sin, PI, abs, hypot } = Math
@@ -206,8 +207,7 @@ export class Grimoire {
   }
   slam(a) {
     for (const p of a.lifted) {
-      p.body.setGravityScale(1, true)
-      p.body.setLinvel({ x: 0, y: -19, z: 0 }, true)
+      if (p.dead) toss(p, 1, { x: 0, y: -19, z: 0 })
     }
     for (const b of a.captured) {
       if (b.children || b.frozen) continue

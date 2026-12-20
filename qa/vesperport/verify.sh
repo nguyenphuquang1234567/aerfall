@@ -10,4 +10,7 @@ node qa/vesperport/live.mjs raw
 node qa/vesperport/dawn.mjs
 node qa/vesperport/hunt.mjs
 node qa/vesperport/voices.mjs
+node qa/vesperport/citizens.mjs
+PORTURL="" node qa/vesperport/aim.mjs
+node qa/vesperport/witness.mjs
 node qa/vesperport/endurance.mjs > work/record/port/endurance.json

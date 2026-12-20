@@ -11,6 +11,10 @@ const runs = {
   movie: 'Offline recording · 1280 × 720',
 }
 const evidence = {
+  avatars: load('citizens/check'),
+  aim: load('citizens/aim'),
+  visitor: load('citizens/witness'),
+  crowd: load('citizens/reel'),
   hunt: load('hunt'),
   dawn: load('dawn'),
   endurance: load('endurance'),
@@ -45,6 +49,13 @@ for (const [name, title] of Object.entries(runs)) {
 }
 writeFileSync(out + 'results.json', JSON.stringify(evidence, null, 2) + '\n')
 for (const [from, to] of Object.entries({
+  'citizens/cast': 'Cast',
+  'citizens/reaction': 'Reaction',
+  'citizens/escape': 'Escape',
+  'citizens/reticle': 'Aim',
+  'citizens/blood': 'Impact',
+  'citizens/hit': 'AfterCut',
+  'citizens/witness': 'Neighbour',
   festival: 'Market',
   portraits: 'Portraits',
   cry0: 'Warning',

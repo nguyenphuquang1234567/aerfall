@@ -1,3 +1,4 @@
+import { bloodEffects } from './blood.js'
 import { nightWatch } from './hunt.js'
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
@@ -5,7 +6,7 @@ import { resource } from '../files.js'
 import { sorceress } from '../veil/actor.js'
 import { City, tick, startPhysics } from './physics.js'
 import { harbour } from './harbour.js'
-import { crowd } from './crowd.js'
+import { avatarCrowd, loadCitizenModels } from './avatars.js'
 import { lens } from './lens.js'
 import { sound } from './sound.js'
 import { interfaceFor } from './ui.js'
@@ -24,8 +25,9 @@ export async function vesperport(params) {
     camera = new T.PerspectiveCamera(55, innerWidth / innerHeight, 0.06, 180)
   const pipe = lens(document.querySelector('#game'), camera, scene, fx, small)
   const audio = sound()
-  const [model] = await Promise.all([
+  const [model, citizens] = await Promise.all([
     new GLTFLoader().loadAsync(resource('./assets/veyra.glb')),
+    loadCitizenModels(),
     startPhysics(),
     audio.ready,
   ])
@@ -52,7 +54,11 @@ export async function vesperport(params) {
     if (type === 'crack' || type === 'collapse') people.scare(pos, type === 'collapse' ? 21 : 10, 'wall')
     if (type === 'stasis') ui.say('Still glass   ·   ' + info + ' suspended')
     if (type === 'rain') ui.say('Glass rain')
-    if (type === 'revive') effects.dust(pos, false)
+    if (type === 'loss') blood.loss(info, g.reduced)
+    if (type === 'revive') {
+      blood.revive(info)
+      effects.dust(pos, false)
+    }
     if (type === 'break' || type === 'boom') {
       effects.dust(pos, type === 'boom')
       people.scare(pos, type === 'boom' ? 19 : 8)
@@ -72,7 +78,8 @@ export async function vesperport(params) {
   }
   const city = new City(Number(params.get('seed') || 84), signal)
   const art = harbour(scene, city, small),
-    people = crowd(scene, city)
+    people = avatarCrowd(scene, city, citizens, camera, small),
+    blood = bloodEffects(scene, city, small)
   const travel = { at: city.feet, air: 0, stride: 0, speed: 0, phase: 0, land: 0, wind: 0, bank: 0 }
   const actor = { yaw: PI, travel, clock: 0, hitAt: -100, state: 'play' }
   const magic = new Grimoire(city, actor, signal),
@@ -99,6 +106,8 @@ export async function vesperport(params) {
     camera,
     scene,
     effects,
+    people,
+    blood,
     paused: false,
     flying: false,
     zoom: 4.8,
@@ -271,11 +280,12 @@ export async function vesperport(params) {
     target.copy(camera.position).addScaledVector(aim, hit ? hit.dist : 33)
     const focus = city.residents.aim(camera.position, aim, hit ? hit.dist : 57)
     g.focus = focus
-    if (focus) target.copy(focus.pos).setY(0.98)
+    if (focus) target.copy(focus.pos).setY(focus.chest + focus.floorY)
     target.y = max(0.08, target.y)
     const phasing = a?.i === 3 && a.t > 0.4 && a.t < 0.788
     hero.animate(actor, phasing || d < 0.65)
     people.update(dt)
+    blood.update(city.time)
     city.watch.draw()
     art.draw(camera, magic.night, dawn)
     effects.update(city, magic, camera, g.reduced)
@@ -294,7 +304,9 @@ export async function vesperport(params) {
   function loop(now) {
     const dt = Math.max(0, Math.min(0.1, (now - last) / 1000))
     last = now
-    if (!freeze && !g.paused) frame(dt)
+    // A heavy collapse can outrun the renderer. Bound catch-up work per
+    // animation frame so late frames do not cascade into input stalls.
+    if (!freeze && !g.paused) frame(Math.min(dt, tick * 2))
     requestAnimationFrame(loop)
   }
   window.addEventListener('resize', () => {
@@ -307,6 +319,8 @@ export async function vesperport(params) {
     audio.dispose()
     city.dispose()
     effects.dispose()
+    people.dispose()
+    blood.dispose()
     pipe.dispose()
     scene.traverse((o) => {
       o.geometry?.dispose()

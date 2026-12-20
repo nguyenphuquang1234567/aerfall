@@ -532,6 +532,50 @@ export class City {
       )
     }
   }
+  // Tiny impulses between neighbouring stones or a ragdoll and the pavement
+  // can keep an entire pile awake. Three quiet samples at 1/4 s intervals
+  // put the pile to sleep together. New contacts and spells can wake it.
+  restPiles() {
+    for (const p of this.moving) {
+      const body = p.body
+      if (p.held || p.frozen || p.repair || body.isSleeping() || body.gravityScale() !== 1) {
+        p.quiet = 0
+        continue
+      }
+      if (p.speed > 0.105 || scratch.copy(body.angvel()).lengthSq() > 0.025) {
+        p.quiet = 0
+        continue
+      }
+      p.quiet = (p.quiet || 0) + 1
+      if (p.quiet >= 3) {
+        p.speed = p.quiet = 0
+        body.sleep()
+      }
+    }
+    for (const p of this.locals) {
+      if (!p.dead || this.time - p.downAt < 1.45 || p.body.isSleeping()) continue
+      const links = p.fallen.list
+      if (
+        p.body.gravityScale() !== 1 ||
+        scratch.copy(p.body.linvel()).lengthSq() > 0.025 ||
+        scratch.copy(p.body.angvel()).lengthSq() > 0.12 ||
+        links.some(
+          ({ body }) =>
+            scratch.copy(body.linvel()).lengthSq() > 0.06 ||
+            scratch.copy(body.angvel()).lengthSq() > 0.25,
+        )
+      ) {
+        p.fallen.quiet = 0
+        continue
+      }
+      p.fallen.quiet = (p.fallen.quiet || 0) + 1
+      if (p.fallen.quiet >= 3) {
+        p.fallen.quiet = 0
+        for (const { body } of links) body.sleep()
+        p.body.sleep()
+      }
+    }
+  }
   step() {
     this.time += tick
     this.frameIndex++
@@ -547,6 +591,11 @@ export class City {
     this.restore()
     this.settleSupports()
     this.trafficStep(tick)
+    // Use fewer constraint passes in a mass collapse. Keep the 60 Hz
+    // timestep and all contact pairs, joints and fracture callbacks.
+    const load = this.moving.size + this.residents.dead * 8
+    const passes = load > 1200 ? 2 : load > 650 ? 3 : 4
+    if (this.world.numSolverIterations !== passes) this.world.numSolverIterations = passes
     this.world.step(this.events)
     this.events.drainCollisionEvents((a, b, started) => {
       if (!started) return
@@ -618,6 +667,7 @@ export class City {
       p.speed = hypot(v.x, v.y, v.z)
       if (p.speed < 18 && p.body.isCcdEnabled()) p.body.enableCcd(false)
     }
+    if (load > 650 && this.frameIndex % 15 === 0) this.restPiles()
   }
   dispose() {
     this.events.free()

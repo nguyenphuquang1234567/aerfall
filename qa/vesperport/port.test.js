@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Vector3 as V } from 'three'
+import { Scene, Vector3 as V } from 'three'
+import { bloodEffects } from '../../src/vesperport/blood.js'
 import { startPhysics, City, tick } from '../../src/vesperport/physics.js'
 import { speechEnvelope } from '../../src/vesperport/sound.js'
 import { Grimoire } from '../../src/vesperport/magic.js'
@@ -129,7 +130,7 @@ test('a fast piece of falling stone is lethal through an actual Rapier sensor ev
   p.pause = 10
   const at = new V(0, 6, 16)
   p.pos.set(0, 0, 16)
-  p.body.setTranslation({ x: 0, y: 0.86, z: 16 }, true)
+  p.body.setTranslation({ x: 0, y: p.chest, z: 16 }, true)
   b.body.setTranslation(at, true)
   b.pos.copy(at)
   b.body.setLinvel({ x: 0, y: -13, z: 0 }, true)
@@ -177,4 +178,154 @@ test('the speech envelope follows syllables and closes during a pause', () => {
   assert.ok(levels[44] < 0.02)
   assert.ok(levels[50] > 0.5 && levels[50] < 0.7)
   assert.ok(levels.every((n) => n >= 0 && n <= 1))
+})
+
+test('all nine supplied avatars have a matching voice and react independently', (t) => {
+  const c = start(t)
+  assert.equal(c.locals.length, 108)
+  assert.equal(new Set(c.locals.map((p) => p.model)).size, 9)
+  for (const p of c.locals) assert.equal(p.actor === 'atsushi', [1, 5].includes(p.model))
+  const residents = c.locals.slice(0, 5)
+  for (const [i, p] of residents.entries()) p.pos.set(i - 2, 0, 13)
+  const at = new V(0, 1, 16)
+  c.residents.panic(at, 4)
+  at.setScalar(70)
+  assert.equal(new Set(residents.map((p) => p.panicMode)).size, 3)
+  assert.ok(residents.every((p) => p.threat.z === 16 && p.flee.z < 0 && p.fear > 0))
+  for (let i = 0; i < 67; i++) c.step()
+  assert.ok(residents.filter((p) => p.speed > 3).length >= 3)
+})
+
+test('a warning propagates to bystanders outside the original radius only once', (t) => {
+  const c = start(t)
+  const [first, next] = c.locals
+  first.pos.set(0, 0, 16)
+  next.pos.set(2.4, 0, 16)
+  const at = new V(0, 0, 16.2)
+  c.residents.panic(at, 0.45)
+  assert.equal(next.fear, 0)
+  const firstPause = first.pause
+  c.residents.panic(at, 0.45)
+  assert.equal(first.pause, firstPause)
+  for (let i = 0; i < 45; i++) c.step()
+  assert.ok(next.fear > 0)
+  assert.equal(next.threat.distanceTo(at), 0)
+  assert.equal(next.relay, 0)
+})
+
+test('a flying crate provokes an evasive step before contact', (t) => {
+  const c = start(t)
+  const p = c.locals[3],
+    b = c.pieces.find((b) => b.kind === 'crate')
+  p.pos.set(0, 0, 15)
+  c.free(b)
+  b.pos.set(0, 2, 20)
+  b.body.setTranslation(b.pos, true)
+  b.body.setLinvel({ x: 0, y: 0, z: -15 }, true)
+  b.speed = 15
+  c.residents.incoming()
+  assert.ok(c.residents.dodges > 0 && p.fear > 0 && Math.abs(p.flee.x) > 0.9)
+  assert.equal(p.dead, false)
+  for (let i = 0; i < 10; i++) c.step()
+  assert.ok(Math.abs(p.pos.x) > 0.01)
+})
+
+test('fall, witness, renewed danger and recall release physical joints and the reserved witness', (t) => {
+  const c = start(t)
+  const r = c.residents,
+    p = c.locals[5]
+  const count = () => [c.world.bodies.len(), c.world.colliders.len(), c.world.impulseJoints.len()]
+  const [nb, nc, nj] = count()
+  p.pos.set(-0.7, 0, 14)
+  r.fall(p, new V(0.3, 3.6, -2), 'test')
+  assert.deepEqual(count(), [nb + 8, nc + 9, nj + 8])
+  for (let i = 0; i < 18 * 60 && !p.helper?.kneel; i++) c.step()
+  assert.ok(p.helper?.kneel && r.vigils > 0)
+  const helper = p.helper
+  r.panic(helper.pos, 1, 'wall')
+  assert.ok(!p.helper && !helper.checking && !helper.kneel && helper.fear > 0)
+  for (let i = 0; i < 3; i++) {
+    const pos = p.pos.clone()
+    r.mend(pos, 3)
+    assert.ok(!p.dead && !p.fallen && p.col.isSensor())
+    assert.deepEqual(count(), [nb, nc, nj])
+    assert.ok(p.recallFrom.distanceTo(pos) < 0.1)
+    if (i < 2) r.fall(p, new V(0, 3, 0), 'test')
+  }
+})
+
+test('a lethal hit scatters drops, stains the ground, pools once and reverses on recall', (t) => {
+  const c = start(t)
+  const scene = new Scene()
+  const fx = bloodEffects(scene, c, false)
+  const p = c.locals[5]
+  c.notify = (type, pos, citizen) => {
+    if (type === 'loss') fx.loss(citizen)
+    if (type === 'revive') fx.revive(citizen)
+  }
+  p.pos.set(-0.7, 0, 14)
+  c.residents.fall(p, new V(0.3, 3.6, -2), 'silk')
+  c.residents.fall(p, new V(0, 0, 0), 'silk')
+  fx.update(c.time)
+  assert.equal(fx.stats.bursts, 1)
+  assert.equal(fx.stats.drops, 19)
+  for (let i = 0; i < 210; i++) {
+    c.step()
+    fx.update(c.time)
+  }
+  assert.equal(fx.stats.drops, 0)
+  assert.equal(fx.stats.pooled, 1)
+  assert.ok(fx.stats.marks > 1)
+  assert.ok(scene.children[1].instanceMatrix.array.every(Number.isFinite))
+  const marks = fx.stats.marks
+  c.residents.mend(p.pos.clone(), 3)
+  fx.update(c.time)
+  assert.equal(fx.stats.marks, 0)
+  assert.equal(fx.stats.cleared, marks)
+  assert.ok(Math.abs(p.col.halfHeight() + p.col.radius() - p.chest) < 1e-5)
+  fx.dispose()
+  assert.equal(scene.children.length, 0)
+})
+
+test('touch and reduced-motion bursts stay bounded and an early recall cancels pending drops', (t) => {
+  const c = start(t)
+  const scene = new Scene()
+  const fx = bloodEffects(scene, c, true)
+  const a = c.locals[0],
+    b = c.locals[1]
+  c.notify = (type, pos, p) => {
+    if (type === 'loss') fx.loss(p, p === a)
+    if (type === 'revive') fx.revive(p)
+  }
+  c.residents.fall(a, new V(2, 2, 0), 'silk')
+  c.residents.fall(b, new V(0, 2, 2), 'silk')
+  fx.update(c.time)
+  assert.equal(fx.stats.drops, 5 + 12)
+  c.residents.mend(a.pos.clone(), 1)
+  fx.update(c.time)
+  assert.equal(fx.stats.drops, 12)
+  for (const p of c.locals.slice(2, 17)) c.residents.fall(p, new V(1, 1, 2), 'debris')
+  fx.update(c.time)
+  assert.equal(fx.stats.drops, 150)
+  c.residents.mend(new V(), 200)
+  fx.update(c.time + 1)
+  assert.equal(fx.stats.drops + fx.stats.marks + fx.stats.pooled, 0)
+  fx.dispose()
+})
+
+test('resting debris retains collision and takes a new impulse after a mass collapse', (t) => {
+  const c = start(t)
+  const box = c.pieces.find((p) => p.kind === 'crate')
+  c.free(box)
+  box.body.setTranslation(new V(0, 0.5 * box.size.y, 14), true)
+  for (let i = 0; i < 100; i++) c.step()
+  assert.ok(box.speed < 0.11)
+  box.body.wakeUp()
+  for (let i = 0; i < 3; i++) c.restPiles()
+  assert.ok(box.body.isSleeping() && box.body.isDynamic() && !box.col.isSensor())
+  const startY = box.pos.y
+  c.launch(box, new V(0, 10, 0))
+  assert.ok(!box.body.isSleeping())
+  for (let i = 0; i < 10; i++) c.step()
+  assert.ok(box.pos.y > startY + 0.3)
 })
