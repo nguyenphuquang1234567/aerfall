@@ -27,9 +27,13 @@ async function start() {
     return data
   }
   el('design').src = 'data:image/png;base64,' + payload('reference')
-  const [g, old] = await Promise.all([
+  const [g, gameG, old] = await Promise.all([
     new GLTFLoader().parseAsync(
       Uint8Array.from(atob(payload('model')), (c) => c.charCodeAt(0)).buffer,
+      '',
+    ),
+    new GLTFLoader().parseAsync(
+      Uint8Array.from(atob(payload('game')), (c) => c.charCodeAt(0)).buffer,
       '',
     ),
     new T.TextureLoader().loadAsync('data:image/jpeg;base64,' + payload('old')),
@@ -39,7 +43,33 @@ async function start() {
   const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy())
   old.anisotropy = aniso
   const model = g.scene
-  scene.add(model)
+  const gameModel = gameG.scene
+  gameModel.visible = false
+  scene.add(model, gameModel)
+  gameModel.traverse((o) => {
+    if (!o.isMesh) return
+    o.frustumCulled = false
+    const map = o.material.map
+    if (map) map.anisotropy = aniso
+    const mat = new T.MeshBasicMaterial({ map, side: T.DoubleSide })
+    if (o.geometry.getAttribute('_lining')) {
+      mat.onBeforeCompile = (s) => {
+        s.vertexShader =
+          'attribute vec3 _lining; varying vec3 lining;\n' +
+          s.vertexShader.replace(
+            '#include <begin_vertex>',
+            '#include <begin_vertex>\n lining = _lining;',
+          )
+        s.fragmentShader =
+          'varying vec3 lining;\n' +
+          s.fragmentShader.replace(
+            '#include <opaque_fragment>',
+            'if (!gl_FrontFacing && lining.r > 0.) outgoingLight = lining;\n#include <opaque_fragment>',
+          )
+      }
+    }
+    o.material = mat
+  })
   const mixer = new T.AnimationMixer(model),
     parts = []
   const clay = new T.MeshStandardMaterial({ roughness: 0.88, color: 0xe1dfe2, side: T.DoubleSide })
@@ -76,6 +106,9 @@ async function start() {
   }
   function setMode(which) {
     mode = which
+    const isGame = mode === 'game'
+    model.visible = !isGame
+    gameModel.visible = isGame
     for (const { o, lining, opts } of parts) {
       o.visible = !lining || mode === 'violet'
       o.material = opts[mode] || opts.violet

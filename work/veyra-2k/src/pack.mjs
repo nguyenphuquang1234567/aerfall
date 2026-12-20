@@ -15,6 +15,7 @@ const html = fs
   .readFileSync('src/view.html', 'utf8')
   .replace('%%JS%%', () => source.outputFiles[0].text.replaceAll('</script>', '<\\/script>'))
   .replace('%%MODEL%%', () => b64('output/Veyra-Violet-2K.glb'))
+  .replace('%%GAME%%', () => b64('../../public/assets/veyra.glb'))
   .replace('%%OLD%%', () => b64('bake/old.jpg'))
   .replace('%%REF%%', () => b64('../art/veyra-reference.png'))
 fs.writeFileSync('output/Veyra.html', html)
