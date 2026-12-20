@@ -57,6 +57,509 @@
       "sha256": "bc8dc3076bdd18bbb60b972fabda19b4d294afefa7524c4059aa972a36493a49"
     }
   ],
+  "fringe": {
+    "file": "reference/Nano-Front-2K.jpg",
+    "source": "65a88b2:work/veyra-clay-2k/nano/view-00.jpg",
+    "model": "gemini-nano-banana-3",
+    "sha256": "c92394a1d191f9455b3154a0ef20856a4cdd0fa528128321c34b6507d44ac3f3"
+  },
+  "longHair": {
+    "archive": "cab559e62d6fff7cafd9906b63c49026d087130b",
+    "manifest": "reference/hair48.json",
+    "offsetSHA256": "eddbbae160694f2925eee26402d28a1cd331c79f8dd3a1d6727f5bd35d44d207",
+    "method": "Forward RGB splats, depth tested per camera on the fitted geometry. Includes the fringe.",
+    "coatSources": [
+      "05",
+      "08",
+      "11"
+    ],
+    "hairTexels": 440684,
+    "sourceTexels": 342086,
+    "unfilteredTexels": 156713,
+    "views": [
+      {
+        "id": "00",
+        "azimuth": 0,
+        "elevation": 0,
+        "visible": 99920,
+        "accepted": 92970,
+        "splats": 82137,
+        "sourceTexels": 19850,
+        "unfilteredTexels": 12660
+      },
+      {
+        "id": "01",
+        "azimuth": 22.5,
+        "elevation": 0,
+        "visible": 90025,
+        "accepted": 85787,
+        "splats": 75532,
+        "sourceTexels": 5988,
+        "unfilteredTexels": 875
+      },
+      {
+        "id": "02",
+        "azimuth": 45,
+        "elevation": 0,
+        "visible": 76004,
+        "accepted": 72191,
+        "splats": 69077,
+        "sourceTexels": 9692,
+        "unfilteredTexels": 892
+      },
+      {
+        "id": "03",
+        "azimuth": 67.5,
+        "elevation": 0,
+        "visible": 72531,
+        "accepted": 67457,
+        "splats": 59661,
+        "sourceTexels": 3109,
+        "unfilteredTexels": 429
+      },
+      {
+        "id": "04",
+        "azimuth": 90,
+        "elevation": 0,
+        "visible": 114251,
+        "accepted": 111507,
+        "splats": 102189,
+        "sourceTexels": 20081,
+        "unfilteredTexels": 12423
+      },
+      {
+        "id": "05",
+        "azimuth": 112.5,
+        "elevation": 0,
+        "visible": 122047,
+        "accepted": 119350,
+        "splats": 124152,
+        "sourceTexels": 4117,
+        "unfilteredTexels": 747
+      },
+      {
+        "id": "06",
+        "azimuth": 135,
+        "elevation": 0,
+        "visible": 147552,
+        "accepted": 145275,
+        "splats": 155567,
+        "sourceTexels": 3688,
+        "unfilteredTexels": 258
+      },
+      {
+        "id": "07",
+        "azimuth": 157.5,
+        "elevation": 0,
+        "visible": 160947,
+        "accepted": 158114,
+        "splats": 176747,
+        "sourceTexels": 1967,
+        "unfilteredTexels": 414
+      },
+      {
+        "id": "08",
+        "azimuth": 180,
+        "elevation": 0,
+        "visible": 164138,
+        "accepted": 161094,
+        "splats": 183579,
+        "sourceTexels": 86200,
+        "unfilteredTexels": 78420
+      },
+      {
+        "id": "09",
+        "azimuth": 202.5,
+        "elevation": 0,
+        "visible": 169516,
+        "accepted": 164591,
+        "splats": 183520,
+        "sourceTexels": 2518,
+        "unfilteredTexels": 184
+      },
+      {
+        "id": "10",
+        "azimuth": 225,
+        "elevation": 0,
+        "visible": 159388,
+        "accepted": 156136,
+        "splats": 165813,
+        "sourceTexels": 3605,
+        "unfilteredTexels": 641
+      },
+      {
+        "id": "11",
+        "azimuth": 247.5,
+        "elevation": 0,
+        "visible": 140549,
+        "accepted": 137594,
+        "splats": 141200,
+        "sourceTexels": 5883,
+        "unfilteredTexels": 1375
+      },
+      {
+        "id": "12",
+        "azimuth": 270,
+        "elevation": 0,
+        "visible": 127626,
+        "accepted": 124161,
+        "splats": 117107,
+        "sourceTexels": 19238,
+        "unfilteredTexels": 10723
+      },
+      {
+        "id": "13",
+        "azimuth": 292.5,
+        "elevation": 0,
+        "visible": 87897,
+        "accepted": 83264,
+        "splats": 82556,
+        "sourceTexels": 5451,
+        "unfilteredTexels": 769
+      },
+      {
+        "id": "14",
+        "azimuth": 315,
+        "elevation": 0,
+        "visible": 100330,
+        "accepted": 96067,
+        "splats": 95860,
+        "sourceTexels": 9352,
+        "unfilteredTexels": 918
+      },
+      {
+        "id": "15",
+        "azimuth": 337.5,
+        "elevation": 0,
+        "visible": 114775,
+        "accepted": 108759,
+        "splats": 96460,
+        "sourceTexels": 3753,
+        "unfilteredTexels": 378
+      },
+      {
+        "id": "16",
+        "azimuth": 0,
+        "elevation": 28,
+        "visible": 41131,
+        "accepted": 39416,
+        "splats": 32912,
+        "sourceTexels": 1750,
+        "unfilteredTexels": 334
+      },
+      {
+        "id": "17",
+        "azimuth": 22.5,
+        "elevation": 28,
+        "visible": 27644,
+        "accepted": 26717,
+        "splats": 25608,
+        "sourceTexels": 747,
+        "unfilteredTexels": 178
+      },
+      {
+        "id": "18",
+        "azimuth": 45,
+        "elevation": 28,
+        "visible": 22909,
+        "accepted": 21859,
+        "splats": 17484,
+        "sourceTexels": 1144,
+        "unfilteredTexels": 120
+      },
+      {
+        "id": "19",
+        "azimuth": 67.5,
+        "elevation": 28,
+        "visible": 54334,
+        "accepted": 50125,
+        "splats": 40472,
+        "sourceTexels": 554,
+        "unfilteredTexels": 33
+      },
+      {
+        "id": "20",
+        "azimuth": 90,
+        "elevation": 28,
+        "visible": 72418,
+        "accepted": 70821,
+        "splats": 72174,
+        "sourceTexels": 2409,
+        "unfilteredTexels": 612
+      },
+      {
+        "id": "21",
+        "azimuth": 112.5,
+        "elevation": 28,
+        "visible": 93564,
+        "accepted": 91594,
+        "splats": 100021,
+        "sourceTexels": 1682,
+        "unfilteredTexels": 76
+      },
+      {
+        "id": "22",
+        "azimuth": 135,
+        "elevation": 28,
+        "visible": 112448,
+        "accepted": 110797,
+        "splats": 129670,
+        "sourceTexels": 2216,
+        "unfilteredTexels": 171
+      },
+      {
+        "id": "23",
+        "azimuth": 157.5,
+        "elevation": 28,
+        "visible": 126725,
+        "accepted": 125022,
+        "splats": 150933,
+        "sourceTexels": 1096,
+        "unfilteredTexels": 52
+      },
+      {
+        "id": "24",
+        "azimuth": 180,
+        "elevation": 28,
+        "visible": 131514,
+        "accepted": 129932,
+        "splats": 161181,
+        "sourceTexels": 2832,
+        "unfilteredTexels": 1299
+      },
+      {
+        "id": "25",
+        "azimuth": 202.5,
+        "elevation": 28,
+        "visible": 134922,
+        "accepted": 133219,
+        "splats": 159614,
+        "sourceTexels": 2025,
+        "unfilteredTexels": 113
+      },
+      {
+        "id": "26",
+        "azimuth": 225,
+        "elevation": 28,
+        "visible": 126604,
+        "accepted": 124670,
+        "splats": 144565,
+        "sourceTexels": 1710,
+        "unfilteredTexels": 104
+      },
+      {
+        "id": "27",
+        "azimuth": 247.5,
+        "elevation": 28,
+        "visible": 114327,
+        "accepted": 112219,
+        "splats": 121571,
+        "sourceTexels": 1657,
+        "unfilteredTexels": 78
+      },
+      {
+        "id": "28",
+        "azimuth": 270,
+        "elevation": 28,
+        "visible": 99277,
+        "accepted": 96637,
+        "splats": 99337,
+        "sourceTexels": 3805,
+        "unfilteredTexels": 914
+      },
+      {
+        "id": "29",
+        "azimuth": 292.5,
+        "elevation": 28,
+        "visible": 73763,
+        "accepted": 71195,
+        "splats": 59419,
+        "sourceTexels": 1574,
+        "unfilteredTexels": 160
+      },
+      {
+        "id": "30",
+        "azimuth": 315,
+        "elevation": 28,
+        "visible": 36335,
+        "accepted": 34542,
+        "splats": 30682,
+        "sourceTexels": 1175,
+        "unfilteredTexels": 124
+      },
+      {
+        "id": "31",
+        "azimuth": 337.5,
+        "elevation": 28,
+        "visible": 46174,
+        "accepted": 44188,
+        "splats": 39959,
+        "sourceTexels": 1915,
+        "unfilteredTexels": 194
+      },
+      {
+        "id": "32",
+        "azimuth": 0,
+        "elevation": -24,
+        "visible": 96234,
+        "accepted": 91681,
+        "splats": 79212,
+        "sourceTexels": 4066,
+        "unfilteredTexels": 671
+      },
+      {
+        "id": "33",
+        "azimuth": 22.5,
+        "elevation": -24,
+        "visible": 98515,
+        "accepted": 93081,
+        "splats": 79885,
+        "sourceTexels": 5395,
+        "unfilteredTexels": 465
+      },
+      {
+        "id": "34",
+        "azimuth": 45,
+        "elevation": -24,
+        "visible": 106927,
+        "accepted": 100401,
+        "splats": 90254,
+        "sourceTexels": 6726,
+        "unfilteredTexels": 412
+      },
+      {
+        "id": "35",
+        "azimuth": 67.5,
+        "elevation": -24,
+        "visible": 115662,
+        "accepted": 109934,
+        "splats": 98200,
+        "sourceTexels": 6697,
+        "unfilteredTexels": 584
+      },
+      {
+        "id": "36",
+        "azimuth": 90,
+        "elevation": -24,
+        "visible": 140220,
+        "accepted": 133073,
+        "splats": 111457,
+        "sourceTexels": 9502,
+        "unfilteredTexels": 1300
+      },
+      {
+        "id": "37",
+        "azimuth": 112.5,
+        "elevation": -24,
+        "visible": 151391,
+        "accepted": 147915,
+        "splats": 133943,
+        "sourceTexels": 6096,
+        "unfilteredTexels": 593
+      },
+      {
+        "id": "38",
+        "azimuth": 135,
+        "elevation": -24,
+        "visible": 160515,
+        "accepted": 155528,
+        "splats": 143820,
+        "sourceTexels": 2819,
+        "unfilteredTexels": 406
+      },
+      {
+        "id": "39",
+        "azimuth": 157.5,
+        "elevation": -24,
+        "visible": 179607,
+        "accepted": 175619,
+        "splats": 161006,
+        "sourceTexels": 1781,
+        "unfilteredTexels": 170
+      },
+      {
+        "id": "40",
+        "azimuth": 180,
+        "elevation": -24,
+        "visible": 185699,
+        "accepted": 182305,
+        "splats": 167353,
+        "sourceTexels": 28987,
+        "unfilteredTexels": 21824
+      },
+      {
+        "id": "41",
+        "azimuth": 202.5,
+        "elevation": -24,
+        "visible": 186352,
+        "accepted": 182499,
+        "splats": 167133,
+        "sourceTexels": 2418,
+        "unfilteredTexels": 272
+      },
+      {
+        "id": "42",
+        "azimuth": 225,
+        "elevation": -24,
+        "visible": 174907,
+        "accepted": 169170,
+        "splats": 151420,
+        "sourceTexels": 2608,
+        "unfilteredTexels": 284
+      },
+      {
+        "id": "43",
+        "azimuth": 247.5,
+        "elevation": -24,
+        "visible": 159709,
+        "accepted": 156030,
+        "splats": 134226,
+        "sourceTexels": 5547,
+        "unfilteredTexels": 352
+      },
+      {
+        "id": "44",
+        "azimuth": 270,
+        "elevation": -24,
+        "visible": 139399,
+        "accepted": 131596,
+        "splats": 108556,
+        "sourceTexels": 7512,
+        "unfilteredTexels": 1394
+      },
+      {
+        "id": "45",
+        "azimuth": 292.5,
+        "elevation": -24,
+        "visible": 119336,
+        "accepted": 114730,
+        "splats": 103859,
+        "sourceTexels": 8794,
+        "unfilteredTexels": 700
+      },
+      {
+        "id": "46",
+        "azimuth": 315,
+        "elevation": -24,
+        "visible": 117705,
+        "accepted": 113774,
+        "splats": 101122,
+        "sourceTexels": 5577,
+        "unfilteredTexels": 405
+      },
+      {
+        "id": "47",
+        "azimuth": 337.5,
+        "elevation": -24,
+        "visible": 106473,
+        "accepted": 97897,
+        "splats": 84123,
+        "sourceTexels": 4778,
+        "unfilteredTexels": 213
+      }
+    ],
+    "transferredOrFilled": 98598
+  },
   "cameraChecks": [
     "UV used 2882905, overlap 8 pixels",
     "camera 0, clay overlap 0.999707, mismatch 278",
@@ -106,17 +609,17 @@
         "height": 1912
       }
     ],
-    "shared": 396912,
-    "old": 33.324,
-    "uv2K": 21.854,
-    "violet2K": 20.125
+    "shared": 396865,
+    "old": 33.305,
+    "uv2K": 22.184,
+    "violet2K": 20.444
   },
   "outputs": {
-    "Veyra-Animated-2K.glb": "a0b44f0707c9b053874fe462740a1cb56e9dbf7f7c21d7422f8e042c4f5b56d8",
-    "Veyra-Base-2K.glb": "cc392e29677bbd66ef033aa6a54448c6bd145ba49a733a8a799501450a7fbd30",
-    "Veyra-BaseColor-2K.png": "cf69cf976e51078182a6daef0a0f51921414d1913927706bb471de140da0c1ae",
-    "Veyra-Rig-2K.glb": "5a748c6c9ac5dff8f856cc9fb3103ff37e1b8cc95ca9af27635f5a5682baf658",
-    "Veyra-Violet-2K.glb": "4bf31709f0ee35349c818716a02d0aa6ac3f992eb45e3cc37206b797178d3c6c",
-    "Veyra.html": "7f350bdb0110eea94cae1b6f758883d2f979d1dc1b30739c431bb26ed37dcb64"
+    "Veyra-Animated-2K.glb": "d7ab11c229e4846887f64ab4999a4fd6d578486fb371cb9a10a8164c68bea59e",
+    "Veyra-Base-2K.glb": "9bcbeb87eb076bb66b432f2e0df6ee700cbafc35a5d0692f6734977a85f159c6",
+    "Veyra-BaseColor-2K.png": "562b8a53c198a1548674882ff5b0484a7ad825d887e6e35baf6f9756570d6a47",
+    "Veyra-Rig-2K.glb": "65eeffa47bbaa19f83708fe823763af93663a17542037c755974a872d8e117ae",
+    "Veyra-Violet-2K.glb": "2ddf03812f70bf8dd2716b07241b78ed13642e5b0733f543d94635c217c89640",
+    "Veyra.html": "a4e20e0c2936a8d5ba1b878c9cd64b969dd4863e3ac5d3b42afd4d1c9fddaabb"
   }
 }

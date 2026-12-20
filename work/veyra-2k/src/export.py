@@ -2,6 +2,7 @@
 
 from geometry import *
 import copy
+import base64
 from fringe import fit_fringe
 
 out = D / "output"
@@ -47,6 +48,9 @@ def change(src, dest, lining=False):
     if panels is not None:
         assert not panels[~keep].any()
         data = line_coat(j, data, panels[keep], runtime=src == game)
+        # The normal glTF texture remains usable independently of the runtime
+        # projection. Keep one local, indexed copy in the two Three.js assets.
+        data = attach_views(j, data)
     write(out / dest, j, data)
     new, jd = glb(out / dest)
     h = v["byteOffset"]
@@ -62,6 +66,37 @@ def change(src, dest, lining=False):
         start = new["bufferViews"][k]["byteOffset"]
         assert old[begin:end] == jd[start : start + view["byteLength"]]
     print(dest, len(jd), "bytes. Original rig and animation checks passed.", flush=True)
+
+
+def attach_views(j, data):
+    from scipy.spatial import cKDTree
+    src = (D / "bake/hair48/veyra-views.bin").read_bytes()
+    assert struct.unpack_from("<I",src,48*4)[0] == len(src)
+    j["materials"][0].setdefault("extras", {})["nano48"] = base64.b64encode(src).decode()
+    p = read(j,data)[0]
+    basep = read(*glb(base))[0]
+    rest = (p-p.min(0))/np.ptp(p,axis=0)*np.ptp(basep,axis=0)+basep.min(0)
+    def faces(name):
+        return np.fromfile(D / "bake" / name, "<f4").reshape(-1, 3, 9)
+    body, fringe, lining = faces("geo.bin"), faces("fringe.bin"), faces("cuffs.bin")
+    body = body[body[:,0,8]!=7]
+    fringe[:,:,8] = 7
+    mesh = np.concatenate((body,fringe,lining)).reshape(-1,9)
+    dist, idx = cKDTree(mesh[:,:3]).query(rest)
+    assert dist.max() < 0.00001
+    ids = mesh[idx,8].astype(int)
+    flags = np.zeros(len(p),dtype="<f4")
+    flags[np.isin(ids,[2,3,5,6,7,8,9,14,15,19,21,22,23,24])] = 1
+    flags[np.isin(ids,[0,25,26])] = 2
+    flags[(ids==1)&(rest[:,1] < .285)] = 2
+    data = pad(data)
+    attr = len(j["accessors"])
+    j["accessors"].append(dict(bufferView=len(j["bufferViews"]),count=len(flags),
+                               componentType=5126,type="SCALAR"))
+    j["bufferViews"].append(dict(buffer=0,byteOffset=len(data),
+                                 byteLength=flags.nbytes,target=34962))
+    j["meshes"][0]["primitives"][0]["attributes"]["_NANO"] = attr
+    return data + flags.tobytes()
 
 
 def coat_panels(j, data):

@@ -1,5 +1,7 @@
 node_modules/
 dist/
 work/record/
+work/veyra-clay-2k/bake/
+**/__pycache__/
 .DS_Store
 *.mp4

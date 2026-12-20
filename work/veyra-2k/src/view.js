@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { projectNano } from '../../../src/veil/nano.js'
 const el = (id) => document.getElementById(id)
 async function start() {
   const host = document.querySelector('main'),
@@ -51,13 +52,16 @@ async function start() {
     const m = o.material,
       lining = !!o.geometry.getAttribute('color')
     if (m.map) m.map.anisotropy = aniso
+    const violet = new T.MeshBasicMaterial({map:m.map,vertexColors:lining,side:m.side})
+    const load = projectNano(o, violet, m.userData.nano48, () => {dirty=true})
     parts.push({
       o,
+      load,
       lining,
       opts: {
         old: new T.MeshBasicMaterial({ map: old, side: T.DoubleSide }),
         uv: new T.MeshBasicMaterial({ map: m.map, side: T.DoubleSide }),
-        violet: new T.MeshBasicMaterial({ map: m.map, vertexColors: lining, side: m.side }),
+        violet,
         clay,
       },
     })
@@ -139,6 +143,7 @@ async function start() {
     dirty = true
   })
   new ResizeObserver(shape).observe(host)
+  await Promise.all(parts.filter(p=>p.load).map(p=>p.load(0)))
   shape()
   view('front')
   setMode(mode)

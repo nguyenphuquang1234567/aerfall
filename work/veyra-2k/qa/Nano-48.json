@@ -1,0 +1,1017 @@
+{
+  "html": "output/Veyra-Nano-48.html",
+  "triangles": 31900,
+  "totalOnSurface": 38858907,
+  "totalSource": 201326592,
+  "note": "RGB comparison in the browser against the decoded original at 2048 by 2048. Projected is surface only. FullFrame includes off-mesh contour and background points. UV mode is not included in this equality test.",
+  "checks": [
+    {
+      "id": 0,
+      "points": 948855,
+      "offMesh": 3245449,
+      "source": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "projected": {
+        "written": 948855,
+        "coverage": 0,
+        "delta": 0
+      },
+      "fullFrame": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "sha256": "c92394a1d191f9455b3154a0ef20856a4cdd0fa528128321c34b6507d44ac3f3"
+    },
+    {
+      "id": 1,
+      "points": 937312,
+      "offMesh": 3256992,
+      "source": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "projected": {
+        "written": 937312,
+        "coverage": 0,
+        "delta": 0
+      },
+      "fullFrame": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "sha256": "d70eb4457b61cb6aefcd9fbc26571a4ee17fce1865accb405c989c7886c056d2"
+    },
+    {
+      "id": 2,
+      "points": 835110,
+      "offMesh": 3359194,
+      "source": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "projected": {
+        "written": 835110,
+        "coverage": 0,
+        "delta": 0
+      },
+      "fullFrame": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "sha256": "80282158d10465db65cb68df2bd3be7addaef7fbe13926d97ecbcf6e25f1de35"
+    },
+    {
+      "id": 3,
+      "points": 701910,
+      "offMesh": 3492394,
+      "source": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "projected": {
+        "written": 701910,
+        "coverage": 0,
+        "delta": 0
+      },
+      "fullFrame": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "sha256": "d62ae1bd55096987036b22b434535bf5e648cf121303fb696ccdf2d83a7a1530"
+    },
+    {
+      "id": 4,
+      "points": 579958,
+      "offMesh": 3614346,
+      "source": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "projected": {
+        "written": 579958,
+        "coverage": 0,
+        "delta": 0
+      },
+      "fullFrame": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "sha256": "e817865f855f574c65a66aff18dce7b3a3bd6a04a947b78ba1848bf279dacfff"
+    },
+    {
+      "id": 5,
+      "points": 704710,
+      "offMesh": 3489594,
+      "source": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "projected": {
+        "written": 704710,
+        "coverage": 0,
+        "delta": 0
+      },
+      "fullFrame": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "sha256": "8b274f9c24e1149a9de11db3f6bb4ae9a9010cbed0061ded95c7ab1ce6f2093c"
+    },
+    {
+      "id": 6,
+      "points": 834622,
+      "offMesh": 3359682,
+      "source": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "projected": {
+        "written": 834622,
+        "coverage": 0,
+        "delta": 0
+      },
+      "fullFrame": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "sha256": "a6e9d9401ee713e09df8e6197e47a49574a8380dfdcfd81b091d72de001b3a58"
+    },
+    {
+      "id": 7,
+      "points": 928997,
+      "offMesh": 3265307,
+      "source": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "projected": {
+        "written": 928997,
+        "coverage": 0,
+        "delta": 0
+      },
+      "fullFrame": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "sha256": "1333b9fd1d11a2e39d5a1115945be707155f88d9726c36def49c67d2d6653fa2"
+    },
+    {
+      "id": 8,
+      "points": 948855,
+      "offMesh": 3245449,
+      "source": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "projected": {
+        "written": 948855,
+        "coverage": 0,
+        "delta": 0
+      },
+      "fullFrame": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "sha256": "3910fe79e098066a4d8564996a1de2d0f89ab412d89893cfd788fc375172e048"
+    },
+    {
+      "id": 9,
+      "points": 937312,
+      "offMesh": 3256992,
+      "source": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "projected": {
+        "written": 937312,
+        "coverage": 0,
+        "delta": 0
+      },
+      "fullFrame": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "sha256": "2722dcb93f9d702d08683ccc09ab8d4bb89bcc2f011d08e2dd8a23e4d0de6994"
+    },
+    {
+      "id": 10,
+      "points": 835110,
+      "offMesh": 3359194,
+      "source": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "projected": {
+        "written": 835110,
+        "coverage": 0,
+        "delta": 0
+      },
+      "fullFrame": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "sha256": "df9cef987e10cbe9257a9eb7ae89c386cb6c3a49bab25660f8df8e251df8924b"
+    },
+    {
+      "id": 11,
+      "points": 701910,
+      "offMesh": 3492394,
+      "source": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "projected": {
+        "written": 701910,
+        "coverage": 0,
+        "delta": 0
+      },
+      "fullFrame": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "sha256": "fe5288bd096250b687cbbc73f52f84a7ed8a4bd68304d702538b23fdde6694c2"
+    },
+    {
+      "id": 12,
+      "points": 579958,
+      "offMesh": 3614346,
+      "source": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "projected": {
+        "written": 579958,
+        "coverage": 0,
+        "delta": 0
+      },
+      "fullFrame": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "sha256": "d8ebdb8dbd84542ba912a576a865e6eb49f65facd0323cf50fde57cd276ebf1c"
+    },
+    {
+      "id": 13,
+      "points": 704710,
+      "offMesh": 3489594,
+      "source": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "projected": {
+        "written": 704710,
+        "coverage": 0,
+        "delta": 0
+      },
+      "fullFrame": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "sha256": "2fb901d428fdaab13b1fdfaba50aafd39cf306b6d808f09f6e1023ecab62138a"
+    },
+    {
+      "id": 14,
+      "points": 834622,
+      "offMesh": 3359682,
+      "source": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "projected": {
+        "written": 834622,
+        "coverage": 0,
+        "delta": 0
+      },
+      "fullFrame": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "sha256": "c4d7349368ac12df9e793c011c841997162e3310f04eb56b00c247bc093e8e90"
+    },
+    {
+      "id": 15,
+      "points": 928997,
+      "offMesh": 3265307,
+      "source": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "projected": {
+        "written": 928997,
+        "coverage": 0,
+        "delta": 0
+      },
+      "fullFrame": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "sha256": "32a5ac1734fb95cd4183836d31ef872945177181a0947a7eec693a873f0d724d"
+    },
+    {
+      "id": 16,
+      "points": 828878,
+      "offMesh": 3365426,
+      "source": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "projected": {
+        "written": 828878,
+        "coverage": 0,
+        "delta": 0
+      },
+      "fullFrame": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "sha256": "733c20ba84fe9b6791fbf58e8f7ea899936b08565b4f89b922ee0204fe1ad819"
+    },
+    {
+      "id": 17,
+      "points": 830930,
+      "offMesh": 3363374,
+      "source": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "projected": {
+        "written": 830930,
+        "coverage": 0,
+        "delta": 0
+      },
+      "fullFrame": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "sha256": "c828d523bba65c95ded90e79b5574874d5eb4c6c0323d8888ea9e5be1e372478"
+    },
+    {
+      "id": 18,
+      "points": 792182,
+      "offMesh": 3402122,
+      "source": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "projected": {
+        "written": 792182,
+        "coverage": 0,
+        "delta": 0
+      },
+      "fullFrame": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "sha256": "f8bd233062a3be0b7deb496ccb2a72a3757bbed99cbd2682ca2cff97837d630f"
+    },
+    {
+      "id": 19,
+      "points": 713436,
+      "offMesh": 3480868,
+      "source": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "projected": {
+        "written": 713436,
+        "coverage": 0,
+        "delta": 0
+      },
+      "fullFrame": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "sha256": "d257e47b9de96d3f7647fb82059519115dd3083bd1693723576753897783deec"
+    },
+    {
+      "id": 20,
+      "points": 688785,
+      "offMesh": 3505519,
+      "source": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "projected": {
+        "written": 688785,
+        "coverage": 0,
+        "delta": 0
+      },
+      "fullFrame": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "sha256": "0c6c200619f75986e868633796b6b55ce6afca6c8fa46e957f5ea839d608d490"
+    },
+    {
+      "id": 21,
+      "points": 770975,
+      "offMesh": 3423329,
+      "source": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "projected": {
+        "written": 770975,
+        "coverage": 0,
+        "delta": 0
+      },
+      "fullFrame": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "sha256": "a67c9b54e0f7c0bd39383ae4b6cfc06c7478814fe10ab2d3f292547f33b0fc4d"
+    },
+    {
+      "id": 22,
+      "points": 876812,
+      "offMesh": 3317492,
+      "source": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "projected": {
+        "written": 876812,
+        "coverage": 0,
+        "delta": 0
+      },
+      "fullFrame": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "sha256": "5db0955195d79b2e5beca3614aeebc0ef05998f787148ff3d587be966d002369"
+    },
+    {
+      "id": 23,
+      "points": 970639,
+      "offMesh": 3223665,
+      "source": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "projected": {
+        "written": 970639,
+        "coverage": 0,
+        "delta": 0
+      },
+      "fullFrame": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "sha256": "9996fe2aa14ad726e484f968088c33173006754a69a6acf08f111521cd618561"
+    },
+    {
+      "id": 24,
+      "points": 982049,
+      "offMesh": 3212255,
+      "source": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "projected": {
+        "written": 982049,
+        "coverage": 0,
+        "delta": 0
+      },
+      "fullFrame": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "sha256": "2e022437caf93ed4d953fb79604ab9e1398f83f50f75e4f1e874cc0a5251e3f4"
+    },
+    {
+      "id": 25,
+      "points": 959143,
+      "offMesh": 3235161,
+      "source": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "projected": {
+        "written": 959143,
+        "coverage": 0,
+        "delta": 0
+      },
+      "fullFrame": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "sha256": "a1518a761139c11d2547ba7c2233fc33b95323820ca652f9988bbcf4498bc562"
+    },
+    {
+      "id": 26,
+      "points": 856183,
+      "offMesh": 3338121,
+      "source": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "projected": {
+        "written": 856183,
+        "coverage": 0,
+        "delta": 0
+      },
+      "fullFrame": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "sha256": "5aa8f92c7ed39883b5a93a7fb9b185fa0851fff6e4de3a0a18159b293d4c750b"
+    },
+    {
+      "id": 27,
+      "points": 743268,
+      "offMesh": 3451036,
+      "source": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "projected": {
+        "written": 743268,
+        "coverage": 0,
+        "delta": 0
+      },
+      "fullFrame": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "sha256": "f6bc24067049ff4eff4b4f70229e1e1b4bea09c17970813de44043254d08ffdf"
+    },
+    {
+      "id": 28,
+      "points": 650315,
+      "offMesh": 3543989,
+      "source": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "projected": {
+        "written": 650315,
+        "coverage": 0,
+        "delta": 0
+      },
+      "fullFrame": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "sha256": "e438d0a4911391e156712b5de47c77b4d0e1455a760661ace2bfbea1ceed2a3d"
+    },
+    {
+      "id": 29,
+      "points": 682435,
+      "offMesh": 3511869,
+      "source": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "projected": {
+        "written": 682435,
+        "coverage": 0,
+        "delta": 0
+      },
+      "fullFrame": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "sha256": "7fdb3c5028d55e250c0b795e51a313ca6ca1c97c492eb834673f9f5f53324a9e"
+    },
+    {
+      "id": 30,
+      "points": 760918,
+      "offMesh": 3433386,
+      "source": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "projected": {
+        "written": 760918,
+        "coverage": 0,
+        "delta": 0
+      },
+      "fullFrame": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "sha256": "53c26ce86ac1dda0714bcc09b5f362e0f5fa46414df29cafeb48b4d44da3a8c2"
+    },
+    {
+      "id": 31,
+      "points": 823447,
+      "offMesh": 3370857,
+      "source": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "projected": {
+        "written": 823447,
+        "coverage": 0,
+        "delta": 0
+      },
+      "fullFrame": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "sha256": "7cd9f10893e6300362f91b5d2b4196192cd4ef165318490e16010ef08b2fad22"
+    },
+    {
+      "id": 32,
+      "points": 988885,
+      "offMesh": 3205419,
+      "source": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "projected": {
+        "written": 988885,
+        "coverage": 0,
+        "delta": 0
+      },
+      "fullFrame": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "sha256": "92bbdba61737d85d350b1eccb3685c1891b7b163e90bfa9ace7286734763a495"
+    },
+    {
+      "id": 33,
+      "points": 966345,
+      "offMesh": 3227959,
+      "source": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "projected": {
+        "written": 966345,
+        "coverage": 0,
+        "delta": 0
+      },
+      "fullFrame": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "sha256": "599de139d9d1a81877e1d769b19a6660369ddcd9eaa20b00f573b0ad21603d07"
+    },
+    {
+      "id": 34,
+      "points": 857892,
+      "offMesh": 3336412,
+      "source": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "projected": {
+        "written": 857892,
+        "coverage": 0,
+        "delta": 0
+      },
+      "fullFrame": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "sha256": "6982bd356b57f5653ccab6249e4b68a75e50824c538ebae3395b8ed9ace6d3db"
+    },
+    {
+      "id": 35,
+      "points": 741878,
+      "offMesh": 3452426,
+      "source": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "projected": {
+        "written": 741878,
+        "coverage": 0,
+        "delta": 0
+      },
+      "fullFrame": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "sha256": "82cec89fd7b319163463d92540427d58e7f975bf6822b40b8d2d031f2493bb44"
+    },
+    {
+      "id": 36,
+      "points": 642654,
+      "offMesh": 3551650,
+      "source": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "projected": {
+        "written": 642654,
+        "coverage": 0,
+        "delta": 0
+      },
+      "fullFrame": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "sha256": "408364dc0fe1a0f6a61fa2bb2ae143a9daf08dd93b28f91be2b81d1d11372a30"
+    },
+    {
+      "id": 37,
+      "points": 684932,
+      "offMesh": 3509372,
+      "source": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "projected": {
+        "written": 684932,
+        "coverage": 0,
+        "delta": 0
+      },
+      "fullFrame": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "sha256": "5cfc1a1c602c24586ac28bd97491194cf01133d46380fd256c3fcb655e94ca97"
+    },
+    {
+      "id": 38,
+      "points": 766940,
+      "offMesh": 3427364,
+      "source": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "projected": {
+        "written": 766940,
+        "coverage": 0,
+        "delta": 0
+      },
+      "fullFrame": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "sha256": "033504fdfe7e638d9f924ff76587afa6baf27d33ecb57cc8692f4ea04c21b490"
+    },
+    {
+      "id": 39,
+      "points": 838526,
+      "offMesh": 3355778,
+      "source": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "projected": {
+        "written": 838526,
+        "coverage": 0,
+        "delta": 0
+      },
+      "fullFrame": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "sha256": "4e32700ce197b32b6cff1edc8530498fe94c0c38027916f173a1a1b5dc09554c"
+    },
+    {
+      "id": 40,
+      "points": 845073,
+      "offMesh": 3349231,
+      "source": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "projected": {
+        "written": 845073,
+        "coverage": 0,
+        "delta": 0
+      },
+      "fullFrame": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "sha256": "2a934fb4768d99fee0a61bc806ae7c3596783a61035ec12c264f0730f87f7dff"
+    },
+    {
+      "id": 41,
+      "points": 843844,
+      "offMesh": 3350460,
+      "source": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "projected": {
+        "written": 843844,
+        "coverage": 0,
+        "delta": 0
+      },
+      "fullFrame": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "sha256": "1de8328e702e3a9affb5b1e9fe572f714a47bdff787dc9bb21343f0a5658983d"
+    },
+    {
+      "id": 42,
+      "points": 798984,
+      "offMesh": 3395320,
+      "source": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "projected": {
+        "written": 798984,
+        "coverage": 0,
+        "delta": 0
+      },
+      "fullFrame": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "sha256": "7d383b29ee8ad537aa14bbfaf4aabdcda6743d9987a8c0009d6580f4dc952a9f"
+    },
+    {
+      "id": 43,
+      "points": 717758,
+      "offMesh": 3476546,
+      "source": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "projected": {
+        "written": 717758,
+        "coverage": 0,
+        "delta": 0
+      },
+      "fullFrame": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "sha256": "32dcca2d7f536e12ded61fd61badc935e75c6705f360e29c217a274a5412c86d"
+    },
+    {
+      "id": 44,
+      "points": 679923,
+      "offMesh": 3514381,
+      "source": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "projected": {
+        "written": 679923,
+        "coverage": 0,
+        "delta": 0
+      },
+      "fullFrame": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "sha256": "09c80089fcaeec86bfb69f2c50d7da4154f2e5df6490837d74d43ea105cb62ea"
+    },
+    {
+      "id": 45,
+      "points": 767104,
+      "offMesh": 3427200,
+      "source": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "projected": {
+        "written": 767104,
+        "coverage": 0,
+        "delta": 0
+      },
+      "fullFrame": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "sha256": "e3a898e2f219c178b25b00a8fe04f24b83b88f618bf8f12e299b439b7e5b0596"
+    },
+    {
+      "id": 46,
+      "points": 873444,
+      "offMesh": 3320860,
+      "source": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "projected": {
+        "written": 873444,
+        "coverage": 0,
+        "delta": 0
+      },
+      "fullFrame": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "sha256": "17bc1af8a7e807d16f025a7654ac61bd1b1a3c304ccb749c1bef034bf68f290e"
+    },
+    {
+      "id": 47,
+      "points": 971382,
+      "offMesh": 3222922,
+      "source": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "projected": {
+        "written": 971382,
+        "coverage": 0,
+        "delta": 0
+      },
+      "fullFrame": {
+        "written": 4194304,
+        "coverage": 0,
+        "delta": 0
+      },
+      "sha256": "a3d9764f6b18757b1145df77e75715362739ee034bc7d774e1fa83449aa94f86"
+    }
+  ]
+}

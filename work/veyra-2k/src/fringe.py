@@ -1,99 +1,138 @@
-"""Round the open contour of Veyra's bangs in the 2K exports."""
+"""Fit the fringe to the frontal Nano render and keep its original rig."""
 
 from collections import defaultdict
 from functools import lru_cache
 
 import numpy as np
 from scipy.spatial import cKDTree
+from scipy.sparse import coo_matrix
+from scipy.sparse.linalg import spsolve
+from scipy.sparse.csgraph import laplacian
+from scipy.optimize import minimize
 
 from geometry import D, read
+from cuffs import lining_mesh
 
-# Control cage in the original 2048px front camera, relative to the centerline.
-# Indices refer to the 686 distinct positions of the front hair in veyra-base.
-# X,Y describe the sweep. Z is depth, in the same units as the projection.
-GUIDES = {
-    # Left temple. Blend the jagged seam between the two locks into a shallow fold.
-    176: (-88.8, 378.5, 86.7),
-    171: (-90, 372.2, 85.4),
-    189: (-85.7, 372.5, 89.8),
-    191: (-82.9, 375.1, 92.5),
-    203: (-79.3, 375.6, 96.5),
-    217: (-76, 372, 101),
-    226: (-71, 362.4, 107),
-    238: (-63.7, 350.2, 115),
-    250: (-55.2, 337.6, 126),
-    # Left parting and fine strand.
-    256: (-48.7, 328.4, 134),
-    266: (-43, 324, 139),
-    265: (-42.3, 330.5, 141),
-    264: (-42.1, 336.8, 142.3),
-    263: (-41.5, 343, 143.5),
-    268: (-40.7, 350, 144),
-    270: (-39.7, 357, 144.2),
-    272: (-38.4, 363, 143.4),
-    274: (-36.8, 369, 142),
-    279: (-35.1, 374.5, 140.7),
-    287: (-33.6, 380, 139.2),
-    295: (-31.8, 384.2, 137.5),
-    300: (-27.9, 384.1, 139.2),
-    296: (-29.3, 379.4, 141.6),
-    292: (-31, 374, 143.4),
-    290: (-32.4, 368.7, 144.7),
-    288: (-33.5, 363, 146.1),
-    285: (-34.4, 357.5, 146.8),
-    280: (-35.1, 350.7, 147),
-    276: (-35.3, 344, 146.7),
-    284: (-33.8, 340.7, 146.6),
-    293: (-30.6, 344.4, 147.8),
-    # Broad central lock. Give the lower hem a continuous arc.
-    301: (-28.2, 352.5, 147.8),
-    303: (-25, 361.4, 147),
-    309: (-21.1, 370.3, 146),
-    317: (-16.7, 378.4, 144.6),
-    321: (-11.1, 385, 143.2),
-    337: (-3, 388.6, 143.3),
-    348: (4.1, 390, 143.4),
-    358: (10.2, 390.3, 142.7),
-    369: (18.6, 389.2, 140.4),
-    389: (25.5, 385.6, 137.4),
-    386: (24.9, 378.2, 140.2),
-    379: (23.8, 371, 143.4),
-    # Right parting, thin strand and temple.
-    383: (24.9, 364.8, 144.1),
-    392: (28.7, 368.8, 142.7),
-    399: (32.1, 375.7, 140.2),
-    408: (35.4, 381, 137.7),
-    417: (37.8, 383.5, 134.7),
-    418: (40.7, 383.4, 133.1),
-    421: (41.4, 381.6, 133),
-    419: (40.5, 377.8, 135),
-    414: (38.4, 371, 137.2),
-    412: (36.8, 365, 139.4),
-    410: (35.1, 357.2, 141.7),
-    401: (33.9, 345.3, 143.5),
-    402: (34, 333.7, 143.2),
-    403: (34.5, 324, 142.2),
-    404: (35.2, 315.4, 139.2),
-    420: (41, 324.5, 135.5),
-    429: (49.9, 339, 130),
-    433: (57.6, 353.2, 122.3),
-    444: (64.9, 366, 114),
-    453: (69.6, 373.2, 107.9),
-    462: (74.4, 376.9, 102.3),
-    482: (79.4, 377, 96.3),
-    491: (82.8, 375, 93.4),
-    498: (86, 372.5, 89),
-    515: (90, 372.2, 85.4),
-    508: (88.8, 378.5, 86.7),
-    # Turn the two narrow cheek tips back toward the face.
-    241: (-63.9, 418.7, 102.5),
-    247: (-61.5, 421.3, 104.7),
-    242: (-63.4, 422.9, 102.2),
-    243: (-63.1, 421.1, 103.1),
-    443: (63.9, 418.7, 102.5),
-    436: (61.5, 421.3, 104.7),
-    440: (63.4, 422.9, 102.2),
-    441: (63.1, 421.1, 103.1),
+# Measured along the outer ink of reference/Nano-Front-2K.jpg, shown at 3x in
+# the 280x225 crop starting at (884,275). Keep the existing depth profile.
+# Ease the corners of the central lock and leave the fine tips a little
+# wider than a single sample of the 2K atlas before subdivision.
+TRACE = {
+    176: (167, 326),
+    171: (165, 310),
+    189: (167, 316),
+    191: (170, 324),
+    203: (183, 302),
+    217: (201, 271),
+    226: (223, 236),
+    238: (245, 202),
+    250: (266, 168),
+    256: (283, 140),
+    266: (293, 124),
+    265: (291, 146),
+    264: (290, 175),
+    263: (292, 202),
+    268: (296, 227),
+    270: (301, 247),
+    272: (306, 264),
+    274: (311, 279),
+    279: (317, 294),
+    287: (322, 305),
+    295: (324, 313),
+    300: (331, 315),
+    296: (329, 301),
+    292: (324, 288),
+    290: (322, 270),
+    288: (320, 254),
+    285: (319, 236),
+    280: (318, 213),
+    276: (318, 189),
+    284: (317, 161),
+    293: (325, 197),
+    301: (334, 228),
+    303: (345, 257),
+    309: (357, 284),
+    317: (373, 312),
+    321: (392, 334),
+    337: (413, 339),
+    348: (433, 340),
+    358: (451, 340),
+    369: (471, 340),
+    389: (467, 322),
+    386: (461, 295),
+    379: (457, 271),
+    383: (455, 255),
+    392: (466, 294),
+    399: (478, 317),
+    408: (489, 332),
+    417: (496, 337),
+    418: (501, 337),
+    421: (498, 329),
+    419: (495, 323),
+    414: (492, 302),
+    412: (491, 282),
+    410: (491, 262),
+    401: (491, 248),
+    402: (535, 322),
+    403: (518, 247),
+    404: (520, 154),
+    420: (541, 156),
+    429: (562, 191),
+    433: (582, 226),
+    444: (602, 255),
+    453: (622, 279),
+    462: (642, 302),
+    482: (659, 314),
+    491: (662, 317),
+    498: (670, 326),
+    515: (675, 309),
+    508: (673, 326),
+    187: (175, 349),
+    195: (183, 370),
+    202: (191, 388),
+    211: (199, 401),
+    216: (207, 413),
+    223: (217, 425),
+    228: (228, 434),
+    235: (239, 440),
+    241: (245, 441),
+    247: (249, 444),
+    242: (243, 446),
+    234: (223, 444),
+    225: (210, 442),
+    219: (197, 438),
+    200: (181, 431),
+    188: (166, 421),
+    181: (154, 410),
+    165: (143, 398),
+    155: (131, 382),
+    145: (119, 363),
+    130: (111, 345),
+    116: (105, 324),
+    105: (101, 299),
+    499: (665, 349),
+    490: (657, 370),
+    486: (649, 388),
+    473: (641, 401),
+    470: (633, 413),
+    461: (623, 425),
+    457: (612, 434),
+    449: (601, 440),
+    443: (595, 441),
+    436: (591, 444),
+    440: (597, 446),
+    448: (617, 444),
+    459: (630, 442),
+    467: (643, 438),
+    484: (659, 431),
+    497: (674, 421),
+    503: (686, 410),
+    519: (697, 398),
+    531: (709, 382),
+    539: (721, 363),
+    553: (729, 345),
+    564: (735, 324),
+    576: (739, 299),
 }
 
 
@@ -125,7 +164,9 @@ def refine(points, triangles, uv):
     result = list(points)
     for i in active:
         left, right = boundary[i]
-        result[i] = 0.75 * points[i] + 0.125 * (points[left] + points[right])
+        # The short lock at the right parting is only two edges long.
+        weight = 0.105 if i == 402 else 0.125
+        result[i] = points[i] + weight * (points[left] + points[right] - 2 * points[i])
     for i, ring in neighbors.items():
         if i not in boundary and any(v in active for v in ring):
             weight = 3 / 8 if len(ring) > 3 else 9 / 16
@@ -174,19 +215,97 @@ def refine(points, triangles, uv):
 def hairstyle():
     src = np.load(D / "bake/geom.npz")
     p, t, uv = src["p"], src["t"], src["uv"]
-    hair = t[src["lab"][t[:, 0]] == 7]
+    source = np.flatnonzero(src["lab"][t[:, 0]] == 7)
+    hair = t[source]
     points, indices = np.unique(p[hair].reshape(-1, 3), axis=0, return_inverse=True)
     assert len(points) == 686 and len(hair) == 1109
     scale = np.array([1, -1, 1]) * (2048 / 1.075)
     center = np.array([0, 1024, 0])
     cage = points * scale + center
-    for i, xyz in GUIDES.items():
-        cage[i] = xyz
     triangles = indices.reshape(-1, 3)
-    corners = uv[hair].astype(float)
+
+    edges = triangles[:, [0, 1, 1, 2, 2, 0]].reshape(-1, 2)
+    graph = coo_matrix((np.ones(len(edges)), edges.T), shape=(len(cage), len(cage)))
+    L = laplacian(graph + graph.T).tocsr()
+    delta = np.zeros_like(cage)
+    for i, (x, y) in TRACE.items():
+        delta[i, :2] = [x / 3 - 140, y / 3 + 275] - cage[i, :2]
+    # Give the swept left temple clearance over the brow. Smooth out
+    # depth along the finer tips so they retain width in oblique views.
+    depth = {
+        171: 88.0, 189: 91.2, 191: 94.3, 203: 99.5, 217: 106.4,
+        226: 113.4, 238: 120.8, 250: 128.9, 256: 134.5,
+        295: 138.0, 300: 138.7, 321: 141.5, 369: 141.0, 389: 142.0,
+        386: 143.0, 379: 144.0, 408: 136.0, 417: 134.0, 418: 133.8,
+        421: 134.9, 419: 135.8, 402: 139.0, 403: 141.2,
+    }
+    for i, z in depth.items():
+        delta[i, 2] = z - cage[i, 2]
+    free = np.where(
+        (~np.isin(np.arange(len(cage)), list(TRACE)))
+        & (cage[:, 2] > 60)
+        & (cage[:, 1] > 282)
+        & (abs(cage[:, 0]) < 108)
+    )[0]
+    delta[free] = spsolve(L[free][:, free], (-L @ delta)[free])
+    # The inner points must follow the traced edges without folding the cheek
+    # tips. Penalise loss of oriented area in each triangle's local plane.
+    def tri_normals(v):
+        a, b, c = v[triangles].transpose(1, 0, 2)
+        return np.cross(b - a, c - a)
+
+    ref = tri_normals(cage)
+    norm2 = (ref * ref).sum(axis=1)
+    axis = ref / norm2[:, None]
+    anchored = cage + delta
+    selected = np.flatnonzero(np.linalg.norm(delta, axis=1) > 0)
+    stiffness = np.where(np.isin(selected, list(TRACE)), 10.0, 1.0)[:, None]
+
+    def score(offset):
+        trial = anchored.copy()
+        dv = offset.reshape(-1, 3)
+        trial[selected] += dv
+        a, b, c = trial[triangles].transpose(1, 0, 2)
+        ratio = (np.cross(b - a, c - a) * axis).sum(axis=1)
+        loss = np.minimum(ratio - 0.34, 0)
+        normal = axis * loss[:, None] * 1800.0
+        grad = np.zeros_like(trial)
+        for index, side in zip(triangles.T, (b - c, c - a, a - b)):
+            np.add.at(grad, index, np.cross(side, normal))
+        return 0.5 * (stiffness * dv * dv).sum() + 900 * (loss * loss).sum(), (
+            grad[selected] + stiffness * dv
+        ).ravel()
+
+    res = minimize(
+        score,
+        np.zeros(len(selected) * 3),
+        method="L-BFGS-B",
+        jac=True,
+        options={"maxiter": 400, "ftol": 1e-10},
+    )
+    cage = anchored.copy()
+    cage[selected] += res.x.reshape(-1, 3)
+    ratio = (tri_normals(cage) * axis).sum(axis=1)
+    assert ratio.min() > 0.12, ratio.min()
+
+    # Keep the source triangle ID for visibility queries on the side locks.
+    corners = np.dstack((uv[hair].astype(float), np.repeat(source[:, None], 3, axis=1)))
     for _ in range(2):
         cage, triangles, corners = refine(cage, triangles, corners)
+    assert len(triangles) == 4079
+    # Reject collapsed triangles after fitting the hair to the image.
+    radii = np.linalg.norm(
+        np.cross(
+            cage[triangles[:, 1]] - cage[triangles[:, 0]],
+            cage[triangles[:, 2]] - cage[triangles[:, 0]],
+        ),
+        axis=1,
+    )
+    assert np.min(radii) > 1e-5
 
+    source = corners[:, 0, 2]
+    assert np.all(corners[:, :, 2] == source[:, None])
+    corners = corners[:, :, :2]
     positions = (cage - center) / scale
     a, b, c = positions[triangles].transpose(1, 0, 2)
     cross = np.cross(b - a, c - a)
@@ -209,23 +328,27 @@ def hairstyle():
         normals[ids],
         vertices[:, 1:],
         remap.reshape(-1, 3),
+        source,
     )
 
 
 def fit_fringe(j, data):
     """Replace the front hair and retain the original GLB's attribute layout."""
-    old, origin, span, hair, smooth, coords, faces = hairstyle()
+    old, origin, span, hair, smooth, coords, faces, _ = hairstyle()
     p, n, uv, tri = read(j, data)
     size = np.ptp(p, axis=0)
     offset = p.min(0)
-    distance, _ = cKDTree(old).query((p - offset) / size * span + origin)
+    rest = (p - offset) / size * span + origin
+    distance, _ = cKDTree(old).query(rest)
     on_hair = distance < 1.0e-6
     assert np.ptp(on_hair[tri].astype(int), axis=1).max() == 0
     keep = ~on_hair[tri[:, 0]]
     assert (~keep).sum() == 1109
     body_count = int((~on_hair).sum())
     remap = np.cumsum(~on_hair) - 1
-    indices = np.vstack((remap[tri[keep]], faces + body_count))
+    lining, inner, inner_uv, caps = lining_mesh()
+    indices = np.vstack((remap[tri[keep]], faces + body_count,
+                         caps + body_count + len(hair)))
     assert indices.max() <= np.iinfo(tri.dtype).max
 
     prim = j["meshes"][0]["primitives"][0]
@@ -235,11 +358,19 @@ def fit_fringe(j, data):
     index = accessors[prim["indices"]]
     index["count"] = indices.size
     replace = {index["bufferView"]: indices.astype(tri.dtype).tobytes()}
-    rows = np.r_[np.where(~on_hair)[0], np.full(len(hair), np.argmax(on_hair))]
+    # Copy the original forearm skin weights, independently on either side.
+    # Do not use a nearby finger, which would pull the lining when flexed.
+    px = rest * (2048/1.075)
+    sleeve = np.where((np.abs(px[:,0])>490) & (np.abs(px[:,0])<574)
+                      & ((px[:,2] < -5) | (px[:,2] > 62) | (px[:,1] < 399))
+                      & (px[:,1] < 470) & (px[:,1] > 80))[0]
+    nearest = sleeve[cKDTree(rest[sleeve]).query(lining)[1]]
+    assert np.all(rest[nearest,0]*lining[:,0]>0)
+    rows = np.r_[np.where(~on_hair)[0], np.full(len(hair), np.argmax(on_hair)), nearest]
     values = {
-        "POSITION": (hair - origin) / span * size + offset,
-        "NORMAL": smooth,
-        "TEXCOORD_0": coords,
+        "POSITION": (np.vstack([hair,lining]) - origin) / span * size + offset,
+        "NORMAL": np.vstack([smooth,inner]),
+        "TEXCOORD_0": np.vstack([coords,inner_uv]),
     }
     for key, num in attrs.items():
         acc = accessors[num]
@@ -286,3 +417,15 @@ def fit_fringe(j, data):
         v.update(byteOffset=len(result), byteLength=len(block))
         result.extend(block)
     return bytes(result), keep
+
+
+if __name__ == "__main__":
+    # The baker needs the final smoothed vertices to align the color and rim.
+    _, _, _, p, n, uv, tri, source = hairstyle()
+    packed = np.column_stack((p, uv, n, np.zeros(len(p))))[tri]
+    packed[:, :, -1] = source[:, None]
+    packed.astype("<f4").tofile(D / "bake/fringe.bin")
+    p, n, uv, tri = lining_mesh()
+    np.column_stack((p, uv, n, np.full(len(p), 26)))[tri].astype("<f4").tofile(
+        D / "bake/cuffs.bin"
+    )

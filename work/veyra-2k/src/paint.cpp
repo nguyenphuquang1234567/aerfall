@@ -1,53 +1,23 @@
-// Bake from six 2K Nano Banana 3 projections into Veyra's original TEXCOORD_0.
+// Keep the six-view pass outside the revised hair and jacket. All hair,
+// including the fitted fringe, receives RGB from the 48-view splats.
 // Positions, UVs and camera vectors are in glTF coordinates (Y up).
 #include "surface.hpp"
+#include "locks.hpp"
 #include <set>
 #include <numeric>
 #include <tuple>
 using V=Vec;
-const V cloth{65,56,73}, ink{43,34,52}, hair{225,213,233}, plum{112,75,121}, gold{211,185,166}, skin{251,237,231};
+const V cloth{65,56,73}, ink{43,34,52}, plum{112,75,121}, gold{211,185,166}, skin{251,237,231};
 vector<Camera> cams;
 Image design;
 float bandY[4096];
 vector<vector<int>> silhouette;
-vector<int> hairEdge,faceEdge;
-// A one-pixel stair step in the ID mask becomes very visible in close-up.
-// Trace the actual open edge in projection space for a continuous ink width.
-struct Bangs {
-    vector<pair<V,V>> segments;
-    void prep(const Camera& camera) {
-        map<array<float,6>,int> edges;
-        for(const auto& f:faces) if(f.id()==7) {
-            array<V,3> v{f.a.p,f.b.p,f.c.p};
-            for(int i=0;i<3;i++){
-                auto a=v[i], b=v[(i+1)%3];
-                if(tie(a.x,a.y,a.z)>tie(b.x,b.y,b.z))swap(a,b);
-                ++edges[{a.x,a.y,a.z,b.x,b.y,b.z}];
-            }
-        }
-        for(const auto& [e,count]:edges) if(count==1){
-            V a=camera.proj({e[0],e[1],e[2]}), b=camera.proj({e[3],e[4],e[5]});
-            if(max(a.z,b.z)<50 || min(a.y,b.y)>445)continue;
-            a.z*=.23f;
-            b.z*=.23f;
-            segments.emplace_back(a,b-a);
-        }
-    }
-    float distance(V pos) const {
-        pos.z*=.23f;
-        float closest=16;
-        for(auto [start,dir]:segments){
-            V v=pos-start;
-            V delta=v-dir*sat(v.dot(dir)/dir.dot(dir));
-            closest=min(closest,delta.dot(delta));
-        }
-        return sqrtf(closest);
-    }
-} bangs;
+vector<int> faceEdge;
 bool in(int id,initializer_list<int> options){return find(options.begin(),options.end(),id)!=options.end();}
-bool hairId(int i){return in(i,{3,5,6,7,8,9,14,22,23});}
 bool brim(int c){return in(c,{0,1,46,48});}
 bool panels(int c){return in(c,{2,4,6,8});}
+#include "fringe.hpp"
+#include "outfit.hpp"
 struct Rim {
   vector<V> edge;
   // The original underside has very long tris which cross the top near the back.
@@ -127,7 +97,84 @@ V hatBrim(int i, V p,const Samples& s){
     col=mix(mix(gold,V{233,211,185},.22f+.14f*sinf(38*p.x)),col,ramp(stripe-.00065f,stripe+.0002f,d));
     return mix(ink,col,ramp(.00009f,.0008f,d));
 }
-V faceColor(V p,const Samples& s){
+// Curve coordinates follow the supplied 662 px eye study. Work in frontal
+// projection before UV rasterization, so both eyes have the same ink width
+// even though their texture islands are rotated and compressed differently.
+namespace lids {
+struct Knot { float x,y; };
+template<size_t N> float curve(const Knot (&p)[N], float x) {
+    for (size_t j=1;j<N;++j) {
+        if (x>p[j].x) continue;
+        const auto a=p[j-1],b=p[j];
+        return a.y+(b.y-a.y)*sat((x-a.x)/(b.x-a.x));
+    }
+    return p[N-1].y;
+}
+V sample(float rx, float ry, V old, V base, float& coverage) {
+    const bool left=rx<588.1f;
+    const float x=148.f+(left?rx-558.65f:618.8f-rx)*5.975f;
+    const float y=95.f+(ry-(left?226.15f:226.45f))*5.78f;
+    if (x < -9 || x > 246 || y < -10 || y>122) return old;
+    // The two outward flicks and the pointed wing belong to the same
+    // contour. No strokes of hair from the front painting cross this edge.
+    static constexpr Knot upper[]={
+        {1,68},{19,58.5},{36,52.5},{54,45},{39,32},{59,37.5},
+        {76,33},{73,27},{92,26},{102,18},{114,25},{130,26.5},
+        {148,28.5},{164,32},{179,36.5},{194,43},{205,48.5},
+        {218,52},{208,55},{222,71},{233,88}
+    };
+    static constexpr Knot lower[]={
+        {1,68},{20,76},{29,82},{43,96},{48,78},{54,73},
+        {65,64},{78,57},{93,53},{110,51},{130,51},{150,52},
+        {164,56},{179,61},{193,68},{207,74},{220,79},{233,88}
+    };
+    // Short lashes turn back on themselves. Sample their 2D outline.
+    bool inside=false;
+    float distance2=16;
+    auto edge=[&](Knot a, Knot b) {
+        if ((a.y>y)!=(b.y>y) && x<a.x+(b.x-a.x)*(y-a.y)/(b.y-a.y)) inside=!inside;
+        float dx=b.x-a.x,dy=b.y-a.y;
+        float t=sat(((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy));
+        float u=x-a.x-dx*t,v=y-a.y-dy*t;
+        distance2=min(distance2,u*u+v*v);
+    };
+    for (size_t i=1;i<size(upper);i++) edge(upper[i-1],upper[i]);
+    // The outer tip hooks back below the white of the eye, whereas the
+    // shadow follows the lower rim without turning back.
+    constexpr size_t wing=3;
+    for (size_t i=1;i<size(lower);i++) {
+        if (i==wing+1) {
+            edge(lower[wing],{64,118});
+            edge({64,118},{52,95});
+            edge({52,95},lower[i]);
+        } else edge(lower[i-1],lower[i]);
+    }
+    const float bottom=curve(lower,x);
+    const float under=y-bottom;
+    // Keep the original iris, pupils, glints and lower lids intact.
+    const float aa=ramp(-2.1f,2.1f,sqrtf(distance2)*(inside?1.f:-1.f));
+    const float patch=ramp(-9,1,x)*ramp(246,233,x)*ramp(-10,1,y);
+    const float outer=ramp(88,80,x);
+    const float inner=ramp(200,207,x);
+    const float reach=max(outer*ramp(122,103,y),inner*ramp(101,83,y));
+    const float fade=patch*max(reach,ramp(-1,-4,under));
+    if(fade<=0 && aa<=0) return old;
+    coverage=max(fade,aa);
+    const float crease=9.7f+.00225f*(x-123)*(x-123);
+    float fold=ramp(104,122,x)*ramp(217,189,x)*ramp(4.2f,.8f,abs(y-crease));
+    V col=mix(base,V{164,129,124},.83f*fold);
+    // Narrow, cool shadow cast on the sclera immediately below the rim.
+    float white=ramp(40,47,x-.45f*max(0.f,y-80))*ramp(92,86,x)*ramp(110,90,y);
+    V sclera=mix(V{202,193,201},V{254,251,252},ramp(15,25,under));
+    col=mix(col,sclera,white*ramp(-4,1,under));
+    const float center=ramp(62,112,x)*ramp(211,179,x);
+    V line=mix(V{73,47,61},V{79,56,74},center);
+    float rim=ramp(-15,-5,under)+.8f*ramp(-17,-23,under);
+    line=mix(line,V{54,31,50},rim*ramp(30,81,x)*ramp(232,195,x));
+    return mix(mix(old,col,fade),line,aa);
+}
+}
+V faceColor(V p,const Samples& s, float& lid){
     float x=s.pos[0].x,y=s.pos[0].y,ax=abs(x-1024);
     V base=mix(V{228,190,190},skin,ramp(.006,.051,p.z));
     if(p.y<.292f)base=mix(V{212,171,176},base,ramp(.269,.292,p.y));
@@ -147,8 +194,7 @@ V faceColor(V p,const Samples& s){
         float f=max(eye,mouth);
         if((original.x>182&&original.z>original.x+3)&&y<371)f=0;
         c=mix(c,original,f);
-        // Retain the original eye projection, including the fine lid crease
-        // and outer lash tips. Remove the drawn fringe only above the lid.
+        // Remove painted fringe from the skin above the eyes.
         const float outward = abs(rx - 588.1f);
         // Match the two visible arcs in the design in reference coordinates.
         const float browOffset = outward - 34.f;
@@ -162,13 +208,14 @@ V faceColor(V p,const Samples& s){
                          + 1.25f*ramp(41,44,outward) + 2.35f*ramp(47.5f,49.5f,outward)
                          + 4.0f*ramp(22,18,outward);
         c = mix(clean,c,ramp(edge-.8f,edge+.65f,ry));
+        c = lids::sample(rx,ry,c,base,lid);
     }
     const int ix=int(x)+S*int(y);
     float att=ramp(1.f,5.2f,faceEdge[ix]);
     c=mix(c,mix(c,V{165,120,141},.26f),ramp(0,.5,1-att)*ramp(455,400,y)*ramp(.025,.048,p.z));
     return c;
 }
-V bakeColor(int i,V p,V n){
+V bakeColor(int i,V p,V n,float& lid){
     int id=faces[i].id(),ch=chart[i];
     Samples s(i,p,n);
     float ax=abs(p.x),y=p.y,z=p.z,fx=s.pos[0].x,fy=s.pos[0].y;
@@ -181,44 +228,14 @@ V bakeColor(int i,V p,V n){
         }
         return col;
     }
-    if(id==1&&in(ch,{27,28,45}))return faceColor(p,s);
+    if(id==1&&in(ch,{27,28,45}))return faceColor(p,s,lid);
     if(id==4&&ax<.0125f&&z>.053f&&y>.211f&&y<.248f&&s.vis[0])return s.rgb[0];
-    if(id==7&&z>.022f&&fy<443){
-        float dx=fx-1024.0f;
-        float shadow=fy-(319+.235f*dx+.0037f*dx*dx);
-        V c=s.rgb[0];float l=c.luma();
-        V fallback=mix(V{191,171,204},V{237,227,241},ramp(-2,3,shadow));
-        float bright=ramp(0,5,shadow)*ramp(22,13,shadow);
-        fallback=fallback+V{10,13,9}*bright;
-        float cool=ramp(-4.f,9.f,c.z-c.x)*ramp(127,168,l);
-        if(c.y<100||c.z-c.y>49)cool=0;
-        if(abs(dx)<29&&fy>344)cool*=ramp(14,3,c.x-c.z);
-        float line1=abs(dx-(-24+.0024f*(fy-319)*(fy-319)));
-        float line2=abs(dx-(8+.013f*(fy-286)+.0025f*(fy-286)*(fy-286)));
-        V fringe=mix(fallback,c,sat(cool+.04f)*.88f);
-        float stripe=min(line1,line2);
-        fringe=mix(fringe,V{143,117,157},.55f*ramp(1.55f,.15f,stripe)*ramp(387,362,fy));
-        int j=int(fx)+int(fy)*S;
-        float oldInk = s.vis[0] && hairEdge[j]>0 ? 1-ramp(.45f,2.65f,hairEdge[j]) : 0;
-        float fade = ramp(294,320,fy)*ramp(442,426,fy)*ramp(123,107,abs(dx));
-        if(fade>0){
-            float rim = bangs.distance(s.pos[0]);
-            // Taper the outline where the locks meet at the temples.
-            float temple = ramp(77,83,abs(dx))*ramp(97,88,abs(dx))*ramp(383,371,fy);
-            float weight = (.91f-.42f*temple)*(1-ramp(.12f,2.3f,rim));
-            V soft = mix(fringe,fallback,.25f*ramp(334,385,fy));
-            soft = mix(soft,V{138,115,154},weight);
-            return mix(mix(fringe,V{130,106,145},oldInk),soft,fade);
-        }
-        fringe=mix(fringe,V{130,106,145},oldInk);
-        return fringe;
-    }
     if(id==24){
         V c=s.rgb[0];
         if(c.x<105||c.y>220||c.z>c.x)c=mix(gold,V{158,129,117},sat(.5f-n.z*.6f));
         return mix(gold,c,.83f);
     }
-    bool isHair=hairId(id),hand=id==0||id==25,bow=id==19||id==21,leg=id==11;
+    bool hand=id==0||id==25,bow=id==19||id==21,leg=id==11;
     bool tail=in(ch,{2,4}),frontPanel=in(ch,{6,8}),boot=id==12||id==16;
     bool star=id==15,strap=id==18,clasp=id==20,crown=id==2;
     if((leg&&p.x>0&&y>-.097f&&y<-.067f)||strap||clasp){
@@ -254,7 +271,6 @@ V bakeColor(int i,V p,V n){
         }
     }
     V base=cloth;
-    if(isHair)base=mix(V{185,168,205},V{237,227,241},.34f+.44f*ramp(-.12,.07,z)+.13f*ramp(.23,.14,y));
     if(hand)base=skin;
     if(leg)base=V{64,54,70};
     if(leg&&y>-.114f)base=skin;
@@ -278,27 +294,12 @@ V bakeColor(int i,V p,V n){
         float w=(.08f+d*d)* (k<2?1.f:(k<4?.78f:.43f));
         if(a<0)w*=.08f;
         float border=silhouette[k][int(s.pos[k].x)+int(s.pos[k].y)*S];
-        if(!isHair&&!hand&&!star&&!bow){
+        if(!hand&&!star&&!bow){
             w*=ramp(.3,5,border)*(.04f+.96f*ramp(.02f,.46f,d));
             if(border<3.f&&l<49)continue;
             if(w<.0002f)continue;
         }
-        if(isHair){
-            if(l<130||c.x>c.z+28||c.y>c.z+10)continue;
-            c=mix(c,base,ramp(0,18,c.x-c.z)*.75f);
-            if(k==0&&z>.027f&&l>209)c=mix(c,V{232,219,240},.05f);
-            if(l>241)c=mix(c,V{249,243,251},.55f);
-            if(c.x>c.z&&l<206)c=mix(c,base,.38f);
-            if(l<151&&border<2)continue;
-            if(l<167)c=mix(c,base,.38f);
-            if(id==7&&l<191)c=mix(c,base,.28f);
-            if(id==7&&k>0)w*=.03;
-            if(k!=0&&z>.025f)w*=.15f;
-            if(k==0&&(id==7||z>.01f))w*=5.0;
-            if(k==1&&z<-.02f)w*=3.5f;
-            if(k==5||k==4)w*=.32f;
-            c=mix(c,base,.09f);
-        }else if(hand){
+        if(hand){
             if(l<162||c.z>c.x||c.y>245)continue;
             c=mix(c,base,.28f);
         }else if(leg){
@@ -349,17 +350,7 @@ V bakeColor(int i,V p,V n){
         return mix(mix(stock,ink,.8f*ramp(top-.002,top,y)),y>-.114f?base:skin,ramp(top-.00036f,top+.00036f,y));
     }
     V col=sum?acc*(1/sum):base;
-    if(!isHair&&!hand&&!star&&!bow)col=mix(base,col,ramp(0,.31f,sum));
-    if(isHair&&z<-.04f&&sum<.15f){
-        float pattern=sinf(p.x*154+y*17+z*27);
-        V tint=mix(V{182,165,203},V{228,218,237},.4f+.25f*n.z+.18f*pattern);
-        col=mix(tint,col,ramp(0,.15,sum));
-    }
-    if(isHair&&id==7&&z>.039f){
-        V fringe=mix(V{186,166,201},V{234,224,240},ramp(294,379,fy));
-        if(col.luma()<145||col.x>col.z+1)col=fringe;
-        col=mix(col,fringe,.12f);
-    }
+    if(!hand&&!star&&!bow)col=mix(base,col,ramp(0,.31f,sum));
     if(crown)col=mix(col,base,.29f);
     if(bow) {
         col=mix(col,plum,.22f);
@@ -377,7 +368,6 @@ V bakeColor(int i,V p,V n){
     }
     if(boot&&abs(n.z)<.25)col=mix(col,base,.15f);
     if(id==1&&ax>.26f&&abs(n.x)>.76f)col=mix(col,V{71,47,80},ramp(.76f,.98f,abs(n.x))*.90f);
-    if(isHair&&sum<.055f)col=mix(base,col,sat(sum/.055f));
     if(star&&sum<.3f)col=mix(gold,col,sum/.3f);
     return col;
 }
@@ -386,17 +376,18 @@ int main(int argc,char **argv){
     int ss=argc>1?atoi(argv[1]):2;
     mesh();rim.prep();design.open("../art/veyra-reference.png");
     for(int k:{0,8,4,12,16,32})cams.emplace_back(k);
-    bangs.prep(cams[0]);
+    Fringe fringe;
+    outfit::Jacket jacket;jacket.load();
     auto distanceToEdge=[](vector<int>& mask){
         for(int k=0;k<S*S;k++)if(mask[k])mask[k]=min(mask[k-1],mask[k-S])+1;
         for(int k=S*S-1;k>=0;k--)if(mask[k])mask[k]=min(mask[k],min(mask[k+1],mask[k+S])+1);
     };
-    hairEdge.resize(S*S);faceEdge.resize(S*S);
+    faceEdge.resize(S*S);
     for(int j=0;j<S*S;j++)if(cams[0].ids[j]>=0){
-        int v=faces[cams[0].ids[j]].id();hairEdge[j]=(v==7);
+        int v=faces[cams[0].ids[j]].id();
         faceEdge[j]=(v==1);
     }
-    distanceToEdge(hairEdge);distanceToEdge(faceEdge);
+    distanceToEdge(faceEdge);
     for(auto& cam:cams){
         vector<int> field(S*S,0);
         for(int k=0;k<S*S;k++)if(cam.ids[k]>=0)field[k]=min(field[k-1],field[k-S])+1;
@@ -405,28 +396,82 @@ int main(int argc,char **argv){
     }
     Image tex(S,S);
     vector<V> sums(S*S);
+    vector<float> lidCoverage(S*S);
     vector<int> n(S*S),region(S*S,-1);
     vector<V> normals;for(auto&f:faces)normals.push_back(f.norm());
-    atlas(S*ss,[&](int i,int x,int y,V bc){
+    // Keep a separate mask for validating the hair pass before UV padding.
+    vector<byte1> lockMask(S*S);
+    auto paint=[&](int i,int x,int y,V p){
         int k=x/ss+(y/ss)*S;
-        sums[k]=sums[k]+bakeColor(i,faces[i].pos(bc),normals[i]);
+        float lid=0;
+        V rgb;
+        if(locks::longHair(faces[i].id())||faces[i].id()==7){
+            lockMask[k]=1;
+        }else rgb=jacket.project(chart[i],p,bakeColor(i,p,normals[i],lid));
+        sums[k]=sums[k]+rgb;
+        lidCoverage[k]+=lid;
         n[k]++;region[k]=chart[i];
+    };
+    atlas(S*ss,[&](int i,int x,int y,V bc){
+        if(faces[i].id()!=7)paint(i,x,y,faces[i].pos(bc));
     });
+    // Double the sampling density for the narrow contours only.
+    const int fringeSS=2*ss;
+    fringe.bake(fringeSS,[&](int i,int x,int y,V p){ paint(i,x/2,y/2,p); });
     // Edge dilation into all empty UV space. Avoid bleeding black into mip levels.
     vector<int> order;order.reserve(S*S);
     for(int k=0;k<S*S;k++)if(n[k]){
         tex.d[k]=sums[k]*(1.f/n[k]);
         order.push_back(k);
     }
+    ifstream hatFile("bake/hair48/hat.bin",ios::binary);
+    if(hatFile){
+        locks::Color hatCol;
+        int hatTexels=0;
+        while(hatFile.read((char*)&hatCol,sizeof hatCol)){
+            int k=hatCol.pixel;
+            if(k<0||k>=S*S||!n[k]||lockMask[k])continue;
+            tex.d[k]=hatCol.color;
+            ++hatTexels;
+        }
+        cout<<hatTexels<<" harmonized 48-view hat texels applied\n";
+    }
+    ifstream locksFile("bake/hair48/colors.bin",ios::binary);
+    locks::Color lock;
+    int hairTexels=0;
+    while(locksFile.read((char*)&lock,sizeof lock)){
+        int k=lock.pixel;
+        if(k<0||k>=S*S||!n[k]||!lockMask[k])throw runtime_error("unexpected hair sample");
+        if(lock.alpha!=255)throw runtime_error("partial hair sample");
+        lockMask[k]=0;
+        tex.d[k]=lock.color;
+        ++hairTexels;
+    }
+    if(!locksFile.eof()||!hairTexels||count(lockMask.begin(),lockMask.end(),1))
+        throw runtime_error("Incomplete hair bake. Rebuild the 48 camera passes");
+    cout<<hairTexels<<" resolved hair texels before padding\n";
     // Counter bilinear softening on small facial and jewel islands, without sharpening seams.
     Image unsharp=tex;
     for(int k=S+1;k<S*S-S-1;k++)if(n[k]&&in(region[k],{27,28,146,148})){
         V c=tex.d[k],blur{};
         for(int j:{k-1,k+1,k-S,k+S})blur=blur+(region[j]==region[k]?V(tex.d[j]):c);
-        unsharp.d[k]=c+(c-blur*.25f)*.7f;
+        // A high sharpening gain leaves a pale fringe around dark lash ink.
+        float soften = sat(lidCoverage[k]/n[k]);
+        float gain = .7f - soften*(.42f+.32f*ramp(110,212,c.luma()));
+        unsharp.d[k]=c+(c-blur*.25f)*gain;
     }
     tex=std::move(unsharp);
-    cout<<"2K covered texels at "<<ss<<"x"<<ss<<" subsamples "<<order.size()<<"\n";
+    ifstream extra("bake/hair48/extras.bin",ios::binary);
+    int extraCount=0;
+    while(extra.read((char*)&lock,sizeof lock)){
+        int k=lock.pixel;
+        if(k<0 || k>=S*S || lock.alpha!=255)throw runtime_error("Invalid extra sample");
+        if(!n[k]){n[k]=1;order.push_back(k);}
+        tex.d[k]=lock.color;
+        extraCount++;
+    }
+    if(!extra.eof()||!extraCount)throw runtime_error("Missing sleeve and hand samples");
+    cout<<"2K covered texels "<<order.size()<<" at "<<ss<<"x"<<ss<<" subsamples, "<<fringeSS<<"x"<<fringeSS<<" on fringe\n";
     for(int i=0;i<order.size();i++){
         int k=order[i];
         auto add=[&](int j){if(!n[j]){tex.d[j]=tex.d[k];n[j]=-1;order.push_back(j);}};

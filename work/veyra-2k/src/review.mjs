@@ -31,6 +31,76 @@ for (const name of fs.readdirSync('nano').filter((n) => n.endsWith('.json'))) {
   assert.equal(height, 2048)
   requests.push({ id, output, modelVersion, width, height, sha256 })
 }
+// The frontal source guides the fitted mesh. The texture uses all views.
+const fringe = {
+  file: 'reference/Nano-Front-2K.jpg',
+  source: '65a88b2:work/veyra-clay-2k/nano/view-00.jpg',
+  model: 'gemini-nano-banana-3',
+  sha256: 'c92394a1d191f9455b3154a0ef20856a4cdd0fa528128321c34b6507d44ac3f3',
+}
+assert.equal(hash(fs.readFileSync(fringe.file)), fringe.sha256)
+const archive = json('reference/hair48.json')
+const rows = (file) =>
+  fs
+    .readFileSync('bake/hair48/' + file, 'utf8')
+    .trim()
+    .split('\n')
+    .slice(1)
+    .map((line) => line.split(',').map(Number))
+const visibility = rows('visibility.csv')
+const usage = rows('usage.csv')
+assert.equal(archive.views.length, cameras.length)
+assert.equal(visibility.length, cameras.length)
+assert.equal(usage.length, cameras.length)
+assert.equal(new Set(archive.views.map((view) => view.sha256)).size, cameras.length)
+assert.equal(archive.views[0].sha256, fringe.sha256)
+const longHair = {
+  archive: archive.rev,
+  manifest: 'reference/hair48.json',
+  offsetSHA256: hash(fs.readFileSync('reference/hair-camera-offsets.bin.gz')),
+  method: 'Forward RGB splats, depth tested per camera on the fitted geometry. Includes the fringe.',
+  coatSources: ['05', '08', '11'],
+  hairTexels: fs.statSync('bake/hair48/colors.bin').size / 8,
+  sourceTexels: 0,
+  unfilteredTexels: 0,
+  views: [],
+}
+const winners = fs.readFileSync('bake/hair48/winner.bin')
+assert.equal(winners.length, 2048 * 2048)
+const coverage = new Uint32Array(256)
+for (const id of winners) coverage[id]++
+assert.equal(winners.length - coverage[0], longHair.hairTexels)
+for (const [i, view] of archive.views.entries()) {
+  const [camera, visible, accepted, splats] = visibility[i]
+  const [index, sourceTexels, unfilteredTexels] = usage[i]
+  assert.equal(view.id, String(i).padStart(2, '0'))
+  assert.equal(camera, i)
+  assert.equal(index, i)
+  assert.equal(view.modelVersion, fringe.model)
+  assert(splats > 0 && unfilteredTexels > 0 && unfilteredTexels <= sourceTexels)
+  assert(sourceTexels <= accepted && accepted <= visible)
+  assert.equal(coverage[i + 1], sourceTexels)
+  longHair.sourceTexels += sourceTexels
+  longHair.unfilteredTexels += unfilteredTexels
+  const bytes = fs.readFileSync('bake/hair48/' + view.file)
+  assert.equal(hash(bytes), view.sha256)
+  const { width, height } = await sharp(bytes).metadata()
+  assert.equal(width, 2048)
+  assert.equal(height, 2048)
+  const { azimuth, elevation } = cameras[i]
+  longHair.views.push({
+    id: view.id,
+    azimuth,
+    elevation,
+    visible,
+    accepted,
+    splats,
+    sourceTexels,
+    unfilteredTexels,
+  })
+}
+longHair.transferredOrFilled = coverage[255]
+assert.equal(longHair.sourceTexels + longHair.transferredOrFilled, longHair.hairTexels)
 const inputs = [
   '../art/veyra-reference.png',
   'qa/before-00.png',
@@ -94,6 +164,8 @@ console.log('Shared nonwhite pixels:', shared, 'mean absolute difference per sRG
 const info = {
   clay: { count: cameras.length, unique: unique.size, resolution: [2048, 2048] },
   requests,
+  fringe,
+  longHair,
   cameraChecks: fs.readFileSync('bake/accuracy.txt', 'utf8').trim().split('\n'),
   alignedFrontalRGB: {
     description:

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<title>Veyra · Nano 48</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}body{margin:0;display:grid;grid-template-rows:auto 1fr auto;height:100dvh;overflow:hidden;font:14px system-ui,sans-serif;color:#30293c;background:#f7f5fb}
+header,footer,nav,.switch{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+header,footer{background:white;padding:12px 18px;justify-content:space-between;border-bottom:1px solid #e4dfea;position:relative;z-index:2}
+h1{margin:0;font:27px Georgia,serif;letter-spacing:.4px}strong{color:#654582}
+footer{border-top:1px solid #dfdae5;font-size:13px}
+main{position:relative;min-height:0;overflow:hidden;cursor:grab;touch-action:none;background:#f5f3f8}
+canvas{position:absolute;left:50%;top:50%;transform-origin:0 0;pointer-events:none}
+button,select{background:white;border:1px solid #ded6e6;cursor:pointer;padding:8px 13px;color:inherit;font:inherit;font-weight:500;border-radius:8px}
+button:hover,select:hover{border-color:#8261aa}
+button:focus-visible,select:focus-visible{outline:3px solid #a99ad8}
+[aria-pressed=true]{background:#473559;color:#fff;border-color:#473559}
+#status{font-variant-numeric:tabular-nums}
+#cue{position:absolute;bottom:15px;left:50%;transform:translateX(-50%);text-align:center;font-size:12px;background:#ffffffed;padding:7px 13px;border-radius:15px;color:#645771;white-space:nowrap;pointer-events:none}
+@media(max-width:850px){header,footer{padding:7px 9px;gap:6px}button,select{padding:6px 8px}h1{font-size:21px}body{font-size:12px}footer{font-size:11px}#cue{font-size:10px}}
+</style>
+<header>
+<h1>Veyra <span style="color:#946ea5">/</span> Nano 48</h1>
+<nav><button id="prev" aria-label="Góc trước">←</button><select id="angle" aria-label="Camera"></select><button id="next" aria-label="Góc kế">→</button></nav>
+<div class="switch">
+<button data-show="0">Nano gốc</button>
+<button data-show="3" aria-pressed="true" title="Cả điểm lưới lẫn điểm ngoài biên và nền">Splat đủ khung</button>
+<button data-show="1">Splat trên lưới</button>
+<button data-show="2">UV game</button>
+</div>
+</header>
+<main>
+<canvas width="2048" height="2048"></canvas>
+<div id="cue">Kéo để xoay · Lăn để phóng · Shift + kéo để di chuyển · Nhấp đúp để về góc gốc</div>
+</main>
+<footer>
+<nav><button id="hair">Tóc và tay áo</button><button id="full">Toàn thân</button><button id="one">1∶1</button></nav>
+<span id="status">Đang đọc lưới 3D…</span>
+<nav><button id="jpg">Ảnh gốc ↗</button><button id="ply">Tải điểm 3D</button></nav>
+</footer>
+<script type="application/octet-stream" id="rig">%%RIG%%</script>
+<script type="application/json" id="sources">%%SOURCES%%</script>
+<script type="module">%%CODE%%</script>
+</html>
