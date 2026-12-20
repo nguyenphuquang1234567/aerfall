@@ -30,7 +30,14 @@ import { makeLandscape } from './expedition/landscape'
 import { expeditionHUD } from './expedition/map'
 import { altar, regions, waterAt } from './expedition/atlas'
 import { icon } from './icons'
+import { vesperport } from './vesperport/game.js'
 const params = new URLSearchParams(location.search)
+if (window.VESPERPORT_ONLY || ['sandbox', 'vesperport'].includes(params.get('mode'))) {
+  await vesperport(params)
+} else {
+  await aerfall()
+}
+async function aerfall() {
 const expedition = params.get('mode') === 'expeditions' || (!params.has('mode') && !params.has('style'))
 const garden = params.get('mode') === 'clockrose'
 const rooftop = params.get('mode') === 'sayo'
@@ -471,3 +478,4 @@ load.style.pointerEvents = 'none'
 load.addEventListener('transitionend', () => load.remove())
 last = performance.now()
 requestAnimationFrame(loop)
+}

@@ -1,0 +1,620 @@
+{
+  "dawn": {
+    "progress": [
+      {
+        "held": 5,
+        "bells": 1
+      },
+      {
+        "held": 5,
+        "bells": 2
+      },
+      {
+        "held": 6,
+        "bells": 3
+      },
+      {
+        "held": 6,
+        "bells": 4
+      },
+      {
+        "held": 6,
+        "bells": 5
+      }
+    ],
+    "label": "Dawn restored",
+    "errors": []
+  },
+  "configurations": {
+    "live": "Chrome · 1280 × 720",
+    "touch": "Touch emulation · 844 × 390",
+    "raw": "Bloom off · 1280 × 720",
+    "movie": "Offline recording · 1280 × 720"
+  },
+  "live": {
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+    "metrics": {
+      "idle": {
+        "start": 0.037999868392944336,
+        "frames": 179,
+        "calls": 71,
+        "fx": 0,
+        "tris": 1553208,
+        "fps": 60.1,
+        "p95": 18.6
+      },
+      "shear": {
+        "start": 3.01200008392334,
+        "frames": 54,
+        "calls": 77,
+        "fx": 6,
+        "tris": 1133192,
+        "fps": 59.9,
+        "p95": 19.4
+      },
+      "aftermath": {
+        "start": 3.9019999504089355,
+        "frames": 367,
+        "calls": 104,
+        "fx": 1,
+        "tris": 1539578,
+        "fps": 60,
+        "p95": 19.1
+      },
+      "gather": {
+        "start": 4.065000057220459,
+        "frames": 72,
+        "calls": 80,
+        "fx": 9,
+        "tris": 1132552,
+        "fps": 60,
+        "p95": 18
+      },
+      "volley": {
+        "start": 5.73199987411499,
+        "frames": 58,
+        "calls": 104,
+        "fx": 9,
+        "tris": 1229044,
+        "fps": 60,
+        "p95": 18.8
+      },
+      "stitch": {
+        "start": 7.400000095367432,
+        "frames": 143,
+        "calls": 105,
+        "fx": 10,
+        "tris": 1239084,
+        "fps": 60,
+        "p95": 18.8
+      },
+      "vault": {
+        "start": 11.151999950408936,
+        "frames": 327,
+        "calls": 114,
+        "fx": 11,
+        "tris": 1684474,
+        "fps": 60,
+        "p95": 19.4
+      },
+      "moon": {
+        "start": 17.805000066757202,
+        "frames": 368,
+        "calls": 114,
+        "fx": 11,
+        "tris": 1729046,
+        "fps": 60,
+        "p95": 19
+      },
+      "roost": {
+        "start": 24.818000078201294,
+        "frames": 78,
+        "calls": 110,
+        "fx": 7,
+        "tris": 1515798,
+        "fps": 59.9,
+        "p95": 19.9
+      }
+    },
+    "stats": {
+      "hdr": true,
+      "samples": 2,
+      "calls": 104,
+      "fx": 1,
+      "triangles": 1039038
+    },
+    "broken": 586,
+    "chain": 225,
+    "fractures": 84,
+    "fallen": 181,
+    "active": 696,
+    "rebuilt": 82,
+    "found": 2,
+    "casts": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "counts": {
+      "quay": 1,
+      "axle": 1,
+      "stepR": 2,
+      "step": 2,
+      "v_flutter": 3,
+      "needle": 1,
+      "v_mirror": 6,
+      "v_sever": 1,
+      "masonry": 59,
+      "moon": 12,
+      "undertow": 1,
+      "v_fetter": 1,
+      "v_shard": 12,
+      "v_draw": 1,
+      "ransom": 1,
+      "remember": 1,
+      "memory": 1,
+      "invert": 1,
+      "vault": 1,
+      "v_knell": 2,
+      "v_ruin": 2,
+      "v_toll": 2,
+      "v_panes": 2,
+      "witness": 1,
+      "v_gaze": 1,
+      "roost": 1,
+      "v_wings": 1
+    },
+    "decode": [],
+    "feet": [
+      0.009947990998625755,
+      6.962081546783447,
+      -12.137351036071777
+    ],
+    "mobs": 49,
+    "traffic": 18,
+    "errors": []
+  },
+  "touch": {
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+    "metrics": {
+      "idle": {
+        "start": 0.015999794006347656,
+        "frames": 137,
+        "calls": 71,
+        "fx": 0,
+        "tris": 1461984,
+        "fps": 60.1,
+        "p95": 17.7
+      },
+      "shear": {
+        "start": 2.306999921798706,
+        "frames": 54,
+        "calls": 77,
+        "fx": 6,
+        "tris": 1132540,
+        "fps": 59.9,
+        "p95": 21.3
+      },
+      "aftermath": {
+        "start": 3.2009999752044678,
+        "frames": 331,
+        "calls": 104,
+        "fx": 1,
+        "tris": 1335424,
+        "fps": 60,
+        "p95": 17.9
+      },
+      "gather": {
+        "start": 3.431999921798706,
+        "frames": 72,
+        "calls": 94,
+        "fx": 7,
+        "tris": 1128616,
+        "fps": 59.9,
+        "p95": 17.9
+      },
+      "volley": {
+        "start": 5.165999889373779,
+        "frames": 58,
+        "calls": 94,
+        "fx": 7,
+        "tris": 1159902,
+        "fps": 60.1,
+        "p95": 17.7
+      },
+      "stitch": {
+        "start": 6.898999929428101,
+        "frames": 143,
+        "calls": 94,
+        "fx": 7,
+        "tris": 1158312,
+        "fps": 60,
+        "p95": 17.6
+      },
+      "vault": {
+        "start": 9.716999769210815,
+        "frames": 327,
+        "calls": 111,
+        "fx": 8,
+        "tris": 1470574,
+        "fps": 60,
+        "p95": 17.8
+      },
+      "moon": {
+        "start": 16.438999891281128,
+        "frames": 368,
+        "calls": 112,
+        "fx": 9,
+        "tris": 1487078,
+        "fps": 60,
+        "p95": 17.8
+      },
+      "roost": {
+        "start": 23.518999814987183,
+        "frames": 78,
+        "calls": 110,
+        "fx": 7,
+        "tris": 1352178,
+        "fps": 60,
+        "p95": 18
+      }
+    },
+    "stats": {
+      "hdr": true,
+      "samples": 0,
+      "calls": 102,
+      "fx": 1,
+      "triangles": 1050156
+    },
+    "broken": 485,
+    "chain": 186,
+    "fractures": 69,
+    "fallen": 122,
+    "active": 624,
+    "rebuilt": 53,
+    "found": 2,
+    "casts": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "counts": {
+      "quay": 1,
+      "axle": 1,
+      "v_flutter": 3,
+      "needle": 1,
+      "v_mirror": 6,
+      "v_sever": 1,
+      "masonry": 55,
+      "moon": 11,
+      "undertow": 1,
+      "v_shard": 11,
+      "v_fetter": 1,
+      "v_draw": 1,
+      "ransom": 1,
+      "remember": 1,
+      "memory": 1,
+      "invert": 1,
+      "vault": 1,
+      "v_toll": 2,
+      "v_panes": 2,
+      "v_knell": 2,
+      "v_ruin": 2,
+      "witness": 1,
+      "v_gaze": 1,
+      "roost": 1,
+      "v_wings": 1
+    },
+    "decode": [],
+    "feet": [
+      -0.15908032655715942,
+      0.12,
+      -14.37125015258789
+    ],
+    "mobs": 49,
+    "traffic": 18,
+    "errors": []
+  },
+  "raw": {
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+    "metrics": {
+      "idle": {
+        "start": 0.015000104904174805,
+        "frames": 179,
+        "calls": 58,
+        "fx": 0,
+        "tris": 1553195,
+        "fps": 60,
+        "p95": 18.4
+      },
+      "shear": {
+        "start": 3.01200008392334,
+        "frames": 54,
+        "calls": 64,
+        "fx": 6,
+        "tris": 1137571,
+        "fps": 60.1,
+        "p95": 19.2
+      },
+      "aftermath": {
+        "start": 3.8990001678466797,
+        "frames": 367,
+        "calls": 91,
+        "fx": 1,
+        "tris": 1527481,
+        "fps": 60,
+        "p95": 17.5
+      },
+      "gather": {
+        "start": 4.065999984741211,
+        "frames": 72,
+        "calls": 83,
+        "fx": 9,
+        "tris": 1141967,
+        "fps": 60,
+        "p95": 17.8
+      },
+      "volley": {
+        "start": 5.733000040054321,
+        "frames": 58,
+        "calls": 91,
+        "fx": 9,
+        "tris": 1231359,
+        "fps": 60,
+        "p95": 18.6
+      },
+      "stitch": {
+        "start": 7.400000095367432,
+        "frames": 143,
+        "calls": 92,
+        "fx": 10,
+        "tris": 1236137,
+        "fps": 60,
+        "p95": 17.5
+      },
+      "vault": {
+        "start": 11.152000188827515,
+        "frames": 327,
+        "calls": 101,
+        "fx": 11,
+        "tris": 1705183,
+        "fps": 60,
+        "p95": 17.4
+      },
+      "moon": {
+        "start": 17.805999994277954,
+        "frames": 368,
+        "calls": 101,
+        "fx": 11,
+        "tris": 1672765,
+        "fps": 60,
+        "p95": 17.5
+      },
+      "roost": {
+        "start": 24.818000078201294,
+        "frames": 78,
+        "calls": 97,
+        "fx": 7,
+        "tris": 1508269,
+        "fps": 60.1,
+        "p95": 17.7
+      }
+    },
+    "stats": {
+      "hdr": true,
+      "samples": 2,
+      "calls": 91,
+      "fx": 1,
+      "triangles": 1041071
+    },
+    "broken": 578,
+    "chain": 209,
+    "fractures": 78,
+    "fallen": 180,
+    "active": 709,
+    "rebuilt": 61,
+    "found": 3,
+    "casts": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "counts": {
+      "quay": 1,
+      "axle": 1,
+      "stepR": 2,
+      "step": 2,
+      "v_flutter": 3,
+      "needle": 1,
+      "v_mirror": 6,
+      "v_sever": 1,
+      "masonry": 67,
+      "moon": 15,
+      "undertow": 1,
+      "v_shard": 14,
+      "v_fetter": 1,
+      "v_draw": 1,
+      "ransom": 1,
+      "remember": 1,
+      "memory": 1,
+      "invert": 1,
+      "vault": 1,
+      "v_toll": 3,
+      "v_panes": 3,
+      "v_knell": 2,
+      "v_ruin": 2,
+      "witness": 1,
+      "v_gaze": 1,
+      "roost": 1,
+      "v_wings": 1
+    },
+    "decode": [],
+    "feet": [
+      0.007166213821619749,
+      6.960681552886963,
+      -12.000329971313477
+    ],
+    "mobs": 49,
+    "traffic": 18,
+    "errors": []
+  },
+  "movie": {
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+    "metrics": {
+      "idle": {
+        "start": 0.009999990463256836,
+        "frames": 198,
+        "calls": 71,
+        "fx": 0,
+        "tris": 1553208,
+        "fps": 60.1,
+        "p95": 17.6
+      },
+      "shear": {
+        "start": 3.316999912261963,
+        "frames": 54,
+        "calls": 77,
+        "fx": 6,
+        "tris": 1137662,
+        "fps": 59.9,
+        "p95": 18.2
+      },
+      "aftermath": {
+        "start": 4.208999872207642,
+        "frames": 455,
+        "calls": 104,
+        "fx": 1,
+        "tris": 1525896,
+        "fps": 60,
+        "p95": 17.6
+      },
+      "gather": {
+        "start": 4.375999927520752,
+        "frames": 72,
+        "calls": 96,
+        "fx": 9,
+        "tris": 1145954,
+        "fps": 60,
+        "p95": 17.9
+      },
+      "volley": {
+        "start": 6.593999862670898,
+        "frames": 58,
+        "calls": 104,
+        "fx": 9,
+        "tris": 1227556,
+        "fps": 60,
+        "p95": 17.6
+      },
+      "stitch": {
+        "start": 8.260999917984009,
+        "frames": 143,
+        "calls": 105,
+        "fx": 10,
+        "tris": 1241986,
+        "fps": 60,
+        "p95": 17.5
+      },
+      "vault": {
+        "start": 12.361999988555908,
+        "frames": 327,
+        "calls": 114,
+        "fx": 11,
+        "tris": 1657052,
+        "fps": 60,
+        "p95": 17.5
+      },
+      "moon": {
+        "start": 19.381999969482422,
+        "frames": 361,
+        "calls": 114,
+        "fx": 11,
+        "tris": 1706214,
+        "fps": 58.7,
+        "p95": 18.3
+      },
+      "roost": {
+        "start": 26.5939998626709,
+        "frames": 78,
+        "calls": 110,
+        "fx": 7,
+        "tris": 1495280,
+        "fps": 60,
+        "p95": 18.5
+      }
+    },
+    "stats": {
+      "hdr": true,
+      "samples": 2,
+      "calls": 102,
+      "fx": 1,
+      "triangles": 1093364
+    },
+    "broken": 644,
+    "chain": 237,
+    "fractures": 83,
+    "fallen": 178,
+    "active": 725,
+    "rebuilt": 111,
+    "found": 3,
+    "casts": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "counts": {
+      "quay": 1,
+      "axle": 1,
+      "stepR": 2,
+      "step": 2,
+      "v_flutter": 3,
+      "needle": 1,
+      "v_mirror": 6,
+      "v_sever": 1,
+      "masonry": 55,
+      "moon": 12,
+      "undertow": 1,
+      "v_fetter": 1,
+      "v_shard": 14,
+      "v_draw": 1,
+      "ransom": 1,
+      "remember": 1,
+      "memory": 1,
+      "invert": 1,
+      "vault": 1,
+      "v_toll": 3,
+      "v_panes": 3,
+      "v_knell": 2,
+      "v_ruin": 2,
+      "witness": 1,
+      "v_gaze": 1,
+      "roost": 1,
+      "v_wings": 1
+    },
+    "decode": [],
+    "feet": [
+      -0.017048338428139687,
+      6.796612377166748,
+      -11.79112720489502
+    ],
+    "mobs": 49,
+    "traffic": 18,
+    "errors": []
+  }
+}

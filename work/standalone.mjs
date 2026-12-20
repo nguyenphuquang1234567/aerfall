@@ -1,6 +1,9 @@
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs'
 import { extname, basename } from 'node:path'
 import { kits } from '../src/combat.js'
+import { portSounds } from '../src/vesperport/sound.js'
+const port = process.argv.includes('--sandbox')
+const output = port ? 'Vesperport.html' : 'Aerfall.html'
 const mime = {
   '.glb': 'model/gltf-binary',
   '.wav': 'audio/wav',
@@ -22,6 +25,7 @@ const inline = sheet.replace(/url\(([^)]+)\)/g, (match, path) => {
 })
 for (const dir of ['assets', 'sfx'])
   for (const name of readdirSync('dist/' + dir)) {
+    if (port && name !== 'veyra.glb' && !portSounds.includes(name)) continue
     if (!kits.includes('yozora') && (name === 'yozora.glb' || /^y_.*\.wav$/.test(name))) continue
     if (/^kn_(choir|grave|scuttle|fang|bite|silkcast|windweb|drawtight)\.wav$/.test(name)) continue
     // The original study remains available in its separate viewer only.
@@ -38,12 +42,14 @@ html = html
   .replace(
     '</body>',
     () =>
-      '<script>window.AERFALL_ASSETS=' +
+      '<script>window.VESPERPORT_ONLY=' +
+      port +
+      ';window.AERFALL_ASSETS=' +
       JSON.stringify(files) +
       '</script><script type="module">' +
       app.replaceAll('</script', '<\\/script') +
       '</script></body>',
   )
 const license = load('LICENSES.txt').replaceAll('--', '–')
-writeFileSync('Aerfall.html', html + '\n<!--\n' + license + '\n-->\n')
-console.log('Wrote Aerfall.html with', Object.keys(files).length, 'embedded resources')
+writeFileSync(output, html + '\n<!--\n' + license + '\n-->\n')
+console.log('Wrote', output, 'with', Object.keys(files).length, 'embedded resources')

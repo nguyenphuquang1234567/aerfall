@@ -17,7 +17,10 @@ export function riftEntry(state) {
   go.className = 'mode-switch rift-portal'
   go.textContent = 'Boss Rift   ›'
   go.onclick = () => travel(state, 'rift')
-  $('.panel').append(go)
+  const port = go.cloneNode()
+  port.textContent = 'Veyra · Sandbox  ›'
+  port.onclick = () => travel(state, 'sandbox')
+  $('.panel').append(go, port)
   const entrance = go.cloneNode(true)
   entrance.className = 'rift-entry'
   entrance.setAttribute('aria-label', 'Boss Rift')

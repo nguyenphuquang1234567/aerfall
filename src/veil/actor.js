@@ -35,6 +35,79 @@ const rest = pose(0.033, -0.17, 0.036, 0.06, palm, low, 0.014),
   left = pose(0.055, -0.37, 0.03, -0.103, flare, conjure, -0.038),
   right = pose(0.061, 0.37, 0.04, 0.112, conjure, flare, 0.04)
 const tracks = {
+  // Vesperport. Hand and wrist keys share the same sleeve-safe chest space as the duel.
+  shear: [
+    [0, rest],
+    [0.21, right],
+    [0.285, pose(0.083, 0.49, 0.14, 0.09, clutch, raise)],
+    [0.39, snapL],
+    [0.52, left],
+    [0.88, rest],
+  ],
+  gather: [
+    [0, rest],
+    [0.22, unfurl],
+    [0.37, pose(0.016, -0.06, -0.07, 0.01, reach, reach)],
+    [0.59, inhale],
+    [0.84, pose(0.035, -0.24, -0.09, -0.07, palm, clutch)],
+    [1.18, rest],
+  ],
+  volley: [
+    [0, rest],
+    [0.19, inhale],
+    [0.26, arcR],
+    [0.37, snapR],
+    [0.56, right],
+    [0.95, rest],
+  ],
+  stitch: [
+    [0, rest],
+    [0.38, bow],
+    [0.57, pose(0.09, 0.15, 0.17, 0.09, drop, clutch)],
+    [0.82, arcL],
+    [1.36, flareUp],
+    [1.91, unfurl],
+    [2.38, rest],
+  ],
+  roost: [
+    [0, rest],
+    [0.21, inhale],
+    [0.37, pose(0.082, 0.31, 0.206, 0.063, trail, trail)],
+    [0.66, unfurl],
+    [0.91, fall],
+    [1.28, rest],
+  ],
+  vault: [
+    [0, rest],
+    [0.41, bow],
+    [0.88, inhale],
+    [1.27, flareUp],
+    [1.91, arcR],
+    [2.46, unfurl],
+    [3.1, pose(0.018, -0.08, -0.16, 0.031, raise, raise)],
+    [3.39, flareUp],
+    [3.55, bow],
+    [3.87, fall],
+    [4.41, left],
+    [5.32, rest],
+  ],
+  moon: [
+    [0, rest],
+    [0.41, fall],
+    [0.89, arcL],
+    [1.31, right],
+    [1.74, unfurl],
+    [2.4, flareUp],
+    [2.83, inhale],
+    [3.36, pose(0.02, 0.03, -0.1, 0.02, reach, reach)],
+    [3.98, unfurl],
+    [4.21, arcR],
+    [4.4, snapR],
+    [4.74, bow],
+    [5.43, ready],
+    [6, rest],
+  ],
+
   // Two bodies share this performance. Collect the shadow in the right hand,
   // pull it apart, then lift the whole court before closing both hands.
   dirge: [
@@ -388,7 +461,7 @@ export function sorceress(scene, model) {
           : a?.ultimate
             ? smooth(0.42, 1.6, t) * (1 - smooth(a.length - 1.98, a.length - 0.87, t))
             : 0
-    const { height, air } = land(
+    const { height, air: castAir } = land(
       id,
       dt,
       reset,
@@ -419,6 +492,24 @@ export function sorceress(scene, model) {
                   : 1.92 + 0.075 * sin(4 * t)),
       lift,
     )
+    const gait = f.travel
+    const air = gait ? gait.air : castAir
+    const stride = gait ? gait.stride * (1 - air) : 0
+    const phase = gait?.phase || 0,
+      wind = gait?.wind || 0
+    if (gait) {
+      p[0] += stride * (0.044 + 0.029 * cos(phase * 2)) + gait.land * 0.119
+      p[2] += stride * 0.16 + air * gait.speed * 0.19 + gait.land * 0.15
+      p[1] += 0.11 * stride * cos(phase)
+      p[3] += 0.052 * stride * sin(phase) + gait.bank
+      if (!a)
+        for (const s of [1, -1]) {
+          const i = s > 0 ? 4 : 12
+          p[i + 2] -= s * 0.74 * stride * cos(phase) + air * 0.59
+          p[i + 5] -= s * 0.38 * stride * cos(phase) + air * 0.61
+          p[i + 4] += stride * 0.38 + air * 0.44
+        }
+    }
     const stance = pivot(f.yaw, air, dt, reset),
       bank = p[3] + stance.lean
     const speed = dt ? clamp((turn(lastYaw, stance.yaw, 1) - lastYaw) / dt, -4, 4) : 0
@@ -430,6 +521,7 @@ export function sorceress(scene, model) {
     let beat = 0
     if (a) for (const b of a.beats) beat = max(beat, exp(-abs(t - b) * 10))
     root.visible = !hidden
+    if (gait) root.position.set(0, 0, 0)
     root.position.y = 0
     root.rotation.y = 0
     root.updateMatrixWorld(true)
@@ -470,6 +562,18 @@ export function sorceress(scene, model) {
           0.048 * s + 0.014 - air * (s > 0 ? 0.081 : 0.23),
         )
         .applyAxisAngle(up, heading)
+      if (gait) {
+        // While planted, travel exactly backwards in root space. The swing
+        // takes up the rest of the cycle, with toe clearance and a soft apex.
+        const cycle = (phase / Math.PI + (s > 0 ? 0 : 1)) % 2
+        const stepLength = 0.75 + 0.58 * gait.speed
+        const stanceEnd = 0.79 / stepLength
+        const swing = clamp((cycle - stanceEnd) / (2 - stanceEnd))
+        const reach = cycle < stanceEnd ? 0.395 - cycle * stepLength : -0.395 * cos(Math.PI * swing)
+        foot.z += stride * (reach - 0.045)
+        foot.y += stride * (0.125 + 0.156 * gait.speed) * sin(swing * Math.PI) ** 2
+        foot.z -= air * gait.speed * 0.16
+      }
       toward.subVectors(foot, hip)
       const len = clamp(toward.length(), 0.035, leg.len + shin.len - 0.000001)
       const mid = (leg.len ** 2 - shin.len ** 2 + len ** 2) / (2 * len)
@@ -530,14 +634,14 @@ export function sorceress(scene, model) {
       const drag = side.train(-0.038 * speed - 0.21 * yaw + 0.042 * sin(3 * time + s), dt, reset)
       orient(
         get('Train'),
-        0.085 + 0.145 * air + 0.04 * cos(3.13 * time + s),
+        0.085 + 0.29 * wind + 0.24 * stride + 0.145 * air + 0.04 * cos(3.13 * time + s),
         0.31 * yaw + drag,
         s * (0.042 + 0.068 * air) + drag * 0.22,
       )
       const sway = side.hair(-0.08 * speed - 0.32 * yaw + 0.035 * sin(3.2 * time + s), dt, reset)
       orient(
         get('Lock'),
-        0.18 + 0.2 * air + 0.23 * pitch,
+        0.18 + 0.14 * wind + 0.2 * air + 0.23 * pitch,
         0.76 * yaw + sway,
         bank + sway * 0.42 + 0.046 * s,
       )
@@ -565,7 +669,8 @@ export function sorceress(scene, model) {
       won ? 1 - smooth(0.16, 0.7, t) : f.open ? 0.55 + 0.45 * smooth(1.7, 2.75, t) : 1,
     )
     root.rotation.y = stance.yaw
-    root.position.y = height
+    if (gait) root.position.copy(gait.at)
+    root.position.y = gait ? gait.at.y + air * 0.048 * sin(time * 3.7) : height
     root.updateMatrixWorld(true)
     bones.Head.getWorldPosition(focus)
     focus.y += 0.037

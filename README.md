@@ -1,5 +1,11 @@
 # Aerfall
 
+## Vesperport · Veyra sandbox
+
+[Offline game](Vesperport.html) · [Play in preview](http://127.0.0.1:5191/?mode=sandbox) · [Gameplay with sound](Vesperport.mp4) · [NPC voice close-up](qa/vesperport/Voices.mp4) · [Spells, controls and checks](qa/vesperport/notes.md)
+
+Play as Veyra and bring down five bell towers to restore daylight. Fly with F, climb with Space and descend with C. Drag to aim and press 1–6 to cast. Use 2 twice to steal and throw a carriage, or E to drive it. Press Q as a building falls, aim across the street and press Q again to send the rubble flying. Cast 3 to rebuild the street and revive the fallen. V calls the Night Watch. Tab opens the grimoire and 12 city challenges. Run `npm run sandbox` to rebuild the portable game and `npm run preview -- --port 5191 --strictPort` for the preview link.
+
 [Boss Rift · T3 Preview](qa/t3/notes.md) · [Compare T2.5 and T3](qa/t3/faces.jpg) · [Orbit the faces](qa/polish/Profiles.mp4) · [Both introductions](qa/t3/Openings.mp4) · [Compare effects](qa/polish/vfx.jpg) · [Watch the highlights](qa/polish/Showcase.mp4)
 
 ## Boss Rift · The Mirror Court

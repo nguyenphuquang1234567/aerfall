@@ -1,0 +1,35 @@
+[
+  {
+    "name": "nana",
+    "flow_id": "wpEeW39C06FdwApmsDri",
+    "model_id": "eleven_v4",
+    "voice_id": "sjtoh7VCHSN3fnkvqA0i",
+    "prompt": "[terrified] きゃあっ！ 逃げて！ [long pause] [shouting] 上よ！ 屋根が落ちる！ [long pause] [panicking] 誰か、助けて！ [long pause] [in disbelief] 街が… 戻ってる。",
+    "sessions": [
+      "10KRcCZ0QGY20plZ7md7",
+      "SyuOooYnX75Fo8fH6wbT"
+    ]
+  },
+  {
+    "name": "atsushi",
+    "flow_id": "wpEeW39C06FdwApmsDri",
+    "model_id": "eleven_v4",
+    "voice_id": "DvYhFAmq3OQN7EhaZfSe",
+    "prompt": "[urgent] おい、こっちだ！ 急げ！ [long pause] [shouting] 壁が崩れるぞ！ [long pause] [terrified] うわあっ！ [long pause] [breathless] 無事か？ 手を貸せ！",
+    "sessions": [
+      "oMV9Xjdu330z0hJ3cgcj",
+      "KvSTAy8wNoMjlnC2epY2"
+    ]
+  },
+  {
+    "name": "fuuka",
+    "flow_id": "wpEeW39C06FdwApmsDri",
+    "model_id": "eleven_v4",
+    "voice_id": "aSebOWp0FCTVnsKkxMxL",
+    "prompt": "[scared] 何、あの音？ [long pause] [screaming] いやあっ！ [long pause] [urgent] 路地へ！ 早く！ [long pause] [gasps] 生きてる…？",
+    "sessions": [
+      "4wFN2P0PbwCboSC1vTiS",
+      "yPazpuVoi2O4CfpH7RDe"
+    ]
+  }
+]
