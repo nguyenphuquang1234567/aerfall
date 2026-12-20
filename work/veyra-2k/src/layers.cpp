@@ -26,11 +26,9 @@ int main(){
             int g=group(i),part=faces[i].id();
             bool side=k==4||k==12;
             bool hat=part==2||part==15||part==19||part==21||part==24;
-            int ch=chart[i];
-            bool sleeve=ch==5||ch==15||ch==19||ch==42||ch==52||ch==72||
-                         (ch==14&&c.depths[j]>199);
-            bool cloth=side&&part==1&&sleeve;
-            if(g!=1&&!hat&&!cloth&&!(side&&(g==2||g==3)))continue;
+            // The side cameras see fingers end-on. Keep their outlines off the
+            // hand and the repaired trim, even when orbiting between views.
+            if(g!=1&&!hat&&!(side&&g==2&&y>=645))continue;
             Pix px=c.color.d[j];
             if(g==1){
                 px=Pix(tone.hairColor(k,V(px)));

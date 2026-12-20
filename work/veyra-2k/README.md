@@ -2,6 +2,10 @@
 
 Mở [Veyra.html](output/Veyra.html) để xoay nhân vật, xem cận mặt, đổi texture hoặc chạy 12 clip từ bản rig gốc. File có sẵn model và ảnh, dùng được ngoại tuyến trên trình duyệt hỗ trợ WebGL 2. Chế độ màu hiển thị trực tiếp Base Color, không cộng ánh sáng của màn chơi.
 
+[Hai tay trước và sau](qa/Arms-Before-After.png) · [Cận cảnh hai tay trong Vesperport](qa/Arms-InGame.png)
+
+[Phần sửa tay](src/arms.hpp) nối viền vai và cổ tay theo tọa độ 3D. Bóng giữa các ngón theo bề mặt bàn tay, dùng bảng màu da đo từ 48 ảnh Nano. Khi xoay, hai góc 04 và 12 giữ màu đã bake trên tay để nét vẽ của ảnh chụp ngang không in lên ngón tay. Bản game giữ nguyên mesh 31.548 tam giác. Chỉ màu ở tay, vai, tay áo và vùng đệm UV thay đổi.
+
 [So sánh với tranh gốc](qa/Compare.png) · [Cận cảnh trước và sau](qa/Details.png) · [48 góc không màu](qa/Clay-48.png)
 
 [Tóc dài trước và sau](qa/LongHair-Pair.png) · [Đối chiếu với Nano](qa/LongHair-Compare.png) · [Ba góc trong Vesperport](qa/LongHair-InGame.png)
@@ -22,7 +26,7 @@ Cả bốn GLB dùng [mái mới so với ảnh Nano chính diện](qa/Fringe-Na
 | --- | --- |
 | [Veyra-BaseColor-2K.png](output/Veyra-BaseColor-2K.png) | Thay ảnh màu trên UV gốc. PNG RGB, sRGB, 2048 × 2048. Trong Blender, nối Color vào Base Color và chọn UV hiện có. |
 | [Veyra-Base-2K.glb](output/Veyra-Base-2K.glb) | Mở bản tĩnh của veyra-base.glb đã nhúng texture mới. |
-| [Veyra-Rig-2K.glb](output/Veyra-Rig-2K.glb) | Bản dùng trong Boss Rift và Vesperport, có 75 khớp và 1 vật liệu. Shader trong game lấy màu lót tím từ thuộc tính `_LINING` ở mặt trong tà áo. |
+| [Veyra-Rig-2K.glb](output/Veyra-Rig-2K.glb) | Bản rig 75 khớp có thêm lớp lót tay áo và dữ liệu chiếu 48 góc. Boss Rift và Vesperport dùng bản nhẹ trong public/assets/veyra.glb. Shader trong game lấy màu lót tím từ thuộc tính `_LINING` ở mặt trong tà áo. |
 | [Veyra-Animated-2K.glb](output/Veyra-Animated-2K.glb) | Giữ UV, rig và 12 clip của Veyra-Animated.glb. |
 | [Veyra-Violet-2K.glb](output/Veyra-Violet-2K.glb) | Xem mặt trong tà áo tím như tranh. Có 12 clip, 3 vật liệu và thêm 3.870 tam giác hướng vào trong. |
 
@@ -59,8 +63,7 @@ So màu tóc dài trên ảnh Blender 2048 px với ảnh Nano theo cùng tọa 
 Các ảnh được căn giữa và đưa về cùng chiều cao nhân vật 1.300 px. Phép đo lấy trung bình độ lệch tuyệt đối của ba kênh sRGB trên 396.865 pixel chung sau khi loại nền gần trắng. Giá trị nhỏ hơn cho biết màu khớp hơn ở góc trước. Hình dáng và vị trí chi tiết cũng ảnh hưởng đến kết quả. Xem [dữ liệu, số mẫu từng góc và mã kiểm tra](qa/verification.json).
 
 - [Khronos glTF Validator](qa/glTF.json) ghi nhận 0 lỗi định dạng trên cả bốn GLB. Các bản có rig giữ cảnh báo node chứa skinned mesh nằm dưới một node cha như file nguồn.
-- Blender đo bản rig khoảng 1,550 × 0,710 × 1,960 m, 1 mesh, 31.548 tam giác, đủ trọng số xương. Phần tóc tăng 2.970 tam giác. Cả cụm tóc mái theo xương đầu.
-- [Mesh gốc](qa/check-original.json) và [bản rig 2K](qa/check-rig.json) có cùng 5 lỗi trong kiểm tra hình học của Blender. Có 20 cạnh có thứ tự đỉnh không nhất quán, 13 cặp tam giác có nguy cơ chồng mặt và ba chi tiết rời ở móc mũ cùng hai bàn tay. Ngoài ra có 14 cạnh không đa tạp, 27 cặp mặt áp lưng và hai phần nhỏ nằm bên trong. Giữ các đặc điểm này để tương thích với rig nguồn. [Bản Violet](qa/check-violet.json) có 35.418 tam giác. Lớp lót cố ý dùng mặt đảo chiều, có đỉnh và UV trùng với tà áo ngoài.
+- [Rig 2K](qa/check-rig.json) có 31.900 tam giác, đủ trọng số xương. [Bản Violet](qa/check-violet.json) có 35.770 tam giác do thêm lớp lót tà áo. Hai bản có 20 cạnh không nhất quán về hướng mặt, 13 cặp tam giác chồng mặt và chi tiết rời trên mũ như [mesh gốc](qa/check-original.json). Blender cũng báo 14 cạnh không đa tạp, các mặt áp lưng và hai chi tiết nằm bên trong. Bản Violet dùng chung UV và vị trí đỉnh ở hai mặt lớp lót. Bước sửa tay giữ nguyên hình học, UV và các clip.
 - Đã kiểm tra viewer bằng Chrome với Playwright ở khung desktop và khung 390 × 844, thử đổi chế độ và chọn lần lượt 12 clip. [Ảnh kiểm tra](output/playwright/) ghi lại một số thời điểm. Đã kiểm tra [cảnh mở đầu Boss Rift](qa/InGame-Boss.png) và [Veyra thi triển phép ở Vesperport](qa/InGame-Sandbox.png) cùng hai bản HTML ngoại tuyến.
 
 ## Dựng lại trên máy này
@@ -69,10 +72,11 @@ Chạy `bash src/rebuild.sh` từ thư mục này để bake lại bằng sáu �
 
 Chạy `node src/review-hair.mjs` sau khi bake để chụp lại 48 góc trên rig bằng Chrome và Playwright. Ảnh riêng nằm trong `bake/hair48/rig-*.png`. Bảng tổng hợp ở `qa/LongHair-48.png`. Sau khi cập nhật ảnh Blender và viewer, chạy `node src/review.mjs` để kiểm tra đầu vào, số mẫu của từng góc và các file xuất.
 
-Để cập nhật game sau khi bake, chạy các lệnh sau từ thư mục gốc dự án.
+Để cập nhật riêng hai tay trên bản game nhẹ và đóng gói lại viewer sau khi bake, chạy các lệnh sau từ thư mục gốc dự án.
 
 ```sh
-cp work/veyra-2k/output/Veyra-Rig-2K.glb public/assets/veyra.glb
+node work/veyra-2k/src/game-arms.mjs
+node work/veyra-2k/src/pack.mjs
 npm run offline
 node work/standalone.mjs --sandbox
 ```

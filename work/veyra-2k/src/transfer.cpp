@@ -154,6 +154,18 @@ int main(){
         int k=p.x<0?12:4,sign=k==12?1:-1;
         int y=clamp(int(p.y),544,934);
         auto pixel=[&](int col){return k*N+y*S+1024+sign*col;};
+        // In both profiles a dark circle behind the wrist belongs to the
+        // drawn arm. Continue the unoccluded lining underneath the 3D hand.
+        if(y<645 && (y<604 || (p.z>-10 && p.z<58))){
+            int col=round(clamp(p.z,-10.f,59.f));
+            if(y<604){
+                float width=sqrtf(1-powf((604-y)/61.f,2));
+                col=round(clamp((p.z-25)/width,-42.f,42.f)+25);
+            }
+            y=645+(645-y)/5;
+            picks[i]={pixel(col),100,1};
+            continue;
+        }
         auto gold=[&](int col){V c=color(pixel(col));return c.x>103&&c.x>c.z+12&&c.x<228;};
         float z=p.z;
         float lo=1e9,hi=-1e9;
@@ -162,15 +174,10 @@ int main(){
             if(col<16)lo=min(lo,float(col));
             if(col>34&&col<74)hi=max(hi,float(col));
         }
-        if(y>=604){
-            if(lo<20&&p.z<20)z-=2.f;
-            if(hi>30&&p.z>31)z+=.85f;
-        }
+        if(lo<20&&p.z<20)z-=2.f;
+        if(hi>30&&p.z>31)z+=.85f;
         int col=int(round(z));
-        int src=pixel(col);V rgb=color(src);
-        if(y<608&&p.z>0&&p.z<91&&rgb.x>rgb.z+10){
-            src=k*N+621*S+1024+sign*int(clamp(z,1.f,49.f));
-        }
+        int src=pixel(col);
         if(y>=926&&p.z>3&&p.z<44){
             int u=clamp(int(p.z),20,29);
             src=k*N+932*S+1024+sign*u;
@@ -270,6 +277,9 @@ int main(){
         }
         int src=hit.source;
         Pix out=category[m]==1?Pix(tone.hairColor(src/N,V(color(src)))):color(src);
+        // The very top of the lining grazes the sleeve. Match its outer
+        // edge to the fabric so a thin dark triangle cannot show through.
+        if(category[m]==2)out=mix(out,V{94,83,101},ramp(554,548,positions[id[m]].y));
         Color c{m,out,255};
         (category[m]==1?stream:extras).write((char*)&c,sizeof c);
         Mark mark{m,src};proof.write((char*)&mark,sizeof mark);

@@ -4,9 +4,7 @@
   "errors": [
     "Mesh_0: 20 edges with inconsistent face winding",
     "z-fighting: Mesh_0 (13 overlapping coplanar tri pairs)",
-    "floating/detached part in Mesh_0 (169 verts at [0.274, 0.205, 1.731])",
-    "floating/detached part in Mesh_0 (457 verts at [0.617, -0.044, 1.431])",
-    "floating/detached part in Mesh_0 (461 verts at [-0.613, -0.044, 1.431])"
+    "floating/detached part in Mesh_0 (169 verts at [0.274, 0.205, 1.731])"
   ],
   "warnings": [
     "Mesh_0: non-manifold edges=14 wire=0",
@@ -28,24 +26,6 @@
         0.274,
         0.205,
         1.731
-      ]
-    },
-    {
-      "object": "Mesh_0",
-      "island_verts": 457,
-      "center": [
-        0.617,
-        -0.044,
-        1.431
-      ]
-    },
-    {
-      "object": "Mesh_0",
-      "island_verts": 461,
-      "center": [
-        -0.613,
-        -0.044,
-        1.431
       ]
     }
   ],
@@ -77,11 +57,11 @@
   ],
   "objects": {
     "Mesh_0": {
-      "verts": 17314,
-      "faces": 31548,
-      "tris": 31548,
+      "verts": 17544,
+      "faces": 31900,
+      "tris": 31900,
       "ngons": 0,
-      "boundary_edges": 3151,
+      "boundary_edges": 3255,
       "nonmanifold_edges": 14,
       "wire_edges": 0,
       "loose_verts": 0,
@@ -89,7 +69,7 @@
       "zero_length_edges": 0,
       "inconsistent_normals_edges": 20,
       "duplicate_verts": 0,
-      "islands": 26,
+      "islands": 28,
       "inside_out_islands": 0,
       "scale": [
         1.0,
@@ -103,7 +83,7 @@
       "uv_oob_pct": 0.0,
       "uv_zero_area_faces": 0,
       "uv_overlap_pct": 0.0,
-      "uv_coverage_pct": 68.9
+      "uv_coverage_pct": 69.7
     }
   },
   "dimensions": [

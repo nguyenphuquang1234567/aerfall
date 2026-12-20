@@ -18,6 +18,7 @@ bool brim(int c){return in(c,{0,1,46,48});}
 bool panels(int c){return in(c,{2,4,6,8});}
 #include "fringe.hpp"
 #include "outfit.hpp"
+#include "arms.hpp"
 struct Rim {
   vector<V> edge;
   // The original underside has very long tris which cross the top near the back.
@@ -471,14 +472,16 @@ int main(int argc,char **argv){
         extraCount++;
     }
     if(!extra.eof()||!extraCount)throw runtime_error("Missing sleeve and hand samples");
+    auto armMask=arms::finish(tex,ss,n);
     cout<<"2K covered texels "<<order.size()<<" at "<<ss<<"x"<<ss<<" subsamples, "<<fringeSS<<"x"<<fringeSS<<" on fringe\n";
     for(int i=0;i<order.size();i++){
         int k=order[i];
-        auto add=[&](int j){if(!n[j]){tex.d[j]=tex.d[k];n[j]=-1;order.push_back(j);}};
+        auto add=[&](int j){if(!n[j]){tex.d[j]=tex.d[k];armMask[j]=armMask[k]?4:0;n[j]=-1;order.push_back(j);}};
         if(k%S)add(k-1);
         if(k%S<S-1)add(k+1);
         if(k>=S)add(k-S);
         if(k<S*(S-1))add(k+S);
     }
+    ofstream("bake/arms.mask",ios::binary).write((char*)armMask.data(),armMask.size());
     tex.save("output/Veyra-BaseColor-2K.png");
 }
