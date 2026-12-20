@@ -48,7 +48,10 @@ try {
     const p = tip.clone(),
       q = tip.clone(),
       base = tip.clone()
-    const out = { drift: 0, frames: 0, low: {}, leaks: [] }
+    const out = { drift: 0, frames: 0, low: {}, leaks: [], vertices: {} }
+    const folds = effects.getObjectByName('Aporia.Folds')
+    const glass = effects.getObjectByName('Aporia.Hourglass')
+    const geometry = folds.geometry
     for (const id of ['a', 'b', 'c', 'dash', 'q', 'e', 'f', 'r']) {
       state.reset()
       frame(0.016, false)
@@ -57,6 +60,14 @@ try {
       for (let i = 0; i < 440 && qa.g.action; i++) {
         frame(1 / 60, false)
         out.frames++
+        if (folds.visible) {
+          if (folds.geometry !== geometry) throw Error('Replaced Aporia geometry')
+          const pos = geometry.attributes.position
+          const n = pos.updateRanges[0].count
+          if (!n || n % 9 || n > pos.array.length) throw Error(id + ' section count')
+          if (!pos.array.subarray(0, n).every(Number.isFinite)) throw Error(id + ' vertex')
+          out.vertices[id] = Math.max(out.vertices[id] || 0, n / 3)
+        }
         if (!root.visible || hero.blade.sword.visible || !tip.toArray().every(Number.isFinite))
           throw Error(id + ' mesh')
         const d = hero.nodes.RightHand.getWorldPosition(p).distanceTo(root.getWorldPosition(q))
@@ -64,7 +75,22 @@ try {
         base.set(0, -0.843, 0).applyMatrix4(root.matrixWorld)
         out.low[id] = Math.min(out.low[id] ?? Infinity, base.y, tip.y)
       }
+      if (folds.visible || glass.visible) out.leaks.push(id)
     }
+    // The fragmented shell outlives its brass frame but must yield to a dash.
+    qa.sample('e', 1.96)
+    if (!glass.visible || glass.material.uniforms.fracture.value <= 0) throw Error('Missing glass')
+    qa.g.press('dash')
+    frame(1 / 60, true)
+    if (qa.g.action?.id !== 'dash' || glass.visible || folds.visible) throw Error('E cancel')
+    // Re-enter the same instant after a different cast. Only the written
+    // part of the shared buffer is meaningful, the rest is reused storage.
+    qa.sample('r', 3.32)
+    const pos = geometry.attributes.position
+    const wings = pos.array.slice(0, geometry.index.array[geometry.drawRange.count - 1] * 3 + 3)
+    qa.sample('f', 2.02)
+    qa.sample('r', 3.32)
+    if (!folds.visible || !wings.every((x, i) => x === pos.array[i])) throw Error('Unstable wings')
     out.framing = 0
     for (const distance of [2.2, 4.4, 6.7, 9, 10.9]) {
       state.reset()
@@ -95,6 +121,7 @@ try {
   })
   console.log(report)
   assert(report.drift < 1e-4 && report.frames > 700)
+  assert.deepEqual(Object.keys(report.vertices), ['a', 'b', 'c', 'q', 'e', 'f', 'r'])
   assert(Object.values(report.low).every((y) => y > 0))
   assert(report.framing < 0.86)
   assert.equal(report.resetFx, 1)

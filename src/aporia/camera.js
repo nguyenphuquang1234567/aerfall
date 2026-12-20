@@ -7,9 +7,10 @@ const { sin, cos, PI } = Math
 export function witnessShot(t, portrait, d, local, path, look) {
   if (t < 1.12) {
     const u = smooth(0.16, 1.12, t)
-    local(path, -1.19 + 0.89 * u, 1.38 + 0.29 * u, 2.62 - 0.53 * u)
-    local(look, -0.16, 1.598 + 0.052 * u, 0.1)
-    return (portrait ? 61 : 44) - u * 3
+    local(path, -1.19 + 0.89 * u, 1.38 + 0.29 * u, 2.62 - 0.38 * u)
+    // Keep the crown and the casting hand in the same letterboxed frame.
+    local(look, -0.16, 1.677 + 0.204 * u + 0.08 * smooth(0.84, 1.12, t), 0.1)
+    return (portrait ? 61 : 46) - u * 2
   }
   const open = smooth(1.12, 2.32, t)
   const stare = smooth(2.36, 3.68, t)
@@ -29,7 +30,7 @@ export function witnessShot(t, portrait, d, local, path, look) {
   )
   const lift = 2.47 * (spanAt(d) - 1) * (1 - close)
   local(look, 0, 2.41 + 0.85 * open + 0.43 * stare - 2.28 * close + 0.1 * fall + lift, d + 0.45)
-  return (portrait ? 65 : 50) + 4 * open - 2 * stare + 3 * close - 6 * fall
+  return (portrait ? 70 : 50) + 4 * open - 2 * stare + 3 * close - 6 * fall
 }
 export function staffView(a, g, portrait, path, look, eye, target, fov) {
   const id = a.id,
@@ -45,5 +46,5 @@ export function staffView(a, g, portrait, path, look, eye, target, fov) {
   path.set(look.x + sin(az) * dist, id === 'q' ? 1.83 : id === 'e' ? 2.77 : 2.01, look.z + cos(az) * dist)
   eye.lerp(path, w)
   target.lerp(look, w)
-  return lerp(fov, portrait ? 63 : id === 'q' ? 43 : 48, w)
+  return lerp(fov, portrait ? (id === 'f' ? 69 : 63) : id === 'q' ? 43 : 48, w)
 }

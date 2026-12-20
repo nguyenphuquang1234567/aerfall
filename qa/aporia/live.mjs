@@ -13,6 +13,8 @@ export async function play(page, dir, touch) {
       fx: 0,
       calls: 0,
       tris: 0,
+      geo: 0,
+      textures: 0,
       invalid: 0,
       phases: {},
       idle: { ...qa.pipe.stats },
@@ -35,9 +37,9 @@ export async function play(page, dir, touch) {
       const { pipe, g, hero } = qa
       const id = g.action?.id ?? 'idle'
       const stat = (report.phases[id] ??= { fx: 0, calls: 0, tris: 0 })
-      for (const k of ['fx', 'calls', 'tris']) {
+      for (const k of ['fx', 'calls', 'tris', 'geo', 'textures']) {
         report[k] = Math.max(report[k], pipe.stats[k])
-        stat[k] = Math.max(stat[k], pipe.stats[k])
+        stat[k] = Math.max(stat[k] ?? 0, pipe.stats[k])
       }
       if (!hero.staff.tip.toArray().every(Number.isFinite) || !hero.staff.root.visible) report.invalid++
       report.frames++

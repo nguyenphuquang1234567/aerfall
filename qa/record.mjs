@@ -6,17 +6,25 @@ const b = await chromium.launch({
   args: ['--use-angle=metal', '--autoplay-policy=no-user-gesture-required'],
 })
 const cinder = process.argv.includes('--cindermaw')
-const staff = process.argv.includes('--aporia')
-const touch = staff && process.argv.includes('--touch')
+const staffVfx = process.argv.includes('--aporia-vfx')
+const staff = staffVfx || process.argv.includes('--aporia')
+const portrait = staffVfx && process.argv.includes('--portrait')
+const touch = portrait || (staff && process.argv.includes('--touch'))
 const dir = staff
-  ? 'work/record/aporia/' + (touch ? 'mobile-film' : 'film')
+  ? 'work/record/aporia/' +
+    (staffVfx ? 'vfx/' : '') +
+    (portrait ? 'portrait-film' : touch ? 'mobile-film' : 'film')
   : cinder
     ? 'work/record/cinder/film'
     : 'work/record'
 fs.mkdirSync(dir, { recursive: true })
 try {
   const page = await b.newPage({
-    viewport: touch ? { width: 844, height: 390 } : { width: 1280, height: 720 },
+    viewport: portrait
+      ? { width: 390, height: 844 }
+      : touch
+        ? { width: 844, height: 390 }
+        : { width: 1280, height: 720 },
     deviceScaleFactor: 1,
     hasTouch: touch,
     isMobile: touch,
@@ -89,7 +97,7 @@ try {
     format: 'jpeg',
     quality: 91,
     maxWidth: 1280,
-    maxHeight: 720,
+    maxHeight: portrait ? 844 : 720,
     everyNthFrame: 1,
   })
   if (staff) await aporiaPlay(page, dir, touch)

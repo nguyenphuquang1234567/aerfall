@@ -15,21 +15,37 @@ export const radiusAt = (t, span) =>
 export function makeSky(touch) {
   const atlas = { value: makeAtlas(touch ? 192 : 256) }
   const lens = { value: new T.Vector4() },
+    strike = { value: new T.Vector4() },
     witness = { value: new T.Vector4() }
   const axes = { value: new T.Matrix3() }
   const v = new T.Vector3()
   return {
     atlas,
-    uniforms: { apAtlas: atlas, apLens: lens, apWitness: witness, apAxes: axes },
+    uniforms: { apAtlas: atlas, apLens: lens, apWitness: witness, apAxes: axes, apStrike: strike },
     update(g, camera, reduced) {
       const a = g.action
       const t = a?.staff && a.id === 'r' ? a.t : 0
-      const fade = smooth(0.149, 0.79, t) * (1 - smooth(4.29, 5.43, t))
+      const fade = smooth(0.149, 0.79, t) * (1 - smooth(4.58, 5.43, t))
       const align = a?.staff && g.moves[a.id].align
       const light = align
         ? smooth(0.029, 0.32, a.t) * (1 - smooth(g.moves[a.id].cancel - 0.1, g.moves[a.id].length, a.t))
         : 0
       witness.value.set(t, fade, light, reduced ? 0 : touch ? 0.38 : 1)
+      strike.value.w = 0
+      if (fade || light) {
+        const kind = t ? 4 : a.id === 'f' ? 3 : a.id === 'e' ? 2 : 1
+        const end = g.moves[a.id].hit.at(-1)
+        const last = 1 << (g.moves[a.id].hit.length - 1)
+        v.set(0, kind === 2 ? 1.53 : 1.15, 0).project(camera)
+        if (
+          (a.t < end || a.confirmed & last) &&
+          v.z > -1 &&
+          v.z < 1 &&
+          Math.abs(v.x) < 1.14 &&
+          Math.abs(v.y) < 1.14
+        )
+          strike.value.set(0.5 + 0.5 * v.x, 0.5 + 0.5 * v.y, a.t - end, kind)
+      }
       if (!fade) return
       axes.value.setFromMatrix4(camera.matrixWorld)
       const span = spanAt(g.distance)
@@ -54,7 +70,7 @@ export function makeSky(touch) {
 }
 
 export const skyGLSL = /* glsl */ `
-uniform vec4 apWitness,apLens;
+uniform vec4 apWitness,apLens,apStrike;
 uniform mat3 apAxes;
 uniform sampler2D apAtlas;
 const vec3 apGold=vec3(1.44,.46,.067);
@@ -113,11 +129,13 @@ vec3 pupil(vec2 p,float t) {
   float edge=thread(fringe,11.);
   float lid=.42+.36*sin(angle-1.57);
   vec3 iris=mix(apBlue*.39,apGold*1.1,clamp(.27+lid*.88+.35*edge,0.,1.));
-  iris*=.21+.31*fiber+.78*edge+.23*n.r;
+  iris*=.12+.27*fiber+.74*edge+.21*n.r;
+  iris*=.37+.67*smoothstep(.15,.61,r);
+  iris+=vec3(.06,.47,1.)*thread(r-.53+.037*fiber,42.)*smoothstep(-.4,.27,p.x);
   iris+=vec3(2.,.87,.27)*thread(fringe,57.);
   iris+=vec3(1.3,.76,.31)*thread(r-.91,94.);
   // A contracting vertical slit. A second glint remains inside the dark.
-  float aperture=.32-.224*poke;
+  float aperture=.36-.217*poke;
   float slit=abs(p.x)-aperture*(1.-p.y*p.y*1.72);
   vec3 black=vec3(.002,.001,.009)+.044*apBlue*thread(slit,24.);
   vec3 col=mix(black,iris,smoothstep(-.019,.024,slit))* (1.-smoothstep(.77,.98,r));
@@ -128,12 +146,48 @@ vec3 pupil(vec2 p,float t) {
   col+=vec3(.68,1.71,2.)*thread(p.x,117.)*thread(p.y,9.)*poke;
   return col;
 }
+// Cut the distant sky into rays around the actual contact point. This lives
+// in the opaque copy so it can't desaturate the foreground ribbons or HUD.
+vec3 aftershock(vec3 col,float depth,float ink){
+  float a=apStrike.z;
+  float kind=apStrike.w;
+  if(kind<.5 || a<-.114 || a>.66) return col;
+  vec2 p=(v-apStrike.xy)*vec2(size.x/max(1.,size.y),1.);
+  float r=length(p);
+  float farSide=smoothstep(3.8,12.,depth);
+  float aim=smoothstep(-.114,-.057,a)*(1.-smoothstep(-.035,.0,a));
+  float hit=smoothstep(-.01,.002,a)*(1.-smoothstep(.021,.14,a));
+  float spread=smoothstep(-.008,.028,a)*(1.-smoothstep(.071,.61,a));
+  float shock=apWitness.w;
+  float local=1.-smoothstep(.04,.66,r);
+  col*=1.-shock*aim*(.36+.33*farSide)*local;
+  if(a<-.01) return col;
+  vec3 color=kind>3.5 ? mix(vec3(.37,.18,1.),apGold,smoothstep(-.32,.09,p.x)) :
+    kind>2.5 ? mix(vec3(.019,.47,1.41),vec3(1.47,.03,.19),smoothstep(-.17,.13,p.x+p.y*.47)) :
+    kind>1.5 ? vec3(.045,1.04,.77) : apBlue;
+  float strength=kind>3.5 ? 1. : kind>2.5 ? .82 : .46;
+  float raw=atan(p.y,p.x+.00001)*.159155;
+  float rays=texture2D(apAtlas,vec2(r*.21-a*.63,raw*4.)).g;
+  float streak=texture2D(apAtlas,vec2(r*.52-a*1.1,raw*9.)).g;
+  float cuts=smoothstep(.59,.68,rays*.68+streak*.32);
+  float front=1.-smoothstep(.09,.67,r-.15-1.63*a);
+  float halo=thread(p.y+.063*p.x,37.)+.18*thread(p.y-.52*p.x,22.);
+  float corona=thread(r-.02,5.)*(.27+cuts*2.2)+halo*.67;
+  vec3 inked=vec3(.001,.002,.012)+color*(.051+.19*streak)*rays;
+  inked+=(color+.3)*(.31*cuts+.44*halo)*front;
+  col=mix(col,inked,strength*hit*shock*(.94*farSide+.23*(1.-farSide)));
+  col+=color*spread*strength*(.24+.76*farSide)*(corona+.28*cuts*front);
+  col+=ink*(color+.16)*strength*(.34*spread+.63*hit*shock);
+  return col;
+}
 vec3 witnessSky(vec3 original,float depth,float ink) {
   float t=apWitness.x;
   float fade=apWitness.y;
   if(apWitness.z>.001) {
-    float away=smoothstep(2.,10.,depth);
-    original*=mix(vec3(1.),vec3(.46,.52,.74),apWitness.z*(.31+.69*away));
+    float away=smoothstep(3.,11.,depth);
+    float pulse=smoothstep(-.26,-.03,apStrike.z)*(1.-smoothstep(.1,.43,apStrike.z));
+    original*=mix(vec3(1.),vec3(.23,.245,.48),apWitness.z*(.24+.67*away+.08*pulse));
+    original=aftershock(original,depth,ink);
   }
   if(fade<.001)return original;
   vec2 aspect=vec2(size.x/max(1.,size.y),1.);
@@ -146,8 +200,11 @@ vec3 witnessSky(vec3 original,float depth,float ink) {
   vec3 ray=apAxes*normalize(vec3(bent,-.91)+vec3(1e-5));
   vec2 coords=bent+vec2(.245*ray.x,.19*ray.y);
   vec3 sky=heavens(coords,t);
-  float open=smoothstep(1.12,1.34,t);
-  float rear=smoothstep(mix(2.24,6.,open),mix(4.,15.,open),depth);
+  // The camera cuts at 1.12. Change the sky's depth range on that exact
+  // frame to avoid painting over the caster as the reverse shot ends.
+  float open=max(step(1.12,t),1.-step(.001,apWitness.w));
+  float nearSky=max(5.8,apLens.w-4.8);
+  float rear=smoothstep(mix(2.24,nearSky,open),mix(4.,nearSky+8.,open),depth);
   float foreground=1.-smoothstep(1.32,2.48,depth);
   vec3 c=original*mix(vec3(.28,.23,.53),vec3(1.53,1.27,1.14),foreground);
   c+=ink*vec3(.12,.15,.4)*.68;
@@ -164,7 +221,7 @@ vec3 witnessSky(vec3 original,float depth,float ink) {
     vec3 light=discLight(r-1.136+.063*q.y,cos(phase)*1.25,q.x,1.1,t);
     light*=.17+.96*smoothstep(.08,.82,abs(q.y));
     float glow=thread(r-1.,28.);
-    horizon+=light+vec3(1.94,1.17,.5)*glow;
+    horizon+=(light+vec3(1.94,1.17,.5)*glow)*(1.-.61*look);
     horizon=mix(horizon,vec3(.0006,.0004,.003),event);
     if(look>.001 && r<1.) {
       float eyelid=look*(1.-.41*q.x*q.x);
@@ -175,15 +232,16 @@ vec3 witnessSky(vec3 original,float depth,float ink) {
     float wings=1.-smoothstep(2.43,5.36,abs(q.x));
     float dim=1.-look*(1.-smoothstep(.84,1.36,abs(q.x)));
     vec3 stream=discLight(front,q.x*.52,q.x,1.7,t)*wings*dim;
-    horizon+=stream;
+    horizon+=stream*(1.-look*.68);
     horizon+=vec3(2.8,1.91,1.23)*thread(r-.993,136.);
     occ=max(1.-smoothstep(1.29,1.83,r),wings*thread(front,2.33));
-    occ*=smoothstep(apLens.w-3.44,apLens.w-.71,depth);
+    occ*=smoothstep(apLens.w-2.36,apLens.w-.71,depth);
     horizon+=vec3(.46,.17,.028)*thread(abs(q.y),14.)*thread(r-1.35,1.3);
   }
   float dip=smoothstep(3.84,3.987,t)*(1.-smoothstep(4.065,4.09,t));
   vec3 backdrop=mix(c,horizon,max(occ,rear));
   backdrop*=1.-dip*.79*apWitness.w;
-  return mix(original,min(vec3(5.6),backdrop),fade);
+  backdrop=aftershock(backdrop,depth,ink);
+  return mix(original,clamp(backdrop,0.,5.6),fade);
 }
 `

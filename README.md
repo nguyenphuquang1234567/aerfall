@@ -188,7 +188,7 @@ Cast **Q**, **E** or **F** once to let the spell complete on its own. A crystal 
 
 The training dummy never attacks. Try **E** in a duel or in Expeditions to see the return damage. For less camera movement, choose reduced motion in the pause menu.
 
-[Design, visual checks and profiling](qa/aporia/README.md) · [Desktop recording](Aerfall-Aporia.mp4) · [Touch recording](Aerfall-Aporia-Touch.mp4)
+[Design, visual checks and profiling](qa/aporia/README.md) · [VFX comparison](Aerfall-Aporia-VFX-Compare.mp4) · [Desktop](Aerfall-Aporia-VFX.mp4) · [Touch landscape](Aerfall-Aporia-VFX-Touch.mp4) · [Touch portrait](Aerfall-Aporia-VFX-Portrait.mp4)
 
 ### Yozora · Archive
 

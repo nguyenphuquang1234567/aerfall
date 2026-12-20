@@ -455,7 +455,10 @@ export function pipeline(renderer, scene, effects, camera) {
           (1 - smooth(cast.length - 0.61, cast.length, cast.t)) *
           (1 - night.value)
         : 0
-      flash.value = strength * (1 - smooth(0, 0.085, age)) * (reduced ? 0.026 : cast ? 0.1 : 0.2)
+      flash.value =
+        strength *
+        (1 - smooth(0, 0.085, age)) *
+        (reduced ? 0.026 : g.staff && !incoming ? 0.055 : cast ? 0.1 : 0.2)
       wave.value = ripple && age < 0.52 && strength > 0.4 && !reduced ? Math.sqrt(age / 0.52) : 0
       heroView.value
         .set(g.x, 0.94 + (g.field?.elevation || 0), g.z)
@@ -486,6 +489,8 @@ export function pipeline(renderer, scene, effects, camera) {
       grade.render(renderer)
       stats.calls = renderer.info.render.calls
       stats.tris = renderer.info.render.triangles
+      stats.geo = renderer.info.memory.geometries
+      stats.textures = renderer.info.memory.textures
       stats.hdr = half === T.HalfFloatType
     },
   }

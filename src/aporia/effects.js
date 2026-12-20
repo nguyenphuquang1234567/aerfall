@@ -1,3 +1,7 @@
+import { makeDial } from './dial.js'
+import { makePrism } from './prism.js'
+import { makeNova } from './nova.js'
+import { makeFolds } from './folds.js'
 import { makeGlass } from './glass.js'
 import { V, sin, cos } from '../mesh.js'
 import { clamp, smooth, lerp } from '../combat.js'
@@ -13,14 +17,18 @@ export function makeStaffFX(scene, pipe, hero, glow) {
   const ink = makeInk(scene, pipe, small)
   const { start, knot, star, at, chips, suns } = ink
   const rand = seeds(420)
+  const folds = makeFolds(ink, small)
+  const nova = makeNova(ink, folds, rand, small)
+  const dial = makeDial(ink, folds, pipe.staffAxes)
   const glass = makeGlass(ink)
-  const witness = makeWitness(ink, rand, small, pipe.staffAxes)
+  const witness = makeWitness(ink, rand, small, pipe.staffAxes, folds, hero.nodes.LeftHand)
   const tip = hero.staff.tip
   const target = new V(),
     axis = new V(),
     lateral = new V(),
     normal = new V(),
     p = new V()
+  const prism = makePrism(ink, folds, tip, axis, lateral, normal, small)
   const segmentCount = small ? 22 : 40
 
   function gather(t, wind, c, aligned) {
@@ -88,13 +96,15 @@ export function makeStaffFX(scene, pipe, hero, glow) {
     axis.subVectors(target, tip)
     lateral.set(axis.z, 0, -axis.x).normalize()
     normal.crossVectors(axis, lateral).normalize()
-    const opening = basic ? 0 : charge * (0.59 + 0.18 * sin(PI * clamp(t / 0.89)))
+    const hold = smooth(-0.146, -0.058, age) * (1 - smooth(-0.041, 0.008, age))
+    const opening = basic ? 0 : charge * (1 - 0.31 * hold) * (0.59 + 0.18 * sin(PI * clamp(t / 0.89)))
     if (!basic)
       for (let k = 0; k < 2; k++) {
         const u = 0.31 + k * 0.34
-        const radius = opening * (1.16 - 0.34 * k) + 0.46 * pulse
+        const radius = opening * (1.09 - 0.31 * k) + 0.46 * pulse
         for (let i = 0; i < 4; i++) {
-          const theta = PI * 0.5 * i + 0.16
+          const theta = PI * 0.5 * i + 0.16 + (k ? -1 : 1) * (0.31 * (1 - charge) + 0.14 * hold)
+          prism.gate(k, i, theta, u, radius, charge, pulse, age, a.aligned)
           const xx = cos(theta),
             yy = sin(theta)
           p.copy(tip)
@@ -118,12 +128,24 @@ export function makeStaffFX(scene, pipe, hero, glow) {
         }
       }
     const head = smooth(launch, 0.002, age)
+    if (basic) prism.dart(a.id, head, pulse, age)
+    else prism.release(head, pulse, age, a.aligned, a.confirmed)
     const paths = basic ? 2 : 5
     for (let i = 0; i < paths; i++) {
       const theta = (i - 1) * PI * 0.5 + 0.16
       const central = i === 0
-      const spread = basic ? (a.id === 'b' ? -0.46 : 0.36) : 0.82
-      const width = basic ? (a.id === 'c' ? 0.18 : 0.098) : central ? 0.247 : a.aligned ? 0.109 : 0.024
+      const spread = basic ? (a.id === 'b' ? -0.46 : 0.36) : a.aligned ? 1.02 : 0.82
+      const width = basic
+        ? a.id === 'c'
+          ? 0.18
+          : 0.098
+        : central
+          ? a.aligned
+            ? 0.146
+            : 0.217
+          : a.aligned
+            ? 0.09
+            : 0.024
       start(
         central ? c : basic ? ivory : i % 2 ? amber : sky,
         central ? pulse : basic ? pulse : 0.25 * charge + 0.75 * pulse,
@@ -134,7 +156,7 @@ export function makeStaffFX(scene, pipe, hero, glow) {
           f = (basic || central ? head : 1) * u
         const v = f * PI
         const r = central ? 0 : sin(v) * spread * (1 + 0.11 * sin(v * 3 + t * 3))
-        const b = theta + (a.aligned ? 0.54 : 0) * cos(v)
+        const b = theta + (a.aligned ? 0.82 : 0) * cos(v)
         p.copy(tip)
           .addScaledVector(axis, f)
           .addScaledVector(lateral, r * cos(b))
@@ -153,18 +175,20 @@ export function makeStaffFX(scene, pipe, hero, glow) {
     const age = t - m.hit[0],
       end = t - m.hit[1]
     const inView = smooth(0.05, 0.37, t),
-      vanish = decay(end, 0.17)
+      vanish = decay(end, 0.109)
     const power = inView * vanish
+    dial(t, age, end, a.aligned)
     const flip = smooth(0.02, 0.419, age) * PI
     const turn = 0.23 + 0.32 * inView
     const radius =
       1.56 *
       inView *
-      (1 - 0.17 * smooth(-0.092, -0.014, age) + 0.17 * smooth(0, 0.078, age) + 0.38 * emerge(end / 0.18))
+      (1 - 0.17 * smooth(-0.092, -0.014, age) + 0.17 * smooth(0, 0.078, age) + 0.1 * emerge(end / 0.18))
     const height = 1.49 * inView
     const mid = 1.53 + 0.42 * sin(flip)
+    if (inView > 0.005 && end < 0.44)
+      glass.pose(mid, radius, height, a.dir, flip, inView * decay(end - 0.17, 0.27), end)
     if (power > 0.005) {
-      glass.pose(mid, radius, height, a.dir, flip, power)
       for (let s = -1; s <= 1; s += 2) {
         for (let tier = 0; tier < 3; tier++) {
           const h = height * s * (1 - 0.066 * tier)
@@ -197,7 +221,7 @@ export function makeStaffFX(scene, pipe, hero, glow) {
             knot(p.x, p.y, p.z, 0.019 + 0.023 * abs(cos(PI * u * 2)) ** 6, u)
           }
           glass.point(p, 1.08 * radius * cos(b), 0, 1.08 * radius * sin(b))
-          at(chips, amber, p.x, p.y, p.z, 0.09 * power, 0.28 * power, 0.09, -flip)
+          at(chips, amber, p.x, p.y, p.z, 0.09 * power, 0.21 * power, 0.09, -flip)
         }
       }
       for (let i = 0; i < (small ? 74 : 162); i++) {
@@ -230,14 +254,23 @@ export function makeStaffFX(scene, pipe, hero, glow) {
     if (a.captured) {
       const u = smooth(a.caughtAt, m.hit[1], t)
       const w = 0.65 * decay(end, 0.135)
-      star(
-        amber,
-        g.x * (1 - u),
-        lerp(1.24 + (g.field?.elevation || 0), mid, u) + sin(PI * u),
-        g.z * (1 - u),
-        w,
-        1.25,
-      )
+      // The missing ward reappears as two threads behind the returned hit.
+      const y = 1.24 + (g.field?.elevation || 0)
+      for (let side = -1; side <= 1; side += 2) {
+        start(side > 0 ? amber : ice, w * 1.47, side + 2)
+        for (let i = 0; i <= 18; i++) {
+          const f = i / 18
+          const v = u * (0.39 + 0.61 * f)
+          const tuck = 0.31 * side * sin(PI * v) * (1 - f)
+          p.set(
+            g.x * (1 - v) + tuck * cos(a.dir),
+            lerp(y, mid, v) + sin(PI * v),
+            g.z * (1 - v) - tuck * sin(a.dir),
+          )
+          knot(p.x, p.y, p.z, w * 0.12 * f, v)
+        }
+      }
+      star(amber, p.x, p.y, p.z, w, 1.25)
     }
     if (a.confirmed & 1) explosion(ice, 0, mid, 0, age, 0.82, 29)
     if (a.confirmed & 2) explosion(ivory, 0, mid, 0, end, 1.92, 104)
@@ -286,6 +319,7 @@ export function makeStaffFX(scene, pipe, hero, glow) {
       }
       track(progress, side, s, c, intro, fold)
       const r = intro * (0.52 + 0.084 * sin(4 * t)) * (1 - 0.49 * fold) * decay(end, 0.119)
+      nova.corona(p, side, r, t, fold)
       at(suns, tone, p.x, p.y, p.z, r, r, r)
       star(tone, p.x, p.y, p.z, r * 1.97, 1.6, 0.12 * side, 0.087)
       const bridge = smooth(-0.105, -0.01, hit) * decay(hit - 0.071, 0.37)
@@ -320,11 +354,13 @@ export function makeStaffFX(scene, pipe, hero, glow) {
         )
       }
     }
+    if (end < 0 || a.confirmed & 2) nova.collide(end, a.dir, a.aligned)
     if (a.confirmed & 1) explosion(indigo, 0, 1.31, 0, hit, 1, 34)
     if (a.confirmed & 2) explosion(a.aligned ? ivory : pink, 0, 1.15, 0, end, 2.38, 136)
   }
   function evaluateAt(g, t) {
     ink.reset(g.time)
+    folds.reset()
     if (!g.staff || g.field?.down) return
     const a = g.action
     if (g.foresight && a?.id !== 'r') {
@@ -363,8 +399,18 @@ export function makeStaffFX(scene, pipe, hero, glow) {
     else if (basic || id === 'q') ray(a, m, t, basic)
     else if (id === 'e') hourglass(a, m, t, g)
     else if (id === 'f') binary(a, m, t)
-    if (!basic && t > last - 0.11 && t < last + 0.38)
-      pipe.focusImpact(0, focusHeight, 0, t - last, 0.8, false)
+    const contact = a.confirmed & (1 << (m.hit.length - 1))
+    if (!basic && (t < last || contact) && t > last - 0.11 && t < last + 0.38) {
+      const h = id === 'e' ? 1.53 : focusHeight
+      pipe.focusImpact(0, h, 0, t - last, 0.8, false)
+      if (contact) {
+        // Transfer the socket light to the floor at the confirmed contact.
+        glow.position.set(-0.37 * sin(a.dir), h, -0.37 * cos(a.dir))
+        glow.color.setRGB(tone[0], tone[1], tone[2])
+        glow.intensity = decay(t - last, 0.38) * (small ? 1.4 : id === 'r' ? 9 : 4)
+      }
+    }
+    folds.finish()
     ink.finish()
   }
   return {

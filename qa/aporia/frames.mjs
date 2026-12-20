@@ -73,17 +73,28 @@ try {
         'r3.28-off',
       ]) {
     const meta = await page.evaluate((item) => {
-      const [name, flag] = item.split('-')
+      const [name, ...flags] = item.split('-')
       const id = name === 'idle' ? null : name[0]
       const q = window.qa
-      q.pipe.bloom.value = flag === 'off' ? 0 : 1
-      q.sample(id, Number(name.slice(1)) || 0.02)
+      q.pipe.bloom.value = flags.includes('off') ? 0 : 1
+      const time = Number(name.slice(1)) || 0.02
+      if (flags.includes('gold')) {
+        const move = q.g.moves[id]
+        if (!move?.align || time < move.release || time >= move.length) throw Error(item)
+        q.sample(id, move.align[0] + 0.07)
+        q.g.press(id)
+        if (!q.g.action?.aligned) throw Error('Missed alignment for ' + item)
+        while (q.g.action && q.g.action.t + 0.00001 < time)
+          q.frame(Math.min(1 / 60, time - q.g.action.t), false)
+        q.frame(0, true)
+      } else q.sample(id, time)
       const { hero, camera, g } = q
       const tip = hero.staff.tip
       const base = tip.clone().set(0, -0.843, 0).applyMatrix4(hero.staff.root.matrixWorld)
       const ndc = tip.clone().project(camera)
       return {
         t: g.action?.t,
+        aligned: !!g.action?.aligned,
         tip: tip.toArray(),
         base: base.toArray(),
         ndc: ndc.toArray(),

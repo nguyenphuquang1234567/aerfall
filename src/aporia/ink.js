@@ -54,15 +54,21 @@ export function makeAtlas(size = 256) {
   return map
 }
 
-const common = /* glsl */ `
+export const common = /* glsl */ `
 uniform sampler2D depthMap,atlas;
 uniform vec2 size;
+uniform vec3 heroView;
 uniform float age;
 varying vec2 tex;
 varying vec3 tint;
 float linearZ(float z){return 10.8/max(.001,180.-179.94*z);}
 float gap(){
   return linearZ(texture2D(depthMap,gl_FragCoord.xy/max(size,vec2(1.))).r)-linearZ(gl_FragCoord.z);
+}
+float clearCaster(vec3 viewPos) {
+  vec2 sep=viewPos.xy*(-heroView.z/max(.001,-viewPos.z))-heroView.xy;
+  float near=1.-smoothstep(.21,.84,length(sep*vec2(1.,.59)));
+  return 1.-.84*near*smoothstep(-.15,.34,viewPos.z-heroView.z);
 }
 vec2 flow(vec2 p,float t) {
   vec2 curl=(texture2D(atlas,p*.6).ba-.5)*.12;
@@ -158,7 +164,10 @@ void main(){
     vec2 m=flow(p*.47+vec2(age*.19,age*-.05),age*.43);
     float storm=m.x*.54+.4*m.y+.27*texture2D(atlas,p*1.47+m*.4-age*.2).r;
     vec3 c=mix(vec3(.013,.002,.052),tint*.89,smoothstep(.41,.78,storm));
-    c+=tint*(.068+2.22*smoothstep(.7,.81,storm));
+    float cell=abs(storm-.63);
+    c+=tint*(.034+1.67*smoothstep(.71,.84,storm));
+    c+=vec3(1.33,.68,.32)*exp(-cell*87.);
+    c+=tint*1.14*smoothstep(.16,.67,limb);
     c+=vec3(2.4,1.88,1.25)*smoothstep(.38,.96,limb);
     soft(c,1.,d,.14);
   #else
@@ -169,7 +178,13 @@ void main(){
 const maxVertices = 24576
 export function makeInk(scene, pipe, small) {
   const atlas = pipe.staffAtlas
-  const uniforms = { atlas: { value: atlas }, depthMap: pipe.depth, size: pipe.size, age: { value: 0 } }
+  const uniforms = {
+    atlas: { value: atlas },
+    depthMap: pipe.depth,
+    size: pipe.size,
+    heroView: pipe.heroView,
+    age: { value: 0 },
+  }
   const all = []
   function material(vertexShader, fragmentShader, defines = {}, add = false) {
     const m = new T.ShaderMaterial({

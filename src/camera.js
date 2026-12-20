@@ -52,6 +52,9 @@ export function director(camera) {
       kick = n
     },
     reset() {
+      // Replaying a cast must restore the recoil phase as well as the pose.
+      // Aporia's lifted wings use this camera's axes for their world vertices.
+      clock = 0
       manualUntil = -1
       kick = shake = bossWeight = 0
       yaw = 0
