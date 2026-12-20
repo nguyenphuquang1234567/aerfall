@@ -1,0 +1,122 @@
+{
+  "clay": {
+    "count": 48,
+    "unique": 48,
+    "resolution": [
+      2048,
+      2048
+    ]
+  },
+  "requests": [
+    {
+      "id": "00",
+      "output": "nano/view-00.jpg",
+      "modelVersion": "gemini-nano-banana-3",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "bceecafbc91ec258101ff0208fe44762d612a5de16c0ce5e03249df560d05260"
+    },
+    {
+      "id": "04",
+      "output": "nano/view-04.jpg",
+      "modelVersion": "gemini-nano-banana-3",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "194c77e565c95820350a48c2c12c6ecab6a9bd2fda639f966fc6c08005cff01c"
+    },
+    {
+      "id": "08",
+      "output": "nano/view-08.jpg",
+      "modelVersion": "gemini-nano-banana-3",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "b7c8d0cf2b929507c603418e3904be6cc8f58d60c44eaa6e8b644255664a720d"
+    },
+    {
+      "id": "12",
+      "output": "nano/view-12.jpg",
+      "modelVersion": "gemini-nano-banana-3",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "0ae7421c1dafbab58aab83b10aacd97707386cdeb15f392eb9094a1baf104cfc"
+    },
+    {
+      "id": "16",
+      "output": "nano/view-16.jpg",
+      "modelVersion": "gemini-nano-banana-3",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "1fb731fd86650d1d0bae520ef59b88798be1fd5cd4a62ab683d8aeff6249e878"
+    },
+    {
+      "id": "32",
+      "output": "nano/view-32.jpg",
+      "modelVersion": "gemini-nano-banana-3",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "bc8dc3076bdd18bbb60b972fabda19b4d294afefa7524c4059aa972a36493a49"
+    }
+  ],
+  "cameraChecks": [
+    "UV used 2882905, overlap 8 pixels",
+    "camera 0, clay overlap 0.999707, mismatch 278",
+    "camera 8, clay overlap 0.999692, mismatch 292",
+    "camera 4, clay overlap 0.999431, mismatch 329",
+    "camera 12, clay overlap 0.999526, mismatch 274",
+    "camera 16, clay overlap 0.999745, mismatch 211",
+    "camera 32, clay overlap 0.999767, mismatch 230"
+  ],
+  "alignedFrontalRGB": {
+    "description": "Center each visible bounding box (min RGB <= 223, alpha >= 128), scale to 1300 px height with 0.88 aspect region. Measure arithmetic mean absolute sRGB channel difference from design over common mask (min RGB <=238 in all images). Matches do not measure hidden or side views, nor semantic quality.",
+    "targets": [
+      {
+        "file": "../art/veyra-reference.png",
+        "left": 85,
+        "top": 1,
+        "right": 1089,
+        "bottom": 1299,
+        "cx": 587,
+        "height": 1299
+      },
+      {
+        "file": "qa/before-00.png",
+        "left": 272,
+        "top": 72,
+        "right": 1776,
+        "bottom": 1975,
+        "cx": 1024,
+        "height": 1904
+      },
+      {
+        "file": "qa/after-00.png",
+        "left": 271,
+        "top": 72,
+        "right": 1776,
+        "bottom": 1975,
+        "cx": 1024,
+        "height": 1904
+      },
+      {
+        "file": "qa/Violet-Front.png",
+        "left": 269,
+        "top": 68,
+        "right": 1778,
+        "bottom": 1979,
+        "cx": 1024,
+        "height": 1912
+      }
+    ],
+    "shared": 396792,
+    "old": 33.319,
+    "uv2K": 21.846,
+    "violet2K": 20.116
+  },
+  "outputs": {
+    "Veyra-Animated-2K.glb": "2b28b681cd6f3b5e9bd23a70f0f3f27321287300a49e472ea8759cd7ab447cb9",
+    "Veyra-Base-2K.glb": "efded893347b2bafe6f362f564c61d64bacc5d96d95b2adca68cc1ca243a1c0d",
+    "Veyra-BaseColor-2K.png": "b35f514f8996264c5ba105d91a95adbea1e70893b95a25d402258eaffaec602a",
+    "Veyra-Rig-2K.glb": "8227472e7f371446f9938e80c880f31ea83cd2b56e27d4fe734333f5e42d278d",
+    "Veyra-Violet-2K.glb": "d63c99499629e5ed6b5a5ca52f514ab79c9c6b39d27c306eddcd0c80c07d028f",
+    "Veyra.html": "76a283712f0ff1c52bacced3499aa6051021726c27f8a41722ab8dc70e1489a6"
+  }
+}

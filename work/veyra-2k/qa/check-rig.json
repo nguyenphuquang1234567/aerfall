@@ -1,0 +1,126 @@
+{
+  "ok": true,
+  "pass": false,
+  "errors": [
+    "Mesh_0: 20 edges with inconsistent face winding",
+    "z-fighting: Mesh_0 (13 overlapping coplanar tri pairs)",
+    "floating/detached part in Mesh_0 (169 verts at [0.274, 0.205, 1.731])",
+    "floating/detached part in Mesh_0 (457 verts at [0.617, -0.044, 1.431])",
+    "floating/detached part in Mesh_0 (461 verts at [-0.613, -0.044, 1.431])"
+  ],
+  "warnings": [
+    "Mesh_0: non-manifold edges=14 wire=0",
+    "hidden back-to-back faces: Mesh_0 (27 pairs) - delete to save tris",
+    "2 parts fully enclosed, not touching (eyes/internals?): ['Mesh_0', 'Mesh_0']"
+  ],
+  "ground_z": -0.0,
+  "zfighting": [
+    {
+      "where": "Mesh_0",
+      "tri_pairs": 13
+    }
+  ],
+  "floating": [
+    {
+      "object": "Mesh_0",
+      "island_verts": 169,
+      "center": [
+        0.274,
+        0.205,
+        1.731
+      ]
+    },
+    {
+      "object": "Mesh_0",
+      "island_verts": 457,
+      "center": [
+        0.617,
+        -0.044,
+        1.431
+      ]
+    },
+    {
+      "object": "Mesh_0",
+      "island_verts": 461,
+      "center": [
+        -0.613,
+        -0.044,
+        1.431
+      ]
+    }
+  ],
+  "back_to_back": [
+    {
+      "where": "Mesh_0",
+      "tri_pairs": 27
+    }
+  ],
+  "enclosed": [
+    {
+      "object": "Mesh_0",
+      "island_verts": 5,
+      "center": [
+        0.233,
+        0.178,
+        1.04
+      ]
+    },
+    {
+      "object": "Mesh_0",
+      "island_verts": 34,
+      "center": [
+        -0.248,
+        0.191,
+        1.056
+      ]
+    }
+  ],
+  "objects": {
+    "Mesh_0": {
+      "verts": 15614,
+      "faces": 28578,
+      "tris": 28578,
+      "ngons": 0,
+      "boundary_edges": 2721,
+      "nonmanifold_edges": 14,
+      "wire_edges": 0,
+      "loose_verts": 0,
+      "degenerate_faces": 0,
+      "zero_length_edges": 0,
+      "inconsistent_normals_edges": 20,
+      "duplicate_verts": 0,
+      "islands": 26,
+      "inside_out_islands": 0,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "materials": 1,
+      "unweighted_verts": 0,
+      "verts_over_4_influences": 0,
+      "uv_maps": 1,
+      "uv_oob_pct": 0.0,
+      "uv_zero_area_faces": 0,
+      "uv_overlap_pct": 0.0,
+      "uv_coverage_pct": 68.9
+    }
+  },
+  "dimensions": [
+    [
+      1.5501914024353027,
+      0.7095074653625488,
+      1.9599990844726562
+    ]
+  ],
+  "textures": [
+    [
+      "Veyra-BaseColor-2K",
+      [
+        2048,
+        2048
+      ],
+      "sRGB"
+    ]
+  ]
+}

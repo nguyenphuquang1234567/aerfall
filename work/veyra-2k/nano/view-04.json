@@ -1,0 +1,66 @@
+{
+  "model": "gemini-nano-banana-3",
+  "id": "04",
+  "files": [
+    {
+      "file": "bake/base-04.png",
+      "sha256": "25d057651d2ecb79a7fbc812a26b6f8fcfa33cd1cbb7173cf9c1010b50d040df"
+    },
+    {
+      "file": "bake/mask-04.png",
+      "sha256": "34d642176a3a4a232ecfdca624375aec2e54d7d44da3785f017c64b62edef7c7"
+    },
+    {
+      "file": "../art/veyra-reference.png",
+      "sha256": "53c471cfc1d25b7dbe09e94f7a42cf804cab5f24bdf967f951baba30c7c415c4"
+    },
+    {
+      "file": "bake/survey.png",
+      "sha256": "bb0b874eb1586c2787714034369eb52bf9b47a23d4e26b5275229807d6d92c9c"
+    },
+    {
+      "file": "nano/view-00.jpg",
+      "sha256": "bceecafbc91ec258101ff0208fe44762d612a5de16c0ce5e03249df560d05260"
+    }
+  ],
+  "masked": true,
+  "prompt": "Paint the FIRST image in place as a perfectly registered game texture projection. One single 2048 x 2048 full-length orthographic render on pure white. The gray clay sculpture defines the precise camera, pose, silhouette, margins, position of every feature, every fold and overlap. Keep every part, even tiny slivers, aligned to those exact pixels. ONLY change the surface colors. No repositioning, cropping, outlining the silhouette, added parts, changed contours, ambient occlusion, shadows on white, text or layout. Fill the whole figure with smooth, clean unlit anime base color, fine ink details and the delicate cel value changes of the COLOR illustration. The full color design is the ground truth for the character and palette. The gray contact sheet shows 48 other angles for spatial context only. Do not output a grid.\nView: SIDE profile, preserve exact foreshortening of the nearer bell sleeve. Do not rotate the character. Continue the embroidery along the cuff, pale hair down the back, clean gold hat piping and dark cloak with a single gold crescent near each tail. No new details.\nCharacter design: Veyra, moon witch. Stay very close to the provided illustration. Soft ivory skin, pearly white hair with delicate light lavender shadows and flowing strand accents. Charcoal aubergine #463d50 outfit, dark purple-black shadows #32293c, quiet warm pale champagne #d6bba8 bands with sharp straight edges. Muted plum #77527e lining and bow, pale gold moon charm and star. Single amethyst brooch. Two wide bell sleeves with the angular gold embroidery and dark rim. Crossed dark belts over the pleated short skirt, long split coat with violet lining and two gold crescent and diamond ornaments, black-plum thigh-high stockings, dark boots with champagne criss-cross laces at front. No noise, gradients of dirt, speckling, grunge, extra runes, highlights or redesign. All surfaces clean and legible. Return only the colored version of image one, perfectly registered, filling the entire figure and its exact bounds.",
+  "generationConfig": {
+    "responseModalities": [
+      "IMAGE"
+    ],
+    "imageConfig": {
+      "imageSize": "2K",
+      "aspectRatio": "1:1"
+    },
+    "thinkingConfig": {
+      "thinkingLevel": "MEDIUM"
+    }
+  },
+  "modelVersion": "gemini-nano-banana-3",
+  "output": "nano/view-04.jpg",
+  "usage": {
+    "promptTokenCount": 6035,
+    "candidatesTokenCount": 1680,
+    "totalTokenCount": 11883,
+    "promptTokensDetails": [
+      {
+        "modality": "IMAGE",
+        "tokenCount": 5600
+      },
+      {
+        "modality": "TEXT",
+        "tokenCount": 435
+      }
+    ],
+    "candidatesTokensDetails": [
+      {
+        "modality": "IMAGE",
+        "tokenCount": 1680
+      }
+    ],
+    "thoughtsTokenCount": 4168,
+    "serviceTier": "standard"
+  },
+  "sha256": "194c77e565c95820350a48c2c12c6ecab6a9bd2fda639f966fc6c08005cff01c"
+}
