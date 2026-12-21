@@ -19,7 +19,7 @@ import './aporia/hud.css'
 import { venomLife, maxVenom, venomBonus } from './viridia.js'
 import { icon } from './icons'
 import { V } from './mesh'
-import { maxHP, clamp } from './combat'
+import { maxHP, clamp, kits } from './combat'
 import './style.css'
 // Reuse the locale formatter so the first damage readout has no setup cost.
 const damageText = new Intl.NumberFormat('en-US').format
@@ -87,7 +87,7 @@ export function makeHUD() {
   $('#hud').innerHTML = `
  <div class="vignette"></div>
  <section class="place"><div>${icon('place')}</div><aside>Cloudspire Terrace<small>Training Grounds</small></aside></section>
- <nav><button id="swap" title="Switch style (V)"><span></span><b></b><kbd>V</kbd></button><button id="audio" aria-label="Mute" title="Audio (M)">${icon('sound')}</button><button id="help" aria-label="Controls" title="Controls (H)">${icon('help')}</button><button id="pause" aria-label="Pause" title="Pause (Esc)">${icon('pause')}</button></nav>
+ <nav><button id="swap" aria-haspopup="true" aria-expanded="false" title="Choose weapon (V to cycle)"><span></span><b></b><kbd>V</kbd></button><div id="armory" role="menu" aria-label="Choose weapon" hidden>${kits.map((id) => { const [name, emblem] = styles[id]; return `<button role="menuitemradio" data-kit="${id}" aria-checked="false"><span>${icon(emblem ?? 'r')}</span><b>${name}</b></button>` }).join('')}</div><button id="audio" aria-label="Mute" title="Audio (M)">${icon('sound')}</button><button id="help" aria-label="Controls" title="Controls (H)">${icon('help')}</button><button id="pause" aria-label="Pause" title="Pause (Esc)">${icon('pause')}</button></nav>
  <div class="target"><aside class="venom" hidden><b>Venom</b><div></div><small></small><i></i></aside><div><span>Lv. 80</span> Training Dummy</div><div class="hp" role="meter" aria-label="Dummy HP" aria-valuemin="0" aria-valuemax="${maxHP}"><i></i><b></b></div><em></em></div>
  <div class="numbers"></div><div class="combo"><b></b> Hits<small></small></div>
  <section class="player"><div class="portrait"><div></div></div>
@@ -147,9 +147,11 @@ export function makeHUD() {
     const [title, emblem, prefix, list] = styles[kit]
     $('#swap span').innerHTML = icon(emblem ?? 'r')
     $('#swap b').textContent = title
-    const next = 'Switch to ' + styles[g.nextKit][0]
-    $('#swap').setAttribute('aria-label', next)
-    $('#swap').title = next + ' (V)'
+    $('#swap').setAttribute('aria-label', 'Choose weapon (' + title + ')')
+    $('#swap').title = 'Choose weapon (V to cycle)'
+    document
+      .querySelectorAll('#armory button')
+      .forEach((b) => b.setAttribute('aria-checked', String(b.dataset.kit === kit)))
     $('.menu h1').textContent = title
     $('.callout').innerHTML = '<small>LIORA</small>' + list[3][1]
     const rows = document.querySelectorAll('.row')

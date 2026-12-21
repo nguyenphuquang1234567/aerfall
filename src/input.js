@@ -89,7 +89,39 @@ export function bindInput(canvas, state, cam, sfx, pipe, hud) {
       hud.hideHints()
     }
   }
-  document.querySelector('#swap').onclick = () => act('swap')
+  const swapBtn = document.querySelector('#swap')
+  const armory = document.querySelector('#armory')
+  function closeArmory() {
+    if (!armory || armory.hidden) return
+    armory.hidden = true
+    swapBtn.setAttribute('aria-expanded', 'false')
+  }
+  swapBtn.onclick = (e) => {
+    e.stopPropagation()
+    if (state.paused || state.g.lockWeapon) return
+    sfx.unlock()
+    const open = armory.hidden
+    armory.hidden = !open
+    swapBtn.setAttribute('aria-expanded', String(open))
+  }
+  armory.querySelectorAll('button').forEach((btn) => {
+    btn.onclick = (e) => {
+      e.stopPropagation()
+      if (state.paused || state.g.lockWeapon) return
+      sfx.unlock()
+      if (state.g.selectKit(btn.dataset.kit) || state.g.kit === btn.dataset.kit) closeArmory()
+      hud.hideHints()
+    }
+  })
+  document.addEventListener('pointerdown', (e) => {
+    if (!armory.hidden && !armory.contains(e.target) && !swapBtn.contains(e.target)) closeArmory()
+  })
+  document.addEventListener('keydown', (e) => {
+    if (e.code === 'Escape' && !armory.hidden) {
+      closeArmory()
+      e.stopImmediatePropagation()
+    }
+  }, true)
   document.querySelector('#audio').onclick = audio
   document.querySelector('#help').onclick = document.querySelector('#pause').onclick = () => pause(true)
   document.querySelector('#resume').onclick = () => pause(false)
