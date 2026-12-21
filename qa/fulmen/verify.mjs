@@ -93,12 +93,14 @@ try {
     if (!(stride.minY > 0 && stride.minFlex > 40 && stride.maxFlex < 120 && stride.gap < 1e-6))
       throw Error('Invalid carry ' + JSON.stringify(stride))
     const records = []
+    const orientation = mesh.quaternion.clone()
     for (const hz of [30, 60, 120]) {
       const result = {
         hz,
         frames: 0,
         minY: 100,
         worstGrip: 0,
+        maxRecoveryDegrees: 0,
         lowest: {},
         handOffs: 0,
         screen: 0,
@@ -134,7 +136,13 @@ try {
           for (let j = 0; j < 7 * hz && g.action && (!duration || g.action.t < duration); j++) {
             const a = g.action
             const label = (a.remote ? 'remote-' : a.recall ? 'recall-' : '') + a.id
+            const caught = a.id === 'r' && a.t >= a.move.catch
+            if (caught) orientation.copy(mesh.quaternion)
             frame(1 / hz, false)
+            if (caught) {
+              const delta = (orientation.angleTo(mesh.quaternion) * 180) / Math.PI
+              result.maxRecoveryDegrees = Math.max(result.maxRecoveryDegrees, delta)
+            }
             result.frames++
             const h = hero.hammer
             const at = +a.t.toFixed(4)
@@ -192,17 +200,31 @@ try {
       const hashes = []
       g.press('r')
       let mask = 0
-      for (const time of [1.404, 2.51, 2.79, 3.227, 4.03, 4.51]) {
+      for (const time of [1.404, 2.51, 2.79, 3.227, 3.91, 3.99, 4.03, 4.13, 4.265, 4.51, 4.72]) {
         while (g.action.t < time) {
           if (!g.action.caught && g.action.t > 2.054) g.press('attack')
           frame(1 / 60, false)
         }
         frame(0)
+        if (time === 3.99 || time === 4.03) {
+          if (!g.action.caught || g.hits !== 3) throw Error('Expected a timed final hit')
+          const { mesh, head } = hero.hammer
+          if (Math.abs(mesh.scale.x - 5.06) > 0.001 || Math.abs(head.y - 1.304) > 0.002)
+            throw Error('Final strike moved during impact')
+          for (const name of ['Return stroke', 'Broken floor'])
+            if (!root.getObjectByName('Fulmen • ' + name)?.visible) throw Error('Missing ' + name)
+        }
         let hash = 17767
         for (const m of root.children) {
           if (!m.visible) continue
           mask |= 1 << root.children.indexOf(m)
-          const v = m.geometry.attributes.position.array
+          const { attributes, drawRange } = m.geometry
+          for (const attr of Object.values(attributes)) {
+            if (drawRange.count > attr.count) throw Error('Timed R overflow in ' + m.name)
+            for (let j = 0; j < drawRange.count * attr.itemSize; j++)
+              if (!Number.isFinite(attr.array[j])) throw Error('Nonfinite data in ' + m.name)
+          }
+          const v = attributes.position.array
           for (let n = 0; n < m.geometry.drawRange.count * 3; n++) {
             hash = Math.imul(hash ^ Math.round(v[n] * 10000), 16777619)
           }
@@ -228,7 +250,7 @@ try {
   console.log(stride)
   fs.writeFileSync(dir + '/report.json', JSON.stringify({ report, stride, replay, errors }, null, 2))
   assert.deepEqual(replay[0], replay[1])
-  assert.equal(replay[0].mask, 63)
+  assert.equal(replay[0].mask, 0xff)
   assert.equal(replay[0].active + replay[0].fx, 0)
   for (const r of report)
     console.log(
@@ -250,6 +272,8 @@ try {
   assert.deepEqual(errors, [])
   for (const r of report) {
     assert(r.worstGrip < 0.00001 && r.handOffs >= 7)
+    // Catch follow-through should take several frames even at 30 Hz.
+    assert(r.maxRecoveryDegrees > 0 && r.maxRecoveryDegrees * r.hz < 1200)
     assert(r.peak >= 4.84)
     assert.equal(r.offscreen, 0)
     assert(r.minY >= -0.01)

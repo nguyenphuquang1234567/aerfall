@@ -63,7 +63,9 @@ export function pipeline(renderer, scene, effects, camera) {
     wave = { value: 0 },
     bloom = { value: 1 }
   const fuSky = { value: null },
-    fuStorm = { value: new T.Vector4() }
+    fuStorm = { value: new T.Vector4() },
+    fuWorld = { value: new T.Matrix4() },
+    fuStrike = { value: new T.Vector4() }
   const vlSky = { value: null },
     vlTide = { value: new V() },
     vlUp = { value: new T.Vector4() },
@@ -205,6 +207,8 @@ export function pipeline(renderer, scene, effects, camera) {
       vlSky,
       fuSky,
       fuStorm,
+      fuWorld,
+      fuStrike,
       vlTide,
       vlUp,
       vlEye,
@@ -407,9 +411,22 @@ export function pipeline(renderer, scene, effects, camera) {
       const t = g.action?.id === 'r' ? g.action.t : 0
       night.value = smooth(0.12, 0.85, t) * (1 - smooth(g.sword ? 2.97 : 2.45, g.sword ? 4.33 : 3.68, t))
       if (g.staff || g.twin || g.bow || g.hammer) night.value = 0
+      const fulmenHit = g.hammer && t > 0 && t >= g.action.move.hit.at(-1)
       fuStorm.value.x = 0
       if (g.hammer && t) {
         const d = -view.set(0, 1, 0).applyMatrix4(camera.matrixWorldInverse).z
+        if (t > 3.25) {
+          const az = g.action.bearing + 0.22
+          const proj = camera.projectionMatrix.elements
+          fuWorld.value.copy(camera.matrixWorld).scale(view.set(1 / proj[0], 1 / proj[5], 1))
+          // Unlike the pose, the short exposure impulse finishes during hitstop.
+          fuStrike.value.set(
+            Math.cos(az),
+            Math.sin(az),
+            reduced || !fulmenHit || incoming ? 0 : 1 - smooth(0.014, 0.046, age),
+            g.action.caught ? 1 : 0.73,
+          )
+        }
         fuStorm.value.set(
           smooth(0.081, 0.651, t) * (1 - smooth(4.49, 5.29, t)),
           t,
@@ -526,7 +543,7 @@ export function pipeline(renderer, scene, effects, camera) {
         : 0
       flash.value =
         strength *
-        (1 - smooth(0, 0.085, age)) *
+        (fulmenHit && !incoming ? 0 : 1 - smooth(0, 0.085, age)) *
         (reduced ? 0.026 : (g.staff || g.hammer || (g.bow && t)) && !incoming ? 0.055 : cast ? 0.1 : 0.2)
       wave.value = ripple && age < 0.52 && strength > 0.4 && !reduced ? Math.sqrt(age / 0.52) : 0
       heroView.value

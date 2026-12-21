@@ -143,7 +143,9 @@ const tracks = {
     k(4.082, -0.272, 44, 41, -13, -0.31, -0.096, scoop, wing),
     k(4.446, -0.125, 12, 4, -8, -0.22, -0.05, reach, drag),
     k(4.61, -0.082, 9, 17, -8, -0.23, -0.046, point, drag),
-    k(4.755, -0.18, 16, -41, 9, 0.28, 0.074, load, lead),
+    // Catch in front, yield at the elbow, then brake across the hip.
+    k(4.72, -0.195, 20, -7, -3, -0.02, -0.004, lead, brace),
+    k(4.886, -0.134, 12, -32, 7, 0.21, 0.059, open, brace),
     rest(5.46),
   ],
 }

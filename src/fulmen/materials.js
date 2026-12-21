@@ -10,6 +10,10 @@ export const ink = [0.004, 0.008, 0.045],
   sun = [3.61, 2.31, 0.64]
 const shader = `
 uniform sampler2D atlas,sceneZ;
+#ifdef FAULT
+ uniform sampler2D floorColor;
+ varying vec4 paving;
+#endif
 uniform vec2 size;
 uniform float clock;
 uniform vec3 heroView;
@@ -56,6 +60,67 @@ void main(){
   c+=vec3(1.29,.87,.36)*(exp(-abs(clock-1.374)*28.)+1.24*exp(-abs(clock-2.575)*23.));
   if(!gl_FrontFacing)c=mix(c,vec3(.052,.32,.72),.55);
   a*=smoothstep(0.,.067,d);
+ #elif defined(CURRENT)
+  float u=st.x, x=abs(st.y);
+  float heat=dye.r, branch=dye.g;
+  if(branch<-.5) {
+    float along=u;
+    vec2 coord=vec2(st.y*.68+dye.b*.76,u*.21-clock*.79);
+    vec2 flow=texture2D(atlas,coord*.8).ba-.5;
+    float ph=fract(clock*1.08);
+    vec2 mark=mix(texture2D(atlas,coord+flow*ph*.14).rg,
+                  texture2D(atlas,coord+flow*fract(ph+.5)*.14).rg,abs(2.*ph-1.));
+    float scar=st.y+.18*(mark.r-.5)+.089*(mark.g-.5);
+    float h=abs(scar);
+    float ray=smoothstep(.54,.84,mark.r+.22*mark.g);
+    float base=1.-smoothstep(.0,.81,h);
+    float tip=1.-smoothstep(.34,.911,u+.34*(.5-mark.r));
+    float edge=fine(scar,.017)+.43*fine(scar-.071,.006);
+    float bright=exp(-7.6*h)*(.31+ray)+edge*.48;
+    c=vec3(.006,.085,.52)*base*(.31+1.49*ray)+vec3(.11,.91,2.32)*bright;
+    c+=vec3(2.7,3.9,4.2)*(1.-smoothstep(.0,.19,h+.35*along));
+    a*=smoothstep(.0,.091,d)*tip*(1.-smoothstep(.08,.82,u));
+  } else {
+  float thin=clamp(fwidth(st.y),.001,1.);
+  float core=1.-smoothstep(.023,.092+.37*thin,x);
+  float envelope=exp(-6.9*x);
+  float glare=exp(-2.8*x)*(1.-smoothstep(.5,.99,x));
+  vec3 blue=mix(vec3(.018,.203,1.),vec3(.034,1.,2.9),envelope);
+  vec3 outer=mix(blue, vec3(1.4,.45,.041),heat);
+  vec3 centre=mix(vec3(2.46,4.,5.),vec3(4.,3.27,1.62),heat);
+  c=centre*core+outer*(envelope*1.45+.33*glare);
+  a*=smoothstep(.0,.054,d)*(1.-.17*branch);
+  }
+ #elif defined(FAULT)
+  float heat=dye.r, seed=dye.g, depth=dye.b;
+  vec3 n=normalize(cross(dFdx(viewPoint),dFdy(viewPoint))+vec3(.00001));
+  float lit=clamp(dot(n,vec3(-.46,.78,.42)),.0,1.);
+  float rock=texture2D(atlas,st*.48).r;
+  float fleck=texture2D(atlas,st*2.77).r;
+  float dawn=.42*smoothstep(4.24,4.61,clock);
+  vec3 plasma=mix(vec3(.09,1.58,4.33),vec3(3.46,1.87,.25),dawn);
+  vec3 slate=mix(vec3(.012,.014,.03),vec3(.085,.115,.164),.24*seed+.48*lit+.25*rock);
+  if(depth>=0.) {
+    // Project the original floor onto the lifting faces. Reject fragments
+    // where the prepass saw an actor, the weapon, a ledge or a distant wall.
+    vec2 sampleAt=.5+.5*paving.xy/max(.06,paving.w);
+    float hitZ=10.8/max(.0001,180.-179.94*texture2D(sceneZ,sampleAt).r);
+    float valid=(1.-smoothstep(.017,.104,abs(hitZ-paving.w)))*step(.06,paving.w);
+    valid*=1.-smoothstep(.474,.496,max(abs(sampleAt.x-.5),abs(sampleAt.y-.5)));
+    vec3 stone=texture2D(floorColor,sampleAt).rgb;
+    vec3 tint=mix(vec3(.29,.54,.92),vec3(1.08,.65,.51),dawn*2.);
+    float vein=smoothstep(.968-heat*.045,.998,depth-.059*(fleck-.46))*smoothstep(.27,.62,rock+seed*.13);
+    float lip=smoothstep(.76,.95,depth+.084*rock)*heat;
+    vec3 surface=mix(slate,stone*tint,.86*valid);
+    float shadow=1.-smoothstep(.8,.981,depth+.11*(fleck-.5));
+    c=surface*(.17+.42*lit+.17*seed+.24*rock+.13*fleck)*(.47+.53*shadow);
+    c+=plasma*(.053*lip*lip+vein*heat*(.22+seed*.53));
+    a*=mix(.953,1.,vein);
+  } else {
+    float split=smoothstep(.35,.95,st.y+.24*(rock-.46));
+    c=slate*.27+plasma*(split+.031)*heat*(.47+.73*fleck);
+  }
+  a*=smoothstep(.0,.022,d);
  #elif defined(METAL)
   // Chiseled obsidian basalt, bronze & gilt storm armor with crisp faceted shading.
   vec3 n=normalize(cross(dFdx(viewPoint),dFdy(viewPoint))+vec3(.00001));
@@ -186,6 +251,16 @@ void main(){
 }`
 export function layer(root, pipe, name, mode, order, limit, solid = false) {
   const p = batch(root, pipe, name, mode, order, limit, shader, 'Fulmen')
+  if (mode === 'FAULT') {
+    const material = p.mesh.material
+    material.uniforms.floorColor = pipe.sceneColor
+    material.vertexShader =
+      'varying vec4 paving;\n' +
+      material.vertexShader.replace(
+        'void main(){',
+        'void main(){\n  paving=projectionMatrix*modelViewMatrix*vec4(uv.x,0.,uv.y,1.);',
+      )
+  }
   p.mesh.material.depthWrite = solid
   return p
 }

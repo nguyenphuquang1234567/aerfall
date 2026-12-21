@@ -481,14 +481,27 @@ export function makeHero(
         (a?.hammer || a?.staff || a?.twin || a?.bow) && a.id !== 'dash'
           ? smooth(0, 0.24, a.t) * (1 - smooth(g.moves[a.id].hit.at(-1), g.moves[a.id].length, a.t))
           : 0
-      scarf(t, dt, g.yaw + lastSpin, speed / runSpeed, a, recoil + gust, down, g.field?.elevation || 0)
+      const returnStroke =
+        a?.hammer && a.id === 'r'
+          ? smooth(3.943, a.move.hit.at(-1), a.t) * (1 - smooth(4.041, 4.45, a.t))
+          : 0
+      scarf(
+        t,
+        dt,
+        g.yaw + lastSpin,
+        speed / runSpeed,
+        a,
+        recoil + gust + returnStroke * 0.62,
+        down,
+        g.field?.elevation || 0,
+      )
       style.rim.value =
         a?.id === 'r'
           ? 0.55 * smooth(0.35, 0.98, a.t) * (1 - smooth(2.8, 3.7, a.t))
           : a?.id === 'e'
             ? 0.21
             : recoil * 0.26
-      style.rim.value += gust * 0.52
+      style.rim.value += gust * 0.52 + returnStroke * 0.91
       const spell = g.field?.cast
       if (spell?.id === 'vespers') {
         const light = smooth(0.37, 1.26, spell.t) * (1 - smooth(12.94, 14.11, spell.t))

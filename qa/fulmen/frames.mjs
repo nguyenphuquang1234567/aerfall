@@ -50,21 +50,24 @@ try {
     for (const t of ts) {
       const label = id + '-' + String(Math.round(t * 1000)).padStart(4, '0')
       report[label] = await page.evaluate(
-        ([t, orbit]) => {
+        ([t, orbit, ring]) => {
           const { g, hero, frame, cam } = qa
-          for (let i = 0; i < 650 && g.action && g.action.t < t - 1e-5; i++)
+          for (let i = 0; i < 650 && g.action && g.action.t < t - 1e-5; i++) {
+            if (ring && g.action.id === 'r' && !g.action.caught && g.action.t >= 2.09) g.press('attack')
             frame(Math.min(1 / 90, t - g.action.t), false)
+          }
           if (orbit) cam.orbit((cam.yaw - Math.atan2(g.x, g.z) - orbit) * 200, 0)
           frame(0)
           const pos = (o) => o.toArray().map((v) => +v.toFixed(3))
           return {
             hits: g.hits,
+            caught: !!g.action?.caught,
             grip: pos(hero.hammer.grip),
             head: pos(hero.hammer.head),
             stats: qa.pipe.stats,
           }
         },
-        [t, Number(process.env.ORBIT)],
+        [t, Number(process.env.ORBIT), !!process.env.RING],
       )
       await page.screenshot({ path: out + '/' + label + '.jpg', quality: 93 })
       assert.deepEqual(errors, [])

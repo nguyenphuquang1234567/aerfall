@@ -5,6 +5,8 @@ import { canCatch } from './moves.js'
 import { layer, ink, indigo, blue, ice, frost, white, bronze, gold, sun } from './materials.js'
 import { discharge, history, rupture } from './weather.js'
 import { belfry } from './belfry.js'
+import { fault } from './fault.js'
+import { returnStroke } from './returnStroke.js'
 import { raptor } from './raptor.js'
 
 const { sin, cos, exp, max, min, PI, pow } = Math
@@ -20,7 +22,12 @@ export function fulmenFX(scene, pipe, hero, glow) {
   const rain = layer(root, pipe, 'Downdraft', 'WIND', 9, touch ? 7500 : 12500)
   const lightning = layer(root, pipe, 'Fork', 'LIGHT', 10, touch ? 22000 : 34000)
   const glint = layer(root, pipe, 'Filigree', 'LIGHT', 11, touch ? 11000 : 16500)
-  const layers = [shell, vane, armor, rain, lightning, glint]
+  const current = layer(root, pipe, 'Return stroke', 'CURRENT', 11.5, touch ? 21000 : 45000)
+  current.mesh.material.blending = T.AdditiveBlending
+  const impact = returnStroke(current, armor, glint, pipe)
+  const plates = layer(root, pipe, 'Broken floor', 'FAULT', 8.5, touch ? 3500 : 6500, true)
+  const split = fault(plates, touch)
+  const layers = [shell, vane, armor, rain, lightning, glint, current, plates]
   const toll = belfry(shell, armor, glint, touch),
     bird = raptor(vane, armor, glint, touch)
   const arc = discharge(lightning, rain, pipe),
@@ -31,8 +38,7 @@ export function fulmenFX(scene, pipe, hero, glow) {
     strike = new V(),
     where = new V(),
     focus = new V(),
-    stage = new V(),
-    floor = new V()
+    stage = new V()
   const p = new V(),
     q = new V(),
     r = new V(),
@@ -57,9 +63,7 @@ export function fulmenFX(scene, pipe, hero, glow) {
   const f0 = new V(),
     f1 = new V(),
     f2 = new V(),
-    f3 = new V(),
-    f4 = new V(),
-    f5 = new V()
+    f3 = new V()
   let lastHit = -10,
     heavy = false,
     force = 0,
@@ -338,7 +342,7 @@ export function fulmenFX(scene, pipe, hero, glow) {
       if (i !== 2) arc(stage, rig.head, t, 13 + i, 0.017 * w, w * 0.82, false, true)
     }
   }
-  function finale(a, t) {
+  function finale(g, a, t) {
     toll(a)
     bird(a)
     const c = cos(a.bearing),
@@ -355,10 +359,9 @@ export function fulmenFX(scene, pipe, hero, glow) {
     const crack = fade(2.118, 2.575, 2.705, 3.146, t)
     const dive = fade(3.347, 3.915, 4.143, 4.748, t)
     const apex = max(peal, crack, dive)
-    const horns = fade(0.696, 1.341, 3.756, 4.379, t)
-    const shock = t - 3.985
+    const horns = fade(0.696, 1.341, 3.303, 3.778, t)
+    const shock = t - a.move.hit.at(-1)
     const amount = fade(2.683, 3.126, 3.382, 3.91, t)
-    const scaleR = a.caught ? 1.24 : 1.0
     if (t < 2.66) {
       stage.set(-1.24 * b, 9.75, -1.24 * c)
       const w = fade(0.718, 1.238, 2.561, 2.66, t)
@@ -383,310 +386,13 @@ export function fulmenFX(scene, pipe, hero, glow) {
       pipe.focusImpact(rig.head.x, rig.head.y, rig.head.z, t - (t < 2 ? 1.374 : 2.575), 0.79 * w, false)
     }
 
-    // === BEAT 1: GRAVITY-WELL IMPLOSION & VACUUM PINCH (t = 3.525s -> 4.01s) ===
-    if (shock > -0.46 && shock < 0.03) {
-      const imp = smooth(-0.46, -0.015, shock)
-      const impA = smooth(-0.46, -0.34, shock) * (1 - smooth(-0.01, 0.03, shock))
-      if (impA > 0.01) {
-        const rad = (5.0 - 4.45 * imp * imp) * scaleR
-        const seg = touch ? 12 : 16,
-          rows = 4
-        // Dark storm-void core contracting with electric-cyan/gold Fresnel rim (no whiteout!).
-        const colA = imp > 0.82 ? gold : blue,
-          colB = ink
-        for (let i = 0; i < seg; i++) {
-          const u0 = i / seg,
-            u1 = (i + 1) / seg
-          const th0 = 2 * PI * u0 + t * 2.1,
-            th1 = 2 * PI * u1 + t * 2.1
-          for (let j = 0; j < rows; j++) {
-            const ph0 = PI * (0.08 + (0.84 * j) / rows),
-              ph1 = PI * (0.08 + (0.84 * (j + 1)) / rows)
-            const r0 = sin(ph0) * rad,
-              y0 = focus.y + cos(ph0) * rad * 0.82
-            const r1 = sin(ph1) * rad,
-              y1 = focus.y + cos(ph1) * rad * 0.82
-            p.set(focus.x + cos(th0) * r0, max(0.06, y0), focus.z + sin(th0) * r0)
-            q.set(focus.x + cos(th0) * r1, max(0.06, y1), focus.z + sin(th0) * r1)
-            r.set(focus.x + cos(th1) * r0, max(0.06, y0), focus.z + sin(th1) * r0)
-            s.set(focus.x + cos(th1) * r1, max(0.06, y1), focus.z + sin(th1) * r1)
-            rain.quad(p, q, r, s, colB, colA, impA * 0.56, impA * 0.64, 20 + u0, 0.14 + (0.72 * j) / rows, 20 + u1, 0.14 + (0.72 * (j + 1)) / rows)
-          }
-        }
-        // Inward-streaking plasma needles converging onto the hammer pinch point.
-        const nNeedles = touch ? 12 : 24
-        for (let i = 0; i < nNeedles; i++) {
-          const az = i * 2.3999 + t * 1.4
-          const el = cos(i * 5.7) * 0.68
-          const d = (6.2 * (1 - imp * 0.9) + 0.45 * sin(i * 3.1)) * scaleR
-          tip.set(cos(az) * cos(el), sin(el) + 0.12, sin(az) * cos(el))
-          lo.copy(focus).addScaledVector(tip, d)
-          hi.copy(lo).addScaledVector(tip, (0.42 + 1.05 * imp) * scaleR)
-          glint.point(lo, hi, 0.026 * (0.4 + 0.6 * imp) * scaleR, i % 2 ? gold : ice, white, impA)
-        }
-        // Downward converging sky-funnel tendrils.
-        const nFunnel = touch ? 2 : 4
-        for (let i = 0; i < nFunnel; i++) {
-          const ang = (2 * PI * i) / nFunnel + t * 2.8
-          const rSky = 4.8 * (1 - imp * 0.68) * scaleR
-          start.set(cos(ang) * rSky, 14.5, sin(ang) * rSky)
-          arc(start, focus, t, 211 + i * 19, 0.036 * (0.45 + 0.55 * imp), impA * 0.85, false, i % 2 === 0)
-        }
-      }
+    const peakFlash = fade(-0.015, 0, 0.012, 0.195, shock)
+    if (shock > -0.64) {
+      const power = a.caught ? 1.04 : 0.93
+      split(g, shock, a.bearing + 0.22, power)
+      impact(a, shock, rig, power)
+      pipe.focusImpact(0, 0.79, 0, shock, 1.12 * fade(-0.13, -0.07, 0.06, 0.31, shock), false)
     }
-
-    // === BEAT 2 & 3: MONUMENTAL HEAVEN-SHATTERING DETONATION & AFTERMATH ===
-    let peakFlash = 0
-    if (shock > -0.83 && shock < 1.48) {
-      ground(floor, shock, a.caught ? 1.88 : 1.56, true, t)
-      const hit = max(0, shock)
-      const flare = fade(-0.075, 0.008, 0.11, 0.72, shock)
-      peakFlash = fade(-0.02, 0.008, 0.045, 0.25, shock)
-
-      // 2A. Colossal 3-Layer Divine Sky Pillar (24m tall, razor core + helical storm vortex).
-      const pillarLife = fade(-0.025, 0.018, 0.18, 0.92, shock)
-      if (pillarLife > 0.01) {
-        const pinch = 1 - 0.78 * smooth(0.05, 0.82, hit)
-        const expand = 1 - exp(-hit * 10)
-        // Layer 1: Razor-tight blinding inner white-gold plasma lance (y = 0.05m -> 24m).
-        const coreSeg = touch ? 10 : 14,
-          coreRows = 3
-        for (let i = 0; i < coreSeg; i++) {
-          const u0 = i / coreSeg,
-            u1 = (i + 1) / coreSeg
-          const aA = 2 * PI * u0 - hit * 3.2,
-            aB = 2 * PI * u1 - hit * 3.2
-          for (let j = 0; j < coreRows; j++) {
-            const v0 = j / coreRows,
-              v1 = (j + 1) / coreRows
-            const r0 = (0.24 + 0.82 * pinch * (1.22 - 0.38 * v0)) * scaleR
-            const r1 = (0.24 + 0.82 * pinch * (1.22 - 0.38 * v1)) * scaleR
-            const y0 = 0.05 + 24.0 * v0,
-              y1 = 0.05 + 24.0 * v1
-            p.set(cos(aA) * r0, y0, sin(aA) * r0)
-            q.set(cos(aA) * r1, y1, sin(aA) * r1)
-            r.set(cos(aB) * r0, y0, sin(aB) * r0)
-            s.set(cos(aB) * r1, y1, sin(aB) * r1)
-            rain.quad(p, q, r, s, sun, white, pillarLife * 0.9, pillarLife * 0.72, 20 + u0, 0.08 + 0.84 * v0, 20 + u1, 0.08 + 0.84 * v1)
-          }
-        }
-        // Layer 2: High-contrast helical storm-vortex sheath with cathedral bell-skirt base (y = 0.05m -> 22m).
-        const shSeg = touch ? 12 : 18,
-          shRows = 4
-        for (let i = 0; i < shSeg; i++) {
-          const u0 = i / shSeg,
-            u1 = (i + 1) / shSeg
-          for (let j = 0; j < shRows; j++) {
-            const v0 = j / shRows,
-              v1 = (j + 1) / shRows
-            const tw0 = 1.9 * v0 - hit * 4.5,
-              tw1 = 1.9 * v1 - hit * 4.5
-            const a00 = 2 * PI * u0 + tw0,
-              a10 = 2 * PI * u1 + tw0
-            const a01 = 2 * PI * u0 + tw1,
-              a11 = 2 * PI * u1 + tw1
-            const skirt0 = 1.85 * pow(1 - v0, 2.3) + 1.55 * v0 * v0
-            const skirt1 = 1.85 * pow(1 - v1, 2.3) + 1.55 * v1 * v1
-            const r0 = (1.35 + 1.35 * expand + skirt0 * (1.05 + 0.5 * expand)) * scaleR * (0.48 + 0.52 * pillarLife)
-            const r1 = (1.35 + 1.35 * expand + skirt1 * (1.05 + 0.5 * expand)) * scaleR * (0.48 + 0.52 * pillarLife)
-            const y0 = 0.05 + 22.0 * v0,
-              y1 = 0.05 + 22.0 * v1
-            p.set(cos(a00) * r0, y0, sin(a00) * r0)
-            q.set(cos(a01) * r1, y1, sin(a01) * r1)
-            r.set(cos(a10) * r0, y0, sin(a10) * r0)
-            s.set(cos(a11) * r1, y1, sin(a11) * r1)
-            rain.quad(
-              p,
-              q,
-              r,
-              s,
-              j === 0 ? bronze : gold,
-              j >= 2 ? blue : gold,
-              pillarLife * (j === 0 ? 0.68 : 0.58),
-              pillarLife * (j === shRows - 1 ? 0.28 : 0.56),
-              20 + u0,
-              v0,
-              20 + u1,
-              v1,
-            )
-          }
-        }
-        // Layer 3: Wide translucent counter-twisting storm curtain (y = 0.05m -> 15.5m).
-        if (!touch) {
-          const curSeg = 14,
-            curRows = 3
-          for (let i = 0; i < curSeg; i++) {
-            const u0 = i / curSeg,
-              u1 = (i + 1) / curSeg
-            for (let j = 0; j < curRows; j++) {
-              const v0 = j / curRows,
-                v1 = (j + 1) / curRows
-              const tw0 = -1.35 * v0 + hit * 2.6,
-                tw1 = -1.35 * v1 + hit * 2.6
-              const a00 = 2 * PI * u0 + tw0,
-                a10 = 2 * PI * u1 + tw0
-              const a01 = 2 * PI * u0 + tw1,
-                a11 = 2 * PI * u1 + tw1
-              const r0 = (3.2 + 2.5 * expand + 1.4 * v0) * scaleR
-              const r1 = (3.2 + 2.5 * expand + 1.4 * v1) * scaleR
-              const y0 = 0.05 + 15.5 * v0,
-                y1 = 0.05 + 15.5 * v1
-              p.set(cos(a00) * r0, y0, sin(a00) * r0)
-              q.set(cos(a01) * r1, y1, sin(a01) * r1)
-              r.set(cos(a10) * r0, y0, sin(a10) * r0)
-              s.set(cos(a11) * r1, y1, sin(a11) * r1)
-              rain.quad(p, q, r, s, indigo, bronze, pillarLife * 0.42, pillarLife * 0.28, 20 + u0, v0, 20 + u1, v1)
-            }
-          }
-        }
-      }
-
-      // 2B. Monumental Translucent Fluted 3D Plasma Shock-Dome expanding across the arena (r = 0.9m -> 13.8m).
-      if (hit > 0 && hit < 0.66) {
-        const domeLife = smooth(0, 0.025, hit) * (1 - smooth(0.14, 0.64, hit))
-        if (domeLife > 0.01) {
-          const wave = 1 - exp(-hit * 5.6)
-          const domeR = (0.95 + 12.85 * wave) * scaleR
-          const dSeg = touch ? 14 : 20,
-            dRows = touch ? 4 : 5
-          const domeCol0 = hit < 0.14 ? bronze : indigo
-          const domeCol1 = hit < 0.16 ? gold : ice
-          for (let i = 0; i < dSeg; i++) {
-            const u0 = i / dSeg,
-              u1 = (i + 1) / dSeg
-            const aA = 2 * PI * u0,
-              aB = 2 * PI * u1
-            const rib0 = 1 + 0.068 * cos(aA * 8 + hit * 3.5)
-            const rib1 = 1 + 0.068 * cos(aB * 8 + hit * 3.5)
-            for (let j = 0; j < dRows; j++) {
-              const el0 = (0.5 * PI * j) / dRows,
-                el1 = (0.5 * PI * (j + 1)) / dRows
-              const hr0 = cos(el0) * domeR,
-                hy0 = 0.05 + sin(el0) * domeR * 0.74
-              const hr1 = cos(el1) * domeR,
-                hy1 = 0.05 + sin(el1) * domeR * 0.74
-              p.set(cos(aA) * hr0 * rib0, hy0, sin(aA) * hr0 * rib0)
-              q.set(cos(aA) * hr1 * rib0, hy1, sin(aA) * hr1 * rib0)
-              r.set(cos(aB) * hr0 * rib1, hy0, sin(aB) * hr0 * rib1)
-              s.set(cos(aB) * hr1 * rib1, hy1, sin(aB) * hr1 * rib1)
-              rain.quad(
-                p,
-                q,
-                r,
-                s,
-                j === 0 ? domeCol1 : domeCol0,
-                domeCol1,
-                domeLife * (0.52 - 0.08 * j),
-                domeLife * (0.44 - 0.08 * j),
-                20 + u0,
-                0.08 + (0.76 * j) / dRows,
-                20 + u1,
-                0.08 + (0.76 * (j + 1)) / dRows,
-              )
-            }
-          }
-        }
-      }
-
-      // 2C. Three Intersecting Orthogonal Celestial Bell-Resonance Sonic Rings (glint).
-      if (hit > 0 && hit < 0.76) {
-        const ringLife = smooth(0, 0.022, hit) * (1 - smooth(0.18, 0.74, hit))
-        const rw = 1 - exp(-hit * 6.4)
-        const rSeg = touch ? 16 : 24
-        sonicRing(focus, (0.9 + 13.6 * rw) * scaleR, 0.095 * scaleR * ringLife, 0.08, 0.04, a.bearing + hit * 0.5, gold, sun, ringLife, rSeg)
-        sonicRing(focus, (0.75 + 11.2 * rw) * scaleR, 0.078 * scaleR * ringLife, 0.84, 0.34, a.bearing + 0.55 + hit * 0.8, gold, white, ringLife * 0.9, rSeg)
-        sonicRing(focus, (0.75 + 11.2 * rw) * scaleR, 0.078 * scaleR * ringLife, -0.84, -0.34, a.bearing - 0.55 - hit * 0.8, ice, frost, ringLife * 0.85, rSeg)
-      }
-
-      // 2D. Sculpted Gilded Impact Crown Spikes bursting around the crater lip (METAL).
-      if (hit > 0 && hit < 0.42) {
-        const spLife = smooth(0, 0.025, hit) * (1 - smooth(0.12, 0.41, hit))
-        const spWave = 1 - exp(-hit * 9.5)
-        const nSpikes = touch ? 8 : 12
-        for (let i = 0; i < nSpikes; i++) {
-          const ang = (2 * PI * i) / nSpikes + a.bearing
-          const cs = cos(ang),
-            sn = sin(ang)
-          const r0 = (1.2 + 4.4 * spWave) * scaleR
-          const r1 = r0 + (1.2 + 0.95 * (i % 2)) * scaleR * spLife
-          lo.set(cs * r0, 0.12 + 0.35 * spWave, sn * r0)
-          hi.set(cs * r1, 0.78 + 1.25 * spWave + 0.38 * (i % 2), sn * r1)
-          armor.point(lo, hi, (0.105 + 0.042 * (i % 2)) * scaleR * spLife, bronze, i % 2 ? sun : gold, spLife)
-        }
-      }
-
-      // 2E. Cataclysmic Sky Lightning Barrage + Cinema Anamorphic Cross-Flare.
-      if (flare) {
-        // Three tightly braided razor-sharp center heaven-bolts slamming straight from the storm clouds.
-        for (let k = 0; k < 3; k++) {
-          const ka = (2 * PI * k) / 3 + t * 3.1
-          const off = 0.65 * scaleR
-          start.set(-b * 1.15 + cos(ka) * off * 1.9, 22.5, -c * 1.15 + sin(ka) * off * 1.9)
-          end.set(cos(ka) * off * 0.55, 0.05, sin(ka) * off * 0.55)
-          arc(start, end, t, 2 + k * 13, (k === 0 ? 0.155 : 0.095) * flare * scaleR, flare, true, k !== 2)
-        }
-        // Perimeter ring of thunder-spears slamming around the crater.
-        const nRingBolts = touch ? 5 : 10
-        for (let i = 0; i < nRingBolts; i++) {
-          const ang = (2 * PI * i) / nRingBolts + 0.31
-          const rad = (5.6 + 3.4 * sin(i * 5.3 + 1.2)) * scaleR
-          const ex = cos(ang) * rad,
-            ez = sin(ang) * rad
-          end.set(ex, 0.06, ez)
-          start.set(ex * 1.32, 16.5 + 5.2 * sin(i * 7.1), ez * 1.32)
-          arc(start, end, t, 7 * i + 23, 0.048 * flare * scaleR, flare * (0.68 + 0.28 * cos(i * 2)), i < 4, i % 2 === 0)
-        }
-        star(focus, 3.25 * flare * scaleR, flare * 0.85)
-        if (peakFlash > 0.02) {
-          // Cinema-wide anamorphic horizontal lens streak & towering vertical lance flash.
-          lo.copy(focus).addScaledVector(xAxis, -6.8 * scaleR * peakFlash)
-          hi.copy(focus).addScaledVector(xAxis, 6.8 * scaleR * peakFlash)
-          glint.point(lo, hi, 0.14 * scaleR * peakFlash, sun, white, peakFlash)
-          lo.copy(focus).addScaledVector(yAxis, -1.0 * scaleR)
-          hi.copy(focus).addScaledVector(yAxis, 13.5 * scaleR * peakFlash)
-          glint.point(lo, hi, 0.24 * scaleR * peakFlash, frost, white, peakFlash * 0.88)
-        }
-      }
-
-      // 2F. Luminous Thermal Updraft Ribbons & Rising Crater Embers (cooling aftermath).
-      if (hit > 0.16) {
-        const aft = smooth(0.16, 0.36, hit) * (1 - smooth(0.95, 1.46, hit))
-        if (aft > 0.01) {
-          const nWisps = touch ? 4 : 6
-          for (let i = 0; i < nWisps; i++) {
-            const baseA = (2 * PI * i) / nWisps + hit * 0.85
-            const rad = (2.1 + 1.9 * (i % 3)) * scaleR
-            for (let j = 0; j < 5; j++) {
-              const v0 = j / 5,
-                v1 = (j + 1) / 5
-              const aA = baseA + v0 * 1.45,
-                aB = baseA + v1 * 1.45
-              const y0 = 0.2 + (v0 * 5.2 + hit * 1.8) * scaleR
-              const y1 = 0.2 + (v1 * 5.2 + hit * 1.8) * scaleR
-              const wRib = 0.42 * scaleR * aft
-              p.set(cos(aA) * rad, y0, sin(aA) * rad)
-              q.set(cos(aA) * (rad + wRib), y0 + 0.15, sin(aA) * (rad + wRib))
-              r.set(cos(aB) * rad, y1, sin(aB) * rad)
-              s.set(cos(aB) * (rad + wRib), y1 + 0.15, sin(aB) * (rad + wRib))
-              rain.quad(p, q, r, s, i % 2 ? gold : ice, i % 2 ? sun : frost, aft * 0.45, aft * 0.35, v0, 0, v1, 1)
-            }
-          }
-          const nEmbers = touch ? 18 : 36
-          for (let i = 0; i < nEmbers; i++) {
-            const ang = i * 2.39996 + hit * (0.45 + 0.35 * sin(i))
-            const rad = (0.8 + 6.4 * ((i * 0.61803) % 1)) * scaleR
-            const phase = (i * 0.317) % 1
-            const ey = 0.14 + (hit * (1.6 + 2.9 * ((i * 0.38197) % 1)) + phase * 2.4) * scaleR
-            p.set(cos(ang) * rad, ey, sin(ang) * rad)
-            q.set(p.x + cos(ang + 1.4) * 0.11, ey + (0.18 + 0.14 * phase) * scaleR, p.z + sin(ang + 1.4) * 0.11)
-            glint.point(p, q, 0.024 * aft * scaleR, i % 4 ? bronze : ice, i % 4 ? sun : white, aft)
-          }
-        }
-      }
-
-      pipe.focusImpact(0, 1.13, 0, shock, 1.65 * fade(-0.13, -0.072, 0.1, 0.58, shock), false)
-    }
-
     // A wake of falling gold quills survives the flash and physical dive.
     if (t > 2.54) {
       const count = touch ? 27 : 56
@@ -709,14 +415,15 @@ export function fulmenFX(scene, pipe, hero, glow) {
       }
     }
     glow.position.copy(focus)
-    glow.color.set(t < 3.97 ? 0x4aa3ff : peakFlash > 0.35 ? 0xfff0cc : 0xffa438)
-    glow.intensity = 3.15 * peal + 5.33 * crack + 26 * peakFlash + 14 * dive
+    glow.color.set(shock < 0.31 ? 0x44afff : 0xffc968)
+    glow.intensity = 3.15 * peal + 5.33 * crack + 18 * peakFlash + 4 * dive
   }
   function contact(g) {
     const age = g.time - lastHit
     if (age < 0 || age > 1.08) return
     where.copy(strike).sub(origin)
     const w = 1 - smooth(0.006, 0.317, age)
+    if (heavy && g.action?.id === 'r' && g.action.t >= g.action.move.hit.at(-1)) return
     star(where, w * 1.16 * force, w)
     sparks(where, smooth(0, 0.48, age), force, w)
     if (fracture) {
@@ -763,8 +470,8 @@ export function fulmenFX(scene, pipe, hero, glow) {
       yAxis.setFromMatrixColumn(pipe.staffAxes, 1)
       origin.set(g.field?.ox || 0, g.field?.oy || 0, g.field?.oz || 0)
       focus.set(0, 1.13 + (g.field?.target?.airY || 0), 0)
-      floor.set(0, 0.017, 0)
-      trail.trace(g, rig, origin)
+      if (id === 'r' && t >= 3.41 && t < 4.258) trail.reset()
+      else trail.trace(g, rig, origin)
       if (g.post && !a) {
         const amp = 0.55 + 0.29 * sin(6.8 * g.time)
         star(rig.head, 0.21, amp)
@@ -806,7 +513,7 @@ export function fulmenFX(scene, pipe, hero, glow) {
         }
         if (id === 'e') hook(g, a, t)
         else if (id === 'f') cross(a, t)
-        else if (id === 'r') finale(a, t)
+        else if (id === 'r') finale(g, a, t)
         else if (id === 'q' || a.remote) {
           const life = fade(0, 0.138, m.cancel, m.length, t)
           arc(rig.palm, rig.head, t, 14, 0.027, life, true, a.recall)

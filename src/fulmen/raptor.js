@@ -1,7 +1,7 @@
 import { V } from '../mesh.js'
 import { smooth, lerp } from '../combat.js'
 import { ink, indigo, blue, ice, white, bronze, gold, sun } from './materials.js'
-const { sin, cos, PI, max } = Math
+const { sin, cos, PI, max, min } = Math
 
 // Falcon in a local flight frame. Shoulder, wrist and primaries have
 // different phase lags. The bird pitches around the keel on the dive.
@@ -216,7 +216,8 @@ export function raptor(plume, armor, shine, touch) {
     c = cos(az)
     b = sin(az)
     const rise = smooth(2.5, 2.986, t),
-      dive = smooth(3.456, 3.985, t)
+      u = min(1, max(0, (t - 3.456) / 0.529)),
+      dive = u * u * (0.72 + 0.28 * u)
     flare = smooth(3.98, 4.299, t)
     plunge = smooth(3.291, 3.89, t) * (1 - smooth(3.947, 4.286, t))
     spread = 0.14 + 0.86 * rise - 0.57 * plunge
@@ -226,11 +227,11 @@ export function raptor(plume, armor, shine, touch) {
       5.87 -
       0.76 * rise +
       1.35 * smooth(3.04, 3.5, t) -
-      5.57 * dive +
-      2.48 * flare +
+      5.18 * dive +
+      2.09 * flare +
       3.28 * smooth(4.298, 4.76, t)
-    cz = -1.36 - 1.33 * rise + 2.43 * dive - 0.81 * flare
-    roll = 0.086 * sin(6 * t) + plunge * 0.51
+    cz = -1.36 - 1.33 * rise + 1.13 * dive + 0.49 * flare
+    roll = 0.086 * sin(6 * t) + plunge * 0.36 - 0.25 * flare * (1 - smooth(4.28, 4.68, t))
     const pitch = 0.037 + 0.978 * plunge - 0.076 * flare
     cp = cos(pitch)
     sp = sin(pitch)

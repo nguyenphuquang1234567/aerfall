@@ -267,7 +267,7 @@ function dispatch(event, data) {
     if (a.hammer) {
       const force = big ? 0.91 : rapid ? 0.16 : a.id === 'c' || a.id === 'e' ? 0.55 : 0.29
       if (a.id !== 'q' && !a.remote) {
-        cam.impact(force)
+        cam.impact(a.id === 'r' && big ? 0.32 : force)
         pipe.impact(force, false, false)
       }
       if (data.power > 0) {

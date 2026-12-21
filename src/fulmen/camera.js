@@ -35,14 +35,22 @@ export function skyShot(g, aspect, path, look, eye, target, fov, reduced) {
       d += pad * (reduced ? 5.1 : 2.4 + 3.1 * reveal - 2.4 * fall)
       const focus = reduced
         ? 4.56
-        : 2.51 + 3.53 * reveal + 0.35 * swing - 1.41 * open - 3.72 * dive + 1.9 * strike - 1.46 * fall
+        : 2.51 + 3.53 * reveal + 0.35 * swing - 1.41 * open - 3.25 * dive + 1.2 * strike - 1.23 * fall
       const up = reduced
         ? 3.81
-        : 1.23 + 2.71 * reveal + 1.98 * swing - 2.51 * open - 2.46 * dive + 0.62 * strike + 0.52 * fall
+        : 1.23 + 2.71 * reveal + 1.98 * swing - 2.51 * open - 1.85 * dive + 2.11 * strike - 0.31 * fall
+      // In a tall frame, widening by distance alone pulls the eye past
+      // the edge of the terrace and shows a second horizon below the floor.
+      const narrow = smooth(0.0, 1.22, pad)
+      const inset = reduced
+        ? 13.83
+        : 10.76 + 3.64 * reveal - 1.52 * swing + 1.81 * open - 2.89 * dive + 1.25 * strike - 3.92 * fall
+      d = lerp(d, min(d, inset), narrow)
       const z = reduced ? 0.4 : 2.35 * (1 - reveal) - 0.81 * swing + 1.16 * open + 1.33 * fall
       path.set(sin(az) * d, up, cos(az) * d)
       look.set(sin(b) * z, focus, cos(b) * z)
-      view = (reduced ? 54 : 50 - 5 * swing + 6 * open - 4 * dive + 4 * strike) + pad * 10
+      view =
+        (reduced ? 54 : 50 - 5 * swing + 6 * open - 4 * dive + 4 * strike) + pad * (10 + 1.98 * narrow)
     }
   } else {
     const hook = a.id === 'e',
