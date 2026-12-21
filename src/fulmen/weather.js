@@ -169,100 +169,280 @@ export function history(pipe, wind, glint) {
     },
   }
 }
-// Broken floor courses first rise against gravity, then tumble out on
-// the pressure front. All offsets are relative to a contact, never the eye.
-export function rupture(stone, flash, wind, touch) {
+const obsidian = [0.014, 0.018, 0.036],
+  slate = [0.052, 0.068, 0.115],
+  charGold = [0.46, 0.2, 0.032]
+// Ground impact choreography:
+// 1. Ground-conforming jagged tectonic crater & sharp cathedral storm compass (CRATER via st.x < -10)
+// 2. Sculpted 3D concave fluted storm-crown & fast ground shock-collar (SURGE via st.x > 10)
+// 3. Tapered jagged obsidian/slate rock splinters rising in anticipation & erupting outward (METAL)
+// 4. Velocity-aligned HDR spark needles + slender 3D leaping ground-skim lightning
+export function rupture(stone, flash, wind, arc, touch) {
   const p = new V(),
     q = new V(),
     r = new V(),
     s = new V(),
-    u = new V(),
-    v = new V(),
-    f = new V(),
-    tip = new V()
-  return function burst(at, age, power, large = false) {
-    if (age < -0.83 || age > 1.18) return
+    ctr = new V(),
+    ex = new V(),
+    ey = new V(),
+    ez = new V()
+  const b0 = new V(),
+    b1 = new V(),
+    b2 = new V(),
+    b3 = new V(),
+    apex = new V(),
+    tail = new V()
+  const dye = [0, 0, 0]
+  // Asymmetric jagged rock splinter (double-ended tapered irregular shard — never a boxy cube).
+  function shard(cx, cy, cz, yaw, pitch, roll, rx, ry, rz, skew, colBase, colEdge, alpha) {
+    const cY = cos(yaw),
+      sY = sin(yaw),
+      cP = cos(pitch),
+      sP = sin(pitch),
+      cR = cos(roll),
+      sR = sin(roll)
+    ex.set(cY * cP, sY * cP, -sP)
+    ey.set(cY * sP * sR - sY * cR, sY * sP * sR + cY * cR, cP * sR)
+    ez.set(cY * sP * cR + sY * sR, sY * sP * cR - cY * sR, cP * cR)
+    b0.set(cx, cy, cz).addScaledVector(ex, rx).addScaledVector(ey, ry * 0.14).addScaledVector(ez, rz * 0.2)
+    b1.set(cx, cy, cz).addScaledVector(ex, -rx * 0.25).addScaledVector(ey, -ry * 0.1).addScaledVector(ez, rz)
+    b2.set(cx, cy, cz).addScaledVector(ex, -rx * 0.92).addScaledVector(ey, ry * 0.08).addScaledVector(ez, -rz * 0.28)
+    b3.set(cx, cy, cz).addScaledVector(ex, rx * 0.22).addScaledVector(ey, -ry * 0.16).addScaledVector(ez, -rz * 0.85)
+    apex.set(cx, cy, cz).addScaledVector(ex, rx * skew).addScaledVector(ey, ry * 1.45).addScaledVector(ez, rz * skew * 0.6)
+    tail.set(cx, cy, cz).addScaledVector(ex, -rx * skew * 0.5).addScaledVector(ey, -ry * 0.68)
+    stone.quad(tail, b0, b1, apex, colBase, colEdge, alpha, alpha)
+    stone.quad(tail, b1, b2, apex, obsidian, colBase, alpha, alpha)
+    stone.quad(tail, b2, b3, apex, obsidian, colEdge, alpha, alpha)
+    stone.quad(tail, b3, b0, apex, colBase, colEdge, alpha, alpha)
+  }
+  return function burst(at, age, power, large = false, time = 0) {
+    const maxAge = large ? 1.48 : 1.06
+    const minAge = large ? -0.83 : -0.14
+    if (age < minAge || age > maxAge) return
     const scale = power * (large ? 1.56 : 1)
-    const lift = smooth(-0.83, -0.1, age)
-    const life = lift * (1 - smooth(0.199, 1.07, age))
-    const n = large ? (touch ? 29 : 54) : 17
     const hit = max(0, age)
-    const spread = 1 - Math.exp(-hit * 9)
-    for (let i = 0; i < n; i++) {
-      const theta = i * 2.39996,
-        dx = cos(theta),
-        dz = sin(theta)
-      const seed = rand(i),
-        speed = 1.36 + 4.31 * seed
-      const distance = (0.46 + seed + hit * speed) * scale
-      const y =
-        scale *
-        max(
-          0.01,
-          (age < 0 ? 0.91 * lift * lift : 0.91) + hit * (1.42 + 3.27 * rand(i + 7)) - 8.81 * hit * hit,
-        )
-      const w = (0.025 + 0.069 * rand(i - 14)) * scale * life
-      const rot = theta + age * speed
-      p.set(at.x + dx * distance, at.y + y * seed, at.z + dz * distance)
-      q.copy(p)
-      q.x += w * cos(rot) * 2.37
-      q.y += w * sin(rot) * 2.37
-      q.z += w
-      if (i % 3) stone.point(p, q, w, ink, indigo, life)
-      else flash.point(p, q, w * 0.49, bronze, sun, life)
-      if (age < 0 || i >= (large ? 16 : 8)) continue
-      const len = (1.1 + 1.42 * rand(i + 4)) * scale * spread
-      p.copy(at)
-      p.y += 0.046
-      for (let j = 1; j <= 7; j++) {
-        const l = (len * j) / 7,
-          o = len * 0.16 * (rand(j + i * 7) - 0.5)
-        q.set(at.x + dx * l + dz * o, at.y + 0.031, at.z + dz * l - dx * o)
-        flash.wire(p, q, scale * 0.023 * (1 - j * 0.093), scale * 0.017 * (1 - j * 0.13), ink, life)
-        flash.wire(
-          p,
-          q,
-          scale * 0.008 * (1 - j * 0.1),
-          scale * 0.004 * (1 - j * 0.119),
-          i % 2 ? gold : ice,
-          life,
-        )
-        p.copy(q)
+    const baseY = at.y < 0.2 ? 0.048 : at.y + 0.032
+
+    // 1. Ground-conforming crater scorch, branching tectonic fissures & sharp cathedral compass.
+    if (age > -0.24) {
+      const pre = age < 0 ? smooth(-0.24, -0.01, age) : 1
+      const cAlpha = pre * (1 - smooth(large ? 0.92 : 0.56, maxAge, hit))
+      if (cAlpha > 0.01) {
+        const cSpread = age < 0 ? 0.22 + 0.34 * pre : 0.26 + 0.74 * (1 - Math.exp(-hit * 13.5))
+        const heat = age < 0 ? 0.35 + 0.45 * pre : Math.exp(-hit * (large ? 1.85 : 2.85))
+        const maxR = (large ? 3.55 : 2.45) * scale
+        const seg = touch ? 14 : 18
+        dye[0] = heat
+        dye[1] = cSpread
+        dye[2] = large ? 0.8 : 0.32
+        ctr.set(at.x, baseY, at.z)
+        for (let i = 0; i < seg; i++) {
+          const a0 = (2 * PI * i) / seg,
+            a1 = (2 * PI * (i + 1)) / seg
+          const c0 = cos(a0),
+            s0 = sin(a0),
+            c1 = cos(a1),
+            s1 = sin(a1)
+          p.set(at.x + c0 * maxR, baseY, at.z + s0 * maxR)
+          q.set(at.x + c1 * maxR, baseY, at.z + s1 * maxR)
+          wind.vertex(ctr, dye, cAlpha, -20, 0)
+          wind.vertex(p, dye, cAlpha, -20 + c0, s0)
+          wind.vertex(q, dye, cAlpha, -20 + c1, s1)
+        }
       }
-      if (age > 0.53) continue
-      const k = 1 - smooth(0.044, 0.49, hit)
-      const high = (0.51 + seed * 1.15) * scale * k
-      f.set(at.x + dx * len * 0.22, at.y + 0.13, at.z + dz * len * 0.22)
-      tip.set(at.x + dx * len, at.y + high, at.z + dz * len)
-      for (let j = 0; j < 7; j++) {
-        const x = j / 7,
-          y = (j + 1) / 7
-        p.lerpVectors(f, tip, x)
-        q.lerpVectors(f, tip, y)
-        p.y += sin(PI * x) * high * 0.63
-        q.y += sin(PI * y) * high * 0.63
-        u.copy(p)
-        u.y -= high * 0.88
-        v.copy(q)
-        v.y -= high * 0.88
-        r.copy(p)
-        r.y += high * 0.58
-        s.copy(q)
-        s.y += high * 0.58
-        wind.quad(
-          u,
-          r,
-          v,
-          s,
-          large ? gold : blue,
-          large ? sun : ice,
-          k * 0.74,
-          k * 0.89,
-          1 - x,
-          0,
-          1 - y,
-          1,
+    }
+
+    // 2. Sculpted 3D fluted storm-crown chalice + fast ground-skimming shock collar.
+    const crownDur = large ? 0.68 : 0.48
+    if (hit > 0 && hit < crownDur) {
+      const crownLife = smooth(0, 0.032, hit) * (1 - smooth(large ? 0.22 : 0.14, crownDur, hit))
+      if (crownLife > 0.01) {
+        const wave = 1 - Math.exp(-hit * 9.5)
+        const seg = large ? (touch ? 18 : 24) : touch ? 14 : 18
+        const rows = 3
+        const colLo = large ? bronze : indigo,
+          colHi = large ? gold : ice
+        const rBase = (0.34 + 1.38 * wave) * scale
+        const hPeak = (large ? 2.45 : 1.52) * scale * (0.45 + 0.55 * wave) * (0.42 + 0.58 * crownLife)
+        const lipFlare = (0.72 + 1.15 * wave) * scale
+        for (let i = 0; i < seg; i++) {
+          const u0 = i / seg,
+            u1 = (i + 1) / seg
+          const a0 = 2 * PI * u0,
+            a1 = 2 * PI * u1
+          const c0 = cos(a0),
+            s0 = sin(a0),
+            c1 = cos(a1),
+            s1 = sin(a1)
+          const fl0 = 0.68 + 0.38 * sin(a0 * 5 + 0.7) + 0.22 * cos(a0 * 9 - 1.2)
+          const fl1 = 0.68 + 0.38 * sin(a1 * 5 + 0.7) + 0.22 * cos(a1 * 9 - 1.2)
+          for (let j = 0; j < rows; j++) {
+            const v0 = j / rows,
+              v1 = (j + 1) / rows
+            const curve0 = v0 * v0 * (0.35 + 0.65 * v0),
+              curve1 = v1 * v1 * (0.35 + 0.65 * v1)
+            const r00 = rBase + lipFlare * curve0 * (0.76 + 0.24 * fl0)
+            const r10 = rBase + lipFlare * curve0 * (0.76 + 0.24 * fl1)
+            const r01 = rBase + lipFlare * curve1 * (0.76 + 0.24 * fl0)
+            const r11 = rBase + lipFlare * curve1 * (0.76 + 0.24 * fl1)
+            const y00 = baseY + hPeak * Math.pow(v0, 0.78) * (0.42 + 0.58 * fl0)
+            const y10 = baseY + hPeak * Math.pow(v0, 0.78) * (0.42 + 0.58 * fl1)
+            const y01 = baseY + hPeak * Math.pow(v1, 0.78) * (0.42 + 0.58 * fl0)
+            const y11 = baseY + hPeak * Math.pow(v1, 0.78) * (0.42 + 0.58 * fl1)
+            p.set(at.x + c0 * r00, y00, at.z + s0 * r00)
+            q.set(at.x + c0 * r01, y01, at.z + s0 * r01)
+            r.set(at.x + c1 * r10, y10, at.z + s1 * r10)
+            s.set(at.x + c1 * r11, y11, at.z + s1 * r11)
+            wind.quad(
+              p,
+              q,
+              r,
+              s,
+              j === 0 ? colLo : colHi,
+              colHi,
+              crownLife * (j === 0 ? 0.78 : 0.72),
+              crownLife * (j === rows - 1 ? 0.44 : 0.74),
+              20 + u0,
+              v0,
+              20 + u1,
+              v1,
+            )
+          }
+        }
+      }
+      // Fast low ground-skimming supersonic collar right after impact.
+      const collarDur = large ? 0.34 : 0.22
+      if (hit < collarDur) {
+        const k = smooth(0, 0.025, hit) * (1 - smooth(0.08, collarDur, hit))
+        const fast = 1 - Math.exp(-hit * 14)
+        const rIn = (0.35 + 1.55 * fast) * scale
+        const rOut = (0.85 + 2.55 * fast) * scale
+        const hCol = (0.12 + 0.24 * fast) * scale * k
+        const seg = touch ? 14 : 18
+        for (let i = 0; i < seg; i++) {
+          const u0 = i / seg,
+            u1 = (i + 1) / seg
+          const a0 = 2 * PI * u0,
+            a1 = 2 * PI * u1
+          const c0 = cos(a0),
+            s0 = sin(a0),
+            c1 = cos(a1),
+            s1 = sin(a1)
+          p.set(at.x + c0 * rIn, baseY + 0.03, at.z + s0 * rIn)
+          q.set(at.x + c0 * rOut, baseY + hCol, at.z + s0 * rOut)
+          r.set(at.x + c1 * rIn, baseY + 0.03, at.z + s1 * rIn)
+          s.set(at.x + c1 * rOut, baseY + hCol, at.z + s1 * rOut)
+          wind.quad(
+            p,
+            q,
+            r,
+            s,
+            large ? gold : blue,
+            large ? sun : ice,
+            k * 0.76,
+            k * 0.32,
+            20 + u0,
+            0.14,
+            20 + u1,
+            0.78,
+          )
+        }
+      }
+    }
+
+    // 3. Chiseled obsidian/slate stone splinters (levitate before R, erupt & tumble cleanly after).
+    const lift = large ? smooth(-0.83, -0.06, age) : 1
+    const slabLife = lift * (1 - smooth(large ? 0.36 : 0.22, large ? 1.12 : 0.82, hit))
+    if (slabLife > 0.01) {
+      const slabCount = large ? (touch ? 18 : 28) : touch ? 10 : 16
+      for (let i = 0; i < slabCount; i++) {
+        const theta = i * 2.39996 + 0.41
+        const dx = cos(theta),
+          dz = sin(theta)
+        const s0 = rand(i + 3),
+          s1 = rand(i * 5 + 11),
+          s2 = rand(i * 9 + 29)
+        const speed = (1.55 + 3.55 * s0) * scale
+        const rDist = (0.48 + 0.92 * s1) * scale + hit * speed * (1 - 0.16 * hit)
+        const preY = (0.12 + 0.96 * s2) * lift * lift * scale
+        const vy0 = (2.1 + 3.4 * s2) * scale
+        const yPos = age < 0 ? baseY + preY : max(baseY + 0.02, baseY + preY + vy0 * hit - 9.6 * hit * hit)
+        // Compact, sharp fractured stone splinters (never giant blocky cubes).
+        const sz = (0.024 + 0.044 * s1) * min(scale, 1.85) * (0.35 + 0.65 * slabLife)
+        const spin = (2.1 + 4.4 * s0) * (i % 2 ? 1 : -1)
+        const tilt = age < 0 ? 0.25 * lift + 0.16 * sin(age * 9 + i) : 0.45 + hit * spin
+        const isGilt = i % 5 === 0
+        shard(
+          at.x + dx * rDist,
+          yPos,
+          at.z + dz * rDist,
+          theta + hit * spin * 0.7,
+          tilt,
+          s2 * 3.1 + hit * spin * 0.5,
+          sz * (0.72 + 0.55 * s0),
+          sz * (1.25 + 0.85 * s2),
+          sz * (0.58 + 0.45 * s1),
+          (s1 - 0.5) * 0.58,
+          obsidian,
+          isGilt ? charGold : slate,
+          slabLife,
         )
+      }
+    }
+
+    // 4. Crisp velocity-aligned HDR spark needles erupting from the fracture.
+    if (hit > 0 && hit < (large ? 0.92 : 0.64)) {
+      const spLife = 1 - smooth(large ? 0.14 : 0.08, large ? 0.9 : 0.62, hit)
+      const spCount = large ? (touch ? 20 : 36) : touch ? 12 : 18
+      for (let i = 0; i < spCount; i++) {
+        const theta = i * 2.39996 + 1.13
+        const dx = cos(theta),
+          dz = sin(theta)
+        const s0 = rand(i * 3 + 71),
+          s1 = rand(i * 7 + 19)
+        const vr = (2.9 + 5.8 * s0) * scale
+        const vy0 = (2.8 + 5.4 * s1) * scale
+        const px = at.x + dx * (0.28 * scale + vr * hit)
+        const py = baseY + 0.08 + vy0 * hit - 7.8 * hit * hit
+        const pz = at.z + dz * (0.28 * scale + vr * hit)
+        if (py < baseY) continue
+        const vx = dx * vr,
+          vy = vy0 - 15.6 * hit,
+          vz = dz * vr
+        const spd = Math.hypot(vx, vy, vz)
+        if (spd < 0.05) continue
+        const len = min(0.75 * scale, (0.11 + 0.068 * spd) * scale) * (0.35 + 0.65 * spLife)
+        const w = (0.011 + 0.014 * s1) * min(scale, 1.9) * spLife
+        p.set(px, py, pz)
+        q.set(px + (vx / spd) * len, py + (vy / spd) * len, pz + (vz / spd) * len)
+        const warm = large ? i % 3 !== 0 : i % 3 === 0
+        flash.point(p, q, w, warm ? bronze : blue, warm ? sun : white, spLife)
+      }
+    }
+
+    // 5. Slender, razor-sharp 3D leaping ground-skim lightning arcs.
+    const arcDur = large ? 0.48 : 0.32
+    if (arc && hit > 0 && hit < arcDur) {
+      const arcLife = smooth(0, 0.025, hit) * (1 - smooth(0.08, arcDur, hit))
+      if (arcLife > 0.02) {
+        const nArcs = large ? (touch ? 4 : 6) : touch ? 2 : 4
+        const reach = (1.65 + 1.25 * (1 - Math.exp(-hit * 10))) * scale
+        for (let i = 0; i < nArcs; i++) {
+          const ang = (2 * PI * i) / nArcs + (rand(i * 13 + 5) - 0.5) * 0.55
+          const len = reach * (0.72 + 0.45 * rand(i * 7 + 3))
+          p.set(at.x + cos(ang) * 0.22 * scale, baseY + 0.2 * scale, at.z + sin(ang) * 0.22 * scale)
+          q.set(at.x + cos(ang) * len, baseY + 0.07, at.z + sin(ang) * len)
+          arc(
+            p,
+            q,
+            time + hit,
+            101 + i * 17,
+            (large ? 0.032 : 0.021) * min(scale, 1.8) * arcLife,
+            arcLife,
+            large && i < 3,
+            large && i % 2 === 0,
+          )
+        }
       }
     }
   }
