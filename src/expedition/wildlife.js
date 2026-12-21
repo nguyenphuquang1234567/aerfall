@@ -151,7 +151,9 @@ export function bestiary(root, assets, payload, pipe) {
       if (
         (!e.hp && (e.defeatedAt === undefined || g.time - e.defeatedAt >= e.fallDuration)) ||
         dist(f.x, f.z, e) > (e.boss ? 108 : e.elite ? 70 : 48) ||
-        (reverse && e === f.target)
+        // Vela's profile is filmed from inside the pack. Bring everyone
+        // back on the release cut, with all combat positions preserved.
+        (reverse && (g.bow || e === f.target))
       )
         continue
       const k = e.type,

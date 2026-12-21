@@ -308,6 +308,7 @@ export class Theatre {
     this.open = 0
     this.locked = this.cast = this.flightPlan = g.next = g.action = null
     this.boss.aggro = false
+    g.pin = null
     g.vx = g.vz = 0
     g.gait.advance(0, 0.36, false, g.emit)
     if (!win) this.down = 0.001
@@ -317,7 +318,7 @@ export class Theatre {
   }
   resolve(g) {
     const d = g.distance
-    if (d < 1.26 && g.action?.id !== 'dash') {
+    if (d < 1.26 && !g.action?.vault && g.action?.id !== 'dash') {
       const a = d < 0.001 ? this.yaw : atan2(g.x, g.z)
       g.x = sin(a) * 1.26
       g.z = cos(a) * 1.26
@@ -421,6 +422,7 @@ export class Theatre {
     this.hurtDir = atan2(g.x, g.z)
     this.life = max(0, this.life - n)
     this.lastWound = this.clock
+    this.visualWound = g.time
     g.emit('wound', n)
     if (!this.life) this.end(g, false)
   }

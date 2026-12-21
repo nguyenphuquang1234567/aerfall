@@ -1,3 +1,5 @@
+import { makeBow } from './vela/rig.js'
+import { bowPose } from './vela/pose.js'
 import { makeTwin } from './kasane/rig.js'
 import { twinPose } from './kasane/pose.js'
 import { footwork } from './kasane/feet.js'
@@ -213,7 +215,19 @@ function arm(nodes, left, p) {
     i += 3
   }
 }
-export function makeHero(asset, scene, weapon, catalyst, lyre, orchid, lions, lantern, kasane) {
+export function makeHero(
+  asset,
+  scene,
+  weapon,
+  catalyst,
+  lyre,
+  orchid,
+  lions,
+  lantern,
+  kasane,
+  vela,
+  cetus,
+) {
   const obj = new T.Group(),
     model = asset.scene,
     ctrl = new T.Group()
@@ -245,6 +259,7 @@ export function makeHero(asset, scene, weapon, catalyst, lyre, orchid, lions, la
     prev = bones.map((n) => n.quaternion.clone()),
     prevHip = nodes.Hips.position.clone()
   const scarf = streamers(scene, model.getObjectByProperty('isSkinnedMesh', true))
+  const bow = makeBow(vela, cetus, nodes)
   const twin = makeTwin(kasane, nodes),
     feet = footwork()
   const blade = makeSword(weapon, nodes),
@@ -272,6 +287,7 @@ export function makeHero(asset, scene, weapon, catalyst, lyre, orchid, lions, la
     obj,
     blade,
     twin,
+    bow,
     staff: blade.staff,
     cinder,
     yozora,
@@ -308,7 +324,8 @@ export function makeHero(asset, scene, weapon, catalyst, lyre, orchid, lions, la
       if (g.cinder && a?.id !== 'dash') cinderPose(a, t, p)
       const speed = g.gait.speed
       runAmount = a ? 0 : lerp(runAmount, clamp(speed / 4.3), 1 - Math.exp(-dt * 23))
-      if (g.twin) twinPose(a, t, p, runAmount, g.gait.phase)
+      if (g.bow) bowPose(a, t, p, runAmount, g.gait.phase)
+      else if (g.twin) twinPose(a, t, p, runAmount, g.gait.phase)
       else if (g.staff) staffPose(a, t, p)
       else if ((!g.yozora && !g.cinder && !g.tide && !g.vesper && !g.viridia) || a?.id === 'dash')
         evaluate(a, t, p, g.sword)
@@ -328,19 +345,21 @@ export function makeHero(asset, scene, weapon, catalyst, lyre, orchid, lions, la
           euler.set((p[1] * rad) / 3, (p[2] * rad * 0.64) / 3, (p[3] * rad) / 3),
         )
       nodes.neck.quaternion.setFromEuler(
-        euler.set(-p[1] * rad * 0.45, -p[2] * rad * 0.58, -p[3] * rad * 0.31),
+        euler.set(-p[1] * rad * 0.45, -p[2] * rad * (g.bow ? 0.84 : 0.58), -p[3] * rad * 0.31),
       )
       model.updateWorldMatrix(true, true)
       nodes.Spine.getWorldQuaternion(bodyQ)
-      arm(nodes, true, p)
-      arm(nodes, false, p)
-      if (!g.twin || down) feet.reset()
-      const plants = g.twin && !down ? feet.solve(g, p, dt, runAmount) : null
+      if (!g.bow || down) {
+        arm(nodes, true, p)
+        arm(nodes, false, p)
+      }
+      if (!(g.bow || g.twin) || down) feet.reset()
+      const plants = (g.twin || g.bow) && !down ? feet.solve(g, p, dt, runAmount) : null
       if (!plants) {
         leg(nodes, true, p)
         leg(nodes, false, p)
       }
-      if (!g.twin && runAmount > 0.001) run(g.gait.phase, runAmount)
+      if (!g.twin && !g.bow && runAmount > 0.001) run(g.gait.phase, runAmount)
       if ((g.sword || g.staff) && runAmount > 0.001) {
         const sway = sin(g.gait.phase * Math.PI * 2)
         const arm = nodes.RightArm,
@@ -381,6 +400,7 @@ export function makeHero(asset, scene, weapon, catalyst, lyre, orchid, lions, la
       }
       blade.pose(g, p, runAmount, dt)
       twin.pose(g, p, dt)
+      bow.pose(g, p, dt)
       vesper.pose(g, p, runAmount, dt)
       if (down) {
         runAmount = 0
@@ -395,8 +415,10 @@ export function makeHero(asset, scene, weapon, catalyst, lyre, orchid, lions, la
       prevHip.copy(nodes.Hips.position)
       obj.position.set(g.x, g.field?.elevation ?? 0, g.z)
       obj.rotation.y = g.yaw
+      // Enemy time freezes during a cinematic. The hit flash and flinch still decay.
+      const woundAge = t - (g.field?.visualWound ?? -Infinity)
       if (g.field) {
-        const recoil = Math.exp(-10 * (g.field.clock - g.field.lastWound)) * (down ? 0.18 : 1)
+        const recoil = Math.exp(-10 * woundAge) * (down ? 0.18 : 1)
         obj.rotation.x = Math.cos(g.field.hurtDir) * recoil * 0.27
         obj.rotation.z = -Math.sin(g.field.hurtDir) * recoil * 0.27
         style.flash.value = recoil * (g.field.cast?.id === 'heir' ? 0.23 : 1)
@@ -407,11 +429,12 @@ export function makeHero(asset, scene, weapon, catalyst, lyre, orchid, lions, la
       cinder.update(g, down)
       blade.update(g, p)
       twin.update()
+      bow.update(g)
       vesper.update()
       yozora?.update(g, dt, p, runAmount)
       viridia.update(g, dt, p, runAmount)
       tide.update(g, dt, p, runAmount)
-      const recoil = g.field ? 1 - smooth(0.012, 0.39, g.field.clock - g.field.lastWound) : 0
+      const recoil = 1 - smooth(0.012, 0.39, woundAge)
       if (down) {
         const k = 1 - smooth(0.014, 0.3, down)
         const i = g.sword ? 0 : g.tide ? 1 : g.viridia ? 2 : g.vesper ? 3 : g.yozora ? 4 : -1
@@ -422,7 +445,7 @@ export function makeHero(asset, scene, weapon, catalyst, lyre, orchid, lions, la
         }
       } else if (g.sword) blade.sword.visible = true
       const gust =
-        (a?.staff || a?.twin) && a.id !== 'dash'
+        (a?.staff || a?.twin || a?.bow) && a.id !== 'dash'
           ? smooth(0, 0.24, a.t) * (1 - smooth(g.moves[a.id].hit.at(-1), g.moves[a.id].length, a.t))
           : 0
       scarf(t, dt, g.yaw + lastSpin, speed / runSpeed, a, recoil + gust, down, g.field?.elevation || 0)

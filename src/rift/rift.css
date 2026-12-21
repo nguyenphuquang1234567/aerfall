@@ -551,7 +551,7 @@ nav .rift-entry {
 }
 .weapons {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 0.16em;
   max-width: 36em;
   margin: 0 auto 0.9em;
@@ -669,7 +669,7 @@ nav .rift-entry {
 }
 @media (max-aspect-ratio: 1/1) {
   .weapons button {
-    font-size: min(0.95em, 3.45vw);
+    font-size: min(0.88em, 2.94vw);
   }
 }
 @media (min-aspect-ratio: 1/1) and (max-width: 800px) {

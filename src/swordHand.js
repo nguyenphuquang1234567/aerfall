@@ -53,7 +53,15 @@ function makeFingers(nodes) {
             ? 0.037 + 0.116 * pluck
             : air + 0.071 + 0.212 * pluck
           : air
-      const w = g.twin || (right && (g.sword || g.staff)) ? 1 : curl * (thumb ? 0.43 : 1.21 - i * 0.14)
+      const w = g.bow
+        ? right
+          ? active
+            ? flex
+            : 0.24
+          : 1
+        : g.twin || (right && (g.sword || g.staff))
+          ? 1
+          : curl * (thumb ? 0.43 : 1.21 - i * 0.14)
       bone.quaternion.copy(bone.base).multiply(q.setFromAxisAngle(axis, a * w))
     }
   }

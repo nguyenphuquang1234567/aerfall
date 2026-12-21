@@ -1,0 +1,273 @@
+{
+  "rig": {
+    "total": 4222,
+    "sockets": 2.2538617361345104e-8,
+    "fullyHooked": 490,
+    "drawError": 0,
+    "maxNockVertexDistance": 0.005514279346817469,
+    "lowestLimb": 0.08100006206542798,
+    "lowestSoleSample": 0.002540559134503767,
+    "invalid": 0,
+    "overflow": 0,
+    "idleFX": 1,
+    "afterSwapFX": 0
+  },
+  "validation": {
+    "channelDeviation": {
+      "pause": [
+        49,
+        44,
+        40
+      ],
+      "draw": [
+        68,
+        61,
+        58
+      ],
+      "breach": [
+        75,
+        63,
+        55
+      ],
+      "arch": [
+        74,
+        58,
+        50
+      ],
+      "dive": [
+        55,
+        47,
+        46
+      ],
+      "water": [
+        55,
+        57,
+        55
+      ],
+      "recovery": [
+        58,
+        45,
+        48
+      ]
+    },
+    "replay": {
+      "count": 3898,
+      "delta": 0
+    },
+    "frameChecks": 108,
+    "rejected": 0,
+    "errors": []
+  },
+  "training": [
+    {
+      "name": "desktop",
+      "viewport": [
+        1280,
+        720
+      ],
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+      "frames": 844,
+      "duration": 14.049,
+      "captureFPS": 60.07,
+      "peak": {
+        "calls": 48,
+        "tris": 682265,
+        "fx": 5,
+        "geo": 98,
+        "textures": 24
+      },
+      "hits": "abcqeffrrffee",
+      "damage": 30771,
+      "cues": 16,
+      "badVoices": 0
+    },
+    {
+      "name": "touch",
+      "viewport": [
+        844,
+        390
+      ],
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+      "frames": 867,
+      "duration": 14.649,
+      "captureFPS": 59.18,
+      "peak": {
+        "calls": 52,
+        "tris": 701635,
+        "fx": 5,
+        "geo": 98,
+        "textures": 24
+      },
+      "hits": "abcqeffrrffee",
+      "damage": 30771,
+      "cues": 16,
+      "badVoices": 0
+    },
+    {
+      "name": "portrait",
+      "viewport": [
+        390,
+        844
+      ],
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+      "frames": 871,
+      "duration": 14.499,
+      "captureFPS": 60.07,
+      "peak": {
+        "calls": 48,
+        "tris": 672640,
+        "fx": 5,
+        "geo": 98,
+        "textures": 24
+      },
+      "hits": "abcqeffrrffee",
+      "damage": 30771,
+      "cues": 16,
+      "badVoices": 0
+    }
+  ],
+  "ilyra": {
+    "damage": 36912,
+    "remainingLife": 14280,
+    "hits": [
+      "q",
+      "e",
+      "f",
+      "f",
+      "a",
+      "b",
+      "c",
+      "r",
+      "r",
+      "f",
+      "f",
+      "a",
+      "b",
+      "c"
+    ],
+    "misses": [
+      "e",
+      "e"
+    ]
+  },
+  "expeditions": {
+    "live": {
+      "setup": "Four spawns and a starting lock on the hydra. AI active.",
+      "damage": 44770,
+      "remainingLife": 16950,
+      "defeated": 6,
+      "inputs": [
+        "q",
+        "f",
+        "e",
+        "a",
+        "b",
+        "c",
+        "r",
+        "f"
+      ]
+    },
+    "controlled": {
+      "setup": "Four staggered enemies. Strike during E, then test a tree and a separate wound immediately before R.",
+      "pin": [
+        0,
+        101.04
+      ],
+      "afterTargetChange": [
+        0,
+        101.04
+      ],
+      "beforeF": [
+        22830,
+        5200,
+        3120,
+        4050
+      ],
+      "entry": [
+        22830,
+        3041,
+        3120,
+        4050
+      ],
+      "afterF": [
+        19741,
+        3041,
+        961,
+        4050
+      ],
+      "total": 8877,
+      "interruption": {
+        "down": 0.7510000000000008,
+        "life": 0,
+        "visible": false,
+        "action": null,
+        "pin": null
+      },
+      "recovered": {
+        "life": 18640,
+        "bow": true,
+        "line": null
+      },
+      "tree": [
+        7.602993093430996,
+        97.56176047492772,
+        0.4106363928796156,
+        7.602993093430996,
+        94.10176047492773
+      ],
+      "blockedShot": {
+        "line": null,
+        "damage": 0
+      },
+      "blockedVault": {
+        "gap": 0.00009999999998289155,
+        "z": 0.7707363928795985,
+        "damage": 0,
+        "pin": null
+      },
+      "flash": {
+        "start": 0.8464817248906146,
+        "clock": 2.449999999999996,
+        "end": 0.00003843021085526229,
+        "frozen": 2.449999999999996,
+        "action": "r"
+      },
+      "errors": []
+    }
+  },
+  "ilyraClear": {
+    "state": "won",
+    "remainingLife": 10540,
+    "damage": 110000,
+    "pin": null,
+    "phases": [
+      1,
+      2,
+      3
+    ],
+    "fightSeconds": 41.207,
+    "input": "Playwright keyboard, live tells and action times",
+    "hits": 54,
+    "sequence": "qeffrrffqeeaabcqaebcbcabcabeffqrrffqeeabcabeeqcabceqrr",
+    "wounds": [
+      [
+        31.705,
+        "wound",
+        "",
+        3,
+        10540,
+        89712
+      ]
+    ],
+    "misses": [
+      [
+        35.038,
+        "miss",
+        "f",
+        3,
+        10540,
+        98025
+      ]
+    ]
+  }
+}

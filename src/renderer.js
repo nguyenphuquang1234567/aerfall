@@ -1,3 +1,4 @@
+import { seaGLSL } from './vela/sea.js'
 import { makeSky, skyGLSL } from './aporia/sky.js'
 import * as T from 'three'
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
@@ -60,10 +61,17 @@ export function pipeline(renderer, scene, effects, camera) {
     flash = { value: 0 },
     wave = { value: 0 },
     bloom = { value: 1 }
+  const vlSky = { value: null },
+    vlTide = { value: new T.Vector4() },
+    vlUp = { value: new T.Vector4() },
+    vlEye = { value: new T.Vector2() },
+    vlOrigin = { value: new V() },
+    vlLens = { value: new T.Vector2() }
   const sky = makeSky(touch)
   const copy = screen(
     `uniform vec4 deck,split,passage; uniform float verdict; uniform vec3 overdrive; uniform float dawnEye,dawn,aria,night,eclipse,ocean,dusk,jungle,furnace,festival,time;uniform sampler2D depthMap; uniform vec2 size;
  ${skyGLSL}
+ ${seaGLSL}
  float zAt(vec2 uv){return 10.8/max(.001,180.-texture2D(depthMap,uv).r*179.94);}
  void main(){
   vec3 col=safeColor(texture2D(base,v).rgb);
@@ -187,9 +195,15 @@ export function pipeline(renderer, scene, effects, camera) {
     col=mix(col,col*vec3(.11,.48,.63)+abyss*.83,ocean*farAway);
     col*=mix(vec3(1.),mix(vec3(2.91,2.02,1.38),vec3(.68,1.,1.),portrait),ocean);
   }
-  gl_FragColor=vec4(witnessSky(col,z,ink),1.);}`,
+  gl_FragColor=vec4(invertSea(witnessSky(col,z,ink),z,ink),1.);}`,
     {
       ...sky.uniforms,
+      vlSky,
+      vlTide,
+      vlUp,
+      vlEye,
+      vlOrigin,
+      vlLens,
       base: { value: opaque.texture },
       aria,
       overdrive,
@@ -316,6 +330,7 @@ export function pipeline(renderer, scene, effects, camera) {
       thermal.value = fire && !touch ? 1 : 0
       impulse = power
     },
+    vlSky,
     staffAtlas: sky.atlas.value,
     staffAxes: camera.matrixWorld,
     sceneColor: { value: opaque.texture },
@@ -383,7 +398,26 @@ export function pipeline(renderer, scene, effects, camera) {
       renderer.info.reset()
       const t = g.action?.id === 'r' ? g.action.t : 0
       night.value = smooth(0.12, 0.85, t) * (1 - smooth(g.sword ? 2.97 : 2.45, g.sword ? 4.33 : 3.68, t))
-      if (g.staff || g.twin) night.value = 0
+      if (g.staff || g.twin || g.bow) night.value = 0
+      vlTide.value.x = 0
+      if (g.bow && t) {
+        const m = camera.matrixWorld.elements,
+          l = camera.projectionMatrix.elements
+        vlOrigin.value.setFromMatrixPosition(camera.matrixWorldInverse)
+        vlLens.value.set(2 / l[0], 2 / l[5])
+        vlUp.value.set(m[1] / l[0], m[5] / l[5], -m[9], m[13])
+        vlEye.value.set(
+          -view.set(g.x, 1.32 + (g.field?.elevation || 0), g.z).applyMatrix4(camera.matrixWorldInverse).z,
+          -view.set(0, 1.1, 0).applyMatrix4(camera.matrixWorldInverse).z,
+        )
+        const print = !reduced && g.action.confirmed & 2 ? 1 - smooth(0.037, 0.069, age) : 0
+        vlTide.value.set(
+          smooth(0.09, 1.18, t) * (1 - smooth(4.03, 5.15, t)),
+          t,
+          smooth(0.64, 3.12, t),
+          print,
+        )
+      }
       if (g.twin && t) dawnEye.value = -view.set(0, 1, 0).applyMatrix4(camera.matrixWorldInverse).z
       dawn.value = g.twin ? smooth(0.02, 0.61, t) * (1 - smooth(3.48, 4.21, t)) : 0
       if (g.tide) night.value = smooth(0.1, 0.83, t) * (1 - smooth(3.34, 4.78, t))

@@ -62,7 +62,7 @@ const pipe = pipeline(renderer, scene, effects, camera),
 const loader = new GLTFLoader(),
   texture = new T.TextureLoader(),
   sfx = new Sound(expedition, rift, garden, rooftop, folio, veil, ferry)
-const glbs = ['rig', 'kasane', 'nightbloom', 'tideglass', 'vesper', 'viridia', 'cindermaw']
+const glbs = ['rig', 'vela', 'vela-cetus', 'kasane', 'nightbloom', 'tideglass', 'vesper', 'viridia', 'cindermaw']
 if (kits.includes('yozora')) glbs.push('yozora')
 if (rift)
   glbs.push(
@@ -80,6 +80,7 @@ await Promise.all(
       ? []
       : [folio ? 'folio' : rooftop ? 'eaves' : garden ? 'clockrose' : rift ? 'nocturne' : 'sky']),
     'kasane-dawn',
+    'vela-sea',
     'stone',
   ].map(async (name) => {
     const model = glbs.includes(name)
@@ -120,7 +121,11 @@ const hero = makeHero(
   assets.cindermaw,
   assets.yozora,
   assets.kasane,
+  assets.vela,
+  assets['vela-cetus'],
 )
+pipe.vlSky.value = assets['vela-sea']
+pipe.vlSky.value.colorSpace = T.SRGBColorSpace
 hero.twin.dawn = assets['kasane-dawn']
 hero.twin.dawn.colorSpace = T.SRGBColorSpace
 const dummy = new T.Group()
@@ -137,6 +142,7 @@ let kick = 0,
   hitAt = 0
 let explorer
 const swapCue = {
+  vela: 'vl_taut',
   kasane: 'ks_pluck',
   aporia: 'ap_key',
   yozora: 'y_suzu',
@@ -223,7 +229,7 @@ function dispatch(event, data) {
   }
   if (
     (event === 'start' || event === 'end') &&
-    (data.twin || data.staff || data.sword || data.tide || data.vesper || data.viridia || data.cinder || data.yozora) &&
+    (data.bow || data.twin || data.staff || data.sword || data.tide || data.vesper || data.viridia || data.cinder || data.yozora) &&
     data.id === 'r'
   )
     sfx.focus(event === 'start')
@@ -249,6 +255,16 @@ function dispatch(event, data) {
     angle = a.dir
     hitAt = g.time
     dye.flash.value = a.twin ? (big ? .62 : .32) : 1
+    if (a.bow) {
+      const force = big ? 0.76 : a.id === 'f' ? 0.43 : rapid ? 0.09 : a.id === 'q' ? 0.23 : 0.115
+      cam.impact(force)
+      pipe.impact(force, false, false)
+      if (data.power > 0) {
+        if (!big) sfx.play('vl_barb', rapid ? 0.46 : 0.7, a.id === 'f' ? 0.72 : 1.02)
+        if (big || a.id === 'f') sfx.thud(force)
+      }
+      return
+    }
     if (a.twin) {
       const close = a.closed === data.i
       cam.impact(big ? 0.34 : close ? 0.17 : rapid ? 0.024 : 0.073)
@@ -353,7 +369,10 @@ const frame = (dt, draw = true) => {
       Math.max(0, hero.nodes.Hips.matrixWorld.elements[13] - 1.08),
       g.z,
     )
-  if (!held && !expedition && !rift) world(g.time)
+  if (!held && !expedition && !rift) {
+    const t = g.bow && g.action?.id === 'r' ? g.action.t : 0
+    world(g.time, t >= (cam.reduced ? 0.64 : 1.19) && t < 4.625)
+  }
   if (g.field) state.lock = !!g.field.locked
   cam.update(g, dt, input.lock, input.walking)
   if (!held && !g.field) pipe.resetPulse()
@@ -419,6 +438,8 @@ window.addEventListener('pagehide', (event) => {
   if (event.persisted) return
   manual = true
   fx.dispose()
+  hero.bow.dispose()
+  pipe.vlSky.value.dispose()
   hero.twin.dispose()
   hero.twin.dawn.dispose()
   hero.staff.dispose()

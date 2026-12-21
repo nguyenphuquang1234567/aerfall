@@ -1,3 +1,14 @@
+import {
+  bowEntries,
+  atCrest,
+  catchOpen,
+  catchClose,
+  hasReturn,
+  pinDistance,
+  pinLife,
+  strung,
+} from './vela/moves.js'
+import './vela/hud.css'
 import { activeFold, twinEntries } from './kasane/moves.js'
 import './kasane/hud.css'
 import { makeAlignment } from './aporia/hud.js'
@@ -53,6 +64,7 @@ const yozoraEntries = [
   ['r', 'Night of Nine Tails', 'Summon the nine-tailed guardian for three strikes and a diving finish.'],
 ]
 const styles = {
+  vela: ['Vela', 'bow', 'vl', bowEntries],
   kasane: ['Kasane', 'twin', 'ks', twinEntries],
   aporia: ['Aporia', 'staff', 'ap', staffEntries],
   yozora: ['Yozora', 'fox', 'y', yozoraEntries],
@@ -83,6 +95,7 @@ export function makeHUD() {
  <div class="mobile">${ability('dash', 'Dash', '')}${ability('attack', 'Attack', '')}<div class="stick"><b></b></div></div>
  <div class="bar top"></div><div class="bar bottom"></div>
  <div class="detonation"><small></small><strong></strong></div>
+ <aside class="catch-tide" hidden></aside>
  <div class="callout"><small>LIORA</small>Heavenfall</div>
  <div class="menu" hidden><div class="panel">
   <div class="rule">${icon('star')}</div><h1>Training Grounds</h1>
@@ -103,6 +116,8 @@ export function makeHUD() {
     el,
     el.querySelector('strong'),
   ])
+  const tide = $('.catch-tide')
+  const catchLabel = matchMedia('(pointer: coarse)').matches ? 'Tap  ·  Catch' : 'J  ·  Catch'
   const embers = $('.embers')
   const fold = document.createElement('aside')
   fold.className = 'return-cut'
@@ -116,6 +131,7 @@ export function makeHUD() {
   function style(g) {
     if (kit === g.kit) return
     kit = g.kit
+    $('#hud').classList.toggle('vela', g.bow)
     $('#hud').classList.toggle('kasane', g.twin)
     $('#hud').classList.toggle('aporia', g.staff)
     $('#hud').classList.toggle('yozora', g.yozora)
@@ -145,6 +161,7 @@ export function makeHUD() {
     $('.mobile .attack span').innerHTML = icon(emblem ?? 'attack')
   }
   let showUntil = 0,
+    missHint = 'Out of range',
     damage = 0,
     seen = 0,
     previousHP = -1
@@ -211,33 +228,37 @@ export function makeHUD() {
       if (!big && a.id !== 'r')
         float(
           damageText(power),
-          a.twin
-            ? a.closed === i
-              ? '#ffdf78'
-              : g.moves[a.id].hands[i] === 1
-                ? '#fff5dc'
-                : '#ff9073'
-            : a.staff
-              ? a.aligned
-                ? '#ffe085'
-                : '#9ce8ff'
-              : a.yozora
-                ? '#8ffbef'
-                : a.cinder
-                  ? '#ffcc70'
-                  : a.viridia
-                    ? '#ceff9a'
-                    : a.vesper
-                      ? '#ffcef9'
-                      : a.tide
-                        ? '#93fff4'
-                        : a.sword
-                          ? '#f1c6ff'
-                          : a.id === 'e'
-                            ? '#95ebff'
-                            : a.id === 'f'
-                              ? '#ffca68'
-                              : '#fff2b4',
+          a.bow
+            ? a.strike || a.crest
+              ? '#ffdd85'
+              : '#99efff'
+            : a.twin
+              ? a.closed === i
+                ? '#ffdf78'
+                : g.moves[a.id].hands[i] === 1
+                  ? '#fff5dc'
+                  : '#ff9073'
+              : a.staff
+                ? a.aligned
+                  ? '#ffe085'
+                  : '#9ce8ff'
+                : a.yozora
+                  ? '#8ffbef'
+                  : a.cinder
+                    ? '#ffcc70'
+                    : a.viridia
+                      ? '#ceff9a'
+                      : a.vesper
+                        ? '#ffcef9'
+                        : a.tide
+                          ? '#93fff4'
+                          : a.sword
+                            ? '#f1c6ff'
+                            : a.id === 'e'
+                              ? '#95ebff'
+                              : a.id === 'f'
+                                ? '#ffca68'
+                                : '#fff2b4',
           a.id === 'c' || i === 6,
         )
       hits.textContent = g.hits
@@ -247,13 +268,29 @@ export function makeHUD() {
       }
     },
     miss(g) {
+      missHint = g.bow && g.action?.id === 'f' ? 'Off line' : 'Out of range'
       showUntil = g.time + 1
     },
     update(g, camera, locked) {
       style(g)
       const mark = g.twin && activeFold(g)
-      fold.hidden = !mark
-      if (mark) {
+      fold.hidden = !mark && !(g.bow && g.pin)
+      if (g.bow && g.pin) {
+        const crest = atCrest(g.action) && g.action.confirmed && !g.cd.f
+        const ready = strung(g)
+        const text =
+          crest || g.pin.caught
+            ? 'F  ·  Hook'
+            : hasReturn(g)
+              ? 'F  ·  Return'
+              : (ready ? 'Taut  ' : 'Line  ') + pinDistance(g).toFixed(1) + ' m'
+        if (label.textContent !== text) label.textContent = text
+        fold.classList.toggle('open', ready || crest || !!g.pin.caught || hasReturn(g))
+        life.style.transform =
+          'scaleX(' +
+          clamp(hasReturn(g) ? (g.pin.returnUntil - g.time) / 1.45 : (g.pin.until - g.time) / pinLife) +
+          ')'
+      } else if (mark) {
         const returned = g.time - mark.closedAt < 0.62
         const d = mark.angle - Math.atan2(g.x, g.z)
         const turn = Math.atan2(Math.sin(d), Math.cos(d))
@@ -283,24 +320,33 @@ export function makeHUD() {
         'cinematic',
         t > 0.02 &&
           t <
-            (g.twin
-              ? 3.78
-              : g.staff
-                ? 5.11
-                : g.yozora
-                  ? 4.58
-                  : g.cinder
-                    ? 4.08
-                    : g.viridia
-                      ? 4.62
-                      : g.vesper
-                        ? 4.48
-                        : g.tide
-                          ? 4.24
-                          : g.sword
-                            ? 3.9
-                            : 3.36),
+            (g.bow
+              ? 4.49
+              : g.twin
+                ? 3.78
+                : g.staff
+                  ? 5.11
+                  : g.yozora
+                    ? 4.58
+                    : g.cinder
+                      ? 4.08
+                      : g.viridia
+                        ? 4.62
+                        : g.vesper
+                          ? 4.48
+                          : g.tide
+                            ? 4.24
+                            : g.sword
+                              ? 3.9
+                              : 3.36),
       )
+      tide.hidden = !g.bow || t < catchOpen || t > catchClose || !!(a.tried && !a.caught)
+      if (!tide.hidden) {
+        const prompt = a.caught ? 'Hook set' : catchLabel
+        if (tide.textContent !== prompt) tide.textContent = prompt
+        tide.classList.toggle('caught', !!a.caught)
+        tide.style.setProperty('--left', (catchClose - t) / (catchClose - catchOpen))
+      }
       ui.detonation.classList.toggle('visible', !!a?.spent && t > 3.53 && t < 4.485)
       ui.callout.classList.toggle('visible', t > 0.22 && t < 1.73)
       point.set(0, 2.27, 0).project(camera)
@@ -336,7 +382,7 @@ export function makeHUD() {
       hint.textContent = g.restore
         ? 'Recovering'
         : showUntil > g.time
-          ? 'Out of range'
+          ? missHint
           : locked
             ? '◆ Locked'
             : ''

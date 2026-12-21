@@ -341,9 +341,11 @@ function garden(scene) {
       new T.Color([0xab431b, 0xff8632, 0xffbe3b, 0xc82d17][i % 4]),
     )
   }
-  b.finish(scene)
+  const trees = b.finish(scene)
   leaves.finish(scene, false)
-  crown.finish(scene).material.emissive.set(0x671605)
+  const canopy = crown.finish(scene)
+  canopy.material.emissive.set(0x671605)
+  return { canopy, trees }
 }
 export function makeWorld(scene, assets) {
   const { stone, sky, gate, island } = assets
@@ -362,7 +364,7 @@ export function makeWorld(scene, assets) {
   sun.shadow.bias = -0.00026
   scene.add(sun, new T.HemisphereLight(0xf3f7ff, 0xdcc4c0, 1.49))
   floor(scene, stone)
-  garden(scene)
+  const { canopy, trees } = garden(scene)
   const portal = fit(gate.scene, 6.8)
   paint(portal, 1.04)
   portal.position.z = -13.45
@@ -452,7 +454,8 @@ export function makeWorld(scene, assets) {
     return c
   })
   flock.visible = false
-  return (t) => {
+  return (t, submerged = false) => {
+    drifting.visible = canopy.visible = trees.visible = portal.visible = other.visible = !submerged
     data.forEach(([x, y, z, s], i) => {
       m.position.set(
         ((x + t * (0.86 + 0.68 * s)) % 30) - 15,

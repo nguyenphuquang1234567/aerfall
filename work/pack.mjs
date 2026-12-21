@@ -78,9 +78,20 @@ for (const name of process.argv.slice(2)) {
   }
   const size = quadSource
     ? 4096
-    : ['ilyra', 'rig', 'yozora', 'cindermaw', 'kasane', 'nightbloom', 'tideglass', 'vesper', 'viridia', 'tempest'].includes(
-          name,
-        )
+    : [
+          'ilyra',
+          'rig',
+          'yozora',
+          'cindermaw',
+          'kasane',
+          'vela',
+          'vela-cetus',
+          'nightbloom',
+          'tideglass',
+          'vesper',
+          'viridia',
+          'tempest',
+        ].includes(name)
       ? 2048
       : ['dummy', 'hydra', 'warden', 'spire', 'windmill', 'arcade'].includes(name)
         ? 1536
@@ -97,6 +108,30 @@ for (const name of process.argv.slice(2)) {
       resize: [size, size],
     })]),
   )
+  if (name === 'vela') {
+    // Centre the cord winding. Source X points back along the arrow.
+    // Trim the oval grip to the glove. Bring both nocks to the brace height.
+    for (const mesh of root.listMeshes()) {
+      mesh.setName('Vela')
+      for (const primitive of mesh.listPrimitives()) {
+        const pos = primitive.getAttribute('POSITION')
+        const normal = primitive.getAttribute('NORMAL')
+        for (let i = 0; i < pos.getCount(); i++) {
+          const [x, y, z] = pos.getElement(i, [])
+          const collar = Math.min(1, Math.max(0, (Math.abs(y) - 0.042) / 0.029))
+          const sx = 1.13 + 0.29 * collar,
+            sz = 1.08 + 0.93 * collar
+          pos.setElement(i, [z * sz, y * 1.72, -(x + 0.106) * sx + 0.112 * (y / 0.475) ** 2])
+          const [a, b, c] = normal.getElement(i, [])
+          const u = c / sz,
+            v = b / 1.72,
+            w = -a / sx,
+            len = Math.hypot(u, v, w) || 1
+          normal.setElement(i, [u / len, v / len, w / len])
+        }
+      }
+    }
+  }
   if (name === 'kasane') {
     // The T2.5 model is Y up. Put the median of the cord winding at the
     // palm pivot, taper the handle to the glove and retain the full guard.

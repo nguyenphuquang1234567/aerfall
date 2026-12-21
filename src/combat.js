@@ -1,3 +1,13 @@
+import {
+  bowMoves,
+  catchTide,
+  beginBow,
+  moveBow,
+  contactBow,
+  maintainLine,
+  passHits,
+  bowPower,
+} from './vela/moves.js'
 import { beginTwin, closesFold, contactTwin, moveTwin, twinMoves } from './kasane/moves.js'
 import { staffMoves, alignStaff, staffPower } from './aporia/moves.js'
 import { lanternMoves, recallSeconds } from './yozora.js'
@@ -138,6 +148,7 @@ export const kits = [
   'cindermaw',
   'aporia',
   'viridia',
+  'vela',
   'kasane',
 ]
 const moveSets = [
@@ -148,6 +159,7 @@ const moveSets = [
   cinderMoves,
   staffMoves,
   viridiaMoves,
+  bowMoves,
   twinMoves,
 ]
 export const maxHP = 40000
@@ -161,6 +173,7 @@ export class Combat {
     this.yaw = Math.atan2(-this.x, -this.z)
     this.hp = maxHP
     this.time = this.stop = this.chain = this.hits = this.total = this.lastHit = this.restore = 0
+    this.pin = null
     this.gait = new Gait()
     this.venom = new Venom()
     this.embers = 0
@@ -170,6 +183,9 @@ export class Combat {
     this.kits = kits.map(() => ({ q: 0, e: 0, f: 0, r: 0, dash: 0 }))
     this.pendingSwap = false
     this.lockWeapon = false
+  }
+  get bow() {
+    return this.kit === 'vela'
   }
   get twin() {
     return this.kit === 'kasane'
@@ -233,6 +249,7 @@ export class Combat {
       this.next = null
       return
     }
+    this.pin = null
     this.fold = null
     this.kit = this.nextKit
     this.chain = 0
@@ -243,6 +260,7 @@ export class Combat {
     if (!kits.includes(kit) || this.kit === kit) return false
     if (this.lockWeapon && this.field && this.field.state !== 'ready') return false
     if (this.action) return false
+    this.pin = null
     this.fold = null
     this.kit = kit
     this.chain = 0
@@ -259,12 +277,19 @@ export class Combat {
   canLink(key) {
     const a = this.action
     if (!a || a.t >= this.moves[a.id].cancel) return true
+    if (a.bow && key && a.id !== 'r') {
+      if (a.id === 'e' && key === 'f' && a.t >= 0.14) return true
+      if (a.id === 'f') return false
+      return !!a.confirmed && key !== 'attack'
+    }
     if (!a.twin || !key || a.id === 'r' || !a.confirmed) return false
     return key !== 'attack' || 'qef'.includes(a.id)
   }
   press(key) {
     if (key === 'swap') return this.switchKit()
     if (this.pendingSwap) return
+    if (this.bow && key === 'attack' && this.action?.id === 'r' && this.action.t < 3.2)
+      return catchTide(this)
     if (this.staff && key === this.action?.id && this.moves[key]?.align) {
       alignStaff(this.action, this.moves[key])
       return
@@ -272,7 +297,7 @@ export class Combat {
     if (this.cd[key] > 0) return
     if (!this.canLink(key)) {
       const a = this.action
-      if (a.id !== 'r' || (a.twin && a.t >= this.moves.r.length - 0.35))
+      if (a.id !== 'r' || ((a.twin || a.bow) && a.t >= this.moves.r.length - 0.35))
         this.next = { key, expires: this.time + 0.36 }
       return
     }
@@ -287,12 +312,14 @@ export class Combat {
     if (key === 'attack') {
       this.chain = ('abc'.indexOf(id) + 1) % 3
       this.chainUntil = this.time + move.length + 0.42
-    } else if (this.twin && id !== 'r' && this.chainUntil > this.time) {
+    } else if ((this.twin || this.bow) && id !== 'r' && this.chainUntil > this.time) {
       this.chainUntil = this.time + move.length + 0.42
     } else this.chain = 0
     if (this.viridia && id === 'r' && this.venom.stacks) this.venom.until = this.time + venomLife
+    const prior = this.action
     this.action = {
       id,
+      bow: this.bow,
       twin: this.twin,
       staff: this.staff,
       viridia: this.viridia,
@@ -319,6 +346,7 @@ export class Combat {
                   Math.max(0, this.distance - (id === 'r' ? 2.68 : this.cinder ? 1.3 : 1.46)),
                 ),
     }
+    if (this.bow) beginBow(this, this.action, prior)
     if (this.twin) beginTwin(this, this.action)
     // The star returning from a successful ultimate stores one release.
     // Consume it only after the chosen spell clears cooldown and input gates.
@@ -346,13 +374,14 @@ export class Combat {
     const moving = Math.hypot(dx, dz) > 0.01
     this.moveDir = moving ? Math.atan2(dx, dz) : null
     if (this.next && this.time > this.next.expires) this.next = null
+    if (this.bow) maintainLine(this)
     if (this.fold && this.time > this.fold.until) this.fold = null
     if (this.canLink(this.next?.key)) {
       if (this.next) this.press(this.next.key)
       else if (auto) this.press('attack')
     }
     const a = this.action
-    const resolveFirst = this.field?.enemies && a?.twin && a.id !== 'dash'
+    const resolveFirst = this.field?.enemies && (a?.twin || a?.bow) && a.id !== 'dash'
     const startX = this.x,
       startZ = this.z
     if (a) {
@@ -361,7 +390,8 @@ export class Combat {
       a.t += dt
       if (m.align && before < m.align[0] && a.t >= m.align[0]) this.emit('cue', ['ap_key', 0.46, 1.12])
       this.vx = this.vz = 0
-      if (a.twin && a.id !== 'dash') moveTwin(this, a, m, before, dt)
+      if (a.bow && a.id !== 'dash') moveBow(this, a, m, before, dt)
+      else if (a.twin && a.id !== 'dash') moveTwin(this, a, m, before, dt)
       else this.yaw = turn(a.from, a.dir, smooth(0, a.id === 'dash' ? 0.055 : 0.125, a.t))
       if (m.move) {
         const [start, end] = m.move
@@ -380,6 +410,7 @@ export class Combat {
         // surface. Vael's collision radius alone exceeds the basic cut range.
         if (
           this.restore ||
+          (a.bow && !passHits(this, a)) ||
           (!resolveFirst && this.distance > m.reach) ||
           (this.field && !this.field.canHit(this, m))
         ) {
@@ -388,17 +419,28 @@ export class Combat {
         }
         const big =
             a.id === 'r' &&
-            (!(a.twin || a.staff || a.sword || a.tide || a.vesper || a.viridia || a.yozora || a.cinder) ||
+            (!(
+              a.bow ||
+              a.twin ||
+              a.staff ||
+              a.sword ||
+              a.tide ||
+              a.vesper ||
+              a.viridia ||
+              a.yozora ||
+              a.cinder
+            ) ||
               i === m.hit.length - 1),
-          rapid = a.twin
-            ? i < m.hit.length - 1
-            : a.staff || a.vesper || a.viridia || a.yozora || a.cinder
-              ? i < (m.rapidUntil ?? 0)
-              : a.tide
-                ? a.id === 'f' && i < 7
-                : a.sword
-                  ? (a.id === 'e' && i < 6) || (a.id === 'f' && i < 3)
-                  : a.id === 'f' && i < 6
+          rapid =
+            a.bow || a.twin
+              ? i < m.hit.length - 1
+              : a.staff || a.vesper || a.viridia || a.yozora || a.cinder
+                ? i < (m.rapidUntil ?? 0)
+                : a.tide
+                  ? a.id === 'f' && i < 7
+                  : a.sword
+                    ? (a.id === 'e' && i < 6) || (a.id === 'f' && i < 3)
+                    : a.id === 'f' && i < 6
         const spent = a.viridia ? this.venom.apply(a, i, at) : 0
         const closed = a.twin && closesFold(this, a)
         const power =
@@ -407,6 +449,7 @@ export class Combat {
           (i === 1 ? (a.captured ?? 0) : 0) +
           Math.round(
             m.power *
+              (a.bow ? bowPower(this, a) : 1) *
               (a.aligned
                 ? staffPower(
                     a,
@@ -421,6 +464,7 @@ export class Combat {
           )
         if (spent) a.spent = spent
         const dealt = this.damage(power, a, i) ?? power
+        if (a.bow && dealt > 0) contactBow(this, a, i)
         if (a.twin && dealt > 0) contactTwin(this, a, i, closed)
         if (a.staff && dealt > 0) a.confirmed = (a.confirmed || 0) | (1 << i)
         if (a.yozora && dealt > 0) {
@@ -438,23 +482,31 @@ export class Combat {
             if (this.embers === maxEmbers) a.ignition = i
           }
         }
-        this.stop = a.twin
+        this.stop = a.bow
           ? big
-            ? 0.091
-            : closed
-              ? 0.051
+            ? 0.103
+            : a.id === 'f'
+              ? 0.056
               : rapid
-                ? 0.009
-                : a.id === 'f'
-                  ? 0.059
-                  : 0.021
-          : rapid
-            ? 0.013
-            : big
-              ? 0.092
-              : a.id === 'a' || a.id === 'b'
-                ? 0.043
-                : 0.063
+                ? 0.016
+                : 0.028
+          : a.twin
+            ? big
+              ? 0.091
+              : closed
+                ? 0.051
+                : rapid
+                  ? 0.009
+                  : a.id === 'f'
+                    ? 0.059
+                    : 0.021
+            : rapid
+              ? 0.013
+              : big
+                ? 0.092
+                : a.id === 'a' || a.id === 'b'
+                  ? 0.043
+                  : 0.063
         this.emit('hit', { a, i, power: dealt, rapid, big, spent })
       })
       if (a.t >= m.length) {
@@ -476,7 +528,7 @@ export class Combat {
       if (!resolveFirst) this.field.resolve(this)
     } else {
       let r = this.distance,
-        s = clamp(r, 1.29, 10.9) / Math.max(0.00001, r)
+        s = clamp(r, a?.vault ? 0 : 1.29, 10.9) / Math.max(0.00001, r)
       this.x *= s
       this.z *= s
     }

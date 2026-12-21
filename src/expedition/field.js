@@ -1,3 +1,4 @@
+import { gap, bowPower } from '../vela/moves.js'
 import { Combat, clamp, turn, smooth } from '../combat.js'
 import { Venom, venomBonus } from '../viridia.js'
 import { rng } from '../mesh.js'
@@ -462,12 +463,27 @@ export class Field {
   }
   resolve(g) {
     if (this.flight || this.down) return
+    const fromX = this.x,
+      fromZ = this.z
     this.moveSolid(this, g.x + this.ox, g.z + this.oz, 0.36)
+    // Only score a bystander once on the actual, collision-resolved route.
+    // Main-target contact, pin swap and refunds stay on the release marker.
+    const a = g.action
+    if (a?.grazed && a.vault) {
+      for (const e of this.enemies) {
+        if (!e.hp || e === this.target || a.grazed.has(e)) continue
+        if (gap(e.x, e.z, fromX, fromZ, this.x, this.z) > (e.boss ? 2.1 : 1.18) || !this.clearStrike(e))
+          continue
+        a.grazed.add(e)
+        const value = this.injure(g, e, g.moves.f.power * bowPower(g, a) * 0.72)
+        this.send('splash', { e, value })
+      }
+    }
     for (const e of this.enemies) {
       if (!e.hp || Math.abs(e.x - this.x) > 3 || Math.abs(e.z - this.z) > 3) continue
       const d = dist(this.x, this.z, e),
         sep = e.boss ? 2.36 : e.elite ? 1.61 : 1.14
-      if (d < sep && d > 0.001 && g.action?.id !== 'dash') {
+      if (d < sep && d > 0.001 && !g.action?.vault && g.action?.id !== 'dash') {
         this.moveSolid(this, e.x + ((this.x - e.x) * sep) / d, e.z + ((this.z - e.z) * sep) / d, 0.36)
       }
     }
@@ -530,17 +546,20 @@ export class Field {
   }
   bladeProbe = { x: 0, z: 0 }
   clearStrike(e) {
-    // Trace the blade from the resolved player position without sliding
-    // around the obstacle. This probe never displaces the fighter.
+    return this.clearPath(e.x, e.z)
+  }
+  clearPath(x, z) {
+    // Trace from the resolved player position without sliding around
+    // the obstacle. This probe never displaces the fighter.
     this.bladeProbe.x = this.x
     this.bladeProbe.z = this.z
-    return !this.moveSolid(this.bladeProbe, e.x, e.z, 0.025, false)
+    return !this.moveSolid(this.bladeProbe, x, z, 0.025, false)
   }
   canHit(g, m) {
     const e = this.target
     return (
       !!e?.hp &&
-      (!g.twin || this.clearStrike(e)) &&
+      (!(g.twin || g.bow) || this.clearStrike(e)) &&
       dist(g.x + this.ox, g.z + this.oz, e) <= m.reach + (e.boss ? 1.5 : 0.52)
     )
   }
@@ -602,12 +621,12 @@ export class Field {
   }
   hurtEnemy(g, power, a, i) {
     const primary = this.injure(g, this.target, power)
-    if (!a) return primary
+    if (!a || a.grazed) return primary
     const area =
       g.moves[a.id].area ?? { a: 1.35, b: 1.7, c: 2.55, q: 3.12, e: 4.68, f: 5.4, r: 9.8 }[a.id]
     for (const e of this.enemies) {
       if (e === this.target || !e.hp || dist(this.ox, this.oz, e) > area) continue
-      if (a.twin && !this.clearStrike(e)) continue
+      if ((a.twin || a.bow) && !this.clearStrike(e)) continue
       const spent = a.viridia ? e.venom.apply(a, i, g.time) : 0
       const value = this.injure(
         g,
@@ -635,11 +654,13 @@ export class Field {
     this.life = Math.max(0, this.life - h.damage)
     this.hurtDir = atan2(this.x - h.owner.x, this.z - h.owner.z)
     this.lastWound = this.lastFight = this.clock
+    this.visualWound = g.time
     this.send('wound', h.damage)
     if (!this.life) {
       this.down = 0.001
       g.embers = 0
       g.fold = null
+      g.pin = null
       g.foresight = false
       this.fallYaw = g.yaw
       g.vx = g.vz = 0
@@ -652,6 +673,7 @@ export class Field {
   }
   travel(g, point) {
     if (g.action || this.down || this.flight) return false
+    g.pin = null
     this.x = point.x
     this.z = point.z
     g.vx = g.vz = 0

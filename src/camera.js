@@ -1,3 +1,4 @@
+import { bowShot } from './vela/camera.js'
 import { dawnShot } from './kasane/camera.js'
 import { witnessShot, staffView } from './aporia/camera.js'
 import { height } from './expedition/atlas'
@@ -21,6 +22,12 @@ export function director(camera) {
     eye = new V(),
     path = new V(),
     look = new V()
+  // Hold the outgoing shot across a cancelled draw, bank or cable ride.
+  const cutEye = new V(),
+    cutLook = new V()
+  let lastBow,
+    cutFov,
+    cutDuration = 0
   let first = true
   return {
     fly(dir) {
@@ -29,6 +36,14 @@ export function director(camera) {
       first = true
     },
     rebase(dx, dz) {
+      cutEye.x += dx
+      cutEye.z += dz
+      cutLook.x += dx
+      cutLook.z += dz
+      eye.x += dx
+      eye.z += dz
+      target.x += dx
+      target.z += dz
       anchor.x += dx
       anchor.z += dz
     },
@@ -57,6 +72,8 @@ export function director(camera) {
       // Replaying a cast must restore the recoil phase as well as the pose.
       // Aporia's lifted wings use this camera's axes for their world vertices.
       clock = 0
+      lastBow = null
+      cutDuration = 0
       manualUntil = -1
       kick = shake = twinWeight = bossWeight = 0
       yaw = 0
@@ -70,13 +87,31 @@ export function director(camera) {
         t = a?.t || 0,
         attack = a && id !== 'dash'
       clock += dt
+      if (a !== lastBow) {
+        cutDuration = lastBow && a?.bow ? (id === 'r' ? 0.11 : 0.207) : 0
+        if (cutDuration) {
+          cutEye.copy(eye)
+          cutLook.copy(target)
+          cutFov = camera.fov
+        }
+        if (a?.bow && id === 'f') {
+          // Choose the closest broadside and keep it through a reversal.
+          // Use the chord between endpoints, even when the route bends.
+          // A broadside to only the entry leg can hide the exit behind a boss.
+          const chord = Math.atan2(a.startX - a.endX, a.startZ - a.endZ)
+          const side = sin(yaw - chord) < 0 ? -1 : 1
+          a.track = lastBow?.track ?? (reduced ? yaw : chord + side * 1.47)
+        }
+        lastBow = a?.bow ? a : null
+      }
       // The shot between the two hard cuts looks back at the player from
       // the dummy's position. Omit its mesh only for that reverse angle.
       this.reverseAngle =
         id === 'r' &&
         !reduced &&
-        t >= 0.16 &&
-        ((a.staff && t < 1.12) ||
+        t >= (a.bow && g.field?.enemies ? 0.096 : 0.16) &&
+        ((a.bow && t < 1.19) ||
+          (a.staff && t < 1.12) ||
           (a.yozora && t < 1.08) ||
           (a.cinder && t < 1.045) ||
           (a.vesper && t < 1.068) ||
@@ -111,9 +146,11 @@ export function director(camera) {
       if (auto)
         yaw = turn(
           yaw,
-          a?.twin && id === 'r'
-            ? a.bearing
-            : Math.atan2(x, z) + (portrait ? 0.225 : Math.min(0.88, 1.65 / g.distance)),
+          a?.bow && id === 'f'
+            ? a.track
+            : (a?.twin || a?.bow) && id === 'r'
+              ? a.bearing
+              : Math.atan2(x, z) + (portrait ? 0.225 : Math.min(0.88, 1.65 / g.distance)),
           1 - Math.exp(-dt * (g.twin ? (reduced ? 0.86 : 1.82) : id === 'r' ? 8 : 4.5)),
         )
       let dx = sin(yaw),
@@ -135,7 +172,8 @@ export function director(camera) {
             ? (a.sword ? 0.66 : 0.38) * Math.sin(t * 1.49)
             : 0
       let fov = 12 * flight + (portrait ? 51 : 43) + (field ? 7 + bossWeight * 5 : 0)
-      const wide = !a?.twin && id === 'e' ? smooth(0, 0.53, t) * (1 - smooth(0.85, 1.33, t)) : 0
+      const wide =
+        !a?.twin && !a?.bow && id === 'e' ? smooth(0, 0.53, t) * (1 - smooth(0.85, 1.33, t)) : 0
       fov += wide * 6
       if (a?.sword && (id === 'e' || id === 'f')) {
         const spread = smooth(0.05, 0.38, t) * (1 - smooth(1.52, id === 'e' ? 1.85 : 2.12, t))
@@ -162,7 +200,7 @@ export function director(camera) {
       r += wide * 0.44
       // Retain one steady shoulder shot with enough headroom for the airborne pose.
       const steady =
-        reduced && id === 'r' && !a.twin
+        reduced && id === 'r' && !a.twin && !a.bow
           ? smooth(0.16, 1.15, t) *
             (1 -
               smooth(
@@ -280,7 +318,11 @@ export function director(camera) {
       if (a?.staff && g.moves[id].align && !reduced && !field && !steering)
         fov = staffView(a, g, portrait, path, look, eye, target, fov)
       let roll = 0
-      if (a?.twin && id === 'r') {
+      if (a?.bow && (id === 'r' || id === 'e' || id === 'f' || (id === 'q' && !steering && !reduced))) {
+        fov = bowShot(g, camera.aspect, path, look, eye, target, fov, reduced)
+        if (!reduced && id === 'r')
+          roll = 0.052 * Math.sin((t - 1.19) * 2.4) * smooth(1.19, 1.93, t) * (1 - smooth(3.57, 4.36, t))
+      } else if (a?.twin && id === 'r') {
         fov = dawnShot(g, camera.aspect, path, look, eye, target, fov, reduced)
       } else if (id === 'r' && !reduced) {
         const f = a.staff
@@ -529,7 +571,7 @@ export function director(camera) {
         roll *= f
       }
       // Keep the cutaway within the garden, with a high crane shot when the player is near a wall.
-      if (!field && id === 'r' && !a.twin && !a.staff && !reduced) {
+      if (!field && id === 'r' && !a.bow && !a.twin && !a.staff && !reduced) {
         let distance = Math.hypot(eye.x, eye.z),
           u = smooth(9.3, 13, distance) * smooth(1.35, 1.65, t) * (1 - smooth(3.2, 3.79, t))
         if (u > 0) {
@@ -561,8 +603,14 @@ export function director(camera) {
           eye.y = Math.max(eye.y, ground + 1 + (h - ground - 0.74) / k)
         }
       }
+      if (a?.bow && cutDuration && t < cutDuration) {
+        const u = 1 - smooth(0, cutDuration, t)
+        target.lerp(cutLook, u)
+        eye.lerp(cutEye, u)
+        fov = lerp(fov, cutFov, u)
+      }
       if (!reduced) {
-        if (id === 'q' && !a.twin && !a.staff)
+        if (id === 'q' && !a.bow && !a.twin && !a.staff)
           fov += 8 * smooth(0.13, 0.29, t) * (1 - smooth(0.4, 0.94, t))
         eye.x += shake * sin(clock * 109) * 0.099
         eye.y += shake * cos(clock * 132) * 0.087

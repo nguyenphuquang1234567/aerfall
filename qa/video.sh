@@ -2,6 +2,16 @@
 set -eu
 clip=Aerfall.mp4
 dir=work/record
+if [ "${1:-}" = --vela-clear ]; then clip=Aerfall-Vela-Ilyra.mp4; dir=work/record/vela/clear; fi
+if [ "${1:-}" = --vela-field ]; then clip=Aerfall-Vela-Field.mp4; dir=work/record/vela/field-film; fi
+if [ "${1:-}" = --vela-duel ]; then clip=Aerfall-Vela-Duel.mp4; dir=work/record/vela/duel; fi
+if [ "${1:-}" = --vela ]; then
+  case "${2:-}" in
+    --touch) clip=Aerfall-Vela-Touch.mp4; dir=work/record/vela/mobile-film ;;
+    --portrait) clip=Aerfall-Vela-Portrait.mp4; dir=work/record/vela/portrait-film ;;
+    *) clip=Aerfall-Vela.mp4; dir=work/record/vela/film ;;
+  esac
+fi
 if [ "${1:-}" = --aporia-vfx ]; then
   case "${2:-}" in
     --touch) clip=Aerfall-Aporia-VFX-Touch.mp4; dir=work/record/aporia/vfx/mobile-film ;;

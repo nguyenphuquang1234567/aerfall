@@ -3,10 +3,14 @@ import { pathToFileURL } from 'node:url'
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
 
+const bow = process.argv.includes('--vela')
+const name = bow ? 'Vela' : 'Kasane'
+const style = name.toLowerCase()
 const dev = process.env.DEV,
   touch = !!process.env.TOUCH
 const base = dev || process.env.BUILD
-const dir = 'work/record/kasane/' + (dev ? 'dev' : base ? 'dist' : 'offline') + (touch ? '-touch' : '')
+const dir =
+  'work/record/' + style + '/' + (dev ? 'dev' : base ? 'dist' : 'offline') + (touch ? '-touch' : '')
 fs.mkdirSync(dir, { recursive: true })
 const browser = await chromium.launch({
   channel: 'chrome',
@@ -14,7 +18,7 @@ const browser = await chromium.launch({
 })
 const errors = []
 try {
-  const modes = process.argv.slice(2)
+  const modes = process.argv.slice(2).filter((m) => m !== '--vela')
   for (const mode of modes.length
     ? modes
     : ['training', 'expeditions', 'rift', 'clockrose', 'sayo', 'nemi', 'veyra', 'kurome']) {
@@ -29,23 +33,23 @@ try {
     })
     page.on('requestfailed', (r) => errors.push(r.url().slice(0, 100)))
     if (!base) await page.context().setOffline(true)
-    const url = (base || pathToFileURL('Aerfall.html').href) + '?style=kasane&mode=' + mode
-    await page.goto(!base && mode === 'training' ? pathToFileURL('Aerfall-Kasane.html').href : url)
+    const url = (base || pathToFileURL('Aerfall.html').href) + '?style=' + style + '&mode=' + mode
+    await page.goto(!base && mode === 'training' ? pathToFileURL('Aerfall-' + name + '.html').href : url)
     await page.waitForSelector('#load', { state: 'detached', timeout: 18000 })
-    await page.waitForSelector('#hud.kasane', { state: 'attached', timeout: 18000 })
+    await page.waitForSelector('#hud.' + style, { state: 'attached', timeout: 18000 })
     assert.equal(await page.evaluate(() => typeof window.qa), dev ? 'object' : 'undefined')
-    assert.equal(await page.locator('#swap b').textContent(), 'Kasane')
+    assert.equal(await page.locator('#swap b').textContent(), name)
     const press = (k) =>
       touch ? page.tap('.skill.' + k) : page.keyboard.press(k === 'dash' ? 'Space' : k)
     const shot = (label) =>
       page.screenshot({ path: dir + '/' + mode + '-' + label + '.jpg', quality: 92 })
     const boss = !['training', 'expeditions'].includes(mode)
     if (boss) {
-      const b = page.locator('[data-weapon=kasane]')
+      const b = page.locator('[data-weapon=' + style + ']')
       await page.click('[data-weapon=viridia]')
       await b.click()
       assert.equal(await b.getAttribute('aria-pressed'), 'true')
-      assert.equal(await page.locator('[data-weapon]').count(), 8)
+      assert.equal(await page.locator('[data-weapon]').count(), 9)
       const clipped = await page.locator('#playbill button').evaluateAll((buttons) =>
         buttons
           .filter((b) => {
@@ -132,27 +136,61 @@ try {
           hp,
           { timeout: 3700 },
         )
-      await through(38247)
-      await page.waitForSelector('.return-cut:not([hidden])')
-      await press('e')
-      await through(35698)
-      await page.waitForSelector('.return-cut.open')
-      await press('f')
-      await through(31650)
-      await page.waitForFunction(
-        () => document.querySelector('.return-cut').textContent.includes('Fold'),
-        null,
-        { timeout: 1200 },
-      )
-      await page.waitForTimeout(210)
-      await press('r')
-      await page.waitForSelector('#hud.cinematic')
-      await page.waitForTimeout(2690)
-      await shot('r')
-      await page.waitForSelector('#hud.cinematic', { state: 'detached' })
-      await page.waitForTimeout(760)
-      const hp = Number(await page.getAttribute('.hp', 'aria-valuenow'))
-      assert.equal(hp, 18430)
+      if (bow) {
+        await through(38530)
+        const prompt = (word) =>
+          page.waitForFunction(
+            (word) => document.querySelector('.return-cut').textContent.includes(word),
+            word,
+            { timeout: 2700 },
+          )
+        await press('e')
+        await prompt('Hook')
+        await press('f')
+        await prompt('Return')
+        await press('f')
+        await through(31738)
+        await page.waitForTimeout(452)
+        await press('r')
+        await page.waitForSelector('#hud.cinematic')
+        await page.waitForTimeout(2370)
+        await shot('r')
+        await page.waitForSelector('.catch-tide:not([hidden])')
+        if (touch) await page.touchscreen.tap(422, 195)
+        else await page.keyboard.press('j')
+        await page.waitForSelector('.catch-tide.caught')
+        await through(20760)
+        await prompt('Hook')
+        await page.waitForSelector('#hud.cinematic', { state: 'detached' })
+        await page.waitForTimeout(660)
+        await press('f')
+        await prompt('Return')
+        await press('f')
+        await through(13848)
+        console.log(mode, 'Q E F F R catch F F', 40000 - 13848)
+      } else {
+        await through(38247)
+        await page.waitForSelector('.return-cut:not([hidden])')
+        await press('e')
+        await through(35698)
+        await page.waitForSelector('.return-cut.open')
+        await press('f')
+        await through(31650)
+        await page.waitForFunction(
+          () => document.querySelector('.return-cut').textContent.includes('Fold'),
+          null,
+          { timeout: 1200 },
+        )
+        await page.waitForTimeout(210)
+        await press('r')
+        await page.waitForSelector('#hud.cinematic')
+        await page.waitForTimeout(2690)
+        await shot('r')
+        await page.waitForSelector('#hud.cinematic', { state: 'detached' })
+        await page.waitForTimeout(760)
+        const hp = Number(await page.getAttribute('.hp', 'aria-valuenow'))
+        assert.equal(hp, 18430)
+      }
     }
     assert.deepEqual(errors, [])
     await page.close()

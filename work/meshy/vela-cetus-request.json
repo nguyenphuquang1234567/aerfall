@@ -1,0 +1,14 @@
+{
+  "file_path": "work/art/vela-cetus.png",
+  "ai_model": "meshy-t2.5",
+  "model_type": "smart-topology",
+  "target_polycount": 17400,
+  "should_texture": true,
+  "texture_model": "meshy-n1",
+  "target_formats": [
+    "glb"
+  ],
+  "response_format": "json",
+  "task_id": "01a29979-683e-725d-b148-1c5d16c089fd",
+  "consumed_credits": 15
+}

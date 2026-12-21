@@ -44,10 +44,11 @@ const stem = basename(output, '.html')
 const chunks = []
 let current = [],
   size = 0
-// Keep the additional Twinblade resources together after the existing
-// offline chunks. Updating the blades need not rewrite the whole game.
+// Append the two newest styles in release order so the original chunks
+// stay byte-identical when the last style is rebuilt.
 const twinFile = (path) => /^\.\/(assets\/kasane[.-]|sfx\/ks_)/.test(path)
-const entries = Object.entries(files).sort(([a], [b]) => Number(twinFile(a)) - Number(twinFile(b)))
+const packOrder = (path) => (/^\.\/(assets\/vela[.-]|sfx\/vl_)/.test(path) ? 2 : Number(twinFile(path)))
+const entries = Object.entries(files).sort(([a], [b]) => packOrder(a) - packOrder(b))
 for (const [k, v] of entries) {
   const entry = JSON.stringify(k) + ':' + JSON.stringify(v)
   if (current.length && size + entry.length > maxChunkBytes) {

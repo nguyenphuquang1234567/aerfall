@@ -1,0 +1,14 @@
+{
+  "file_path": "work/art/vela.png",
+  "ai_model": "meshy-t2.5",
+  "model_type": "smart-topology",
+  "target_polycount": 12900,
+  "should_texture": true,
+  "texture_model": "meshy-n1",
+  "target_formats": [
+    "glb"
+  ],
+  "response_format": "json",
+  "task_id": "01a29977-869f-7723-99fb-9c104d274596",
+  "consumed_credits": 15
+}

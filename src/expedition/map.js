@@ -325,8 +325,11 @@ export function expeditionHUD(state, cam, camera, input, active) {
       data.id.length === 1 &&
       'qefr'.includes(data.id) &&
       !state.g.field.target?.dead
-    )
-      toast('Out of range')
+    ) {
+      const f = state.g.field
+      if (data.bow && (data.blocked || (f.target && !f.clearStrike(f.target)))) toast('Line blocked')
+      else toast(data.bow && data.id === 'f' ? 'Off line' : 'Out of range')
+    }
     if (name === 'wound') $('#red').animate([{ opacity: 0.92 }, { opacity: 0 }], { duration: 470 })
     if (name === 'splash' && state.g.action?.id !== 'r' && project(state.g.field, data.e)) {
       const el = document.createElement('span')
