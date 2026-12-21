@@ -1,6 +1,6 @@
 {
   "sourceSHA256": "7f3e7815bb0494508186e133a155794b626c7b9d15817e0d006ccbbc9fba7549",
-  "outputSHA256": "f7e92373def2c40ea85a15d5dd7bd3d8d551652538a7101e407efb15e3f71ab0",
+  "outputSHA256": "e6895d039f7e09880bfd8e2885fe9004ef7469338dbe2c862332b057abeac363",
   "preservedBufferViews": {
     "1": "4f60ba3b91268bc0f2b7189338cdb711d0f564bc3f9650b4073a837fa924dbb2",
     "2": "8677c81cdbb90beeccea62b5164b25e293c32086fce2c3866ceb225920f1aae2",
@@ -12,7 +12,7 @@
     66
   ],
   "animationClips": 0,
-  "textureSHA256": "e91b2a715e93455bc860e49439527e7f486a8845914399cea84eb50f81115251",
+  "textureSHA256": "a09f1165453eb2c8806cdb4b0d0bcdc4cc2ec28f1503ce360c45e2c347ae1139",
   "size": [
     4096,
     4096

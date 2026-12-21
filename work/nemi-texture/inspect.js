@@ -44,14 +44,25 @@ if (!inspect) {
   let yaw = -0.19,
     pitch = 0.06,
     d = 2.45,
-    y = 1.61
+    y = 1.61,
+    z = 0.06
   function set(h, r) {
+    z = 0.06
     y = h
     d = r
     yaw = -0.18
     pitch = 0.045
   }
   btn('Cận mặt', () => set(1.62, 1.17))
+  function nape() {
+    y = 1.545
+    z = -0.12
+    yaw = Math.PI
+    pitch = -0.51
+    d = 0.58 * Math.max(1, 1.65 / c.aspect)
+  }
+  btn('Gáy', nape)
+  if(location.hash === '#nape') nape()
   btn('Toàn thân', () => set(0.96, 6.85))
   btn('Chân dung', () => set(1.61, 2.45))
   btn('Vào trận', () => (location.search = '?mode=nemi&duel'))
@@ -68,7 +79,7 @@ if (!inspect) {
   pad.onpointerup = () => (pad.style.cursor = 'grab')
   pad.onwheel = (e) => {
     e.preventDefault()
-    d = Math.min(12, Math.max(0.73, d * Math.exp(e.deltaY * 0.001)))
+    d = Math.min(12, Math.max(0.3, d * Math.exp(e.deltaY * 0.001)))
   }
   let dirty = true
   for (const event of ['pointermove', 'wheel', 'click', 'resize'])
@@ -77,7 +88,7 @@ if (!inspect) {
     if (dirty) {
       dirty = false
       const q = sk.bones[j].matrixWorld.clone().multiply(sk.boneInverses[j]).multiply(mesh.bindMatrix)
-      const at = mesh.position.clone().set(0, y, 0.06).applyMatrix4(q)
+      const at = mesh.position.clone().set(0, y, z).applyMatrix4(q)
       c.position.set(Math.sin(yaw), pitch, Math.cos(yaw)).transformDirection(q).multiplyScalar(d).add(at)
       c.up.set(0, 1, 0).transformDirection(q)
       c.lookAt(at)

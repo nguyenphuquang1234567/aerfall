@@ -1,6 +1,7 @@
 import { createServer } from 'vite'
 import { createReadStream } from 'node:fs'
 const server = await createServer({
+  optimizeDeps: { entries: ['index.html'] },
   server: { host: '127.0.0.1', port: 5217, strictPort: true, hmr: false },
   plugins: [
     {

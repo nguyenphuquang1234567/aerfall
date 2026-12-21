@@ -11,6 +11,7 @@ const output = path.join(run, 'release'),
   file = path.join(output, 'Nemi.glb')
 const video = process.argv.includes('--video')
 const server = await createServer({
+  optimizeDeps: { entries: ['index.html'] },
   logLevel: 'error',
   server: { host: '127.0.0.1', port: 5196, hmr: false, open: false },
 })

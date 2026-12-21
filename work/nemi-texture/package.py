@@ -47,6 +47,7 @@ def pack():
         ROOT / "work/art/nemi.png",
         *folder.glob("*.py"),
         *folder.glob("*.mjs"),
+        folder / "inspect.js",
         folder / "example.json",
         folder / "requirements.txt",
         folder / "review.html",

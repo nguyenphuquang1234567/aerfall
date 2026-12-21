@@ -10,6 +10,7 @@ from atlas import Atlas
 from consolidate import consolidate
 from fuse import BODY, apply, masks
 from generate import eyes, face, job_image, verify_job
+from hair import clean_hair
 from nemi import BAND, EYE, HAIR, HAT, ORNAMENT, SKIN, charts, face_ref, profile
 from portrait import canonical, diagnostics
 from raster import Cam
@@ -125,6 +126,7 @@ def build(fresh=False):
     islands(a)
     coverage = consolidate(a)
     finish(a)
+    clean_hair(a)
     # Exclude only the small neck transition below the face.
     write(OUT / "uv-labels.png", a.sem)
     face_core = protected & (a.xyz[:, :, 1] > 1.505)

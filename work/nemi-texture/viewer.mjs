@@ -29,7 +29,14 @@ function focus(y,z,d){
 button('face').onclick=()=>focus(1.635,.04,.99)
 button('head').onclick=()=>focus(1.65,0,1.83)
 button('body').onclick=()=>focus(.99,0,4.55)
-button('head').click()
+button('nape').onclick=()=>{
+ orbit.target.set(0,1.546,-.115)
+ const distance=.39*Math.max(1,1.62/camera.aspect)
+ camera.position.copy(orbit.target).addScaledVector(new T.Vector3(0,-.48,-.88),distance)
+ orbit.update()
+ draw()
+}
+button(location.hash==='#nape'?'nape':'head').click()
 const models=[]
 let selected=1
 function show(){
