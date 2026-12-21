@@ -82,8 +82,9 @@ await Promise.all(
     'stone',
   ].map(async (name) => {
     const model = glbs.includes(name)
+    const filename = name === 'nemi' ? 'nemi-4k' : name
     assets[name] = await (model ? loader : texture).loadAsync(
-      resource('./assets/' + name + (model ? '.glb' : '.jpg')),
+      resource('./assets/' + filename + (model ? '.glb' : '.jpg')),
     )
   }),
 )

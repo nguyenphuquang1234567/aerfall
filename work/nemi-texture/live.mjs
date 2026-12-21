@@ -8,7 +8,7 @@ const server = await createServer({
       name: 'nemi-preview',
       configureServer(s) {
         s.middlewares.use((req, res, next) => {
-          if (req.url.split('?')[0] != '/assets/nemi.glb') return next()
+          if (req.url.split('?')[0] != '/assets/nemi-4k.glb') return next()
           res.setHeader('Content-Type', 'model/gltf-binary')
           res.setHeader('Cache-Control', 'no-store')
           createReadStream(new URL('result/Nemi.glb', import.meta.url)).pipe(res)

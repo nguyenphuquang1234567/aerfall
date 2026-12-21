@@ -28,7 +28,7 @@ try {
       if (m.type() === 'error') errors.push(m.text().slice(-500))
     })
     let loaded = 0
-    await pg.route('**/assets/nemi.glb', (r) => {
+    await pg.route('**/assets/nemi-4k.glb', (r) => {
       loaded++
       return r.fulfill({
         path: variant === 'after' ? file : 'public/assets/nemi.glb',

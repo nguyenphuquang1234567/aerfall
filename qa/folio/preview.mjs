@@ -30,7 +30,7 @@ try {
     assert.equal(await page.locator('#playbill h1').textContent(), 'Nemi')
     assert.equal(media.filter((s) => s.startsWith('n_')).length, 28)
     assert.ok(
-      media.includes('nemi.glb') && !media.includes('mirelle.glb') && !media.includes('ilyra.glb'),
+      media.includes('nemi-4k.glb') && !media.includes('nemi.glb') && !media.includes('mirelle.glb') && !media.includes('ilyra.glb'),
     )
     await hit('#enter-rift')
     await page.waitForSelector('[data-play=intro]')
