@@ -482,9 +482,10 @@ export class Combat {
             if (this.embers === maxEmbers) a.ignition = i
           }
         }
+        // The falling Cetus and the surf cross contact on the same clock.
         this.stop = a.bow
           ? big
-            ? 0.103
+            ? 0
             : a.id === 'f'
               ? 0.056
               : rapid

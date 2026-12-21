@@ -2,10 +2,25 @@ import { breakers } from './breakers.js'
 import * as T from 'three'
 import { V, rng } from '../mesh.js'
 import { smooth, lerp } from '../combat.js'
+import { prepareCurves, sampleCurve } from '../curves.js'
 import { star, surf } from './wake.js'
 import { gold, navy, aqua, pearl, amber, hot, white } from './cloth.js'
 const { sin, cos, PI, max } = Math
 const tau = PI * 2
+
+// Track the snout, not the pivot at mid-body. Contact and the reveal of
+// the flukes are passing points on one dive, with nonzero velocity at both.
+const diveHeight = [
+  [3.08, [4.79]],
+  [3.23, [5.04]],
+  [3.5, [3.69]],
+  [3.66, [1.34]],
+  [3.88, [-4.33]],
+  [4.04, [-7.79]],
+  [4.32, [-10.94]],
+  [4.58, [-14.45]],
+]
+prepareCurves({ diveHeight })
 
 // Cetus is modelled swimming towards +Z. A travelling bending moment
 // propagates from the spine to the flukes. Each pectoral has its own stroke.
@@ -96,6 +111,7 @@ void main(){
   gl_FragColor=vec4(c,opacity*smoothstep(.0,.12,gap));
 }`
 export function leviathan(root, pipe, bow, brass, sea, swell) {
+  const height = [0]
   const whale = bow.cetus.scene.getObjectByProperty('isMesh', true)
   const texture = whale.material.map
   const clock = { value: 0 },
@@ -249,8 +265,8 @@ export function leviathan(root, pipe, bow, brass, sea, swell) {
       stage.updateWorldMatrix(true, false)
       whale.visible = t < 4.52
       const climb = smooth(1.16, 2.72, t),
-        bank = smooth(2.24, 3.178, t),
-        dive = smooth(3.201, 3.764, t)
+        bank = smooth(2.24, 3.24, t),
+        dive = smooth(3.14, 3.764, t)
       const length = 13.49 + 1.22 * bank
       whale.scale.setScalar(length)
       const yaw = 1.24 + 0.51 * climb - 0.83 * bank - 0.77 * smooth(3.54, 4.19, t)
@@ -263,14 +279,12 @@ export function leviathan(root, pipe, bow, brass, sea, swell) {
       )
       // Bring the snout to the target at the strike. The fluke carries
       // through and dissolves last, behind the two walls of spray.
-      const shift = smooth(3.12, 3.66, t)
+      const shift = smooth(3.06, 3.66, t)
       const nose = length * 0.477
+      sampleCurve(diveHeight, t, height)
       whale.position.set(
         lerp(-10.3 + 11.41 * climb, -sin(yaw) * cos(pitch) * nose, shift),
-        lerp(-0.92 + 7.63 * climb, 1.34 + sin(pitch) * nose, shift) +
-          2.11 * sin(PI * shift) -
-          9.36 * smooth(3.656, 4.034, t) -
-          4.85 * smooth(4.084, 4.515, t),
+        lerp(-0.92 + 7.63 * climb, height[0] + sin(pitch) * nose, smooth(3.04, 3.21, t)),
         lerp(-3.35 + 0.67 * climb, -cos(yaw) * cos(pitch) * nose, shift),
       )
       bowOfHeaven(t, a.caught)

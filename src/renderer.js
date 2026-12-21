@@ -62,7 +62,7 @@ export function pipeline(renderer, scene, effects, camera) {
     wave = { value: 0 },
     bloom = { value: 1 }
   const vlSky = { value: null },
-    vlTide = { value: new T.Vector4() },
+    vlTide = { value: new V() },
     vlUp = { value: new T.Vector4() },
     vlEye = { value: new T.Vector2() },
     vlOrigin = { value: new V() },
@@ -411,13 +411,7 @@ export function pipeline(renderer, scene, effects, camera) {
           -view.set(g.x, 1.32 + (g.field?.elevation || 0), g.z).applyMatrix4(camera.matrixWorldInverse).z,
           -view.set(0, 1.1, 0).applyMatrix4(camera.matrixWorldInverse).z,
         )
-        const print = !reduced && g.action.confirmed & 2 ? 1 - smooth(0.023, 0.048, age) : 0
-        vlTide.value.set(
-          smooth(0.09, 1.18, t) * (1 - smooth(4.4, 5.145, t)),
-          t,
-          smooth(0.64, 3.12, t),
-          print,
-        )
+        vlTide.value.set(smooth(0.09, 1.18, t) * (1 - smooth(4.4, 5.145, t)), t, smooth(0.64, 3.12, t))
       }
       if (g.twin && t) dawnEye.value = -view.set(0, 1, 0).applyMatrix4(camera.matrixWorldInverse).z
       dawn.value = g.twin ? smooth(0.02, 0.61, t) * (1 - smooth(3.48, 4.21, t)) : 0

@@ -67,6 +67,34 @@ try {
   await page.waitForFunction(() => !qa.g.action)
   assert(await page.evaluate(() => qa.g.pin && !qa.g.pin.caught && qa.g.hits === 2))
   await page.evaluate(() => qa.freeze())
+  // Check the mesh in world space on consecutive display frames, including
+  // hitstop. Seeking by action time alone would skip any repeated poses.
+  report.dive = await page.evaluate(() => {
+    const cetus = qa.effects.getObjectByName('Cetus')
+    const point = cetus.position.clone()
+    return [30, 60, 120].map((hz) => {
+      qa.state.reset()
+      qa.g.press('r')
+      let last,
+        minSpeed = Infinity,
+        frames = 0
+      for (let i = 0; i < hz * 5; i++) {
+        qa.frame(1 / hz, false)
+        const t = qa.g.action.t
+        if (t < 3.5) continue
+        if (t > 4.31) break
+        // Follow the nose through contact and the body through the water.
+        const y = cetus.localToWorld(point.set(0, 0, 0.477)).y
+        if (last !== undefined) minSpeed = Math.min(minSpeed, (last - y) * hz)
+        last = y
+        frames++
+      }
+      return { hz, frames, minSpeed, hits: qa.g.hits }
+    })
+  })
+  console.log('Cetus descent', report.dive)
+  for (const { hz, frames, minSpeed, hits } of report.dive)
+    assert(frames >= hz * 0.75 && minSpeed > 5 && hits === 2, 'continuous dive at ' + hz)
   // Replay both the loaded bow and the rolling surf after a different cast.
   for (const [label, name, time, minimum] of [
     ['replay', 'Goldwork', 2.84, 100],

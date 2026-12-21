@@ -1,14 +1,15 @@
 // The painted ceiling and the horizon belong to the distant world. Keep
 // the floor, target and Liora at their actual opaque depth throughout.
 export const seaGLSL = `
-uniform vec4 vlTide,vlUp;
+uniform vec3 vlTide;
+uniform vec4 vlUp;
 uniform sampler2D vlSky;
 uniform vec2 vlEye,vlLens;
 uniform vec3 vlOrigin;
 
 // The taut string slices the ocean open. Project its foot at the target,
 // then split both halves from there, even during a banked landing.
-vec3 daybreak(vec3 water,vec3 sky,float floorMask,float t,float cut,float ratio){
+vec3 daybreak(vec3 water,vec3 sky,float floorMask,float t,float ratio){
   vec2 heel=vlOrigin.xy/(max(.06,-vlOrigin.z)*vlLens);
   vec2 xy=(v-.5-heel)*vec2(ratio,1.);
   xy.y+=xy.x*vlUp.x;
@@ -72,22 +73,6 @@ vec3 daybreak(vec3 water,vec3 sky,float floorMask,float t,float cut,float ratio)
   gate=max(gate,smoothstep(.23,.46,age));
   vec3 painted=mix(water,fire,gate);
   painted+=gold*flare*trace*(1.-smoothstep(.13,.44,age));
-  if(cut>.001){
-    // An ink impression of the two bending limbs. The negative-space
-    // channels converge on the same point as the falling leviathan.
-    vec2 printUV=vec2(x,y-.024);
-    float rake=abs(x)*(.18+.73*abs(x));
-    float pulp=texture2D(apAtlas,printUV*vec2(2.4,5.6)).r;
-    float brush=printUV.y-rake+.12*(pulp-.5)*(.19+wind);
-    float stripe=abs(brush+.014*sin(46.*x));
-    float carving=1.-smoothstep(.002,.013,stripe);
-    float crack=1.-smoothstep(.001,.009,vein);
-    float lash=smoothstep(.0,.02,brush)*(1.-smoothstep(.04,.38,brush));
-    vec3 proof=mix(vec3(.0,.001,.012),vec3(1.59,.084,.009),lash*smoothstep(.06,.19,wind));
-    proof+=vec3(3.05,1.56,.28)*(crack+carving);
-    proof+=vec3(1.57,1.06,.48)*exp(-abs(y+.032)*231.);
-    painted=mix(painted,proof,cut);
-  }
   // The last glint slips under the horizon before the arena returns.
   return mix(clamp(painted,0.,5.),water,smoothstep(.86,1.233,age+.094*abs(x)+.12*y));
 }
@@ -123,11 +108,10 @@ vec3 invertSea(vec3 col,float depth,float ink){
   actor*=1.-smoothstep(.31,.47,abs(uv.x))*smoothstep(3.1,4.8,y);
   actor*=1.-smoothstep(4.08,4.75,y)*smoothstep(4.,7.,depth);
   actor*=1.-smoothstep(.31,.43,abs(uv.x))*smoothstep(7.,10.,depth);
-  if(t>3.21)under=daybreak(under,sky,nearFloor,t,vlTide.w,ratio);
+  if(t>3.21)under=daybreak(under,sky,nearFloor,t,ratio);
   vec3 hero=col*vec3(1.18,1.11,1.05)+vec3(.14,.29,.285)*ink;
   float dawn=smoothstep(3.65,3.89,t)*(1.-smoothstep(4.38,4.91,t));
   hero=hero*mix(vec3(1.),vec3(.84,.68,.69),dawn)+vec3(2.,.67,.095)*ink*dawn;
-  hero=mix(hero,vec3(.005,.009,.029)+ink*vec3(2.52,1.67,.5),vlTide.w);
   under=mix(under,hero,actor);
   return mix(col,under,alpha);
 }`

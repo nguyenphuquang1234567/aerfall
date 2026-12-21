@@ -18,7 +18,7 @@ During the run, Liora carries the bow low. The free arm swings from the shoulder
 
 ![Liora draws to her cheek with bloom off](draw.jpg)
 
-Times below are action seconds. Contact holds pause that clock. The four effects use the same depth-tested HDR stage, pooled ribbons and triangle batches, swept key light and optical impact pass. Bloom starts at 1.05 and mixes at 0.34. Desktop uses two samples for the opaque pass, touch uses one sample per pixel. The sea shader advects two phases of the shared flow atlas and softens foreground foam over the player. Reduced motion keeps a wider shot, disables the hard profile cut, roll and impact print, and preserves input timing.
+Times below are action seconds. Contact holds pause that clock except on the final dive. Cetus passes through the target at 3.66 s with no hitstop. The camera kick and gold flash mark contact. The four effects use the same depth-tested HDR stage, pooled ribbons and triangle batches, swept key light and optical impact pass. Bloom starts at 1.05 and mixes at 0.34. Desktop uses two samples for the opaque pass, touch uses one sample per pixel. The sea shader advects two phases of the shared flow atlas and softens foreground foam over the player. Reduced motion keeps a wider shot, disables the hard profile cut and camera roll, and preserves input timing.
 
 | Move | Shape and value | Gather | Tell | Contact | Carry | Settle |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -29,7 +29,7 @@ Times below are action seconds. Contact holds pause that clock. The four effects
 
 ### Daybreak
 
-The last draw squeezes the ocean into a gold seam. On impact a brief ink impression traces the shape of the bow. Cetus dives through the target and its tail turns across the sun. Two [curling waves](../../src/vela/breakers.js) separate along the shot axis. The fins of 15 flying fish catch the light as the crests fall. Catch the second draw with J for a larger school of 23 and a powered return line. Two panned passes from the existing Stable Audio 3 recordings follow the fish.
+The last draw squeezes the ocean into a gold seam. The ocean stays blue as gold streaks fan out from the impact. Sunrise appears through the widening seam. One continuous height curve carries the snout through the target as the tail turns across the sun. Two [curling waves](../../src/vela/breakers.js) separate along the shot axis. The fins of 15 flying fish catch the light as the crests fall. Catch the second draw with J for a larger school of 23 and a powered return line. Two panned passes from the existing Stable Audio 3 recordings follow the fish.
 
 Cetus, the fish, the moving wave surfaces and the spray are 3D. The [sky, distant hills and reflection](../../src/vela/sea.js) are shaded in screen space around the projected target. [Foam](../../src/vela/cloth.js) fades where it would obscure Liora, using the opaque depth so steering across the foreground leaves the distant crest intact. The sun fades back to the terrace while the new pin stays in play.
 
