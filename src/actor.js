@@ -1,3 +1,5 @@
+import { makeHammer } from './fulmen/rig.js'
+import { hammerPose } from './fulmen/pose.js'
 import { makeBow } from './vela/rig.js'
 import { bowPose } from './vela/pose.js'
 import { makeTwin } from './kasane/rig.js'
@@ -227,6 +229,7 @@ export function makeHero(
   kasane,
   vela,
   cetus,
+  fulmen,
 ) {
   const obj = new T.Group(),
     model = asset.scene,
@@ -259,6 +262,7 @@ export function makeHero(
     prev = bones.map((n) => n.quaternion.clone()),
     prevHip = nodes.Hips.position.clone()
   const scarf = streamers(scene, model.getObjectByProperty('isSkinnedMesh', true))
+  const hammer = makeHammer(fulmen, scene, nodes)
   const bow = makeBow(vela, cetus, nodes)
   const twin = makeTwin(kasane, nodes),
     feet = footwork()
@@ -287,6 +291,7 @@ export function makeHero(
   return {
     obj,
     blade,
+    hammer,
     twin,
     bow,
     staff: blade.staff,
@@ -310,6 +315,7 @@ export function makeHero(
         for (let i = 0; i < props.length; i++) props[i].scale.copy(baseScales[i])
       }
       if (last !== a || lastKit !== g.kit || (down && !fallen)) {
+        if (g.hammer && !down && a) a.spinFrom = Math.atan2(sin(lastSpin), cos(lastSpin))
         plantTime = g.bow && a && lastKit === g.kit && !last && runAmount > 0.01 ? 0.12 : 0
         lastKit = g.kit
         last = a
@@ -325,9 +331,11 @@ export function makeHero(
       if (g.vesper) vesperPose(a?.id === 'dash' ? null : a, t, p)
       if (g.cinder && a?.id !== 'dash') cinderPose(a, t, p)
       const speed = g.gait.speed
-      runAmount = a ? 0 : lerp(runAmount, clamp(speed / 4.3), 1 - Math.exp(-dt * 23))
+      const strideResponse = g.hammer ? 14 : 23
+      runAmount = a ? 0 : lerp(runAmount, clamp(speed / 4.3), 1 - Math.exp(-dt * strideResponse))
       if (g.bow && (runAmount < 0.001 || runAmount > 0.999)) runAmount = Math.round(runAmount)
-      if (g.bow) bowPose(a, t, p, runAmount, g.gait.phase)
+      if (g.hammer) hammerPose(g, p, runAmount, g.gait.phase)
+      else if (g.bow) bowPose(a, t, p, runAmount, g.gait.phase)
       else if (g.twin) twinPose(a, t, p, runAmount, g.gait.phase)
       else if (g.staff) staffPose(a, t, p)
       else if ((!g.yozora && !g.cinder && !g.tide && !g.vesper && !g.viridia) || a?.id === 'dash')
@@ -356,13 +364,13 @@ export function makeHero(
         arm(nodes, true, p)
         arm(nodes, false, p)
       }
-      if (!(g.bow || g.twin) || down) feet.reset()
-      const plants = (g.twin || g.bow) && !down ? feet.solve(g, p, dt, runAmount) : null
+      if (!(g.hammer || g.bow || g.twin) || down) feet.reset()
+      const plants = (g.hammer || g.twin || g.bow) && !down ? feet.solve(g, p, dt, runAmount) : null
       if (!plants) {
         leg(nodes, true, p)
         leg(nodes, false, p)
       }
-      if (!g.twin && !g.bow && runAmount > 0.001) run(g.gait.phase, runAmount)
+      if (!g.hammer && !g.twin && !g.bow && runAmount > 0.001) run(g.gait.phase, runAmount)
       if ((g.sword || g.staff) && runAmount > 0.001) {
         const sway = sin(g.gait.phase * Math.PI * 2)
         const arm = nodes.RightArm,
@@ -411,9 +419,19 @@ export function makeHero(
         run(g.gait.phase, runAmount)
         bow.stride(runAmount)
       }
+      if (g.hammer && !down && runAmount > 0.001) {
+        run(g.gait.phase, runAmount)
+        // Retain the clip's shoulder, pelvis and free arm. Only the
+        // loaded arm needs a shorter arc to carry the hammer.
+        if (!g.post && !flying) {
+          nodes.Spine.getWorldQuaternion(bodyQ)
+          arm(nodes, false, p)
+        }
+      }
       bow.pose(g, p, dt, runAmount)
       blade.pose(g, p, runAmount, dt)
       twin.pose(g, p, dt)
+      hammer.pose(g, p, dt)
       vesper.pose(g, p, runAmount, dt)
       if (down) {
         runAmount = 0
@@ -426,7 +444,7 @@ export function makeHero(
       }
       bones.forEach((b, i) => prev[i].copy(b.quaternion))
       prevHip.copy(nodes.Hips.position)
-      obj.position.set(g.x, g.field?.elevation ?? 0, g.z)
+      obj.position.set(g.x, (g.field?.elevation ?? 0) + g.loft, g.z)
       obj.rotation.y = g.yaw
       // Enemy time freezes during a cinematic. The hit flash and flinch still decay.
       const woundAge = t - (g.field?.visualWound ?? -Infinity)
@@ -437,11 +455,13 @@ export function makeHero(
         style.flash.value = recoil * (g.field.cast?.id === 'heir' ? 0.23 : 1)
       }
       lastSpin = down ? spinAtHit * (1 - smooth(0, 0.27, down)) : p[18] * rad
+      if (g.hammer && !down && a) lastSpin += (a.spinFrom || 0) * (1 - smooth(0, 0.092, a.t))
       alignToGround(ctrl, g, down, lastSpin)
       obj.updateMatrixWorld(true)
       cinder.update(g, down)
       blade.update(g, p)
       twin.update()
+      hammer.update(g, dt)
       bow.update(g)
       vesper.update()
       yozora?.update(g, dt, p, runAmount)
@@ -458,7 +478,7 @@ export function makeHero(
         }
       } else if (g.sword) blade.sword.visible = true
       const gust =
-        (a?.staff || a?.twin || a?.bow) && a.id !== 'dash'
+        (a?.hammer || a?.staff || a?.twin || a?.bow) && a.id !== 'dash'
           ? smooth(0, 0.24, a.t) * (1 - smooth(g.moves[a.id].hit.at(-1), g.moves[a.id].length, a.t))
           : 0
       scarf(t, dt, g.yaw + lastSpin, speed / runSpeed, a, recoil + gust, down, g.field?.elevation || 0)

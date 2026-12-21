@@ -1,3 +1,5 @@
+import { fulmenEntries, canCatch } from './fulmen/moves.js'
+import './fulmen/hud.css'
 import {
   bowEntries,
   atCrest,
@@ -64,6 +66,7 @@ const yozoraEntries = [
   ['r', 'Night of Nine Tails', 'Summon the nine-tailed guardian for three strikes and a diving finish.'],
 ]
 const styles = {
+  fulmen: ['Fulmen', 'hammer', 'fu', fulmenEntries],
   vela: ['Vela', 'bow', 'vl', bowEntries],
   kasane: ['Kasane', 'twin', 'ks', twinEntries],
   aporia: ['Aporia', 'staff', 'ap', staffEntries],
@@ -131,6 +134,7 @@ export function makeHUD() {
   function style(g) {
     if (kit === g.kit) return
     kit = g.kit
+    $('#hud').classList.toggle('fulmen', g.hammer)
     $('#hud').classList.toggle('vela', g.bow)
     $('#hud').classList.toggle('kasane', g.twin)
     $('#hud').classList.toggle('aporia', g.staff)
@@ -268,14 +272,47 @@ export function makeHUD() {
       }
     },
     miss(g) {
-      missHint = g.bow && g.action?.id === 'f' ? 'Off line' : 'Out of range'
+      missHint =
+        g.hammer && g.action?.blocked
+          ? 'Blocked'
+          : g.bow && g.action?.id === 'f'
+            ? 'Off line'
+            : 'Out of range'
       showUntil = g.time + 1
     },
     update(g, camera, locked) {
       style(g)
       const mark = g.twin && activeFold(g)
-      fold.hidden = !mark && !(g.bow && g.pin)
-      if (g.bow && g.pin) {
+      const bell = g.action
+      const flashing = g.hammer && bell?.id !== 'r' && canCatch(bell)
+      const ringing = g.chimes > 0 && g.time - g.rangAt < 0.61
+      fold.hidden =
+        !mark &&
+        !(g.bow && g.pin) &&
+        !(g.hammer && bell?.id !== 'r' && (g.chimes || g.post || flashing || bell?.caught))
+      $('.skill.q').classList.toggle('returning', g.hammer && !!g.post)
+      if (g.hammer && !fold.hidden) {
+        const text = flashing
+          ? catchLabel
+          : ringing && bell?.stolen
+            ? 'Absorbed  ·  ' + g.chimes
+            : bell?.caught && !bell.rung
+              ? 'Caught'
+              : g.post
+                ? 'Q  ·  Recall'
+                : 'Chime  × ' + g.chimes
+        if (label.textContent !== text) label.textContent = text
+        fold.classList.toggle('open', !!(flashing || ringing || bell?.caught))
+        life.style.transform =
+          'scaleX(' +
+          (flashing
+            ? clamp(
+                ((bell.move.close ?? bell.move.catch) - bell.t) /
+                  ((bell.move.close ?? bell.move.catch) - bell.move.window),
+              )
+            : g.chimes / 3) +
+          ')'
+      } else if (g.bow && g.pin) {
         const crest = atCrest(g.action) && g.action.confirmed && !g.cd.f
         const ready = strung(g)
         const text =
@@ -320,32 +357,45 @@ export function makeHUD() {
         'cinematic',
         t > 0.02 &&
           t <
-            (g.bow
-              ? 4.49
-              : g.twin
-                ? 3.78
-                : g.staff
-                  ? 5.11
-                  : g.yozora
-                    ? 4.58
-                    : g.cinder
-                      ? 4.08
-                      : g.viridia
-                        ? 4.62
-                        : g.vesper
-                          ? 4.48
-                          : g.tide
-                            ? 4.24
-                            : g.sword
-                              ? 3.9
-                              : 3.36),
+            (g.hammer
+              ? 4.82
+              : g.bow
+                ? 4.49
+                : g.twin
+                  ? 3.78
+                  : g.staff
+                    ? 5.11
+                    : g.yozora
+                      ? 4.58
+                      : g.cinder
+                        ? 4.08
+                        : g.viridia
+                          ? 4.62
+                          : g.vesper
+                            ? 4.48
+                            : g.tide
+                              ? 4.24
+                              : g.sword
+                                ? 3.9
+                                : 3.36),
       )
-      tide.hidden = !g.bow || t < catchOpen || t > catchClose || !!(a.tried && !a.caught)
+      tide.hidden = g.hammer
+        ? t < 1.79 || t > 2.49
+        : !g.bow || t < catchOpen || t > catchClose || !!(a.tried && !a.caught)
       if (!tide.hidden) {
-        const prompt = a.caught ? 'Hook set' : catchLabel
+        const prompt = g.hammer
+          ? a.caught
+            ? 'Resonance'
+            : catchLabel.replace('Catch', 'Ring')
+          : a.caught
+            ? 'Hook set'
+            : catchLabel
         if (tide.textContent !== prompt) tide.textContent = prompt
         tide.classList.toggle('caught', !!a.caught)
-        tide.style.setProperty('--left', (catchClose - t) / (catchClose - catchOpen))
+        tide.style.setProperty(
+          '--left',
+          g.hammer ? (2.49 - t) / 0.7 : (catchClose - t) / (catchClose - catchOpen),
+        )
       }
       ui.detonation.classList.toggle('visible', !!a?.spent && t > 3.53 && t < 4.485)
       ui.callout.classList.toggle('visible', t > 0.22 && t < 1.73)

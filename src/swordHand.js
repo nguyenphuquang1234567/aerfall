@@ -1,3 +1,4 @@
+import { opening } from './fulmen/rig.js'
 import { makeStaff } from './aporia/staff.js'
 import * as T from 'three'
 import { V, paint, sin, cos } from './mesh'
@@ -65,6 +66,7 @@ function makeFingers(nodes) {
         : active
           ? 0.06
           : 0.16 + 0.16 * amount
+    const gripWeight = g.hammer ? 1 - 0.91 * opening(g) : 0
     let pluck = 0
     if (g.vesper && active) {
       for (const [at] of g.moves[g.action.id].notes) {
@@ -79,15 +81,18 @@ function makeFingers(nodes) {
             ? 0.037 + 0.116 * pluck
             : air + 0.071 + 0.212 * pluck
           : air
-      const w = g.bow
-        ? right
-          ? active
-            ? lerp(name === 'Pinky' ? 0.49 : name === 'Ring' ? 0.36 : 0.19, 1, flex)
-            : 0.24 + 0.27 * amount
-          : 1
-        : g.twin || (right && (g.sword || g.staff))
-          ? 1
-          : curl * (thumb ? 0.43 : 1.21 - i * 0.14)
+      const w =
+        g.hammer && right
+          ? gripWeight
+          : g.bow
+            ? right
+              ? active
+                ? lerp(name === 'Pinky' ? 0.49 : name === 'Ring' ? 0.36 : 0.19, 1, flex)
+                : 0.24 + 0.27 * amount
+              : 1
+            : g.twin || (right && (g.sword || g.staff))
+              ? 1
+              : curl * (thumb ? 0.43 : 1.21 - i * 0.14)
       bone.quaternion.copy(bone.base).multiply(q.setFromAxisAngle(axis, (g.bow ? grip : a) * w))
     }
   }

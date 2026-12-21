@@ -1,3 +1,5 @@
+import { clear as fulmenClear } from './fulmen/clear.mjs'
+import { play as fulmenPlay } from './fulmen/live.mjs'
 import { play as velaPlay, duel as velaDuel, expedition as velaField, clearRift } from './vela/live.mjs'
 import { play as kasanePlay, duel } from './kasane/live.mjs'
 import { play as aporiaPlay } from './aporia/live.mjs'
@@ -7,6 +9,11 @@ const b = await chromium.launch({
   channel: 'chrome',
   args: ['--use-angle=metal', '--autoplay-policy=no-user-gesture-required'],
 })
+const stormClear = process.argv.includes('--fulmen-clear')
+const stormDuel = stormClear || process.argv.includes('--fulmen-duel')
+const stormFinal = process.argv.includes('--fulmen-finale')
+const stormRun = process.argv.includes('--fulmen-run')
+const hammer = stormRun || stormDuel || stormFinal || process.argv.includes('--fulmen')
 const fullRift = process.argv.includes('--vela-clear')
 const bowFight = fullRift || process.argv.includes('--vela-duel')
 const bowRun = process.argv.includes('--vela-run')
@@ -18,30 +25,34 @@ const twin = fight || process.argv.includes('--kasane')
 const cinder = process.argv.includes('--cindermaw')
 const staffVfx = process.argv.includes('--aporia-vfx')
 const staff = staffVfx || process.argv.includes('--aporia')
-const portrait = (bow || staffVfx) && process.argv.includes('--portrait')
-const touch = portrait || ((staff || twin || bow) && process.argv.includes('--touch'))
-const dir = bowField
-  ? 'work/record/vela/' + (bowRun ? 'running' : 'field-film')
-  : bowFight
-    ? 'work/record/vela/' + (fullRift ? 'clear' : 'duel')
-    : bow
-      ? 'work/record/vela/' +
-        (finale
-          ? 'finale' + (portrait ? '-portrait' : touch ? '-touch' : process.env.NOBLOOM ? '-ink' : '')
-          : portrait
-            ? 'portrait-film'
-            : touch
-              ? 'mobile-film'
-              : 'film')
-      : twin
-        ? 'work/record/kasane/' + (fight ? 'duel' : touch ? 'mobile-film' : 'film')
-        : staff
-          ? 'work/record/aporia/' +
-            (staffVfx ? 'vfx/' : '') +
-            (portrait ? 'portrait-film' : touch ? 'mobile-film' : 'film')
-          : cinder
-            ? 'work/record/cinder/film'
-            : 'work/record'
+const portrait = (hammer || bow || staffVfx) && process.argv.includes('--portrait')
+const touch = portrait || ((hammer || staff || twin || bow) && process.argv.includes('--touch'))
+const dir = hammer
+  ? 'work/record/fulmen/' +
+    (stormRun ? 'stride' : stormClear ? 'clear' : stormDuel ? 'duel' : stormFinal ? 'finale' : 'film') +
+    (portrait ? '-portrait' : touch ? '-touch' : process.env.NOBLOOM ? '-ink' : '')
+  : bowField
+    ? 'work/record/vela/' + (bowRun ? 'running' : 'field-film')
+    : bowFight
+      ? 'work/record/vela/' + (fullRift ? 'clear' : 'duel')
+      : bow
+        ? 'work/record/vela/' +
+          (finale
+            ? 'finale' + (portrait ? '-portrait' : touch ? '-touch' : process.env.NOBLOOM ? '-ink' : '')
+            : portrait
+              ? 'portrait-film'
+              : touch
+                ? 'mobile-film'
+                : 'film')
+        : twin
+          ? 'work/record/kasane/' + (fight ? 'duel' : touch ? 'mobile-film' : 'film')
+          : staff
+            ? 'work/record/aporia/' +
+              (staffVfx ? 'vfx/' : '') +
+              (portrait ? 'portrait-film' : touch ? 'mobile-film' : 'film')
+            : cinder
+              ? 'work/record/cinder/film'
+              : 'work/record'
 fs.mkdirSync(dir, { recursive: true })
 try {
   const page = await b.newPage({
@@ -56,7 +67,7 @@ try {
     isMobile: touch,
   })
   const errors = []
-  if (staff || twin || bow) {
+  if (hammer || staff || twin || bow) {
     page.on('console', (msg) => {
       if (msg.type() === 'error' || msg.text().includes('GL_INVALID')) errors.push(msg.text())
     })
@@ -69,30 +80,34 @@ try {
   const tide = process.argv.includes('--tide')
   await page.goto(
     (process.env.BASE || 'http://127.0.0.1:5177/') +
-      (bowField
-        ? '?mode=expeditions&style=vela'
-        : bowFight
-          ? '?mode=rift&style=vela'
-          : bow
-            ? '?style=vela'
-            : twin
-              ? fight
-                ? '?mode=rift&style=kasane'
-                : '?style=kasane'
-              : staff
-                ? '?style=aporia'
-                : cinder
-                  ? '?style=cindermaw'
-                  : viridia
-                    ? '?style=viridia'
-                    : vesper
-                      ? '?style=vesper'
-                      : tide
-                        ? '?style=tideglass'
-                        : '?style=nightbloom'),
+      (hammer
+        ? stormDuel
+          ? '?style=fulmen&mode=rift'
+          : '?style=fulmen'
+        : bowField
+          ? '?mode=expeditions&style=vela'
+          : bowFight
+            ? '?mode=rift&style=vela'
+            : bow
+              ? '?style=vela'
+              : twin
+                ? fight
+                  ? '?mode=rift&style=kasane'
+                  : '?style=kasane'
+                : staff
+                  ? '?style=aporia'
+                  : cinder
+                    ? '?style=cindermaw'
+                    : viridia
+                      ? '?style=viridia'
+                      : vesper
+                        ? '?style=vesper'
+                        : tide
+                          ? '?style=tideglass'
+                          : '?style=nightbloom'),
   )
   await page.waitForFunction(() => !!window.qa && !document.querySelector('#load'))
-  if (fight || bowFight) {
+  if (fight || bowFight || stormDuel) {
     await page.click('#enter-rift')
     await page.click('#skip-rift')
     await page.waitForSelector('[data-play=duel]')
@@ -109,6 +124,7 @@ try {
     key = (k) => page.keyboard.press(k)
   const blade = process.argv.includes('--sword')
   if (
+    !hammer &&
     !bow &&
     !twin &&
     !staff &&
@@ -151,7 +167,19 @@ try {
     maxHeight: portrait ? 844 : 720,
     everyNthFrame: 1,
   })
-  if (finale) {
+  if (stormClear) await fulmenClear(page, dir)
+  else if (stormRun) {
+    await wait(700)
+    for (const [keys, ms] of [['d', 1030], ['ds', 440], ['s', 510], ['', 620], ['a', 1520], ['aw', 510], ['w', 1010], ['', 700], ['d', 610]]) {
+      for (const k of keys) await page.keyboard.down(k)
+      await wait(ms)
+      for (const k of keys) await page.keyboard.up(k)
+    }
+    await key('j')
+    await wait(1100)
+  }
+  else if (hammer) await fulmenPlay(page, dir, touch, stormFinal, stormDuel)
+  else if (finale) {
     await page.evaluate((ink) => {
       if (ink) qa.pipe.bloom.value = 0
       const report = (window.fin = {

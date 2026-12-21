@@ -1,0 +1,14 @@
+{
+  "request_id": "aerfall-fulmen-skybell-01a29a05-01",
+  "image_file": "concept.png",
+  "ai_model": "meshy-t2.5",
+  "texture_model": "meshy-n1",
+  "should_texture": true,
+  "target_polycount": 11500,
+  "topology": "triangle",
+  "status": "SUCCEEDED",
+  "task_id": "01a29a09-8a0d-711b-b18f-81a60a3d87ae",
+  "task_type": "image-to-3d",
+  "format": "glb",
+  "credits": 15
+}

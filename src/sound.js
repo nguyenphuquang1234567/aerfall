@@ -1,5 +1,6 @@
 import { sounds as puppetSounds } from './kurome/duel.js'
 import { repertoire } from './rift/hard/score'
+import { fulmenCues } from './fulmen/moves.js'
 import { bowCues } from './vela/moves.js'
 import { twinCues } from './kasane/moves.js'
 import { kits } from './combat.js'
@@ -86,6 +87,7 @@ export class Sound {
           extra,
           twinCues,
           bowCues,
+          fulmenCues,
           'ap_key ap_swish ap_spark ap_rise ap_ray ap_ratchet ap_glass ap_binary ap_nova ap_choir ap_well ap_blink ap_creation ap_dust'.split(
             ' ',
           ),
@@ -112,7 +114,10 @@ export class Sound {
     p.pan.value = pan
     // Follow the leading edge across the stereo image during a moving cut.
     if (
-      (k === 'vl_jibe' ||
+      (k === 'fu_cast' ||
+        k === 'fu_pull' ||
+        k === 'fu_whip' ||
+        k === 'vl_jibe' ||
         k === 'vl_skim' ||
         k === 'vl_breach' ||
         k === 'ks_red' ||

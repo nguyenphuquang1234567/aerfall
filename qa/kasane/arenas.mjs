@@ -4,7 +4,8 @@ import fs from 'node:fs'
 import assert from 'node:assert/strict'
 
 const bow = process.argv.includes('--vela')
-const name = bow ? 'Vela' : 'Kasane'
+const hammer = process.argv.includes('--fulmen')
+const name = hammer ? 'Fulmen' : bow ? 'Vela' : 'Kasane'
 const style = name.toLowerCase()
 const dev = process.env.DEV,
   touch = !!process.env.TOUCH
@@ -18,7 +19,7 @@ const browser = await chromium.launch({
 })
 const errors = []
 try {
-  const modes = process.argv.slice(2).filter((m) => m !== '--vela')
+  const modes = process.argv.slice(2).filter((m) => m !== '--vela' && m !== '--fulmen')
   for (const mode of modes.length
     ? modes
     : ['training', 'expeditions', 'rift', 'clockrose', 'sayo', 'nemi', 'veyra', 'kurome']) {
@@ -49,7 +50,7 @@ try {
       await page.click('[data-weapon=viridia]')
       await b.click()
       assert.equal(await b.getAttribute('aria-pressed'), 'true')
-      assert.equal(await page.locator('[data-weapon]').count(), 9)
+      assert.equal(await page.locator('[data-weapon]').count(), 10)
       const clipped = await page.locator('#playbill button').evaluateAll((buttons) =>
         buttons
           .filter((b) => {
@@ -136,7 +137,27 @@ try {
           hp,
           { timeout: 3700 },
         )
-      if (bow) {
+      if (hammer) {
+        await through(39082)
+        await press('q')
+        await page.waitForSelector('.return-cut.open:not([hidden])')
+        await press(touch ? 'attack' : 'j')
+        await page.waitForTimeout(910)
+        await press('e')
+        await page.waitForTimeout(570)
+        await press('f')
+        await page.waitForTimeout(1460)
+        await press('r')
+        await page.waitForSelector('.catch-tide:not([hidden])')
+        if (touch) await page.touchscreen.tap(422, 195)
+        else await press('j')
+        await page.waitForSelector('.catch-tide.caught')
+        await shot('r')
+        await page.waitForSelector('#hud.cinematic', { state: 'detached' })
+        const hp = Number(await page.getAttribute('.hp', 'aria-valuenow'))
+        assert.ok(hp < 23000 && hp > 0, 'Fulmen damage ' + (40000 - hp))
+        console.log(mode, 'Q Q catch E F R ring', 40000 - hp)
+      } else if (bow) {
         await through(38530)
         const prompt = (word) =>
           page.waitForFunction(

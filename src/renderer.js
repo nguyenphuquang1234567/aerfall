@@ -1,3 +1,4 @@
+import { skybellGLSL } from './fulmen/sky.js'
 import { seaGLSL } from './vela/sea.js'
 import { makeSky, skyGLSL } from './aporia/sky.js'
 import * as T from 'three'
@@ -61,6 +62,8 @@ export function pipeline(renderer, scene, effects, camera) {
     flash = { value: 0 },
     wave = { value: 0 },
     bloom = { value: 1 }
+  const fuSky = { value: null },
+    fuStorm = { value: new T.Vector4() }
   const vlSky = { value: null },
     vlTide = { value: new V() },
     vlUp = { value: new T.Vector4() },
@@ -72,6 +75,7 @@ export function pipeline(renderer, scene, effects, camera) {
     `uniform vec4 deck,split,passage; uniform float verdict; uniform vec3 overdrive; uniform float dawnEye,dawn,aria,night,eclipse,ocean,dusk,jungle,furnace,festival,time;uniform sampler2D depthMap; uniform vec2 size;
  ${skyGLSL}
  ${seaGLSL}
+ ${skybellGLSL}
  float zAt(vec2 uv){return 10.8/max(.001,180.-texture2D(depthMap,uv).r*179.94);}
  void main(){
   vec3 col=safeColor(texture2D(base,v).rgb);
@@ -195,10 +199,12 @@ export function pipeline(renderer, scene, effects, camera) {
     col=mix(col,col*vec3(.11,.48,.63)+abyss*.83,ocean*farAway);
     col*=mix(vec3(1.),mix(vec3(2.91,2.02,1.38),vec3(.68,1.,1.),portrait),ocean);
   }
-  gl_FragColor=vec4(invertSea(witnessSky(col,z,ink),z,ink),1.);}`,
+  gl_FragColor=vec4(skybell(invertSea(witnessSky(col,z,ink),z,ink),z,ink),1.);}`,
     {
       ...sky.uniforms,
       vlSky,
+      fuSky,
+      fuStorm,
       vlTide,
       vlUp,
       vlEye,
@@ -331,6 +337,7 @@ export function pipeline(renderer, scene, effects, camera) {
       impulse = power
     },
     vlSky,
+    fuSky,
     touch,
     staffAtlas: sky.atlas.value,
     staffAxes: camera.matrixWorld,
@@ -399,7 +406,23 @@ export function pipeline(renderer, scene, effects, camera) {
       renderer.info.reset()
       const t = g.action?.id === 'r' ? g.action.t : 0
       night.value = smooth(0.12, 0.85, t) * (1 - smooth(g.sword ? 2.97 : 2.45, g.sword ? 4.33 : 3.68, t))
-      if (g.staff || g.twin || g.bow) night.value = 0
+      if (g.staff || g.twin || g.bow || g.hammer) night.value = 0
+      fuStorm.value.x = 0
+      if (g.hammer && t) {
+        const d = -view.set(0, 1, 0).applyMatrix4(camera.matrixWorldInverse).z
+        fuStorm.value.set(
+          smooth(0.081, 0.651, t) * (1 - smooth(4.49, 5.29, t)),
+          t,
+          Math.max(1.25, d),
+          reduced ? 0.16 : 1,
+        )
+      }
+      if (g.hammer && g.action && !t && g.action.id !== 'dash') {
+        const a = g.action
+        const power = a.id === 'e' || a.id === 'f' ? 0.74 : a.remote || a.id === 'q' ? 0.45 : 0.21
+        const w = power * smooth(0, 0.134, a.t) * (1 - smooth(a.move.cancel - 0.09, a.move.length, a.t))
+        fuStorm.value.set(w, -1, 0, reduced ? 0.35 : 1)
+      }
       vlTide.value.x = 0
       if (g.bow && t) {
         const m = camera.matrixWorld.elements,
@@ -504,10 +527,10 @@ export function pipeline(renderer, scene, effects, camera) {
       flash.value =
         strength *
         (1 - smooth(0, 0.085, age)) *
-        (reduced ? 0.026 : (g.staff || (g.bow && t)) && !incoming ? 0.055 : cast ? 0.1 : 0.2)
+        (reduced ? 0.026 : (g.staff || g.hammer || (g.bow && t)) && !incoming ? 0.055 : cast ? 0.1 : 0.2)
       wave.value = ripple && age < 0.52 && strength > 0.4 && !reduced ? Math.sqrt(age / 0.52) : 0
       heroView.value
-        .set(g.x, 0.94 + (g.field?.elevation || 0), g.z)
+        .set(g.x, 0.94 + g.loft + (g.field?.elevation || 0), g.z)
         .applyMatrix4(camera.matrixWorldInverse)
       if (incoming) view.set(g.x, 1 + (g.field?.elevation || 0), g.z).project(camera)
       else view.set(0, 1, 0).project(camera)

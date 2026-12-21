@@ -1,3 +1,4 @@
+import { clearSky } from '../fulmen/moves.js'
 import { gap, bowPower } from '../vela/moves.js'
 import { Combat, clamp, turn, smooth } from '../combat.js'
 import { Venom, venomBonus } from '../viridia.js'
@@ -99,6 +100,7 @@ export class Expedition extends Combat {
     // Evades can cut away from committed swings once the first hit connects.
     if (
       key === 'dash' &&
+      !this.hammer &&
       this.action &&
       this.action.id !== 'r' &&
       !this.cd.dash &&
@@ -414,6 +416,7 @@ export class Field {
     if (this.flight || this.engaged || g.action || this.down || !w || dist(this.x, this.z, w) > 5.5)
       return
     this.locked = null
+    g.post = null
     this.anchor(g, null, this.x, this.z)
     const yaw = atan2(w.a - this.x, w.b - this.z)
     this.flight = {
@@ -559,7 +562,7 @@ export class Field {
     const e = this.target
     return (
       !!e?.hp &&
-      (!(g.twin || g.bow) || this.clearStrike(e)) &&
+      (!(g.twin || g.bow || g.hammer) || this.clearStrike(e)) &&
       dist(g.x + this.ox, g.z + this.oz, e) <= m.reach + (e.boss ? 1.5 : 0.52)
     )
   }
@@ -626,7 +629,7 @@ export class Field {
       g.moves[a.id].area ?? { a: 1.35, b: 1.7, c: 2.55, q: 3.12, e: 4.68, f: 5.4, r: 9.8 }[a.id]
     for (const e of this.enemies) {
       if (e === this.target || !e.hp || dist(this.ox, this.oz, e) > area) continue
-      if ((a.twin || a.bow) && !this.clearStrike(e)) continue
+      if ((a.twin || a.bow || a.hammer) && !this.clearStrike(e)) continue
       const spent = a.viridia ? e.venom.apply(a, i, g.time) : 0
       const value = this.injure(
         g,
@@ -660,6 +663,7 @@ export class Field {
       this.down = 0.001
       g.embers = 0
       g.fold = null
+      clearSky(g)
       g.pin = null
       g.foresight = false
       this.fallYaw = g.yaw
@@ -673,6 +677,7 @@ export class Field {
   }
   travel(g, point) {
     if (g.action || this.down || this.flight) return false
+    clearSky(g)
     g.pin = null
     this.x = point.x
     this.z = point.z

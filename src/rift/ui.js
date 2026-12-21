@@ -38,6 +38,7 @@ const weaponNames = {
   tideglass: ['Tideglass', 'compass'],
   vesper: ['Vesper', 'lyre'],
   cindermaw: ['Cindermaw', 'lion'],
+  fulmen: ['Fulmen', 'hammer'],
   vela: ['Vela', 'bow'],
   kasane: ['Kasane', 'twin'],
   aporia: ['Aporia', 'staff'],

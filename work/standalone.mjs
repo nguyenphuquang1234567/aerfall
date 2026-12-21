@@ -44,10 +44,15 @@ const stem = basename(output, '.html')
 const chunks = []
 let current = [],
   size = 0
-// Append the two newest styles in release order so the original chunks
+// Append the newest styles in release order so the original chunks
 // stay byte-identical when the last style is rebuilt.
 const twinFile = (path) => /^\.\/(assets\/kasane[.-]|sfx\/ks_)/.test(path)
-const packOrder = (path) => (/^\.\/(assets\/vela[.-]|sfx\/vl_)/.test(path) ? 2 : Number(twinFile(path)))
+const packOrder = (path) =>
+  /^\.\/(assets\/fulmen[.-]|sfx\/fu_)/.test(path)
+    ? 3
+    : /^\.\/(assets\/vela[.-]|sfx\/vl_)/.test(path)
+      ? 2
+      : Number(twinFile(path))
 const entries = Object.entries(files).sort(([a], [b]) => packOrder(a) - packOrder(b))
 for (const [k, v] of entries) {
   const entry = JSON.stringify(k) + ':' + JSON.stringify(v)

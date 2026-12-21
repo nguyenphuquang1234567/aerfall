@@ -1,4 +1,15 @@
 import {
+  beginHammer,
+  clearSky,
+  hammerContact,
+  hammerLink,
+  hammerPower,
+  fulmenMoves,
+  moveHammer,
+  ring,
+  stealThunder,
+} from './fulmen/moves.js'
+import {
   bowMoves,
   catchTide,
   beginBow,
@@ -149,6 +160,7 @@ export const kits = [
   'aporia',
   'viridia',
   'vela',
+  'fulmen',
   'kasane',
 ]
 const moveSets = [
@@ -160,6 +172,7 @@ const moveSets = [
   staffMoves,
   viridiaMoves,
   bowMoves,
+  fulmenMoves,
   twinMoves,
 ]
 export const maxHP = 40000
@@ -173,6 +186,7 @@ export class Combat {
     this.yaw = Math.atan2(-this.x, -this.z)
     this.hp = maxHP
     this.time = this.stop = this.chain = this.hits = this.total = this.lastHit = this.restore = 0
+    clearSky(this)
     this.pin = null
     this.gait = new Gait()
     this.venom = new Venom()
@@ -183,6 +197,9 @@ export class Combat {
     this.kits = kits.map(() => ({ q: 0, e: 0, f: 0, r: 0, dash: 0 }))
     this.pendingSwap = false
     this.lockWeapon = false
+  }
+  get hammer() {
+    return this.kit === 'fulmen'
   }
   get bow() {
     return this.kit === 'vela'
@@ -198,6 +215,7 @@ export class Combat {
     return !!a?.aligned && a.id === 'e' && !a.captured && a.t < staffMoves.e.hit[1]
   }
   catchWound(power) {
+    if (this.hammer && power > 0 && stealThunder(this)) return true
     if (!this.timeWard || power <= 0) return false
     this.action.captured = Math.min(2200, power)
     this.action.caughtAt = this.action.t
@@ -249,6 +267,7 @@ export class Combat {
       this.next = null
       return
     }
+    clearSky(this)
     this.pin = null
     this.fold = null
     this.kit = this.nextKit
@@ -260,6 +279,7 @@ export class Combat {
     if (!kits.includes(kit) || this.kit === kit) return false
     if (this.lockWeapon && this.field && this.field.state !== 'ready') return false
     if (this.action) return false
+    clearSky(this)
     this.pin = null
     this.fold = null
     this.kit = kit
@@ -276,7 +296,8 @@ export class Combat {
   // skill hits for a different move. Basic-to-basic keeps its natural tempo.
   canLink(key) {
     const a = this.action
-    if (!a || a.t >= this.moves[a.id].cancel) return true
+    if (!a || a.t >= (a.hammer ? a.move : this.moves[a.id]).cancel) return true
+    if (a.hammer) return hammerLink(a, key)
     if (a.bow && key && a.id !== 'r') {
       if (a.id === 'e' && key === 'f' && a.t >= 0.14) return true
       if (a.id === 'f') return false
@@ -288,6 +309,7 @@ export class Combat {
   press(key) {
     if (key === 'swap') return this.switchKit()
     if (this.pendingSwap) return
+    if (this.hammer && key === 'attack' && ring(this)) return
     if (this.bow && key === 'attack' && this.action?.id === 'r' && this.action.t < 3.2)
       return catchTide(this)
     if (this.staff && key === this.action?.id && this.moves[key]?.align) {
@@ -297,7 +319,7 @@ export class Combat {
     if (this.cd[key] > 0) return
     if (!this.canLink(key)) {
       const a = this.action
-      if (a.id !== 'r' || ((a.twin || a.bow) && a.t >= this.moves.r.length - 0.35))
+      if (a.id !== 'r' || ((a.twin || a.bow || a.hammer) && a.t >= this.moves.r.length - 0.35))
         this.next = { key, expires: this.time + 0.36 }
       return
     }
@@ -305,20 +327,24 @@ export class Combat {
     let id = key === 'attack' ? ['a', 'b', 'c'][this.time < this.chainUntil ? this.chain : 0] : key
     let move = this.moves[id]
     if (!move) return
-    this.field?.aim(this, id, move)
+    this.field?.aim(this, id, this.hammer && this.post && key === 'attack' ? this.moves.q : move)
     if (move.cool) this.cd[id] = move.cool
     if (id === 'dash') for (const kit of this.kits) kit.dash = move.cool
     let dir = id === 'dash' ? (this.moveDir ?? this.yaw) : Math.atan2(-this.x, -this.z)
     if (key === 'attack') {
       this.chain = ('abc'.indexOf(id) + 1) % 3
       this.chainUntil = this.time + move.length + 0.42
-    } else if ((this.twin || this.bow) && id !== 'r' && this.chainUntil > this.time) {
+    } else if ((this.twin || this.bow || this.hammer) && id !== 'r' && this.chainUntil > this.time) {
       this.chainUntil = this.time + move.length + 0.42
     } else this.chain = 0
     if (this.viridia && id === 'r' && this.venom.stacks) this.venom.until = this.time + venomLife
     const prior = this.action
+    // A buffered exit from the bell skips the normal end-of-animation event.
+    // Restore the ambient mix before the next attack begins.
+    if (prior?.hammer && prior.id === 'r') this.emit('end', prior)
     this.action = {
       id,
+      hammer: this.hammer,
       bow: this.bow,
       twin: this.twin,
       staff: this.staff,
@@ -346,6 +372,7 @@ export class Combat {
                   Math.max(0, this.distance - (id === 'r' ? 2.68 : this.cinder ? 1.3 : 1.46)),
                 ),
     }
+    if (this.hammer) beginHammer(this, this.action, prior)
     if (this.bow) beginBow(this, this.action, prior)
     if (this.twin) beginTwin(this, this.action)
     // The star returning from a successful ultimate stores one release.
@@ -375,24 +402,34 @@ export class Combat {
     this.moveDir = moving ? Math.atan2(dx, dz) : null
     if (this.next && this.time > this.next.expires) this.next = null
     if (this.bow) maintainLine(this)
+    if (
+      this.hammer &&
+      !this.action &&
+      this.post &&
+      this.field?.enemies &&
+      Math.hypot(this.post.x - this.field.x, this.post.z - this.field.z) > 21
+    )
+      this.press('q')
     if (this.fold && this.time > this.fold.until) this.fold = null
     if (this.canLink(this.next?.key)) {
       if (this.next) this.press(this.next.key)
       else if (auto) this.press('attack')
     }
     const a = this.action
-    const resolveFirst = this.field?.enemies && (a?.twin || a?.bow) && a.id !== 'dash'
+    const resolveFirst = this.field?.enemies && (a?.twin || a?.bow || a?.hammer) && a.id !== 'dash'
     const startX = this.x,
       startZ = this.z
     if (a) {
-      const m = this.moves[a.id],
+      const m = a.hammer ? a.move : this.moves[a.id],
         before = a.t
       a.t += dt
       if (m.align && before < m.align[0] && a.t >= m.align[0]) this.emit('cue', ['ap_key', 0.46, 1.12])
       this.vx = this.vz = 0
+      if (a.hammer) moveHammer(this, a, m, before, dt)
       if (a.bow && a.id !== 'dash') moveBow(this, a, m, before, dt)
       else if (a.twin && a.id !== 'dash') moveTwin(this, a, m, before, dt)
-      else this.yaw = turn(a.from, a.dir, smooth(0, a.id === 'dash' ? 0.055 : 0.125, a.t))
+      else if (!a.hammer || a.id === 'dash')
+        this.yaw = turn(a.from, a.dir, smooth(0, a.id === 'dash' ? 0.055 : 0.125, a.t))
       if (m.move) {
         const [start, end] = m.move
         const dist = a.travel * (smooth(start, end, a.t) - smooth(start, end, before))
@@ -410,6 +447,7 @@ export class Combat {
         // surface. Vael's collision radius alone exceeds the basic cut range.
         if (
           this.restore ||
+          (a.hammer && a.blocked) ||
           (a.bow && !passHits(this, a)) ||
           (!resolveFirst && this.distance > m.reach) ||
           (this.field && !this.field.canHit(this, m))
@@ -420,6 +458,7 @@ export class Combat {
         const big =
             a.id === 'r' &&
             (!(
+              a.hammer ||
               a.bow ||
               a.twin ||
               a.staff ||
@@ -432,7 +471,7 @@ export class Combat {
             ) ||
               i === m.hit.length - 1),
           rapid =
-            a.bow || a.twin
+            a.bow || a.twin || a.hammer
               ? i < m.hit.length - 1
               : a.staff || a.vesper || a.viridia || a.yozora || a.cinder
                 ? i < (m.rapidUntil ?? 0)
@@ -449,6 +488,7 @@ export class Combat {
           (i === 1 ? (a.captured ?? 0) : 0) +
           Math.round(
             m.power *
+              (a.hammer ? hammerPower(a, i) : 1) *
               (a.bow ? bowPower(this, a) : 1) *
               (a.aligned
                 ? staffPower(
@@ -464,6 +504,7 @@ export class Combat {
           )
         if (spent) a.spent = spent
         const dealt = this.damage(power, a, i) ?? power
+        if (a.hammer && dealt > 0) hammerContact(this, a, i)
         if (a.bow && dealt > 0) contactBow(this, a, i)
         if (a.twin && dealt > 0) contactTwin(this, a, i, closed)
         if (a.staff && dealt > 0) a.confirmed = (a.confirmed || 0) | (1 << i)
@@ -483,31 +524,39 @@ export class Combat {
           }
         }
         // The falling Cetus and the surf cross contact on the same clock.
-        this.stop = a.bow
+        this.stop = a.hammer
           ? big
-            ? 0
-            : a.id === 'f'
-              ? 0.056
-              : rapid
-                ? 0.016
-                : 0.028
-          : a.twin
-            ? big
-              ? 0.091
-              : closed
-                ? 0.051
-                : rapid
-                  ? 0.009
-                  : a.id === 'f'
-                    ? 0.059
-                    : 0.021
+            ? 0.078
             : rapid
-              ? 0.013
-              : big
-                ? 0.092
-                : a.id === 'a' || a.id === 'b'
-                  ? 0.043
-                  : 0.063
+              ? 0.014
+              : a.id === 'c' || a.id === 'e'
+                ? 0.055
+                : 0.027
+          : a.bow
+            ? big
+              ? 0
+              : a.id === 'f'
+                ? 0.056
+                : rapid
+                  ? 0.016
+                  : 0.028
+            : a.twin
+              ? big
+                ? 0.091
+                : closed
+                  ? 0.051
+                  : rapid
+                    ? 0.009
+                    : a.id === 'f'
+                      ? 0.059
+                      : 0.021
+              : rapid
+                ? 0.013
+                : big
+                  ? 0.092
+                  : a.id === 'a' || a.id === 'b'
+                    ? 0.043
+                    : 0.063
         this.emit('hit', { a, i, power: dealt, rapid, big, spent })
       })
       if (a.t >= m.length) {

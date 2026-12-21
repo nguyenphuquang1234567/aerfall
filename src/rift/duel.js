@@ -1,3 +1,4 @@
+import { clearSky } from '../fulmen/moves.js'
 import { hardMoves, conductExtra, selectExtra, playExtra } from './hard/score.js'
 import { Combat, smooth, turn } from '../combat.js'
 export const vitality = 18640,
@@ -160,6 +161,7 @@ export class BossRift extends Combat {
     if (f.state !== 'duel') return
     if (
       key === 'dash' &&
+      !this.hammer &&
       this.action &&
       this.action.id !== 'r' &&
       this.action.id !== 'dash' &&
@@ -308,6 +310,7 @@ export class Theatre {
     this.open = 0
     this.locked = this.cast = this.flightPlan = g.next = g.action = null
     this.boss.aggro = false
+    clearSky(g)
     g.pin = null
     g.vx = g.vz = 0
     g.gait.advance(0, 0.36, false, g.emit)

@@ -2,6 +2,24 @@
 set -eu
 clip=Aerfall.mp4
 dir=work/record
+case "${1:-}" in
+  --fulmen-run|--fulmen|--fulmen-finale|--fulmen-duel|--fulmen-clear)
+    stem=Aerfall-Fulmen
+    dir=work/record/fulmen
+    case "$1" in
+      --fulmen-run) stem=$stem-Run; dir=$dir/stride ;;
+      --fulmen-finale) stem=$stem-Finale; dir=$dir/finale ;;
+      --fulmen-clear) stem=$stem-Ilyra; dir=$dir/clear ;;
+      --fulmen-duel) stem=$stem-Duel; dir=$dir/duel ;;
+      *) dir=$dir/film ;;
+    esac
+    case "${2:-}" in
+      --portrait) stem=$stem-Portrait; dir=$dir-portrait ;;
+      --touch) stem=$stem-Touch; dir=$dir-touch ;;
+      *) if [ -n "${NOBLOOM:-}" ]; then stem=$stem-Ink; dir=$dir-ink; fi ;;
+    esac
+    clip=$stem.mp4 ;;
+esac
 if [ "${1:-}" = --vela-clear ]; then clip=Aerfall-Vela-Ilyra.mp4; dir=work/record/vela/clear; fi
 if [ "${1:-}" = --vela-finale ]; then
   case "${2:-}" in

@@ -24,6 +24,7 @@ try {
       'nightbloom',
       'skyweaver',
       'kasane',
+      'fulmen',
       'vela',
       'viridia',
       'aporia',

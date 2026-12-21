@@ -1,0 +1,53 @@
+.fulmen #swap {
+  background: linear-gradient(119deg, #101433, #254877 68%, #97702f);
+}
+.fulmen .skill {
+  background: radial-gradient(ellipse at 50% 102%, #41cbe5, #204688 49%, #111631);
+}
+.fulmen .skill.e {
+  background: radial-gradient(ellipse at 50% 102%, #9ef9ff, #126680 44%, #13173d);
+}
+.fulmen .skill.f {
+  background: radial-gradient(ellipse at 50% 102%, #d7b6ff, #5a549b 44%, #111631);
+}
+.fulmen .skill.r {
+  background: radial-gradient(ellipse at 50% 102%, #ffedaf, #cd7725 38%, #292457 68%, #101432);
+}
+.fulmen .skill svg {
+  color: #fff6db;
+  filter: drop-shadow(0 0.14em 0.12em #0a153e);
+}
+.fulmen .return-cut {
+  color: #b4f9ff;
+  background: #0d1835eb;
+}
+.fulmen .return-cut.open {
+  color: #ffeaab;
+  box-shadow: 0 0 0 1px #efc175;
+}
+.fulmen .q.returning {
+  box-shadow:
+    0 0 0.67em #12eaff9e,
+    inset 0 0 0 2px #8cfaff;
+}
+.fulmen .q.returning svg {
+  transform: scaleX(-1);
+}
+#hud.fulmen.cinematic:not(.paused) > .catch-tide {
+  display: flex;
+  position: absolute;
+  opacity: 1;
+  left: 50%;
+  bottom: 2.3%;
+  transform: translateX(-50%);
+  align-items: center;
+  gap: 1em;
+  font: 700 1.16em/1 var(--font);
+  letter-spacing: 0.14em;
+  color: #ffe2a4;
+  white-space: nowrap;
+  text-transform: uppercase;
+}
+#hud.fulmen.cinematic:not(.paused) > .catch-tide.caught {
+  text-shadow: 0 0 0.6em #ffcf6b;
+}

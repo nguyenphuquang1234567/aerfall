@@ -1,3 +1,4 @@
+import { skyShot } from './fulmen/camera.js'
 import { bowShot } from './vela/camera.js'
 import { dawnShot } from './kasane/camera.js'
 import { witnessShot, staffView } from './aporia/camera.js'
@@ -85,14 +86,24 @@ export function director(camera) {
       const { x, z, action: a } = g,
         id = a?.id,
         t = a?.t || 0,
-        attack = a && id !== 'dash'
+        // A thrown hammer stays on the normal gameplay camera until E, F or R.
+        attack = a && id !== 'dash' && !(a.hammer && (id === 'q' || a.remote))
       clock += dt
       if (a !== lastBow) {
-        cutDuration = lastBow && a?.bow ? (id === 'r' ? 0.11 : 0.207) : 0
+        cutDuration = lastBow && (a?.bow || a?.hammer) ? (id === 'r' ? 0.11 : 0.207) : 0
         if (cutDuration) {
           cutEye.copy(eye)
           cutLook.copy(target)
           cutFov = camera.fov
+        }
+        if (a?.hammer && (id === 'e' || id === 'f')) {
+          // Use the nearer flank, independent of the thumbstick's direction.
+          // Crossing over a target must not spin the camera by half a turn.
+          const start = cutDuration ? Math.atan2(cutEye.x - cutLook.x, cutEye.z - cutLook.z) : yaw
+          const side = sin(start - a.bearing) < 0 ? -1 : 1
+          const goal = a.bearing + side * (id === 'e' ? 1.21 : 0.93)
+          const offset = turn(start, goal, 1) - start
+          a.track = start + clamp(offset, reduced ? -0.19 : -0.78, reduced ? 0.19 : 0.78)
         }
         if (a?.bow && id === 'f') {
           // Choose the closest broadside and keep it through a reversal.
@@ -102,7 +113,7 @@ export function director(camera) {
           const side = sin(yaw - chord) < 0 ? -1 : 1
           a.track = lastBow?.track ?? (reduced ? yaw : chord + side * 1.47)
         }
-        lastBow = a?.bow ? a : null
+        lastBow = a?.bow || a?.hammer ? a : null
       }
       // The shot between the two hard cuts looks back at the player from
       // the dummy's position. Omit its mesh only for that reverse angle.
@@ -110,7 +121,8 @@ export function director(camera) {
         id === 'r' &&
         !reduced &&
         t >= (a.bow && g.field?.enemies ? 0.096 : 0.16) &&
-        ((a.bow && t < 1.19) ||
+        ((a.hammer && t < 0.653) ||
+          (a.bow && t < 1.19) ||
           (a.staff && t < 1.12) ||
           (a.yozora && t < 1.08) ||
           (a.cinder && t < 1.045) ||
@@ -146,9 +158,9 @@ export function director(camera) {
       if (auto)
         yaw = turn(
           yaw,
-          a?.bow && id === 'f'
+          (a?.hammer && a.track != null) || (a?.bow && id === 'f')
             ? a.track
-            : (a?.twin || a?.bow) && id === 'r'
+            : (a?.twin || a?.hammer || a?.bow) && id === 'r'
               ? a.bearing
               : Math.atan2(x, z) + (portrait ? 0.225 : Math.min(0.88, 1.65 / g.distance)),
           1 - Math.exp(-dt * (g.twin ? (reduced ? 0.86 : 1.82) : id === 'r' ? 8 : 4.5)),
@@ -160,20 +172,24 @@ export function director(camera) {
         anchor.copy(pivot)
         first = false
       }
-      anchor.lerp(pivot, 1 - Math.exp(-dt * (id === 'q' ? 16 : 11)))
+      anchor.lerp(pivot, 1 - Math.exp(-dt * (id === 'q' && !a.hammer ? 16 : 11)))
       let r = radius + 3 * flight + (field ? 1.42 + bossWeight * 2.23 : 0) + (portrait ? 1.65 : 0),
         offset = slider + 0.11
       if (auto) offset = slider
-      const up = a?.twin
-        ? 0
-        : a?.sword && id === 'e'
-          ? 0.75 * smooth(0, 0.4, t) * (1 - smooth(1.28, 1.85, t))
-          : id === 'f'
-            ? (a.sword ? 0.66 : 0.38) * Math.sin(t * 1.49)
-            : 0
+      const up = a?.hammer
+        ? 0.57 * g.loft
+        : a?.twin
+          ? 0
+          : a?.sword && id === 'e'
+            ? 0.75 * smooth(0, 0.4, t) * (1 - smooth(1.28, 1.85, t))
+            : id === 'f'
+              ? (a.sword ? 0.66 : 0.38) * Math.sin(t * 1.49)
+              : 0
       let fov = 12 * flight + (portrait ? 51 : 43) + (field ? 7 + bossWeight * 5 : 0)
       const wide =
-        !a?.twin && !a?.bow && id === 'e' ? smooth(0, 0.53, t) * (1 - smooth(0.85, 1.33, t)) : 0
+        !a?.hammer && !a?.twin && !a?.bow && id === 'e'
+          ? smooth(0, 0.53, t) * (1 - smooth(0.85, 1.33, t))
+          : 0
       fov += wide * 6
       if (a?.sword && (id === 'e' || id === 'f')) {
         const spread = smooth(0.05, 0.38, t) * (1 - smooth(1.52, id === 'e' ? 1.85 : 2.12, t))
@@ -200,7 +216,7 @@ export function director(camera) {
       r += wide * 0.44
       // Retain one steady shoulder shot with enough headroom for the airborne pose.
       const steady =
-        reduced && id === 'r' && !a.twin && !a.bow
+        reduced && id === 'r' && !a.hammer && !a.twin && !a.bow
           ? smooth(0.16, 1.15, t) *
             (1 -
               smooth(
@@ -318,7 +334,15 @@ export function director(camera) {
       if (a?.staff && g.moves[id].align && !reduced && !field && !steering)
         fov = staffView(a, g, portrait, path, look, eye, target, fov)
       let roll = 0
-      if (a?.bow && (id === 'r' || id === 'e' || id === 'f' || (id === 'q' && !steering && !reduced))) {
+      if (a?.hammer && id !== 'dash') {
+        fov = skyShot(g, camera.aspect, path, look, eye, target, fov, reduced)
+        if (!reduced && id === 'e') roll = 0.074 * a.side * sin(Math.PI * smooth(0.04, 0.97, t))
+        if (!reduced && id === 'r')
+          roll = 0.057 * sin(3.5 * t) * smooth(0.65, 1.7, t) * (1 - smooth(3.4, 4.12, t))
+      } else if (
+        a?.bow &&
+        (id === 'r' || id === 'e' || id === 'f' || (id === 'q' && !steering && !reduced))
+      ) {
         fov = bowShot(g, camera.aspect, path, look, eye, target, fov, reduced)
         if (!reduced && id === 'r')
           roll = 0.052 * Math.sin((t - 1.19) * 2.4) * smooth(1.19, 1.93, t) * (1 - smooth(3.57, 4.36, t))
@@ -571,7 +595,7 @@ export function director(camera) {
         roll *= f
       }
       // Keep the cutaway within the garden, with a high crane shot when the player is near a wall.
-      if (!field && id === 'r' && !a.bow && !a.twin && !a.staff && !reduced) {
+      if (!field && id === 'r' && !a.hammer && !a.bow && !a.twin && !a.staff && !reduced) {
         let distance = Math.hypot(eye.x, eye.z),
           u = smooth(9.3, 13, distance) * smooth(1.35, 1.65, t) * (1 - smooth(3.2, 3.79, t))
         if (u > 0) {
@@ -603,14 +627,14 @@ export function director(camera) {
           eye.y = Math.max(eye.y, ground + 1 + (h - ground - 0.74) / k)
         }
       }
-      if (a?.bow && cutDuration && t < cutDuration) {
+      if ((a?.bow || a?.hammer) && cutDuration && t < cutDuration) {
         const u = 1 - smooth(0, cutDuration, t)
         target.lerp(cutLook, u)
         eye.lerp(cutEye, u)
         fov = lerp(fov, cutFov, u)
       }
       if (!reduced) {
-        if (id === 'q' && !a.bow && !a.twin && !a.staff)
+        if (id === 'q' && !a.hammer && !a.bow && !a.twin && !a.staff)
           fov += 8 * smooth(0.13, 0.29, t) * (1 - smooth(0.4, 0.94, t))
         eye.x += shake * sin(clock * 109) * 0.099
         eye.y += shake * cos(clock * 132) * 0.087

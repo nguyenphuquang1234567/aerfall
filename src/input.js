@@ -105,7 +105,12 @@ export function bindInput(canvas, state, cam, sfx, pipe, hud) {
     }
     const move = e.currentTarget.dataset.move
     const action = state.g.action
-    if (!move && e.pointerType === 'touch' && action?.bow && action.id === 'r' && action.t < 3.2) {
+    if (
+      !move &&
+      e.pointerType === 'touch' &&
+      action?.id === 'r' &&
+      ((action.bow && action.t < 3.2) || action.hammer)
+    ) {
       act('attack')
     } else if (e.button === 2 || e.button === 1 || (!move && e.pointerType === 'touch')) {
       drag = { id: e.pointerId, x: e.clientX, y: e.clientY }

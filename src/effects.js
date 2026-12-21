@@ -1,3 +1,4 @@
+import { fulmenFX } from './fulmen/fx.js'
 import { velaFX } from './vela/fx.js'
 import { kasaneFX } from './kasane/fx.js'
 import { makeStaffFX } from './aporia/effects.js'
@@ -783,6 +784,7 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
     gold,
     glow,
   })
+  const hammerFX = fulmenFX(scene, pipe, hero, glow)
   const bowFX = velaFX(scene, pipe, hero, glow)
   const twinFX = kasaneFX(scene, pipe, hero, glow)
   const staffFX = makeStaffFX(scene, pipe, hero, glow)
@@ -955,6 +957,7 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
     yozoraFX?.(g)
     staffFX.update(g)
     twinFX.update(g, dt)
+    hammerFX.update(g, dt)
     bowFX.update(g, dt)
     impactAge += dt
     flashLight.intensity = impactScale * 32 * Math.exp(-impactAge * 11)
@@ -962,6 +965,7 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
   return {
     update,
     dispose() {
+      hammerFX.dispose()
       bowFX.dispose()
       twinFX.dispose()
       staffFX.dispose()
@@ -973,6 +977,7 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
     },
     async warmup(camera, renderer) {
       sfx.forEach((o) => (o.visible = true))
+      hammerFX.warm()
       bowFX.warm()
       twinFX.warm()
       await renderer.compileAsync(scene, camera)
@@ -982,6 +987,7 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
         instances.forEach((o) => (o.count = 1))
         pipe.primeEffects()
       } finally {
+        hammerFX.reset()
         bowFX.reset()
         twinFX.reset()
         instances.forEach((o, i) => (o.count = counts[i]))
@@ -989,7 +995,7 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
       }
     },
     hit({ a, big, rapid, i }) {
-      if (a.twin || a.bow || a.staff) return
+      if (a.hammer || a.twin || a.bow || a.staff) return
       impactAge = 0
       impactScale = big ? 1.75 : rapid ? 0.34 : 0.73
       const palette = a.yozora
@@ -1015,6 +1021,7 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
       if (big) burst(2.28, gold, 0, 0.21, 0)
     },
     reset() {
+      hammerFX.reset()
       bowFX.reset()
       twinFX.reset()
       staffFX.reset()

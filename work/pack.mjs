@@ -84,6 +84,7 @@ for (const name of process.argv.slice(2)) {
           'yozora',
           'cindermaw',
           'kasane',
+          'fulmen',
           'vela',
           'vela-cetus',
           'nightbloom',
@@ -101,13 +102,33 @@ for (const name of process.argv.slice(2)) {
     join(),
     prune(),
     // These T3 rigs already carry the original Meshy 4K JPEG.
-    ...(quadSource ? [] : [textureCompress({
-      encoder: sharp,
-      targetFormat: 'jpeg',
-      quality: ['ilyra', 'rig', 'yozora', 'cindermaw'].includes(name) ? 96 : 90,
-      resize: [size, size],
-    })]),
+    ...(quadSource
+      ? []
+      : [
+          textureCompress({
+            encoder: sharp,
+            targetFormat: 'jpeg',
+            quality: ['ilyra', 'rig', 'yozora', 'cindermaw'].includes(name) ? 96 : 90,
+            resize: [size, size],
+          }),
+        ]),
   )
+  if (name === 'fulmen') {
+    // Source grip y = -.30 .. .10. Centre the lower winding in the palm,
+    // narrowing only the leather. Preserve the profile of both striking faces.
+    for (const mesh of root.listMeshes()) {
+      mesh.setName('Fulmen')
+      for (const primitive of mesh.listPrimitives()) {
+        const pos = primitive.getAttribute('POSITION')
+        for (let i = 0; i < pos.getCount(); i++) {
+          const [x, y, z] = pos.getElement(i, [])
+          const end = Math.max(0, Math.min(1, (Math.abs(y + 0.1) - 0.163) / 0.063))
+          const w = 0.93 + 0.55 * end
+          pos.setElement(i, [x * w, (y + 0.219) * 1.34, (z - 0.0003) * w])
+        }
+      }
+    }
+  }
   if (name === 'vela') {
     // Centre the cord winding. Source X points back along the arrow.
     // Trim the oval grip to the glove. Bring both nocks to the brace height.

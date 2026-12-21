@@ -117,7 +117,7 @@ export const navy = [0.006, 0.024, 0.093],
   gold = [1.21, 0.677, 0.184],
   white = [2.3, 3.8, 4.1]
 
-export function batch(root, pipe, name, mode, order, limit) {
+export function batch(root, pipe, name, mode, order, limit, shader = fragmentShader, family = 'Vela') {
   const g = new T.BufferGeometry()
   function attr(name, n) {
     const a = new T.BufferAttribute(new Float32Array(limit * n), n).setUsage(T.DynamicDrawUsage)
@@ -136,7 +136,7 @@ export function batch(root, pipe, name, mode, order, limit) {
       clock: { value: 0 },
     },
     vertexShader,
-    fragmentShader,
+    fragmentShader: shader,
     defines: { [mode]: 1 },
     transparent: true,
     side: T.DoubleSide,
@@ -145,7 +145,7 @@ export function batch(root, pipe, name, mode, order, limit) {
     forceSinglePass: true,
   })
   const mesh = new T.Mesh(g, material)
-  mesh.name = 'Vela • ' + name
+  mesh.name = family + ' • ' + name
   mesh.renderOrder = order
   mesh.frustumCulled = false
   mesh.visible = false
