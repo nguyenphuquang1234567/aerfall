@@ -11,6 +11,7 @@ nav .rift-entry {
 .rift-entry span {
   font: 1.45em var(--font);
 }
+.theatre #swap,
 .theatre .target,
 .theatre .place,
 .theatre:not([data-play='duel']) > :not(.vignette, .menu, #playbill, #overture, #endscreen),
@@ -547,6 +548,45 @@ nav .rift-entry {
   min-height: 3.1em;
   text-wrap: balance;
   align-content: center;
+}
+.weapons {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.28em;
+  max-width: 36em;
+  margin: 0 auto 0.9em;
+  padding: 0.28em;
+  background: #100e20c9;
+  border: 1px solid #ffe6b355;
+  border-radius: 1.5em;
+}
+.weapons button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.36em;
+  color: #ece1da;
+  font: 700 0.7em/1 var(--ui);
+  letter-spacing: 0.04em;
+  border-radius: 2em;
+  padding: 0.42em 0.78em 0.42em 0.56em;
+  min-height: 30px;
+}
+.weapons button svg {
+  width: 1.35em;
+  height: 1.35em;
+  flex: none;
+  color: #ffd996;
+}
+.weapons button:hover {
+  background: #ffead623;
+}
+.weapons button[aria-pressed='true'] {
+  color: #2f171d;
+  background: linear-gradient(106deg, #ffd48e, #fff2c5);
+}
+.weapons button[aria-pressed='true'] svg {
+  color: #3a1a22;
 }
 .difficulty {
   display: inline-flex;

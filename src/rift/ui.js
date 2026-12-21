@@ -1,3 +1,5 @@
+import { kits } from '../combat'
+import { icon } from '../icons'
 import { hardSpells } from '../veil/duel'
 import { holdTime } from '../sayo/duel'
 import { sealPower } from '../clockrose/garden'
@@ -30,6 +32,15 @@ export function riftEntry(state) {
 }
 const fan = `<svg viewBox="0 0 102 58" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M1 33 Q10 4 51 1 Q92 4 101 33 L51 53 Z M7 32 Q51 -18 95 32 L51 51Z"/>${Array.from({ length: 11 }, (_, i) => `<path transform="rotate(${12 * i - 60} 51 53)" d="M51 53L47 20L51 9L55 20Z" />`).join('')}<path d="M40 53L51 47L62 53L51 57Z" fill="currentColor"/></svg>`
 const fmt = new Intl.NumberFormat('en-US').format
+const weaponNames = {
+  skyweaver: ['Skyweaver', 'r'],
+  nightbloom: ['Nightbloom', 'blade'],
+  tideglass: ['Tideglass', 'compass'],
+  vesper: ['Vesper', 'lyre'],
+  cindermaw: ['Cindermaw', 'lion'],
+  aporia: ['Aporia', 'staff'],
+  viridia: ['Viridia', 'orchid'],
+}
 export function riftUI(state, input) {
   const hud = $('#hud')
   const garden = !!state.g.field.clockrose
@@ -99,6 +110,7 @@ export function riftUI(state, input) {
  <div class="bill-rule"><i></i>✦<i></i></div>
  <p>${ferry ? 'Eight souls sleep inside her sword.<br>Tonight, someone pulls her strings.' : veil ? 'She hid the moon behind a looking glass.<br>Something on the other side blinked.' : folio ? 'She drew a sea across the sky.<br>Now something stirs beneath the ink.' : night ? 'The rain stopped for a single breath.<br>Only her shadow crossed the roof.' : garden ? 'She stole a minute from midnight.<br>Every rose has bloomed in it ever since.' : 'The tide has taken the orchestra.<br>She still conducts the final movement.'}</p>
  <p class="signature"></p>
+ <div class="weapons" role="group" aria-label="Choose weapon">${kits.map((id) => { const [label, glyph] = weaponNames[id] || [id, 'r']; return `<button data-weapon="${id}" aria-pressed="${state.g.kit === id}">${icon(glyph)}<span>${label}</span></button>` }).join('')}</div>
  <div class="difficulty" role="group" aria-label="Rift difficulty">
  <button id="normal" aria-pressed="true">Normal</button>
  <button id="hard" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1L15 8 21 5 17 17 12 23 7 17 3 5 9 8Z M12 10L9 14 12 19 15 14Z" fill="currentColor" fill-rule="evenodd"/></svg> Hard</button>
@@ -152,6 +164,28 @@ export function riftUI(state, input) {
   }
   $('#normal').onclick = () => choose(false)
   $('#hard').onclick = () => choose(true)
+  function syncWeapons() {
+    document
+      .querySelectorAll('#playbill .weapons button')
+      .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.weapon === state.g.kit)))
+  }
+  function chooseWeapon(id) {
+    if (state.g.field.state !== 'ready' || !kits.includes(id) || state.g.kit === id) return
+    const url = new URL(location.href)
+    url.searchParams.set('style', id)
+    try {
+      history.replaceState(history.state, '', url.href)
+    } catch {
+      location.replace(url.href)
+      return
+    }
+    state.g.selectKit(id)
+    syncWeapons()
+  }
+  document
+    .querySelectorAll('#playbill .weapons button')
+    .forEach((b) => (b.onclick = () => chooseWeapon(b.dataset.weapon)))
+  syncWeapons()
   syncDifficulty()
   $('#ferry-rift').onclick = () => travel(state, ferry ? 'rift' : 'kurome')
   $('#veil-rift').onclick = () => travel(state, veil ? 'rift' : 'veyra')

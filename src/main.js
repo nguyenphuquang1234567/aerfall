@@ -280,7 +280,10 @@ function start(kit) {
                 ? new Expedition(dispatch, kit)
                 : new Combat(dispatch, kit)
   if (ferry && params.get('opening') === 'stay-with-me') game.field.startWithHome = true
-  if (rift) game.setHard(new URLSearchParams(location.search).get('difficulty') === 'hard')
+  if (rift) {
+    game.lockWeapon = true
+    game.setHard(new URLSearchParams(location.search).get('difficulty') === 'hard')
+  }
   if (game.field) game.field.rebase = cam.rebase
   return game
 }

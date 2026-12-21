@@ -150,6 +150,7 @@ export class Combat {
     this.next = null
     this.kits = kits.map(() => ({ q: 0, e: 0, f: 0, r: 0, dash: 0 }))
     this.pendingSwap = false
+    this.lockWeapon = false
   }
   get staff() {
     return this.kit === 'aporia'
@@ -204,6 +205,7 @@ export class Combat {
     return moveSets[kits.indexOf(this.kit)]
   }
   switchKit() {
+    if (this.lockWeapon) return
     if (this.action) {
       this.pendingSwap = !this.pendingSwap
       this.next = null
@@ -213,6 +215,17 @@ export class Combat {
     this.chain = 0
     this.pendingSwap = false
     this.emit('swap', this.kit)
+  }
+  selectKit(kit) {
+    if (!kits.includes(kit) || this.kit === kit) return false
+    if (this.lockWeapon && this.field && this.field.state !== 'ready') return false
+    if (this.action) return false
+    this.kit = kit
+    this.chain = 0
+    this.pendingSwap = false
+    this.next = null
+    this.emit('swap', this.kit)
+    return true
   }
   get distance() {
     return Math.hypot(this.x, this.z)
