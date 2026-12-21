@@ -794,10 +794,8 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
   function update(g, dt) {
     const a = g.action,
       t = a?.t || 0,
-      id =
-        a?.twin || a?.bow
-          ? null
-          : a?.id,
+      // All kits use the same input IDs. Only the original dash shares Skyweaver's trails.
+      id = g.kit === 'skyweaver' || (a?.id === 'dash' && g.moves.dash === moves.dash) ? a?.id : null,
       sim = g.time
     clock.value = sim
     sfx.forEach((o) => (o.visible = false))

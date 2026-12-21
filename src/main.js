@@ -233,7 +233,11 @@ function dispatch(event, data) {
     data.id === 'r'
   )
     sfx.focus(event === 'start')
-  if (event === 'swap') sfx.play(swapCue[data], 0.47, data === 'nightbloom' ? 1.17 : 1.61)
+  if (event === 'swap') {
+    // Clear queued casts and trails when the swap actually takes effect.
+    fx.reset()
+    sfx.play(swapCue[data], 0.47, data === 'nightbloom' ? 1.17 : 1.61)
+  }
   if (event === 'miss') hud.miss(g)
   if (event === 'cue') sfx.play(...data)
   if (event === 'step') {
