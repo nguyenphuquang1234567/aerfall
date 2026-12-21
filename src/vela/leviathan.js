@@ -1,3 +1,4 @@
+import { breakers } from './breakers.js'
 import * as T from 'three'
 import { V, rng } from '../mesh.js'
 import { smooth, lerp } from '../combat.js'
@@ -59,7 +60,11 @@ void main(){
   col+=vec3(.118,.65,.94)*(rim*rim*rim+.37*caustic)*.71;
   col+=gold*vec3(.63,.29,.03)*(.31+.69*smoothstep(.45,.71,water));
   col+=vec3(.29,.9,1.21)*(1.-smoothstep(.01,.29,min(gap,level)));
-  float unspool=smoothstep(3.583,4.238,clock)*1.73;
+  float wet=smoothstep(3.61,3.86,clock);
+  vec3 lacquer=skinColor*vec3(.047,.08,.11)+vec3(.001,.006,.035);
+  lacquer+=vec3(.65,.132,.024)*gold*rim+vec3(2.17,.69,.1)*rim*rim*rim*rim;
+  col=mix(col,lacquer,wet);
+  float unspool=smoothstep(4.135,4.52,clock)*1.56;
   float edge=water+.046*level-unspool;
   if(edge<0.)discard;
   col+=vec3(2.46,1.62,.63)*(1.-smoothstep(.0,.087,edge))*step(.001,unspool);
@@ -90,7 +95,7 @@ void main(){
   c=c*vec3(1.42,1.23,1.36)+vec3(.027,.096,.167);
   gl_FragColor=vec4(c,opacity*smoothstep(.0,.12,gap));
 }`
-export function leviathan(root, pipe, bow, brass, sea) {
+export function leviathan(root, pipe, bow, brass, sea, swell) {
   const whale = bow.cetus.scene.getObjectByProperty('isMesh', true)
   const texture = whale.material.map
   const clock = { value: 0 },
@@ -198,33 +203,7 @@ export function leviathan(root, pipe, bow, brass, sea) {
     }
   }
   const blueish = [0.017, 0.37, 0.5]
-  function spindrift(t, b) {
-    const age = t - 3.66
-    if (age < 0) return
-    const rise = smooth(0, 0.256, age)
-    const k = 1 - smooth(0.172, 1.15, age)
-    if (!k) return
-    for (let side = -1; side <= 1; side += 2) {
-      // Each bow wave peels off its own side. Keep the channel between them open.
-      const out = side * (0.67 + rise * 2.24 + age * 1.46)
-      at.set(cos(b) * out - sin(b) * 1.26, 0, -sin(b) * out - cos(b) * 1.26)
-      surf(sea, at, b + side * 1.21, t, 4.3 + rise * 2.37, 1.4 + age * 2.2, (0.31 + rise * 4.84) * k, k)
-    }
-    for (let i = 0; i < spray.length; i++) {
-      const f = spray[i]
-      const u = max(0, age - f.lag * 0.48)
-      if (!u) continue
-      const a = b + f.x * tau
-      const r = (4 + f.s * 11) * u
-      const y = 1 + (5 + f.y * 11) * u - 16 * u * u
-      if (y < 0) continue
-      const scale = k * (0.069 + 0.14 * f.s)
-      p.set(sin(a) * r, y, cos(a) * r)
-      q.set(p.x + sin(a) * scale, p.y + (1.63 - 4 * u) * scale, p.z + cos(a) * scale)
-      if (i % 9 === 0) star(brass, p, scale * 0.43, scale * 2.4, k)
-      else brass.point(p, q, 0.39 * scale, i % 3 ? aqua : amber, i % 3 ? white : hot, k)
-    }
-  }
+  const finale = breakers(swell, brass, pipe.touch)
   return {
     warm() {
       stage.visible = arch.visible = whale.visible = true
@@ -268,15 +247,20 @@ export function leviathan(root, pipe, bow, brass, sea) {
       stage.visible = true
       stage.rotation.y = b
       stage.updateWorldMatrix(true, false)
-      whale.visible = t < 4.228
+      whale.visible = t < 4.52
       const climb = smooth(1.16, 2.72, t),
         bank = smooth(2.24, 3.178, t),
         dive = smooth(3.201, 3.764, t)
       const length = 13.49 + 1.22 * bank
       whale.scale.setScalar(length)
-      const yaw = 1.24 + 0.51 * climb - 0.83 * bank
+      const yaw = 1.24 + 0.51 * climb - 0.83 * bank - 0.77 * smooth(3.54, 4.19, t)
       const pitch = -0.52 + 0.51 * climb + 0.29 * bank + 1.134 * dive
-      whale.rotation.set(pitch, yaw, -0.24 - 0.36 * climb + 0.19 * bank + 0.49 * dive, 'YXZ')
+      whale.rotation.set(
+        pitch,
+        yaw,
+        -0.24 - 0.36 * climb + 0.19 * bank + 0.49 * dive - 0.19 * smooth(3.71, 4.14, t),
+        'YXZ',
+      )
       // Bring the snout to the target at the strike. The fluke carries
       // through and dissolves last, behind the two walls of spray.
       const shift = smooth(3.12, 3.66, t)
@@ -285,7 +269,8 @@ export function leviathan(root, pipe, bow, brass, sea) {
         lerp(-10.3 + 11.41 * climb, -sin(yaw) * cos(pitch) * nose, shift),
         lerp(-0.92 + 7.63 * climb, 1.34 + sin(pitch) * nose, shift) +
           2.11 * sin(PI * shift) -
-          10.5 * smooth(3.655, 4.28, t),
+          9.36 * smooth(3.656, 4.034, t) -
+          4.85 * smooth(4.084, 4.515, t),
         lerp(-3.35 + 0.67 * climb, -cos(yaw) * cos(pitch) * nose, shift),
       )
       bowOfHeaven(t, a.caught)
@@ -295,14 +280,13 @@ export function leviathan(root, pipe, bow, brass, sea) {
         at.set(-4.6, 0, -2.3).applyQuaternion(stage.quaternion)
         surf(sea, at, b - PI * 0.5, t, 10, 2.48, 3.71 * breach, breach)
       }
-      // The two halves of the waterline retract to a silent seam before
-      // the dive, then separate down the length of the arena.
+      // The two halves of the waterline retract to the shot axis.
       const wind = smooth(2.56, 3.183, t) * (1 - smooth(3.234, 3.68, t))
       if (wind) {
         at.set(0, 0.028, 0)
         surf(sea, at, b, t, 10.6, 4.85 - 4.31 * wind, wind * 0.8, wind)
       }
-      spindrift(t, b)
+      if (t > 3.2) finale(t, b, a.caught)
     },
   }
 }

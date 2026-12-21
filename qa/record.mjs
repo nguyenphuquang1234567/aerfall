@@ -9,8 +9,10 @@ const b = await chromium.launch({
 })
 const fullRift = process.argv.includes('--vela-clear')
 const bowFight = fullRift || process.argv.includes('--vela-duel')
-const bowField = process.argv.includes('--vela-field')
-const bow = bowField || bowFight || process.argv.includes('--vela')
+const bowRun = process.argv.includes('--vela-run')
+const bowField = bowRun || process.argv.includes('--vela-field')
+const finale = process.argv.includes('--vela-finale')
+const bow = finale || bowField || bowFight || process.argv.includes('--vela')
 const fight = process.argv.includes('--kasane-duel')
 const twin = fight || process.argv.includes('--kasane')
 const cinder = process.argv.includes('--cindermaw')
@@ -19,11 +21,18 @@ const staff = staffVfx || process.argv.includes('--aporia')
 const portrait = (bow || staffVfx) && process.argv.includes('--portrait')
 const touch = portrait || ((staff || twin || bow) && process.argv.includes('--touch'))
 const dir = bowField
-  ? 'work/record/vela/field-film'
+  ? 'work/record/vela/' + (bowRun ? 'running' : 'field-film')
   : bowFight
     ? 'work/record/vela/' + (fullRift ? 'clear' : 'duel')
     : bow
-      ? 'work/record/vela/' + (portrait ? 'portrait-film' : touch ? 'mobile-film' : 'film')
+      ? 'work/record/vela/' +
+        (finale
+          ? 'finale' + (portrait ? '-portrait' : touch ? '-touch' : process.env.NOBLOOM ? '-ink' : '')
+          : portrait
+            ? 'portrait-film'
+            : touch
+              ? 'mobile-film'
+              : 'film')
       : twin
         ? 'work/record/kasane/' + (fight ? 'duel' : touch ? 'mobile-film' : 'film')
         : staff
@@ -41,6 +50,7 @@ try {
       : touch
         ? { width: 844, height: 390 }
         : { width: 1280, height: 720 },
+    reducedMotion: process.env.QUIET ? 'reduce' : 'no-preference',
     deviceScaleFactor: 1,
     hasTouch: touch,
     isMobile: touch,
@@ -141,7 +151,91 @@ try {
     maxHeight: portrait ? 844 : 720,
     everyNthFrame: 1,
   })
-  if (bowField) await velaField(page, dir)
+  if (finale) {
+    await page.evaluate((ink) => {
+      if (ink) qa.pipe.bloom.value = 0
+      const report = (window.fin = {
+        idle: { ...qa.pipe.stats },
+        peak: {},
+        samples: [],
+        sounds: [],
+        bad: 0,
+      })
+      const { sfx } = qa,
+        play = sfx.play.bind(sfx)
+      sfx.play = (id, ...args) => {
+        const voice = play(id, ...args)
+        if (id.startsWith('vl_')) {
+          if (!voice?.buffer.duration || sfx.ctx.state !== 'running') report.bad++
+          report.sounds.push([id, qa.g.action?.t])
+        }
+        return voice
+      }
+      function sample() {
+        const a = qa.g.action
+        if (a?.id === 'r') {
+          for (const key of ['fx', 'tris', 'calls', 'geo', 'textures'])
+            report.peak[key] = Math.max(report.peak[key] || 0, qa.pipe.stats[key])
+          const water = qa.effects.getObjectByName('Vela • Daybreak')
+          if (water.visible && water.geometry.drawRange.count > water.geometry.attributes.position.count)
+            report.bad++
+          report.samples.push([a.t, qa.pipe.stats.fx, water.visible])
+        }
+        requestAnimationFrame(sample)
+      }
+      sample()
+    }, !!process.env.NOBLOOM)
+    await wait(420)
+    if (touch) await page.tap('.skill.r')
+    else await key('r')
+    await page.waitForFunction(() => qa.g.action?.t > 2.83)
+    if (touch) {
+      const { width, height } = page.viewportSize()
+      await page.touchscreen.tap(width * 0.5, height * 0.5)
+    } else await key('j')
+    await page.waitForFunction(() => qa.g.action?.caught)
+    await page.waitForFunction(() => !qa.g.action)
+    await wait(560)
+    const result = await page.evaluate(() => ({
+      ...fin,
+      final: { ...qa.pipe.stats },
+      hits: qa.g.hits,
+      caught: !!qa.g.pin?.caught,
+      water: qa.effects.getObjectByName('Vela • Daybreak').visible,
+    }))
+    fs.writeFileSync(dir + '/run.json', JSON.stringify(result, null, 2))
+    if (
+      result.hits !== 2 ||
+      !result.caught ||
+      result.water ||
+      result.bad ||
+      result.peak.fx > (touch ? 20 : 45)
+    )
+      throw Error('Vela finale failed')
+    console.log(result.idle, result.peak, result.final)
+  } else if (bowRun) {
+    await wait(390)
+    await page.keyboard.down('d')
+    await wait(1620)
+    await page.keyboard.down('w')
+    await wait(520)
+    await page.keyboard.up('d')
+    await wait(1290)
+    await page.keyboard.up('w')
+    await wait(440)
+    await page.keyboard.down('a')
+    await wait(1390)
+    await page.keyboard.down('w')
+    await wait(780)
+    await page.keyboard.up('a')
+    await wait(570)
+    await page.keyboard.down('j')
+    await wait(900)
+    await page.keyboard.up('j')
+    await wait(1320)
+    await page.keyboard.up('w')
+    await wait(720)
+  } else if (bowField) await velaField(page, dir)
   else if (fullRift) await clearRift(page, dir)
   else if (bowFight) await velaDuel(page, dir)
   else if (fight) await duel(page, dir)

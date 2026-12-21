@@ -331,6 +331,7 @@ export function pipeline(renderer, scene, effects, camera) {
       impulse = power
     },
     vlSky,
+    touch,
     staffAtlas: sky.atlas.value,
     staffAxes: camera.matrixWorld,
     sceneColor: { value: opaque.texture },
@@ -410,9 +411,9 @@ export function pipeline(renderer, scene, effects, camera) {
           -view.set(g.x, 1.32 + (g.field?.elevation || 0), g.z).applyMatrix4(camera.matrixWorldInverse).z,
           -view.set(0, 1.1, 0).applyMatrix4(camera.matrixWorldInverse).z,
         )
-        const print = !reduced && g.action.confirmed & 2 ? 1 - smooth(0.037, 0.069, age) : 0
+        const print = !reduced && g.action.confirmed & 2 ? 1 - smooth(0.023, 0.048, age) : 0
         vlTide.value.set(
-          smooth(0.09, 1.18, t) * (1 - smooth(4.03, 5.15, t)),
+          smooth(0.09, 1.18, t) * (1 - smooth(4.4, 5.145, t)),
           t,
           smooth(0.64, 3.12, t),
           print,
@@ -509,7 +510,7 @@ export function pipeline(renderer, scene, effects, camera) {
       flash.value =
         strength *
         (1 - smooth(0, 0.085, age)) *
-        (reduced ? 0.026 : g.staff && !incoming ? 0.055 : cast ? 0.1 : 0.2)
+        (reduced ? 0.026 : (g.staff || (g.bow && t)) && !incoming ? 0.055 : cast ? 0.1 : 0.2)
       wave.value = ripple && age < 0.52 && strength > 0.4 && !reduced ? Math.sqrt(age / 0.52) : 0
       heroView.value
         .set(g.x, 0.94 + (g.field?.elevation || 0), g.z)

@@ -166,8 +166,8 @@ export function harpoon(brass, from, to, scale, alpha) {
     brass.vertex(barb, aqua, alpha)
     fletch
       .copy(from)
-      .addScaledVector(dir, 0.05 * scale)
-      .addScaledVector(at, 0.045)
+      .addScaledVector(dir, 0.071 * scale)
+      .addScaledVector(at, 0.019)
     tip.copy(from).addScaledVector(dir, 0.173 * scale)
     brass.vertex(from, navy, alpha)
     brass.vertex(tip, amber, alpha)

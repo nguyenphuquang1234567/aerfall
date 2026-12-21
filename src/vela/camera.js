@@ -18,7 +18,7 @@ export function bowShot(g, aspect, path, look, eye, target, fov, reduced) {
     view = 47
   if (a.id === 'r') {
     const enter = smooth(0, reduced ? 0.98 : 0.185, t)
-    const exit = smooth(4.04, 5.147, t)
+    const exit = smooth(4.32, 5.147, t)
     amount = enter * (1 - exit)
     if (reduced) {
       focus = 1.1
@@ -42,17 +42,21 @@ export function bowShot(g, aspect, path, look, eye, target, fov, reduced) {
         draw = smooth(2.28, 3.174, t)
       const loose = smooth(3.21, 3.65, t),
         breakers = smooth(3.661, 4.192, t)
-      focus = 0.4 + 1.26 * draw - 1.48 * loose + 1.25 * breakers
-      angle = -0.54 + 0.815 * soar + 0.33 * draw - 0.61 * loose - 0.21 * breakers
+      // Offset the camera from the steering side. Liora and the
+      // target should read as separate shapes against the opening sky.
+      const side = a.helm > 0.2 ? -1 : 1
+      focus = 0.4 + 1.26 * draw - 1.4 * loose + 0.29 * breakers
+      angle = -0.54 + 0.815 * soar + 0.33 * draw + (side * 0.34 - 0.605) * loose - side * 0.12 * breakers
       d =
         11.2 +
         3.46 * soar -
         2.81 * draw -
-        3.62 * loose +
-        2.86 * breakers +
+        3.08 * loose +
+        2.58 * breakers +
         pad * (1.92 + 0.93 * draw * (1 - loose))
-      up = 1.32 - 0.34 * soar + 3.83 * draw - 3.39 * loose + 1.68 * breakers
-      high = 2.89 + 1.24 * soar - 1.01 * draw - 1.61 * loose + 0.61 * breakers
+      up = 1.32 - 0.34 * soar + 3.83 * draw - 3.18 * loose + 0.58 * breakers
+      high = 2.89 + 1.24 * soar - 1.01 * draw - 0.88 * loose + 0.35 * breakers
+      if (portrait) high += 1.86 * loose
       view = 54 - 6 * draw + 10 * loose
     }
   } else {

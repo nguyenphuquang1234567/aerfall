@@ -17,8 +17,9 @@ export function velaFX(scene, pipe, hero, glow) {
   const silk = batch(root, pipe, 'Lateen', 'SAIL', 10, 5800)
   const sea = batch(root, pipe, 'Whitecaps', 'SEA', 9, 14400)
   const line = batch(root, pipe, 'Stay', 'SOLID', 14, 2600)
-  const parts = [brass, silk, sea, line]
-  const cetus = leviathan(root, pipe, bow, brass, sea)
+  const swell = batch(root, pipe, 'Daybreak', 'BREAKER', 8, pipe.touch ? 11200 : 26880)
+  const parts = [brass, silk, sea, line, swell]
+  const cetus = leviathan(root, pipe, bow, brass, sea, swell)
   const moor = new V(),
     pin = new V(),
     from = new V(),
@@ -119,8 +120,10 @@ export function velaFX(scene, pipe, hero, glow) {
     const t = a.t,
       u = clamp((t - m.release) / (m.hit[0] - m.release)),
       heavy = a.id === 'q',
-      scale = heavy ? 1.56 + 1.12 * smooth(0.0, 0.61, u) : 1
-    const opacity = smooth(0.015, 0.081, t) * (1 - smooth(m.hit[0], m.hit[0] + 0.059, t))
+      // Keep the flukes forward of the grip until the shaft clears it.
+      scale = heavy ? 0.65 + 2.03 * smooth(0, 0.61, u) : 0.56 + 0.44 * smooth(0, 0.46, u)
+    const opacity =
+      (t < m.release ? smooth(0.45, 0.95, bow.hook) : 1) * (1 - smooth(m.hit[0], m.hit[0] + 0.059, t))
     if (!opacity) return
     if (t < m.release || a !== released) {
       launch.copy(bow.nock)
@@ -131,7 +134,7 @@ export function velaFX(scene, pipe, hero, glow) {
     }
     if (t < m.release) {
       harpoon(brass, launch, barb, scale, opacity)
-      star(brass, bow.rest, 0.045 * bow.flex, 0.286 * bow.flex, opacity)
+      star(brass, bow.rest, 0.016 * bow.flex, 0.134 * bow.flex, opacity)
     } else {
       aim.set(0, 1.16 + (g.field?.target?.airY || 0), 0)
       at.lerpVectors(barb, aim, u)
@@ -205,7 +208,7 @@ export function velaFX(scene, pipe, hero, glow) {
       const t = g.time,
         a = g.action,
         id = a?.id
-      for (const p of parts) p.begin(t)
+      for (const p of parts) p.begin(id === 'r' ? a.t : t)
       viewAxes(pipe)
       cetus.hide()
       // Actual, flexing recurve nocks and the release hand, measured after IK.
@@ -244,6 +247,13 @@ export function velaFX(scene, pipe, hero, glow) {
         glow.intensity =
           (1.62 * bow.flex * bow.flex + 1.2 * smooth(0.0, 0.138, a.t)) *
           (1 - smooth(m.hit.at(-1), m.length, a.t))
+        if (id === 'r' && a.t > 3.38) {
+          const strike = smooth(3.61, 3.69, a.t) * (1 - smooth(3.73, 4.22, a.t))
+          glow.position.set(0, 1.61, 0)
+          glow.color.set(0xff9b38)
+          glow.intensity = 14.8 * strike
+          if (a.t < 3.66) pipe.focusImpact(0, 1.12, 0, a.t - 3.66, 0.95, false)
+        }
       }
       contact(g)
       for (const part of parts) part.end()

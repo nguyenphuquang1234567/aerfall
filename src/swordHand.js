@@ -10,6 +10,23 @@ const curl = {
   Ring: [40, 27, 85],
   Pinky: [59, 30, 73],
 }
+// Fit the smaller oval winding on Vela, from knuckle to fingertip.
+const bowGrip = {
+  Index: [36.24, 24.08, 53.57],
+  Middle: [51.04, 19.32, 66.14],
+  Ring: [50.87, 15, 67.42],
+  Pinky: [49.67, 15, 15.11],
+  Thumb: [6.57, 58, 42.92],
+}
+// Hook the string with the first two fingers and keep the lower two
+// relaxed underneath it. The string passes between index and middle.
+const bowHook = {
+  Index: [29, 51, 53],
+  Middle: [36, 56, 49],
+  Ring: [41, 40, 52],
+  Pinky: [49, 39, 44],
+  Thumb: [24, 24, 28],
+}
 // Convert rotations about the mesh bind axes to each Meshy joint's own frame.
 function makeFingers(nodes) {
   const digits = []
@@ -26,7 +43,16 @@ function makeFingers(nodes) {
           angle = [33.2, 18.7, 20.6][i]
         } else angle = curl[name][i]
         axis.applyQuaternion(bone.rest.clone().invert())
-        digits.push({ bone, name, axis, a: angle * rad, right: sign === 1, thumb: name === 'Thumb', i })
+        digits.push({
+          bone,
+          name,
+          axis,
+          a: angle * rad,
+          grip: (sign === 1 ? bowHook : bowGrip)[name][i] * rad,
+          right: sign === 1,
+          thumb: name === 'Thumb',
+          i,
+        })
       }
     }
   }
@@ -46,7 +72,7 @@ function makeFingers(nodes) {
         pluck = Math.max(pluck, smooth(-0.06, 0.006, age) * (1 - smooth(0.008, 0.094, age)))
       }
     }
-    for (const { bone, name, axis, a, right, thumb, i } of digits) {
+    for (const { bone, name, axis, a, grip, right, thumb, i } of digits) {
       const curl =
         g.vesper && active && right
           ? name === 'Index'
@@ -56,13 +82,13 @@ function makeFingers(nodes) {
       const w = g.bow
         ? right
           ? active
-            ? flex
-            : 0.24
+            ? lerp(name === 'Pinky' ? 0.49 : name === 'Ring' ? 0.36 : 0.19, 1, flex)
+            : 0.24 + 0.27 * amount
           : 1
         : g.twin || (right && (g.sword || g.staff))
           ? 1
           : curl * (thumb ? 0.43 : 1.21 - i * 0.14)
-      bone.quaternion.copy(bone.base).multiply(q.setFromAxisAngle(axis, a * w))
+      bone.quaternion.copy(bone.base).multiply(q.setFromAxisAngle(axis, (g.bow ? grip : a) * w))
     }
   }
 }

@@ -3,6 +3,17 @@ set -eu
 clip=Aerfall.mp4
 dir=work/record
 if [ "${1:-}" = --vela-clear ]; then clip=Aerfall-Vela-Ilyra.mp4; dir=work/record/vela/clear; fi
+if [ "${1:-}" = --vela-finale ]; then
+  case "${2:-}" in
+    --touch) clip=Aerfall-Vela-Finale-Touch.mp4; dir=work/record/vela/finale-touch ;;
+    --portrait) clip=Aerfall-Vela-Finale-Portrait.mp4; dir=work/record/vela/finale-portrait ;;
+    *)
+      clip=Aerfall-Vela-Finale.mp4; dir=work/record/vela/finale
+      if [ -n "${NOBLOOM:-}" ]; then clip=Aerfall-Vela-Finale-Ink.mp4; dir=work/record/vela/finale-ink; fi
+      ;;
+  esac
+fi
+if [ "${1:-}" = --vela-run ]; then clip=Aerfall-Vela-Run.mp4; dir=work/record/vela/running; fi
 if [ "${1:-}" = --vela-field ]; then clip=Aerfall-Vela-Field.mp4; dir=work/record/vela/field-film; fi
 if [ "${1:-}" = --vela-duel ]; then clip=Aerfall-Vela-Duel.mp4; dir=work/record/vela/duel; fi
 if [ "${1:-}" = --vela ]; then

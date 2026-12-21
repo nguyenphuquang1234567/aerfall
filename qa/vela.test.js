@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { Combat } from '../src/combat.js'
+import { Gait, bowStride, cycleDistance } from '../src/gait.js'
 import { Expedition } from '../src/expedition/field.js'
 import { BossRift } from '../src/rift/duel.js'
 import { atCrest, bowCues, bowMoves, gap, hasReturn, strung, pinLife } from '../src/vela/moves.js'
@@ -45,6 +46,20 @@ function setup(Type = Combat, hz = 60) {
   }
   return { g, f, hit, sounds, splash, until, cast, advance }
 }
+test('Vela limits sprint cadence while retaining movement speed and alternating footfalls', () => {
+  for (const hz of [30, 60, 120]) {
+    const gait = new Gait(),
+      steps = []
+    for (let i = 0; i < hz; i++)
+      gait.advance(7.9 / hz, 1 / hz, true, (_, side) => steps.push(side), bowStride)
+    assert.deepEqual(steps, ['left', 'right', 'left', 'right'])
+    assert(Math.abs(gait.speed - 7.9) < 1e-6)
+    assert(Math.abs(gait.phase - 0.04) < 1e-6)
+    const phase = gait.phase
+    gait.advance(0.1, 1 / hz, false, () => {})
+    assert(Math.abs(gait.phase - phase - 0.1 / cycleDistance) < 1e-6)
+  }
+})
 test('Vela uses a finite cable, even when the endpoints coincide', () => {
   assert.equal(gap(0, 0, 3, 0, 6, 0), 3)
   assert.equal(gap(0, 0, 3, 4, 3, 4), 5)

@@ -2,6 +2,10 @@
 // One cycle spans the 19 intervals between the first and last keys, not the lead-in.
 export const runSpeed = 5.3
 export const cycleDistance = 2.92
+const standard = { distance: cycleDistance, maxRate: Infinity }
+// The bow run uses a longer step at normal speed. Limit cadence at
+// full sprint so the upper body can carry the riser through each step.
+export const bowStride = { distance: 3.32, maxRate: 2.04 }
 // First sole contact measured on the skinned boots in qa/sole-scan.mjs.
 const contacts = [
   { phase: 6.1 / 19, side: 'left' },
@@ -33,7 +37,7 @@ export class Gait {
   phase = 0
   speed = 0
   idle = 0
-  advance(distance, dt, moving, emit) {
+  advance(distance, dt, moving, emit, stride = standard) {
     if (dt <= 0) return
     this.speed = distance / dt
     if (this.speed < 0.12) {
@@ -43,7 +47,7 @@ export class Gait {
     }
     this.idle = 0
     const before = this.phase
-    const end = before + distance / cycleDistance
+    const end = before + Math.min(distance / stride.distance, dt * stride.maxRate)
     this.phase = end % 1
     if (!moving || this.speed < 0.55) return
     for (const contact of contacts) {

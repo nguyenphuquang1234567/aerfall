@@ -279,6 +279,7 @@ export function makeHero(
     qFore = new T.Quaternion()
   let lastKit = null
   let runAmount = 0,
+    plantTime = 0,
     last = null,
     crossfade = 0,
     from = prev.map((q) => q.clone()),
@@ -309,6 +310,7 @@ export function makeHero(
         for (let i = 0; i < props.length; i++) props[i].scale.copy(baseScales[i])
       }
       if (last !== a || lastKit !== g.kit || (down && !fallen)) {
+        plantTime = g.bow && a && lastKit === g.kit && !last && runAmount > 0.01 ? 0.12 : 0
         lastKit = g.kit
         last = a
         crossfade = a?.id === 'dash' ? 0.045 : 0.09
@@ -324,6 +326,7 @@ export function makeHero(
       if (g.cinder && a?.id !== 'dash') cinderPose(a, t, p)
       const speed = g.gait.speed
       runAmount = a ? 0 : lerp(runAmount, clamp(speed / 4.3), 1 - Math.exp(-dt * 23))
+      if (g.bow && (runAmount < 0.001 || runAmount > 0.999)) runAmount = Math.round(runAmount)
       if (g.bow) bowPose(a, t, p, runAmount, g.gait.phase)
       else if (g.twin) twinPose(a, t, p, runAmount, g.gait.phase)
       else if (g.staff) staffPose(a, t, p)
@@ -395,12 +398,22 @@ export function makeHero(
       // Solve planted feet against the already blended pelvis. Blending
       // knee quaternions afterwards would pull planted boots through stone.
       if (plants) {
+        if (plantTime > 0) {
+          plantTime = Math.max(0, plantTime - dt)
+          bow.land(plants, smooth(0, 0.12, plantTime))
+        }
         leg(nodes, true, p, plants[1])
         leg(nodes, false, p, plants[0])
       }
+      // Fade from planted combat feet into the rig's coordinated pelvis,
+      // shoulder and foot tracks before solving Vela's hand targets.
+      if (g.bow && runAmount && !down) {
+        run(g.gait.phase, runAmount)
+        bow.stride(runAmount)
+      }
+      bow.pose(g, p, dt, runAmount)
       blade.pose(g, p, runAmount, dt)
       twin.pose(g, p, dt)
-      bow.pose(g, p, dt)
       vesper.pose(g, p, runAmount, dt)
       if (down) {
         runAmount = 0

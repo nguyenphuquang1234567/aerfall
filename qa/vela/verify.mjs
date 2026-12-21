@@ -67,28 +67,38 @@ try {
   await page.waitForFunction(() => !qa.g.action)
   assert(await page.evaluate(() => qa.g.pin && !qa.g.pin.caught && qa.g.hits === 2))
   await page.evaluate(() => qa.freeze())
-  // Replay after another cast to detect leaking camera kick or stale beam vertices.
-  report.replay = await page.evaluate(() => {
-    const snapshot = () => {
-      qa.sample('r', 2.84)
-      const mesh = qa.effects.getObjectByName('Vela • Goldwork')
-      const positions = mesh.geometry.attributes.position.array
-      return [
-        ...qa.camera.matrixWorld.elements,
-        ...qa.hero.bow.nock.toArray(),
-        ...positions.subarray(0, mesh.geometry.drawRange.count * 3),
-      ]
-    }
-    const first = snapshot()
-    qa.sample('f', 0.459)
-    const second = snapshot()
-    return {
-      count: first.length,
-      delta: first.reduce((n, v, i) => Math.max(n, Math.abs(v - second[i])), 0),
-    }
-  })
-  console.log('reset delta', report.replay)
-  assert(report.replay.count > 100 && report.replay.delta < 1e-4)
+  // Replay both the loaded bow and the rolling surf after a different cast.
+  for (const [label, name, time, minimum] of [
+    ['replay', 'Goldwork', 2.84, 100],
+    ['daybreak', 'Daybreak', 4.18, 50000],
+  ]) {
+    report[label] = await page.evaluate(
+      ([name, time]) => {
+        const snapshot = () => {
+          qa.sample('r', time)
+          const mesh = qa.effects.getObjectByName('Vela • ' + name)
+          if (!mesh.visible) throw Error('Missing ' + name + ' at ' + time)
+          const positions = mesh.geometry.attributes.position.array
+          return [
+            ...qa.camera.matrixWorld.elements,
+            ...qa.hero.bow.nock.toArray(),
+            ...positions.subarray(0, mesh.geometry.drawRange.count * 3),
+          ]
+        }
+        const first = snapshot()
+        qa.sample('f', 0.459)
+        const second = snapshot()
+        if (first.length !== second.length) throw Error('Geometry changed for ' + name)
+        return {
+          count: first.length,
+          delta: first.reduce((n, v, i) => Math.max(n, Math.abs(v - second[i])), 0),
+        }
+      },
+      [name, time],
+    )
+    console.log(name, 'reset delta', report[label])
+    assert(report[label].count > minimum && report[label].delta < 1e-4)
+  }
   report.framing = {}
   for (const [width, height] of [
     [1280, 720],

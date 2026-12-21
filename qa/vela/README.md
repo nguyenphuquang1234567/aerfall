@@ -1,8 +1,8 @@
 # Vela · The Sea Above
 
-[Play offline](../../Aerfall-Vela.html) · [Controls](../../README.md#vela--bow) · [Training](../../Aerfall-Vela.mp4) · [Full Ilyra fight](../../Aerfall-Vela-Ilyra.mp4) · [Ilyra excerpt](../../Aerfall-Vela-Duel.mp4) · [Expeditions](../../Aerfall-Vela-Field.mp4) · [Landscape](../../Aerfall-Vela-Touch.mp4) · [Portrait](../../Aerfall-Vela-Portrait.mp4)
+[Play offline](../../Aerfall-Vela.html) · [Controls](../../README.md#vela--bow) · [Finale](../../Aerfall-Vela-Finale.mp4) · [Combo](../../Aerfall-Vela.mp4) · [Running shots](../../Aerfall-Vela-Run.mp4) · [Draw comparison](../../Aerfall-Vela-Shot.mp4) · [Stride comparison](../../Aerfall-Vela-Stride.mp4)
 
-![Liora draws the sky bow in Cloudspire Terrace](arch.jpg)
+![Cetus dives between two waves at sunrise](daybreak.jpg)
 
 ## The line
 
@@ -14,6 +14,10 @@ The [simulation](../../src/vela/moves.js) stores the mooring in world coordinate
 
 The [pose tracks](../../src/vela/pose.js) carry hip compression, shoulder counter-rotation, draw-hand travel and glove roll. Two [arm solvers](../../src/vela/rig.js) run after the base pose blends. The left glove holds the grip. The right glove carries the moving nock until release. Both limb tips flex with the draw and the string vibrates after the glove opens. The shared foot solver keeps support points in world space, including during lateral shots.
 
+During the run, Liora carries the bow low. The free arm swings from the shoulder with a delayed bend at the elbow. Ankle targets blend into the shooting stance over 120 ms. The left fingers wrap around the oval leather grip. At full draw the right wrist follows the arrow shaft to a point beside the jaw. On release the fingers relax and the glove trails back along the cheek as the string snaps forward.
+
+![Liora draws to her cheek with bloom off](draw.jpg)
+
 Times below are action seconds. Contact holds pause that clock. The four effects use the same depth-tested HDR stage, pooled ribbons and triangle batches, swept key light and optical impact pass. Bloom starts at 1.05 and mixes at 0.34. Desktop uses two samples for the opaque pass, touch uses one sample per pixel. The sea shader advects two phases of the shared flow atlas and softens foreground foam over the player. Reduced motion keeps a wider shot, disables the hard profile cut, roll and impact print, and preserves input timing.
 
 | Move | Shape and value | Gather | Tell | Contact | Carry | Settle |
@@ -21,7 +25,15 @@ Times below are action seconds. Contact holds pause that clock. The four effects
 | Sounding | Ink shaft, copper flukes, gold tip | Crouch and draw at 0.092 | Open the flukes at 0.233 | Embed at 0.357 | A wake runs to the anchor | 0.804, line stays |
 | Crosswind | Navy seams, vermilion and ivory sailcloth, gold mast | Low pivot at 0.046 | Catch wind at 0.241 | Bell at 0.294 | Hook until 0.538 or land a second hit at 0.679 | Reef by 0.897, recover at 0.995 |
 | Keelhaul | Twin dark outriggers, turquoise wake, pearl vanes | Fold at 0.096 | Release at 0.15 | Cross at 0.348 | Exchange ends, reach the far point at 0.562 | Fins disappear by 0.832, recover at 0.864 |
-| The Sea Above | Prussian sea, gilded Cetus, hot ivory string | Profile draw through 1.19 | Breach and raise the arena bow | Catch from 2.615 to 3.18, release at 3.2, strike at 3.66 | Split the surf and rethread at 4.05 | Return to the arena by 5.18 |
+| The Sea Above | Prussian sea, gilded Cetus, hot ivory string | Profile draw through 1.19 | Breach and raise the arena bow | Catch from 2.615 to 3.18, release at 3.2, strike at 3.66 | Frame the tail against sunrise and rethread at 4.05 | Return to the arena by 5.18 |
+
+### Daybreak
+
+The last draw squeezes the ocean into a gold seam. On impact a brief ink impression traces the shape of the bow. Cetus dives through the target and its tail turns across the sun. Two [curling waves](../../src/vela/breakers.js) separate along the shot axis. The fins of 15 flying fish catch the light as the crests fall. Catch the second draw with J for a larger school of 23 and a powered return line. Two panned passes from the existing Stable Audio 3 recordings follow the fish.
+
+Cetus, the fish, the moving wave surfaces and the spray are 3D. The [sky, distant hills and reflection](../../src/vela/sea.js) are shaded in screen space around the projected target. [Foam](../../src/vela/cloth.js) fades where it would obscure Liora, using the opaque depth so steering across the foreground leaves the distant crest intact. The sun fades back to the terrace while the new pin stays in play.
+
+[No bloom](../../Aerfall-Vela-Finale-Ink.mp4) · [Touch landscape](../../Aerfall-Vela-Finale-Touch.mp4) · [Reduced motion portrait](../../Aerfall-Vela-Finale-Portrait.mp4)
 
 ![Liora banks the sail beside the anchor](sail.jpg)
 
@@ -41,11 +53,19 @@ npm run offline
 npm run dev -- --port 5192 --strictPort
 # In another shell
 export BASE=http://127.0.0.1:5192/
+node qa/vela/stride.mjs
+node qa/vela/grip.mjs
+for rate in 30 60 120; do HZ=$rate node qa/vela/draw.mjs draw-$rate; done
 node qa/vela/measure.mjs
 node qa/vela/verify.mjs
 node qa/vela/field.mjs
 node qa/vela/frames.mjs
 TOUCH=1 QUIET=1 NOBLOOM=1 W=390 H=844 node qa/vela/frames.mjs quiet
+sh qa/video.sh --vela-run
+sh qa/video.sh --vela-finale
+NOBLOOM=1 sh qa/video.sh --vela-finale
+sh qa/video.sh --vela-finale --touch
+QUIET=1 sh qa/video.sh --vela-finale --portrait
 sh qa/video.sh --vela
 sh qa/video.sh --vela --touch
 sh qa/video.sh --vela --portrait
@@ -64,9 +84,29 @@ BUILD=http://127.0.0.1:5193/ TOUCH=1 node qa/kasane/arenas.mjs --vela training r
 
 The frame harness fixes simulation time for repeatable pose and bloom comparisons. The input harness records unpaused Chrome frames and the game’s Web Audio output with no injected damage or cooldown changes. The shared arena harness drives the player-facing interface with browser networking disabled for the local file. It also checks that production pages expose no development hooks. Local movies and intermediate frames under work/record are ignored by Git.
 
-## Measured checks
+## Motion and finale checks
 
-[Run measurements](metrics.json) · [Profile with bloom disabled](draw.jpg)
+- All 313 Node tests passed, including [22 Vela cases](../vela.test.js). The desktop training combo landed 13 hits for 30,771 damage with all 16 Vela cues. The standalone R with a catch landed twice for 10,364. The offline training combo with Q, E, F, F, R, catch, F, F dealt 26,152 on desktop and emulated touch.
+- The [stride test](stride.mjs) measures the largest local elbow rotation between consecutive frames during steady running at 60 Hz. Compared with the original release it fell from 56.2° to 5.7° at 5.3 m/s and from 81.0° to 7.3° at 7.9 m/s. The test also checks turns and 54 transitions out of the run.
+- The [grip test](grip.mjs) measures the deformed glove against the leather handle. Left wrist bend at rest fell from 65° to 12°. In the [three-shot chain](draw.mjs) the right forearm and shaft differed by 3.8°, 5.2° and 1.4° on the last drawn frame at 60 Hz. Draw, release and wrist checks passed at 30, 60 and 120 Hz.
+- Across 4,222 rig samples the lowest limb tip was 23.2 cm above the training floor. The nock and glove coincided in 590 fully engaged samples. No invalid positions or batch overflows appeared. Replaying R after F produced matching camera, nock and geometry values at 2.84 s and 4.18 s (3,898 and 79,579 values). The upper body remained in frame across all 108 sampled views.
+- Chrome on Apple M4 Pro recorded the desktop finale at approximately 60 fps. Daybreak reuses the HDR buffers, opaque depth and optical pulse. The flash is weaker during R and reduced motion suppresses the lens impulse. Touch uses a 44 × 17 grid per main wave with 55 spray samples per side, down from 68 × 26 and 86. The wave batch disappears after R. The bowstring and live pin remain visible.
+
+| Training sample | Effect calls | Total calls | Triangles with arena | Geometries | Textures |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Desktop idle | 1 | 47 | 677,352 | 99 | 24 |
+| Desktop R peak | 5 | 50 | 698,784 | 99 | 24 |
+| Desktop after R | 2 | 49 | 687,186 | 99 | 24 |
+| Touch landscape R peak | 5 | 50 | 692,864 | 99 | 24 |
+| Reduced motion portrait R peak | 5 | 47 | 673,538 | 99 | 24 |
+
+Each peak is the maximum for that column over the cast. Touch and portrait captures use Chrome emulation. Physical phone performance remains unmeasured.
+
+## Original release checks
+
+The following results and older fight recordings predate the motion and Daybreak changes.
+
+[Original measurements](metrics.json) · [Ilyra excerpt](../../Aerfall-Vela-Duel.mp4) · [Landscape](../../Aerfall-Vela-Touch.mp4) · [Portrait](../../Aerfall-Vela-Portrait.mp4)
 
 - All 312 Node tests passed, including [21 Vela cases](../vela.test.js). The production preview, offline game and nine-style switch test passed. Training, Expeditions and six boss entrances loaded. The opening Q reduced each boss’s health. The title screen and training combo also passed on emulated touch with browser networking disabled.
 - The live input sequence landed 13 hits for 30,771 training damage on all three viewports. The trace includes both bending returns and the second draw. All 16 Vela sounds played on a running Web Audio context. Pause, mute and reset passed. The short Ilyra recording covers 36,912 damage, two incoming hits and a missed Crosswind during her transition. It ends before the fight is over.
