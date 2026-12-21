@@ -1,3 +1,6 @@
+import { makeTwin } from './kasane/rig.js'
+import { twinPose } from './kasane/pose.js'
+import { footwork } from './kasane/feet.js'
 import { staffPose } from './aporia/pose.js'
 import { makeLantern, lanternPose } from './yozoraPose'
 import { makeCinder, cinderPose } from './cinderPose'
@@ -163,7 +166,7 @@ const hip = new V(),
   knee = new V(),
   bend = new V(),
   bodyQ = new T.Quaternion()
-function leg(nodes, left, pose) {
+function leg(nodes, left, pose, plant) {
   const sign = left ? 1 : -1,
     limb = left ? 'Left' : 'Right'
   const upper = nodes[limb + 'UpLeg'],
@@ -178,6 +181,7 @@ function leg(nodes, left, pose) {
     (left ? 0.162 : 0.152) + Math.max(0, d) + lift * 0.35,
     sign * pose[4] - (left ? 0.04 : 0.065) - floating * (left ? 0.03 : 0.43),
   )
+  if (plant) ankle.set(plant.localX, (left ? 0.165 : 0.155) + plant.height, plant.localZ)
   vec.subVectors(ankle, hip)
   const a = lower.position.y * 0.01,
     b = foot.position.y * 0.01,
@@ -194,7 +198,10 @@ function leg(nodes, left, pose) {
     .addScaledVector(bend, Math.sqrt(Math.max(0, a * a - h * h)))
   point(upper, vec.subVectors(knee, hip))
   point(lower, vec.subVectors(ankle, knee))
-  setWorld(foot, q.setFromEuler(euler.set(floating * 0.59, sign * 0.21, 0)).multiply(foot.rest))
+  setWorld(
+    foot,
+    q.setFromEuler(euler.set(plant ? plant.pitch : floating * 0.59, sign * 0.21, 0)).multiply(foot.rest),
+  )
 }
 function arm(nodes, left, p) {
   let side = left ? 'Left' : 'Right',
@@ -206,7 +213,7 @@ function arm(nodes, left, p) {
     i += 3
   }
 }
-export function makeHero(asset, scene, weapon, catalyst, lyre, orchid, lions, lantern) {
+export function makeHero(asset, scene, weapon, catalyst, lyre, orchid, lions, lantern, kasane) {
   const obj = new T.Group(),
     model = asset.scene,
     ctrl = new T.Group()
@@ -238,6 +245,8 @@ export function makeHero(asset, scene, weapon, catalyst, lyre, orchid, lions, la
     prev = bones.map((n) => n.quaternion.clone()),
     prevHip = nodes.Hips.position.clone()
   const scarf = streamers(scene, model.getObjectByProperty('isSkinnedMesh', true))
+  const twin = makeTwin(kasane, nodes),
+    feet = footwork()
   const blade = makeSword(weapon, nodes),
     yozora = lantern && makeLantern(lantern, ctrl),
     cinder = makeCinder(lions, scene, nodes),
@@ -262,6 +271,7 @@ export function makeHero(asset, scene, weapon, catalyst, lyre, orchid, lions, la
   return {
     obj,
     blade,
+    twin,
     staff: blade.staff,
     cinder,
     yozora,
@@ -296,7 +306,10 @@ export function makeHero(asset, scene, weapon, catalyst, lyre, orchid, lions, la
       if (g.viridia) viridiaPose(a?.id === 'dash' ? null : a, t, p)
       if (g.vesper) vesperPose(a?.id === 'dash' ? null : a, t, p)
       if (g.cinder && a?.id !== 'dash') cinderPose(a, t, p)
-      if (g.staff) staffPose(a, t, p)
+      const speed = g.gait.speed
+      runAmount = a ? 0 : lerp(runAmount, clamp(speed / 4.3), 1 - Math.exp(-dt * 23))
+      if (g.twin) twinPose(a, t, p, runAmount, g.gait.phase)
+      else if (g.staff) staffPose(a, t, p)
       else if ((!g.yozora && !g.cinder && !g.tide && !g.vesper && !g.viridia) || a?.id === 'dash')
         evaluate(a, t, p, g.sword)
       // Solve in model coordinates before reapplying the player's world transform.
@@ -321,11 +334,13 @@ export function makeHero(asset, scene, weapon, catalyst, lyre, orchid, lions, la
       nodes.Spine.getWorldQuaternion(bodyQ)
       arm(nodes, true, p)
       arm(nodes, false, p)
-      leg(nodes, true, p)
-      leg(nodes, false, p)
-      const speed = g.gait.speed
-      runAmount = a ? 0 : lerp(runAmount, clamp(speed / 4.3), 1 - Math.exp(-dt * 23))
-      if (runAmount > 0.001) run(g.gait.phase, runAmount)
+      if (!g.twin || down) feet.reset()
+      const plants = g.twin && !down ? feet.solve(g, p, dt, runAmount) : null
+      if (!plants) {
+        leg(nodes, true, p)
+        leg(nodes, false, p)
+      }
+      if (!g.twin && runAmount > 0.001) run(g.gait.phase, runAmount)
       if ((g.sword || g.staff) && runAmount > 0.001) {
         const sway = sin(g.gait.phase * Math.PI * 2)
         const arm = nodes.RightArm,
@@ -358,7 +373,14 @@ export function makeHero(asset, scene, weapon, catalyst, lyre, orchid, lions, la
         bones.forEach((b, i) => b.quaternion.slerp(from[i], w))
         nodes.Hips.position.lerp(fromHip, w)
       }
+      // Solve planted feet against the already blended pelvis. Blending
+      // knee quaternions afterwards would pull planted boots through stone.
+      if (plants) {
+        leg(nodes, true, p, plants[1])
+        leg(nodes, false, p, plants[0])
+      }
       blade.pose(g, p, runAmount, dt)
+      twin.pose(g, p, dt)
       vesper.pose(g, p, runAmount, dt)
       if (down) {
         runAmount = 0
@@ -384,6 +406,7 @@ export function makeHero(asset, scene, weapon, catalyst, lyre, orchid, lions, la
       obj.updateMatrixWorld(true)
       cinder.update(g, down)
       blade.update(g, p)
+      twin.update()
       vesper.update()
       yozora?.update(g, dt, p, runAmount)
       viridia.update(g, dt, p, runAmount)
@@ -399,7 +422,7 @@ export function makeHero(asset, scene, weapon, catalyst, lyre, orchid, lions, la
         }
       } else if (g.sword) blade.sword.visible = true
       const gust =
-        a?.staff && a.id !== 'dash'
+        (a?.staff || a?.twin) && a.id !== 'dash'
           ? smooth(0, 0.24, a.t) * (1 - smooth(g.moves[a.id].hit.at(-1), g.moves[a.id].length, a.t))
           : 0
       scarf(t, dt, g.yaw + lastSpin, speed / runSpeed, a, recoil + gust, down, g.field?.elevation || 0)

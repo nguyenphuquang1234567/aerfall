@@ -62,7 +62,7 @@ const pipe = pipeline(renderer, scene, effects, camera),
 const loader = new GLTFLoader(),
   texture = new T.TextureLoader(),
   sfx = new Sound(expedition, rift, garden, rooftop, folio, veil, ferry)
-const glbs = ['rig', 'nightbloom', 'tideglass', 'vesper', 'viridia', 'cindermaw']
+const glbs = ['rig', 'kasane', 'nightbloom', 'tideglass', 'vesper', 'viridia', 'cindermaw']
 if (kits.includes('yozora')) glbs.push('yozora')
 if (rift)
   glbs.push(
@@ -79,6 +79,7 @@ await Promise.all(
     ...(ferry || veil
       ? []
       : [folio ? 'folio' : rooftop ? 'eaves' : garden ? 'clockrose' : rift ? 'nocturne' : 'sky']),
+    'kasane-dawn',
     'stone',
   ].map(async (name) => {
     const model = glbs.includes(name)
@@ -118,7 +119,10 @@ const hero = makeHero(
   assets.viridia,
   assets.cindermaw,
   assets.yozora,
+  assets.kasane,
 )
+hero.twin.dawn = assets['kasane-dawn']
+hero.twin.dawn.colorSpace = T.SRGBColorSpace
 const dummy = new T.Group()
 if (!expedition && !rift) {
   dummy.add(fit(assets.dummy.scene, 2.12))
@@ -133,6 +137,7 @@ let kick = 0,
   hitAt = 0
 let explorer
 const swapCue = {
+  kasane: 'ks_pluck',
   aporia: 'ap_key',
   yozora: 'y_suzu',
   cindermaw: 'c_clasp',
@@ -218,7 +223,7 @@ function dispatch(event, data) {
   }
   if (
     (event === 'start' || event === 'end') &&
-    (data.staff || data.sword || data.tide || data.vesper || data.viridia || data.cinder || data.yozora) &&
+    (data.twin || data.staff || data.sword || data.tide || data.vesper || data.viridia || data.cinder || data.yozora) &&
     data.id === 'r'
   )
     sfx.focus(event === 'start')
@@ -243,7 +248,18 @@ function dispatch(event, data) {
     if (a.yozora && a.id === 'e' && data.i === 1 && data.power > 0) kick = 0.92
     angle = a.dir
     hitAt = g.time
-    dye.flash.value = 1
+    dye.flash.value = a.twin ? (big ? .62 : .32) : 1
+    if (a.twin) {
+      const close = a.closed === data.i
+      cam.impact(big ? 0.34 : close ? 0.17 : rapid ? 0.024 : 0.073)
+      pipe.impact(big ? 0.58 : close ? 0.27 : rapid ? 0.04 : 0.11, false, false)
+      if (data.power > 0) {
+        const hand = g.moves[a.id].hands[data.i]
+        const volume = big ? 0.88 : a.id === 'e' ? 0.26 : rapid ? 0.39 : 0.58
+        sfx.play('ks_bite', volume, big ? 0.62 : close ? 0.76 : 1 + hand * 0.127, hand * 0.16)
+      }
+      return
+    }
     cam.impact(kick)
     pipe.impact(kick, false, !a.yozora)
     if (!rapid) sfx.thud(big ? 0.85 : 0.52)
@@ -403,6 +419,8 @@ window.addEventListener('pagehide', (event) => {
   if (event.persisted) return
   manual = true
   fx.dispose()
+  hero.twin.dispose()
+  hero.twin.dawn.dispose()
   hero.staff.dispose()
   pipe.dispose()
   renderer.dispose()

@@ -1,0 +1,54 @@
+.kasane #swap {
+  background: linear-gradient(114deg, #16152a, #89211d);
+}
+.kasane .skill.q {
+  background: radial-gradient(ellipse at 40% 100%, #a6784b, #4c3e48 51%, #1d1a2f);
+}
+.kasane .skill.e {
+  background: radial-gradient(ellipse at 50% 90%, #f49b50, #b8331f 45%, #360f20);
+}
+.kasane .skill.f {
+  background: radial-gradient(ellipse at 50% 90%, #c34932, #761c25 49%, #211325);
+}
+.kasane .skill.r {
+  background: radial-gradient(ellipse at 54% 95%, #ffe8ab, #b55d18 42%, #7f201b 67%, #271629);
+}
+.kasane .skill svg {
+  color: #fff6d8;
+  filter: drop-shadow(0 0.1em 0.15em #380e18);
+}
+.return-cut {
+  pointer-events: none;
+  position: absolute;
+  bottom: calc(100% + 0.68em);
+  background: #201728e6;
+  color: #fff6df;
+  font-size: 0.78em;
+  white-space: nowrap;
+  padding: 0.24em 0.74em 0.33em;
+  border-radius: 0.38em;
+  overflow: hidden;
+  letter-spacing: 0.04em;
+}
+.return-cut.open {
+  background: #781e19ed;
+  color: #ffeb9f;
+  box-shadow: 0 0 0 1px #ffd283;
+}
+.skill .return-cut i {
+  position: absolute;
+  inset: auto 0 0;
+  border: none;
+  border-radius: 0;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 2px;
+  background: #ffd58d;
+  transform-origin: left;
+}
+.kasane .f:has(.return-cut.open:not([hidden])) {
+  box-shadow:
+    0 0 0.9em #ffb037cc,
+    inset 0 0 0 2px #ffe090;
+}

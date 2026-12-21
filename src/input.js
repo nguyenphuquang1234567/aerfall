@@ -283,6 +283,9 @@ export function bindInput(canvas, state, cam, sfx, pipe, hud) {
       const length = Math.max(Math.hypot(u, v), 1),
         s = Math.sin(cam.yaw),
         c = Math.cos(cam.yaw)
+      // Keep lateral intent stable as the tracking camera turns behind a cut.
+      state.g.steer = u / length
+      state.g.drive = -v / length
       state.g.moveDir = u || v ? Math.atan2(u * c + v * s, v * c - u * s) : null
       return [(u * c + v * s) / length, (v * c - u * s) / length, hold !== null || keys.has('KeyJ')]
     },

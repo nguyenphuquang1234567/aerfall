@@ -550,10 +550,9 @@ nav .rift-entry {
   align-content: center;
 }
 .weapons {
-  display: inline-flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.28em;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.16em;
   max-width: 36em;
   margin: 0 auto 0.9em;
   padding: 0.28em;
@@ -562,15 +561,17 @@ nav .rift-entry {
   border-radius: 1.5em;
 }
 .weapons button {
-  display: inline-flex;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 0.36em;
+  justify-content: center;
+  gap: 0.22em;
   color: #ece1da;
-  font: 700 0.7em/1 var(--ui);
-  letter-spacing: 0.04em;
-  border-radius: 2em;
-  padding: 0.42em 0.78em 0.42em 0.56em;
-  min-height: 30px;
+  font-size: min(0.88em, 1.36vw);
+  line-height: 1.1;
+  border-radius: 1.35em;
+  padding: 0.4em 0;
+  min-height: 38px;
 }
 .weapons button svg {
   width: 1.35em;
@@ -666,16 +667,47 @@ nav .rift-entry {
     margin-top: 2em;
   }
 }
-@media (max-height: 360px) {
-  #playbill .bill-rule,
+@media (max-aspect-ratio: 1/1) {
+  .weapons button {
+    font-size: min(0.95em, 3.45vw);
+  }
+}
+@media (min-aspect-ratio: 1/1) and (max-width: 800px) {
+  #playbill article {
+    width: 47vw;
+    margin-left: 2vw;
+  }
+  .weapons button {
+    font-size: 1.68vw;
+  }
+}
+@media (max-height: 620px) {
+  #playbill .bill-sign,
+  #playbill .bill-rule {
+    display: none;
+  }
+  .bill-sub {
+    font-size: 1.36em;
+    margin-bottom: 0.55em;
+  }
+}
+@media (max-height: 440px) {
   #playbill .bill-over {
     display: none;
   }
   #playbill h1 {
+    font-size: 3.65em;
+  }
+}
+@media (max-height: 360px) {
+  #playbill h1 {
     font-size: 3em;
   }
-  .difficulty {
-    margin-top: 0.7em;
+  .weapons {
+    margin-bottom: 0.42em;
+  }
+  #risk {
+    margin: 0.3em auto 0.68em;
   }
 }
 .veil #playbill {

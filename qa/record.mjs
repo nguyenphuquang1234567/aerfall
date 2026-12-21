@@ -1,3 +1,4 @@
+import { play as kasanePlay, duel } from './kasane/live.mjs'
 import { play as aporiaPlay } from './aporia/live.mjs'
 import fs from 'node:fs'
 import { chromium } from 'playwright'
@@ -5,18 +6,22 @@ const b = await chromium.launch({
   channel: 'chrome',
   args: ['--use-angle=metal', '--autoplay-policy=no-user-gesture-required'],
 })
+const fight = process.argv.includes('--kasane-duel')
+const twin = fight || process.argv.includes('--kasane')
 const cinder = process.argv.includes('--cindermaw')
 const staffVfx = process.argv.includes('--aporia-vfx')
 const staff = staffVfx || process.argv.includes('--aporia')
 const portrait = staffVfx && process.argv.includes('--portrait')
-const touch = portrait || (staff && process.argv.includes('--touch'))
-const dir = staff
-  ? 'work/record/aporia/' +
-    (staffVfx ? 'vfx/' : '') +
-    (portrait ? 'portrait-film' : touch ? 'mobile-film' : 'film')
-  : cinder
-    ? 'work/record/cinder/film'
-    : 'work/record'
+const touch = portrait || ((staff || twin) && process.argv.includes('--touch'))
+const dir = twin
+  ? 'work/record/kasane/' + (fight ? 'duel' : touch ? 'mobile-film' : 'film')
+  : staff
+    ? 'work/record/aporia/' +
+      (staffVfx ? 'vfx/' : '') +
+      (portrait ? 'portrait-film' : touch ? 'mobile-film' : 'film')
+    : cinder
+      ? 'work/record/cinder/film'
+      : 'work/record'
 fs.mkdirSync(dir, { recursive: true })
 try {
   const page = await b.newPage({
@@ -30,7 +35,7 @@ try {
     isMobile: touch,
   })
   const errors = []
-  if (staff) {
+  if (staff || twin) {
     page.on('console', (msg) => {
       if (msg.type() === 'error' || msg.text().includes('GL_INVALID')) errors.push(msg.text())
     })
@@ -43,19 +48,28 @@ try {
   const tide = process.argv.includes('--tide')
   await page.goto(
     (process.env.BASE || 'http://127.0.0.1:5177/') +
-      (staff
-        ? '?style=aporia'
-        : cinder
-          ? '?style=cindermaw'
-          : viridia
-            ? '?style=viridia'
-            : vesper
-              ? '?style=vesper'
-              : tide
-                ? '?style=tideglass'
-                : '?style=nightbloom'),
+      (twin
+        ? fight
+          ? '?mode=rift&style=kasane'
+          : '?style=kasane'
+        : staff
+          ? '?style=aporia'
+          : cinder
+            ? '?style=cindermaw'
+            : viridia
+              ? '?style=viridia'
+              : vesper
+                ? '?style=vesper'
+                : tide
+                  ? '?style=tideglass'
+                  : '?style=nightbloom'),
   )
   await page.waitForFunction(() => !!window.qa && !document.querySelector('#load'))
+  if (fight) {
+    await page.click('#enter-rift')
+    await page.click('#skip-rift')
+    await page.waitForSelector('[data-play=duel]')
+  }
   const session = await page.context().newCDPSession(page),
     frames = []
   session.on('Page.screencastFrame', ({ data, metadata, sessionId }) => {
@@ -67,7 +81,16 @@ try {
   const wait = (t) => page.waitForTimeout(t),
     key = (k) => page.keyboard.press(k)
   const blade = process.argv.includes('--sword')
-  if (!staff && !cinder && !viridia && !vesper && !tide && !blade && !process.argv.includes('--running'))
+  if (
+    !twin &&
+    !staff &&
+    !cinder &&
+    !viridia &&
+    !vesper &&
+    !tide &&
+    !blade &&
+    !process.argv.includes('--running')
+  )
     await key('v')
   await page.evaluate(async () => {
     const sfx = qa.sfx
@@ -100,7 +123,9 @@ try {
     maxHeight: portrait ? 844 : 720,
     everyNthFrame: 1,
   })
-  if (staff) await aporiaPlay(page, dir, touch)
+  if (fight) await duel(page, dir)
+  else if (twin) await kasanePlay(page, dir, touch)
+  else if (staff) await aporiaPlay(page, dir, touch)
   else if (process.argv.includes('--running')) {
     await wait(380)
     await page.keyboard.down('d')

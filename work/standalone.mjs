@@ -42,8 +42,13 @@ for (const dir of ['assets', 'sfx'])
 const maxChunkBytes = 45 * 1024 * 1024
 const stem = basename(output, '.html')
 const chunks = []
-let current = [], size = 0
-for (const [k, v] of Object.entries(files)) {
+let current = [],
+  size = 0
+// Keep the additional Twinblade resources together after the existing
+// offline chunks. Updating the blades need not rewrite the whole game.
+const twinFile = (path) => /^\.\/(assets\/kasane[.-]|sfx\/ks_)/.test(path)
+const entries = Object.entries(files).sort(([a], [b]) => Number(twinFile(a)) - Number(twinFile(b)))
+for (const [k, v] of entries) {
   const entry = JSON.stringify(k) + ':' + JSON.stringify(v)
   if (current.length && size + entry.length > maxChunkBytes) {
     chunks.push(current)

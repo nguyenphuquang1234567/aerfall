@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal'] })
 try {
   const page = await browser.newPage({ viewport: { width: 1152, height: 648 } })
-  await page.goto('http://127.0.0.1:5177/?style=nightbloom')
+  await page.goto((process.env.BASE || 'http://127.0.0.1:5177/') + '?style=nightbloom')
   await page.waitForFunction(() => window.qa && !document.querySelector('#load'))
   const stats = await page.evaluate(() => {
     const { hero, scene } = qa
@@ -20,7 +20,16 @@ try {
       low = {},
       jerk = {},
       old = p.clone()
-    for (const kit of ['nightbloom', 'skyweaver', 'viridia', 'aporia', 'cindermaw', 'vesper', 'tideglass']) {
+    for (const kit of [
+      'nightbloom',
+      'skyweaver',
+      'kasane',
+      'viridia',
+      'aporia',
+      'cindermaw',
+      'vesper',
+      'tideglass',
+    ]) {
       for (const id of ['a', 'b', 'c', 'q', 'e', 'f', 'r', 'dash']) {
         qa.sample('', 0)
         if (qa.g.kit !== kit) qa.g.press('swap')

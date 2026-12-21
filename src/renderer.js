@@ -48,6 +48,8 @@ export function pipeline(renderer, scene, effects, camera) {
     deck = { value: new T.Vector4() },
     split = { value: new T.Vector4() },
     night = { value: 0 },
+    dawnEye = { value: 0 },
+    dawn = { value: 0 },
     eclipse = { value: 0 },
     furnace = { value: 0 },
     festival = { value: 0 },
@@ -60,7 +62,7 @@ export function pipeline(renderer, scene, effects, camera) {
     bloom = { value: 1 }
   const sky = makeSky(touch)
   const copy = screen(
-    `uniform vec4 deck,split,passage; uniform float verdict; uniform vec3 overdrive; uniform float aria,night,eclipse,ocean,dusk,jungle,furnace,festival,time;uniform sampler2D depthMap; uniform vec2 size;
+    `uniform vec4 deck,split,passage; uniform float verdict; uniform vec3 overdrive; uniform float dawnEye,dawn,aria,night,eclipse,ocean,dusk,jungle,furnace,festival,time;uniform sampler2D depthMap; uniform vec2 size;
  ${skyGLSL}
  float zAt(vec2 uv){return 10.8/max(.001,180.-texture2D(depthMap,uv).r*179.94);}
  void main(){
@@ -73,6 +75,14 @@ export function pipeline(renderer, scene, effects, camera) {
   col=mix(col,vec3(.037,.024,.063),ink*.57);
   col*=mix(vec3(1.),vec3(.29,.31,.57),aria*smoothstep(2.,9.,z));
   col*=mix(vec3(1.),vec3(.068,.125,.29),night*.83+dark*.17);
+  if(dawn>0.){
+    float dist=smoothstep(3.1,10.8,z);
+    float actorDepth=1.-smoothstep(1.45,3.3,abs(z-dawnEye));
+    float l=dot(col,vec3(.23,.67,.10));
+    vec3 inkprint=mix(vec3(.023,.016,.046),vec3(.68,.39,.15),l*.52);
+    col=mix(col,inkprint*(1.-.83*dist),(.18+.79*dist)*dawn*(1.-.8*actorDepth));
+    col*=1.-.45*dawn*smoothstep(.28,.77,length(v-.5));
+  }
   if(passage.x>0.){
     // Darken the distant lanterns behind the cut-in, keeping the face,
     // fingers and biscuit at full exposure. A short warm backlight on the bite.
@@ -188,6 +198,8 @@ export function pipeline(renderer, scene, effects, camera) {
       split,
       verdict,
       night,
+      dawnEye,
+      dawn,
       eclipse,
       ocean,
       dusk,
@@ -320,6 +332,9 @@ export function pipeline(renderer, scene, effects, camera) {
       }
       for (const rt of [opaque, combined, a, b, c]) rt.dispose()
     },
+    get reduced() {
+      return reduced
+    },
     reduce(val) {
       reduced = val
     },
@@ -368,7 +383,9 @@ export function pipeline(renderer, scene, effects, camera) {
       renderer.info.reset()
       const t = g.action?.id === 'r' ? g.action.t : 0
       night.value = smooth(0.12, 0.85, t) * (1 - smooth(g.sword ? 2.97 : 2.45, g.sword ? 4.33 : 3.68, t))
-      if (g.staff) night.value = 0
+      if (g.staff || g.twin) night.value = 0
+      if (g.twin && t) dawnEye.value = -view.set(0, 1, 0).applyMatrix4(camera.matrixWorldInverse).z
+      dawn.value = g.twin ? smooth(0.02, 0.61, t) * (1 - smooth(3.48, 4.21, t)) : 0
       if (g.tide) night.value = smooth(0.1, 0.83, t) * (1 - smooth(3.34, 4.78, t))
       if (g.vesper) night.value = smooth(0.117, 0.69, t) * (1 - smooth(3.692, 5.07, t))
       if (g.viridia) night.value = smooth(0.109, 0.584, t) * (1 - smooth(3.91, 5.22, t))

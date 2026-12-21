@@ -12,13 +12,13 @@ Play as Veyra and bring down five bell towers to restore daylight. Fly with F, c
 
 [Challenge Veyra](http://127.0.0.1:5177/?mode=veyra) · [Sever the Seam · 60 fps](Veyra-Seam-Ink.mp4) · [Earlier trio](Veyra-Dark-Magic.mp4) · [Duel with sound](Aerfall-Veyra.mp4) · [Three-angle animation review](Veyra-Motion.mp4) · [Attacks, models and checks](qa/veyra/notes.md)
 
-Veyra hid the moon behind a black mirror. Fight her across three phases, slip between flights of bats and shelter in the shadows of the mirrors. The encounter uses the seven active weapon styles.
+Veyra hid the moon behind a black mirror. Fight her across three phases, slip between flights of bats and shelter in the shadows of the mirrors. The encounter uses the eight active weapon styles.
 
 ## Boss Rift · Hard
 
 [Challenge Ilyra](http://127.0.0.1:5177/?mode=rift&difficulty=hard) · [Mirelle](http://127.0.0.1:5177/?mode=clockrose&difficulty=hard) · [Sayo](http://127.0.0.1:5177/?mode=sayo&difficulty=hard) · [Nemi](http://127.0.0.1:5177/?mode=nemi&difficulty=hard) · [Veyra](http://127.0.0.1:5177/?mode=veyra&difficulty=hard) · [Funeral for Two · clean escape](Veyra-Funeral-for-Two.mp4) · [Both hits](Veyra-Funeral-Hits.mp4) · [Vespers of Ruin · cathedral collapse](Veyra-Vespers-of-Ruin.mp4) · [Earlier Veyra Hard highlights](Veyra-Hard.mp4) · [Watch the first four encounters](qa/hard/Boss-Rift-Hard.mp4) · [Attack guide](qa/hard/notes.md)
 
-Choose **Hard** on the Ilyra, Mirelle, Sayo, Nemi or Veyra title card for 50% more boss health and 30% more incoming damage. Each boss gains a new attack and casts an extra ultimate at 51% health. All seven active styles remain available. Pick **Normal** to play the original encounter.
+Choose **Hard** on the Ilyra, Mirelle, Sayo, Nemi or Veyra title card for 50% more boss health and 30% more incoming damage. Each boss gains a new attack and casts an extra ultimate at 51% health. All eight active styles remain available. Pick **Normal** to play the original encounter.
 
 At **51% HP** Veyra calls down **Vespers of Ruin**. Stand between the stained-glass paths. Keep moving as each pillar strikes and avoid every previous mark. Run into the centre when the walls fall and out again before the bell lands. [See the timing and movement guide](qa/veyra/effects.md#vespers-of-ruin).
 
@@ -30,7 +30,7 @@ Veyra’s final Hard cast at 34% HP is **Funeral for Two**. Leave all five red l
 
 Nemi can bring anything she draws to life. A rabbit lands on its own paw print. A paper castle rises from the tiles. And somewhere between the covers of Lapin, her spellbook, a whale is trying to swim out.
 
-Open **Aerfall.html** and choose **Boss Rift → Nemi**. Press **Enter** to start, **Space** to skip the opening, **Tab** to lock on and **V** to change between the seven active styles. Coral ink shows where the next spell will land. A well-timed dash against an ordinary spell restores health and weakens Nemi’s guard. In The Final Page it simply avoids the hit.
+Open **Aerfall.html** and choose **Boss Rift → Nemi**. Press **Enter** to start, **Space** to skip the opening, and **Tab** to lock on. Choose one of eight weapons on the title card before entering. Coral ink shows where the next spell will land. A well-timed dash against an ordinary spell restores health and weakens Nemi’s guard. In The Final Page it simply avoids the hit.
 
 | Spell | How to respond |
 | --- | --- |
@@ -47,7 +47,7 @@ Open **Aerfall.html** and choose **Boss Rift → Nemi**. Press **Enter** to star
 
 The Last Nightjar guards a bell that only rings when rain stands still. Watch the red seams on the tiles. A silver passage opens between the wings of her flock.
 
-Open **Aerfall.html**, then select **Boss Rift → Sayo** at the top right. Press **Enter** to begin or **Space** to skip the scene. Move with **WASD**, look with the mouse, lock on with **Tab**, dash with **Space**, attack with **J** or left click, and use **Q E F R** for abilities. **V** switches between the seven active styles. The pause menu includes reduced camera motion.
+Open **Aerfall.html**, then select **Boss Rift → Sayo** at the top right. Press **Enter** to begin or **Space** to skip the scene. Move with **WASD**, look with the mouse, lock on with **Tab**, dash with **Space**, attack with **J** or left click, and use **Q E F R** for abilities. Choose one of eight styles on the title card before the fight. The pause menu includes reduced camera motion.
 
 | Attack | Counterplay |
 | --- | --- |
@@ -66,7 +66,7 @@ A perfect dash through an ordinary hit restores up to 560 HP and damages her gua
 
 Mirelle stole a minute from midnight to keep her roses in bloom. Her butterfly key winds the entire garden, including the floor under your feet.
 
-Open **Aerfall.html**, choose **Boss Rift**, then **Mirelle** at the top right. Use **Ilyra** in the same place to go back. **Enter** starts the scene and **Space** skips it. In combat, use **WASD** and the mouse, **Tab** to track the boss, **Space** to dash, **J** or left click for the combo, **Q E F R** for skills and **V** to switch between the seven active styles.
+Open **Aerfall.html**, choose **Boss Rift**, then **Mirelle** at the top right. Use **Ilyra** in the same place to go back. **Enter** starts the scene and **Space** skips it. In combat, use **WASD** and the mouse, **Tab** to track the boss, **Space** to dash, **J** or left click for the combo, and **Q E F R** for skills. Choose one of eight weapons before the opening scene.
 
 | Attack | How to respond |
 | --- | --- |
@@ -77,7 +77,7 @@ Open **Aerfall.html**, choose **Boss Rift**, then **Mirelle** at the top right. 
 | The Thirteenth Hour | At 68% HP, change sectors on each of three bells. Get inside the centre ring before the fourth. |
 | One Last Wish | At 34% HP, hit Mirelle for 4,600 damage within 6.75 seconds. Breaking the cocoon gives you a 2.75 second opening with 48% extra damage. An intact cocoon hits the whole stage for 10,500 through a dash. |
 
-Player ultimates pause the attack clock. Save yours for an opening between Mirelle’s leaps, phase gates and ultimates. You can switch styles while she is in the cocoon.
+Player ultimates pause the attack clock. Save yours for an opening between Mirelle’s leaps, phase gates and ultimates. Your weapon stays equipped throughout the encounter.
 
 ## Boss Rift · The Sunken Opera
 
@@ -85,7 +85,7 @@ Player ultimates pause the attack clock. Save yours for an opening between Mirel
 
 [Watch the encounter with sound](Aerfall-Rift.mp4) · [Compare Ilyra’s face and grip](qa/rift/portrait-comparison.png) · [Review the shots](qa/rift/reel.jpg) · [Read the timing and test notes](qa/rift/notes.md)
 
-Press **Enter** for the opening scene. **Space** skips it. Move with **WASD**, look with the mouse, hold left click or **J** for a combo, and press **Tab** to track Ilyra. **V** cycles through the seven active styles. Use **Q**, **E**, **F** and **R** to attack. Use your ultimate between Ilyra’s leaps, phase transitions and ultimates. Press **Space** to dash. A precise dodge restores up to 560 HP. It also drains her guard during normal attacks. Hit during her recovery to break that guard faster. A broken guard gives you 2.75 seconds to deal 48% more damage.
+Press **Enter** for the opening scene. **Space** skips it. Move with **WASD**, look with the mouse, hold left click or **J** for a combo, and press **Tab** to track Ilyra. Choose your weapon on the title card. Use **Q**, **E**, **F** and **R** to attack. Use your ultimate between Ilyra’s leaps, phase transitions and ultimates. Press **Space** to dash. A precise dodge restores up to 560 HP. It also drains her guard during normal attacks. Hit during her recovery to break that guard faster. A broken guard gives you 2.75 seconds to deal 48% more damage.
 
 | Ilyra's move | Response |
 | --- | --- |
@@ -114,7 +114,7 @@ The island is roughly 380 metres across. Its roads form loops, and you can leave
 | Saffron Rift | Cinderfins circle the mesas and drop a staggered fan of fire. Keep moving until the third impact. |
 | Choir of Storms | Walk north from the waystone. **T** at the court summons Vael early. The boss also wakes on a timer. Watch the ground for lightning lanes, alternating inner and outer rings and targeted storms. The second phase brings reinforcements. |
 
-**Move the mouse to look around** while idle, running or holding left click. Click the scene or press **WASD** to capture the cursor. Releasing the last movement key keeps mouse look active. Hold **Alt** (**Option** on Mac) to use the interface. Opening the map or pausing also releases the cursor. If the browser denies pointer lock, free look works up to the screen edge. **Tab** toggles tracking. **C** selects another nearby enemy. Right-drag releases the lock. Dodge through an impact with **Space** to recover one second on the active style's four skills. **V** cycles through the seven active styles immediately or queues a swap until recovery ends. Venom stays on each affected creature. Damage spreads to nearby enemies according to the move. Health recovers after six seconds out of combat. Defeat returns Liora to a regional waystone.
+**Move the mouse to look around** while idle, running or holding left click. Click the scene or press **WASD** to capture the cursor. Releasing the last movement key keeps mouse look active. Hold **Alt** (**Option** on Mac) to use the interface. Opening the map or pausing also releases the cursor. If the browser denies pointer lock, free look works up to the screen edge. **Tab** toggles tracking. **C** selects another nearby enemy. Right-drag releases the lock. Dodge through an impact with **Space** to recover one second on the active style's four skills. **V** cycles through the eight active styles immediately or queues a swap until recovery ends. Venom stays on each affected creature. Damage spreads to nearby enemies according to the move. Health recovers after six seconds out of combat. Defeat returns Liora to a regional waystone.
 
 Event notices on the right can be selected to track them. Hold a sky breach for nine cumulative seconds, defeat the ambushers, intercept a rogue elite or repel two waves of an invasion. Events are optional and expire. The population starts with 87 normal creatures and four elite patrols across five habitats. New expeditions reroll patrols, timing and event locations. The landscape and principal landmarks are fixed. There is no saved progression or item economy.
 
@@ -132,27 +132,27 @@ Run `npm test` to check all three modes and `node qa/ground-motion.mjs` to measu
 
 Open the pause menu or world map and choose **Training Grounds**. The [training link](http://127.0.0.1:5177/?mode=training) and legacy style-only links load the original terrace.
 
-Watch [Aporia](Aerfall-Aporia.mp4), [Cindermaw](Aerfall-Cindermaw.mp4), [Viridia](Aerfall-Viridia.mp4), [Vesper](Aerfall-Vesper.mp4), [Tideglass](Aerfall-Tideglass.mp4) or [Nightbloom](Aerfall-Nightbloom.mp4) with live stereo audio. The [glove close-up and two half-speed views of the sword combo](Aerfall-Grip.mp4) are silent.
+Watch [Kasane](Aerfall-Kasane.mp4), [Aporia](Aerfall-Aporia.mp4), [Cindermaw](Aerfall-Cindermaw.mp4), [Viridia](Aerfall-Viridia.mp4), [Vesper](Aerfall-Vesper.mp4), [Tideglass](Aerfall-Tideglass.mp4) or [Nightbloom](Aerfall-Nightbloom.mp4) with live stereo audio. The [glove close-up and two half-speed views of the sword combo](Aerfall-Grip.mp4) are silent.
 
 Liora trains against a clockwork fox that automatically restores its 40,000 HP after defeat. Its arms turn with the target. It never attacks. The green health bar stays full during training. The thin gold bar shows ultimate recovery.
 
 | Input | Action |
 |---|---|
-| V or top-right style button | Cycle Viridia → Aporia → Cindermaw → Vesper → Tideglass → Nightbloom → Skyweaver → Viridia |
+| V or top-right style button | Cycle Viridia → Aporia → Cindermaw → Vesper → Tideglass → Nightbloom → Skyweaver → Kasane → Viridia |
 | WASD + mouse | Move and steer the camera |
-| Left click or J | Hold for the active three-hit combo |
+| Left click or J | Hold for the active three-stage combo |
 | Mouse, wheel | Look around and zoom. Right drag releases tracking. |
 | Hold Alt or Option | Show the cursor for menus and buttons |
 | Tab | Toggle target tracking |
 | Space or Shift | Dash along movement or facing direction |
-| Q or 1 | Adderkiss / Parallax / Lionstep / Triplet / Twin Tides / Rift Waltz / Slipstream |
-| E or 2 | Briarwell / Stolen Hour / Drumfire / Bellgarden / Breakwater / Astral Court / Frostbloom |
-| F or 3 | Molting Veil / Roche Limit / Kilnfall / Silkstorm / Dragonspout / Lotus Spiral / Sunshower |
-| R or 4 | Reign of the Basilisk / The Last Witness / Twin Suns / Midnight Aria / Ocean of Stars / Eclipse Requiem / Heavenfall |
+| Q or 1 | Adderkiss / Parallax / Lionstep / Triplet / Twin Tides / Rift Waltz / Slipstream / Reedrunner |
+| E or 2 | Briarwell / Stolen Hour / Drumfire / Bellgarden / Breakwater / Astral Court / Frostbloom / Counterfold |
+| F or 3 | Molting Veil / Roche Limit / Kilnfall / Silkstorm / Dragonspout / Lotus Spiral / Sunshower / Scissor Gate |
+| R or 4 | Reign of the Basilisk / The Last Witness / Twin Suns / Midnight Aria / Ocean of Stars / Eclipse Requiem / Heavenfall / Six Views of Dawn |
 | Esc, H or P | Pause, controls, reset, reduced camera motion |
 | M | Mute |
 
-Viridia is selected by default. To start training with a different style, append `?style=aporia`, `?style=cindermaw`, `?style=vesper`, `?style=tideglass`, `?style=nightbloom` or `?style=skyweaver` to the game URL. Use the style button or press V during an action to switch at the end of recovery. Press again before the action ends to cancel the swap. Skill cooldowns run separately. Dash is shared. Reset keeps the current style. Open the pause menu for the active moves.
+Viridia is selected by default. To start training with a different style, append `?style=aporia`, `?style=cindermaw`, `?style=vesper`, `?style=tideglass`, `?style=nightbloom`, `?style=skyweaver` or `?style=kasane` to the game URL. Use the style button or press V during an action to switch at the end of recovery. Press again before the action ends to cancel the swap. Skill cooldowns run separately. Dash is shared. Reset keeps the current style. Open the pause menu for the active moves.
 
 On touch screens, move with the left thumbstick, drag the scene to turn and tap the combat icons. The larger blue icon attacks. Landscape gives the widest view of the wings.
 
@@ -172,6 +172,25 @@ The dev server defaults to [localhost on port 5177](http://127.0.0.1:5177/). The
 ## Combat and rendering
 
 All times below are action seconds. A connected strike briefly holds simulation time, while the impact flash and camera kick continue in real time. The buffered input window is 360 ms.
+
+### Kasane · Twinblades
+
+[Play offline](Aerfall-Kasane.html) · [Start in training](http://127.0.0.1:5177/?style=kasane) · [Full combo with sound](Aerfall-Kasane.mp4) · [Ilyra duel excerpt](Aerfall-Kasane-Duel.mp4) · [Touch controls](Aerfall-Kasane-Touch.mp4) · [Art, audio and tests](qa/kasane/README.md)
+
+Keep the shortcut beside Aerfall.html and all nine Aerfall.assets files. In Training or Expeditions, press **V** seven times from Viridia. In Boss Rift, pick Kasane before entering.
+
+Hold **J** or left click to chain right, left and a double cut. Steer with **A/D** or the left stick during a stroke. Pull back to give ground. In Expeditions, **C** changes targets mid-combo. After a hit, tap an available skill, dodge or tap attack to leave a skill early. This gives up its remaining damage. Holding attack lets the last cut land and resumes the basic chain.
+
+**Fold** rewards a return to the first side you cut. Look for the three small leaves by the enemy. Land another hit at least 60° around the same target within 2 s. When the leaves turn gold, get back within 24° of your first strike and hit within 1.85 s. Any basic or ordinary skill can close the fold for +640 damage and 1.4 s off Q. Changing targets or using R clears it.
+
+| Move | Hits in action seconds | Cooldown | Control |
+|---|---|---|---|
+| Q · Reedrunner | 0.288, 0.438, 0.607 | 3.55 s | Curve into range with the cranes and chase through three cuts. |
+| E · Counterfold | 0.156, 0.323, 0.536, 0.747 | 4.9 s | Sweep a flank behind two opening fans. Reverse direction between strokes. |
+| F · Scissor Gate | 0.231, 0.462, 0.836 | 6.6 s | Release the stick for an assisted return on an open fold. Steer to override it. |
+| R · Six Views of Dawn | 1.015, 1.330, 1.595, 1.838, 2.047, 2.233, 3.126 | 15 s | Unfold a six-panel painting in accelerating cuts and shear the sun in two. |
+
+First try **Q → E → F → R** with no directional input. Wait for the third, fourth and third hits respectively before continuing. Then try reversing E to get back under your own power. Q, E and F leave Liora vulnerable. **Space** uses the shared dodge.
 
 ### Aporia · Magic staff
 
@@ -297,6 +316,7 @@ The arena draws into a color and depth target. Effects use the scene depth for o
 - The built-in ImageGen tool created the original character, dummy, gate and island references, plus the distant sky panorama and paving texture. The original scene prompts are in [prompts.json](work/art/prompts.json) and [environment.json](work/art/environment.json). The portrait uses the character reference.
 - Meshy generated the original four textured meshes and rig. See the original [task IDs](work/meshy/tasks.json). The character uses T2.5 and N1, with 31,236 triangles. The dummy, gate and island use T2 and N1, with 15,634, 13,648 and 9,657 triangles. Each generation cost 15 credits, plus 5 for rigging. The original exports are under `work/meshy/`. The game uses packed assets in `public/assets/`. Repack them with `node work/pack.mjs dummy gate island rig`.
 - A second [Meshy rig request](work/meshy/fingers-request.json) used 5 credits with `include_fingers=true`. The raw [66-joint rig](work/meshy/fingers.glb) includes the hands and two new toe ends. [The packing step](work/finger-rig.mjs) transfers the finger chains and skin weights onto the existing body, retaining the calibrated run and scarf. The game uses 64 joints, including 30 weighted finger joints and ten finger endpoints. Rebuild locally with `node work/pack.mjs rig`.
+- Kasane uses one [Meshy T2.5 and N1 model](work/meshy/kasane-request.json) held independently in each hand, a [gold leaf painting](work/art/kasane-dawn.png) on six hinged panels and [14 stereo Stable Audio 3 takes](work/sound/kasane/generate.py). The [build notes](qa/kasane/README.md) include the art sources, costs, seeds and live checks.
 - Nightbloom was generated with Meshy T2.5 and N1 2K from this [original reference](work/art/nightbloom.png) and its [ImageGen prompt](work/art/nightbloom.txt). The result has 10,735 triangles against a target of 12,000. Generation used 15 additional credits. Repack it with `node work/pack.mjs nightbloom`.
 - The Tideglass astrolabe uses Meshy T2.5 and N1 2K from the [koi reference](work/art/tideglass.png) and its [ImageGen prompt](work/art/tideglass.txt). Generation used 15 credits and produced 16,819 triangles against a target of 16,000. Repack the [Meshy export](work/meshy/tideglass.glb) with `node work/pack.mjs tideglass`. The animated koi are separate meshes authored in Three.js.
 - Meshy created [Viridia](work/meshy/viridia.glb) from the [original orchid reference](work/art/viridia.png) and [ImageGen prompt](work/art/viridia.txt). T2.5 with N1 at 2K returned 16,517 triangles against a target of 16,000 and used 15 credits. Run `node work/pack.mjs viridia` to repack the web asset.
@@ -319,7 +339,7 @@ Run `node qa/vesper.mjs` for a Vesper contact sheet and `node qa/plucks.mjs` to 
 
 Run `node qa/tide.mjs` for a Tideglass contact sheet, `node qa/tide-check.mjs` for desktop and emulated touch checks including audio cues and reduced motion, and `sh qa/video.sh --tide` for a new Tideglass clip.
 
-Run `node qa/inspect.mjs` to measure the scarf anchors in the seven active styles and the sword hand offset, `node qa/night.mjs` for the Nightbloom effect phases, and `sh qa/video.sh --sword` for a new Nightbloom clip.
+Run `node qa/inspect.mjs` to measure the scarf anchors in the eight active styles and the sword hand offset, `node qa/night.mjs` for the Nightbloom effect phases, and `sh qa/video.sh --sword` for a new Nightbloom clip.
 
 Run `node qa/hand-motion.mjs` to measure per-frame hand rotation and prop drift at 60 Hz, `node qa/hand-views.mjs` for close-up stills, and `node qa/combo-camera.mjs --video` for the slow-motion review. The review samples the live game at 120 Hz and encodes 60 frames per second with FFmpeg.
 

@@ -482,6 +482,7 @@ export class Field {
     this.ox = x
     this.oy = y
     this.oz = z
+    if (g.twin && this.target !== e) g.fold = null
     this.target = e
     g.venom = e?.venom ?? this.empty
     g.hp = e?.hp ?? 0
@@ -522,14 +523,26 @@ export class Field {
   }
   aim(g, id, m) {
     if (id === 'dash') return
-    let e = this.locked || this.pick(Math.min(23, m.reach + (m.move?.[2] || 0) + 2.5))
+    let e = this.locked || this.pick(Math.min(23, m.reach + (m.chase ?? m.move?.[2] ?? 0) + 2.5))
     const aim = g.moveDir ?? (this.view || 0) + Math.PI,
       d = Math.min(m.reach * 0.81, 6)
     this.anchor(g, e, e?.x ?? this.x + sin(aim) * d, e?.z ?? this.z + cos(aim) * d)
   }
+  bladeProbe = { x: 0, z: 0 }
+  clearStrike(e) {
+    // Trace the blade from the resolved player position without sliding
+    // around the obstacle. This probe never displaces the fighter.
+    this.bladeProbe.x = this.x
+    this.bladeProbe.z = this.z
+    return !this.moveSolid(this.bladeProbe, e.x, e.z, 0.025, false)
+  }
   canHit(g, m) {
     const e = this.target
-    return !!e?.hp && dist(g.x + this.ox, g.z + this.oz, e) <= m.reach + (e.boss ? 1.5 : 0.52)
+    return (
+      !!e?.hp &&
+      (!g.twin || this.clearStrike(e)) &&
+      dist(g.x + this.ox, g.z + this.oz, e) <= m.reach + (e.boss ? 1.5 : 0.52)
+    )
   }
   burst(x, z, color, size = 1) {
     this.sparks.push({ x, z, color, size, at: this.visualTime })
@@ -594,6 +607,7 @@ export class Field {
       g.moves[a.id].area ?? { a: 1.35, b: 1.7, c: 2.55, q: 3.12, e: 4.68, f: 5.4, r: 9.8 }[a.id]
     for (const e of this.enemies) {
       if (e === this.target || !e.hp || dist(this.ox, this.oz, e) > area) continue
+      if (a.twin && !this.clearStrike(e)) continue
       const spent = a.viridia ? e.venom.apply(a, i, g.time) : 0
       const value = this.injure(
         g,
@@ -625,6 +639,7 @@ export class Field {
     if (!this.life) {
       this.down = 0.001
       g.embers = 0
+      g.fold = null
       g.foresight = false
       this.fallYaw = g.yaw
       g.vx = g.vz = 0

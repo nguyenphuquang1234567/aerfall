@@ -1,3 +1,4 @@
+import { dawnShot } from './kasane/camera.js'
 import { witnessShot, staffView } from './aporia/camera.js'
 import { height } from './expedition/atlas'
 import * as T from 'three'
@@ -10,6 +11,7 @@ export function director(camera) {
     kick = 0,
     clock = 0,
     shake = 0,
+    twinWeight = 0,
     bossWeight = 0,
     manualUntil = -1,
     reduced = false
@@ -56,7 +58,7 @@ export function director(camera) {
       // Aporia's lifted wings use this camera's axes for their world vertices.
       clock = 0
       manualUntil = -1
-      kick = shake = bossWeight = 0
+      kick = shake = twinWeight = bossWeight = 0
       yaw = 0
       pitch = 0.146
       radius = 4.48
@@ -109,8 +111,10 @@ export function director(camera) {
       if (auto)
         yaw = turn(
           yaw,
-          Math.atan2(x, z) + (portrait ? 0.225 : Math.min(0.88, 1.65 / g.distance)),
-          1 - Math.exp(-dt * (id === 'r' ? 8 : 4.5)),
+          a?.twin && id === 'r'
+            ? a.bearing
+            : Math.atan2(x, z) + (portrait ? 0.225 : Math.min(0.88, 1.65 / g.distance)),
+          1 - Math.exp(-dt * (g.twin ? (reduced ? 0.86 : 1.82) : id === 'r' ? 8 : 4.5)),
         )
       let dx = sin(yaw),
         dz = cos(yaw)
@@ -123,14 +127,15 @@ export function director(camera) {
       let r = radius + 3 * flight + (field ? 1.42 + bossWeight * 2.23 : 0) + (portrait ? 1.65 : 0),
         offset = slider + 0.11
       if (auto) offset = slider
-      const up =
-        a?.sword && id === 'e'
+      const up = a?.twin
+        ? 0
+        : a?.sword && id === 'e'
           ? 0.75 * smooth(0, 0.4, t) * (1 - smooth(1.28, 1.85, t))
           : id === 'f'
             ? (a.sword ? 0.66 : 0.38) * Math.sin(t * 1.49)
             : 0
       let fov = 12 * flight + (portrait ? 51 : 43) + (field ? 7 + bossWeight * 5 : 0)
-      const wide = id === 'e' ? smooth(0, 0.53, t) * (1 - smooth(0.85, 1.33, t)) : 0
+      const wide = !a?.twin && id === 'e' ? smooth(0, 0.53, t) * (1 - smooth(0.85, 1.33, t)) : 0
       fov += wide * 6
       if (a?.sword && (id === 'e' || id === 'f')) {
         const spread = smooth(0.05, 0.38, t) * (1 - smooth(1.52, id === 'e' ? 1.85 : 2.12, t))
@@ -157,7 +162,7 @@ export function director(camera) {
       r += wide * 0.44
       // Retain one steady shoulder shot with enough headroom for the airborne pose.
       const steady =
-        reduced && id === 'r'
+        reduced && id === 'r' && !a.twin
           ? smooth(0.16, 1.15, t) *
             (1 -
               smooth(
@@ -208,6 +213,14 @@ export function director(camera) {
       if (down) {
         target.x -= sin(g.yaw) * 0.57 * down
         target.z -= cos(g.yaw) * 0.57 * down
+      }
+      twinWeight = lerp(twinWeight, g.twin && attack ? 1 : 0, 1 - Math.exp(-dt * 9))
+      if (twinWeight > 0.001) {
+        const k = twinWeight * (1 - smooth(2.6, 6.1, g.distance))
+        target.x = lerp(target.x, x * 0.41, k)
+        target.z = lerp(target.z, z * 0.41, k)
+        r += k * (portrait ? 1.53 : 0.64)
+        fov += 3 * k
       }
       eye.copy(target)
       eye.x += dx * cos(pitch) * (r + 0.87)
@@ -267,7 +280,9 @@ export function director(camera) {
       if (a?.staff && g.moves[id].align && !reduced && !field && !steering)
         fov = staffView(a, g, portrait, path, look, eye, target, fov)
       let roll = 0
-      if (id === 'r' && !reduced) {
+      if (a?.twin && id === 'r') {
+        fov = dawnShot(g, camera.aspect, path, look, eye, target, fov, reduced)
+      } else if (id === 'r' && !reduced) {
         const f = a.staff
             ? 1 - smooth(4.68, 5.68, t)
             : a.yozora
@@ -514,7 +529,7 @@ export function director(camera) {
         roll *= f
       }
       // Keep the cutaway within the garden, with a high crane shot when the player is near a wall.
-      if (!field && id === 'r' && !a.staff && !reduced) {
+      if (!field && id === 'r' && !a.twin && !a.staff && !reduced) {
         let distance = Math.hypot(eye.x, eye.z),
           u = smooth(9.3, 13, distance) * smooth(1.35, 1.65, t) * (1 - smooth(3.2, 3.79, t))
         if (u > 0) {
@@ -547,7 +562,8 @@ export function director(camera) {
         }
       }
       if (!reduced) {
-        if (id === 'q' && !a.staff) fov += 8 * smooth(0.13, 0.29, t) * (1 - smooth(0.4, 0.94, t))
+        if (id === 'q' && !a.twin && !a.staff)
+          fov += 8 * smooth(0.13, 0.29, t) * (1 - smooth(0.4, 0.94, t))
         eye.x += shake * sin(clock * 109) * 0.099
         eye.y += shake * cos(clock * 132) * 0.087
         fov += kick * 4.0

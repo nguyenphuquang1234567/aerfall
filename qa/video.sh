@@ -9,6 +9,11 @@ if [ "${1:-}" = --aporia-vfx ]; then
     *) clip=Aerfall-Aporia-VFX.mp4; dir=work/record/aporia/vfx/film ;;
   esac
 fi
+if [ "${1:-}" = --kasane-duel ]; then clip=Aerfall-Kasane-Duel.mp4; dir=work/record/kasane/duel; fi
+if [ "${1:-}" = --kasane ]; then
+  clip=Aerfall-Kasane.mp4; dir=work/record/kasane/film
+  if [ "${2:-}" = --touch ]; then clip=Aerfall-Kasane-Touch.mp4; dir=work/record/kasane/mobile-film; fi
+fi
 if [ "${1:-}" = --aporia ]; then
   clip=Aerfall-Aporia.mp4; dir=work/record/aporia/film
   if [ "${2:-}" = --touch ]; then clip=Aerfall-Aporia-Touch.mp4; dir=work/record/aporia/mobile-film; fi

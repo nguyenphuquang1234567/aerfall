@@ -1,3 +1,4 @@
+import { kasaneFX } from './kasane/fx.js'
 import { makeStaffFX } from './aporia/effects.js'
 import { impactInk } from './shrineStrike'
 import { gateWarp, gateInk, forkWarp, forkInk } from './thunderShrine'
@@ -781,6 +782,7 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
     gold,
     glow,
   })
+  const twinFX = kasaneFX(scene, pipe, hero, glow)
   const staffFX = makeStaffFX(scene, pipe, hero, glow)
   const yozoraFX = hero.yozora && makeYozoraFX({ make, put, hero, world, glow, gem })
   const cinderFX = makeCinderFX({ make, put, hero, glow, gem })
@@ -790,9 +792,10 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
   function update(g, dt) {
     const a = g.action,
       t = a?.t || 0,
-      id =
-        (a?.staff || a?.sword || a?.tide || a?.vesper || a?.viridia || a?.cinder || a?.yozora) &&
-        a.id !== 'dash'
+      id = a?.twin
+        ? null
+        : (a?.staff || a?.sword || a?.tide || a?.vesper || a?.viridia || a?.cinder || a?.yozora) &&
+            a.id !== 'dash'
           ? null
           : a?.id,
       sim = g.time
@@ -953,12 +956,14 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
     cinderFX(g)
     yozoraFX?.(g)
     staffFX.update(g)
+    twinFX.update(g, dt)
     impactAge += dt
     flashLight.intensity = impactScale * 32 * Math.exp(-impactAge * 11)
   }
   return {
     update,
     dispose() {
+      twinFX.dispose()
       staffFX.dispose()
       for (const o of sfx) {
         o.geometry.dispose()
@@ -968,6 +973,7 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
     },
     async warmup(camera, renderer) {
       sfx.forEach((o) => (o.visible = true))
+      twinFX.warm()
       await renderer.compileAsync(scene, camera)
       const instances = sfx.filter((o) => o.isInstancedMesh)
       const counts = instances.map((o) => o.count)
@@ -975,12 +981,13 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
         instances.forEach((o) => (o.count = 1))
         pipe.primeEffects()
       } finally {
+        twinFX.reset()
         instances.forEach((o, i) => (o.count = counts[i]))
         sfx.forEach((o) => (o.visible = false))
       }
     },
     hit({ a, big, rapid, i }) {
-      if (a.staff) return
+      if (a.twin || a.staff) return
       impactAge = 0
       impactScale = big ? 1.75 : rapid ? 0.34 : 0.73
       const palette = a.yozora
@@ -1006,6 +1013,7 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
       if (big) burst(2.28, gold, 0, 0.21, 0)
     },
     reset() {
+      twinFX.reset()
       staffFX.reset()
       old = null
       actions = []

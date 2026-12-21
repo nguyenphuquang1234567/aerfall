@@ -78,7 +78,7 @@ for (const name of process.argv.slice(2)) {
   }
   const size = quadSource
     ? 4096
-    : ['ilyra', 'rig', 'yozora', 'cindermaw', 'nightbloom', 'tideglass', 'vesper', 'viridia', 'tempest'].includes(
+    : ['ilyra', 'rig', 'yozora', 'cindermaw', 'kasane', 'nightbloom', 'tideglass', 'vesper', 'viridia', 'tempest'].includes(
           name,
         )
       ? 2048
@@ -97,6 +97,21 @@ for (const name of process.argv.slice(2)) {
       resize: [size, size],
     })]),
   )
+  if (name === 'kasane') {
+    // The T2.5 model is Y up. Put the median of the cord winding at the
+    // palm pivot, taper the handle to the glove and retain the full guard.
+    for (const mesh of root.listMeshes()) {
+      mesh.setName('Kasane')
+      for (const primitive of mesh.listPrimitives()) {
+        const pos = primitive.getAttribute('POSITION')
+        for (let i = 0; i < pos.getCount(); i++) {
+          const [x, y, z] = pos.getElement(i, [])
+          const width = 0.85 + 0.34 * Math.max(0, Math.min(1, (y + 0.286) / 0.037))
+          pos.setElement(i, [(x + 0.00255) * width, (y + 0.361) * 1.27, (z + 0.0017) * width])
+        }
+      }
+    }
+  }
   rigCreature(src, name)
   if (name === 'sayo') fitT3(src, name)
   if (name === 'nemi') fitNemi(src)
