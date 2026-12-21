@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="vi">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Nemi • So sánh texture</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font:
+        16px/1.45 system-ui,
+        sans-serif;
+      background: #101222;
+      color: #f6f3e9;
+      margin: 0;
+    }
+    main {
+      width: min(1160px, 94%);
+      margin: 22px auto;
+    }
+    header,
+    nav,
+    footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    header {
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    h1 {
+      font:
+        normal 40px Georgia,
+        serif;
+      margin: 0;
+      letter-spacing: -1px;
+    }
+    small {
+      font: 600 12px system-ui;
+      letter-spacing: 2px;
+      color: #a3dcc9;
+    }
+    a {
+      color: #a3dcc9;
+      text-underline-offset: 4px;
+      padding: 6px;
+    }
+    button {
+      font: inherit;
+      color: inherit;
+      background: #22263d;
+      border: 1px solid #41465f;
+      cursor: pointer;
+      border-radius: 20px;
+      padding: 6px 15px;
+    }
+    button:hover,
+    button[aria-pressed='true'] {
+      background: #fee1aa;
+      color: #201e35;
+      border-color: transparent;
+    }
+    #split {
+      --x: 50%;
+      position: relative;
+      overflow: hidden;
+      background: #22263d;
+      aspect-ratio: 4/3;
+      margin: 16px auto 10px;
+      border-radius: 12px;
+      touch-action: pan-y;
+    }
+    #split img {
+      position: absolute;
+      top: 0;
+      width: 200%;
+      height: 100%;
+      user-select: none;
+      pointer-events: none;
+      left: 0;
+    }
+    #split #after {
+      left: -100%;
+      clip-path: inset(0 0 0 calc((100% + var(--x)) / 2));
+    }
+    #split i {
+      position: absolute;
+      background: #ffe5bc;
+      width: 2px;
+      left: var(--x);
+      top: 0;
+      bottom: 0;
+      pointer-events: none;
+    }
+    #split span {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      padding: 4px 11px;
+      background: #101222cc;
+      border-radius: 4px;
+      font-weight: 600;
+      font-size: 13px;
+    }
+    #split .right {
+      left: auto;
+      right: 14px;
+    }
+    input[type='range'] {
+      width: 100%;
+      accent-color: #fee1aa;
+      cursor: ew-resize;
+    }
+    footer {
+      justify-content: space-between;
+      color: #bdc4d8;
+      font-size: 14px;
+    }
+    video,
+    .still {
+      display: block;
+      width: 100%;
+      margin: 32px auto;
+      border-radius: 10px;
+    }
+    video {
+      max-width: 780px;
+    }
+    #split {
+      cursor: ew-resize;
+    }
+    @media (min-width: 850px) {
+      #split,
+      input[type='range'],
+      footer {
+        max-width: var(--max);
+      }
+      input[type='range'],
+      footer {
+        margin: auto;
+      }
+      input[type='range'] {
+        display: block;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <h1>Nemi <small> / BASE COLOR 4K</small></h1>
+      <div>
+        <a href="result/Nemi.glb" download>GLB</a><a href="result/Nemi.png">Texture</a
+        ><a href="#motion">Chuyển động</a><a href="result/gameplay.png">Trận đấu</a>
+      </div>
+    </header>
+    <nav aria-label="Góc nhìn"></nav>
+    <div id="split">
+      <img id="before" alt="Bản gốc" /><img id="after" alt="Bản mới" /> <i></i><span>Gốc</span
+      ><span class="right">Mới</span>
+    </div>
+    <input
+      id="slider"
+      aria-label="Kéo sang trái để xem bản mới, sang phải để xem bản gốc"
+      type="range"
+      min="0"
+      max="1000"
+      value="500"
+    />
+    <footer>
+      <div>Kéo vạch để đổi giữa hai bản.</div>
+      <a id="pair" target="_blank">Mở ảnh đặt cạnh nhau ↗</a>
+    </footer>
+    <video
+      id="motion"
+      src="result/Nemi-motion.mp4"
+      controls
+      loop
+      muted
+      playsinline
+      preload="metadata"
+    ></video>
+    <a href="result/Face-angles.png"
+      ><img class="still" src="result/Face-angles.png" alt="Năm góc cận mặt"
+    /></a>
+    <a href="result/Turnaround.png"
+      ><img class="still" src="result/Turnaround.png" alt="Tám góc toàn thân"
+    /></a>
+  </main>
+  <script>
+    const byId = (id) => document.getElementById(id),
+      box = byId('split'),
+      slider = byId('slider')
+    const shots = [
+      ['Trong game', 'game-front'],
+      ['Chân dung', 'game-portrait'],
+      ['Góc nghiêng', 'game-angled'],
+      ['Mũ', 'game-hat'],
+      ['Thi triển', 'game-casting'],
+      ['Nhắm mắt', 'game-closed'],
+      ['Mặt không đèn', 'Face'],
+      ['T-pose', 'T-pose'],
+    ]
+    for (const [name, file] of shots) {
+      const btn = document.createElement('button')
+      btn.innerText = name
+      btn.onclick = () => {
+        document
+          .querySelectorAll('button')
+          .forEach((b) => b.setAttribute('aria-pressed', String(b === btn)))
+        const path = 'result/' + file + '.png'
+        byId('before').onload = function () {
+          const ratio = this.naturalWidth / (2 * this.naturalHeight)
+          box.style.aspectRatio = ratio
+          document.body.style.setProperty('--max', ratio * 73 + 'vh')
+        }
+        byId('pair').href = byId('before').src = byId('after').src = path
+      }
+      document.querySelector('nav').append(btn)
+    }
+    slider.oninput = () => {
+      box.style.setProperty('--x', slider.value / 10 + '%')
+      box.querySelector('span').hidden = slider.value < 160
+      box.querySelector('.right').hidden = slider.value > 840
+    }
+    function move(e) {
+      const r = box.getBoundingClientRect()
+      slider.value = ((e.clientX - r.left) * 1000) / r.width
+      slider.oninput()
+    }
+    box.onpointerdown = (e) => {
+      box.setPointerCapture(e.pointerId)
+      move(e)
+    }
+    box.onpointermove = (e) => {
+      if (box.hasPointerCapture(e.pointerId)) move(e)
+    }
+    document.querySelector('button').click()
+  </script>
+</html>
