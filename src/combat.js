@@ -233,7 +233,7 @@ export class Combat {
     return this.kit === 'viridia'
   }
   damage(power) {
-    this.hp = Math.max(0, this.hp - power)
+    if (!this.immortal) this.hp = Math.max(0, this.hp - power)
     this.hits++
     this.total += power
     this.lastHit = this.time

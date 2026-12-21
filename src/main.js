@@ -336,7 +336,7 @@ function start(kit) {
               ? new BossRift(dispatch, kit)
               : expedition
                 ? new Expedition(dispatch, kit)
-                : new Combat(dispatch, kit)
+                : Object.assign(new Combat(dispatch, kit), { immortal: true })
   if (ferry && params.get('opening') === 'stay-with-me') game.field.startWithHome = true
   if (rift) {
     game.lockWeapon = true
