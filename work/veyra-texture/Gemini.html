@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Veyra · Ảnh gốc từ Gemini</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        background: #201b30;
+        color: #f9f4ef;
+        margin: 0 auto;
+        max-width: 1400px;
+        padding: 32px 5vw;
+        font: 16px/1.5 system-ui;
+      }
+      h1 {
+        font:
+          clamp(32px, 4vw, 60px) Georgia,
+          serif;
+        margin: 0.4em 0;
+      }
+      a {
+        color: #f2d6a9;
+        text-decoration: none;
+      }
+      a:hover {
+        text-decoration: underline;
+      }
+      p {
+        color: #d1c9dd;
+        max-width: 56em;
+        margin: 0 0 2em;
+      }
+      main {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr));
+        gap: 2em 1.5em;
+      }
+      img {
+        display: block;
+        aspect-ratio: 1;
+        width: 100%;
+        object-fit: contain;
+        background: #332e46;
+        margin-bottom: 0.75em;
+        border-radius: 12px;
+      }
+      h2 {
+        font-size: 18px;
+        margin: 0 0 0.3em;
+        font-weight: 500;
+      }
+      nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1em;
+        font-size: 14px;
+      }
+      header {
+        font-size: 13px;
+        letter-spacing: 0.16em;
+        color: #f2d6a9;
+      }
+    </style>
+  </head>
+  <body>
+    <header>✧ &nbsp; AERFALL &nbsp; / &nbsp; NANO BANANA 3</header>
+    <h1>Veyra</h1>
+    <p>
+      Bấm vào ảnh để mở tệp gốc Gemini trả về. Mỗi ảnh là một bước trung gian. Texture cuối đã qua căn
+      chỉnh, lọc vùng khuất và sửa nét trùng trên mô hình.
+    </p>
+    <main></main>
+    <script>
+      const dir = '../record/veyra/nb3/'
+      const jobs = [
+        ['portrait', 'Khuôn mặt chính diện'],
+        ['fringe', 'Mái và hai lọn ôm má'],
+        ['lengths', 'Tóc dài từ bốn hướng'],
+        ['curls', 'Mặt dưới các lọn tóc'],
+        ['silk', 'Sửa mối nối tóc hai bên vai'],
+        ['key', 'Trang phục trước và sau'],
+        ['quarters', 'Góc chéo từ trên và dưới'],
+        ['sides', 'Hai bên thân'],
+        ['crown', 'Mũ, nơ và viền vàng'],
+        ['details', 'Trâm, thắt lưng, tay áo và bốt'],
+      ]
+      for (const [key, title] of jobs) {
+        const card = document.createElement('article')
+        const raw = dir + 'jobs/' + key + '.jpg'
+        const input =
+          dir + (key === 'portrait' ? 'refs/canonical/guide.png' : 'sheets/' + key + '/layout.png')
+        card.innerHTML =
+          '<a href="' +
+          raw +
+          '"><img loading="lazy" alt="' +
+          title +
+          '" src="' +
+          dir +
+          'jobs/' +
+          key +
+          '-preview.png"></a><h2>' +
+          title +
+          '</h2><nav><a href="' +
+          raw +
+          '">Ảnh gốc ↗</a><a href="' +
+          input +
+          '">Ảnh đầu vào</a><a href="' +
+          dir +
+          'jobs/' +
+          key +
+          '.receipt.json">Thông tin API</a></nav>'
+        document.querySelector('main').append(card)
+      }
+    </script>
+  </body>
+</html>

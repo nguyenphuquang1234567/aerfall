@@ -26,7 +26,7 @@ export async function vesperport(params) {
   const pipe = lens(document.querySelector('#game'), camera, scene, fx, small)
   const audio = sound()
   const [model, citizens] = await Promise.all([
-    new GLTFLoader().loadAsync(resource('./assets/veyra.glb')),
+    new GLTFLoader().loadAsync(resource('./assets/veyra-4k.glb')),
     loadCitizenModels(),
     startPhysics(),
     audio.ready,

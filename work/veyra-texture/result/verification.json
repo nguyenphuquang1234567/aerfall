@@ -1,0 +1,77 @@
+{
+  "jobs": {
+    "portrait": "dc4779ae091125af91cb6d5b6ea118edbdb2b9864f375e84108b4b6c9715b8bc",
+    "key": "9de1be098b6fa25a746d3baf1b33256ddaaa64ab3c4fd954dc7e98757df9510b",
+    "fringe": "72dd9c86242716494843729a779ccd4aed8dbc3f31474bb845287ec4d264d45b",
+    "lengths": "1eedf6687e045cb9c5ae314d0903a45a30ab3b6b84cedb8341cd0be1ac66cf76",
+    "curls": "b40fbc0eb72683ea939b308932a35f9a95f5e1bda4dbee70682ed40cf725b060",
+    "quarters": "c94a16f0553433dde9f1d6ee5a7019e79ccac7ad7d9460ca9377ce8c16de86c5",
+    "sides": "7308dd10c4d8da389b526fde6041105e5c9be9324bc14a8d4d46afd5473c5973",
+    "crown": "8d724883f5dbbc14c8420f3ee4a90678bc1788ce0b5d3edafe850da45cfbc5a9",
+    "details": "729858dde606093d71a66419a31970b3e9aa0bbdd98ba8a30cfd7de062acf140",
+    "silk": "fded0193920123701bc804b95af72396f8f7cead5f35f8ed43aa36d5b5c6adf9"
+  },
+  "model": "gemini-nano-banana-3",
+  "extraUVPixels": 143531,
+  "alphaExact": true,
+  "clips": [
+    "Idle",
+    "Prologue",
+    "Mirror Step",
+    "Splinter Hex",
+    "Velvet Brood",
+    "Sever the Seam",
+    "Grinning Dark",
+    "Night Unfurled",
+    "Eye of the Eclipse",
+    "Guard Break",
+    "Dissolve",
+    "Pivot"
+  ],
+  "eyes": {
+    "irisCentersAndBaseMM": [
+      [
+        -46.55859375,
+        1613.40185546875
+      ],
+      [
+        48.63232421875,
+        1613.53564453125
+      ]
+    ]
+  },
+  "reverse": {
+    "views": [
+      {
+        "view": "lengths1",
+        "written": 2297
+      },
+      {
+        "view": "lengths2",
+        "written": 5451
+      },
+      {
+        "view": "lengths3",
+        "written": 235369
+      },
+      {
+        "view": "curls2",
+        "written": 10197
+      },
+      {
+        "view": "curls3",
+        "written": 6446
+      }
+    ],
+    "filled": 247005
+  },
+  "sideRepair": {
+    "eligible": 500213,
+    "updated": 174629
+  },
+  "seams": {
+    "pairs": 19550,
+    "meanBefore": 3.871833086013794,
+    "meanAfter": 2.313589096069336
+  }
+}

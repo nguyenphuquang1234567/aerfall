@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>Veyra ✧ Aerfall</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        height: 100dvh;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        overflow: hidden;
+        margin: 0;
+        background: radial-gradient(ellipse at 50% 37%, #a197ae 0, #756a8d 32%, #3f375e 62%, #20192f 90%);
+        font: 14px system-ui;
+        color: #fff9f0;
+      }
+      header,
+      footer,
+      nav,
+      div {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      header {
+        justify-content: space-between;
+        gap: 20px;
+        padding: 18px 3vw 8px;
+      }
+      h1 {
+        font:
+          26px Georgia,
+          serif;
+        letter-spacing: 0.16em;
+        margin: 0;
+      }
+      b {
+        font-weight: 500;
+        color: #f7d89e;
+        font-size: 26px;
+        margin-right: 8px;
+      }
+      main {
+        min-width: 0;
+        min-height: 0;
+        position: relative;
+        overflow: hidden;
+      }
+      canvas {
+        display: block;
+        cursor: grab;
+        position: absolute;
+        inset: 0;
+        touch-action: none;
+      }
+      canvas:active {
+        cursor: grabbing;
+      }
+      #load {
+        position: absolute;
+        top: 45%;
+        width: 100%;
+        text-align: center;
+        letter-spacing: 0.08em;
+      }
+      button,
+      select {
+        font: 500 13px system-ui;
+        color: #fff8ec;
+        background: #211b37b8;
+        border: 1px solid #ffffff35;
+        border-radius: 26px;
+        padding: 9px 15px;
+        cursor: pointer;
+      }
+      button:hover,
+      select:hover {
+        background-color: #54456d;
+      }
+      button[aria-pressed='true'] {
+        background: #f2d6a9;
+        color: #261833;
+        border-color: #ffe8b8;
+      }
+      button:focus-visible,
+      select:focus-visible {
+        outline: 2px solid white;
+        outline-offset: 2px;
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      #pause,
+      #spin {
+        min-width: 74px;
+      }
+      footer {
+        padding: 11px 12px max(env(safe-area-inset-bottom), 18px);
+        justify-content: center;
+        flex-direction: column;
+        gap: 10px;
+        background: linear-gradient(transparent, #1c142ca3);
+      }
+      nav {
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+      small {
+        color: #f4edf4c9;
+        letter-spacing: 0.025em;
+      }
+      #motion {
+        max-width: 172px;
+      }
+      @media (max-width: 690px) {
+        header {
+          padding: 13px 14px 8px;
+        }
+        h1,
+        b {
+          font-size: 19px;
+        }
+        button,
+        select {
+          padding: 8px 8px;
+          font-size: 12px;
+        }
+        nav:first-child button {
+          padding-inline: 6px;
+        }
+        small {
+          display: none;
+        }
+        footer {
+          padding-inline: 4px;
+        }
+        #spin,
+        #pause {
+          min-width: 0;
+        }
+        nav {
+          gap: 4px;
+        }
+        #motion {
+          max-width: 116px;
+        }
+      }
+      @media (max-height: 550px) {
+        header {
+          padding-block: 4px;
+        }
+        footer {
+          padding-block: 3px;
+          flex-direction: row;
+          flex-wrap: wrap;
+          gap: 4px;
+        }
+        small {
+          display: none;
+        }
+        button,
+        select {
+          padding: 6px 9px;
+          font-size: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1><b>✧</b>VEYRA</h1>
+      <div>
+        <button id="old" aria-pressed="false">Gốc · 2K</button
+        ><button id="new" aria-pressed="true">Mới · 4K</button>
+      </div>
+    </header>
+    <main id="stage"><p id="load">Đang tải Veyra…</p></main>
+    <footer>
+      <nav aria-label="Góc nhìn">
+        <button id="face">Cận mặt</button>
+        <button id="portrait">Chân dung</button>
+        <button id="rear">Sau lưng</button>
+        <button id="tips">Đuôi tóc</button>
+        <button id="body">Toàn thân</button>
+      </nav>
+      <nav aria-label="Hiển thị và chuyển động">
+        <button id="hat">Ẩn mũ</button><button id="hair">Ẩn tóc</button>
+        <button id="spin">Tự xoay</button>
+        <select id="motion" aria-label="Chuyển động">
+          <option value="">T-pose</option>
+        </select>
+        <button id="pause" disabled>Dừng</button>
+      </nav>
+      <small>Kéo để xoay · Cuộn để zoom · Chuột phải để di chuyển · Phím A để đổi bản</small>
+    </footer>
+    <!--viewer-->
+  </body>
+</html>

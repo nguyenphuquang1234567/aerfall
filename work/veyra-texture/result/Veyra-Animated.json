@@ -1,0 +1,21 @@
+{
+  "sourceSHA256": "ed289a20d6abcab6cc60c3ff392d04cb1baf023972d124856ccb3c3e80d6360e",
+  "outputSHA256": "ab078ad0d3ac6ce27ce325e059c3c4bfe9244f767bf75ae9048b8da24d6023cf",
+  "preservedBufferViews": {
+    "1": "85cdc4b1c3178d17c641beaa37254bbc9768ffd498901da9583814312f4aad56",
+    "2": "f760c7bf9b46402a4d8c74424f8c8f8059bd7b239846a4952b5f57dc660ccb3d",
+    "3": "401236654cff7f1f984d82b145f17139404ddf5ce9392d768538fbac5236896c",
+    "4": "bce22847e0a1b6b4c73ad7427c41dea9eea03f12076c9d23371c4e69db681dd1"
+  },
+  "vertices": 20477,
+  "triangles": 31900,
+  "joints": [
+    75
+  ],
+  "animationClips": 12,
+  "textureSHA256": "1079b5a094768402af0fdc2773d2b4ead46460b0022f4a0edaa5079df6d257c9",
+  "size": [
+    4096,
+    4096
+  ]
+}

@@ -7,9 +7,8 @@ from portrait import ramp
 from scipy.ndimage import gaussian_filter, map_coordinates
 
 
-def sample_field(points, colors, support):
+def sample_field(points, colors, support, cell=0.003):
     """Interpolate smooth color in bind space across UV cuts and hidden surfaces."""
-    cell = 0.003
     coords = ((points - points.min(axis=0)) / cell).T
     shape = tuple(np.ceil(coords.max(axis=1)).astype(int) + 1)
     indices = np.ravel_multi_index(tuple(np.rint(coords).astype(int)), shape)

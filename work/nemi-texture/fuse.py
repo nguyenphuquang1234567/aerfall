@@ -26,7 +26,7 @@ from portrait import ramp
 from raster import View
 
 
-def register(reference, proposal, visible, d):
+def register(reference, proposal, visible, d, *, allow_identity=False):
     h, w = reference.shape[:2]
     proposal = cv.resize(proposal, (w, h), interpolation=cv.INTER_AREA)
     scale = min(1, 1152 / max(h, w))
@@ -97,6 +97,14 @@ def register(reference, proposal, visible, d):
         return float(cv.absdiff(rgb, reference)[visible].mean())
 
     before, after = mae(proposal), mae(aligned)
+    # A well registered sheet can be harmed by optical flow chasing newly inked lines.
+    # Keep its camera coordinates only if the feature tracks also support identity.
+    if allow_identity and before < 14 and after > before and np.percentile(norm[visible], 95) < 6:
+        aligned = proposal
+        after = before
+        confidence *= 1 - ramp(norm, 2, 9)
+        A = np.eye(2, 3, dtype="f")
+        norm.fill(0)
     if after > before * 1.05 or after > 65:
         raise ValueError(f"{d}: reject misaligned tile ({before:.1f} -> {after:.1f})")
     report(
@@ -278,7 +286,9 @@ def apply(atlas, name, cams, cols, source, allowed, allow=None, boost=1.0):
             v.export(sub, sem)
         if json.loads((sub / "camera.json").read_text()) != json.loads(json.dumps(c.dump())):
             raise ValueError("Conflicting camera in " + str(sub))
-        aligned, conf = register(cut(src), cut(gen), v.visible, sub)
+        aligned, conf = register(
+            cut(src), cut(gen), v.visible, sub, allow_identity=getattr(m, "allow_identity", False)
+        )
         mask = getattr(m, "gate", material_gate)(sem, aligned) & np.isin(sem, allowed)
         conf[~mask] = 0
         edge = cv.distanceTransform(mask.astype("uint8"), cv.DIST_L2, 5)

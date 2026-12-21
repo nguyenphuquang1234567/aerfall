@@ -93,14 +93,20 @@ class Asset:
             strides=(v.get("byteStride", w * dtype.itemsize), dtype.itemsize),
         )
 
-    def save(self, tex, path):
+    def save(self, tex, path, *, alpha=None):
         path = Path(path)
         if path.resolve() in (SRC, self.path.resolve()):
             raise ValueError("source is read-only")
         assert tex.shape == (4096, 4096, 3) and tex.dtype == np.uint8
         path.parent.mkdir(parents=True, exist_ok=True)
         png = path.with_suffix(".png")
-        write(png, tex)
+        if alpha is None:
+            write(png, tex)
+        else:
+            # An opaque game material can still consume A as a separate data map.
+            assert alpha.shape == tex.shape[:2] and alpha.dtype == np.uint8
+            if not cv.imwrite(str(png), np.dstack((tex[:, :, ::-1], alpha))):
+                raise OSError(png)
         d = copy.deepcopy(self.doc)
         v = d["bufferViews"][self.image]
         offset = v.get("byteOffset", 0)
@@ -129,6 +135,9 @@ class Asset:
             check[key] = self.doc[key]
         check["bufferViews"][self.image] = self.doc["bufferViews"][self.image]
         assert check == self.doc and np.array_equal(out.tex, tex)
+        if alpha is not None:
+            rgba = cv.imdecode(np.frombuffer(out.view(out.image), np.uint8), cv.IMREAD_UNCHANGED)
+            assert np.array_equal(rgba[:, :, 3], alpha)
         assert digest(self.path.read_bytes()) == self.hash
         assert all(self.view(i) == out.view(i) for i in range(len(d["bufferViews"])) if i != self.image)
         report(

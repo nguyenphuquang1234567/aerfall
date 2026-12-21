@@ -27,11 +27,11 @@ const inline = sheet.replace(/url\(([^)]+)\)/g, (match, path) => {
 })
 for (const dir of ['assets', 'sfx'])
   for (const name of readdirSync('dist/' + dir)) {
-    if (port && name !== 'veyra.glb' && !portSounds.includes(name) && !crowdFiles.has(name)) continue
+    if (port && name !== 'veyra-4k.glb' && !portSounds.includes(name) && !crowdFiles.has(name)) continue
     if (!kits.includes('yozora') && (name === 'yozora.glb' || /^y_.*\.wav$/.test(name))) continue
     if (/^kn_(choir|grave|scuttle|fang|bite|silkcast|windweb|drawtight)\.wav$/.test(name)) continue
     // The original study remains available in its separate viewer only.
-    if (name === 'nemi.glb') continue
+    if (name === 'nemi.glb' || name === 'veyra.glb') continue
     if (name === 'akame.glb' || name === 'akame-mixamo.glb') continue
     if (/^kn_(vow|apse|embrace|requiem|riven|parting|edict|vespers)\.wav$/.test(name)) continue
     const type = mime[extname(name)]
@@ -39,17 +39,38 @@ for (const dir of ['assets', 'sfx'])
     const path = './' + dir + '/' + name
     files[path] = { type, base64: readFileSync('dist/' + path, 'base64') }
   }
+const maxChunkBytes = 45 * 1024 * 1024
+const stem = basename(output, '.html')
+const chunks = []
+let current = [], size = 0
+for (const [k, v] of Object.entries(files)) {
+  const entry = JSON.stringify(k) + ':' + JSON.stringify(v)
+  if (current.length && size + entry.length > maxChunkBytes) {
+    chunks.push(current)
+    current = []
+    size = 0
+  }
+  current.push(entry)
+  size += entry.length + 1
+}
+if (current.length) chunks.push(current)
+const scripts = []
+chunks.forEach((entries, i) => {
+  const file = `${stem}.assets-${i + 1}.js`
+  const body = `window.AERFALL_ASSETS=Object.assign(window.AERFALL_ASSETS||{},{${entries.join(',')}});`
+  writeFileSync(file, body)
+  scripts.push(`<script src="./${file}"></script>`)
+  console.log('Wrote', file, (Buffer.byteLength(body) / 1024 / 1024).toFixed(1) + ' MB')
+})
+const assetTags = scripts.join('') + `<script>window.VESPERPORT_ONLY=${port};</script>`
 html = html
   .replace(/<script type="module" crossorigin src="[^"]+"><\/script>/, '')
   .replace(/<link rel="stylesheet" crossorigin href="[^"]+">/, () => '<style>' + inline + '</style>')
   .replace(
     '</body>',
     () =>
-      '<script>window.VESPERPORT_ONLY=' +
-      port +
-      ';window.AERFALL_ASSETS=' +
-      JSON.stringify(files) +
-      '</script><script type="module">' +
+      assetTags +
+      '<script type="module">' +
       app.replaceAll('</script', '<\\/script') +
       '</script></body>',
   )
