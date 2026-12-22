@@ -14,7 +14,7 @@ nav .rift-entry {
 .theatre #swap,
 .theatre .target,
 .theatre .place,
-.theatre:not([data-play='duel']) > :not(.vignette, .menu, #playbill, #overture, #endscreen),
+.theatre:not([data-play='duel']) > :not(.vignette, .menu, #playbill, #overture, #endscreen, #athy-verse),
 .theatre:not([data-play='ready']) #playbill,
 .theatre:not([data-play='intro']) #overture {
   display: none !important;
@@ -806,3 +806,35 @@ nav .rift-entry {
 @media (pointer: coarse) {
   .theatre.salute > :is(.abilities, .mobile) { opacity: .44 }
 }
+.athy #playbill {
+  background: linear-gradient(90deg,#210f28ef,#4119339c 32%,transparent 62%),
+    linear-gradient(0deg,#250f2766, transparent 32%);
+}
+.athy #playbill h1 {font-size: 5.7em}
+.athy #hard {display:none}
+.athy .bill-sign,.athy .bill-over,.athy #overture small {color:#ffda9d}
+.athy .resolve i {background:linear-gradient(90deg,#46baff,#cafbff)}
+.athy #instruction {color:#ffd9b2;background:linear-gradient(90deg,transparent,#47102de8 23% 77%,transparent)}
+.athy #instruction.jade {color:#bcfaff;background:linear-gradient(90deg,transparent,#0b3051ea 23% 77%,transparent)}
+#athy-verse {position:absolute;bottom:9%;width:100%;color:#fff3d6;text-align:center;font:italic 600 clamp(17px,2vw,40px) var(--font);text-shadow:0 2px 5px #120b28,0 1px 12px #120b28}
+.athy #playbill .rivals button {background:#271630cc}
+#playbill .rivals {max-width:80vw;flex-wrap:wrap;justify-content:flex-end}
+@media(max-aspect-ratio:1/1){
+ .athy #playbill{background:linear-gradient(0deg,#180c23ed 9%,#31122da8 42%,transparent 66%)}
+ .athy #playbill h1{font-size:min(14vw,4.6em)}
+ #playbill .rivals{margin:auto;justify-content:center;max-width:96vw}
+}
+@media(max-height:540px){.athy #playbill h1{font-size:4.21em}}
+@media(min-aspect-ratio:1/1) and (max-width:1050px){
+ .athy #playbill article{width:45vw;margin-left:2.5vw}
+ .athy .weapons button{font-size:min(.88em,1.38vw)}
+}
+@media(min-aspect-ratio:11/10){
+ .athy .title-shot{left:8%;right:auto;top:44%;font-size:min(.9em,1.64vw);text-shadow:0 2px 8px #1e0d25,0 0 24px #4a1233}
+ .athy #overture{background:linear-gradient(#090814 8%,transparent 8%,transparent 92%,#090814 92%),linear-gradient(90deg,#230b293d,transparent 52%)}
+ .athy[data-play='won'] #endscreen{padding-right:46%;background:linear-gradient(90deg,#160f27ea,#25132ea3 38%,transparent 65%)}
+}
+#athy-clash {position:absolute;left:50%;top:69%;transform:translate(-50%,-50%);padding:.26em 1.9em;color:#ffe7bd;background:linear-gradient(90deg,transparent,#250720de 26% 74%,transparent);border-block:1px solid;border-image:linear-gradient(90deg,transparent,#daa05e 35% 65%,transparent) 1;font:600 clamp(15px,2vw,26px) var(--font);text-transform:uppercase;letter-spacing:.14em;text-shadow:0 0 6px #180418;pointer-events:none}
+#athy-clash::before,#athy-clash::after{content:"";position:absolute;left:calc(0% - var(--gap));top:20%;width:.8em;height:.8em;transform:rotate(45deg);border-left:3px solid;border-bottom:3px solid;box-shadow:-3px 3px 6px #ff913c}
+#athy-clash::after{left:calc(100% - .8em + var(--gap));transform:rotate(225deg)}
+#athy-clash.now{color:#e2ffff;background:linear-gradient(90deg,transparent,#006875 27% 73%,transparent);text-shadow:0 0 .5em #05e5fc}

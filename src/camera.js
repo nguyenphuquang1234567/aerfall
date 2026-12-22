@@ -144,7 +144,8 @@ export function director(camera) {
         field.introCamera = true
       }
       // Settle on the cast's bearing before the first warning. Preserve manual look.
-      const printing = field?.cast?.id === 'alibi' && field.cast.t < execution
+      const printing = (field?.cast?.id === 'alibi' && field.cast.t < execution) ||
+        (field?.athy && field.cast?.ultimate && field.cast.t < field.cast.length - 1.5)
       if (field?.cueing && (printing || (!reduced && !locked)) && clock >= manualUntil)
         yaw = turn(yaw, field.cast.yaw, 1 - Math.exp(-dt * 6))
       if (field?.curtainCall && manualUntil - clock > 1.02) field.cast.skipBow = true
@@ -154,7 +155,7 @@ export function director(camera) {
       // During the close-quarters casts, keep the player's heading through the
       // parry and recovery even when Kurome ends up behind the player.
       const keepHeading =
-        (field?.cast?.id === 'tailor' ||
+        (field?.athy && field?.cast?.id === 'foil' || field?.cast?.id === 'tailor' ||
           field?.cast?.id === 'retainers' ||
           field?.cast?.id === 'phantom' ||
           field?.cast?.id === 'heir') &&

@@ -1,3 +1,4 @@
+import { clips as courtClips } from './athy/duel.js'
 import { execution } from './sayo/alibi.js'
 import { sounds as puppetSounds } from './kurome/duel.js'
 import { repertoire } from './rift/hard/score'
@@ -10,6 +11,8 @@ export const fieldCues =
   'meadow rapids pine basalt bells grunt clack flap cap owl snarl stormcall rift fault vaelcast bruise evade clear'
 // Lengthy cues follow simulation time, even through a player ultimate.
 const scores = new Map([
+  ['at_palace', ['palace', 0]],
+  ['at_decree', ['verdict', 0]],
   ['kn_sm_taste', ['heir', .06]],
   ['kn_sm_again', ['heir', 6.71]],
   ['kn_tomb', ['retainers', .48]],
@@ -29,9 +32,10 @@ export class Sound {
     folio = false,
     veil = false,
     ferry = false,
+    athy = false,
   ) {
     this.rift = rift
-    this.bedName = ferry
+    this.bedName = athy ? 'at_court' : ferry
       ? 'k_bank'
       : veil
         ? 'v_palace'
@@ -63,7 +67,7 @@ export class Sound {
     this.output = limiter
     this.mix.connect(limiter).connect(this.ctx.destination)
     const extra =
-      rift && !veil && !ferry
+      rift && !veil && !ferry && !athy
         ? repertoire({ folio, sayo: rooftop, clockrose: garden }).flatMap((id) => [
             'h_' + id + '_rise',
             'h_' + id + '_hit',
@@ -74,7 +78,7 @@ export class Sound {
         'cut arc strike burst fall air chime charge step stepR plume peal wind draw silk clang gale bloom eclipse sunder crash rill pearl foam surge carp current oracle undertow deluge harp lyre prism strum flutter whisper snap timpani halo reverse coda glint dew sap thorn briar fume molt coil sigil wyrm eclipseRise ruin nectar c_puff c_punch c_drum c_sizzle c_rush c_draw c_lion c_sun c_charm c_clasp c_fault y_suzu y_swish y_flit y_snap y_seal y_bolt y_sprint y_fox y_howl y_summon y_heaven y_rain y_arc y_discharge y_spark' +
         (field
           ? ' ' + fieldCues
-          : ferry
+          : athy ? ' ' + courtClips.join(' ') : ferry
             ? ' k_bank ' + puppetSounds.join(' ')
             : veil
               ? ' v_bite v_bone v_cave v_crash v_doom v_draw v_dust v_flutter v_gaze v_mirror v_palace v_sever v_shard v_shriek v_thread v_toll v_veil v_wings v_mercury v_freeze v_thorn v_nave v_knell v_panes v_descend v_pillar v_vault v_ruin v_finalbell v_vigil v_double v_kindle v_lilies v_votive v_inferno v_ashes'
@@ -160,7 +164,7 @@ export class Sound {
     if (k === this.bedName) this.windLevel = gain.gain
     if (loop) src.level = gain.gain
     gain.gain.value = vol
-    src.connect(gain).connect(p).connect(k === 's_lock' || k === 's_rend' ? this.mix : this.room)
+    src.connect(gain).connect(p).connect(k === 's_lock' || k === 's_rend' || k === 'at_masonry' || k === 'at_prism' || k === 'at_end' || k === 'at_coda' || k === 'at_shatter' || k === 'at_riposte' ? this.mix : this.room)
     if (scores.has(k)) {
       const [id,at]=scores.get(k)
       this.story = {
@@ -190,7 +194,7 @@ export class Sound {
   // The orchestra follows simulated time even through player hit stops.
   // Suspend already freezes the audio clock on pause.
   syncStory(cast) {
-    this.setVacuum(cast?.id === 'alibi' && cast.t >= 10.45 && cast.t < execution)
+    this.setVacuum((cast?.id === 'alibi' && cast.t >= 10.45 && cast.t < execution) || (cast?.id === 'palace' && cast.t >= 15.06 && cast.t < 15.28) || (cast?.id === 'verdict' && cast.t >= 16.68 && cast.t < 17.05))
     const music = this.story
     if (!music) return
     const now = this.ctx.currentTime

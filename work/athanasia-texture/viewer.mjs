@@ -1,8 +1,34 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { princess } from '../../src/athy/actor.js'
+import { moves } from '../../src/athy/duel.js'
+
 const el = (id) => document.getElementById(id)
 const stage = el('stage')
+
+const decode = (id) => {
+  const node = el(id)
+  if (!node) return null
+  const b64 = node.textContent.trim()
+  const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))
+  node.remove()
+  return bytes.buffer
+}
+
+const animList = [
+  { id: 'idle', label: 'Đứng thở (Idle)', length: 6, state: 'duel' },
+  { id: 'intro', label: 'Cúi chào (Intro)', length: 5.5, state: 'intro' },
+  { id: 'open', label: 'Choáng (Stagger)', length: 2.75, state: 'duel' },
+  { id: 'won', label: 'Gục ngã (Defeat)', length: 2.2, state: 'won' },
+  { id: 'foil', label: "A Queen's Gambit (foil)", length: moves.foil.length, cast: moves.foil, key: 'foil' },
+  { id: 'rose', label: 'Garden of Spite (rose)', length: moves.rose.length, cast: moves.rose, key: 'rose' },
+  { id: 'well', label: "The Emperor's Blood (well)", length: moves.well.length, cast: moves.well, key: 'well' },
+  { id: 'moth', label: 'Silkwing Rebellion (moth)', length: moves.moth.length, cast: moves.moth, key: 'moth' },
+  { id: 'palace', label: 'Ulti 1 · Inverted Palace', length: moves.palace.length, cast: moves.palace, key: 'palace' },
+  { id: 'verdict', label: 'Ulti 2 · Execution That Never Was', length: moves.verdict.length, cast: moves.verdict, key: 'verdict' },
+]
+
 async function boot() {
   const renderer = new T.WebGLRenderer({
     alpha: true,
@@ -20,38 +46,85 @@ async function boot() {
   orbit.autoRotateSpeed = 2.7
   orbit.zoomToCursor = true
   orbit.screenSpacePanning = true
-  const src = el('model').textContent.trim()
-  const bytes = Uint8Array.from(atob(src), (c) => c.charCodeAt(0))
-  el('model').remove()
-  const gltf = await new GLTFLoader().parseAsync(bytes.buffer, '')
-  scene.add(gltf.scene)
-  const parts = []
-  gltf.scene.traverse((mesh) => {
+
+  const loader = new GLTFLoader()
+  const gltf4k = await loader.parseAsync(decode('model'), '')
+  const group4k = gltf4k.scene
+  scene.add(group4k)
+
+  const parts4k = []
+  group4k.traverse((mesh) => {
     if (!mesh.isMesh) return
     const satin = mesh.material
-    satin.map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy())
+    if (satin.map) satin.map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy())
     const anime = new T.MeshBasicMaterial({ map: satin.map })
     const clay = new T.MeshStandardMaterial({
       color: 0xe7e1e1,
       roughness: 0.84,
       normalMap: satin.normalMap,
-      normalScale: satin.normalScale.clone(),
+      normalScale: satin.normalScale?.clone?.() || new T.Vector2(1, 1),
     })
-    parts.push({ mesh, materials: [anime, satin, clay] })
+    parts4k.push({ mesh, materials: [anime, satin, clay] })
   })
+
+  // Load in-game rigged Athanasia model + procedural actor animations.
+  let gameActor = null
+  const gameGroup = new T.Group()
+  gameGroup.visible = false
+  scene.add(gameGroup)
+  const partsGame = []
+  const gameBuf = decode('model-game')
+  if (gameBuf) {
+    const gltfGame = await loader.parseAsync(gameBuf, '')
+    const farIdx = gltfGame.parser.json.meshes?.[0]?.extras?.farIndex
+    if (farIdx != null) {
+      gltfGame.farIndex = await gltfGame.parser.getDependency('accessor', farIdx)
+    }
+    gameActor = princess(gameGroup, gltfGame)
+    // Pose once in idle so Box3 measures actual standing height (not raw bind offset).
+    gameActor.pose(
+      { cast: null, clock: 0, flightPlan: null, state: 'duel', intro: 0, open: 0, result: 0, hitAt: -10, x: 0, z: 0, yaw: 0, ox: 0, oz: 0 },
+      { reverseAngle: false },
+      0.016,
+      0,
+    )
+    gameGroup.updateMatrixWorld(true)
+    const box = new T.Box3().setFromObject(gameActor.root)
+    const center = box.getCenter(new T.Vector3())
+    const size = box.getSize(new T.Vector3())
+    const scale4k = 1.98 / Math.max(0.01, size.y)
+    gameGroup.scale.setScalar(scale4k)
+    gameGroup.position.set(0, -center.y * scale4k + 0.06, 0)
+    gameActor.root.traverse((mesh) => {
+      if (!mesh.isMesh) return
+      const orig = mesh.material
+      const clay = new T.MeshStandardMaterial({ color: 0xe7e1e1, roughness: 0.84 })
+      partsGame.push({ mesh, materials: [orig, orig, clay] })
+    })
+  } else {
+    el('mode-game').hidden = true
+  }
+
+  let surfMode = 0
+  let activeModel = '4k'
   function surface(mode) {
-    for (const { mesh, materials } of parts) mesh.material = materials[mode]
+    surfMode = mode
+    for (const { mesh, materials } of parts4k) mesh.material = materials[mode]
+    for (const { mesh, materials } of partsGame) mesh.material = materials[mode]
   }
   surface(0)
+
   scene.add(new T.HemisphereLight(0xfff9f3, 0xffe8f4, 1.92))
   const key = new T.DirectionalLight(0xfff7f1, 1.46),
     rim = new T.DirectionalLight(0xffede2, 0.86)
   key.position.set(-3, 5, 4)
   rim.position.set(4, 2, -5)
   scene.add(key, rim)
+
   const draw = () => renderer.render(scene, camera)
   const pressed = (id, v) => el(id).setAttribute('aria-pressed', String(v))
   const state = (id) => el(id).getAttribute('aria-pressed') === 'true'
+
   let view = 'bust',
     extent = 0.8,
     aspect = 1
@@ -61,13 +134,99 @@ async function boot() {
     body: [0, -0.067, 0, 2.37, 1.82],
     back: [180, -0.067, 0, 2.37, 1.82],
   }
-  // Match the physical span of the reference crop to the 3D camera.
   const refs = {
     face: [0.328, 0.288, 0.707],
     bust: [0.77, 0.77, 0.572],
     body: [2.108, 1.926, 0],
     back: [1.09, 1.96, 0],
   }
+
+  // Animation playback state for the in-game model.
+  const animSel = el('animSelect')
+  const animSeek = el('animSeek')
+  const animTime = el('animTime')
+  const animPlay = el('animPlay')
+  for (const a of animList) {
+    const opt = document.createElement('option')
+    opt.value = a.id
+    opt.textContent = a.label
+    animSel.append(opt)
+  }
+  let curAnim = animList[0]
+  let animT = 0
+  let playing = true
+  let totalClock = 0
+  const fakeCam = { reverseAngle: false }
+
+  function applyActor(dt) {
+    if (!gameActor) return
+    const f = {
+      cast: curAnim.cast
+        ? {
+            ...curAnim.cast,
+            id: curAnim.key,
+            t: animT,
+            fired: 0,
+            spots: [],
+            broken: 0,
+            deflected: false,
+          }
+        : null,
+      clock: totalClock,
+      flightPlan: null,
+      state: curAnim.state || 'duel',
+      intro: curAnim.id === 'intro' ? animT : 0,
+      open: curAnim.id === 'open' ? Math.max(0.01, 2.75 - animT) : 0,
+      result: curAnim.id === 'won' ? animT : 0,
+      hitAt: -10,
+      x: 0,
+      z: 0,
+      yaw: 0,
+      ox: 0,
+      oz: 0,
+    }
+    gameActor.pose(f, fakeCam, dt, 0)
+    animSeek.max = curAnim.length.toFixed(2)
+    animSeek.value = Math.min(animT, curAnim.length).toFixed(2)
+    animTime.textContent = animT.toFixed(1) + ' / ' + curAnim.length.toFixed(1) + 's'
+  }
+
+  function setModel(mode) {
+    if (mode === 'game' && !gameActor) return
+    activeModel = mode
+    group4k.visible = mode === '4k'
+    gameGroup.visible = mode === 'game'
+    pressed('mode-4k', mode === '4k')
+    pressed('mode-game', mode === 'game')
+    el('animBar').hidden = mode !== 'game'
+    stage.parentElement.parentElement.querySelector('.name small').innerHTML =
+      mode === 'game' ? 'IN-GAME &nbsp; · &nbsp; RIGGED' : 'ROYAL &nbsp; · &nbsp; 4K'
+    if (mode === 'game') applyActor(0.016)
+    draw()
+  }
+
+  el('mode-4k').onclick = () => setModel('4k')
+  el('mode-game').onclick = () => {
+    setModel('game')
+    if (view === 'face' || view === 'bust') pose('body')
+  }
+  animSel.onchange = () => {
+    curAnim = animList.find((a) => a.id === animSel.value) || animList[0]
+    animT = 0
+    applyActor(0.016)
+    draw()
+  }
+  animSeek.oninput = () => {
+    animT = parseFloat(animSeek.value) || 0
+    applyActor(0.016)
+    draw()
+  }
+  animPlay.onclick = () => {
+    playing = !playing
+    pressed('animPlay', playing)
+    animPlay.textContent = playing ? '⏸' : '▶'
+  }
+
   function aim(yaw, pitch, y, z, x = 0) {
     const target = orbit.target.set(x, y, z)
     const theta = (yaw * Math.PI) / 180,
@@ -155,7 +314,12 @@ async function boot() {
       draw()
     }
   window.onkeydown = (e) => {
-    if (e.metaKey || e.ctrlKey || e.altKey) return
+    if (e.metaKey || e.ctrlKey || e.altKey || e.target.tagName === 'SELECT') return
+    if (e.key === ' ' && activeModel === 'game') {
+      e.preventDefault()
+      animPlay.click()
+      return
+    }
     const id = {
       1: 'face',
       2: 'bust',
@@ -165,6 +329,7 @@ async function boot() {
       s: 'spin',
       c: 'compare',
       l: 'light',
+      g: 'mode-game',
     }[e.key]
     if (id) el(id).click()
   }
@@ -174,25 +339,20 @@ async function boot() {
   pose('bust')
   let last = 0
   function tick(t) {
-    if (orbit.autoRotate) orbit.update(Math.min(0.06, (t - last) * 0.001))
+    const dt = last ? Math.min(0.05, (t - last) * 0.001) : 0.016
     last = t
+    if (orbit.autoRotate) orbit.update(dt)
+    if (activeModel === 'game' && gameActor) {
+      if (playing) {
+        totalClock += dt
+        animT = (animT + dt) % curAnim.length
+      }
+      applyActor(dt)
+      draw()
+    }
     requestAnimationFrame(tick)
   }
   requestAnimationFrame(tick)
-  if (location.search.includes('qa')) {
-    window.capture3D = ([yaw, pitch, y, z, height, width, px, mode = 0, x = 0]) => {
-      orbit.autoRotate = false
-      camera.zoom = 1
-      surface(mode)
-      renderer.setPixelRatio(1)
-      renderer.setSize(width, px, false)
-      aspect = width / px
-      frame(height)
-      aim(yaw, pitch, y, z, x)
-      draw()
-      return renderer.domElement.toDataURL('image/png').split(',')[1]
-    }
-  }
   document.body.dataset.ready = 'true'
 }
 boot().catch((e) => {

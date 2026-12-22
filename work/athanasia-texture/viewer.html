@@ -175,6 +175,87 @@
         top: 4.4vh;
         display: flex;
         gap: 8px;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+      }
+      .model-switch {
+        display: flex;
+        padding: 3px;
+        gap: 1px;
+        border-radius: 24px;
+        border: 1px solid #edc98d42;
+        background: var(--glass);
+        box-shadow: 0 5px 22px #120b1824;
+        backdrop-filter: blur(12px);
+      }
+      .model-switch button {
+        border: 0;
+        background: transparent;
+        box-shadow: none;
+        backdrop-filter: none;
+        min-height: 32px;
+        padding: 7px 13px;
+        font-size: 13px;
+      }
+      .model-switch button[aria-pressed='true'] {
+        background: #ffe0a5;
+        color: #421e2a;
+      }
+      .anim-bar {
+        position: absolute;
+        z-index: 3;
+        bottom: max(84px, calc(4.5vh + 60px));
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 10px;
+        border-radius: 26px;
+        border: 1px solid #edc98d42;
+        background: var(--glass);
+        box-shadow: 0 5px 22px #120b1838;
+        backdrop-filter: blur(12px);
+        max-width: calc(100vw - 32px);
+      }
+      .anim-bar[hidden] {
+        display: none;
+      }
+      .anim-bar select {
+        background: #231729;
+        color: #ffebc6;
+        border: 1px solid #edc98d55;
+        border-radius: 16px;
+        padding: 6px 10px;
+        font: 500 13px/1.2 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        max-width: 270px;
+        cursor: pointer;
+      }
+      .anim-bar button {
+        border: 0;
+        background: #ffffff1c;
+        color: #ffebc6;
+        box-shadow: none;
+        backdrop-filter: none;
+        min-height: 32px;
+        min-width: 32px;
+        padding: 6px 11px;
+        font-size: 12px;
+      }
+      .anim-bar button[aria-pressed='true'] {
+        background: #ffe0a5;
+        color: #421e2a;
+      }
+      .anim-bar input[type='range'] {
+        width: 140px;
+        accent-color: #ffe0a5;
+        cursor: pointer;
+      }
+      .anim-bar time {
+        font: 500 12px/1 ui-monospace, SFMono-Regular, monospace;
+        color: #e8cfa4;
+        min-width: 72px;
+        text-align: right;
       }
       .bar {
         display: flex;
@@ -319,6 +400,10 @@
       <small>ROYAL &nbsp; · &nbsp; 4K</small>
     </div>
     <div class="tools">
+      <div class="model-switch" role="group" aria-label="Phiên bản mô hình">
+        <button id="mode-4k" aria-pressed="true">4K gốc</button>
+        <button id="mode-game" aria-pressed="false">Trong game</button>
+      </div>
       <button id="clay" title="Mesh xám" aria-label="Mesh xám" aria-pressed="false">
         <svg viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7L12 2M3 7l9 5 9-5M12 12v10" /></svg
         ><span>Mesh xám</span>
@@ -348,6 +433,12 @@
       ><button id="minus" aria-label="Thu nhỏ">−</button>
     </div>
     <div class="hint">Kéo để xoay &nbsp; · &nbsp; Cuộn để thu phóng</div>
+    <div class="anim-bar" id="animBar" hidden>
+      <button id="animPlay" aria-label="Tạm dừng / Phát" aria-pressed="true">⏸</button>
+      <select id="animSelect" aria-label="Chọn animation"></select>
+      <input id="animSeek" type="range" min="0" max="1" step="0.01" value="0" aria-label="Tua animation" />
+      <time id="animTime">0.0 / 0.0s</time>
+    </div>
     <div class="bar">
       <nav aria-label="Góc nhìn">
         <button id="face">Cận mặt</button><button id="bust">Chân dung</button

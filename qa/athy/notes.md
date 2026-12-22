@@ -1,0 +1,87 @@
+# Athanasia · The Princess Who Defied Fate
+
+[Play offline](../../Aerfall-Athanasia.html) · [Full fight](../../Aerfall-Athanasia.mp4) · [Footwork close-up](../../Aerfall-Athanasia-Footwork.mp4) · [A Queen’s Gambit](../../Aerfall-Athanasia-Gambit.mp4) · [Grip and final cut](../../Aerfall-Athanasia-Sword.mp4) · [The Inverted Palace](../../Aerfall-Athanasia-Palace.mp4) · [The Execution That Never Was](../../Aerfall-Athanasia-Execution.mp4) · [Story, sources, cues and hit times](design.md)
+
+| Boss selection | In combat at rest |
+| --- | --- |
+| ![Original leg pose in the menu](portrait.jpg) | ![Original leg pose in the arena](stance.jpg) |
+| **A Queen’s Gambit** | **Sword impact** |
+| ![The first lunge from the side](lunge.jpg) | ![The sword breaks the court pavement](rupture.jpg) |
+| **The Inverted Palace** | **The Execution That Never Was** |
+| ![Inverted towers above the court](palace.jpg) | ![The sword hangs in the eclipse](execution.jpg) |
+
+## Start the duel
+
+Open the shortcut beside `Aerfall.html` and all eleven `Aerfall.assets-*.js` files. The same encounter is available from Boss Rift or at `?mode=athanasia` on the dev server. Normal supports all ten weapons. Press **Enter** to begin, **Space** to skip the introduction or dash in combat, **Tab** for target lock and **WASD** to move. Attack with **J**, left click or the attack button on touch. Use **Q E F R** for weapon skills. The pause menu includes reduced camera motion.
+
+Dodge three falling towers. Place them close enough to run between them. The lit tower casts a blue rectangular shadow. Take shelter inside it until the rays have passed. The shadow gets narrower each time. During the execution, stand on an intact gold clasp until the targeting blade stops following you, then dash away. Repeat at a different clasp. Get beyond the fracture and release the attack button. When the word **Attack** appears, tap once. You have 550 milliseconds. Holding the button cannot rescue a missed input.
+
+## Character
+
+[The rig conversion](../../work/athy/rig.py) provided 24 joints and a reference skin. The conversion verifies that its mesh matches the finished [4K model](../../work/athanasia-texture/result/Athanasia-4K.glb) after scale, translation and UV-set conversion. The new GLB adds five joints for the curls, earrings and train, plus 30 finger joints. Each of the ten digits has three animated segments. [The hand builder](../../work/athy/hands.py) creates a palm with separated fingers, nail beds, warm tips and a scalloped cuff with gold trim. The old hands are excluded from the triangle lists. A 15-triangle bridge between the shoes was removed and each side capped. Foot weights now follow the boot surface to the hem.
+
+![Previous hands on the left, new hands on the right, in the same wrist cameras](hands-compare.jpg)
+
+- The [runtime GLB](../../public/assets/athanasia.glb) has two skinned primitives. The main mesh preserves its source position, normal and UV0 arrays. The original 4096 × 4096 base-colour PNG is byte-identical. Its SHA-256 is `ea655146cb03af755be1c8745c6ad15e41255ae8429b140151e3ba19a2a1ff58`. The second primitive uses vertex colour. No extra colour atlas is needed for the hands.
+- All 3,089 vertices of the central face check have full head influence. The same 4,011 facial triangles survive both detail levels. The ink and rim shading is masked away from the face. Eyes remain painted. She looks around by moving her head.
+- [Meshoptimizer](../../work/athy/lod.mjs) locks the upper head. The camera switches the main mesh from 299,203 to 139,999 triangles below an estimated 219 pixels of character height and restores it above 280. The hands and trim retain 59,712 triangles at both levels. The two totals are 358,915 and 199,711. Both levels share the same vertex buffers. The RGBA8 atlas costs about 85.33 MiB with mipmaps. The floor shader supplies contact shadows.
+- In a registered 240 × 240 crop at a camera distance of nine units, the mean of the largest RGB differences per pixel was 1.01 on a 255-level scale. 1,652 pixels exceeded ten levels. The peak was 106 in that pose.
+- [Footwork](../../src/athy/footwork.js) restores the original leg pose in the menu and when the fighter comes to rest. A ground anchor and a two-link leg solver keep one boot planted during turns. The other boot steps to follow the shoulders. The new charge has a weight shift, a deep guard, a push from the rear leg and a front-knee landing. Train and hair respond to the acceleration. The Meshy walk and run clips are unused.
+- The portrait and post-turn checks compared 5,744 leg vertices with their original local positions. Maximum error was 3.10 × 10⁻⁸ model units. At 30, 60 and 120 Hz the supporting toe moved less than 10⁻⁶ world units across each pair of frames during the pivot drill. The highest sampled distance from the ground to the lower sole during grounded casts was 0.00083 world units.
+- [Fencing](../../src/athy/fencing.js) gives the right hand a diagonal grip. All five digits close on the shorter hilt. The forearm carries the roll while the wrist bends sideways. The guard and pommel stay full size as the blade forms and dissolves. The execution swords keep their ceremonial proportions.
+- At 60 Hz the largest single step was 3.35° for the right wrist during the combo and 4.93° for the left wrist across all casts. [Skin strain](../../work/athy/strain.py) sampled 499,146 body edges in 200 poses. The largest ratio of posed edge length to bind length was 2.85 during the follow-through. Parts of the sleeves and hair are welded together on the source mesh. Some local stretching and intersections remain possible.
+
+## Audio and image
+
+[Source prompts](../../work/athy/audio.py) and [edit points](../../work/athy/mix.py) document the local Stable Audio 3 Medium sessions using MLX, SAME-L and eight steps. Seven new takes use seeds 91265–91271 for the palace score, reversal, masonry impact, glass, organ, sword fracture and lunge. The bank has 35 stereo clips at 32 kHz including ambience, entrance and exit. The score follows the simulation clock. The mix drops at 15.06–15.28 in the palace and 16.68–17.05 on the scaffold. Dialogue is subtitled.
+
+[The court](../../src/athy/court.js) opens onto a star field under the palace and an eclipse over the execution. [The palace](../../src/athy/palace.js) combines a sculpted rose window, lancets, buttresses and hanging spires with lit glass, depth-faded rays and tumbling shards. [The rupture](../../src/athy/rupture.js) breaks the pavement into bevelled stone cells, propagates branching faults and ejects directional metal sparks and low dust. The blade remains visible through contact. Only the gravity well uses the thermal distortion. [The sword trail](../../src/athy/pageant.js) records 185 ms of grip positions and blade directions in court coordinates. It preserves the blade length between samples. [The ground warning](../../src/athy/inlay.js) uses the same finite ray as the movement and damage checks.
+
+The opaque depth texture is available to the separate effects pass. The existing HDR path uses half-float render targets where supported, two desktop MSAA samples, selective bloom and local impact focus. The last strikes use a short exposure dip and a brief negative image. Touch drops MSAA, reduces instance counts and caps the render area at 1.2 million pixels. Reduced motion suppresses camera roll, intimate cutaways, the negative image and local impact distortion. One point light serves all six moves. It returns to zero between casts.
+
+## Validation
+
+The unpaused keyboard run used Nightbloom in Chrome at 1280 × 720 on an Apple M4 Pro with Metal. The driver used the same keyboard handlers as the player. It cleared Normal with 6,710 HP left. It avoided all six palace strikes, broke three chains and pressed attack at 16.653 seconds into the execution. The three gameplay cuts include the transitions around the casts. The separate close-up uses a diagnostic camera and scripted target positions. It hides the player and HUD to keep the footwork visible.
+
+The sword clip starts with the full combo at normal speed. A wrist camera shows the grip at half speed from 5.05 s, followed by the cut at one-third speed from 6.65 s. Both replays use extra simulation samples. The fencing check measured the central 140° of the cut at 98.6–101.2 ms across two headings at 30, 60 and 120 Hz on desktop and emulated touch. The tip crossed the forward axis within 1 ms of the damage marker at 3.68 s by linear interpolation between samples. This measures simulation timing, independent of display latency.
+
+The charge test read the endpoint of the locked red stripe from the floor shader. Across 48 lunges at 30, 60 and 120 Hz on desktop and emulated touch, the distance from this endpoint to the boss at impact was zero. This includes diagonal attacks near the court boundary.
+
+| Sequence | Mean frame rate | 95th percentile frame time | Peak draws | Peak effects draws | Peak triangles |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Between spells | 60.03 | 16.8 ms | 28 | 12 | 775,739 |
+| Garden of Spite | 60.00 | 16.7 ms | 35 | 13 | 802,270 |
+| Silkwing Rebellion | 60.00 | 16.7 ms | 30 | 14 | 642,350 |
+| A Queen's Gambit | 60.00 | 16.8 ms | 28 | 11 | 627,134 |
+| The Emperor's Blood | 60.00 | 16.7 ms | 31 | 15 | 715,841 |
+| The Inverted Palace | 60.00 | 16.8 ms | 28 | 10 | 824,229 |
+| The Execution That Never Was | 60.00 | 16.7 ms | 26 | 9 | 580,401 |
+
+The frame intervals come from requestAnimationFrame during capture. They include the arena, player skills and post effects. The effects count covers the transparent pass. Solid summoned props count towards total draws. The largest delay between a strike marker and its sound trigger was 16.6 ms across 53 matched events in simulation time. Hardware output latency was not measured. The movie records the Web Audio mix.
+
+In the isolated cast sweep on both desktop and emulated touch, the scene used 16 draws at idle and peaked at 25. The effects pass rose from zero to four. The point light count rose from zero to one. Bloom-off captures retained the palace silhouette, engraved blade and placement marks. The Vite build warns about the size of the game bundle. The offline shortcut relies on the adjacent asset chunks.
+
+All 381 project tests passed. The movement tests cover six abilities across the ten weapons at 30, 60 and 120 Hz. The packaged game passed offline checks for weapon selection, Viridia damage, intro skip, sound, pause, reset and travel between the rifts. The training area also passed the offline checks. The GLB and all 35 cues matched byte for byte in the source, Vite output and offline chunks. Both lethal finales completed their visual tails, cleared all active spell effects and allowed a retry. A separate clash test used left click and the touch attack button in two orientations. The touch viewports are Chrome emulations on the Mac. Physical phones were not tested.
+
+## Reproducing the checks
+
+From the project root run `npm test` and `npm run offline`. Run `node qa/athy/release.mjs` against the packaged files. For the development checks use `npm run dev -- --host 127.0.0.1 --port 5189 --strictPort` and a second shell.
+
+| Command | What it exercises |
+| --- | --- |
+| `node qa/athy/play.mjs` | Real-time Chrome duel driven by keyboard events, fight log and frame times |
+| `sh qa/athy/film.sh` | Full unpaused duel and three cuts with the game's stereo output, requires FFmpeg |
+| `node qa/athy/finale.mjs` | Verify offline bytes for the GLB and every cue, then test death at both final blows, the effect tails and retry |
+| `node qa/athy/clash.mjs` | Confirm a new click, landscape tap and portrait tap can turn the blade after breaking the seals |
+| `python3 work/athy/audit.py` | Compare source positions, normals, UVs, skin weights, PNG bytes and face indices, then check all 35 stereo clips |
+| `node qa/athy/hands.mjs` | Render the palms and backs in wrist-relative cameras |
+| `node qa/athy/retry.mjs` | Idle loss, retry, pause, reset during the dip in audio and light cleanup |
+| `node qa/athy/budget.mjs` | Idle and isolated casts in two viewport sizes, active lights and draw counts |
+| `node qa/athy/feet.mjs` | Compare the menu and combat idle with the bind pose and test the supporting toe during turns |
+| `node qa/athy/fencing.mjs` | Check all five digits, handle drift and roll, wrist motion, thrust alignment, sweep speed and follow-through |
+| `node qa/athy/charge.mjs` | Compare the ends of both warning stripes with the landings and check their visibility in the camera |
+| `node qa/athy/close.mjs` | Record the full-body stance, turns and lunges with a close camera and in-game audio |
+| `node qa/athy/rig.mjs` then `python3 work/athy/strain.py` | Registered detail comparison, foot position, wrist motion and deformation in sampled poses |
+| `TOUCH=1 DRY=1 node qa/athy/inspect.mjs` | Individual spells with emulated touch and bloom disabled |
+
+The conversion scripts require NumPy, SciPy and scikit-image. The finished asset and sounds are already in `public`. Rebuilding the model needs the original Meshy file under Downloads and the finished art under `work/athanasia-texture/result`. Generating new audio needs the local MLX installation. Captures, raw takes and test logs go under `work/record/athy`. Videos and intermediate captures are local and ignored by Git.

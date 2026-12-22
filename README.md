@@ -1,5 +1,13 @@
 # Aerfall
 
+## Boss Rift · Athanasia — The Princess Who Defied Fate
+
+[Play offline](Aerfall-Athanasia.html) · [Open the local dev server](http://127.0.0.1:5189/?mode=athanasia) · [Full duel with sound](Aerfall-Athanasia.mp4) · [Footwork close-up](Aerfall-Athanasia-Footwork.mp4) · [A Queen’s Gambit](Aerfall-Athanasia-Gambit.mp4) · [The Inverted Palace](Aerfall-Athanasia-Palace.mp4) · [The Execution That Never Was](Aerfall-Athanasia-Execution.mp4) · [Story and spell timings](qa/athy/design.md) · [Build and test notes](qa/athy/notes.md)
+
+Athanasia knows how the story ends. Help her tear out the last page.
+
+Choose **Boss Rift → Athanasia** and one of ten weapons. Press **Enter** to begin, **Tab** to lock on and **Space** to dash. Move with **WASD**, attack with **J** or left click and use **Q E F R** for weapon abilities. Normal has three acts. Dodge two lunges and a sweep, outrun the roses, resist the pull of the black star and turn with the butterfly fan. At 68% HP lure three falling towers close together. Dodge as they lock on, then take shelter in each blue shadow as the palace fires through its windows. At 34% bait the swords onto two gold clasps. Leave the fracture and tap attack once when the prompt turns turquoise.
+
 ## Vesperport · Veyra sandbox
 
 [Offline game](Vesperport.html) · [Play in preview](http://127.0.0.1:5191/?mode=sandbox) · [Gameplay with sound](Vesperport.mp4) · [NPC voice close-up](qa/vesperport/Voices.mp4) · [Spells, controls and checks](qa/vesperport/notes.md)
@@ -138,11 +146,12 @@ Open the pause menu or world map and choose **Training Grounds**. The [training 
 
 Watch [Fulmen](Aerfall-Fulmen.mp4), [Vela](Aerfall-Vela.mp4), [Kasane](Aerfall-Kasane.mp4), [Aporia](Aerfall-Aporia.mp4), [Cindermaw](Aerfall-Cindermaw.mp4), [Viridia](Aerfall-Viridia.mp4), [Vesper](Aerfall-Vesper.mp4), [Tideglass](Aerfall-Tideglass.mp4) or [Nightbloom](Aerfall-Nightbloom.mp4) with live stereo audio. The [glove close-up and two half-speed views of the sword combo](Aerfall-Grip.mp4) are silent.
 
-Liora trains against a clockwork fox that automatically restores its 40,000 HP after defeat. Its arms turn with the target. It never attacks. The green health bar stays full during training. The thin gold bar shows ultimate recovery.
+Liora trains against an immortal clockwork fox. The combo counter shows the damage taken while the fox stays at 40,000 HP. Its arms turn with the target. It never attacks. The green health bar stays full during training. The thin gold bar shows ultimate recovery.
 
 | Input | Action |
 |---|---|
-| V or top-right style button | Cycle Viridia → Aporia → Cindermaw → Vesper → Tideglass → Nightbloom → Skyweaver → Kasane → Fulmen → Vela → Viridia |
+| Top-right style button | Open the weapon picker while idle |
+| V | Cycle Viridia → Aporia → Cindermaw → Vesper → Tideglass → Nightbloom → Skyweaver → Kasane → Fulmen → Vela → Viridia |
 | WASD + mouse | Move and steer the camera |
 | Left click or J | Hold for the active three-stage combo |
 | Mouse, wheel | Look around and zoom. Right drag releases tracking. |
@@ -156,7 +165,7 @@ Liora trains against a clockwork fox that automatically restores its 40,000 HP a
 | Esc, H or P | Pause, controls, reset, reduced camera motion |
 | M | Mute |
 
-Viridia is selected by default. To start training with a different style, append `?style=aporia`, `?style=cindermaw`, `?style=vesper`, `?style=tideglass`, `?style=nightbloom`, `?style=skyweaver`, `?style=kasane`, `?style=fulmen` or `?style=vela` to the game URL. Use the style button or press V during an action to switch at the end of recovery. Press again before the action ends to cancel the swap. Skill cooldowns run separately. Dash is shared. Reset keeps the current style. Open the pause menu for the active moves.
+Viridia is selected by default. To start training with a different style, append `?style=aporia`, `?style=cindermaw`, `?style=vesper`, `?style=tideglass`, `?style=nightbloom`, `?style=skyweaver`, `?style=kasane`, `?style=fulmen` or `?style=vela` to the game URL. Press V during an action to switch at the end of recovery. Press again before the action ends to cancel the swap. Skill cooldowns run separately. Dash is shared. Reset keeps the current style. Open the pause menu for the active moves.
 
 On touch screens, move with the left thumbstick, drag the scene to turn and tap the combat icons. The larger blue icon attacks. Landscape gives the widest view of the wings.
 
@@ -171,7 +180,7 @@ npm test
 npm run offline
 ```
 
-The dev server defaults to [localhost on port 5177](http://127.0.0.1:5177/). The offline command builds the static site under `dist/` and embeds the same local assets and fonts into `Aerfall.html`. Serve the contents of `dist/` over HTTP for a conventional web build. Library and font notices are in `public/LICENSES.txt`.
+The dev server defaults to [localhost on port 5177](http://127.0.0.1:5177/). The offline command builds the static site under `dist/` and embeds the same local assets and fonts into `Aerfall.html` and its `Aerfall.assets-*.js` files. Keep all eleven numbered files beside the game and its shortcuts. Serve the contents of `dist/` over HTTP for a conventional web build. Library and font notices are in `public/LICENSES.txt`.
 
 ## Combat and rendering
 
@@ -183,7 +192,7 @@ All times below are action seconds. A connected strike briefly holds simulation 
 
 The hammer can fight while Liora runs. Throw it past an enemy, then keep attacking to send it through the enemy from different sides. Steer each exit with WASD. Call the hammer to your hand or launch yourself after it. A chime rings when you catch it on the beat.
 
-Keep the shortcut beside Aerfall.html and the nine Aerfall.assets files. From Viridia press **V** eight times in Training or Expeditions. Pick **Fulmen** before entering a Boss Rift.
+Keep the shortcut beside Aerfall.html and the `Aerfall.assets-*.js` files. From Viridia press **V** eight times in Training or Expeditions. Pick **Fulmen** before entering a Boss Rift.
 
 | Input | Move | Hit times | Cooldown | Play |
 | --- | --- | --- | --- | --- |
@@ -203,7 +212,7 @@ Try **Q → J → J → Q → J on Catch → E → F at the apex → J on Catch 
 
 Vela turns the space between you and a brass anchor into a bowstring. A straight line rewards ranged shots. Step to one side and you can use the same line to escape. At the crest of a turn, hook your opponent and sling yourself around the corner.
 
-Open the shortcut beside Aerfall.html and the nine Aerfall.assets files. From Viridia press **V** nine times in Training or Expeditions. Pick **Vela** on the Boss Rift title card before entering.
+Open the shortcut beside Aerfall.html and the `Aerfall.assets-*.js` files. From Viridia press **V** nine times in Training or Expeditions. Pick **Vela** on the Boss Rift title card before entering.
 
 | Input | Move | Cooldown | How to use it |
 | --- | --- | --- | --- |
@@ -221,7 +230,7 @@ For a different exit, steer **R** away from the original cable and catch the dra
 
 [Play offline](Aerfall-Kasane.html) · [Start in training](http://127.0.0.1:5177/?style=kasane) · [Full combo with sound](Aerfall-Kasane.mp4) · [Ilyra duel excerpt](Aerfall-Kasane-Duel.mp4) · [Touch controls](Aerfall-Kasane-Touch.mp4) · [Art, audio and tests](qa/kasane/README.md)
 
-Keep the shortcut beside Aerfall.html and all nine Aerfall.assets files. In Training or Expeditions, press **V** seven times from Viridia. In Boss Rift, pick Kasane before entering.
+Keep the shortcut beside Aerfall.html and all `Aerfall.assets-*.js` files. In Training or Expeditions, press **V** seven times from Viridia. In Boss Rift, pick Kasane before entering.
 
 Hold **J** or left click to chain right, left and a double cut. Steer with **A/D** or the left stick during a stroke. Pull back to give ground. In Expeditions, **C** changes targets mid-combo. After a hit, tap an available skill, dodge or tap attack to leave a skill early. This gives up its remaining damage. Holding attack lets the last cut land and resumes the basic chain.
 

@@ -1,3 +1,5 @@
+import { Athanasia } from './athy/duel'
+import { winterCourt } from './athy/stage'
 import { Kurome } from './kurome/duel'
 import { lastFerry } from './kurome/stage'
 import { Veil } from './veil/duel'
@@ -44,8 +46,9 @@ const rooftop = params.get('mode') === 'sayo'
 const folio = params.get('mode') === 'nemi'
 const veil = params.get('mode') === 'veyra'
 const ferry = params.get('mode') === 'kurome'
+const athy = params.get('mode') === 'athanasia'
 const rift =
-  ferry || veil || folio || rooftop || garden || ['rift', 'boss-rift'].includes(params.get('mode'))
+  athy || ferry || veil || folio || rooftop || garden || ['rift', 'boss-rift'].includes(params.get('mode'))
 const modeTitle = rift ? 'Boss Rift' : expedition ? 'Expeditions' : 'Cloudspire Terrace'
 document.title = 'Aerfall • ' + modeTitle
 const load = document.querySelector('#load')
@@ -61,12 +64,12 @@ const pipe = pipeline(renderer, scene, effects, camera),
   cam = director(camera)
 const loader = new GLTFLoader(),
   texture = new T.TextureLoader(),
-  sfx = new Sound(expedition, rift, garden, rooftop, folio, veil, ferry)
+  sfx = new Sound(expedition, rift, garden, rooftop, folio, veil, ferry, athy)
 const glbs = ['rig', 'fulmen', 'vela', 'vela-cetus', 'kasane', 'nightbloom', 'tideglass', 'vesper', 'viridia', 'cindermaw']
 if (kits.includes('yozora')) glbs.push('yozora')
 if (rift)
   glbs.push(
-    ferry ? 'kurome' : veil ? 'veyra' : folio ? 'nemi' : rooftop ? 'sayo' : garden ? 'mirelle' : 'ilyra',
+    athy ? 'athanasia' : ferry ? 'kurome' : veil ? 'veyra' : folio ? 'nemi' : rooftop ? 'sayo' : garden ? 'mirelle' : 'ilyra',
   )
 else glbs.push('island', 'gate')
 if (ferry) glbs.push('akame-ritual')
@@ -76,7 +79,7 @@ const assets = {}
 await Promise.all(
   [
     ...glbs,
-    ...(ferry || veil
+    ...(athy || ferry || veil
       ? []
       : [folio ? 'folio' : rooftop ? 'eaves' : garden ? 'clockrose' : rift ? 'nocturne' : 'sky']),
     'kasane-dawn',
@@ -97,7 +100,11 @@ if (window.AERFALL_ASSETS) {
   // At this point every asset for this mode has its own blob URL.
   for (const path of Object.keys(window.AERFALL_ASSETS)) delete window.AERFALL_ASSETS[path]
 }
-const world = ferry
+if (athy) {
+  const model = assets.athanasia
+  model.farIndex = await model.parser.getDependency('accessor', model.parser.json.meshes[0].extras.farIndex)
+}
+const world = athy ? winterCourt(scene, assets, effects, pipe) : ferry
   ? lastFerry(scene, assets, effects, pipe)
   : veil
     ? mirrorCourt(scene, assets, effects, pipe)
@@ -112,7 +119,7 @@ const world = ferry
             : expedition
               ? makeLandscape(scene, assets, effects, pipe)
               : makeWorld(scene, assets)
-const castLayer = world.oneLastBow || rooftop ? new T.Group() : scene
+const castLayer = athy || world.oneLastBow || rooftop ? new T.Group() : scene
 if (castLayer !== scene) scene.add(castLayer)
 const hero = makeHero(
   assets.rig,
@@ -140,7 +147,7 @@ if (!expedition && !rift) {
   scene.add(dummy)
 }
 const dye = paint(dummy, 1.14)
-const playerEffects = world.oneLastBow || rooftop ? new T.Group() : effects
+const playerEffects = athy || world.oneLastBow || rooftop ? new T.Group() : effects
 if (playerEffects !== effects) effects.add(playerEffects)
 const fx = makeFX(playerEffects, scene, hero, pipe, rift && matchMedia('(pointer: coarse)').matches)
 const hud = makeHUD()
@@ -173,6 +180,10 @@ function dispatch(event, data) {
       input.release()
       fx.reset()
       sfx.focus(false)
+    }
+    if (athy && event === 'wound') {
+      sfx.thud(0.57)
+      return
     }
     if (event === 'wound' && g.field.cast?.id !== 'heir' && g.field.cast?.id !== 'tailor') {
       if (g.field.cast?.id === 'lastBow' || g.field.cast?.id === 'alibi') return // the stroke supplies its own transients
@@ -213,6 +224,10 @@ function dispatch(event, data) {
       if ((data.a.id === 'heir' || data.a.id === 'tailor') && !data.a.marks[data.i].landed) return
       const force = data.a.forces?.[data.i] ?? (data.a.ultimate ? 1.02 : 0.32)
       cam.impact(force)
+      if (athy) {
+        pipe.impact(force, false, false)
+        return
+      }
       if (data.a.id === 'lastBow' || data.a.id === 'alibi') return // these attacks supply their own transients
       pipe.impact(force, false, !ferry && !veil && data.a.id !== 'final')
       sfx.thud(force * 0.65)
@@ -328,7 +343,7 @@ function dispatch(event, data) {
 }
 const style = new URLSearchParams(location.search).get('style')
 function start(kit) {
-  const game = ferry
+  const game = athy ? new Athanasia(dispatch, kit) : ferry
     ? new Kurome(dispatch, kit)
     : veil
       ? new Veil(dispatch, kit)
@@ -381,7 +396,7 @@ const frame = (dt, draw = true) => {
   elapsed += dt
   if (g.field) g.field.view = cam.yaw
   const sim = g.tick(dt, ...input.read())
-  if (rift && sfx.story) sfx.syncStory(g.field.cast)
+  if (rift && (sfx.story || athy)) sfx.syncStory(g.field.cast)
   // An impact can hold the same pose over multiple display frames. Keep
   // camera recoil and exposure running, reuse the skinned pose, FX buffers
   // and shadow map until the simulation actually advances.
@@ -419,7 +434,7 @@ const frame = (dt, draw = true) => {
     sfx.biome(regions[g.field.zone].sound)
   }
   if (castLayer !== scene) {
-    const showPlayer = cam.reduced || !(g.field.cueing || g.field.curtainCall)
+    const showPlayer = athy ? g.field.state === 'lost' || (g.field.state === 'duel' && (!g.field.cueing || cam.reduced)) : cam.reduced || !(g.field.cueing || g.field.curtainCall)
     castLayer.visible = playerEffects.visible = showPlayer
   }
   dummy.visible = !cam.reverseAngle
@@ -548,6 +563,7 @@ async function prepareField() {
     tiny.dispose()
   }
 }
+if (athy) pipe.primeEffects()
 if (rift) {
   // Precompile the instanced materials behind the loading veil.
   effects.traverse((o) => {

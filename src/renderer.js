@@ -46,6 +46,7 @@ export function pipeline(renderer, scene, effects, camera) {
     center = { value: new T.Vector2() },
     aria = { value: 0 },
     verdict = { value: 0 },
+    royal = { value: new V() },
     woodcut = { value: new T.Vector4() },
     bowPrint = { value: new V() },
     overdrive = { value: new V() },
@@ -267,7 +268,7 @@ export function pipeline(renderer, scene, effects, camera) {
   const bx = blur(a.texture, 6, 0),
     by = blur(b.texture, 0, 6)
   const grade = screen(
-    `uniform sampler2D soft;uniform vec3 bowPrint; uniform vec4 woodcut;uniform float flash,wave,bloom,thermal,verdict;uniform vec4 pulse,split;uniform vec2 center,size;
+    `uniform sampler2D soft;uniform vec3 royal,bowPrint; uniform vec4 woodcut;uniform float flash,wave,bloom,thermal,verdict;uniform vec4 pulse,split;uniform vec2 center,size;
  void main(){
   vec2 diff=v-center;
   float d=length(diff*vec2(size.x/size.y,1.));
@@ -329,6 +330,14 @@ export function pipeline(renderer, scene, effects, camera) {
     col=mix(col,block,woodcut.y);
   }
   col*=1.-woodcut.z*.66;
+  if(royal.y>.0)col*=1.-royal.y*(.33+.36*smoothstep(.21,.62,length(v-.5)));
+  if(royal.x>.0){
+   float luma=dot(col,vec3(.21,.63,.16));
+   vec3 foil=mix(vec3(.61,1.18,1.6),vec3(1.62,.88,.31),royal.z);
+   vec3 shadow=mix(vec3(.004,.011,.043),vec3(.059,.001,.015),royal.z);
+   vec3 negative=mix(foil,shadow,smoothstep(.151,.48,luma));
+   col=mix(col,negative,royal.x);
+  }
   if(bowPrint.x>.0){
     float aperture=smoothstep(.16,.74,length((v-.5)*vec2(1.31,1.)));
     col*=1.-aperture*bowPrint.x*.34;
@@ -363,7 +372,7 @@ export function pipeline(renderer, scene, effects, camera) {
       size,
       flash,
       bowPrint,
-      woodcut,
+      royal,woodcut,
       verdict,
       split,
       wave,
@@ -527,6 +536,16 @@ export function pipeline(renderer, scene, effects, camera) {
       eclipse.value = g.sword ? night.value : 0
       const cast = g.field?.rift && g.field.cast
       const print = cast || g.field?.lastStroke
+      royal.value.setScalar(0)
+      if (!reduced && g.field?.athy && print) {
+        const delta=print.t-print.beats.at(-1)
+        const dt=delta<0?delta:Math.max(delta,age-.009)
+        royal.value.set(
+          smooth(-.003,.006,dt)*(1-smooth(.027,.052,dt))*(print.ultimate?.91:.36),
+          smooth(-.132,-.086,dt)*(1-smooth(-.025,.0,dt)),
+          print.id==='palace'||print.id==='moth'||print.deflected ? 0 : 1
+        )
+      }
       woodcut.value.setScalar(0)
       if (print?.id === 'alibi') {
         const dt = print.t - execution

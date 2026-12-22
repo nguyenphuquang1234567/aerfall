@@ -1,0 +1,511 @@
+import { footwork } from './footwork'
+import { fencing } from './fencing'
+import { launchTime } from './duel'
+import * as T from 'three'
+import { smooth as s } from '../combat'
+const { sin, cos, exp, max } = Math
+export const gate = (t, a, b, c, d) => s(a, b, t) - s(c, d, t)
+export function accent(a) {
+  let hit = 0
+  if (a) for (const beat of a.beats) if (a.t >= beat) hit = max(hit, exp((beat - a.t) * 6))
+  return hit
+}
+// Articulate in bind axes. Negative shoulder pitch brings the sleeve forward,
+// clear of both the train and the locks welded behind it on this remesh.
+export function princess(scene, model) {
+  const root = new T.Group(),
+    body = model.scene,
+    mesh = body.getObjectByProperty('isSkinnedMesh', true)
+  scene.add(root)
+  root.add(body)
+  root.name = 'Princess'
+  body.scale.setScalar(1.15)
+  body.position.y = 0.951087415 * 1.15
+  const bones = Object.fromEntries(mesh.skeleton.bones.map((b) => [b.name, b]))
+  mesh.frustumCulled = false
+  mesh.castShadow = false
+  let hands
+  body.traverse((o) => {
+    if (o.isSkinnedMesh && o.material.name === 'Porcelain') hands = o
+  })
+  hands.frustumCulled = false
+  hands.material.onBeforeCompile = (sh) => {
+    sh.vertexShader =
+      'varying vec3 palmN;\n' +
+      sh.vertexShader.replace(
+        '#include <project_vertex>',
+        '#include <project_vertex>\n palmN=transformedNormal;',
+      )
+    sh.fragmentShader =
+      'varying vec3 palmN;\n' +
+      sh.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        `
+    vec3 n=normalize(palmN+vec3(1e-5));
+    float l=dot(n,vec3(-.43,.71,.55));
+    vec3 shade=mix(vec3(.59,.41,.49),vec3(.97,.93,.95),smoothstep(-.41,.39,l));
+    outgoingLight=diffuseColor.rgb*shade+.09*max(l-.52,0.);
+    #include <opaque_fragment>`,
+      )
+  }
+  hands.material.customProgramCacheKey = () => 'pearl-manicure'
+  const fingers = ['Left', 'Right'].map((side) =>
+    ['Index', 'Middle', 'Ring', 'Pinky', 'Thumb'].map((digit) =>
+      [1, 2, 3].map((j) => bones[side + digit + j]),
+    ),
+  )
+  const sword = fencing(bones, fingers[1])
+  function gesture(i, side, grip, spread, point, beat) {
+    for (let d = 0; d < 5; d++) {
+      const j = fingers[i][d],
+        thumb = d === 4
+      const curl = thumb
+        ? grip * 0.52 + beat * 0.14
+        : (0.12 + 0.052 * d + grip * (0.9 - 0.061 * d) + beat * 0.13) * (d === 0 ? 1 - point * 0.89 : 1)
+      const fan = thumb ? 0.062 - 0.39 * grip : 0.02 * (d - 1.5) + spread * (d - 1.48) * 0.045
+      joint(j[0], thumb ? side * 0.36 : 0, side * fan, -side * curl * 0.98, 'ZYX')
+      joint(j[1], 0, thumb ? side * grip * 0.37 : 0, -side * curl * 1.19)
+      joint(j[2], 0, 0, -side * curl * 0.53)
+    }
+  }
+  // Both levels share the vertex and weight buffers. Only the index changes.
+  const hi = mesh.geometry.index,
+    far = model.farIndex
+  const map = mesh.material.map
+  map.anisotropy = 8
+  const wind = { value: new T.Vector2() },
+    rim = { value: 0 },
+    glow = { value: 0 },
+    dusk = { value: 0 }
+  // Leave the authored facial colour alone. Apply light response below
+  // the jaw and a Fresnel only at the silhouette of the hair and gown.
+  const mat = mesh.material
+  mat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, { atRim: rim, atHit: glow, atDusk: dusk, trainWind: wind })
+    sh.vertexShader =
+      'varying vec3 bindPos,eyeDir,nView; uniform vec2 trainWind;\n' +
+      sh.vertexShader
+        .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n bindPos=position;')
+        .replace(
+          '#include <skinning_vertex>',
+          `
+          #include <skinning_vertex>
+          // Only the outer train catches the pressure wave. The stockings
+          // use the leg rig and stay clear of this secondary deformation.
+          float hem=smoothstep(.06,.82,-position.y)*
+            max(smoothstep(.14,.36,abs(position.x)),1.-smoothstep(-.14,.008,position.z));
+          float wind=hem*trainWind.x;
+          float wave=sin(17.*position.x+8.*position.y+trainWind.y*9.);
+          transformed.z-=wind*(.23+.067*wave);
+          transformed.y+=wind*(.24+.059*wave);
+          transformed.x+=wind*.047*sin(position.y*7.+trainWind.y*6.);
+        `,
+        )
+        .replace(
+          '#include <project_vertex>',
+          '#include <project_vertex>\n eyeDir=-mvPosition.xyz; nView=transformedNormal;',
+        )
+    sh.fragmentShader =
+      'varying vec3 bindPos,eyeDir,nView; uniform float atRim,atHit,atDusk;\n' +
+      sh.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        `
+  vec3 n=normalize(nView+vec3(.00001)),v=normalize(eyeDir+vec3(.00001));
+  float edge=1.-smoothstep(.04,.42,dot(v,n));
+  float mask=1.-smoothstep(.52,.59,bindPos.y)*(1.-smoothstep(.085,.116,abs(bindPos.x)))*smoothstep(.07,.112,bindPos.z);
+  vec3 shade=mix(vec3(.69,.64,.79),vec3(1.02,.98,.95),smoothstep(-.26,.14,n.y-.35*n.x));
+  shade*=mix(vec3(1.),vec3(.75,.79,.97),atDusk);
+  outgoingLight=mix(diffuseColor.rgb,diffuseColor.rgb*shade + edge*(vec3(.24,.15,.056)+atRim*vec3(.64,1.29,1.8)) + vec3(.87,.33,.1)*atHit,mask);
+  #include <opaque_fragment>`,
+      )
+  }
+  mat.customProgramCacheKey = () => 'winter-portrait'
+  const focus = new T.Vector3(),
+    left = new T.Vector3(),
+    right = new T.Vector3()
+  const q = new T.Quaternion(),
+    e = new T.Euler(),
+    spine = bones.Spine.position.clone()
+  let lastField,
+    k = 1
+  function joint(b, x, y, z, order = 'XYZ') {
+    q.setFromEuler(e.set(x, y, z, order))
+    b.quaternion.slerp(q, k)
+  }
+  const base = bones.Hips.position.clone()
+  const stepFeet = footwork(bones)
+  let follow = 0,
+    velocity = 0,
+    trail = 0,
+    lastYaw = 0,
+    lastClock = 0
+  function pose(f, cam, dt, dark) {
+    const a = f.cast,
+      t = a?.t || 0,
+      id = a?.id,
+      clock = f.clock,
+      fp = f.flightPlan
+    const fresh = f !== lastField
+    if (!fresh && f.state === 'duel') dt = Math.min(dt, Math.max(0, clock - lastClock))
+    lastClock = clock
+    const idle = sin(2.17 * clock),
+      breath = sin(2.17 * clock - 0.61)
+    const invite = f.state === 'ready' ? 1 : f.state === 'intro' ? 1 - s(1.23, 2.27, f.intro) : 0
+    const bow = f.state === 'intro' ? gate(f.intro, 2.47, 3.63, 4.04, 5.21) : 0
+    const stagger = f.open ? gate(2.75 - f.open, 0, 0.24, 1.9, 2.73) : 0
+    const fall = f.state === 'won' ? s(0, 1.24, f.result) : 0
+    const flinch = exp(-9 * (clock - f.hitAt)) * (a?.ultimate ? 0.12 : 1)
+    const u = fp ? fp.t / fp.span : 0,
+      leap = fp ? sin(Math.PI * s(0.19, 0.84, u)) : 0
+    const turn = fp ? fp.sign * leap : 0
+    const fold = fp ? gate(u, 0.015, 0.165, 0.19, 0.37) + gate(u, 0.67, 0.82, 0.83, 0.997) * 1.3 : 0
+    const palace = id === 'palace',
+      blade = id === 'verdict',
+      foil = id === 'foil',
+      rose = id === 'rose',
+      well = id === 'well',
+      silk = id === 'moth'
+    const G = (l, b, c, r) => gate(t, l, b, c, r)
+    let load = 0,
+      strike = 0,
+      recoil = 0,
+      which = 0
+    if (a)
+      for (let j = 0; j < a.beats.length; j++) {
+        const b = a.beats[j],
+          d = t - b
+        if (foil && j === 2) continue
+        const pull = gate(d, foil ? -0.58 : -0.74, -0.24, -0.163, -0.022)
+        const release = gate(d, -0.18, -0.026, 0.049, 0.29)
+        const back = gate(d, 0.023, 0.173, 0.184, 0.49)
+        load += pull
+        strike += release
+        recoil += back
+        which += (j % 2 ? -1 : 1) * (pull - release - 0.42 * back)
+      }
+    // Drive off the back leg, extend the sword before the body takes
+    // flight, then let the front knee take the weight of the landing.
+    const guard = foil ? G(0, 0.37, 4.1, 4.59) : 0
+    const hold = foil ? G(0, 0.21, 4.15, 4.57) : 0
+    const cutTime = foil ? t - a.beats[2] : -1
+    // Shift the weight first, then turn the shoulders, then release the point.
+    // Stay committed across the body until the blade has faded.
+    const windup = gate(cutTime, -0.65, -0.24, -0.165, 0.033)
+    const finish = gate(cutTime, -0.165, 0.033, 0.46, 0.89)
+    const swing = windup - finish
+    let thrust = 0,
+      gather = 0,
+      jump = 0,
+      brace = 0,
+      returnStep = 0
+    if (foil) {
+      for (let j = 0; j < 2; j++) {
+        const d = t - a.beats[j]
+        gather += gate(d, -0.79, -0.48, -0.399, -0.245)
+        thrust += gate(d, -0.424, -0.256, 0.014, 0.32)
+        jump += sin(Math.PI * s(-launchTime, 0, d))
+        brace += gate(d, -0.103, 0.025, 0.108, 0.39)
+        returnStep += gate(d, 0.084, 0.31, 0.48, 0.76)
+      }
+    }
+    const opening = a?.ultimate ? G(0.02, 0.83, 1.28, 2.2) : 0
+    const embrace = palace ? G(1.04, 2.45, 3.59, 4.82) : blade ? G(0.94, 2.24, 3.57, 4.34) : 0
+    const vow = palace ? G(12.99, 14.32, 15.06, 15.34) : blade ? G(13.36, 14.45, 16.76, 17.14) : 0
+    const burst = palace ? G(15.09, 15.36, 16.22, 17.6) : blade ? G(16.86, 17.21, 18.08, 20.29) : 0
+    const direct = palace ? G(3.9, 4.81, 12.64, 13.7) : 0
+    const spell = a ? pointLight(t, a) : 0
+    const pull = well ? G(0.04, 0.95, 3.8, 4.49) : 0
+    const weight =
+      (1 - invite) *
+      ((foil ? 0.016 : 0.032) * which +
+        0.041 * turn +
+        0.047 * gather -
+        0.053 * thrust +
+        0.03 * trail +
+        0.044 * swing)
+    const lean =
+      0.35 * bow +
+      0.21 * fall +
+      0.34 * stagger +
+      0.21 * fold -
+      0.105 * leap -
+      0.1 * embrace -
+      0.17 * vow +
+      0.14 * burst -
+      0.15 * flinch +
+      0.39 * thrust +
+      0.23 * gather +
+      0.13 * guard -
+      0.08 * windup +
+      0.15 * finish -
+      0.12 * load +
+      (foil ? 0.046 : 0.144) * strike +
+      0.06 * recoil
+    const twist =
+      0.073 * breath +
+      0.22 * invite +
+      0.32 * turn +
+      (foil ? 0 : 0.21) * which +
+      0.12 * direct * which +
+      (foil
+        ? -0.77 * windup +
+          0.63 * finish +
+          0.42 * thrust -
+          0.51 * gather +
+          0.13 * guard -
+          0.37 * returnStep
+        : 0)
+    const crouch =
+      0.062 * bow +
+      0.076 * fold +
+      0.038 * stagger +
+      0.023 * load +
+      0.084 * guard +
+      0.059 * gather +
+      0.074 * brace -
+      0.04 * jump +
+      0.055 * finish +
+      0.04 * recoil +
+      0.04 * fall
+    if (fresh) {
+      follow = velocity = trail = 0
+      lastYaw = f.yaw
+      root.position.y = 0
+    }
+    lastField = f
+    const yawSpeed = dt > 0 ? Math.sin(f.yaw - lastYaw) / dt : 0
+    lastYaw = f.yaw
+
+    const gust =
+      0.56 * leap +
+      0.21 * strike +
+      0.63 * thrust +
+      0.69 * gate(cutTime, -0.15, 0.02, 0.1, 0.44) +
+      0.4 * vow +
+      0.46 * burst +
+      0.23 * embrace +
+      0.17 * pull
+    // Critically damped hair and train, driven by change of direction and release.
+    for (let h = Math.min(dt, 0.15); h > 0; h -= 0.008) {
+      const sub = Math.min(0.008, h)
+      velocity += ((gust - follow) * 126 - velocity * 14) * sub
+      follow += velocity * sub
+      trail += (Math.tanh(yawSpeed * 0.23) - trail) * (1 - exp(-sub * 8))
+    }
+    k = fresh ? 1 : 1 - exp(-dt * (foil ? 32 : 20))
+    const h =
+      leap * Math.min(1.32, 0.29 + Math.hypot(fp?.dx || 0, fp?.dz || 0) * 0.098) +
+      embrace * 0.6 +
+      vow * 0.86 +
+      burst * 0.42
+    root.position.y += (h - root.position.y) * k
+    if (foil) root.position.y = 0.112 * jump
+    const settling = Math.abs(trail)
+    const rest =
+      !fp &&
+      !guard &&
+      !bow &&
+      !fall &&
+      !stagger &&
+      !load &&
+      !strike &&
+      !recoil &&
+      !embrace &&
+      !vow &&
+      !burst &&
+      Math.abs(yawSpeed) < 0.001 &&
+      settling < 0.009
+    root.rotation.y =
+      f.yaw + 0.36 * turn - (foil ? 0 : 0.08) * which - 0.18 * trail * s(0.009, 0.12, settling)
+    root.visible = !cam.reverseAngle
+    const hip = bones.Hips.position
+    hip.x += (base.x + weight - hip.x) * k
+    hip.y += (base.y - crouch - hip.y) * k
+    hip.z +=
+      (base.z +
+        0.109 * thrust -
+        0.047 * load -
+        0.051 * gather -
+        0.035 * windup +
+        0.086 * finish -
+        hip.z) *
+      k
+    if (rest) hip.copy(base)
+    stepFeet(
+      dt,
+      root.rotation.y,
+      yawSpeed,
+      fresh,
+      rest,
+      guard,
+      thrust,
+      jump,
+      leap,
+      fp?.sign,
+      embrace + vow + burst,
+    )
+    bones.Spine.position.y += (spine.y + 0.007 * idle - bones.Spine.position.y) * k
+    joint(bones.Spine, lean * 0.45, 0.27 * twist, -weight * 0.88)
+    joint(bones.Spine1, lean * 0.31, 0.41 * twist, -weight * 0.67)
+    joint(bones.Spine2, lean * 0.24, 0.32 * twist, 0.08 * flinch + 0.066 * which)
+    joint(bones.Neck, 0.013 + 0.12 * stagger - 0.084 * vow, -0.36 * twist + 0.18 * trail, 0.023 * idle)
+    joint(
+      bones.Head,
+      0.03 * idle +
+        0.18 * bow +
+        0.25 * fall +
+        0.13 * stagger -
+        0.09 * embrace +
+        0.13 * opening -
+        0.16 * vow -
+        0.31 * thrust -
+        0.09 * guard +
+        0.08 * recoil,
+      -0.55 * twist + 0.27 * trail - 0.17 * turn + 0.07 * sin(1.28 * clock) - 0.12 * which,
+      -0.086 * invite + 0.082 * which - 0.137 * stagger,
+    )
+    joint(
+      bones.Train,
+      0.017 * sin(2.38 * clock) + 0.27 * follow - 0.015 * fold,
+      -0.19 * trail + 0.046 * sin(1.65 * clock - 0.43) + 0.095 * follow,
+      0.025 * breath - 0.28 * weight,
+    )
+    if (rest && Math.abs(follow) < 0.002) bones.Train.quaternion.identity()
+    for (let i = 0; i < 2; i++) {
+      const side = i ? -1 : 1,
+        l = !i
+      const present = l ? invite : opening
+      const wind = side * which
+      const lead = foil ? (i ? 1 : -0.35) : rose ? (i ? 0.61 : 0.84) : silk ? 1 : well ? 0.81 : 0.64
+      const cast = spell * (0.42 * lead + 0.38 * load + 0.66 * strike + 0.24 * recoil)
+      const reachUp = embrace * (l ? 0.83 : 1.25) + vow * (l ? 1.28 : 1.39) + burst * 0.59
+      const raise =
+        0.45 * leap +
+        0.165 * bow +
+        cast +
+        0.32 * present +
+        reachUp +
+        0.22 * turn * side +
+        0.09 * wind +
+        0.26 * direct * side * which
+      let down = 1.065 + 0.051 * cos(clock * 2.2 + side) + 0.14 * fall - raise - 0.21 * pull
+      let front =
+        0.49 +
+        0.29 * present +
+        0.19 * fold +
+        lead * (0.34 * load + 0.58 * strike) +
+        0.42 * pull +
+        0.16 * opening -
+        0.26 * embrace -
+        0.25 * burst
+      let elbow =
+        0.19 +
+        0.076 * breath +
+        0.39 * present +
+        0.41 * load +
+        0.14 * recoil +
+        0.18 * leap +
+        0.11 * embrace +
+        0.23 * fold +
+        0.21 * pull
+      let lift =
+        0.38 +
+        0.54 * present +
+        0.51 * load +
+        0.22 * stagger +
+        0.19 * opening +
+        0.37 * pull -
+        0.23 * thrust -
+        0.24 * strike +
+        0.12 * recoil
+      if (foil) {
+        const mix = (a, b) => a + (b - a) * guard
+        if (i) {
+          down = mix(
+            down,
+            0.54 + 0.39 * gather - 0.81 * thrust - 0.31 * windup - 0.54 * finish + 0.17 * returnStep,
+          )
+          front = mix(front, 0.96 + 0.12 * gather - 0.4 * thrust - 0.48 * windup + 0.31 * finish)
+        } else {
+          down = mix(down, 0.71 - 0.31 * gather - 0.65 * thrust - 0.22 * returnStep - 0.45 * finish)
+          front = mix(front, 0.36 + 0.49 * gather - thrust + 0.24 * windup - 0.58 * finish)
+          elbow = mix(elbow, 0.56 + 0.4 * gather - 0.47 * thrust)
+          lift = mix(lift, 0.53 + 0.32 * gather - 0.41 * thrust)
+        }
+      }
+      joint(l ? bones.LeftArm : bones.RightArm, 0, -side * front, -side * down, 'YZX')
+      const blend = k
+      if (i && foil) k = 1
+      if (!i || hold < 1) {
+        joint(l ? bones.LeftForeArm : bones.RightForeArm, 0, -side * elbow, side * lift, 'ZYX')
+        joint(
+          l ? bones.LeftHand : bones.RightHand,
+          side * (0.086 * cos(clock * 2) + 0.44 * present + 0.33 * cast + 0.48 * vow),
+          side * (0.11 + 0.18 * load - 0.17 * strike),
+          side * (0.104 * idle + 0.26 * present - 0.32 * strike + 0.15 * load + 0.12 * leap),
+        )
+        gesture(
+          i,
+          side,
+          0.071 + 0.22 * fold + 0.49 * load + 0.28 * pull + 0.19 * opening + 0.065 * recoil,
+          -0.51 + 0.41 * strike + 0.4 * embrace,
+          rose ? cast * 0.94 : 0.17 * present + 0.24 * strike,
+          0.23 * idle,
+        )
+      }
+      if (i && foil) sword.pose(hold, gather, thrust, returnStep, cutTime)
+      k = blend
+      joint(
+        l ? bones.LeftCurl : bones.RightCurl,
+        0.038 * sin(clock * 2.11 + side) +
+          (foil ? 0.215 : 0.31) * follow -
+          0.012 * velocity -
+          0.53 * lean,
+        -0.54 * twist - 0.19 * trail,
+        side * (0.034 * sin(clock * 2.67 - 0.36 * side) + follow * (foil ? 0.15 : 0.23)),
+      )
+      joint(
+        l ? bones.LeftDrop : bones.RightDrop,
+        -lean + 0.09 * sin(clock * 3 + side) + 0.42 * follow,
+        0,
+        0.082 * sin(clock * 3.52 + 0.21 * side) + 0.24 * trail,
+      )
+    }
+    root.updateMatrixWorld(true)
+    focus.set(0, 0.042, 0.091).applyMatrix4(bones.Head.matrixWorld)
+    left.set(0.106, -0.015, 0).applyMatrix4(bones.LeftHand.matrixWorld)
+    if (foil) right.setFromMatrixPosition(sword.grip.matrixWorld)
+    else right.set(-0.088, -0.021, 0).applyMatrix4(bones.RightHand.matrixWorld)
+    wind.value.set(0.51 * follow + 0.78 * jump + 0.24 * leap + 0.26 * Math.abs(trail), clock)
+    rim.value = follow + 0.15 * spell + 0.12 * leap
+    glow.value = flinch * 0.47
+    dusk.value = dark
+  }
+  function pointLight(t, a) {
+    return a ? s(0, 0.42, t) * (1 - s(a.length - 0.5, a.length, t)) : 0
+  }
+  function lod(c, h) {
+    const px =
+      (2.19 * h) / (2 * Math.tan((c.fov * Math.PI) / 360) * max(0.1, c.position.distanceTo(focus)))
+    if (mesh.geometry.index === hi && px < 219) mesh.geometry.setIndex(far)
+    else if (mesh.geometry.index === far && px > 280) mesh.geometry.setIndex(hi)
+  }
+  return {
+    root,
+    focus,
+    left,
+    right,
+    grip: sword.grip,
+    pose,
+    lod,
+    mesh,
+    dispose() {
+      hands.geometry.dispose()
+      hands.material.dispose()
+      mesh.geometry.dispose()
+      mesh.skeleton.dispose()
+      map.dispose()
+      mat.dispose()
+    },
+  }
+}
