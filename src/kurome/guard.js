@@ -47,7 +47,8 @@ const fragment = `
     float ink=1.-decay*1.57+.19*n-.14*P.y;
     if(ink<0.)discard;
     vec2 diff=(-view.xy*heroView.z/max(.01,view.z)-heroView.xy);
-    float mask=max(smoothstep(.29,.78,length(diff)),smoothstep(-.16,.57,view.z+heroView.z))*smoothstep(.31,1.52,view.z);
+    float silhouette=smoothstep(.39,.96,length(diff*vec2(1.,.6)));
+    float mask=max(silhouette,smoothstep(-.16,.57,view.z+heroView.z))*smoothstep(.31,1.52,view.z);
     if(fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))))>mask)discard;
     vec3 normal=normalize(N+vec3(.00001)),V=normalize(view+vec3(.00001));
     if(dot(normal,V)<0.) normal=-normal;
@@ -75,7 +76,7 @@ const fragment = `
     lit+=lacquer*(edge*(1.36*polishLine+.088+.44*rim)+.32*rim)*charge.y;
     gl_FragColor=vec4(lit,1.);
   }`
-export function guard(parent, i, pipe, grain) {
+export function guard(parent, i, pipe, grain, knots) {
   const bones = Array.from({ length: 17 }, () => new T.Matrix4()),
     node = new T.Object3D(),
     pos = new V(),
@@ -92,10 +93,7 @@ export function guard(parent, i, pipe, grain) {
     wind: { value: new T.Vector2() },
     decay: { value: 0 },
     call: { value: 0 },
-    lacquer: {
-      value:
-        i === 1 ? new V(0.71, 0.61, 1.12) : i === 0 ? new V(2.2, 0.56, 0.22) : new V(1.94, 0.083, 0.043),
-    },
+    lacquer: { value: new V(1.85, 0.095, 0.126) },
     charge: { value: new T.Vector2() },
     heroView: pipe.heroView,
   }
@@ -258,6 +256,10 @@ export function guard(parent, i, pipe, grain) {
       link(j + 3, joint, end, twist, s)
       bones[j + 5].copy(bones[3]).setPosition(end)
     }
+    // Both wrists and the crown are in the same deck frame as Yatsufusa.
+    knots[0].setFromMatrixPosition(bones[9]).applyMatrix4(actor.matrix)
+    knots[1].set(0, 0.18, 0).applyMatrix4(bones[1]).applyMatrix4(actor.matrix)
+    knots[2].setFromMatrixPosition(bones[15]).applyMatrix4(actor.matrix)
     return weapon
   }
 }

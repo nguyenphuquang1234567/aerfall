@@ -1,5 +1,5 @@
 import { salvo } from './salvo'
-import { windows } from './roseWindows'
+import { puppetHands } from './puppetHands'
 import * as T from 'three'
 import { filigree } from './filigree'
 import { lycoris } from './lycoris'
@@ -8,7 +8,7 @@ export function signatures(silk, pipe, grain, boss) {
   const root = new T.Group()
   root.name = 'Kurome · signatures'
   silk.add(root)
-  const touch = matchMedia('(pointer: coarse)').matches
+  const touch = pipe.touch
   const u = {
     depthMap: pipe.depth,
     viewport: pipe.size,
@@ -19,10 +19,10 @@ export function signatures(silk, pipe, grain, boss) {
   }
   const pen = filigree(root, u, touch)
   const bloom = lycoris(root, u, pen, pipe, boss, touch)
-  const panes = { value: Array.from({ length: 3 }, () => new T.Vector4()) }
+  const knots = Array.from({ length: 3 }, () => [new T.Vector3(), new T.Vector3(), new T.Vector3()])
   const tips = Array.from({ length: 3 }, () => new T.Vector3())
-  const shrine = windows(root, u, touch, panes)
-  const strikes = salvo(root, u, pen, boss, pipe, tips, panes, touch)
+  const hands = puppetHands(root, u, pen, knots, touch)
+  const strikes = salvo(root, u, pen, boss, pipe, tips, touch)
   function dispose() {
     silk.removeEventListener('removed', dispose)
     root.removeFromParent()
@@ -42,9 +42,9 @@ export function signatures(silk, pipe, grain, boss) {
     u.quiet.value = +reduced
     pen.begin(camera)
     bloom(f, camera, reduced)
-    shrine(a)
+    hands(a, reduced)
     strikes(f, reduced)
     pen.finish()
   }
-  return { panes, tips, update }
+  return { knots, tips, update }
 }

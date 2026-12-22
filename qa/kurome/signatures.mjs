@@ -73,7 +73,7 @@ try {
     ],
     retainers: [
       0.34, 0.53, 0.75, 1, 1.25, 1.43, 1.61, 1.76, 1.85, 2.11, 2.38, 2.55, 2.65, 2.93, 3.19, 3.36, 3.47,
-      3.63, 3.84, 4.06, 4.22, 4.34, 4.44, 4.63, 4.89, 5.3,
+      3.63, 3.84, 4.06, 4.22, 4.34, 4.44, 4.63, 4.89, 5.3, 5.46,
     ],
   }
   for (const [id, keys] of Object.entries(sets)) {
@@ -113,7 +113,49 @@ try {
           for (const attr of Object.values(geom.attributes))
             if (!attr.array.every(Number.isFinite)) throw Error(m.name + ' attribute')
         })
-        return { ...pipe.stats, draws: Object.keys(batches).length, batches }
+        const hands = group.getObjectByName('Three Before Me · puppeteers')
+        let cords = 0
+        if (hands.visible) {
+          for (const m of hands.material.uniforms.pose.value)
+            if (!m.elements.every(Number.isFinite)) throw Error('Invalid puppet joint')
+          const ink = group.getObjectByName('Kurome · metallic threads').geometry
+          const { stroke, position } = ink.attributes
+          // Each cord starts with one pair of vertices at u=0, v=±1.
+          let last = -1
+          for (let j = 0; j < ink.drawRange.count; j++) last = Math.max(last, ink.index.getX(j))
+          const ends = []
+          for (let j = 0; j <= last; j += 2) {
+            if (stroke.getZ(j) !== 2) continue
+            if (stroke.getX(j) === 0) cords++
+            if (stroke.getX(j) === 1)
+              ends.push(
+                hands.position
+                  .clone()
+                  .fromBufferAttribute(position, j)
+                  .lerp(hands.position.clone().fromBufferAttribute(position, j + 1), 0.5),
+              )
+          }
+          // Before release, check each knot against an independently sampled
+          // animated joint. A correct count alone misses detached strings.
+          const first = [1.43, 2.38, 3.19].indexOf(t)
+          if (first !== -1) {
+            for (const name of ['The Rook', 'The Mourner', 'The Headsman'].slice(first)) {
+              const actor = qa.scene.getObjectByName(name)
+              const bones = actor.material.uniforms.bones.value
+              for (const joint of [9, 1, 15]) {
+                const socket = actor.position
+                  .clone()
+                  .set(0, joint === 1 ? 0.18 : 0, 0)
+                  .applyMatrix4(bones[joint])
+                  .applyMatrix4(actor.matrix)
+                const i = ends.findIndex((v) => v.distanceTo(socket) < 0.001)
+                if (i === -1) throw Error(name + ' loose string at ' + t)
+                ends.splice(i, 1)
+              }
+            }
+          }
+        }
+        return { ...pipe.stats, draws: Object.keys(batches).length, batches, cords }
       }, t)
       assert.ok(stats[t].fx <= (touch ? 20 : 45))
       assert.ok(stats[t].depth)
@@ -122,6 +164,17 @@ try {
       const tile = await sharp(img).resize(W, H, { fit: 'fill' }).jpeg({ quality: 91 }).toBuffer()
       const info = await sharp(tile).stats()
       assert.ok(info.channels[0].stdev > 12, 'empty view ' + t)
+      if (id === 'retainers') {
+        // Sample an unobstructed patch of deck, outside the warning and the HUD.
+        const data = await sharp(tile)
+          .extract({ left: touch ? 86 : 38, top: Math.floor(H * 0.64), width: 36, height: 14 })
+          .raw()
+          .toBuffer()
+        let luma = 0
+        for (let j = 0; j < data.length; j += 3)
+          luma += 0.2126 * data[j] + 0.7152 * data[j + 1] + 0.0722 * data[j + 2]
+        stats[t].deck = Math.round((luma * 3) / data.length)
+      }
       tiles.push({ input: tile, left: W * (tiles.length % 3), top: H * Math.floor(tiles.length / 3) })
     }
     await sharp({
@@ -142,10 +195,19 @@ try {
       assert.ok(stats[5.93].batches['Sweet Madness · spider lilies'] >= 6)
       assert.equal(stats[7.47].draws, 0)
     } else {
-      assert.equal(stats[1.43].batches['Three Before Me · triptych'], 3)
-      assert.equal(stats[2.55].batches['Three Before Me · triptych'], 2)
-      assert.ok(stats[3.47].batches['Three Before Me · fault'] > 0)
-      assert.ok(stats[4.44].batches['Three Before Me · broken enamel'] > 0)
+      for (const [t, n] of [
+        [1.43, 3],
+        [2.38, 2],
+        [3.19, 1],
+        [3.63, 0],
+      ]) {
+        assert.equal(stats[t].batches['Three Before Me · puppeteers'] ?? 0, n, 'Hands at ' + t)
+        assert.equal(stats[t].cords, 3 * n, 'Tethers at ' + t)
+      }
+      for (const t of [1.85, 2.65, 3.47, 4.44])
+        assert.ok(stats[t].batches['Three Before Me · petals'] > 0)
+      assert.equal(stats[5.46].draws, 0)
+      for (const t of keys) assert.ok(stats[t].deck >= 0.8 * stats[5.46].deck, 'Deck blacked out at ' + t)
     }
   }
   // Each new cast switches sides. Keep the reference shots in their original

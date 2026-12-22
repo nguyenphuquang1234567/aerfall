@@ -286,7 +286,7 @@ export function harbour(scene, assets) {
       mark = f.current || a?.marks[a.fired - 1]
     const age = mark ? a.t - mark.time : 10
     hush.value =
-      mark && !mark.canceled && a.id !== 'heir'
+      mark && !mark.canceled && a.id !== 'heir' && a.id !== 'retainers'
         ? smooth(-0.63, -0.096, age) * (1 - smooth(0.014, 0.59, age))
         : 0
     lantern.color.setScalar(1 - 0.974 * u - 0.19 * (1 - u) * hush.value)

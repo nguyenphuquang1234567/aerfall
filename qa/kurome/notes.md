@@ -6,37 +6,35 @@ Trong Sweet Madness, Kurome hạ Yatsufusa, ăn một chiếc bánh rồi lao v�
 
 ## VFX · Sweet Madness và Three Before Me
 
-[Hai chiêu liên tiếp](../../Aerfall-Kurome-VFX.mp4) · [Xem chậm 0,5×](../../Aerfall-Kurome-VFX-Slow.mp4) · [Cảm ứng giả lập](../../Aerfall-Kurome-VFX-Touch.mp4) · [Cũ bên trái, mới bên phải](signatures.jpg)
+[Chơi Three Before Me offline](../../Aerfall-Kurome-Three-Before-Me.html) · [Xem đủ bốn nhịp](../../Aerfall-Kurome-Three-Before-Me-All.mp4) · [Cảm ứng giả lập](../../Aerfall-Kurome-Three-Before-Me-Touch.mp4) · [Cũ bên trái, mới bên phải](three-before-me.jpg) · [Ảnh lưu của hai chiêu ở bản trước](signatures.jpg)
 
-Các mốc dưới đây tính từ lúc bắt đầu từng chiêu theo đồng hồ chiến đấu. Video giữ cả khoảng khựng khi đòn trúng. Bản desktop ghi cảnh nhận đủ đòn ở 1280 × 720. Bản cảm ứng giả lập ở 844 × 390 có né đòn, bật giảm chuyển động và tắt bloom. Kịch bản chọn chiêu và vị trí xuất phát trong trận. Hoạt ảnh, va chạm và tiếng game chạy theo thời gian thực.
+Kurome cắm kiếm, kéo ba tử thi lên bằng chỉ đỏ rồi thu cả ba sợi về tay cầm kiếm. Mỗi con rối có một bàn tay sứ riêng. Dây căng lên trước khi vũ khí vung tới. Nhìn xem bàn tay nào đang khép ngón là biết tử thi nào sắp đánh.
 
-| Nhịp | [Sweet Madness](../../Aerfall-Kurome-Sweet-Madness-VFX.mp4) | [Three Before Me](../../Aerfall-Kurome-Three-Before-Me-VFX.mp4) |
+Các mốc tính từ lúc bắt đầu chiêu theo đồng hồ chiến đấu. Video giữ cả khoảng khựng khi đòn trúng.
+
+| Nhịp | [Sweet Madness](../../Aerfall-Kurome-Sweet-Madness-VFX.mp4) | [Three Before Me](../../Aerfall-Kurome-Three-Before-Me-All.mp4) |
 | --- | --- | --- |
-| Lấy đà | 0,36–1,14 giây. Chỉ vàng cuốn vào chiếc bánh trên tay trái. Khi Kurome cắn, bụi sáng chuyển sang bám theo môi. | 0,13–0,46 giây. Ánh đỏ chạy theo mũi Yatsufusa tới lúc cắm xuống sàn. |
-| Mở cảnh | 1,14–1,88 giây. Hoa bỉ ngạn cuộn cánh sau đầu, bướm vỗ cánh, mắt bắt sáng theo nhịp tim. | 0,59 / 0,81 / 1,04 giây. Ba vòm kính màu nhô lên phía sau ba lính. Ánh kính đổ lên sàn dưới vùng cảnh báo. |
-| Tấn công | 1,88–4,71 giây. Từ cụm hoa trên sàn, Kurome lao vào sáu nhát chém. Tia sáng bật ra ở điểm chạm. | 1,76 / 2,55 / 3,36 giây. Thương kéo sét vàng, lưỡi hái quét tím và rìu đội đá nóng lên khỏi sàn. Từng ô kính vỡ theo lượt. |
-| Kết đòn | 5,43–5,58 giây. Kurome giữ thế rồi chém nhát bảy. Khi trúng, hoa và bướm bung ra từ vị trí đối thủ. | 3,46–4,34 giây. Ba luồng sáng tụ về kiếm. Nhát chém trúng trực diện đổi màu khung hình trong thoáng chốc và hất mảnh kính sang hai bên. |
-| Hạ màn | Hoa và bướm tan trước 7,24 giây. Hết chiêu ở 7,84 giây. | Mảnh kính rơi và ánh đèn sàn đấu trở lại trước khi hết chiêu ở 5,48 giây. |
+| Lấy đà | 0,36–1,14 giây. Chỉ vàng cuốn vào chiếc bánh trên tay trái. Khi Kurome cắn, bụi sáng chuyển sang bám theo môi. | 0,13–0,46 giây. Mũi Yatsufusa bắt sáng rồi cắm xuống sàn, tách ra ba đường chỉ. |
+| Triệu hồi | 1,14–1,88 giây. Hoa bỉ ngạn cuộn cánh sau đầu, bướm vỗ cánh, mắt bắt sáng theo nhịp tim. | 0,59 / 0,81 / 1,04 giây. Ba tử thi trồi lên. Ngón sứ móc chỉ vào hai cổ tay và đỉnh đầu từng lính. |
+| Tấn công | 1,88–4,71 giây. Từ cụm hoa trên sàn, Kurome lao vào sáu nhát chém. Tia sáng bật ra ở điểm chạm. | 1,76 / 2,55 / 3,36 giây. Thương đâm thẳng, lưỡi hái quét ngang, rìu bổ dọc. Sau mỗi nhịp, dây đứt và một bàn tay tan thành cánh hoa. |
+| Kết đòn | 5,43–5,58 giây. Kurome giữ thế rồi chém nhát bảy. Khi trúng, hoa và bướm bung ra từ vị trí đối thủ. | 3,46–4,115 giây. Chỉ cuộn về chuôi kiếm. 4,34 giây. Kurome chém chéo, chỉ lóe tại chỗ trúng. |
+| Hạ màn | Hoa và bướm tan trước 7,24 giây. Hết chiêu ở 7,84 giây. | Cánh hoa tản hai bên khi trúng hoặc đỡ. Khi né, vài cánh lướt dọc đường chém hụt. Lúc 5,46 giây phần hiệu ứng mới đã ngừng vẽ. Chiêu kết thúc ở 5,48 giây. |
 
-[Hoa và bướm](../../src/kurome/lycoris.js) dùng lưới 3D chung cho từng loại, viền đỏ rượu, thân đỏ son và nhụy vàng trắng. [Vòm kính](../../src/kurome/roseWindows.js) có nền chàm tối, thân màu hổ phách, tím và đồng, viền sáng vàng hoặc xanh băng. [Mảnh kính và cột đá](../../src/kurome/salvo.js) có mặt cắt riêng. [Dải sáng](../../src/kurome/filigree.js) dùng chung bộ đệm hình học và bản đồ nhiễu 128 × 128 của trận.
+[Hoa và bướm](../../src/kurome/lycoris.js) trong Sweet Madness giữ màu đỏ son và nhụy vàng. [Bàn tay sứ](../../src/kurome/puppetHands.js) của Three Before Me dùng một mẫu 3D, mỗi bàn tay có 15 khớp ngón và một lòng bàn tay. Viền sơn đen đỏ, thân đỏ thẫm và lõi trắng ngà là ba mức sáng của [chỉ và lụa](../../src/kurome/filigree.js). [Cánh hoa](../../src/kurome/salvo.js) cong, có nếp gấp và xoay trên ba trục. Tay, chỉ và cánh hoa dùng tối đa ba lượt vẽ. Ngắt chiêu sẽ ẩn cả ba và xóa đường chỉ.
 
-[Bộ dựng hình](../../src/renderer.js) dùng lại độ sâu của cảnh đặc, HDR half-float, bloom từ 1,05 đến 1,55 với cường độ 0,34 và bước hậu kỳ va chạm hiện có. Không thêm đèn điểm hay lượt xử lý toàn màn hình. Desktop dùng MSAA 2×. Trên cảm ứng, game bỏ MSAA, giảm số đoạn trên cánh hoa từ 21 xuống 12 và giảm số mảnh kính ở nhát cuối từ 168 xuống 53. Chế độ giảm chuyển động giữ góc rộng khi cắn bánh, bỏ chớp đổi màu và méo hình của hai chiêu.
+[Bộ dựng hình](../../src/renderer.js) dùng lại độ sâu của cảnh đặc, bản đồ nhiễu 128 × 128, HDR half-float và bloom từ 1,05 đến 1,55 với cường độ 0,34. Hiệu ứng va chạm chỉ nhấn vết chém khi trúng trực diện. Không thêm đèn điểm, ảnh hay lượt xử lý toàn màn hình. Desktop dùng MSAA 2×. Trên cảm ứng, game bỏ MSAA, giảm số đoạn mỗi sợi từ 26 xuống 16 và giảm số cánh ở nhát chốt từ 92 xuống 36. Chế độ giảm chuyển động cũng giảm biên độ lắc tay, thu hẹp quỹ đạo cánh hoa và bỏ méo hình của chiêu.
 
-| Khi quay trận | Tổng lượt vẽ | Lượt vẽ hiệu ứng | Riêng phần mới | Tam giác |
-| --- | ---: | ---: | ---: | ---: |
-| Desktop chờ | 26 | 0 | 0 | 375.357 |
-| Desktop · Sweet Madness | 36 | 9 | 3 | 466.184 |
-| Desktop · Three Before Me | 35 | 6 | 3 | 508.706 |
-| Cảm ứng giả lập chờ | 23 | 0 | 0 | 375.354 |
-| Cảm ứng giả lập · Sweet Madness | 32 | 8 | 3 | 385.860 |
-| Cảm ứng giả lập · Three Before Me | 32 | 6 | 3 | 505.283 |
+[Ảnh đối chiếu](three-before-me.jpg) chụp cùng vị trí và góc máy ở 1,43 / 3,84 / 4,34 giây. Ở giây 1,43, độ sáng trung bình một mảng sàn bên trái tăng từ 25 lên 103 trên thang 255. Ở giây 4,06, con số tăng từ 8 lên 104. Phép đo dùng trọng số Rec. 709 trên ảnh JPEG thu về 420 × 236, vùng 36 × 14 pixel bắt đầu tại (38, 151). Số đo chỉ áp dụng cho mảng sàn đó.
 
-Mỗi cột ghi đỉnh riêng trong lúc quay. Các số này chưa đo tốc độ trên điện thoại thật. Với Vite ở cổng 5177, [bài kiểm tra hình](signatures.mjs) chụp 53 mốc mỗi lượt, kiểm tra dữ liệu hình học, phát lại, giữ khung và ngắt chiêu. Ảnh cùng số liệu được lưu trong `work/record/duovfx`.
+Bản ghi trước của Sweet Madness có [video hai chiêu](../../Aerfall-Kurome-VFX.mp4), [bản chậm 0,5×](../../Aerfall-Kurome-VFX-Slow.mp4) và [bản cảm ứng](../../Aerfall-Kurome-VFX-Touch.mp4). Các clip lưu này vẫn dùng hiệu ứng cũ cho Three Before Me.
+
+Với Vite ở cổng 5177, [bài kiểm tra hình](signatures.mjs) chụp 27 mốc mỗi chiêu, kiểm tra vị trí đầu dây so với khớp thực, độ sáng sàn, số lượt vẽ, tính lặp lại khi giữ khung và dọn hiệu ứng khi ngắt chiêu. Ảnh và số liệu nằm trong `work/record/duovfx`.
 
 ```sh
-node qa/kurome/signatures.mjs desktop
-NOBLOOM=1 node qa/kurome/signatures.mjs no-bloom
-TOUCH=1 QUIET=1 NOBLOOM=1 node qa/kurome/signatures.mjs touch
+CAST=retainers node qa/kurome/signatures.mjs threads-final
+node qa/kurome/signatures.mjs threads-both
+NOBLOOM=1 node qa/kurome/signatures.mjs threads-no-bloom
+TOUCH=1 QUIET=1 NOBLOOM=1 CAST=retainers node qa/kurome/signatures.mjs threads-touch
 ```
 
 ## Stay With Me · Normal Ability
@@ -238,11 +236,11 @@ Các thử nghiệm độc lập chạy bằng `npm test`, `node qa/kurome/model
 
 [Vào Hard](http://127.0.0.1:5177/?mode=kurome&difficulty=hard) · [Bốn nhịp mới trong 14 giây](../../Aerfall-Eternal-Sisterhood-V4-Highlights.mp4) · [Cắt ba dây](../../Aerfall-Eternal-Sisterhood-V4.mp4) · [Còn một dây, giảm chuyển động](../../Aerfall-Eternal-Sisterhood-V4-Touch.mp4)
 
-Kurome có 238.500 HP. Sát thương tăng 30%. Ba mốc 68%, 51% và 34% lần lượt gọi Waltz of the Unburied, Kingdom of the Dead và Eternal Sisterhood. Sáu vũ khí đều dùng được. Normal giữ nguyên hai mốc cũ.
+Kurome có 238.500 HP. Sát thương tăng 30%. Ba mốc 68%, 51% và 34% lần lượt gọi Waltz of the Unburied, Kingdom of the Dead và Eternal Sisterhood. Bài thử Hard hoàn thành trận với cả mười bộ vũ khí. Normal giữ nguyên hai mốc cũ.
 
 ### Three Before Me · Ba kẻ đi trước
 
-[So sánh cũ và mới ở tốc độ 0,4×](../../Aerfall-Kurome-Three-Before-Me-Edge.mp4) · [Trúng cả bốn đòn](../../Aerfall-Kurome-Three-Before-Me-All.mp4) · [Trúng cả ba đòn của lính](../../Aerfall-Kurome-Three-Before-Me-Contact.mp4) · [Né ba đòn rồi đỡ nhát chém cuối](../../Aerfall-Kurome-Three-Before-Me.mp4) · [Né cả bốn nhịp trên màn hình cảm ứng giả lập](../../Aerfall-Kurome-Three-Before-Me-Touch.mp4)
+[Mở bản offline](../../Aerfall-Kurome-Three-Before-Me.html) · [Trước và sau](three-before-me.jpg) · [Trúng cả bốn đòn](../../Aerfall-Kurome-Three-Before-Me-All.mp4) · [Trúng cả ba đòn của lính](../../Aerfall-Kurome-Three-Before-Me-Contact.mp4) · [Né ba đòn rồi đỡ nhát chém cuối](../../Aerfall-Kurome-Three-Before-Me.mp4) · [Né cả bốn nhịp trên màn hình cảm ứng giả lập](../../Aerfall-Kurome-Three-Before-Me-Touch.mp4)
 
 Đòn thường mở màn Hard kéo dài 5,48 giây. Kurome cắm Yatsufusa ở giây 0,46. Vòng sóng đỏ lan dưới chân, bóng dưới mũi kiếm tách ba nhánh. Ba tử thi lần lượt trồi lên ở giây 0,59, 0,81 và 1,04.
 
@@ -257,26 +255,28 @@ Ba tử thi có giáp, trang phục và vũ khí riêng. The Rook đội mũ lô
 | 2,58 → 3,36 | The Headsman bật lên, bổ rìu xuống | 2.743 | Rời vòng báo ngay khi thấy điểm đáp |
 | 3,40 → 4,34 | Kurome hút bóng về kiếm rồi lao xuyên qua vị trí đã khóa | 4.004 | Bước ngang hoặc đỡ nhát chém chéo |
 
-Hai đường sáng vàng chạy dọc thân giáo của The Rook rồi khép lại ở mũi. Lưỡi hái của The Mourner kéo theo một vệt bạc tím mảnh, vuốt nhọn dần khi xoay hết đà. Rìu của The Headsman để lại vệt đồng nóng và làm nứt sàn kể cả khi đánh hụt. Kurome thu ba sợi bóng về kiếm rồi cắt một đường đỏ có lõi sáng. Cả bốn hiệu ứng dùng chung một lượt vẽ.
+Hai sợi sáng quấn quanh cán thương của The Rook và gặp nhau tại mũi. Lưỡi hái của The Mourner vẽ một cung lõm, chừa khoảng trống sát chân. Rìu của The Headsman bổ xuống, tách hai hàng vết nứt kể cả khi đánh hụt. Kurome thu chỉ về kiếm rồi chém chéo một đường đỏ viền trắng ngà. Cả bốn vệt vũ khí dùng chung một lượt vẽ.
 
 Vệt lưỡi hái, rìu và kiếm nối các vị trí liên tiếp của lưỡi vũ khí trong sân. Khi các khung hình cách nhau quá ít, lần lấy mẫu mới thay thế điểm gần nhất để vệt giữ được độ cong. Vòng sóng chỉ xuất hiện lúc triệu hồi. Tia va chạm trên người Liora chỉ bật khi trúng đòn hoặc đỡ thành công.
 
-Ba cú va làm khựng lần lượt 19, 27 và 44 mili giây khi mất máu hoặc đỡ giáo. Né thành công thì nhịp di chuyển liên tục. Các mốc trong bảng tính theo đồng hồ chiêu. Bụi, tia lửa và đá văng sau va chạm không gây thêm sát thương.
+Ba cú va làm khựng lần lượt 19, 27 và 44 mili giây khi mất máu hoặc đỡ giáo. Né thành công thì nhịp di chuyển liên tục. Các mốc trong bảng tính theo đồng hồ chiêu. Bụi, tia lửa và cánh hoa sau va chạm không gây thêm sát thương.
 
-Cả sáu vũ khí đều có thể đỡ mũi giáo và nhát chém cuối bằng cách bắt đầu một đòn đánh thường trong 0,13 giây trước khi trúng. Mỗi lần đỡ thành công làm Kurome mất 3.200 điểm thế. Từ giây 4,58 đến hết chiêu, đánh vào Kurome gây sát thương thế gấp 1,85 lần.
+Cả mười bộ vũ khí đều có thể đỡ mũi giáo và nhát chém cuối bằng cách bắt đầu một đòn đánh thường trong 0,13 giây trước khi trúng. Mỗi lần đỡ thành công làm Kurome mất 3.200 điểm thế. Từ giây 4,58 đến hết chiêu, đánh vào Kurome gây sát thương thế gấp 1,85 lần.
 
-Cùng một vị trí khóa điều khiển vùng báo, đường lao và va chạm. Khi Liora áp sát, Kurome lùi lấy đà trong phạm vi mép sân. Ba tàn ảnh lưu ba tư thế thật của cả người lẫn kiếm. Tro đen và khói đỏ tan theo từng tử thi, chừa khung hình cho đường kiếm cuối. Tắt bloom và giảm chuyển động vẫn giữ vùng báo, cạnh lưỡi kiếm và các tư thế.
+Cùng một vị trí khóa điều khiển vùng báo, đường lao và va chạm. Khi Liora áp sát, Kurome lùi lấy đà trong phạm vi mép sân. Ba tàn ảnh lưu ba tư thế thật của cả người lẫn kiếm. Khi xoay góc nhìn, tay sứ, lụa và áo choàng phía trước mờ đi quanh nhân vật. Khi lính xuất hiện xa hơn do người chơi ở sát mép sàn, cổ tay hạ thấp xuống để tránh thanh máu. Tắt bloom và giảm chuyển động vẫn giữ vùng báo, cạnh lưỡi kiếm và các tư thế.
 
 Chín bản thu nguồn do Stable Audio 3 Medium tạo được phối thành 13 âm thanh. Hai tiếng va kim loại có thêm lớp ivory từ bộ bloodline. Chạy `python3 work/sound/kurome/retainers/generate.py <đường-dẫn-optimized/mlx>` để tạo nguồn còn thiếu, sau đó `python3 work/sound/kurome/retainers/mix.py` để phối lại. Tiếng chạm vũ khí dùng chung mốc với sát thương.
 
-Chạy `npm test` và `HARD=1 node qa/kurome/clear.mjs` để kiểm tra chiến đấu. Với Vite ở cổng 5177, chạy `node qa/kurome/retainers.mjs` để kiểm tra vị trí mũi kiếm, vùng báo, camera, các tư thế, hình học vũ khí, âm thanh và dọn hiệu ứng khi ngắt chiêu. Có thể đặt `HZ=30`, `HZ=60` hoặc `HZ=120` khi chạy bài kiểm tra để đối chiếu đường vũ khí và thời gian xuất hiện vòng triệu hồi. Chạy `RETAINERS=1 sh qa/kurome/hard.sh` để quay lại bằng bot. Thêm `CONTACT=1` để nhận đủ ba đòn và đỡ nhát cuối, hoặc `TOUCH=1` để giả lập cảm ứng với bloom tắt và giảm chuyển động.
+Chạy `npm test` và `HARD=1 node qa/kurome/clear.mjs` để kiểm tra chiến đấu. Với Vite ở cổng 5177, chạy `node qa/kurome/retainers.mjs` để kiểm tra vị trí mũi kiếm, vùng báo, camera, các tư thế, hình học vũ khí, âm thanh và dọn hiệu ứng khi ngắt chiêu. Có thể đặt `HZ=30`, `HZ=60` hoặc `HZ=120` khi chạy bài kiểm tra để đối chiếu đường vũ khí và thời gian xuất hiện vòng triệu hồi. Chạy `RETAINERS=1 sh qa/kurome/hard.sh` để quay lại bằng bot. Thêm `ALL_HITS=1` để đứng yên nhận đủ bốn đòn, `CONTACT=1` để nhận đủ ba đòn và đỡ nhát cuối, hoặc `TOUCH=1` để giả lập cảm ứng với bloom tắt và giảm chuyển động.
+
+Các clip chạy ở tốc độ thật, có tiếng game. Kịch bản đặt vị trí ban đầu và chọn chiêu, sau đó chỉ gửi lệnh di chuyển và tấn công. Bản cảm ứng giữ khoảng cách mở màn mặc định. Các cột dưới ghi đỉnh riêng trong lúc chiêu đang chạy. Trước chiêu, riêng hiệu ứng dùng 0 lượt vẽ. Tốc độ thu khung hình trên Chrome không phản ánh hiệu năng điện thoại thật.
 
 | Bản quay Chrome trên máy tính | Lượt vẽ trước chiêu → đỉnh | Lượt VFX đỉnh | Tam giác đỉnh | Khung hình thu được mỗi giây |
 |---|---:|---:|---:|---:|
-| 1280 × 720, trúng cả bốn đòn | 26 → 33 | 3 | 506.576 | 60,14 |
-| 1280 × 720, trúng ba đòn và đỡ nhát cuối | 26 → 36 | 6 | 516.728 | 60,14 |
-| 1280 × 720, né ba đòn và đỡ nhát cuối | 26 → 36 | 6 | 516.692 | 60,00 |
-| 844 × 390, cảm ứng giả lập | 23 → 30 | 3 | 505.187 | 60,14 |
+| 1280 × 720, trúng cả bốn đòn | 26 → 36 | 6 | 513.512 | 60,14 |
+| 1280 × 720, trúng ba đòn và đỡ nhát cuối | 26 → 37 | 7 | 523.662 | 60,14 |
+| 1280 × 720, né ba đòn và đỡ nhát cuối | 26 → 37 | 7 | 523.626 | 60,15 |
+| 844 × 390, cảm ứng giả lập, giảm chuyển động, tắt bloom | 23 → 33 | 6 | 505.881 | 60,14 |
 
 ### Eternal Sisterhood · Nghi thức đoàn tụ
 

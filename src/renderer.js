@@ -109,6 +109,24 @@ export function pipeline(renderer, scene, effects, camera) {
     col=mix(col,col*tint*(1.-.71*outer)+vec3(.116,.005,.008)*passage.z,back*passage.x);
     col+=passage.z*vec3(.32,.075,.019)*ink;
   }
+  if(passage.w>0.){
+    // Three Before Me keeps the lanterns and the deck in daylight. Lift
+    // wood and cloth, leaving already bright skin and steel alone.
+    float l=dot(col,vec3(.23,.66,.11));
+    float lift=passage.w*(1.-smoothstep(.16,.61,l));
+    col=mix(col,vec3(l),.17*lift)+lift*(.14*col+vec3(.008,.007,.008));
+    if(split.w>.0){
+      // A short tear along the cut, confined to the point of contact.
+      vec2 q=(v-split.xy)*vec2(size.x/size.y,1.);
+      float u=dot(q,vec2(.75,-.66*split.z));
+      float h=dot(q,vec2(.66*split.z,.75));
+      float fiber=fract(sin(floor(h*680.+u*2.))*1997.17);
+      float d=abs(h)+.14*abs(u)+.023*fiber;
+      float stamp=smoothstep(.42,.86,split.w);
+      col+=vec3(1.54,.16,.19)*stamp*(1.-smoothstep(.0,.089,d));
+      col+=vec3(2.2,1.97,1.82)*stamp*(1.-smoothstep(.0,.027,d));
+    }
+  }
   if(overdrive.x>0.){
     float rear=smoothstep(3.9,7.7,z);
     float side=smoothstep(.145,.65,length((v-.5)*vec2(1.32,1.)));
@@ -119,7 +137,6 @@ export function pipeline(renderer, scene, effects, camera) {
     float amount=clamp(overdrive.x*(.33+.7*rear+.33*side),0.,1.);
     float l=dot(col,vec3(.23,.66,.11));
     vec3 dim=mix(col*vec3(.26,.076,.21),l*vec3(.116,.047,.19),.58);
-    if(passage.w>0.)dim=mix(col*vec3(.083,.16,.36),l*vec3(.042,.101,.24),.51);
     col=mix(col,dim,amount*(1.-figure*.89));
     col*=1.-overdrive.y*(.19+.53*rear+.19*side)*(1.-figure);
     col+=figure*overdrive.y*vec3(.32,.023,.019)*ink;
@@ -135,12 +152,6 @@ export function pipeline(renderer, scene, effects, camera) {
       vec3 paper=mix(vec3(.008,.002,.012),vec3(1.35,.023,.034),fiber);
       paper=mix(paper,vec3(1.7,1.52,1.29),smoothstep(.79,.97,fiber));
       vec3 printInk=mix(vec3(.003,.001,.007),vec3(.77,.007,.014),smoothstep(.29,.36,l));
-      if(passage.w>0.){
-        float facet=abs(fract(7.*h+2.*u+dry*.074)-.5);
-        float blade=1.-smoothstep(.0,.015,facet);
-        paper=mix(vec3(.015,.012,.091),vec3(.41,.63,1.64),fiber)+blade*vec3(.32,.19,.092);
-        printInk=mix(vec3(.002,.002,.014),vec3(1.47,.93,.54),smoothstep(.31,.38,l));
-      }
       col=mix(col,mix(paper,printInk,max(figure,.89*ink)),-verdict);
     }
   }
@@ -549,28 +560,20 @@ export function pipeline(renderer, scene, effects, camera) {
           lens = camera.projectionMatrix.elements
         deck.value.set(m[1] / lens[0], m[5] / lens[5], -m[9], m[13])
         if (cast.id === 'retainers') {
-          const rise = smooth(0.11, 0.58, time) - smooth(4.64, 5.4, time)
-          const held = smooth(3.77, 4.08, time) - smooth(4.175, 4.34, time)
-          // The three colours remain live over a cool negative for the
-          // first two frames of a direct hit. A parry keeps its own cue.
+          passage.value.w = (smooth(0.11, 0.58, time) - smooth(4.64, 5.4, time)) * (1 - night.value)
+          // Parry, dodge and reduced motion never get the cut-through.
           const mark = cast.marks[3]
-          passage.value.w = 1
-          if (!reduced && mark?.landed && !mark.parried && time - mark.time < 0.18) {
+          if (!reduced && mark?.landed && !mark.parried && time - mark.time < 0.11) {
             const t = time - mark.time
             view.set(mark.hitX - g.field.ox, 1, mark.hitZ - g.field.oz).project(camera)
-            split.value.set(
-              0.5 + 0.5 * view.x,
-              0.5 + 0.5 * view.y,
-              mark.c * m[0] - mark.s * m[2] >= 0 ? 1 : -1,
-              0.87 * (1 - smooth(0.0, 0.17, t)),
-            )
-            verdict.value = -0.94 * (1 - smooth(0.028, 0.069, t))
+            if (Math.abs(view.z) <= 1 && Math.abs(view.x) <= 1 && Math.abs(view.y) <= 1)
+              split.value.set(
+                0.5 + 0.5 * view.x,
+                0.5 + 0.5 * view.y,
+                mark.c * m[0] - mark.s * m[2] >= 0 ? 1 : -1,
+                0.88 * (1 - smooth(0, 0.11, t)),
+              )
           }
-          overdrive.value.set(
-            (reduced ? 0.52 : 0.97) * rise * (1 - night.value),
-            reduced ? 0 : 0.74 * held,
-            1,
-          )
         } else {
           if (camera.fov < 40 && time < 1.876)
             passage.value.set(
@@ -602,16 +605,23 @@ export function pipeline(renderer, scene, effects, camera) {
           }
         }
       }
-      aria.value = cast
-        ? (cast.id === 'lastBow' ? 0.07 : cast.ultimate ? 0.79 : 0.39) *
-          smooth(0, 0.43, cast.t) *
-          (1 - smooth(cast.length - 0.61, cast.length, cast.t)) *
-          (1 - night.value)
-        : 0
+      aria.value =
+        cast && cast.id !== 'retainers'
+          ? (cast.id === 'lastBow' ? 0.07 : cast.ultimate ? 0.79 : 0.39) *
+            smooth(0, 0.43, cast.t) *
+            (1 - smooth(cast.length - 0.61, cast.length, cast.t)) *
+            (1 - night.value)
+          : 0
       flash.value =
         strength *
         (fulmenHit && !incoming ? 0 : 1 - smooth(0, 0.085, age)) *
-        (reduced ? 0.026 : (g.staff || g.hammer || (g.bow && t)) && !incoming ? 0.055 : cast ? 0.1 : 0.2)
+        (reduced || cast?.id === 'retainers'
+          ? 0.026
+          : (g.staff || g.hammer || (g.bow && t)) && !incoming
+            ? 0.055
+            : cast
+              ? 0.1
+              : 0.2)
       wave.value = ripple && age < 0.52 && strength > 0.4 && !reduced ? Math.sqrt(age / 0.52) : 0
       heroView.value
         .set(g.x, 0.94 + g.loft + (g.field?.elevation || 0), g.z)

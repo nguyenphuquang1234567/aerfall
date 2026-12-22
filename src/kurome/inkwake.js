@@ -1,10 +1,10 @@
 import * as T from 'three'
 import { mesh, surface, V, TAU, rng } from '../mesh'
-import { smooth, lerp } from '../combat'
+import { smooth } from '../combat'
 import { guard } from './guard'
 import { station, riseAt } from './retainers'
 import { armaments } from './armaments'
-const { cos, sin, max, min, PI } = Math
+const { cos, sin, max, PI } = Math
 export const haze = `
  uniform sampler2D depthMap,grain,sceneColor;
  uniform vec2 viewport;
@@ -28,7 +28,7 @@ const inlay =
  uniform vec2 tip,axis,base,shape;
  uniform vec4 imprint;
  uniform vec2 scar;
- uniform vec4 graves[3],feet[3],panes[3];
+ uniform vec4 graves[3],feet[3];
  uniform float index,progress,phase,arc,inner;
  void main(){
   vec2 p=P.xz;
@@ -42,39 +42,23 @@ const inlay =
   vec3 col=mix(coal,red,.73*(1.-smoothstep(.01,.26,abs(front))));
   float alpha=wake*(1.-smoothstep(.085,1.,abs(front+.46)));
   for(int i=0;i<3;i++){
-    // Broken stained light on the planks beneath each open window.
-    // Composite this under the warning, never over its safe inner edge.
-    vec4 lamp=panes[i];
-    vec2 delta=p-lamp.xy;
-    if(lamp.w>.0 && dot(delta,delta)<33.){
-      vec2 ray=vec2(sin(lamp.z),cos(lamp.z));
-      float u=dot(delta,vec2(ray.y,-ray.x));
-      float v=dot(delta,ray)-.23*u*u;
-      float x=u/max(.1,1.+.1*v)+.045*(wind-.5);
-      float bar=abs(abs(x)-1.28);
-      float pool=exp(-.29*v*v-.21*u*u)*smoothstep(-1.06,.03,v);
-      float crest=1.-smoothstep(.0,.067,bar);
-      float seam=abs(fract(.93*v+1.67*abs(x)+.21*wind)-.5);
-      float relief=smoothstep(.13,.8,wind)*(1.-smoothstep(1.2,1.65,abs(x)));
-      vec3 tint=i==0?vec3(1.74,.51,.049):i==1?vec3(.32,.19,1.38):vec3(1.73,.094,.021);
-      float spill=lamp.w*pool;
-      col=mix(col,tint*(.28+.72*crest+.37*relief*seam),clamp(spill*2.,0.,1.));
-      alpha=max(alpha,spill*(.29+.46*relief+.19*crest));
-    }
     vec4 q=graves[i];
     vec2 v=q.xy-tip;
     float k=clamp(dot(origin,v)/max(.001,dot(v,v)),0.,1.);
     float side=dot(origin,vec2(v.y,-v.x))/max(.001,length(v))-.38*sin(k*6.28)*sin(k*3.14);
-    float width=.23+.25*sin(3.14*k)+.17*wind;
+    float width=.08+.087*sin(3.14*k)+.086*wind;
     float branch=abs(side+.25*(wind-.5))/width;
     float a=(1.-smoothstep(.68,1.,branch))*(1.-smoothstep(q.z,q.z+.07,k))*q.w;
     a*=step(0.,dot(origin,v))*step(dot(origin,v),dot(v,v));
-    col=mix(col,mix(coal,red,.55*smoothstep(.56,.79,branch)),a);
+    col=mix(col,red*.89+vec3(2.4,1.91,1.74)*(1.-smoothstep(.05,.24,branch)),a);
     alpha=max(alpha,a);
     float d=length(feet[i].xy-p)/max(.05,feet[i].z)+.56*(wind-.55);
     float foot=(1.-smoothstep(.42,1.13,d))*feet[i].w;
-    col=mix(col,coal+ox*pow(max(.001,wind),4.)*2.,foot);
-    alpha=max(alpha,foot);
+    // Slivers of reflected light below each puppet. Keep the wood
+    // visible through them, and composite the active warning last.
+    float gleam=smoothstep(.31,.88,wind)*(1.-smoothstep(.0,.61,abs(d-.62)));
+    col=mix(col,ox+red*(.11+.49*gleam)+vec3(.42,.24,.19)*gleam,foot);
+    alpha=max(alpha,foot*.63);
   }
   // Narrow reflections under the spear and scythe. The axe cuts the
   // boards instead: two broken banks of hot splinters along the grain.
@@ -84,7 +68,7 @@ const inlay =
     float age=scar.y;
     float burn=(1.-smoothstep(.025,.27,age))*(1.-quiet*.55);
     float reach=0.,edge=0.,soot=0.;
-    vec3 shine=vec3(1.92,.47,.083);
+    vec3 shine=vec3(2.7,.36,.4);
     if(scar.x==0.){
       reach=1.-smoothstep(.0,2.03,abs(m.y+.68));
       edge=1.-smoothstep(.01,.04,abs(m.x));
@@ -96,7 +80,7 @@ const inlay =
       float groove=abs(length(b)-2.66);
       edge=1.-smoothstep(.0,.035,groove);
       soot=.39*(1.-smoothstep(.01,.27,groove));
-      shine=vec3(.72,.47,1.28);
+      shine=vec3(2.73,1.32,1.24);
     }else{
       float x=m.x, y=m.y;
       float cut=abs(x+.087*(wind-.49)+.026*sin(y*14.));
@@ -108,7 +92,7 @@ const inlay =
       float split=join*(1.-smoothstep(.28*bite,1.53*bite+.03,r))*(.28+.72*wind);
       edge=max(1.-smoothstep(.012,.048,cut),split);
       soot=max(split,1.-smoothstep(.041,.21+.18*wind,cut));
-      shine=vec3(3.42,.38,.034);
+      shine=vec3(3.1,.14,.19);
     }
     float power=reach*(1.-smoothstep(.172,.54,age));
     float a=max(edge*burn,soot)*power;
@@ -151,14 +135,13 @@ const inlay =
       inlay=(1.-smoothstep(.06,.09+aa,abs(crosswise-.59+.07*sin(4.*m.y))));
       blade=1.-smoothstep(.013,.029+aa,abs(m.x));
     }
-    vec3 banner=mix(coal,ox,.65+.27*wind)+red*(.04+.075*pressure+.136*arrival+.16*inlay+.25*blade);
-    banner+=boundary*mix(vec3(1.05,.19,.108),milk,.48*pressure);
+    vec3 banner=mix(coal,ox,.64+.32*wind)+red*(.038+.07*pressure+.09*arrival+.098*inlay+.13*blade);
+    banner+=boundary*mix(vec3(1.65,.18,.17),vec3(3.07,2.36,2.14),.72*pressure);
     banner+=hot*vec3(.24,.013,.023);
     if(index<3.) {
-      banner=mix(banner,banner*vec3(.51,.29,.48),.96*(1.-boundary));
       tell*=1.-smoothstep(-.021,.04,phase);
     }
-    col=mix(col,banner,tell);alpha=max(alpha,tell*(.69+.12*pressure+.18*boundary));
+    col=mix(col,banner,tell);alpha=max(alpha,tell*(.6+.12*pressure+.28*boundary));
   }
   if(alpha<.007)discard;
   gl_FragColor=vec4(col,alpha);
@@ -180,22 +163,16 @@ const ribbons =
   if(attr.x<.5){
     float tang=pow(max(.0001,sin(3.14159265*y)),.69);
     opacity*=tang*smoothstep(.23,.64,.61*n+.39*vein)*smoothstep(0.,.21,depth);
-    col+=vec3(.092,.026,.059)*vein+ox*pow(max(.001,n),5.);
-  }else if(attr.x>1.5){
+    float seam=1.-smoothstep(.0,.071,abs(y-.65+.24*(vein-.5)));
+    col+=ox*(.42+.61*vein)+red*(.19*tang+.34*vein)+vec3(2.78,1.38,1.32)*seam;
+    opacity*=.59;
+  }else{
     // The five lips raised by the planted sword belong to the summon.
     float ridge=smoothstep(.6,.79,y+.13*(n-.5));
     float trim=1.-smoothstep(.014,.049,abs(y-.829-.043*(n-.5)));
     opacity*=smoothstep(.18,.44,n*.41+y*.59+.14*contour);
     col=mix(coal,ox,.4*vein+.38*y);
     col=mix(col,red,ridge*(.49+.45*vein))+milk*trim;
-  }else{
-    float width=.026+.059*contour;
-    float thread=abs(y-.47-.13*sin(5.*x));
-    float pin=1.-smoothstep(.004,width,thread);
-    float silk=1.-smoothstep(.13,.42,thread+.24*(n-.46));
-    float glint=1.-smoothstep(.0,.18,abs(x-.76));
-    col+=red*(.3*vein*silk+.82*pin)+milk*pin*glint;
-    opacity*=max(pin,silk*(.19+.62*n))*smoothstep(.0,.065,depth);
   }
   opacity*=mix(.27,1.,clearSight());
   if(opacity<.01)discard;
@@ -261,9 +238,8 @@ function stream(root, u) {
   m.renderOrder = 6
   m.name = 'Blood and soot'
   let n = 0
-  const point = new V()
   const streams = [pos, attr]
-  function band(kind, amount, fn) {
+  function band(kind, amount, x, z, angle, lift, front = 0) {
     if (amount < 0.01) return
     const seed = (n / count) * 0.31
     for (let k = 0; k <= rows; k++) {
@@ -271,8 +247,17 @@ function stream(root, u) {
         fall = sin(PI * t)
       for (let l = 0; l <= cols; l++) {
         const v = l / cols
-        fn(point, t, v, fall)
-        pos.setXYZ(n, point.x, point.y, point.z)
+        if (kind === 2) {
+          const q = angle + ((t - 0.5) * TAU * 0.945) / 5
+          const r = front * (0.86 + 0.14 * sin(5 * q + 0.65) + 0.075 * sin(17 * q) + 0.19 * v)
+          const y = (0.08 + 0.53 * fall * fall) * lift * sin(PI * v) * (0.39 + 0.22 * sin(6 * q))
+          pos.setXYZ(n, x + r * cos(q), 0.038 + y, z + r * sin(q))
+        } else {
+          const turn = angle + t * 3.75 + v * 0.61
+          const r = 0.17 + 0.74 * t + 0.62 * v * fall
+          const y = 0.022 + fall * (0.27 + 1.05 * v + 0.6 * t) * (0.58 + 0.38 * sin(turn + t)) + t * lift
+          pos.setXYZ(n, x + r * sin(turn), y, z + r * cos(turn))
+        }
         attr.setXYZ(n++, kind, amount, seed)
       }
     }
@@ -414,7 +399,7 @@ function ashes(root) {
   embers.frustumCulled = false
   embers.instanceMatrix.setUsage(T.DynamicDrawUsage)
   const o = new T.Object3D(),
-    colors = [0x100a19, 0x290918, 0x910d2c, 0x120d1a, 0xdd2642, 0x331022]
+    colors = [0x5b1225, 0xfdf0e5, 0xa40d2c, 0x371523, 0xe61b36, 0xc41b31]
   const seed = Array.from({ length: 144 }, (_, i) => {
     embers.setColorAt(i, new T.Color(colors[i % 6]))
     return [rand(), rand(), rand(), rand()]
@@ -456,7 +441,7 @@ export function inkWake(scene, fx, pipe, grain, boss, { skin, rigid, g }, signat
   veil.name = 'Retainers • ink'
   scene.add(root)
   fx.add(veil)
-  const guards = riseAt.map((_, i) => guard(root, i, pipe, grain))
+  const guards = riseAt.map((_, i) => guard(root, i, pipe, grain, signature.knots[i]))
   const prints = [0, 1, 2].map(() => exposure(root, skin, rigid, g, grain))
   const three = () => riseAt.map(() => new T.Vector4())
   const u = {
@@ -471,7 +456,6 @@ export function inkWake(scene, fx, pipe, grain, boss, { skin, rigid, g }, signat
     imprint: { value: new T.Vector4() },
     graves: { value: three() },
     feet: { value: three() },
-    panes: signature.panes,
     axis: { value: new T.Vector2() },
     base: { value: new T.Vector2() },
     shape: { value: new T.Vector2() },
@@ -492,30 +476,16 @@ export function inkWake(scene, fx, pipe, grain, boss, { skin, rigid, g }, signat
   const strikes = armaments(veil, u, haze, layer, boss, signature.tips)
   const pen = stream(veil, u),
     dust = ashes(root),
-    returnPoint = new V(),
     at = {},
     tip = u.tip.value
   const { band } = pen
   let last = null,
     stamp = -1
-  function pulse(x, z, age, power, n) {
-    // The advancing face of the impact folds over in torn, unequal lobes.
+  function pulse(x, z, age) {
     if (age < 0 || age > 0.43) return
-    for (let j = 0; j < n; j++) {
-      const a = (j * TAU) / n,
-        front = power * (1 - (1 - age / 0.46) ** 3)
-      band(2, 1 - smooth(0.05, 0.42, age), (o, t, v, h) => {
-        const q = a + ((t - 0.5) * TAU * 0.945) / n
-        const r = front * (0.86 + 0.14 * sin(5 * q + 0.65) + 0.075 * sin(17 * q) + 0.19 * v)
-        const y =
-          (0.08 + 0.53 * h * h) *
-          power *
-          sin(PI * v) *
-          sin((PI * age) / 0.43) *
-          (0.39 + 0.22 * sin(6 * q))
-        o.set(x + r * cos(q), 0.038 + y, z + r * sin(q))
-      })
-    }
+    const front = 1.53 * (1 - (1 - age / 0.46) ** 3)
+    const lift = 1.53 * sin((PI * age) / 0.43)
+    for (let j = 0; j < 5; j++) band(2, 1 - smooth(0.05, 0.42, age), x, z, (j * TAU) / 5, lift, front)
   }
   return (f, reduced, camera) => {
     const a = f.cast
@@ -548,13 +518,8 @@ export function inkWake(scene, fx, pipe, grain, boss, { skin, rigid, g }, signat
     u.quiet.value = +reduced
     pen.begin()
     dust.begin()
-    pulse(tip.x, tip.y, t - 0.46, 1.53, 5)
+    pulse(tip.x, tip.y, t - 0.46)
     dust.emit(tip.x, 0, tip.y, t - 0.46, reduced ? 7 : 14, 0.72)
-    if (t > 3.47 && t < 4.11) {
-      boss.blade.localToWorld(returnPoint.set(0, 0.18, 0))
-      returnPoint.x += f.ox
-      returnPoint.z += f.oz
-    }
     let mark = null
     for (let i = 0; i < 3; i++) {
       const p = a.marks[i],
@@ -578,35 +543,11 @@ export function inkWake(scene, fx, pipe, grain, boss, { skin, rigid, g }, signat
         0.72 + 0.69 * spawn,
         (smooth(-0.08, 0.22, age) - smooth(0.13, 0.53, delta)) * (0.92 - 0.38 * y),
       )
-      for (let j = 0; j < (reduced ? 2 : 3); j++) {
-        const dissipate = smooth(0.081, 0.27, delta) - smooth(0.31, 0.62, delta)
-        band(0, 0.93 * (spawn + dissipate), (o, s, v, h) => {
-          const turn = (TAU * j) / 3 + s * 3.75 - t * 3.48 + v * 0.61
-          const r = 0.17 + 0.74 * s + 0.62 * v * h
-          o.set(
-            x + r * sin(turn),
-            0.022 + h * (0.27 + 1.05 * v + 0.6 * s) * (0.58 + 0.38 * sin(turn + s)) + s * dissipate,
-            z + r * cos(turn),
-          )
-        })
-      }
+      const dissipate = smooth(0.081, 0.27, delta) - smooth(0.31, 0.62, delta)
+      for (let j = 0; j < (reduced ? 2 : 3); j++)
+        band(0, 0.93 * (spawn + dissipate), x, z, (TAU * j) / 3 - t * 3.48, dissipate)
       dust.emit(q.x, 0, q.z, age, reduced ? 5 : 11, 0.69)
       dust.emit(x, 0.15, z, delta - 0.124, reduced ? 6 : 14, 0.75)
-      // A tether rewinds from each dead body to the actual planted blade.
-      if (t > 3.47 && t < 4.11) {
-        station(a, i, a.beats[i] + 0.48, at)
-        const k = smooth(3.47 + 0.06 * i, 4.095, t)
-        band(1, sin(PI * k) ** 0.47, (o, s, v, h) => {
-          const d = k * k + (1 - k) * s,
-            arc = sin(PI * d)
-          const side = sin(TAU * d + 2 * i) * arc * 0.48 + h * (v - 0.5) * 0.18
-          o.set(
-            lerp(at.x, returnPoint.x, d) + side,
-            lerp(0.04, returnPoint.y, d) + arc * (0.61 + 0.31 * i) + h * 0.25 * (v - 0.5),
-            lerp(at.z, returnPoint.z, d) + side * 0.48,
-          )
-        })
-      }
       if (!p || delta > 0.41) continue
       if (delta <= 0.16) mark = p
     }
@@ -624,6 +565,7 @@ export function inkWake(scene, fx, pipe, grain, boss, { skin, rigid, g }, signat
       strikes.paint(3, fin, d)
     }
     strikes.finish()
+    floor.visible = t >= 0.43 && (!fin || t < fin.time + 0.086)
     u.index.value = mark?.index ?? -1
     if (mark) {
       u.base.value.set(mark.sx, mark.sz)

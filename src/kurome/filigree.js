@@ -6,16 +6,17 @@ import { haze, layer } from './inkwake'
 const { sin, cos, PI } = Math
 export const ruby = 0,
   honey = 1,
-  iris = 2,
-  copper = 3
+  thread = 2,
+  porcelain = 3,
+  silk = 4
 export const enamels = `
  vec3 enamel(float i){
    return i<.5?vec3(2.52,.008,.075):i<1.5?vec3(2.7,.83,.081):
-          i<2.5?vec3(.44,.24,2.45):vec3(2.82,.147,.017);
+          i<2.5?vec3(1.56,.008,.047):vec3(1.26,.072,.108);
  }
  vec3 metal(float i){
    return i<.5?vec3(4.8,1.83,.97):i<1.5?vec3(4.8,3.44,1.37):
-          i<2.5?vec3(1.32,3.37,4.67):vec3(4.84,2.1,.42);
+          i<2.5?vec3(3.6,1.68,1.43):vec3(4.1,3.39,3.03);
  }
 `
 const brush =
@@ -38,6 +39,27 @@ const brush =
      float glow=exp(-r*74.);
      c=dye*(.094*g+.34*glow)+hot*(.46*star+glow);
      a*=max(star,.54*g);
+   }else if(brush.z>3.5){
+     // A strip of red funeral silk. The loose end separates along the
+     // weave as it lifts, leaving one bright filament on the fold.
+     float x=p.x;
+     float n=noise(vec2(x*.32-clock*.29,info.y+p.y*.73));
+     float fold=p.y+.17*sin(8.*x+info.y-clock*4.)+.09*(n-.5);
+     float cut=abs(fold)+.47*x+.59*(.45-n);
+     float seam=1.-smoothstep(.018,.115,abs(fold-.37));
+     c=mix(vec3(.051,.002,.011),vec3(1.15,.013,.042),smoothstep(-.56,.29,fold+.27*(n-.5)));
+     c+=hot*(seam*info.x+.14*smoothstep(.49,.77,abs(fold)));
+     a*=smoothstep(.0,.085,x)*(1.-smoothstep(.59,1.,x))*(1.-smoothstep(.69,.96,cut));
+   }else if(brush.z>1.5 && brush.z<2.5){
+     // A red cord holds its width at both knots. One highlight runs
+     // down the twist when the puppeteer tightens her grip.
+     float x=p.x,y=abs(p.y);
+     float width=clamp(.5*fwidth(y),.045,.62);
+     float line=1.-smoothstep(.27-width,.38+width,y);
+     float pulse=1.-smoothstep(.0,.118,abs(x-info.x));
+     float twist=.5+.5*sin(44.*x-12.*clock+3.*p.y);
+     c=mix(vec3(.185,.003,.016),dye,line*(.56+.44*twist))+hot*pulse*line;
+     a*=1.-smoothstep(.53-width,.78+width,y);
    }else{
      float x=p.x,y=abs(p.y);
      float n=noise(vec2(x*.58-clock*.57,info.y+p.y*.42));
@@ -53,7 +75,10 @@ const brush =
      c+=dye*(.62*ridge*dry+.73*core)+hot*info.x*(core+.16*ridge*dry);
      a*=max(core,max(ridge*dry,breadth*(.47+.53*dry)))*smoothstep(.0,.06,min(x,1.-x));
    }
-   a*=smoothstep(.0,mix(.006,.13,smoothstep(1.3,4.,-view.z)),z)*(.28+.72*clearSight());
+   float sight=clearSight();
+   if(brush.z>3.5 || (brush.z>1.5 && brush.z<2.5))
+     a*=mix(1.,.51*sight*sight,smoothstep(.5,2.75,view.z-heroView.z));
+   a*=smoothstep(.0,mix(.006,.13,smoothstep(1.3,4.,-view.z)),z)*(.28+.72*sight);
    if(a<.005)discard;
    gl_FragColor=vec4(min(vec3(5.),c),min(1.,a));
  }`
@@ -137,7 +162,7 @@ export function filigree(root, u, touch) {
         .addScaledVector(D, t * t)
       side.crossVectors(eye, tangent).normalize()
       const taper = sin(f * PI)
-      const bank = width * taper * (1.36 - 0.72 * f)
+      const bank = color === thread ? width : width * taper * (1.36 - 0.72 * f)
       const split = rough * (seed[(j + salt) % 997] - 0.5) * taper
       for (let i = -1; i <= 1; i += 2) {
         v.copy(o)
@@ -209,8 +234,10 @@ export function cluster(root, name, geometry, u, vertex, fragment, capacity, ord
     node.updateMatrix()
     m.setMatrixAt(m.count, node.matrix)
     m.instanceColor.setXYZ(m.count++, x, y, z)
+    return node.matrix
   }
   return {
+    mesh: m,
     place,
     begin() {
       m.count = 0

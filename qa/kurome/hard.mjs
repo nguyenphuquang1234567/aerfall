@@ -10,6 +10,7 @@ const sweet = !!process.env.SWEET
 const run = sweet && !touch && !!process.env.RUN
 const phantom = !!process.env.PHANTOM
 const retainers = !!process.env.RETAINERS
+const allHits = retainers && !touch && !!process.env.ALL_HITS
 const receive = retainers && !touch && !!process.env.CONTACT
 const dir =
   'work/record/kurome/' +
@@ -24,11 +25,13 @@ const dir =
         ? 'phantom-touch'
         : 'phantom-live'
       : retainers
-        ? receive
-          ? 'retainers-contact'
-          : touch
-            ? 'retainers-touch'
-            : 'retainers-live'
+        ? allHits
+          ? 'retainers-all'
+          : receive
+            ? 'retainers-contact'
+            : touch
+              ? 'retainers-touch'
+              : 'retainers-live'
         : full
           ? 'hard-duel'
           : touch
@@ -125,7 +128,7 @@ try {
   // Showcase each attack in simulation time. Choose the director's next
   // action and a movement input only; leave the animation and SFX clocks live.
   await page.evaluate(
-    async ([touch, full, retainers, receive, phantom, sweet, run]) => {
+    async ([touch, full, retainers, receive, phantom, sweet, run, allHits]) => {
       const { pilot } = await import('/qa/kurome/pilot.mjs')
       const { g } = qa,
         f = g.field,
@@ -154,7 +157,8 @@ try {
           const id = order.shift()
           if (!id) {
             window.done = true
-            if (retainers && !touch && f.clock - f.parry > 1.9) throw Error('Missed parry')
+            if (allHits && f.life !== 18640 - 11050) throw Error('Incomplete Three Before Me')
+            if (retainers && !touch && !allHits && f.clock - f.parry > 1.9) throw Error('Missed parry')
             return play(dt, ...args)
           }
           if (id === 'sisters') {
@@ -165,7 +169,7 @@ try {
           } else f.conduct(g, id)
         }
         if (run) return play(dt, f.cast?.id === 'heir' && f.cast.t >= 1.9 && f.cast.t < 5.68 ? 1 : 0, 0)
-        if ((sweet || phantom) && !touch) return play(dt, 0, 0)
+        if (allHits || ((sweet || phantom) && !touch)) return play(dt, 0, 0)
         if (retainers && !touch && f.current?.kind === 'execute') {
           if (f.current.time - f.cast.t < 0.073 && !g.action) g.press('attack')
           return play(dt, 0, 0)
@@ -176,7 +180,7 @@ try {
         return play(dt, ...pilot(g, false))
       }
     },
-    [touch, full, retainers, receive, phantom, sweet, run],
+    [touch, full, retainers, receive, phantom, sweet, run, allHits],
   )
   await page.waitForFunction(() => window.done || qa.g.field.result > 0, null, {
     timeout: full ? 360000 : 102000,

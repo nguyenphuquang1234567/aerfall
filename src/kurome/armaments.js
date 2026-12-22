@@ -21,8 +21,8 @@ const steel = `
    float dry=noise(vec2(.89*s+.022*n,3.4*v-.16*beat));
    float grain=smoothstep(.27,.75,.67*n+.48*dry);
    float q=4.*s*(1.-s);
-   vec3 ivory=vec3(4.6,3.29,2.31), gold=vec3(2.7,.67,.099);
-   vec3 pearl=vec3(2.65,3.01,4.9), iris=vec3(.48,.21,1.24);
+   vec3 ivory=vec3(4.36,3.67,3.31), carmine=vec3(2.04,.066,.101);
+   vec3 pearl=vec3(2.68,2.27,2.05);
    vec3 blood=vec3(2.23,.006,.071), color=coal;
    if(id<3.5){
      // Keep a single continuous polished edge. Lift the ink in finer
@@ -37,17 +37,17 @@ const steel = `
      float body, hair, foil;
      vec3 tint,white;
      if(id<.5){
-       // A narrow brass spear. The two lines split away from the shaft
+       // A narrow barbed spear. The two lines split away from the shaft
        // during the thrust and meet again at the point.
        float wing=.43+.38*smoothstep(-.17,.01,beat)+.21*cool;
        float y=abs(v-.047*q);
        body=nib(y,.24*swell,aa);
        hair=nib(y-wing*drag,.029*q,aa)*(.32+.68*grain);
        foil=nib(y-.27*drag,.023*swell,aa);
-       tint=gold;
+       tint=carmine;
        white=ivory;
      }else if(id<1.5){
-       // Mourner. A cool silver lip and slivers of missing dark enamel
+       // Mourner. A polished lip and slivers of missing red lacquer
        // pulled out behind the hook. The inner edge evaporates first.
        float lip=.28*swell*(.6+.77*n);
        body=nib(v-lip,lip,aa);
@@ -56,18 +56,18 @@ const steel = `
        hair=nib(v+(.065+.19*s)*q,.014*swell,aa)+
             nib(v-(.72+.16*n)*drag,.028*drag,aa)*grain;
        foil=nib(v-.51*drag,.016*swell,aa)*(.37+.63*grain);
-       tint=iris;
+       tint=carmine;
        white=pearl;
      }else if(id<2.5){
        // The axe draws its weight down one side of the groove. Cracked
-       // charcoal chips away to reveal a hot copper seam.
+       // charcoal chips away to reveal a fine scarlet seam.
        float thick=swell*(.29+.34*grain);
        body=nib(v-.38*thick,.69*thick,aa);
        hair=nib(v-.74*drag,.048*q,aa)*grain+
             nib(v+.28*q,.014*q,aa);
        foil=nib(v-(.19+.09*n)*swell,.042*swell,aa)*grain;
-       tint=vec3(2.83,.111,.017);
-       white=vec3(4.82,1.84,.46);
+       tint=blood;
+       white=ivory;
      }else{
        // Yatsufusa. One long black stroke under vermilion lacquer. Two
        // different lengths of split silk unravel as the point runs out.
@@ -82,7 +82,7 @@ const steel = `
      }
      float scratch=nib(v-.118*drag,.055*q,aa);
      float gleam=clamp(max(hair,foil),0.,1.);
-     color=mix(coal,tint,.059*grain*body*(1.-scratch));
+     color=mix(coal,tint,(.12+.29*grain)*body*(1.-scratch));
      color=mix(color,tint,max(line,gleam)*(.55+.39*grain));
      color+=tint*line*.27+white*(edge*(.09+.86*peak)+.21*foil);
      a*=max(max(body*(.69+.25*grain),gleam),max(line,edge))*taper;
@@ -94,24 +94,24 @@ const steel = `
      }
    }else if(id<6.5){
      // Short, curved sparks. A single hot corner cools toward the tail.
-     vec3 c=id<4.5?gold:id<5.5?pearl:blood;
+     vec3 c=id<4.5?carmine:id<5.5?pearl:blood;
      color=mix(coal,c,smoothstep(.02,.52,s));
      color+=ivory*nib(v,.32,aa)*smoothstep(.17,.96,s);
      a*=1.-smoothstep(.36,1.,abs(v));
    }else if(id<7.5){
      // Small folded flakes, with a single reflective facet.
      color=mix(coal,vec3(.19,.066,.066),smoothstep(-.54,.36,v)*(.45+.4*n));
-     color+=gold*(1.-smoothstep(.03,.23,abs(v-.88)))*s*s;
+     color+=carmine*(1.-smoothstep(.03,.23,abs(v-.88)))*s*s;
    }else if(id<8.5){
      // Dust directly above the fracture. Soft intersections with the deck.
      float cloud=noise(vec2(P.x*.39+beat*.29,P.y*.56+P.z*.31));
-     color=mix(vec3(.064,.021,.038),vec3(.57,.28,.16),cloud*s);
+     color=mix(vec3(.064,.021,.038),vec3(.68,.39,.36),cloud*s);
      a*=smoothstep(.0,.25,z)*smoothstep(.27,.72,cloud+.16*q)
        *(1.-smoothstep(.05,1.,abs(v)))*q;
    }else{
      // A caustic on the moving metal or a very short contact catch.
      float sharp=nib(v,.18,aa);
-     color=mix(id<9.5?gold:id<10.5?iris:blood,ivory,sharp);
+     color=mix(id<9.5?carmine:id<10.5?pearl:blood,ivory,sharp);
      a*=1.-smoothstep(.18,.94,abs(v));
    }
    a*=smoothstep(0.,.063,z)*smoothstep(.0,.083,P.y)*(.46+.54*clearSight());
