@@ -9,7 +9,7 @@ const edits = [
   ['sayo', 'dive', 0.77, 2.33],
   ['sayo', 'murder', 0.26, 3.32],
   ['sayo', 'murder', 6.53, 2.66],
-  ['sayo', 'silence', 0.32, 7.84],
+  ['sayo', 'alibi', 0.03, 12.94],
   ['clockrose', 'intro', 3.52, 3.23],
   ['clockrose', 'dial', 0.53, 6.78],
   ['clockrose', 'cocoon', 0.05, 6.37],

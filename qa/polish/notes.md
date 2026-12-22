@@ -15,7 +15,7 @@ The game uses [T3 Preview rigs](../t3/notes.md) for both bosses. `node work/pack
 
 ## Effects
 
-Sayo's opening and Ten Thousand Wings now unfold three rows of individually animated feathers on either side. A Moon Without Sound suspends two successive fractured moons over the marked positions. The rotating corona collapses into the impact, which briefly cracks the wet tiles. The four ordinary casts use different combinations of ink ribbons, feather crests, red and silver currents, and water plumes. The effects read the encounter clock and share the existing foreground attenuation around Liora.
+Sayo's opening and Ten Thousand Wings now unfold three rows of individually animated feathers on either side. In An Alibi in Ink, her shadow steps away from a painted screen. A second skeleton drives the sickles and trailing silk as the screen splits in two. The four ordinary casts use different combinations of ink ribbons, feather crests, red and silver currents, and water plumes. The effects read the encounter clock and share the existing foreground attenuation around Liora.
 
 Mirelle's Thirteenth Hour brings up beveled gears inside the marked sectors. In One Last Wish, a double clock frame rises behind the chrysalis, then a flower opens on the actual break or detonation beat. The existing combat rules, audio sources, timing and health thresholds are unchanged.
 

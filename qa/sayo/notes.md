@@ -1,8 +1,8 @@
 # Sayo · The Silent Eaves
 
-[Play in the dev build](http://127.0.0.1:5177/?mode=sayo) · [Full Nightbloom capture](../../Aerfall-Sayo.mp4) · [Opening](Sayo-Intro.mp4) · [24 frames](reel.jpg) · [Bloom comparison](bloom.jpg)
+[Watch An Alibi in Ink](../../Aerfall-Sayo-Alibi.mp4) · [Start at 34% HP](../../Aerfall-Sayo.html) · [Key frames](ink.jpg) · [Play in the dev build](http://127.0.0.1:5177/?mode=sayo) · [Full Nightbloom capture](../../Aerfall-Sayo.mp4) · [Opening](Sayo-Intro.mp4) · [24 frames](reel.jpg) · [Bloom comparison](bloom.jpg)
 
-This third duel runs in Aerfall's Three.js web renderer. Its own controller, motion tracks, sky, stage, effects and warning shaders live under [src/sayo](../../src/sayo/). It shares the player, five kits, hit stop, arena coordinates, guard, renderer and menu with the other rifts. The temple uses the project's mesh merging and curve helpers. Each mode loads only its own opponent.
+This third duel runs in Aerfall's Three.js web renderer. Its own controller, motion tracks, sky, stage, effects and warning shaders live under [src/sayo](../../src/sayo/). It shares the player, ten kits, hit stop, arena coordinates, guard, renderer and menu with the other rifts. The temple uses the project's mesh merging and curve helpers. Each mode loads only its own opponent.
 
 ## Art and motion
 
@@ -23,52 +23,56 @@ All timings are seconds of the encounter clock, which pauses for Liora’s ultim
 | Silken Prison | Raised threads along three seams with rotating clasps and converging strands. String tension, snap and splinter. | Threads live 1.39–2.35, central snap 3.02, release 3.68. |
 | Broken Eave | Counter-rotating currents, twin falling moons, debris and a travelling water crest. Vault, wing, tile strike and fragments. | Lift 0.55, land 1.56, crest starts at radius 3.2 after 0.39 then travels at 9.2 units/s. Exit 3.91. |
 | Ten Thousand Wings | Two wings unfold above the roof. Three moving fronts of folding birds, torn primaries and ink gather into a lateral collapse. Wind lifts the banners. Bird calls, storm, three flock rushes and a temple gong. | Front starts 1.87, 3.89, 5.91. Follow the 4.36-unit gap at 21 units/s of forward travel. The sides close at 8.16. Recovery ends at 9.38. |
-| A Moon Without Sound | Split moon, crimson sky, dark lanterns, suspended rain and floating fragments. Two eclipsed moons with fractured cores fall in succession, leaving short-lived cracks in the tiles. Bronze, ink, two heartbeats, glass crack and deep implosion. | Mark at 0.24 and 3.93. Leave radius 3.23. Hold still for 0.82 before 3.48 and 7.14. Moving over 0.49 during either hold is remembered even after returning. Recovery ends at 8.91. |
+| An Alibi in Ink | Sayo releases a folded nightjar, then folds the roof twice. Her shadow leaves the screen to deliver the killing stroke. | Cross to silver from 2.32 to 4.58. Switch sides from 4.75 to 7.02. Enter the black bird from 8.52 to 11.12. The guard check resolves at 13.00. |
 
-[Stable Audio 3 Medium prompts](../../work/sound/sayo/generate.py) use the local MLX implementation, SAME-L decoder, eight steps and seeds 82131–82151. [Editing](../../work/sound/sayo/mix.py) trims transients, crossfades the rain loop, normalizes and resamples 21 stereo cues to 32 kHz. The game layers them with its existing low-end transient and ducks rain on the heartbeat. The movie captures the game mix through the Web Audio output.
+## An Alibi in Ink
 
-## Checks
+Sayo can show both hands when the cut lands. That was the reason to choose a shadow with independent timing. An ambush from another roof would read like Red Afterimage. A second flock would repeat Ten Thousand Wings. Here the two dangerous folds teach the player how the paper bird was made. The last safe patch of roof is the bird itself.
 
-The project already has a development-only test interface. The checks reuse it for frame stepping and motion measurements. The static preview and offline tests use UI controls. The movie uses key events driven by a controller that can read the attack clock. It waits through the opening attacks, with no HP edits or time jumps. Human reaction difficulty and physical phone performance still need playtesting.
+Open [the offline shortcut](../../Aerfall-Sayo.html) beside [Aerfall.html](../../Aerfall.html) and its nine asset files, or use [the dev shortcut](http://127.0.0.1:5177/?mode=sayo&opening=ink). Select any weapon and difficulty, then press **Enter**. The shortcut sets up the 34% gate and starts the regular duel there. The full encounter uses the same attack and can repeat it in the third watch.
 
-- Run **npm test** for 103 tests, including 19 Sayo checks. The latter cover 30/60/120 Hz rush contact, single damage per hazard, audio timing, positioning, phase limits, dash detection, guard breaks and kit access. **node qa/sayo/duels.mjs** wins with all five styles and clears both heartbeat checks. All runs deal 110,000 damage. Bot times span 84.2–91.1 simulation seconds.
-- Start **npm run dev** on port 5177. Run the scripts below with Node from the project root. Motion, rendering and controls are separate checks.
+| Time | What to watch | Control and sound |
+| --- | --- | --- |
+| 0–2.32 | The fingers close, Sayo opens her eyes and sends a red paper bird over her shoulder. Fourteen painted leaves open behind it. | The camera follows the hand, eyes and release. Input pauses for this shot. Dry paper, a small chime and a sliding wood cascade establish the scale. |
+| 2.32–7.36 | Sayo and her print move together. Each weight shift pulls a pleat across the floor. The first side can reverse between casts. | Walk to silver, then switch. The UI confirms each safe crossing. Brush, paper and wood travel in stereo. The second strike has a different pitch and tail. |
+| 7.36–8.52 | She closes her eyes and lowers her head. The print keeps moving, lifts clear of the screen and draws its own blade. | Input pauses again for the reveal. The paper tears free. Neither cutaway can deal damage. |
+| 8.52–11.12 | The camera starts high enough to show the bird, then lowers with the blade. The shadow winds up while Sayo pinches her fingers together. | Walk inside the ink silhouette. The mix fades at 10.45. A single catch sounds at 10.56. The last quarter second is almost silent. |
+| 11.12–13 | A brief woodcut frame marks contact. The two halves of each screen leaf separate along the cut. The bird returns to Sayo's hand, red after a clean defence and dark after a wound. | Steel, torn paper, a low wooden fracture and a single drop. Movement or an attack cancels the final close-up. |
 
-| Script in qa/sayo | Evidence |
+The [combat score](../../src/sayo/alibi.js) supplies the three timings, the fold equation and the mirrored polygon used for both the ground shader and collision tests. The basis stays fixed during aiming and target lock. Each contact resolves once. Normal damage is 2,450, 2,850 and 6,100. Hard multiplies each by 1.3. A timed dash can avoid a hit. Finishing without a wound opens 2.75 seconds of guard break with a 48% damage bonus. No attack, dash or weapon ability is required.
+
+### Production details
+
+- [Acting](../../src/sayo/acting.js) drives the existing skeleton and a separate [skinned print](../../src/sayo/print.js). They share the first choreography, then diverge. The print expands from a flattened silhouette into a fully posed figure with independently timed crescent blades. Six strips of painted obi follow its spine. The return shot uses the live hand position. The floor reflection is an analytic stain and wet gold wash.
+- The [screen](../../src/sayo/byobu.js) carries a continuous seeded drawing of gold leaf, mountain ridges and flowering plum. Its 14 hinged leaves separate into 28 pieces. A single 2400 × 720 canvas texture is built on entry, 1200 × 360 for touch. The [paper folds](../../src/sayo/pattern.js), crescent brush and [ballistic offcuts](../../src/sayo/offcuts.js) reuse the existing 256 or 128 px flow texture. The debris batch has 362 instances on desktop and 174 on touch.
+- Aerfall's WebGL2 pipeline draws opaque depth and HDR, composites the effects with depth fades and a mask around Liora, then extracts highlights at quarter width and height. The soft threshold spans 1.05–1.55, with a final gain of 0.34. The diagonal displacement and woodcut use the existing final pass. The scenery, silhouette, warning and blade survive with bloom off. The first capture had too much flying paper and clipped the print's head. Review led to smaller fragments, wider framing, a distinct second impact and a closer shot of the returning bird.
+- [Reduced camera motion](../../src/sayo/inkLens.js) keeps the wide view, removes the close-ups, downward move, woodcut flash and displacement, and shortens the travel of the debris. The two input pauses and hit windows stay the same. In portrait, the outer wing tips can extend off screen while the centre refuge stays visible.
+- [Stable Audio 3 Medium](../../work/sound/sayo/alibi/generate.py) ran locally through MLX, SAME-L, eight steps and seeds 742620–742634. The [edit](../../work/sound/sayo/alibi/mix.py) turns 15 stereo takes into ten 32 kHz cues. The long bed follows simulation time. The weapon, steps and roof share a gain envelope with a separate path for the catch and execution. The captured event times were 4.583, 7.033 and 11.133 s, within one 60 Hz frame of the combat score. The 13 s clip measured −15.6 LUFS integrated and −1.6 dB true peak.
+
+## Playback and checks
+
+[Practice with HUD and guard break](../../Aerfall-Sayo-Ink.mp4) · [Emulated touch, reduced camera, bloom off](../../Aerfall-Sayo-Ink-Touch.mp4) · [Full encounter](../../Aerfall-Sayo.mp4) · [Measurements](samples.json)
+
+Chrome on Apple M4 Pro with ANGLE Metal recorded the game and its stereo Web Audio output in real time. The full Nightbloom duel runs 113.97 s. It reaches the attack at 85.42 s with target lock, crosses in the opposite direction from practice and ends in victory with 16,660 HP and 110,000 damage dealt. The video controller reads the cast clock and sends movement and combat keys. The release check below uses the visible interface and the emulated touch stick. These checks do not measure human first-attempt difficulty or performance on a physical phone.
+
+| Peak samples during this attack | Idle calls | Total calls | Effects pass calls | Triangles | Active point lights |
+| --- | --- | --- | --- | --- | --- |
+| Desktop 1280 × 720 | 26 | 37 | 3 | 396,468 | 1 |
+| Emulated touch 844 × 390 | 26 | 37 | 3 | 370,480 | 0 |
+
+The budget run samples every fifth frame with bloom on. Total calls include postprocessing and meshes drawn with the scene. Both paths reported HDR and depth, zero GL errors and zero lights left active on reset. Desktop uses two MSAA samples. Touch disables MSAA. The pixel ratio ceiling is 1.65, with budgets of 2.6 and 1.2 megapixels respectively. Vite still warns about the size of the shared bundle.
+
+Run from the repository root. Development checks expect **npm run dev** on port 5177. Release checks use **npm run offline** followed by **npm run preview -- --port 5188**.
+
+| Check | Result or purpose |
 | --- | --- |
-| motion.mjs | All 30 finger joints present. At 60 Hz the largest sampled local wrist change is 8.99° in the checked tracks. Maximum horizontal foot drift over the sampled anchored portions is 0.91 mm. This measures the scripted poses and does not exhaust every possible player direction. |
-| landing.mjs | Skinned boot and knee heights over three seconds after victory. Tests the supporting sole and knee against the roof. |
-| inspect.mjs | Pass snapshots such as intro_4.29, murder_1.4, murder_1.4_dim, silence_2.91_mobile and ready_1_portrait. The comparison shows bloom on the left and disabled on the right. |
-| retry.mjs | Audio unlock, 75 decoded clips including 21 new ones, pause/resume, focus, reduced motion, hits with bloom off, defeat, win and retries. |
-| budget.mjs | Isolated attack samples at five-frame intervals on desktop and emulated touch, depth, HDR, GL errors and idle light cleanup. |
-| video.sh and frames.mjs | Run the shell script for a real-time 1280 × 720 Chrome recording, then the frame script for the contact sheet. FFmpeg is required. |
-| preview.mjs | After building, run **npm run preview -- --port 5188**. Test 1280 × 720 and emulated 844 × 390 landscape, verify Sayo asset isolation, production debug gating, mute, unmute, style swap, skill damage, screenshot variance and request errors. |
-| offline.mjs | Run **npm run offline** first. With networking disabled, enter through Ilyra from Expeditions or Training, select Sayo, skip, cycle all five styles, attack, pause and leave the rift. |
+| npm test | 354 passed. The walking test covers ten kits, three starting distances, Normal and Hard at 30, 60 and 120 Hz, with a 300 ms response delay. Other checks cover boundaries, mirrored casts, damage, dash timing, cues, lethal hits, the practice gate and recovery. |
+| node qa/sayo/duels.mjs, then repeat with --hard | All ten styles won both simulations and cleared the three hits. |
+| node qa/sayo/motion.mjs | 30 finger joints. During the new attack, maximum local wrist change was 3.61° per frame at 60 Hz. Planted foot drift rounded to 0.00 mm. Sampled boot heights ranged from −0.36 to 0.00 mm. |
+| node qa/sayo/inspect.mjs alibi_4.43 alibi_4.43_dim alibi_9.23_portrait | Inspect individual shots. The [bloom comparison](bloom.jpg) places the regular render left and bloom off right. |
+| node qa/sayo/retry.mjs and node qa/sayo/budget.mjs | Audio unlock, 30 Sayo cues, pause and resume, target lock, reduced motion, defeat, victory, retries, rendering and light cleanup. |
+| sh qa/sayo/video.sh --ink | Record practice. Add --touch for the reduced version. Omit both flags for the full fight. Run node qa/sayo/frames.mjs with the corresponding --ink or no flag for a contact sheet. |
+| node qa/sayo/preview.mjs and node qa/sayo/offline.mjs | Static asset isolation, menu weapon selection, normal entry, skip, audio, combat, pause and exit. The offline run disables the network. |
+| node qa/sayo/ink-build.mjs | With no development hooks, cross all three warnings using keyboard on the offline shortcut and the emulated stick on the Hard web build with Fulmen. Both ended at 18,640 / 18,640 HP with the guard broken. |
 
-## Capture results
-
-Chrome captured [the Nightbloom run](../../Aerfall-Sayo.mp4) at 1280 × 720 with stereo audio. The recorder received 6,595 frames over 109.89 seconds, averaging about 60 frames/s on the test machine. It sampled up to 46 calls, 19 effects calls and 617,199 triangles with both fighters active. [Measured samples](samples.json) include the scene and combined attack peaks. The resulting video is 109.89 seconds long. Integrated level measured −14.7 LUFS and true peak −1.4 dBFS. Sayo took 110,000 damage. Liora finished with 16,660 HP. The recording includes both clean heartbeat escapes.
-
-| Video offset | Shot |
-| --- | --- |
-| 00:01.14 | Opening |
-| 00:11.60 | Red Afterimage |
-| 00:15.13 | Half-Light |
-| 00:19.23 | Silken Prison |
-| 00:23.57 | Broken Eave |
-| 00:52.46 | Ten Thousand Wings |
-| 01:25.40 | A Moon Without Sound |
-| 01:46.93 | Kneel and victory |
-
-The collapse hint waits for the last flock to clear. **node qa/sayo/passage.mjs** checks this transition in an unpaused fight on an emulated touch viewport with bloom disabled. The [six latest frames](passage.jpg) show the third passage at 6.67 seconds and the new collapse hint at 7.53 seconds. The desktop and touch preview and offline checks were rerun after this change. Camera and boot placement were checked separately with close-range finishers. The back knee settled within 3–5 mm of the roof in the sampled ending.
-
-## Rendering budget
-
-The ink materials use fifteen instanced mesh batches, the common advected texture, scene depth fading and a player visibility mask. The existing half-float pipeline supplies selective bloom and local impact distortion. At most one Sayo transient point light is active. Emulated touch drops that light and some feathers, debris and rain. The existing pixel ratio ceiling is 1.65 with a 1.2-megapixel touch budget and a 2.6-megapixel desktop budget.
-
-| Isolated samples | Idle calls / triangles | Peak calls | Peak effect calls | Peak triangles |
-| --- | --- | --- | --- | --- |
-| Chrome desktop | 26 / 373,386 | 38 | 11 | 513,258 |
-| Chrome touch emulation | 26 / 350,166 | 38 | 11 | 480,310 |
-
-The game uses a relative Vite base. Serve the resulting **dist/** directory as static files or open **Aerfall.html** directly. The shared minified JavaScript bundle remains over Vite's 800 kB warning threshold. The standalone file embeds every mode, including unused assets, so the web build is smaller on initial transfer. The QA movies are separate from the runtime.
+The [passage study](passage.jpg) covers the third opening of Ten Thousand Wings and the later collapse prompt. The original [character notes](../t3/notes.md) and [opening scene](Sayo-Intro.mp4) remain available. Capture movies are local outputs and separate from the runtime.

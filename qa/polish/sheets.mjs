@@ -63,7 +63,7 @@ await sheet(
   'vfx',
   [
     'sayo-murder_1.4',
-    'sayo-silence_2.65',
+    'sayo-alibi_2.21',
     'sayo-dive_2.17',
     'clockrose-dial_6.48',
     'clockrose-cocoon_4.87',
@@ -72,7 +72,7 @@ await sheet(
 )
 await sheet(
   'bloom',
-  ['sayo-intro_5.66', 'sayo-rake_0.98', 'sayo-murder_2.68', 'sayo-silence_6.95', 'clockrose-cocoon_6.81'],
+  ['sayo-intro_5.66', 'sayo-rake_0.98', 'sayo-murder_2.68', 'sayo-alibi_11.14', 'clockrose-cocoon_6.81'],
   full,
   ['after', 'dim'],
 )

@@ -33,17 +33,19 @@ try {
     assert.equal(await page.locator('#playbill h1').textContent(), 'Sayo')
     assert.equal(await page.evaluate(() => Object.keys(window.AERFALL_ASSETS).length), 0)
     await shot('Bill')
+    const kits = await page
+      .locator('#playbill [data-weapon]')
+      .evaluateAll((buttons) => buttons.map((b) => b.dataset.weapon))
+    assert.equal(new Set(kits).size, 10)
+    for (const id of [...kits, 'viridia']) {
+      const selector = '[data-weapon=' + id + ']'
+      await tap(selector)
+      await page.waitForSelector(selector + '[aria-pressed=true]')
+    }
     await tap('#enter-rift')
     await page.waitForSelector('[data-play=intro]')
     await tap('#skip-rift')
     await page.waitForSelector('[data-play=duel]')
-    const kits = new Set()
-    for (let i = 0; i < 7; i++) {
-      await tap('#swap')
-      await page.waitForTimeout(160)
-      kits.add(await page.locator('#swap b').textContent())
-    }
-    assert.equal(kits.size, 7)
     await tap('.skill.q')
     await page.waitForFunction(
       () => document.querySelector('.boss-life i').style.transform !== 'scaleX(1)',

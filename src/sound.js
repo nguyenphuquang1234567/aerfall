@@ -1,3 +1,4 @@
+import { execution } from './sayo/alibi.js'
 import { sounds as puppetSounds } from './kurome/duel.js'
 import { repertoire } from './rift/hard/score'
 import { fulmenCues } from './fulmen/moves.js'
@@ -15,6 +16,7 @@ const scores = new Map([
   ['kn_heirloom', ['sisters', 0]],
   ['kn_waltz', ['ball', 4.05]],
   ['kn_requiemarmy', ['kingdom', 0]],
+  ['s_paper', ['alibi', 0]],
   ['il_section', ['lastBow', 0]],
   ['n_fable', ['final', 0]],
 ])
@@ -48,6 +50,10 @@ export class Sound {
     this.ctx = new AudioContext()
     this.mix = this.ctx.createGain()
     this.mix.gain.value = 0.72
+    // Pull the entire rooftop mix away, including footfalls and weapon tails.
+    // The latch and the cut have their own path through the master limiter.
+    this.room = this.ctx.createGain()
+    this.room.connect(this.mix)
     const limiter = this.ctx.createDynamicsCompressor()
     limiter.threshold.value = -12
     limiter.knee.value = 8
@@ -75,7 +81,7 @@ export class Sound {
               : folio
                 ? ' n_library n_stamp n_open n_turn n_hop n_quill n_splash n_unfold n_slam n_crank n_tower n_song n_surf n_surge n_ward n_fable n_inscribe n_flight n_constellation n_feather n_stardrop n_wingspan n_drawin n_sunrise n_leafturn n_bell n_shimmer n_glide'
                 : rooftop
-                  ? ' s_breath s_call s_cut s_dawn s_eaves s_feint s_flock s_gong s_heart s_ink s_line s_moon s_roof s_shard s_snap s_step s_storm s_twill s_vault s_vow s_wing'
+                  ? ' s_breath s_call s_cut s_dawn s_eaves s_feint s_flock s_gong s_heart s_paper s_brush s_flight s_peel s_draw s_lock s_panel s_stamp s_rend s_drop s_line s_moon s_roof s_shard s_snap s_step s_storm s_twill s_vault s_vow s_wing'
                   : garden
                     ? ' m_briar m_bud m_butterfly m_carillon m_chrysalis m_conservatory m_curtsy m_diadem m_flit m_glassfall m_imprint m_midnight m_pin m_roundel m_unspool m_watch m_windup m_wings m_zip'
                     : rift
@@ -115,7 +121,10 @@ export class Sound {
     p.pan.value = pan
     // Follow the leading edge across the stereo image during a moving cut.
     if (
-      (k === 'il_draw' ||
+      (k === 's_flight' ||
+        k === 's_brush' ||
+        k === 's_peel' ||
+        k === 'il_draw' ||
         k === 'fu_cast' ||
         k === 'fu_pull' ||
         k === 'fu_whip' ||
@@ -151,7 +160,7 @@ export class Sound {
     if (k === this.bedName) this.windLevel = gain.gain
     if (loop) src.level = gain.gain
     gain.gain.value = vol
-    src.connect(gain).connect(p).connect(this.mix)
+    src.connect(gain).connect(p).connect(k === 's_lock' || k === 's_rend' ? this.mix : this.room)
     if (scores.has(k)) {
       const [id,at]=scores.get(k)
       this.story = {
@@ -181,6 +190,7 @@ export class Sound {
   // The orchestra follows simulated time even through player hit stops.
   // Suspend already freezes the audio clock on pause.
   syncStory(cast) {
+    this.setVacuum(cast?.id === 'alibi' && cast.t >= 10.45 && cast.t < execution)
     const music = this.story
     if (!music) return
     const now = this.ctx.currentTime
@@ -212,6 +222,11 @@ export class Sound {
       this.story = null
       this.play(music.k, music.vol, 1, 0, false, Math.max(0, cast.t - music.at))
     }
+  }
+  setVacuum(quiet) {
+    if (quiet === this.quiet) return
+    this.quiet = quiet
+    this.room.gain.setTargetAtTime(quiet ? 0 : 1, this.ctx.currentTime, quiet ? 0.022 : 0.065)
   }
   biome(key) {
     if (!this.ambience || this.bed?.key === key) return
@@ -403,7 +418,7 @@ export class Sound {
     env.gain.setValueAtTime(0.001, now)
     env.gain.exponentialRampToValueAtTime(force, now + 0.012)
     env.gain.exponentialRampToValueAtTime(0.001, now + 0.35)
-    src.connect(eq).connect(env).connect(this.mix)
+    src.connect(eq).connect(env).connect(this.room)
     this.active.add(src)
     src.onended = () => {
       this.active.delete(src)
@@ -419,6 +434,7 @@ export class Sound {
   }
   reset() {
     this.story = null
+    this.setVacuum(false)
     this.focus(false)
     for (const src of this.active) src.stop()
   }

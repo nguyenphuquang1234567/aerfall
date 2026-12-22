@@ -1,10 +1,10 @@
+import { inkTheatre } from './alibiFX'
 import { night } from './night'
 import { scarletKnot } from './knot'
 import { omens } from './omens'
 import * as T from 'three'
 import { TAU, rng } from '../mesh'
 import { smooth } from '../combat'
-import { holdTime } from './duel'
 import { stencil } from './telegraph'
 import { ink } from './ink'
 const { sin, cos, PI, exp, abs, max, min, hypot, atan2 } = Math
@@ -16,7 +16,7 @@ const ember = [2.21, 0.066, 0.039],
   copper = [2.12, 0.59, 0.19]
 const signs = [-1, 1]
 const envelope = (t, start, peak, leave, end) => smooth(start, peak, t) * (1 - smooth(leave, end, t))
-export function magic(scene, effects, pipe) {
+export function magic(scene, effects, pipe, source) {
   const mobile = matchMedia('(pointer:coarse)').matches,
     mark = stencil(scene),
     pool = ink(effects, pipe, mobile)
@@ -25,7 +25,8 @@ export function magic(scene, effects, pipe) {
     seeds = Float32Array.from({ length: 512 }, random)
   const light = mobile ? null : new T.PointLight(0xff5521, 0, 8, 2)
   if (light) scene.add(light)
-  const { wings, fall, seam, flash } = omens(pool, pipe, mobile, seeds)
+  const print = inkTheatre(scene, effects, pipe, pool.cloth, light, source)
+  const { wings, seam, flash } = omens(pool, pipe, mobile, seeds)
   const { prison, eave, procession } = night(pool, seeds, mobile, pulse)
   const knot = scarletKnot(pool, seeds, mobile, pulse)
   function pulse(x, y, z, t, strength, cold = false) {
@@ -158,7 +159,7 @@ export function magic(scene, effects, pipe) {
       )
     }
   }
-  return (g, boss, cam) => {
+  const draw = (g, boss, cam) => {
     const f = g.field,
       a = f.cast?.extra ? null : f.cast,
       time = f.clock,
@@ -166,6 +167,7 @@ export function magic(scene, effects, pipe) {
     pool.begin(time, f)
     mark(f)
     if (light) light.intensity = 0
+    print(f, boss, cam)
     if (f.state === 'ready' || f.state === 'intro') {
       const close = f.state === 'intro' ? envelope(t, 1.91, 2.34, 4.66, 5.11) : 0
       flock(time, mobile ? 8 : 17, 11, 3.36, 0.94 - 0.77 * close)
@@ -218,9 +220,8 @@ export function magic(scene, effects, pipe) {
         )
       breakage(0, 0.09, 0, v - 0.59, 0.57, ice)
     }
-    if (f.cast?.id === 'knot' && !cam.reverseAngle && g.action?.id !== 'r')
-      knot(f, boss, cam.reduced)
-    if (!a || cam.reverseAngle) {
+    if (f.cast?.id === 'knot' && !cam.reverseAngle && g.action?.id !== 'r') knot(f, boss, cam.reduced)
+    if (!a || cam.reverseAngle || a.id === 'alibi') {
       pool.end()
       return
     }
@@ -323,49 +324,13 @@ export function magic(scene, effects, pipe) {
       eave(a, f, boss, cam.reduced)
     } else if (a.id === 'murder') {
       procession(a, f, boss, cam.reduced)
-    } else if (a.id === 'silence') {
-      for (let i = 0; i < 2; i++) {
-        const p = a.marks[i]
-        if (!p) continue
-        const age = t - a.beats[i]
-        if (age > 1.41) continue
-        const px = p.x - f.ox,
-          pz = p.z - f.oz
-        const k = envelope(age, -3.17, -1.42, 0.06, 0.53),
-          frozen = envelope(age, -holdTime - 0.16, -holdTime, 0.02, 0.22)
-        const drop = smooth(-0.31, 0, age),
-          twist = 2.39 * min(age + holdTime, 0) + i * 0.64
-        fall(px, pz, age, yaw, !!i)
-        for (const sign of signs) {
-          const r = 3.21 - (0.46 + 0.86 * frozen) * smooth(-1.21, 0, age)
-          coil(px, 0.11, pz, r, 5.24, r, sign * PI * 0.5 + twist, 0, 0, sign > 0 ? ruby : ice, 0.76 * k)
-        }
-        for (let j = 0; j < (mobile ? 32 : 79); j++) {
-          const a = seeds[j] * TAU + twist,
-            r = 3.18 + seeds[j + 74] * 1.41
-          const y = seeds[j + 126] * 5.28 + 0.3
-          chip(
-            px + r * sin(a),
-            y * (1 - drop),
-            pz + r * cos(a),
-            0.36,
-            0.24 + 0.38 * seeds[j + 21],
-            0.32,
-            a,
-            0.18,
-            twist + 0.29,
-            j % 4 ? ice : ruby,
-            k,
-          )
-        }
-        cut(px, 1.62, pz, yaw, age, 3.3, i ? 0.71 : -0.68, ember)
-        breakage(px, 0.13, pz, age, 2.09, ice, true)
-        if (age >= 0) {
-          const radius = 2.87 + 8.91 * smooth(0, 0.91, age)
-          crest(px, 0.035, pz, radius, 0.61, radius, yaw, 0, 0, ruby, 0.67 * (1 - smooth(0, 0.74, age)))
-        }
-      }
     }
     pool.end()
   }
+  draw.dispose = () => {
+    print.dispose()
+    pool.cloth.value.dispose()
+    light?.removeFromParent()
+  }
+  return draw
 }

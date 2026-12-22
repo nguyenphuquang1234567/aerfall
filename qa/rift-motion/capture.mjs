@@ -10,7 +10,7 @@ try {
   for (const [mode, name, actions] of [
     ['rift', 'Ilyra', ['reprise', 'strings', 'keys', 'surge', 'cathedral', 'lastBow']],
     ['clockrose', 'Mirelle', ['briar', 'lunge', 'flock', 'echo', 'dial', 'cocoon']],
-    ['sayo', 'Sayo', ['rake', 'sever', 'wire', 'dive', 'murder', 'silence']],
+    ['sayo', 'Sayo', ['rake', 'sever', 'wire', 'dive', 'murder', 'alibi']],
   ]) {
     const dir = out + '/' + name
     fs.mkdirSync(dir, { recursive: true })

@@ -10,7 +10,7 @@ import { hardMoves, repertoire, stave, threat } from '../src/rift/hard/score.js'
 const bosses = [
   [BossRift, 'cadence', 'requiem', 'cathedral', 'lastBow'],
   [Clockrose, 'pendulum', 'hourglass', 'dial', 'cocoon'],
-  [Eaves, 'knot', 'moonfall', 'murder', 'silence'],
+  [Eaves, 'knot', 'moonfall', 'murder', 'alibi'],
   [Folio, 'starpost', 'mosaic', 'whale', 'final'],
 ]
 function duel(Boss, hard = true, emit = () => {}) {
@@ -195,7 +195,7 @@ test('One caught chord protects against the Requiem finale even if the second ch
 const allUltBosses = [
   [BossRift, 'cathedral', 'lastBow', 'requiem', 'lastBow'],
   [Clockrose, 'dial', 'cocoon', 'hourglass', 'cocoon'],
-  [Eaves, 'murder', 'silence', 'moonfall', 'silence'],
+  [Eaves, 'murder', 'alibi', 'moonfall', 'alibi'],
   [Folio, 'whale', 'final', 'mosaic', 'final'],
   [Veil, 'vesperal', 'witness', 'vespers', 'dirge'],
 ]

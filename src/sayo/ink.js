@@ -183,7 +183,7 @@ export function ink(effects, pipe, mobile) {
       transparent: true,
       depthTest: false,
       depthWrite: false,
-      side: kind === 10 ? T.FrontSide : T.DoubleSide,
+      side: T.DoubleSide,
       forceSinglePass: true,
     })
     const o = new T.InstancedMesh(geo, mat, cap)
@@ -195,11 +195,9 @@ export function ink(effects, pipe, mobile) {
           ? 0
           : kind === 11
             ? 4
-            : kind === 10
-              ? 3
-              : kind === 0 || kind === 4 || kind === 9
-                ? 2
-                : 1
+            : kind === 0 || kind === 4 || kind === 9
+              ? 2
+              : 1
     o.frustumCulled = false
     o.count = 0
     o.instanceMatrix.setUsage(T.DynamicDrawUsage)
@@ -216,6 +214,7 @@ export function ink(effects, pipe, mobile) {
     }
   }
   return {
+    cloth: U.cloth,
     ...forms(batch),
     ...knotForms(batch, mobile),
     ...nightForms(batch, mobile),

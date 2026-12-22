@@ -43,9 +43,11 @@ Open **Aerfall.html** and choose **Boss Rift → Nemi**. Press **Enter** to star
 
 ## Boss Rift · The Silent Eaves
 
-[Challenge Sayo](http://127.0.0.1:5177/?mode=sayo) · [Opening scene](qa/sayo/Sayo-Intro.mp4) · [Full duel with sound](Aerfall-Sayo.mp4) · [Frame sheet](qa/sayo/reel.jpg) · [Build and playtest notes](qa/sayo/notes.md)
+[Challenge Sayo](http://127.0.0.1:5177/?mode=sayo) · [Practise An Alibi in Ink](http://127.0.0.1:5177/?mode=sayo&opening=ink) · [Watch the 13 s ultimate](Aerfall-Sayo-Alibi.mp4) · [Opening scene](qa/sayo/Sayo-Intro.mp4) · [Full duel with sound](Aerfall-Sayo.mp4) · [Frame sheet](qa/sayo/reel.jpg) · [Build and playtest notes](qa/sayo/notes.md)
 
-The Last Nightjar guards a bell that only rings when rain stands still. Watch the red seams on the tiles. A silver passage opens between the wings of her flock.
+The Last Nightjar opens her hand. A red bird takes flight. Keep an eye on the shadow she casts on the painted screen.
+
+For a quick rematch, open **Aerfall-Sayo.html** beside the main offline build. Pick a weapon and press **Enter** to start at the third watch.
 
 Open **Aerfall.html**, then select **Boss Rift → Sayo** at the top right. Press **Enter** to begin or **Space** to skip the scene. Move with **WASD**, look with the mouse, lock on with **Tab**, dash with **Space**, attack with **J** or left click, and use **Q E F R** for abilities. Choose one of ten styles on the title card before the fight. The pause menu includes reduced camera motion.
 
@@ -56,7 +58,7 @@ Open **Aerfall.html**, then select **Boss Rift → Sayo** at the top right. Pres
 | Silken Prison | Hold a gap between the three threads. Leave the central strip when the threads retract. |
 | Broken Eave | Leave the landing mark. Dash through the expanding water ridge. |
 | Ten Thousand Wings | At 68% health, follow three moving openings in the flock. Return to the centre strip for the collapse. |
-| A Moon Without Sound | At 34%, leave the marked shadow, then stop for the last 0.82 seconds. Repeat for the second mark. A late dash triggers the strike. Both clean escapes leave Sayo exposed for 2.75 seconds. |
+| An Alibi in Ink | At 34% HP, cross to silver, change sides on the second fold and step inside the black bird before the shadow strikes. Finish all three without taking damage to break her guard for 2.75 seconds. |
 
 A perfect dash through an ordinary hit restores up to 560 HP and damages her guard. Strike during her recovery to break it faster. A broken guard grants 48% extra damage. Save your ultimate for an opening between leaps, phase transitions and her two finishers.
 

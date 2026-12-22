@@ -27,17 +27,16 @@ for (const kit of kits) {
       x = u * Math.cos(a.yaw) + v * Math.sin(a.yaw) - g.x
       z = -u * Math.sin(a.yaw) + v * Math.cos(a.yaw) - g.z
       stop = 0.34
-    } else if (a?.id === 'silence') {
-      const i = a.t < a.beats[0] ? 0 : 1
-      const p = a.marks[i]
-      x = z = 0
-      if (p && a.t < a.beats[i] - 0.97) {
-        const rot = Math.atan2(p.x, p.z) + (Math.hypot(p.x, p.z) < 7 ? Math.PI / 2 : 0)
-        x = p.x - 4.76 * Math.sin(rot) - f.x
-        z = p.z - 4.76 * Math.cos(rot) - f.z
-        stop = 0.45
-      }
-      if (a.t > a.beats[1] && !a.contacts) seal = true
+    } else if (a?.id === 'alibi') {
+      // Steering only. Give the warning a reaction delay before crossing.
+      const pass = a.t < 4.97 ? 0 : a.t < 8.84 ? 1 : 2
+      const u = a.side * [4.03, -4.03, 0][pass],
+        v = pass === 2 ? 4.81 : 4.54
+      x = u * Math.cos(a.yaw) + v * Math.sin(a.yaw) - g.x
+      z = -u * Math.sin(a.yaw) + v * Math.cos(a.yaw) - g.z
+      stop = 0.42
+      if (a.t < 2.61) x = z = 0
+      if (a.t > a.beats[2] && !a.wounds) seal = true
     } else if (opening && a?.id === 'sever') {
       const u = a.t < 1.28 ? 2.21 : 0
       x = a.x + u * Math.cos(a.yaw) + 6.81 * Math.sin(a.yaw) - f.x
@@ -54,7 +53,7 @@ for (const kit of kits) {
       stop = 0.26
     } else if (!f.flightPlan && !f.hpGate) {
       const dt = a?.beats.find((b) => b > a.t) - a?.t
-      if (a?.id !== 'silence' && !g.cd.dash && dt >= 0 && dt < 0.145) {
+      if (!g.cd.dash && dt >= 0 && dt < 0.145) {
         g.moveDir = Math.atan2(x, z)
         g.press('dash')
       }
@@ -68,18 +67,9 @@ for (const kit of kits) {
     const length = Math.hypot(x, z)
     g.tick(1 / 60, length > stop ? x / length : 0, length > stop ? z / length : 0)
   }
-  console.log(
-    kit,
-    f.state,
-    g.time.toFixed(1),
-    f.life,
-    g.total,
-    [...seen].join(','),
-    'silent counter',
-    seal,
-  )
+  console.log(kit, f.state, g.time.toFixed(1), f.life, g.total, [...seen].join(','), 'ink counter', seal)
   if (hard) assert.ok(seen.includes('knot') && seen.includes('moonfall'))
   assert.equal(f.state, 'won')
   assert.equal(g.total, hard ? 165000 : 110000)
-  assert.ok(seen.includes('murder') && seen.includes('silence') && seal)
+  assert.ok(seen.includes('murder') && seen.includes('alibi') && seal)
 }

@@ -1,3 +1,4 @@
+import { execution } from './sayo/alibi'
 import { skybellGLSL } from './fulmen/sky.js'
 import { seaGLSL } from './vela/sea.js'
 import { makeSky, skyGLSL } from './aporia/sky.js'
@@ -45,6 +46,7 @@ export function pipeline(renderer, scene, effects, camera) {
     center = { value: new T.Vector2() },
     aria = { value: 0 },
     verdict = { value: 0 },
+    woodcut = { value: new T.Vector4() },
     bowPrint = { value: new V() },
     overdrive = { value: new V() },
     passage = { value: new T.Vector4() },
@@ -254,7 +256,7 @@ export function pipeline(renderer, scene, effects, camera) {
   const bx = blur(a.texture, 6, 0),
     by = blur(b.texture, 0, 6)
   const grade = screen(
-    `uniform sampler2D soft;uniform vec3 bowPrint;uniform float flash,wave,bloom,thermal,verdict;uniform vec4 pulse,split;uniform vec2 center,size;
+    `uniform sampler2D soft;uniform vec3 bowPrint; uniform vec4 woodcut;uniform float flash,wave,bloom,thermal,verdict;uniform vec4 pulse,split;uniform vec2 center,size;
  void main(){
   vec2 diff=v-center;
   float d=length(diff*vec2(size.x/size.y,1.));
@@ -284,12 +286,38 @@ export function pipeline(renderer, scene, effects, camera) {
     slip*=1.-smoothstep(.078,.27,abs(dot(q,axis)));
     p=clamp(p+axis*vec2(size.y/size.x,1.)*slip*.013*split.w,.001,.999);
   }
+  // A diagonal paper slip. Displace the scene and its highlights together.
+  float seam=v.y-.48-(v.x-.5)*.27;
+  if(woodcut.x>.0){
+    p=clamp(p+sign(seam)*vec2(.026,.003)*woodcut.x,.001,.999);
+  }
   vec3 col=texture2D(base,p).rgb;
   if(w>.001){col.r=texture2D(base,p-diff*w*.027).r;col.b=texture2D(base,p+diff*w*.023).b;}
   col=safeColor(col)+safeColor(texture2D(soft,p).rgb)*.34*bloom;
   col*=exposure*(1.035-.43*dot(v-.5,v-.5));
   col=mix(vec3(dot(col,vec3(.2126,.7152,.0722))),col,1.10);
   col+=flash*vec3(.62,.48,.32)*(1.+min(0.,verdict))+w*vec3(.14,.08,.03);
+  if(woodcut.w>0.){
+    // Quiet the cool scenery under the gilded screen. Protect skin values
+    // and the silver print used to communicate the collision boundary.
+    float blue=smoothstep(.022,.25,col.b-col.r);
+    float outer=smoothstep(.29,.73,length((v-.5)*vec2(1.31,1.)));
+    vec3 indigo=vec3(.011,.007,.028)+vec3(.26,.31,.52)*dot(col,vec3(.18,.55,.27));
+    float silver=smoothstep(.36,.7,col.g);
+    col=mix(col,indigo,woodcut.w*blue*(1.-.87*silver)*.72);
+    col*=1.-outer*woodcut.w*.46;
+  }
+  if(woodcut.y>0.){
+    float l=dot(col,vec3(.2126,.7152,.0722));
+    float g=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))));
+    vec3 foil=vec3(1.09,.76,.41)*(.87+.13*g);
+    vec3 block=mix(vec3(.006,.002,.012),foil,smoothstep(.065,.145,l+.021*g));
+    float red=smoothstep(.23,.59,col.r-2.2*col.g);
+    block=mix(block,vec3(.94,.004,.006),red);
+    block=mix(block,vec3(1.5,1.21,.77),1.-smoothstep(.001,.007,abs(seam)+g*.004));
+    col=mix(col,block,woodcut.y);
+  }
+  col*=1.-woodcut.z*.66;
   if(bowPrint.x>.0){
     float aperture=smoothstep(.16,.74,length((v-.5)*vec2(1.31,1.)));
     col*=1.-aperture*bowPrint.x*.34;
@@ -324,6 +352,7 @@ export function pipeline(renderer, scene, effects, camera) {
       size,
       flash,
       bowPrint,
+      woodcut,
       verdict,
       split,
       wave,
@@ -486,6 +515,17 @@ export function pipeline(renderer, scene, effects, camera) {
       time.value = g.time
       eclipse.value = g.sword ? night.value : 0
       const cast = g.field?.rift && g.field.cast
+      const print = cast || g.field?.lastStroke
+      woodcut.value.setScalar(0)
+      if (print?.id === 'alibi') {
+        const dt = print.t - execution
+        woodcut.value.set(
+          reduced ? 0 : smooth(-0.004, 0.027, dt) * (1 - smooth(0.039, 0.23, dt)),
+          reduced ? 0 : smooth(-0.012, 0, dt) * (1 - smooth(0.026, 0.056, dt)),
+          reduced ? 0 : smooth(-0.112, -0.065, dt) * (1 - smooth(-0.033, 0, dt)),
+          smooth(0, 0.37, print.t) * (1 - smooth(12.28, 13, print.t)),
+        )
+      }
       bowPrint.value.set(0, 0, 0)
       if (cast?.id === 'lastBow') {
         const d = cast.t - cast.beats[2]

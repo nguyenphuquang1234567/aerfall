@@ -1,7 +1,7 @@
 import { kits } from '../combat'
 import { icon } from '../icons'
 import { hardSpells } from '../veil/duel'
-import { holdTime } from '../sayo/duel'
+import { inkBeat } from '../sayo/alibi'
 import { sealPower } from '../clockrose/garden'
 import { hardMoves, repertoire, threat } from './hard/score'
 import { vitality } from './duel'
@@ -91,7 +91,7 @@ export function riftUI(state, input, cam) {
         : folio
           ? '<br>Avoid coral ink. Enter the blue star. Leave it when it turns coral.'
           : night
-            ? '<br>Vermilion warns of danger. Silver marks an opening.<br>When the rain stops, stand still outside the shadow.'
+            ? '<br>Vermilion warns of danger. Silver marks an opening.<br>Cross the folds. Hide inside the ink bird.'
             : garden
               ? '<br>Dash at impact to recover health. Leave the coral areas.<br>When time stops, attack Mirelle to shatter the cocoon.'
               : '<br>Dash at impact to recover health and break her guard.<br>One Last Bow · Leave each red stroke. Both return wider.',
@@ -146,6 +146,9 @@ export function riftUI(state, input, cam) {
         ? '+50% HP  ·  +30% DMG  ·  3 ultimates'
         : '+50% HP  ·  +30% DMG  ·  2 new moves'
       : '4 abilities  ·  2 ultimates'
+    if (state.g.field.startWithAlibi) {
+      $('#risk').textContent = 'An Alibi in Ink  ·  Watch III' + (hard ? '  ·  Hard' : '')
+    }
     if (state.g.field.startWithBow) {
       $('#risk').textContent = 'One Last Bow  ·  Movement III' + (hard ? '  ·  Hard' : '')
     }
@@ -207,7 +210,7 @@ export function riftUI(state, input, cam) {
       f = g.field
     if (f.state === 'ready') {
       input.release()
-      if (f.startWithBow) f.begin(g)
+      if (f.startWithBow || f.startWithAlibi) f.begin(g)
       else f.enter(g)
     } else if (f.state === 'intro') f.begin(g)
     else if (f.result > 1.7) {
@@ -331,7 +334,7 @@ export function riftUI(state, input, cam) {
           .filter(Boolean)
           .join('   '),
       )
-      const beat = a?.severed ? -1 : a?.beats.findIndex((b) => a.t < b)
+      const beat = a?.severed ? -1 : a?.id === 'alibi' ? inkBeat(a.t) : a?.beats.findIndex((b) => a.t < b)
       const warn =
         (night && a?.id === 'dive' && a.t < 3.74) ||
         a?.broken ||
@@ -359,17 +362,8 @@ export function riftUI(state, input, cam) {
                 ? 'Sheltered'
                 : a?.cue || 'Next movement',
       )
-      const prev = beat > 0 ? a.beats[beat - 1] : 0
-      const freeze = a?.id === 'silence' && beat >= 0
-      const stop = freeze ? a.beats[beat] - holdTime : 0
-      const fraction = freeze
-        ? a.t < stop
-          ? (a.t - prev) / (stop - prev)
-          : (a.t - stop) / holdTime
-        : beat >= 0
-          ? (a.t - prev) / (a.beats[beat] - prev)
-          : 0
-      $('#instruction').classList.toggle('freeze', freeze && a.t >= stop)
+      const prev = a?.tells?.[beat] ?? (beat > 0 ? a.beats[beat - 1] : 0)
+      const fraction = beat >= 0 ? (a.t - prev) / (a.beats[beat] - prev) : 0
       $('#instruction i').style.transform = 'scaleX(' + fraction + ')'
       const parry = ferry && f.clock - f.parry < 0.57
       $('#applause').classList.toggle('active', parry || f.clock - f.dodge < 0.73)

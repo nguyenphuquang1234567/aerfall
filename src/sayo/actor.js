@@ -1,3 +1,4 @@
+import { acting as actingTracks } from './acting'
 import { arcHeight, footwork, landing, posePlayer } from '../rift/motion.js'
 import * as T from 'three'
 import { V, paint, TAU, surface, mesh } from '../mesh'
@@ -169,23 +170,7 @@ const book = {
     [8.52, load],
     [9.38, rest],
   ],
-  silence: [
-    [0, rest],
-    [0.88, oath],
-    [1.77, pose(0.053, -0.6, 0.096, -0.04, wind, cast)],
-    [2.51, fold],
-    [3.29, fold],
-    [3.49, finish],
-    [4.16, strike],
-    [4.82, pose(0.087, 0.38, 0.07, 0.03, cast, fan)],
-    [5.45, wings],
-    [6.21, oath],
-    [6.98, oath],
-    [7.17, pose(0.19, 0.42, 0.34, 0.07, cut, thrust)],
-    [7.41, falling],
-    [8.12, kneel],
-    [8.91, rest],
-  ],
+  ...actingTracks(pose, rest),
   broken: [
     [0, rest],
     [0.21, falling],
@@ -202,9 +187,9 @@ const book = {
     [2.49, pose(0.638, 0.1, 0.87, 0.24, pin, slack)],
   ],
 }
-export function assassin(scene, model) {
+export function assassin(scene, model, print = false) {
   const root = new T.Group()
-  root.name = 'Sayo'
+  root.name = print ? 'Ink double' : 'Sayo'
   scene.add(root)
   root.add(model)
 
@@ -233,7 +218,8 @@ export function assassin(scene, model) {
     forward = new V(),
     knee = new V(),
     up = new V(0, 1, 0)
-  const focus = new V(),
+  const palm = new V(),
+    focus = new V(),
     right = new V(),
     tip = new V(),
     left = new V()
@@ -323,18 +309,29 @@ export function assassin(scene, model) {
   let previous,
     lastTime = 0
   function animate(f, hide) {
-    const a = f.cast,
+    const a = f.cast ?? f.lastStroke,
       flight = f.flightPlan,
       won = f.state === 'won',
       broken = f.open > 0
-    const id = won ? 'fall' : f.state === 'intro' ? 'intro' : broken ? 'broken' : flight ? 'jump' : a?.id
+    const acting = a?.id === 'alibi'
+    const id = print
+      ? 'accomplice'
+      : won
+        ? 'fall'
+        : f.state === 'intro'
+          ? 'intro'
+          : broken
+            ? 'broken'
+            : flight
+              ? 'jump'
+              : a?.id
     const t = won ? f.result : f.open ? 2.75 - f.open : (flight?.t ?? a?.t ?? f.intro),
       time = f.clock
     const reset = previous !== f || time < lastTime,
       dt = reset ? 0 : time - lastTime
     previous = f
     lastTime = time
-    const P = play(f, id, t)
+    const P = play(f, acting && a.side < 0 ? id + 'Reverse' : id, t)
     const [dip, yaw, pitch] = P
     const leap = flight
       ? arcHeight(t, 0.17, 0.59)
@@ -372,7 +369,7 @@ export function assassin(scene, model) {
       )
     // Clear the ground before folding the trailing knee, extend before landing.
     const tuck = air * air * (2 - air)
-    const stance = pivot(f.yaw, air, dt, reset)
+    const stance = pivot(print ? 0 : f.yaw, air, dt, reset)
     const bank = P[3] + stance.lean
     const push = a ? exp(-abs(a.t - a.beats[0]) * 8) : 0
     let beat = push
@@ -380,6 +377,8 @@ export function assassin(scene, model) {
     const hurt = time - f.hitAt,
       recoil = sin(19 * hurt) * exp(-hurt * 9)
     dye.flash.value = 0.56 * exp(-hurt * 22)
+    const bowHead = acting && !print ? smooth(7.44, 7.93, t) * (1 - smooth(10.56, 11.46, t)) : 0
+    dye.rim.value = acting ? 0.21 * beat + 0.11 * bowHead : 0
     expression(f)
     root.visible = !hide
     root.rotation.y = 0
@@ -399,8 +398,8 @@ export function assassin(scene, model) {
     orient(bones.neck, 0.63 * pitch, 0.47 * yaw, 0.46 * bank)
     orient(
       bones.Head,
-      pitch * 0.33 + 0.54 * fall + 0.033 * sin(time * 1.91) - 0.135 * recoil,
-      yaw * 0.19 + 0.06 * sin(1.5 * time),
+      pitch * 0.33 + 0.31 * bowHead + 0.54 * fall + 0.033 * sin(time * 1.91) - 0.135 * recoil,
+      yaw * 0.19 - 0.28 * bowHead + 0.06 * sin(1.5 * time),
       bank * 0.34 - 0.024 + 0.034 * cos(time * 2),
     )
     for (const l of sides) {
@@ -458,10 +457,17 @@ export function assassin(scene, model) {
       dir.set(s, 0, 0).applyQuaternion(wrist)
       for (const { b, q, j, i: k } of l.fingers) {
         const curl = P[i + 7] + 0.028 * sin(2.7 * time - j * 0.38 - k * 0.17)
+        const pinch =
+          acting && !print && s < 0 && j === 1
+            ? smooth(0, 0.23, t) * (1 - smooth(1.21, 1.47, t)) +
+              smooth(10.18, 10.51, t) * (1 - smooth(10.53, 10.64, t))
+            : 0
         const amount =
           j === 0
             ? 0.087 + 0.31 * curl
-            : (0.07 + 0.027 * j + curl * (0.73 + 0.086 * j)) * (k === 1 ? 0.94 : k === 2 ? 1 : 0.64)
+            : (1 - 0.91 * pinch) *
+              (0.07 + 0.027 * j + curl * (0.73 + 0.086 * j)) *
+              (k === 1 ? 0.94 : k === 2 ? 1 : 0.64)
         // Meshy digits run along local Y. Convert the bend from bind space.
         bend.setFromEuler(
           e.set(
@@ -493,7 +499,15 @@ export function assassin(scene, model) {
       const form =
         (f.state === 'intro' ? smooth(s === 1 ? 4.81 : 2.41, s === 1 ? 5.42 : 2.91, t) : 1) *
         (1 - smooth(0.19, 0.86, f.result))
-      o.scale.setScalar(form * (s === 1 ? 0.63 : 0.89) * (1 + 0.28 * beat))
+      const show =
+        !acting || print
+          ? 1
+          : 1 -
+            smooth(0.01, 0.31, t) +
+            smooth(2.21, 2.75, t) -
+            smooth(7.24, 7.9, t) +
+            smooth(12.25, 12.88, t)
+      o.scale.setScalar(show * form * (s === 1 ? 0.63 : 0.89) * (1 + 0.28 * beat))
       o.material.emissive.setRGB(0.08 + 0.57 * beat, 0.033 + 0.16 * beat, 0.046 + 0.13 * beat)
     }
     root.rotation.y = stance.yaw + spin
@@ -502,9 +516,18 @@ export function assassin(scene, model) {
     bones.Head.getWorldPosition(focus)
     focus.y += 0.09
     moons[1].localToWorld(tip.set(-0.38, 0.021, 0))
+    if (acting) {
+      bones.RightHandIndex3.getWorldPosition(palm)
+    }
     left.applyMatrix4(root.matrixWorld)
     right.applyMatrix4(root.matrixWorld)
-    silk(time, air, beat, bank, dt)
+    silk(
+      time,
+      air,
+      beat + (acting ? 0.68 * smooth(7.4, 8.54, t) * (1 - smooth(11.41, 12.7, t)) : 0),
+      bank,
+      dt,
+    )
   }
-  return { root, animate, focus, tip, left, right }
+  return { root, animate, focus, tip, left, right, palm, moons }
 }

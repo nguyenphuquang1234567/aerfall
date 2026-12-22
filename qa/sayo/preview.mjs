@@ -28,10 +28,12 @@ try {
     await page.waitForSelector('#load', { state: 'detached' })
     assert.equal(await page.evaluate(() => typeof window.qa), 'undefined')
     assert.equal(await page.locator('#playbill h1').textContent(), 'Sayo')
-    assert.equal(media.filter((s) => s.startsWith('s_')).length, 21)
+    assert.equal(media.filter((s) => s.startsWith('s_')).length, 30)
     assert.ok(
       media.includes('sayo.glb') && !media.includes('mirelle.glb') && !media.includes('ilyra.glb'),
     )
+    await hit('[data-weapon=viridia]')
+    assert.equal(await page.locator('[data-weapon=viridia]').getAttribute('aria-pressed'), 'true')
     await hit('#enter-rift')
     await page.waitForSelector('[data-play=intro]')
     await hit('#skip-rift')
@@ -48,7 +50,6 @@ try {
     const stats = await sharp(img).stats()
     const spread = stats.channels.slice(0, 3).map((c) => Math.round(c.stdev))
     assert.ok(spread.every((v) => v > 12))
-    await hit('#swap')
     await hit('.skill.q')
     await page.waitForFunction(
       () => document.querySelector('.boss-life i').style.transform !== 'scaleX(1)',

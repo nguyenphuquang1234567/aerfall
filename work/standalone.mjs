@@ -48,11 +48,13 @@ let current = [],
 // stay byte-identical when the last style is rebuilt.
 const twinFile = (path) => /^\.\/(assets\/kasane[.-]|sfx\/ks_)/.test(path)
 const packOrder = (path) =>
-  /^\.\/(assets\/fulmen[.-]|sfx\/fu_)/.test(path)
-    ? 3
-    : /^\.\/(assets\/vela[.-]|sfx\/vl_)/.test(path)
-      ? 2
-      : Number(twinFile(path))
+  /^\.\/sfx\/s_(brush|draw|drop|flight|lock|panel|paper|peel|rend|stamp)\.wav$/.test(path)
+    ? 4
+    : /^\.\/(assets\/fulmen[.-]|sfx\/fu_)/.test(path)
+      ? 3
+      : /^\.\/(assets\/vela[.-]|sfx\/vl_)/.test(path)
+        ? 2
+        : Number(twinFile(path))
 const entries = Object.entries(files).sort(([a], [b]) => packOrder(a) - packOrder(b))
 for (const [k, v] of entries) {
   const entry = JSON.stringify(k) + ':' + JSON.stringify(v)

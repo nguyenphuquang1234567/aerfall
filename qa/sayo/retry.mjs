@@ -33,7 +33,7 @@ try {
       locked: !!f.locked,
     }
     pipe.bloom.value = 0
-    for (const k of ['sever', 'dive', 'wire', 'rake', 'murder', 'silence']) {
+    for (const k of ['sever', 'dive', 'wire', 'rake', 'murder', 'alibi']) {
       f.life = 18640
       f.conduct(g, k)
       const t = f.cast.beats[0]
@@ -47,7 +47,7 @@ try {
     return r
   })
   assert.equal(summary.audio, 'running')
-  assert.equal(summary.roof, 21)
+  assert.equal(summary.roof, 30)
   assert.equal(summary.reduced, true)
   assert.equal(summary.locked, true)
   await page.waitForSelector('[data-play=lost] #retry')

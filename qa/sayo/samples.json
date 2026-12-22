@@ -5,71 +5,71 @@
       "frames": 70,
       "calls": 28,
       "fx": 2,
-      "tris": 378524,
+      "tris": 358114,
       "first": 0
     },
     "intro": {
       "frames": 504,
       "calls": 31,
       "fx": 5,
-      "tris": 413024,
-      "first": 1.1620001792907715
+      "tris": 392614,
+      "first": 1.1589999198913574
     },
     "duel": {
       "frames": 1910,
       "calls": 38,
       "fx": 12,
-      "tris": 583031,
-      "first": 9.561000108718872
+      "tris": 562621,
+      "first": 9.556999921798706
     },
     "sever": {
       "frames": 354,
       "calls": 42,
       "fx": 15,
-      "tris": 493389,
-      "first": 11.630000114440918
+      "tris": 472979,
+      "first": 11.64299988746643
     },
     "rake": {
       "frames": 487,
       "calls": 39,
       "fx": 12,
-      "tris": 475594,
-      "first": 15.160000085830688
+      "tris": 455184,
+      "first": 15.174000024795532
     },
     "wire": {
       "frames": 723,
       "calls": 39,
       "fx": 12,
-      "tris": 583159,
-      "first": 19.260000228881836
+      "tris": 562749,
+      "first": 19.2739999294281
     },
     "dive": {
       "frames": 1272,
-      "calls": 46,
-      "fx": 19,
-      "tris": 617199,
-      "first": 23.594000101089478
+      "calls": 44,
+      "fx": 17,
+      "tris": 636317,
+      "first": 23.60699987411499
     },
     "murder": {
       "frames": 563,
-      "calls": 36,
-      "fx": 9,
-      "tris": 507476,
-      "first": 52.491000175476074
+      "calls": 35,
+      "fx": 8,
+      "tris": 436042,
+      "first": 52.49000000953674
     },
-    "silence": {
-      "frames": 535,
-      "calls": 36,
-      "fx": 10,
-      "tris": 444216,
-      "first": 85.42400002479553
+    "alibi": {
+      "frames": 781,
+      "calls": 37,
+      "fx": 3,
+      "tris": 390686,
+      "first": 85.42199993133545
     },
     "won": {
       "frames": 180,
       "calls": 26,
       "fx": 0,
-      "tris": 367604,
-      "first": 106.95500016212463
+      "tris": 347194,
+      "first": 111.05399990081787
     }
   },
   "isolated": {
@@ -78,43 +78,43 @@
         "idle": {
           "calls": 26,
           "fx": 0,
-          "tris": 373386,
+          "tris": 352976,
           "lit": 0
         },
         "rake": {
           "calls": 34,
           "fx": 7,
-          "tris": 391102,
+          "tris": 370692,
           "lit": 1
         },
         "sever": {
           "calls": 38,
           "fx": 11,
-          "tris": 418874,
+          "tris": 398464,
           "lit": 1
         },
         "dive": {
-          "calls": 34,
-          "fx": 7,
-          "tris": 407810,
+          "calls": 33,
+          "fx": 6,
+          "tris": 426672,
           "lit": 1
         },
         "wire": {
-          "calls": 35,
-          "fx": 8,
-          "tris": 473030,
+          "calls": 32,
+          "fx": 5,
+          "tris": 408600,
           "lit": 1
         },
         "murder": {
-          "calls": 36,
-          "fx": 9,
-          "tris": 513258,
+          "calls": 34,
+          "fx": 8,
+          "tris": 441704,
           "lit": 1
         },
-        "silence": {
-          "calls": 36,
-          "fx": 10,
-          "tris": 449998,
+        "alibi": {
+          "calls": 37,
+          "fx": 3,
+          "tris": 396468,
           "lit": 1
         }
       },
@@ -130,43 +130,43 @@
         "idle": {
           "calls": 26,
           "fx": 0,
-          "tris": 350166,
+          "tris": 329756,
           "lit": 0
         },
         "rake": {
           "calls": 34,
           "fx": 7,
-          "tris": 363666,
+          "tris": 343256,
           "lit": 0
         },
         "sever": {
           "calls": 38,
           "fx": 11,
-          "tris": 392414,
+          "tris": 372004,
           "lit": 0
         },
         "dive": {
-          "calls": 34,
-          "fx": 7,
-          "tris": 377170,
+          "calls": 33,
+          "fx": 6,
+          "tris": 373980,
           "lit": 0
         },
         "wire": {
-          "calls": 35,
-          "fx": 8,
-          "tris": 448514,
+          "calls": 32,
+          "fx": 5,
+          "tris": 363612,
           "lit": 0
         },
         "murder": {
-          "calls": 36,
-          "fx": 9,
-          "tris": 480310,
+          "calls": 34,
+          "fx": 8,
+          "tris": 378164,
           "lit": 0
         },
-        "silence": {
-          "calls": 36,
-          "fx": 10,
-          "tris": 411434,
+        "alibi": {
+          "calls": 37,
+          "fx": 3,
+          "tris": 370480,
           "lit": 0
         }
       },
@@ -178,11 +178,152 @@
       "gl": 0
     }
   },
+  "practice": {
+    "desktop": {
+      "render": {
+        "frames": 781,
+        "calls": 37,
+        "fx": 3,
+        "tris": 390686,
+        "first": 1.9609999656677246
+      },
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+      "life": 18640,
+      "gl": 0,
+      "reduced": false,
+      "bloom": 1,
+      "cueSeconds": [
+        {
+          "time": 0,
+          "clip": "s_paper"
+        },
+        {
+          "time": 1.2333,
+          "clip": "s_flight"
+        },
+        {
+          "time": 3.9498,
+          "clip": "s_brush"
+        },
+        {
+          "time": 4.5831,
+          "clip": "s_panel"
+        },
+        {
+          "time": 6.383,
+          "clip": "s_brush"
+        },
+        {
+          "time": 7.033,
+          "clip": "s_stamp"
+        },
+        {
+          "time": 7.4663,
+          "clip": "s_peel"
+        },
+        {
+          "time": 9.1829,
+          "clip": "s_draw"
+        },
+        {
+          "time": 10.5662,
+          "clip": "s_lock"
+        },
+        {
+          "time": 11.1328,
+          "clip": "s_rend"
+        },
+        {
+          "time": 12.2829,
+          "clip": "s_drop"
+        }
+      ],
+      "errors": []
+    },
+    "reducedTouch": {
+      "render": {
+        "frames": 781,
+        "calls": 34,
+        "fx": 3,
+        "tris": 364695,
+        "first": 1.9749999046325684
+      },
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+      "life": 18640,
+      "gl": 0,
+      "reduced": true,
+      "bloom": 0,
+      "cueSeconds": [
+        {
+          "time": 0,
+          "clip": "s_paper"
+        },
+        {
+          "time": 1.2332,
+          "clip": "s_flight"
+        },
+        {
+          "time": 3.9499,
+          "clip": "s_brush"
+        },
+        {
+          "time": 4.5832,
+          "clip": "s_panel"
+        },
+        {
+          "time": 6.383,
+          "clip": "s_brush"
+        },
+        {
+          "time": 7.033,
+          "clip": "s_stamp"
+        },
+        {
+          "time": 7.4664,
+          "clip": "s_peel"
+        },
+        {
+          "time": 9.183,
+          "clip": "s_draw"
+        },
+        {
+          "time": 10.5662,
+          "clip": "s_lock"
+        },
+        {
+          "time": 11.1328,
+          "clip": "s_rend"
+        },
+        {
+          "time": 12.2828,
+          "clip": "s_drop"
+        }
+      ],
+      "errors": []
+    }
+  },
   "bots": [
-    "skyweaver won 84.2 14730 110000 sever,rake,wire,dive,murder,silence silent counter true",
-    "nightbloom won 86.8 17200 110000 sever,rake,wire,dive,murder,silence silent counter true",
-    "tideglass won 87.1 18640 110000 sever,rake,wire,dive,murder,silence silent counter true",
-    "vesper won 90.8 16920 110000 sever,rake,wire,dive,murder,silence silent counter true",
-    "viridia won 91.1 18640 110000 sever,rake,wire,dive,murder,silence silent counter true"
+    "skyweaver won 84.8 14730 110000 sever,rake,wire,dive,murder,alibi ink counter true",
+    "nightbloom won 87.4 17200 110000 sever,rake,wire,dive,murder,alibi ink counter true",
+    "tideglass won 87.7 18640 110000 sever,rake,wire,dive,murder,alibi ink counter true",
+    "vesper won 91.3 16920 110000 sever,rake,wire,dive,murder,alibi ink counter true",
+    "cindermaw won 80.4 18640 110000 sever,rake,wire,dive,murder,alibi ink counter true",
+    "aporia won 96.1 16320 110000 sever,rake,wire,dive,murder,alibi ink counter true",
+    "viridia won 91.7 18640 110000 sever,rake,wire,dive,murder,alibi ink counter true",
+    "vela won 92.1 17060 110000 sever,rake,wire,dive,murder,alibi ink counter true",
+    "fulmen won 97.0 18640 110000 sever,rake,wire,dive,murder,alibi ink counter true",
+    "kasane won 82.1 18640 110000 sever,rake,wire,dive,murder,alibi ink counter true"
+  ],
+  "hardBots": [
+    "skyweaver won 132.3 16768 165000 knot,sever,rake,wire,dive,murder,moonfall,alibi ink counter true",
+    "nightbloom won 126.8 15457 165000 knot,sever,rake,wire,dive,murder,moonfall,alibi ink counter true",
+    "tideglass won 124.5 18640 165000 knot,sever,rake,wire,dive,murder,moonfall,alibi ink counter true",
+    "vesper won 119.1 14706 165000 knot,sever,rake,wire,dive,murder,moonfall,alibi ink counter true",
+    "cindermaw won 111.0 18640 165000 knot,sever,rake,wire,dive,murder,moonfall,alibi ink counter true",
+    "aporia won 158.6 9547 165000 knot,sever,rake,wire,dive,murder,moonfall,alibi ink counter true",
+    "viridia won 118.7 14298 165000 knot,sever,rake,wire,dive,murder,moonfall,alibi ink counter true",
+    "vela won 133.6 17328 165000 knot,sever,rake,wire,dive,murder,moonfall,alibi ink counter true",
+    "fulmen won 149.8 18640 165000 knot,sever,rake,wire,dive,murder,moonfall,alibi ink counter true",
+    "kasane won 120.4 18640 165000 knot,sever,rake,wire,dive,murder,moonfall,alibi ink counter true"
   ]
 }

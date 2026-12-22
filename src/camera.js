@@ -1,3 +1,4 @@
+import { execution } from './sayo/alibi.js'
 import { skyShot } from './fulmen/camera.js'
 import { bowShot } from './vela/camera.js'
 import { dawnShot } from './kasane/camera.js'
@@ -142,9 +143,9 @@ export function director(camera) {
         pitch = 0.295
         field.introCamera = true
       }
-      // While the audience sees the pickup, settle the gameplay view on
-      // Ilyra’s bearing. Manual look and target lock retain their own yaw.
-      if (field?.cueing && !reduced && !locked && clock >= manualUntil)
+      // Settle on the cast's bearing before the first warning. Preserve manual look.
+      const printing = field?.cast?.id === 'alibi' && field.cast.t < execution
+      if (field?.cueing && (printing || (!reduced && !locked)) && clock >= manualUntil)
         yaw = turn(yaw, field.cast.yaw, 1 - Math.exp(-dt * 6))
       if (field?.curtainCall && manualUntil - clock > 1.02) field.cast.skipBow = true
       const flight = smooth(0, 10, field?.lift || 0)
@@ -158,7 +159,9 @@ export function director(camera) {
           field?.cast?.id === 'phantom' ||
           field?.cast?.id === 'heir') &&
         id !== 'r'
-      const auto = !keepHeading && (locked || (attack && !steering))
+      // The printed pattern is fixed to the rooftop. Do not pan round
+      // the player's back on target lock in the middle of crossing a fold.
+      const auto = !printing && !keepHeading && (locked || (attack && !steering))
       if (auto) pitch = lerp(pitch, field ? 0.28 : 0.16, 1 - Math.exp(-dt * 4))
       if (auto)
         yaw = turn(

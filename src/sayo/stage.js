@@ -1,3 +1,4 @@
+import { inkLens } from './inkLens'
 import { hardShow, hardLens } from '../rift/hard/show'
 import * as T from 'three'
 import { V } from '../mesh'
@@ -9,7 +10,8 @@ const { sin, cos, max, exp, abs } = Math
 export function silentRoof(scene, assets, effects, pipe) {
   const ground = arena(scene, assets),
     boss = assassin(scene, assets.sayo.scene),
-    fx = magic(scene, effects, pipe)
+    fx = magic(scene, effects, pipe, assets.sayo.scene),
+    alibiLens = inkLens(boss)
   const sky = new T.HemisphereLight(0xa9daff, 0xc09acc, 1.12)
   const key = new T.DirectionalLight(0xffdeb9, 1.92),
     rim = new T.DirectionalLight(0xaaaaff, 2.73)
@@ -114,6 +116,8 @@ export function silentRoof(scene, assets, effects, pipe) {
         -track * sin(theta),
         small ? 38 : 33,
       )
+    } else if (a?.id === 'alibi' && g.action?.id !== 'r') {
+      alibiLens(c, cam, g, a)
     } else if (a?.id === 'sever' && g.action?.id !== 'r') {
       const k = smooth(0.37, 1.07, a.t) * (1 - smooth(2.05, 2.78, a.t))
       c.translateZ((cam.reduced ? 1.12 : 2.02) * k)
@@ -132,31 +136,25 @@ export function silentRoof(scene, assets, effects, pipe) {
       c.quaternion.slerp(rot, 1 - w)
       c.position.lerp(save, 1 - w)
       c.fov = lerp(c.fov, small ? 76 : 56, w)
-    } else if (a?.ultimate && !a.extra) {
-      const ravens = a.id === 'murder',
-        w = smooth(0, 1.13, a.t) * (1 - smooth(a.length - 1.1, a.length, a.t))
-      const peak = cam.reduced ? 0 : smooth(0.1, 1.14, a.t) * (1 - smooth(3.63, 5.31, a.t))
-      const reveal = ravens && !cam.reduced ? smooth(0.06, 0.67, a.t) * (1 - smooth(1.48, 2.21, a.t)) : 0
-      const d = ravens ? 11 + 2.8 * reveal : 11.56 + 4.38 * peak,
+    } else if (a?.id === 'murder') {
+      const w = smooth(0, 1.13, a.t) * (1 - smooth(a.length - 1.1, a.length, a.t))
+      const reveal = !cam.reduced ? smooth(0.06, 0.67, a.t) * (1 - smooth(1.48, 2.21, a.t)) : 0
+      const d = 11 + 2.8 * reveal,
         x = g.x * 0.57,
         z = g.z * 0.57
       save.copy(c.position)
       rot.copy(c.quaternion)
-      c.position.set(
-        x + sin(cam.yaw) * d,
-        ravens ? 17.7 - 12.2 * reveal : 8.26 - 3.95 * peak,
-        z + cos(cam.yaw) * d,
-      )
-      c.lookAt(x, ravens ? 0.6 + 2.27 * reveal : 1.72 + 1.53 * peak, z)
+      c.position.set(x + sin(cam.yaw) * d, 17.7 - 12.2 * reveal, z + cos(cam.yaw) * d)
+      c.lookAt(x, 0.6 + 2.27 * reveal, z)
       c.quaternion.slerp(rot, 1 - w)
       c.position.lerp(save, 1 - w)
-      c.fov = lerp(c.fov, small ? 79 : ravens ? 64 - 9 * reveal : 57, w)
+      c.fov = lerp(c.fov, small ? 79 : 64 - 9 * reveal, w)
     }
     c.updateProjectionMatrix()
     c.updateMatrixWorld()
   }
   const hard = hardShow(scene, effects, pipe, 'sayo')
-  return (g, c, cam) => {
+  const draw = (g, c, cam) => {
     const f = g.field,
       a = f.cast
     let pulse = 0
@@ -165,7 +163,7 @@ export function silentRoof(scene, assets, effects, pipe) {
     sky.intensity = 1.17 - 0.47 * dusk
     key.intensity = 1.81 - 0.76 * dusk
     rim.intensity = 2.86 + 1.87 * pulse
-    rim.color.setHex(a?.id === 'silence' ? 0xff4249 : 0x84c9ff)
+    rim.color.setHex(a?.id === 'alibi' ? 0xff9952 : 0x84c9ff)
     scene.fog.color.setRGB(0.022 + dusk * 0.06, 0.075 - 0.059 * dusk, 0.183 - 0.09 * dusk)
     boss.animate(f, cam.reverseAngle)
     lens(c, cam, g)
@@ -175,4 +173,6 @@ export function silentRoof(scene, assets, effects, pipe) {
     fx(g, boss, cam)
     hard(g, boss, cam)
   }
+  draw.dispose = fx.dispose
+  return draw
 }

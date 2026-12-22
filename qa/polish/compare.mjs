@@ -35,11 +35,11 @@ try {
               'murder_2.68',
               'murder_7.78',
               'murder_8.2',
-              'silence_2.65',
-              'silence_3.5',
-              'silence_3.73',
-              'silence_6.95',
-              'silence_7.19',
+              'alibi_2.21',
+              'alibi_4.35',
+              'alibi_8.44',
+              'alibi_11.14',
+              'alibi_11.47',
             ]
           : ['dial_1.73', 'dial_6.48', 'cocoon_4.87', 'cocoon_6.81']),
       )

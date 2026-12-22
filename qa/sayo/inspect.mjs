@@ -32,7 +32,7 @@ try {
             f.begin(g)
             f.idle = 100
             if (key === 'rake') g.z = 3
-            if (['murder', 'silence'].includes(key)) {
+            if (['murder', 'alibi'].includes(key)) {
               g.z = radius || 7
               f.oz = 0
             }

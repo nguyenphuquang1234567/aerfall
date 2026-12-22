@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
-import { Eaves, arts, danger, holdTime, gap, front, wave } from '../src/sayo/duel.js'
+import { Eaves, arts, danger, gap, front, wave } from '../src/sayo/duel.js'
 import { maxLife, vitality, rim } from '../src/rift/duel.js'
 import { kits } from '../src/combat.js'
 
@@ -19,7 +19,7 @@ function fight(id, range = 7) {
 }
 function until(g, t, hz = 60) {
   const a = g.field.cast
-  for (let i = 0; i < 12 * hz && a === g.field.cast && a.t < t; i++) g.tick(1 / hz)
+  for (let i = 0; i < 15 * hz && a === g.field.cast && a.t < t; i++) g.tick(1 / hz)
 }
 test('The Silent Eaves has four attacks, two finishers, all kits and distinct hit cues', () => {
   const { g } = fight()
@@ -106,38 +106,112 @@ test('Feather walls rotate with the cast and leave the indicated passage open', 
   assert.equal(at(3, 2.87, 0), false)
   assert.equal(at(3, 2.9, 0), true)
 })
-test('Leave both shadows, hold on the two heartbeats and earn a guard break', () => {
-  const { g, f, a, events } = fight('silence')
-  for (const [i, b] of a.beats.entries()) {
-    until(g, b - holdTime - 1.21)
-    g.x = i ? 0 : 5
-    until(g, b - 0.14)
-    assert.ok(a.marks[i].watch && f.shelter)
-    until(g, b + 0.02)
-    assert.equal(a.contacts, 0)
+test('The two presses mirror about the cast, then only the bird is safe', () => {
+  const { a } = fight('alibi')
+  a.yaw = -0.73
+  const risk = (i, u, v) =>
+    danger(a, i, u * Math.cos(a.yaw) + v * Math.sin(a.yaw), -u * Math.sin(a.yaw) + v * Math.cos(a.yaw))
+  for (const side of [1, -1]) {
+    a.side = side
+    for (const [u, v, inside] of [
+      [0, 2, true],
+      [1, 5, true],
+      [5, 1, true],
+      [8, 5, false],
+      [4, 7, false],
+      [0, 9, false],
+      [0, -3, false],
+    ]) {
+      for (const sign of [-1, 1]) assert.equal(risk(2, u * sign, v), !inside)
+    }
+    assert.equal(risk(0, side * 1.84, 3), true)
+    assert.equal(risk(0, side * 1.86, 3), false)
+    assert.equal(risk(1, side * 1.86, 3), true)
+    assert.equal(risk(1, -side * 1.86, 3), false)
   }
-  until(g, a.length)
-  assert.ok(f.open > 2.7)
-  assert.equal(f.life, vitality)
-  assert.deepEqual(
-    events.filter((e) => e.name === 'hush').map((e) => e.data),
-    [true, false, true, false],
-  )
-  assert.equal(g.damage(100), 148)
 })
-test('A late dodge outside the shadow is detected even if Liora returns', () => {
-  const { g, f, a } = fight('silence')
-  until(g, 0.8)
-  g.x = 5
-  until(g, 2.9)
-  g.x = 6
-  until(g, 3)
-  g.x = 5
-  assert.ok(a.marks[0].moved)
-  until(g, 3.33)
-  g.press('dash')
-  until(g, 3.51)
-  assert.equal(f.life, vitality - 5400)
+
+for (const hz of [30, 60, 120]) {
+  for (const hard of [false, true]) {
+    test('Every kit can walk the three tells at ' + hz + ' Hz, hard=' + hard, () => {
+      for (const kit of kits)
+        for (const range of [1.26, 7, rim]) {
+          const events = []
+          const g = new Eaves((name, data) => {
+            if (name === 'hush') events.push(data)
+          }, kit)
+          g.setHard(hard)
+          const f = g.field
+          f.begin(g)
+          f.oz = 0
+          g.x = 0
+          g.z = range
+          f.resolve(g)
+          f.serial = range === 7 ? 1 : 0
+          f.conduct(g, 'alibi')
+          const a = f.cast
+          for (let i = 0; i < 14 * hz && f.cast; i++) {
+            // Wait at least 300ms after each cue before moving. No dashes,
+            // attacks, target lock, weapon swaps or contact immunities.
+            const j = a.t < a.tells[1] ? 0 : a.t < a.tells[2] ? 1 : 2
+            const x = a.side * [3.9, -3.9, 0][j] - g.x,
+              z = 4.1 - g.z
+            const d = Math.hypot(x, z)
+            const walk = a.t > a.tells[j] + 0.3 && d > 0.21
+            g.tick(1 / hz, walk ? x / d : 0, walk ? z / d : 0)
+          }
+          assert.equal(a.contacts, 0, kit + ' at ' + range)
+          assert.equal(f.life, vitality)
+          assert.ok(f.open > 2.7)
+          assert.equal(g.damage(100), 148)
+          assert.deepEqual(events, [true, false])
+        }
+    })
+  }
+}
+test('The last press punishes the wrong side once. A dash can also avoid the blade', () => {
+  for (const dash of [false, true]) {
+    const { g, f, a } = fight('alibi', 11)
+    until(g, 11)
+    assert.equal(f.life, vitality - 5300)
+    assert.equal(f.shelter, false)
+    if (dash) g.press('dash')
+    until(g, 12)
+    assert.equal(a.contacts, 7)
+    assert.equal(a.wounds, dash ? 2 : 3)
+    assert.equal(f.life, dash ? vitality - 5300 + 560 : vitality - 11400)
+    until(g, 13)
+    assert.equal(f.open, 0)
+  }
+})
+test('A lethal blow leaves only the last visual stroke, with no more damage or cues', () => {
+  const { g, f, events } = fight('alibi', 12)
+  f.life = 1
+  until(g, 4.69)
+  assert.equal(f.state, 'lost')
+  assert.equal(f.cast, null)
+  assert.equal(f.lastStroke.id, 'alibi')
+  for (let i = 0; i < 150; i++) g.tick(1 / 60)
+  assert.equal(f.lastStroke, null)
+  assert.equal(events.filter((e) => e.name === 'accent').length, 1)
+})
+test('Practice enters the real third phase and movement cancels the closing portrait', () => {
+  for (const hard of [false, true]) {
+    const g = new Eaves(() => {}),
+      f = g.field
+    g.setHard(hard)
+    f.startWithAlibi = true
+    f.begin(g)
+    for (let i = 0; i < 90 && !f.cast; i++) g.tick(1 / 60)
+    assert.equal(f.cast.id, 'alibi')
+    assert.equal(g.hp, Math.round(g.maxLife * 0.34))
+    assert.equal(f.phase, 3)
+    assert.equal(f.cueing, true)
+    until(g, 12.12)
+    assert.equal(f.curtainCall, true)
+    g.tick(1 / 60, 1, 0)
+    assert.equal(f.curtainCall, false)
+  }
 })
 test('The phase gate stops excess damage and centres the next ultimate', () => {
   const { g, f } = fight()
@@ -150,7 +224,7 @@ test('The phase gate stops excess damage and centres the next ultimate', () => {
   g.press('r')
   assert.equal(g.action, null)
   for (let i = 0; i < 720 && f.phase < 3; i++) g.tick(1 / 60)
-  assert.equal(f.cast.id, 'silence')
+  assert.equal(f.cast.id, 'alibi')
   assert.equal(f.phase, 3)
   assert.ok(Math.hypot(f.ox, f.oz) < 0.01)
   assert.ok(Math.hypot(f.x, f.z) <= rim)

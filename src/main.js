@@ -112,7 +112,7 @@ const world = ferry
             : expedition
               ? makeLandscape(scene, assets, effects, pipe)
               : makeWorld(scene, assets)
-const castLayer = world.oneLastBow ? new T.Group() : scene
+const castLayer = world.oneLastBow || rooftop ? new T.Group() : scene
 if (castLayer !== scene) scene.add(castLayer)
 const hero = makeHero(
   assets.rig,
@@ -140,7 +140,7 @@ if (!expedition && !rift) {
   scene.add(dummy)
 }
 const dye = paint(dummy, 1.14)
-const playerEffects = world.oneLastBow ? new T.Group() : effects
+const playerEffects = world.oneLastBow || rooftop ? new T.Group() : effects
 if (playerEffects !== effects) effects.add(playerEffects)
 const fx = makeFX(playerEffects, scene, hero, pipe, rift && matchMedia('(pointer: coarse)').matches)
 const hud = makeHUD()
@@ -175,7 +175,7 @@ function dispatch(event, data) {
       sfx.focus(false)
     }
     if (event === 'wound' && g.field.cast?.id !== 'heir' && g.field.cast?.id !== 'tailor') {
-      if (g.field.cast?.id === 'lastBow') return // the stroke supplies its own transients
+      if (g.field.cast?.id === 'lastBow' || g.field.cast?.id === 'alibi') return // the stroke supplies its own transients
       cam.impact(0.73)
       const spell = (folio || garden) && g.field.cast?.id
       pipe.impact(
@@ -213,7 +213,7 @@ function dispatch(event, data) {
       if ((data.a.id === 'heir' || data.a.id === 'tailor') && !data.a.marks[data.i].landed) return
       const force = data.a.forces?.[data.i] ?? (data.a.ultimate ? 1.02 : 0.32)
       cam.impact(force)
-      if (data.a.id === 'lastBow') return // the bow has its own optical and bass transients
+      if (data.a.id === 'lastBow' || data.a.id === 'alibi') return // these attacks supply their own transients
       pipe.impact(force, false, !ferry && !veil && data.a.id !== 'final')
       sfx.thud(force * 0.65)
     }
@@ -344,6 +344,7 @@ function start(kit) {
                 ? new Expedition(dispatch, kit)
                 : Object.assign(new Combat(dispatch, kit), { immortal: true })
   if (world.oneLastBow && params.get('opening') === 'one-last-bow') game.field.startWithBow = true
+  if (rooftop && params.get('opening') === 'ink') game.field.startWithAlibi = true
   if (ferry && params.get('opening') === 'stay-with-me') game.field.startWithHome = true
   if (rift) {
     game.lockWeapon = true

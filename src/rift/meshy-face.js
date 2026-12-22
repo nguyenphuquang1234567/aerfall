@@ -128,7 +128,12 @@ export function portrait(model, sayo = false) {
       : sayo
         ? smooth(0, 0.078, blink) * (1 - smooth(0.101, 0.206, blink))
         : 0
-    expressionAmount.value[0] = lid
+    const t = f.cast?.t
+    expressionAmount.value[0] =
+      sayo && f.cast?.id === 'alibi'
+        ? smooth(0.02, 0.21, t) * (1 - smooth(0.87, 1.04, t)) +
+          smooth(7.46, 7.72, t) * (1 - smooth(10.54, 10.67, t))
+        : lid
     expressionAmount.value[1] = lost ? smooth(0, 0.14, f.result) : 0
   }
 }

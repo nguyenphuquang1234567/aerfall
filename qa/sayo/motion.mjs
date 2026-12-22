@@ -25,7 +25,7 @@ try {
         }
     for (let i = 0; i < p.count; i++) if (p.getY(i) < 0.05) feet[p.getX(i) < 0 ? 0 : 1].push(i)
     const rows = []
-    for (const name of ['intro', 'idle', 'wire', 'sever', 'rake', 'dive', 'murder', 'silence', 'jump']) {
+    for (const name of ['intro', 'idle', 'wire', 'sever', 'rake', 'dive', 'murder', 'alibi', 'jump']) {
       state.reset()
       const g = qa.g,
         f = g.field

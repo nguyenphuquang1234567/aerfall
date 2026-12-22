@@ -1,3 +1,4 @@
+import { alibi, cutaway, fold, inBird, inkBeat } from './alibi.js'
 import { hardMoves, conductExtra, selectExtra, playExtra } from '../rift/hard/score.js'
 import { BossRift, Theatre, rim } from '../rift/duel.js'
 import { smooth, turn } from '../combat.js'
@@ -74,24 +75,7 @@ export const arts = {
     ],
     hit: ['wing', 'wing', 'wing', 'gong'],
   },
-  silence: {
-    name: 'A Moon Without Sound',
-    cue: 'Leave the shadow',
-    beats: [3.48, 7.14],
-    length: 8.91,
-    power: 5400,
-    ultimate: true,
-    prep: [
-      [0, 'gong', 0.62, 0.71],
-      [0.03, 'ink', 0.55],
-      [1.36, 'heart', 0.78],
-      [2.46, 'breath', 0.57],
-      [3.82, 'ink', 0.55],
-      [5.09, 'heart', 0.8],
-      [6.12, 'breath', 0.74],
-    ],
-    hit: ['shard', 'moon'],
-  },
+  alibi,
 }
 const plans = [
   ['sever', 'rake', 'wire', 'dive'],
@@ -107,9 +91,6 @@ export const wave = (age) => 3.2 + (age - 0.39) * 9.2
 // Avoid pointing at the last safe zone while the preceding flock
 // still occupies part of the platform.
 export const featherPass = (a) => a.beats.findIndex((b, i) => a.t < b + (i < 3 ? 1.41 : 0))
-export const holdTime = 0.82
-export const markTime = [0.24, 3.93]
-export const dodgeRadius = 3.23
 export function danger(a, i, x, z) {
   const u = lane(a, x, z),
     v = along(a, x, z),
@@ -130,10 +111,8 @@ export function danger(a, i, x, z) {
       return i === 3
         ? abs(u) > 2.89
         : abs(v - front(a.t - a.beats[i])) < 1.04 && abs(u - gap(a, i)) > 2.18
-    case 'silence': {
-      const p = a.marks[i]
-      return !!p && (p.moved || hypot(x - p.x, z - p.z) < dodgeRadius)
-    }
+    case 'alibi':
+      return i === 2 ? !inBird(u, v) : (i ? -1 : 1) * a.side * u < fold(v)
   }
   return false
 }
@@ -186,11 +165,32 @@ class Night extends Theatre {
     const a = this.cast
     return !!a && a.t > a.beats.at(-1) + (a.id === 'dive' ? 1.12 : 0.12)
   }
+  begin(g) {
+    if (this.startWithAlibi) {
+      this.phase = 2
+      this.encore = g.hard
+      g.hp = g.gateHP
+      this.hpGate = true
+      this.idle = 0
+    }
+    super.begin(g)
+  }
+  end(g, win) {
+    if (!win && this.cast?.id === 'alibi') this.lastStroke = { ...this.cast, release: this.cast.t }
+    super.end(g, win)
+  }
+  get cueing() {
+    return this.cast?.id === 'alibi' && cutaway(this.cast.t)
+  }
+  get curtainCall() {
+    const a = this.cast
+    return a?.id === 'alibi' && a.t >= 12.08 && a.t < 12.94 && !a.skipBow
+  }
   get shelter() {
     const a = this.cast
-    if (a?.id !== 'silence') return false
-    const i = a.t < a.beats[0] ? 0 : 1
-    return !!a.marks[i] && !danger(a, i, this.x, this.z)
+    if (a?.id !== 'alibi') return false
+    const i = inkBeat(a.t)
+    return i >= 0 && !danger(a, i, this.x, this.z)
   }
   get hint() {
     const a = this.cast
@@ -203,12 +203,11 @@ class Night extends Theatre {
       return t < 2.35 ? 'Stay between threads' : 'Threads released · move out'
     if (a.id === 'dive' && t > 1.56) return 'Dash through the wave'
     if (a.id === 'murder' && featherPass(a) === 3) return 'Collapse · return to the silver strip'
-    if (a.id === 'silence' && i >= 0) {
-      const p = a.marks[i]
-      if (p?.moved) return 'Detected'
-      if (p?.watch) return 'Freeze · do not move'
-      if (!this.shelter) return 'Leave the shadow'
-      return 'Stop before the heartbeat ends'
+    if (a.id === 'alibi') {
+      const beat = inkBeat(t)
+      if (beat < 0) return 'Watch her shadow'
+      if (this.shelter) return beat === 2 ? 'Hidden in ink' : 'Clear of the fold'
+      return beat === 2 ? 'Hide in the black bird' : beat ? 'Switch to the other side' : a.cue
     }
     return a.cue
   }
@@ -226,9 +225,12 @@ class Night extends Theatre {
       yaw,
       side,
       serial: ++this.serial,
-      marks: [],
       contacts: 0,
     })
+    if (id === 'alibi') {
+      a.wounds = 0
+      g.emit('hush', true)
+    }
     if (id === 'sever') {
       const reach = min(14.6, d + 2.38)
       let [x, z] = bound(this.ox + sin(yaw) * reach, this.oz + cos(yaw) * reach)
@@ -242,7 +244,7 @@ class Night extends Theatre {
       a.z = this.z
     }
     if (a.ultimate) {
-      const next = id === 'silence' ? 3 : 2
+      const next = id === 'alibi' ? 3 : 2
       if (next > this.phase) {
         this.phase = next
         this.ultCycle = 0
@@ -258,7 +260,10 @@ class Night extends Theatre {
     const d = id === 'rake' ? 2.81 : 6.8
     let [x, z] = bound(this.x - sin(yaw) * d, this.z - cos(yaw) * d)
     if ((arts[id] ?? hardMoves[id]).ultimate) x = z = 0
-    if (hypot(x - this.ox, z - this.oz) < 0.51) return this.conduct(g, id)
+    if (hypot(x - this.ox, z - this.oz) < 0.51) {
+      if (id === 'alibi') this.move(g, 0, 0)
+      return this.conduct(g, id)
+    }
     this.flightPlan = {
       x: this.ox,
       z: this.oz,
@@ -316,11 +321,11 @@ class Night extends Theatre {
       if (this.idle > 0 || selectExtra(this, g)) return
       const plan = plans[this.phase - 1]
       const chained = this.chain
-      const repeat = this.hpGate || chained ? null : this.repeatUlt(g, 'murder', 'silence', 'moonfall')
+      const repeat = this.hpGate || chained ? null : this.repeatUlt(g, 'murder', 'alibi', 'moonfall')
       let id = this.hpGate
         ? this.phase === 1
           ? 'murder'
-          : 'silence'
+          : 'alibi'
         : chained || repeat || plan[this.index++ % plan.length]
       this.chain = null
       const ult = (arts[id] ?? hardMoves[id]).ultimate
@@ -365,28 +370,20 @@ class Night extends Theatre {
         smooth(a.beats[0] + 0.15, a.beats[0] + 0.43, t) * (1 - exp(-dt * 9)),
       )
     else this.yaw = turn(this.yaw, a.yaw, 1 - Math.exp(-dt * 12))
-    for (const [at, name, ...args] of a.prep) if (before < at && t >= at) cue(g, name, ...args)
+    for (const [at, name, ...args] of a.prep)
+      if (before < at && t >= at) {
+        if (a.id === 'alibi' && name === 'brush') args[2] *= a.side
+        cue(g, name, ...args)
+      }
     for (let i = 0; i < a.beats.length; i++) {
       const b = a.beats[i],
         crossed = before < b && t >= b
-      if (a.id === 'silence' && t >= markTime[i] && before < b) {
-        const m = (a.marks[i] ??= { x: this.x, z: this.z })
-        if (t >= b - holdTime) {
-          if (!m.watch) {
-            m.watch = true
-            m.px = this.x
-            m.pz = this.z
-            g.emit('hush', true)
-            cue(g, 'heart', 0.81, 0.88)
-          }
-          if (hypot(this.x - m.px, this.z - m.pz) > 0.49) m.moved = true
-        }
-      }
       if (crossed) {
-        if (a.id === 'silence') g.emit('hush', false)
         g.emit('accent', { a, i })
-        cue(g, a.hit[i], 0.73, 1 + 0.05 * i, i % 2 ? 0.19 : -0.19)
-        if ((a.id === 'murder' && i === 3) || a.id === 'silence') cue(g, 'roof', 0.64, 0.76)
+        if (a.id === 'alibi') {
+          cue(g, a.hit[i], i === 2 ? 1 : 0.68, 1, i === 2 ? 0 : a.side * (i ? 0.31 : -0.31))
+        } else cue(g, a.hit[i], 0.73, 1 + 0.05 * i, i % 2 ? 0.19 : -0.19)
+        if (a.id === 'murder' && i === 3) cue(g, 'roof', 0.64, 0.76)
         if (a.id === 'sever' || a.id === 'dive') cue(g, 'step', 0.45, 1.16)
       }
       let active = crossed
@@ -394,7 +391,9 @@ class Night extends Theatre {
       if (a.id === 'wire' && !i) active = t >= b && t < 2.35
       if (active && !(a.contacts & (1 << i)) && danger(a, i, this.x, this.z)) {
         a.contacts |= 1 << i
-        this.wound(g, a.power, a.id !== 'silence')
+        const hp = this.life
+        this.wound(g, a.damage?.[i] ?? a.power)
+        if (a.id === 'alibi' && this.life < hp) a.wounds++
         if (!this.life) return
       }
     }
@@ -405,7 +404,8 @@ class Night extends Theatre {
     }
     if (t >= a.length) {
       this.cast = null
-      if (a.id === 'silence' && !a.contacts) {
+      if (a.id === 'alibi') g.emit('hush', false)
+      if (a.id === 'alibi' && !a.wounds) {
         this.open = 2.75
         this.poise = 0
         cue(g, 'shard', 0.72)

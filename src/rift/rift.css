@@ -467,9 +467,6 @@ nav .rift-entry {
 .sayo #instruction.jade {
   color: #affffd;
 }
-.sayo #instruction.freeze b {
-  color: inherit;
-}
 .sayo .rivals button {
   background: #08162bd9;
   border-color: #c8eaff88;

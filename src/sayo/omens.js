@@ -1,4 +1,3 @@
-import { TAU } from '../mesh'
 import { smooth } from '../combat'
 const { sin, cos, PI, abs, max, min, exp } = Math
 const inOut = (t, a, b, c, d) => smooth(a, b, t) * (1 - smooth(c, d, t))
@@ -21,12 +20,6 @@ function pinion(u, v) {
     u - 0.043 * h * h * w,
     0.24 * w * (1 - h * h) - 0.24 * u ** 3 + 0.14 * h * u,
   ]
-}
-function satellite(u, v) {
-  const phi = TAU * u,
-    theta = v * PI
-  const r = sin(theta) * (1 + 0.006 * sin(phi * 24 + theta * 11) * sin(theta * 14))
-  return [r * sin(phi), cos(theta), r * cos(phi)]
 }
 function lance(u, v) {
   const h = 2 * v - 1,
@@ -54,7 +47,6 @@ function flame(u, v) {
 export function forms(batch) {
   return {
     feather: batch(9, 'Scapular', pinion, 29, 6, 108),
-    orb: batch(10, 'Eclipsed moon', satellite, 112, 72, 2),
     lance: batch(11, 'Vermilion star', lance, 8, 4, 262),
     veil: batch(12, 'Undercurrent', veil, 55, 8, 42),
     halo: batch(13, 'Corona', aurora, 96, 8, 18),
@@ -65,8 +57,6 @@ export const vertexDetails = `
  #if KIND==9
   float beat=sin(time*4.5+instanceMatrix[3].x*.65);
   p.z+=uv.x*uv.x*(.16*beat+.054*sin(time*7.+uv.x*9.));
- #elif KIND==10
-  radial=normalize(p);
  #elif KIND==12
   p.xy+=vec2(.17,.14)*sin(3.14159*uv.x)*sin(uv.x*15.-time*8.+uv.y*3.);
  #elif KIND==13
@@ -88,21 +78,6 @@ export const pigments = `
    c+=vec3(1.46,.68,.19)*(.23*shaft+.34*line(cut-.032,.004));
    c+=ice*border*(.021+.21*tip)+c*.23*fresnel;
    alpha*=1.-smoothstep(.31,.492,abs(v-.5))*smoothstep(.49,.93,-barbs)*.82;
- #elif KIND==10
-   // Spherical volume with a hot limb, slowly advecting mares and a
-   // forked fault. Its terminator is independent of the camera.
-   vec3 q=normalize(radial);
-   vec2 n0=flow(vec2(q.x+.22*q.z,q.y)*.58+vec2(-time*.039,.0),time*.19);
-   vec2 n1=flow(q.xy*1.94+q.z*.11+vec2(.0,-time*.08),time*.34);
-   float phase=q.x+.34*q.y-.12*q.z;
-   float seam=phase+.087*(n0.x-.5)+.023*(n1.x-.5)+.018*sin(29.*q.y);
-   float fault=line(seam,.008)+.49*line(seam+.11*q.y-.14*abs(q.y),.003);
-   float penumbra=smoothstep(.37,.99,-q.x+.32*q.y+n0.x*.37);
-   float rim=pow(max(fresnel,.0001),.79);
-   vec3 ash=vec3(.004,.002,.016)+vec3(.081,.031,.083)*n0.x*n1.x;
-   c=ash+c*(.31*penumbra*n0.x+rim*(.56+.92*n1.y)+fault*.97);
-   c+=vec3(2.95,1.72,.68)*(smoothstep(.36,.87,rim)+.36*fault+.28*exp(-49.*abs(seam)));
-   c+=ice*.51*rim*max(0.,q.y);
  #elif KIND==11
    c*=.46+.71*shade+2.2*line(v-.5,.077);
    c+=vec3(1.83,1.39,.74)*pow(1.-u,2.);
@@ -129,7 +104,7 @@ export const pigments = `
    alpha*=smoothstep(.03,.31,liquid.x+1.-u)*(1.-smoothstep(.33,.51,q));
 `
 export function omens(pool, pipe, mobile, seeds) {
-  const { feather, orb, lance, veil, halo, flame, haze } = pool
+  const { feather, lance, veil, halo, flame } = pool
   function flash(x, y, z, age, yaw, r, color) {
     if (age < -0.105 || age > 0.57) return
     const spread = smooth(-0.028, 0.11, age)
@@ -209,111 +184,6 @@ export function omens(pool, pipe, mobile, seeds) {
       )
     }
   }
-  function fall(x, z, age, yaw, second) {
-    const theta = yaw + (second ? -0.31 : 0.22)
-    const k = inOut(age, -3.14, -1.89, -0.075, 0.16),
-      plunge = smooth(-0.33, 0.043, age)
-    const strain = smooth(-1.36, -0.72, age)
-    const r = 2.56 * k * (1 + 0.046 * sin(6 * age)) * (1 - 0.55 * plunge)
-    const height = 5.63 - 0.35 * strain - 4.71 * plunge
-    const color = second ? garnet : amber
-    if (k > 0.01) {
-      orb(
-        x,
-        height,
-        z,
-        r,
-        r * (1 + 0.43 * plunge),
-        r,
-        theta + min(-0.76, age) * 0.18,
-        0.09,
-        0.12,
-        color,
-        k,
-      )
-      for (let j = 0; j < 5; j++) {
-        const b = j * 2.4,
-          l = r * (1.09 + 0.069 * j)
-        halo(
-          x,
-          height,
-          z,
-          l,
-          l * 0.34,
-          l,
-          b + age * 0.47,
-          -1.24 + 0.26 * cos(b),
-          0.66 * sin(b),
-          j === 2 ? moonlight : color,
-          k,
-        )
-      }
-      for (let j = 0; j < (mobile ? 24 : 44); j++) {
-        const a = j * 2.4,
-          h = sin(a),
-          b = cos(a)
-        const l = r * (1 + 0.071 * sin(7 * a + age))
-        const pace = 0.96 + seeds[j + 91] * 2.88
-        const u =
-          (1 - smooth(-0.77, -0.51, age)) * (0.61 + 0.39 * sin(age * pace + 3 * j)) + 0.64 * strain
-        const w = 0.05 + 0.21 * seeds[j]
-        flame(
-          x + cos(theta) * h * l,
-          height + b * l,
-          z - sin(theta) * h * l,
-          w,
-          (0.28 + seeds[j + 28] * 1.81) * u,
-          w,
-          theta,
-          0.21,
-          -a,
-          j % 6 ? color : moonlight,
-          0.79 * k,
-        )
-      }
-      haze(x, height - r * 1.29, z, r * 1.43, r * 2.72, r * 1.43, theta + age, 0, 0, blood, k * 0.67)
-    }
-    flash(x, 0.84, z, age, theta, 5.42, color)
-    const release = inOut(age, -0.049, 0.024, 0.22, 1.19)
-    if (release > 0) {
-      const burst = smooth(-0.04, 0.21, age)
-      for (let i = 0; i < (mobile ? 16 : 26); i++) {
-        const b = i * 2.4,
-          l = (0.63 + seeds[i + 77] * 2.41) * burst
-        const lift = burst * (1 - smooth(0.15, 0.99, age))
-        const s = 0.34 + 0.41 * seeds[i]
-        flame(
-          x + l * sin(b),
-          0.066,
-          z + l * cos(b),
-          s,
-          (2 + seeds[i + 19] * 6.11) * lift + 0.04,
-          s * 0.78,
-          b,
-          0.21 + seeds[i] * 0.86,
-          0.21 * sin(i),
-          i % 4 ? color : moonlight,
-          0.89 * release,
-        )
-      }
-      for (let i = 0; i < 4; i++) {
-        const l = (1.93 + i * 0.58) * burst + max(age, 0) * 3.38
-        halo(
-          x,
-          0.37 + i * 0.54 * release,
-          z,
-          l,
-          1.41,
-          l,
-          i * 1.9 + age * 4,
-          0.21,
-          0.27 * cos(i),
-          i % 2 ? garnet : milk,
-          release,
-        )
-      }
-    }
-  }
   function seam(x, z, yaw, length, d, scale = 1) {
     const strength = inOut(d, -0.36, -0.11, 0.06, 0.58)
     const p = smooth(-0.32, 0.03, d)
@@ -355,5 +225,5 @@ export function omens(pool, pipe, mobile, seeds) {
       }
     }
   }
-  return { wings, fall, seam, flash }
+  return { wings, seam, flash }
 }

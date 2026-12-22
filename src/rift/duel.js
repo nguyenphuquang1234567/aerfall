@@ -203,15 +203,16 @@ export class BossRift extends Combat {
       }
       return dt
     }
-    // During the pickup the shot belongs to Ilyra. A held attack or
-    // movement key must not play out off camera. Resume before the first mark.
+    // Hold the player's action through the boss cutaway. Resume before
+    // the next warning so no movement or attack plays out off camera.
     if (f.cueing) {
       f.fightTime += dt
       f.step(this, dt)
       return dt
     }
     // The closing portrait is optional and never holds the recovery window.
-    const closing = f.cast?.id === 'lastBow' && f.cast.t >= 7.76
+    const closing =
+      (f.cast?.id === 'lastBow' && f.cast.t >= 7.76) || (f.cast?.id === 'alibi' && f.cast.t >= 11.93)
     if (closing && (dx || dz || auto || this.action)) f.cast.skipBow = true
     const sim = super.tick(dt, dx, dz, auto)
     if (!sim) return 0
