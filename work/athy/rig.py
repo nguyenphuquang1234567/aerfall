@@ -1,6 +1,7 @@
 """Retarget the supplied Meshy skeleton into the illustration's original model space."""
 
 from glb import *
+from leg_weights import fit_legs
 from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import dijkstra, connected_components
 from hashlib import sha256
@@ -213,6 +214,7 @@ weights = np.take_along_axis(w, ji, axis=1)
 cutoff = np.partition(w, -5, axis=1)[:, -5, None]
 weights *= ease(0.0, np.maximum(cutoff, 0.00001), weights - cutoff)
 weights /= weights.sum(1)[:, None]
+fit_legs(pos, ji, weights)
 assert np.allclose(weights.sum(1), 1) and weights.min() >= 0
 print("joint totals", (ji.shape, weights.shape))
 # A second index set references the same buffers and atlas.

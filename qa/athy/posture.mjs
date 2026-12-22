@@ -20,8 +20,20 @@ try {
       bone = inv.clone()
     const point = (joint) =>
       body.position.clone().setFromMatrixPosition(joint.matrixWorld).applyMatrix4(inv)
-    const flex = ([hip, knee, foot]) =>
-      (180 / Math.PI) * knee.clone().sub(hip).angleTo(foot.clone().sub(knee))
+    const degrees = 180 / Math.PI
+    const bind = legs.map(([, knee, foot]) => ({
+      upper: knee.position.length(),
+      lower: foot.position.length(),
+      hinge: knee.position.clone().cross(foot.position).normalize(),
+      axis: knee.position.clone().add(foot.position).normalize(),
+    }))
+    function flex([hip, knee, foot], i) {
+      const u = knee.clone().sub(hip),
+        v = foot.clone().sub(knee)
+      // Measure the *signed* bend about the transported hinge in pelvis space.
+      const h = bind[i].hinge.clone().applyQuaternion(legs[i][0].quaternion)
+      return degrees * Math.atan2(h.dot(u.clone().cross(v)), u.dot(v))
+    }
     // Outward thigh angle from the fore-aft plane through its own socket.
     // A long fencing step can separate the boots without flaring the knees.
     const abduction = ([hip, knee], i) =>
@@ -72,6 +84,11 @@ try {
         const length = f.cast?.length ?? f.flightPlan?.span ?? (id === 'intro' ? 8.4 : 2)
         const contacts = []
         let bend = 0,
+          minBend = Infinity,
+          lengthError = 0,
+          offAxis = 0,
+          twist = 0,
+          ankleTwist = 0,
           outward = 0,
           width = 0,
           airWidth = 0,
@@ -88,18 +105,44 @@ try {
           }
           inv.copy(mesh.matrixWorld).invert()
           const pair = legs.map((leg) => leg.map(point))
+          for (const [i, [hip, knee, foot]] of pair.entries()) {
+            const { upper, lower, hinge, axis } = bind[i]
+            const [femur, shin, boot] = legs[i]
+            const vector = (q) => hip.clone().set(q.x, q.y, q.z)
+            lengthError = Math.max(
+              lengthError,
+              Math.abs(hip.distanceTo(knee) - upper),
+              Math.abs(knee.distanceTo(foot) - lower),
+            )
+            const q = femur.quaternion
+            twist = Math.max(
+              twist,
+              2 * degrees * Math.atan2(Math.abs(vector(q).dot(axis)), Math.abs(q.w)),
+            )
+            offAxis = Math.max(
+              offAxis,
+              2 * degrees * Math.asin(vector(shin.quaternion).cross(hinge).length()),
+            )
+            const ankle = boot.quaternion
+            ankleTwist = Math.max(
+              ankleTwist,
+              2 * degrees * Math.atan2(Math.abs(ankle.y), Math.abs(ankle.w)),
+            )
+          }
           const gap = pair[0][1].x - pair[1][1].x
           const spread = pair[0][2].x - pair[1][2].x
           if (!(gap > 0.09 && spread > 0.05)) throw Error(id + ' crossed legs at ' + i / hz)
           width = Math.max(width, gap)
-          bend = Math.max(bend, ...pair.map(flex))
+          const angles = pair.map(flex)
+          minBend = Math.min(minBend, ...angles)
+          bend = Math.max(bend, ...angles)
           outward = Math.max(outward, ...pair.map(abduction))
           if (id === 'foil' && f.cast && f.cast.fired > contacts.length) {
             const [back, front] = pair.map((leg) => leg[2])
             const depth = front.z - back.z
             if (Math.max(Math.abs(front.y + 0.791), Math.abs(back.y + 0.791)) > 0.0001)
               throw Error('Unplanted strike at ' + f.cast.t)
-            contacts.push({ spread, depth, rear: flex(pair[0]), lead: flex(pair[1]) })
+            contacts.push({ spread, depth, rear: angles[0], lead: angles[1] })
           }
           if (body.position.y > 0.05) airWidth = Math.max(airWidth, spread)
           apex = Math.max(apex, body.position.y)
@@ -107,7 +150,7 @@ try {
           prev = pair
           // Export local skin matrices and both shader controls for the
           // triangle check. Sample the short lunges and pivots more often.
-          const interval = id === 'foil' || id === 'interrupt' || id === 'pivot' || approach ? 3 : 18
+          const interval = id === 'foil' ? 1 : id === 'interrupt' || id === 'pivot' || approach ? 3 : 18
           if (hz !== 60 || i % interval) continue
           const skin = mesh.skeleton.bones.map((joint, j) =>
             bone
@@ -121,7 +164,22 @@ try {
         if (id === 'interrupt' && (!interrupted || f.open || f.cast)) throw Error('Incomplete recovery')
         if (approach && !(apex > 0.8 && f.cast?.id === 'rose')) throw Error('Missing leap')
         if (id === 'foil' && apex < 0.1) throw Error('Missing lunge')
-        rows.push({ hz, id, bend, outward, width, airWidth, apex, step, contacts })
+        rows.push({
+          hz,
+          id,
+          minBend,
+          bend,
+          lengthError,
+          offAxis,
+          twist,
+          ankleTwist,
+          outward,
+          width,
+          airWidth,
+          apex,
+          step,
+          contacts,
+        })
       }
     }
     return { rows, poses }
@@ -131,20 +189,22 @@ try {
   fs.writeFileSync(out + 'drape.json', JSON.stringify(poses))
   for (const r of rows) {
     const gambit = r.id === 'foil' || r.id === 'interrupt'
-    assert.ok(r.bend < 35 && r.width < 0.2, JSON.stringify(r))
-    assert.ok(r.airWidth < (gambit ? 0.27 : 0.13), JSON.stringify(r))
-    if (gambit) assert.ok(r.outward < 9, JSON.stringify(r))
+    assert.ok(r.minBend > 0 && r.lengthError < 1e-6 && r.offAxis < 1e-5, JSON.stringify(r))
+    assert.ok(r.bend < 35 && r.width < (gambit ? 0.27 : 0.2), JSON.stringify(r))
+    assert.ok(r.airWidth < (gambit ? 0.35 : 0.13), JSON.stringify(r))
+    if (gambit) assert.ok(r.outward < 11 && r.twist < 10, JSON.stringify(r))
     if (r.id === 'foil') {
+      assert.ok(r.bend < 23 && r.ankleTwist < 20, JSON.stringify(r))
       assert.equal(r.contacts.length, 3)
       for (const hit of r.contacts.slice(0, 2)) {
-        assert.ok(hit.spread > 0.24 && hit.depth > 0.4, JSON.stringify(hit))
+        assert.ok(hit.spread > 0.33 && hit.depth > 0.52, JSON.stringify(hit))
         assert.ok(
-          hit.rear > 6 && hit.rear < 20 && hit.lead > hit.rear && hit.lead < 30,
+          hit.rear > 6 && hit.rear < 15 && hit.lead > hit.rear && hit.lead < 22,
           JSON.stringify(hit),
         )
       }
       const sweep = r.contacts[2]
-      assert.ok(sweep.spread > 0.21 && sweep.depth > 0.29, JSON.stringify(sweep))
+      assert.ok(sweep.spread > 0.28 && sweep.depth > 0.38, JSON.stringify(sweep))
     }
     assert.ok(r.step < 0.09, JSON.stringify(r))
   }

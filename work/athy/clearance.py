@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import numpy as np
 from scipy.spatial import cKDTree
+from scipy.spatial.transform import Rotation
 from glb import GLB
 
 
@@ -67,27 +68,128 @@ for index in [g.a("idx"), g.acc(g.doc["meshes"][0]["extras"]["farIndex"])]:
     levels.append((tri[leg], tri[skirt]))
     assert leg.sum() > 4000 and skirt.sum() > 50000
 
+# Match the radius correction in the vertex shader, using the relative
+# rotation of the thigh and shin from the exported skin matrices.
+bind = -g.acc(g.doc["skins"][0]["inverseBindMatrices"]).reshape(-1, 4, 4)[:, 3, :3]
+knees = {}
+for thigh in (16, 20):
+    m = (ids[:, :2].min(1) == thigh) & (ids[:, :2].max(1) == thigh + 1)
+    knees[thigh] = np.flatnonzero(m & (weights[:, 1] > 0) & (weights[:, 2] == 0))
+
+
+def correct(matrices):
+    src = p.copy()
+    for thigh, rows in knees.items():
+        knee = thigh + 1
+        relative = matrices[thigh, :3, :3] @ matrices[knee, :3, :3].T
+        v = Rotation.from_matrix(relative).as_quat()[:3]
+        blend = 4 * weights[rows, 0] * weights[rows, 1]
+        radius = np.sqrt(1 - blend * (v @ v))
+        offset = p[rows] - bind[knee]
+        src[rows] += np.cross(np.cross(v, offset), v) * (blend / (radius * (1 + radius)))[:, None]
+    return src
+
+
+# Follow fixed material rings through the pose. Cutting horizontally in
+# world space would mistake a tilted cylinder for a wider one.
+def rings(faces):
+    start, end, coeff, group = [], [], [], []
+    for side in (-1, 1):
+        a = faces[(x[faces] * side > 0).all(1)]
+        b = np.roll(a, -1, axis=1)
+        for h in np.arange(-0.14, -0.701, -0.01):
+            hits = (y[a] > h) != (y[b] > h)
+            i, j = a[hits], b[hits]
+            assert len(i) > 4 and len(i) % 2 == 0
+            group.append(len(i) // 2)
+            start.extend(i)
+            end.extend(j)
+            coeff.extend((h - y[i]) / (y[j] - y[i]))
+    u, v = np.array(start), np.array(end)
+    factors = np.array(coeff)[:, None]
+    first = np.cumsum([0] + group[:-1])
+
+    def area(q):
+        a, b = (q[u] + (q[v] - q[u]) * factors).reshape(-1, 2, 3).transpose(1, 0, 2)
+        center = np.add.reduceat(a + b, first, axis=0) / (2 * np.array(group)[:, None])
+        c = np.repeat(center, group, axis=0)
+        fan = np.linalg.norm(np.cross(a - c, b - c), axis=1) * 0.5
+        return np.add.reduceat(fan, first)
+
+    reference = area(p)
+    return lambda q: np.max(np.abs(area(q) / reference - 1))
+
+
+# Area alone misses compression along the leg. Track the same material
+# on the thigh, knee and calf throughout the clip. Weld UV seams for
+# finding open edges, then close each end with a fan in the posed mesh.
+_, seam, weld = np.unique(p, axis=0, return_index=True, return_inverse=True)
+
+
+def segments(faces):
+    triangles = seam[weld[faces]]
+    mid = y[triangles].mean(1)
+    parts = []
+    for sign in (1, -1):
+        leg = (x[triangles] * sign > 0).all(1)
+        for high, low in [(-0.14, -0.263), (-0.263, -0.455), (-0.455, -0.70)]:
+            t = triangles[leg & (mid <= high) & (mid > low)]
+            edges = np.stack((t, np.roll(t, -1, axis=1)), axis=-1).reshape(-1, 2)
+            _, first, count = np.unique(np.sort(edges, axis=1), axis=0,
+                                        return_index=True, return_counts=True)
+            rim = edges[first[count == 1]]
+            assert count.max() == 2 and np.array_equal(np.sort(rim[:, 0]), np.sort(rim[:, 1]))
+            assert np.all(np.minimum(abs(y[rim] - low), abs(y[rim] - high)) < 0.05)
+            top = y[rim].mean(1) > (high + low) / 2
+            assert top.any() and not top.all()
+            parts.append((t, rim[top], rim[~top]))
+
+    def volume(q):
+        values = []
+        for faces, top, bottom in parts:
+            a, b, c = q[faces].astype(float).transpose(1, 0, 2)
+            v = dot(a, np.cross(b, c)).sum()
+            for rim in (top, bottom):
+                a, b = q[rim].astype(float).transpose(1, 0, 2)
+                v -= np.cross(a, b).sum(0) @ a.mean(0)
+            values.append(v / 6)
+        return np.array(values)
+
+    reference = volume(p)
+    assert np.all(reference > 0)
+    return lambda q: np.abs(volume(q) / reference - 1)
+
+
+section_error = [rings(legs) for legs, _ in levels]
+volume_error = [segments(legs) for legs, _ in levels]
+worst = [0.0, 0.0]
+volume_drift = np.zeros((2, 6))
+
 # Reproduce the train and the two front panels from src/athy/actor.js.
 hem = smooth(0.06, 0.82, -y) * np.maximum(smooth(0.14, 0.36, abs(x)), 1 - smooth(-0.14, 0.008, z))
-lace = (smooth(0.174, 0.21, z) * smooth(0.01, 0.27, -y)
+lace = (smooth(0.174, 0.195, z) * smooth(-0.096, 0.226, -y)
         * (1 - smooth(0.48, 0.7, -y)) * (1 - smooth(0.17, 0.38, abs(x))))
 assert not lace[stocking].any()
 side = smooth(-0.125, 0.125, x)
 poses = json.loads(Path("work/record/athy/drape.json").read_text())
-assert poses
+assert poses and any(name == "foil" for name, *_ in poses)
 for name, t, (wind, clock), (left, right), skin in poses:
     matrices = np.asarray(skin, dtype="f").reshape(-1, 4, 4)
+    src = correct(matrices)
     q = np.zeros_like(p)
     for j in range(4):
         m = matrices[ids[:, j]]
-        q += weights[:, j, None] * (np.einsum("ni,nij->nj", p, m[:, :3, :3]) + m[:, 3, :3])
+        q += weights[:, j, None] * (np.einsum("ni,nij->nj", src, m[:, :3, :3]) + m[:, 3, :3])
     reach = lace * (right + (left - right) * side)
     wave = np.sin(17 * x + 8 * y + clock * 9)
     q[:, 0] += hem * wind * 0.047 * np.sin(7 * y + clock * 6) + 2.8 * x * reach
     q[:, 1] += hem * wind * (0.24 + 0.059 * wave) + 0.21 * reach
     q[:, 2] += -hem * wind * (0.23 + 0.067 * wave) + 0.68 * reach
     assert np.isfinite(q).all()
-    for legs, cloth in levels:
+    for k_lod, (legs, cloth) in enumerate(levels):
+        if name == "foil":
+            worst[k_lod] = max(worst[k_lod], section_error[k_lod](q))
+            volume_drift[k_lod] = np.maximum(volume_drift[k_lod], volume_error[k_lod](q))
         # Discard panels lying entirely outside the posed legs' bounding box.
         a = q[legs]
         lo, hi = a.min(axis=(0, 1)), a.max(axis=(0, 1))
@@ -98,3 +200,9 @@ for name, t, (wind, clock), (left, right), skin in poses:
         if mask.any() and intersects(a, q[cloth[mask]]):
             raise AssertionError(f"{name} at {t:.3f}s, {len(cloth)} cloth faces")
 print(f"No leg/skirt intersections across {len(poses)} poses at both detail levels")
+print("Gambit maximum section area change, near and far", [f"{v:.3%}" for v in worst])
+print("Gambit maximum thigh, knee and calf volume changes", [
+    f"{v:.3%}" for v in volume_drift.reshape(-1, 3).max(0)
+])
+assert max(worst) < 0.005, "Stocking section collapsed at one or both detail levels"
+assert volume_drift.max() < 0.005, "Leg segment volume changed by more than 0.5%"

@@ -83,6 +83,12 @@ export function princess(scene, model) {
   // Leave the authored facial colour alone. Apply light response below
   // the jaw and a Fresnel only at the silhouette of the hair and gown.
   const mat = mesh.material
+  const pivot = (joint) => {
+    const index = mesh.skeleton.bones.indexOf(joint)
+    return new T.Vector3().setFromMatrixPosition(mesh.skeleton.boneInverses[index].clone().invert())
+  }
+  const leftKnee = pivot(bones.LeftLeg),
+    rightKnee = pivot(bones.RightLeg)
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, {
       atRim: rim,
@@ -90,14 +96,31 @@ export function princess(scene, model) {
       atDusk: dusk,
       trainWind: wind,
       skirtReach: skirt,
+      leftKnee: { value: leftKnee },
+      rightKnee: { value: rightKnee },
+      leftBend: { value: bones.LeftLeg.quaternion },
+      rightBend: { value: bones.RightLeg.quaternion },
     })
     sh.vertexShader =
       'varying vec3 bindPos,eyeDir,nView; uniform vec2 trainWind,skirtReach;\n' +
+      'uniform vec3 leftKnee,rightKnee; uniform vec4 leftBend,rightBend;\n' +
       sh.vertexShader
         .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n bindPos=position;')
         .replace(
           '#include <skinning_vertex>',
           `
+          // Linear skinning shrinks the radius perpendicular to a hinge by
+          // sqrt(1 - 4*w0*w1*sin(angle/2)^2). Undo just this contraction.
+          // The quaternion vector gives the hinge times sin(angle/2).
+          float joint=min(skinIndex.x,skinIndex.y);
+          if ((joint==16. || joint==20.) && max(skinIndex.x,skinIndex.y)==joint+1.
+              && skinWeight.y>0. && skinWeight.z==0.) {
+            vec3 v=joint == 16.0 ? leftBend.xyz : rightBend.xyz;
+            vec3 offset=position-(joint == 16.0 ? leftKnee : rightKnee);
+            float blend=4.*skinWeight.x*skinWeight.y;
+            float radius=sqrt(max(1.-blend*dot(v,v),.01));
+            transformed+=cross(cross(v,offset),v)*(blend/(radius*(1.+radius)));
+          }
           #include <skinning_vertex>
           // Only the outer train catches the pressure wave. The stockings
           // use the leg rig and stay clear of this secondary deformation.
@@ -110,7 +133,7 @@ export function princess(scene, model) {
           transformed.x+=wind*.047*sin(position.y*7.+trainWind.y*6.);
           // Drape the front flounces over each knee. In the bind mesh
           // the stockings sit behind z=.174 and the shoes below y=-.71.
-          float lace=smoothstep(.174,.21,position.z)*smoothstep(.01,.27,-position.y)*
+          float lace=smoothstep(.174,.195,position.z)*smoothstep(-.096,.226,-position.y)*
             (1.-smoothstep(.48,.7,-position.y))*(1.-smoothstep(.17,.38,abs(position.x)));
           float reach=mix(skirtReach.y,skirtReach.x,smoothstep(-.125,.125,position.x));
           transformed+=lace*reach*vec3(2.8*position.x,.21,.68);
@@ -229,7 +252,7 @@ export function princess(scene, model) {
         jump += sin(Math.PI * s(-launchTime, 0, d))
         // Open the stride on the way out. Keep both feet in place while
         // the weight settles, then recover the point before turning.
-        stride += gate(d, -launchTime, -0.16, 0.043, 0.06)
+        stride += gate(d, -launchTime, -0.16, 0.043, 0.23)
         brace += gate(d, -0.175, 0.025, 0.052, 0.16)
         recover += gate(d, 0.043, 0.137, 0.205, 0.445)
         returnStep += gate(d, 0.084, 0.31, 0.48, 0.76)
@@ -256,7 +279,7 @@ export function princess(scene, model) {
       ((foil ? 0.012 : 0.023) * which +
         0.032 * turn +
         0.026 * gather -
-        0.025 * thrust +
+        0.014 * thrust +
         0.017 * trail +
         0.026 * swing)
     const lean =
@@ -332,7 +355,7 @@ export function princess(scene, model) {
     // Blend overlapping weight shifts so they don't add up to a squat.
     const crouch =
       (1 - max(leap, jump, hover)) *
-      (0.014 * guard +
+      (0.009 * guard +
         max(
           0.014 * bow,
           0.016 * fold,
@@ -340,8 +363,8 @@ export function princess(scene, model) {
           0.009 * load,
           0.007 * settling,
           0.012 * gather,
-          0.031 * brace,
-          0.014 * finish,
+          0.014 * brace,
+          0.009 * finish,
           0.011 * recoil,
           0.019 * fall,
         ))
@@ -356,7 +379,7 @@ export function princess(scene, model) {
     hip.y += (base.y - crouch - hip.y) * k
     hip.z +=
       (base.z +
-        0.052 * thrust -
+        0.037 * thrust -
         0.058 * recover -
         0.022 * load -
         0.023 * gather -
@@ -392,6 +415,7 @@ export function princess(scene, model) {
       leap,
       fp?.sign ?? (blade ? -1 : 1),
       hover,
+      foil && cutTime > 0.43,
     )
     bones.Spine.position.y += (spine.y + 0.007 * idle - bones.Spine.position.y) * k
     joint(bones.Spine, lean * 0.45, 0.27 * twist, -weight * 0.88)

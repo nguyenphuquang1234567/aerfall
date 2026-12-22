@@ -99,6 +99,15 @@ async function boot() {
       if (!mesh.isMesh) return
       const orig = mesh.material
       const clay = new T.MeshStandardMaterial({ color: 0xe7e1e1, roughness: 0.84 })
+      if (mesh === gameActor.mesh) {
+        // Use the same joint correction and moving hem in the clay review.
+        clay.onBeforeCompile = (shader) => {
+          const fragment = shader.fragmentShader
+          orig.onBeforeCompile(shader)
+          shader.fragmentShader = fragment
+        }
+        clay.customProgramCacheKey = () => 'athanasia-clay'
+      }
       partsGame.push({ mesh, materials: [orig, orig, clay] })
     })
   } else {
@@ -155,37 +164,44 @@ async function boot() {
   let curAnim = animList[0]
   let animT = 0
   let playing = true
-  let totalClock = 0
   const fakeCam = { reverseAngle: false }
+  const poseHz = 120
+  let field, poseFrame = -1
 
-  function applyActor(dt) {
+  // Keep the same field for a whole clip. A new field tells the actor to
+  // reset both foot anchors. Replay the same steps on rewind and on loop.
+  function applyActor() {
     if (!gameActor) return
-    const f = {
-      cast: curAnim.cast
-        ? {
-            ...curAnim.cast,
-            id: curAnim.key,
-            t: animT,
-            fired: 0,
-            spots: [],
-            broken: 0,
-            deflected: false,
-          }
-        : null,
-      clock: totalClock,
-      flightPlan: null,
-      state: curAnim.state || 'duel',
-      intro: curAnim.id === 'intro' ? animT : 0,
-      open: curAnim.id === 'open' ? Math.max(0.01, 2.75 - animT) : 0,
-      result: curAnim.id === 'won' ? animT : 0,
-      hitAt: -10,
-      x: 0,
-      z: 0,
-      yaw: 0,
-      ox: 0,
-      oz: 0,
+    const target = Math.round(animT * poseHz)
+    if (poseFrame < 0 || target < poseFrame) {
+      poseFrame = -1
+      field = {
+        cast: curAnim.cast
+          ? { ...curAnim.cast, id: curAnim.key, t: 0, fired: 0, spots: [], broken: 0, deflected: false }
+          : null,
+        clock: 0,
+        flightPlan: null,
+        state: curAnim.state || 'duel',
+        intro: 0,
+        open: 0,
+        result: 0,
+        hitAt: -10,
+        x: 0,
+        z: 0,
+        yaw: 0,
+        ox: 0,
+        oz: 0,
+      }
     }
-    gameActor.pose(f, fakeCam, dt, 0)
+    while (poseFrame < target) {
+      const t = ++poseFrame / poseHz
+      field.clock = t
+      if (field.cast) field.cast.t = t
+      if (curAnim.id === 'intro') field.intro = t
+      if (curAnim.id === 'open') field.open = Math.max(0.01, 2.75 - t)
+      if (curAnim.id === 'won') field.result = t
+      gameActor.pose(field, fakeCam, 1 / poseHz, 0)
+    }
     animSeek.max = curAnim.length.toFixed(2)
     animSeek.value = Math.min(animT, curAnim.length).toFixed(2)
     animTime.textContent = animT.toFixed(1) + ' / ' + curAnim.length.toFixed(1) + 's'
@@ -201,7 +217,7 @@ async function boot() {
     el('animBar').hidden = mode !== 'game'
     stage.parentElement.parentElement.querySelector('.name small').innerHTML =
       mode === 'game' ? 'IN-GAME &nbsp; · &nbsp; RIGGED' : 'ROYAL &nbsp; · &nbsp; 4K'
-    if (mode === 'game') applyActor(0.016)
+    if (mode === 'game') applyActor()
     draw()
   }
 
@@ -213,12 +229,13 @@ async function boot() {
   animSel.onchange = () => {
     curAnim = animList.find((a) => a.id === animSel.value) || animList[0]
     animT = 0
-    applyActor(0.016)
+    poseFrame = -1
+    applyActor()
     draw()
   }
   animSeek.oninput = () => {
     animT = parseFloat(animSeek.value) || 0
-    applyActor(0.016)
+    applyActor()
     draw()
   }
   animPlay.onclick = () => {
@@ -344,10 +361,9 @@ async function boot() {
     if (orbit.autoRotate) orbit.update(dt)
     if (activeModel === 'game' && gameActor) {
       if (playing) {
-        totalClock += dt
         animT = (animT + dt) % curAnim.length
       }
-      applyActor(dt)
+      applyActor()
       draw()
     }
     requestAnimationFrame(tick)
