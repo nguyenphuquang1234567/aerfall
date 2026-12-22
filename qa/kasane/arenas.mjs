@@ -190,13 +190,22 @@ try {
         await through(13848)
         console.log(mode, 'Q E F F R catch F F', 40000 - 13848)
       } else {
-        await through(38247)
+        // The training dummy is immortal. Read the actual combo counter.
+        const combo = (hits, damage) =>
+          page.waitForFunction(
+            ([hits, text]) =>
+              Number(document.querySelector('.combo b').textContent) === hits &&
+              document.querySelector('.combo small').textContent === text,
+            [hits, damage.toLocaleString('en-US') + ' DMG'],
+            { timeout: 3700 },
+          )
+        await combo(3, 1753)
         await page.waitForSelector('.return-cut:not([hidden])')
         await press('e')
-        await through(35698)
+        await combo(7, 4302)
         await page.waitForSelector('.return-cut.open')
         await press('f')
-        await through(31650)
+        await combo(10, 8350)
         await page.waitForFunction(
           () => document.querySelector('.return-cut').textContent.includes('Fold'),
           null,
@@ -209,8 +218,8 @@ try {
         await shot('r')
         await page.waitForSelector('#hud.cinematic', { state: 'detached' })
         await page.waitForTimeout(760)
-        const hp = Number(await page.getAttribute('.hp', 'aria-valuenow'))
-        assert.equal(hp, 18430)
+        await combo(17, 21570)
+        console.log(mode, 'Kasane Q E F R', 17, 'hits', 21570, 'damage')
       }
     }
     assert.deepEqual(errors, [])

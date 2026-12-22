@@ -162,12 +162,6 @@ export function makeBow(asset, cetus, nodes) {
     bottom = new V(),
     nock = new V(),
     rest = new V()
-  const steps = [nodes.RightFoot, nodes.LeftFoot].map((foot) => ({
-    foot,
-    ankle: new V(),
-    inv: foot.rest.clone().invert(),
-    pitch: 0,
-  }))
   const target = new V(),
     finger = new V(),
     anchor = new V(),
@@ -197,32 +191,6 @@ export function makeBow(asset, cetus, nodes) {
     grip,
     pinch,
     cetus,
-    stride(run) {
-      // Compensate for lost sole height when folding between the wide
-      // guard and the narrow run. The rig uses centimetres.
-      nodes.Hips.position.y += run * (0.35 + (1 - run) * 8)
-      nodes.Spine.rotation.x += 0.1 * run
-      nodes.neck.rotation.x -= 0.081 * run
-      for (const step of steps) {
-        step.foot.getWorldPosition(step.ankle)
-        step.foot.getWorldQuaternion(angle).multiply(step.inv)
-        temp.set(0, 0, 1).applyQuaternion(angle)
-        step.pitch = Math.atan2(-temp.y, temp.z)
-      }
-    },
-    land(plants, w) {
-      // Fade ankle targets instead of knee rotations when an arrow is
-      // drawn mid-stride. Keep the toe clear until the heel comes down.
-      for (let i = 0; i < 2; i++) {
-        const { ankle, pitch } = steps[i],
-          o = plants[i]
-        o.localX += (ankle.x - o.localX) * w
-        o.localZ += (ankle.z - o.localZ) * w
-        o.height += (ankle.y - (i ? 0.165 : 0.155) - o.height) * w
-        o.pitch += (pitch - o.pitch) * w
-        o.height = Math.max(o.height, 0.155 * Math.abs(Math.sin(o.pitch)))
-      }
-    },
     pose(g, p, dt, run) {
       const a = g.action,
         t = a?.t ?? 0

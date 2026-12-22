@@ -6,6 +6,8 @@ const standard = { distance: cycleDistance, maxRate: Infinity }
 // The bow run uses a longer step at normal speed. Limit cadence at
 // full sprint so the upper body can carry the riser through each step.
 export const bowStride = { distance: 3.32, maxRate: 2.04 }
+// Match the boot travel of the Run clip and keep the paired swings readable at sprint speed.
+export const twinStride = { distance: 3.32, maxRate: 2.2 }
 // First sole contact measured on the skinned boots in qa/sole-scan.mjs.
 const contacts = [
   { phase: 6.1 / 19, side: 'left' },

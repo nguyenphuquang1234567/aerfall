@@ -11,6 +11,21 @@ const curl = {
   Ring: [40, 27, 85],
   Pinky: [59, 30, 73],
 }
+// Fit each glove separately to Kasane's 31 mm cord winding.
+const twinGrip = {
+  Left: {
+    Index: [40, 27, 39],
+    Middle: [56, 26, 58],
+    Ring: [41, 27, 84],
+    Pinky: [49, 30, 74],
+    Thumb: [28.2, 18.7, 19.6],
+  },
+  Right: {
+    ...curl,
+    Index: [32, 26, 40],
+    Thumb: [31.2, 17.7, 19.6],
+  },
+}
 // Fit the smaller oval winding on Vela, from knuckle to fingertip.
 const bowGrip = {
   Index: [36.24, 24.08, 53.57],
@@ -49,6 +64,7 @@ function makeFingers(nodes) {
           name,
           axis,
           a: angle * rad,
+          twin: twinGrip[side][name][i] * rad,
           grip: (sign === 1 ? bowHook : bowGrip)[name][i] * rad,
           right: sign === 1,
           thumb: name === 'Thumb',
@@ -74,7 +90,7 @@ function makeFingers(nodes) {
         pluck = Math.max(pluck, smooth(-0.06, 0.006, age) * (1 - smooth(0.008, 0.094, age)))
       }
     }
-    for (const { bone, name, axis, a, grip, right, thumb, i } of digits) {
+    for (const { bone, name, axis, a, twin, grip, right, thumb, i } of digits) {
       const curl =
         g.vesper && active && right
           ? name === 'Index'
@@ -93,7 +109,8 @@ function makeFingers(nodes) {
             : g.twin || (right && (g.sword || g.staff))
               ? 1
               : curl * (thumb ? 0.43 : 1.21 - i * 0.14)
-      bone.quaternion.copy(bone.base).multiply(q.setFromAxisAngle(axis, (g.bow ? grip : a) * w))
+      const angle = g.twin ? twin : g.bow ? grip : a
+      bone.quaternion.copy(bone.base).multiply(q.setFromAxisAngle(axis, angle * w))
     }
   }
 }

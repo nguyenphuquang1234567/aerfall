@@ -1,28 +1,28 @@
 import { prepareCurves, sampleCurve } from '../curves.js'
 
-// Elbow and forearm directions, sword bearing and elevation. Authored in
+// Elbow and forearm directions, sword bearing, elevation and palm roll. Authored in
 // the striking arm's frame, so the left hand can lead without a rig swap.
-const rest = [-0.62, -0.96, -0.31, -0.43, -0.74, 0.38, -69, -27]
-const float = [-0.72, -0.75, 0.11, -0.68, -0.23, 0.73, -83, 18]
-const wing = [-0.97, -0.13, -0.44, -0.92, 0.12, 0.3, -117, 9]
-const chase = [-0.71, -0.47, -0.79, -0.55, -0.34, -0.73, -133, -17]
-const high = [-0.71, 0.45, -0.23, 0.16, 0.93, 0.47, -93, 66]
-const wind = [-0.66, 0.1, -0.57, -0.96, 0.43, 0.21, -129, 33]
-const draw = [-0.86, -0.52, -0.14, -0.84, -0.42, 0.58, -114, -24]
-const point = [-0.09, -0.2, 1, 0.11, 0.13, 1, 1, 1]
-const chop = [-0.11, 0.21, 1, 0.17, 0.13, 0.94, 5, 17]
-const slash = [-0.13, -0.51, 1, 0.22, -0.32, 0.94, 6, -14]
-const over = [0.7, -0.18, 0.79, 0.97, -0.15, 0.34, 88, -11]
-const upper = [0.27, 0.43, 0.81, 0.73, 0.66, 0.41, 64, 48]
-const low = [0.5, -0.6, 0.77, 0.97, -0.23, 0.33, 73, -28]
-const parry = [-0.41, -0.79, 0.61, 0.54, 0.7, 0.6, 29, 49]
-const tuck = [-0.61, -0.67, -0.14, 0.68, -0.13, 0.61, 16, 15]
-const lock = [-0.64, -0.21, 0.34, 0.93, 0.47, 0.81, 38, 37]
-const press = [-0.44, -0.64, 0.69, 0.65, 0.31, 0.84, 23, 6]
-const run = [-0.64, -0.67, -0.51, -0.54, -0.53, -0.14, -121, -22]
+const rest = [-0.51, -0.94, -0.28, -0.46, -0.94, 0.3, -43, -30, 60]
+const float = [-0.62, -0.87, 0.23, -0.37, -0.42, 0.9, -31, 18, 90]
+const wing = [-0.97, -0.13, -0.44, -0.92, 0.12, 0.3, -117, 9, 146]
+const chase = [-1, -0.29, -0.7, -0.83, -0.25, -0.6, -133, -17, 43]
+const high = [-0.71, 0.45, -0.23, 0.16, 0.93, 0.47, -93, 66, 152]
+const wind = [-0.66, 0.1, -0.57, -0.96, 0.43, 0.21, -129, 33, 151]
+const draw = [-0.94, -0.37, -0.06, -0.87, -0.34, 0.58, -114, -24, 121]
+const point = [-0.27, -0.2, 1, 0.11, 0.13, 1, 1, 1, 124]
+const chop = [-0.29, 0.21, 1, 0.17, 0.13, 0.94, 5, 17, 126]
+const slash = [-0.34, -0.51, 1, 0.22, -0.32, 0.94, 6, -14, 109]
+const over = [-0.17, -0.18, 1, 0.68, -0.08, 0.88, 88, -11, 53]
+const upper = [-0.16, 0.4, 1, 0.46, 0.66, 0.77, 64, 48, 78]
+const low = [-0.16, -0.46, 1, 0.63, -0.19, 0.87, 73, -28, 49]
+const parry = [-0.51, -0.43, 0.98, 0.37, 0.62, 0.9, 29, 49, 116]
+const tuck = [-0.58, 0.08, 1, 0.42, 0.16, 0.86, 16, 23, 115]
+const lock = [-0.57, -0.25, 0.95, 0.65, 0.47, 0.87, 38, 37, 111]
+const press = [-0.53, -0.56, 1.1, 0.51, 0.31, 0.95, 23, 6, 117]
+const run = [-1, -0.49, -0.36, -0.73, -0.53, -0.14, -121, -22, 54]
 
 // Height, pitch, axial twist, bank, foot lead, width and weight transfer.
-// The last two channels carry turns through 360 and asymmetric knee folds.
+// Channels 18–20 carry continuous spin, knee fold and sideways weight shift.
 function key(t, h, p, y, b, z, w, x, right, left, spin = 0, knee = 0) {
   return [
     t,
@@ -42,10 +42,12 @@ function key(t, h, p, y, b, z, w, x, right, left, spin = 0, knee = 0) {
       right[7],
       left[6],
       left[7],
+      right[8],
+      left[8],
     ],
   ]
 }
-const ready = (t, spin = 0) => key(t, -0.084, 9, -21, 4, 0.21, 0.205, 0.024, rest, float, spin)
+const ready = (t, spin = 0) => key(t, -0.065, 7, -19, 2, 0.19, 0.191, 0.019, rest, float, spin)
 const tracks = {
   a: [
     ready(0),
@@ -58,11 +60,11 @@ const tracks = {
     key(0, -0.104, 15, 53, -9, -0.28, 0.26, -0.087, over, draw),
     key(0.059, -0.183, 18, 47, 9, -0.32, 0.255, -0.064, tuck, draw),
     key(0.148, -0.103, 12, -34, 12, 0.26, 0.239, 0.057, chase, point),
-    key(0.229, -0.044, 1, -49, 5, 0.28, 0.238, 0.085, low, upper),
+    key(0.229, -0.044, 1, -49, 5, 0.28, 0.238, 0.085, draw, upper),
     ready(0.42),
   ],
   c: [
-    key(0, -0.044, 1, -49, 5, 0.28, 0.238, 0.085, low, upper),
+    key(0, -0.044, 1, -49, 5, 0.28, 0.238, 0.085, draw, upper),
     key(0.062, -0.194, 16, -35, 8, 0.31, 0.29, 0.069, draw, parry),
     key(0.133, -0.133, 9, 31, -16, -0.19, 0.26, -0.065, point, wing),
     key(0.207, -0.054, -6, 51, -11, -0.21, 0.235, -0.063, upper, high),
@@ -155,19 +157,30 @@ export function twinPose(a, t, p, amount, phase) {
     p[3] -= 6 * a.turnSpeed || 0
     return
   }
-  const wave = Math.sin(phase * Math.PI * 2)
-  p[0] += 0.008 * Math.sin(2.7 * t) - amount * 0.054 * wave * wave
-  p[1] += 1.8 * Math.cos(t * 2.7) + 13 * amount
-  p[2] += amount * (21 - 16 * wave)
-  p[3] += amount * 6 * wave
-  p[5] -= 0.09 * amount
+  const breath = 2.7 * t
+  p[0] += 0.007 * Math.sin(breath)
+  p[1] += 1.3 * Math.cos(breath)
+  // Swing opposite the advancing leg. The forearm follows the elbow,
+  // then the blade follows the forearm.
+  const stride = Math.PI * 2 * phase
   for (let k = 0; k < 2; k++) {
-    const base = 6 + 6 * k,
-      stride = (k ? -1 : 1) * wave
-    for (let i = 0; i < 6; i++) p[base + i] += (run[i] - p[base + i]) * amount
-    p[base + 2] += stride * amount * 0.58
-    p[base + 5] += stride * amount * 0.39
-    p[21 + k * 2] += (-112 + stride * 14 - p[21 + k * 2]) * amount
-    p[22 + k * 2] += (-21 + stride * 6 - p[22 + k * 2]) * amount + 2.4 * Math.sin(t * 2.7 + k)
+    const side = k ? -1 : 1
+    const swing = side * Math.cos(stride - 0.69)
+    const reach = side * Math.cos(stride - 0.94)
+    const carry = side * Math.cos(stride - 1.13)
+    const i = 6 + 6 * k,
+      j = 21 + 2 * k
+    const pitch = -0.36 + 0.61 * swing
+    const bend = 0.69 + 0.47 * reach
+    p[i] += (-0.56 - p[i]) * amount
+    p[i + 1] += (-Math.cos(pitch) - p[i + 1]) * amount
+    p[i + 2] += (Math.sin(pitch) - p[i + 2]) * amount
+    p[i + 3] += (-0.47 - p[i + 3]) * amount
+    p[i + 4] += (-Math.cos(bend) - p[i + 4]) * amount
+    p[i + 5] += (Math.sin(bend) - p[i + 5]) * amount
+    p[j + 1] += 1.6 * Math.sin(breath + k)
+    p[j] += (-36 + 10 * carry - p[j]) * amount
+    p[j + 1] += (-13 - 5 * side + 17 * carry - p[j + 1]) * amount
+    p[25 + k] += (61 + 11 * reach - p[25 + k]) * amount
   }
 }

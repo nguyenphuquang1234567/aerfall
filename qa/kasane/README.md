@@ -10,7 +10,7 @@ Nightbloom has a long sword and spiralling cuts. Cindermaw banks hits, Viridia b
 
 [Combat](../../src/kasane/moves.js) advances the approach and the arc independently each tick. Lateral input still turns a cut at point-blank range. Returning with F borrows the marked bearing until the player steers. A strike must deal damage to open a cancel. A missed swing spends its cooldown. All three skills leave the player vulnerable. The standard dodge and the cinematic rules for ultimates remain in effect.
 
-[Pose curves](../../src/kasane/pose.js) drive the pelvis, spine, arms, sword bearings and changes of support. Both grips remain fixed on Liora’s existing hand bones. The [ankles](../../src/kasane/feet.js) are solved after blending the pelvis so a cancel can inherit a planted foot. Rapid pivots and uneven slopes can still produce some foot movement.
+[Pose curves](../../src/kasane/pose.js) drive the guard and cuts. Each [grip](../../src/kasane/rig.js) has its own palm roll and finger pose. The forearm carries the turn, with up to 16° of wrist bend in motion and 32° during a cut. The [running clip](../../src/gait.js) drives the shoulders, pelvis and legs. Each blade follows its elbow with a slight delay. When a cut starts mid-stride, the [ankles](../../src/kasane/feet.js) blend into the combat stance over 120 ms. Rapid pivots and uneven slopes can still produce some foot movement.
 
 ## Art and sound
 
@@ -21,11 +21,11 @@ Nightbloom has a long sword and spiralling cuts. Cindermaw banks hits, Viridia b
 
 ## Verification
 
-- The test suite passed 287 cases including 15 specific to Kasane. The uninterrupted Q → E → F → R sequence hit 17 times for 21,570 damage at 30, 60 and 120 Hz. Tests include opposite steering, missed attacks, cooldowns, interruption, changing targets, blocked paths and Vael’s collision radius.
+- The test suite passed 346 cases including 16 specific to Kasane. The uninterrupted Q → E → F → R sequence hit 17 times for 21,570 damage at 30, 60 and 120 Hz. Tests include running and sprint cadence, opposite steering, missed attacks, cooldowns, interruption, changing targets, blocked paths and Vael’s collision radius.
 - The live Chrome training captures include a four-hit opener and dodge. Keyboard and emulated touch each produced 21 hits, 23,220 damage, all 14 decoded cues, a peak of five effect draws and zero effect draws after recovery. The recordings include the live Web Audio mix. The Ilyra excerpt used real-time key input and dealt 35,939 damage. Liora finished the excerpt at 16,460 of 18,640 HP.
 - The [Vael check](vael.jpg) used a stationary boss spawned near the player in Expeditions. Holding J landed four hits for 1,211 damage. Q, E and F brought the total to 14 hits for 9,320. A separate two-enemy encounter exercised a change of lock during Q.
-- The rig check sampled 4,069 frames. Maximum hand-to-grip distance error was below 0.000001 m. The lowest sampled boot vertex on the terrace was 3 mm above the floor at 60 Hz. No invalid effect positions or buffer overruns were observed. Frame review included landscape, portrait, reduced motion and disabled bloom. Touch tests used Chrome emulation.
-- The offline and production checks open Training, Expeditions and all six Boss Rift title cards, verify the eight weapon choices and confirm Q damages each boss. These are short encounter checks. The clips are local build outputs, regenerated with the commands below.
+- The [rig check](measure.mjs) sampled 4,699 frames including a running attack. Peak wrist bend was 15.96° in the run and 31.95° across all samples. The nearest vertices of all ten fingertips lay 15.46–16.50 mm from the grip axis in the idle guard. Maximum hand-to-grip distance error stayed below 0.000001 m. No invalid effect positions or buffer overruns were observed.
+- The offline check reads hits and damage from the combo display because the training dummy is immortal. Keyboard and emulated touch both produced 17 hits and 21,570 damage. The arena script also checks the ten weapon choices and Q damage in short boss encounters. The clips are local build outputs.
 
 Run from the project root with Chrome installed. Start Vite on port 5192 for the development captures. The video scripts also use FFmpeg.
 

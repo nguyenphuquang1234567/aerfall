@@ -27,7 +27,7 @@ import { Venom, viridiaMoves, venomLife, venomBonus } from './viridia.js'
 import { vesperMoves } from './vesper.js'
 import { tideMoves } from './tideglass.js'
 import { swordMoves } from './nightbloom.js'
-import { Gait, runSpeed, bowStride } from './gait.js'
+import { Gait, runSpeed, bowStride, twinStride } from './gait.js'
 export const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x))
 export const smooth = (a, b, x) => {
   const t = clamp((x - a) / (b - a))
@@ -583,7 +583,8 @@ export class Combat {
       this.z *= s
     }
     const travel = a ? 0 : Math.hypot(this.x - startX, this.z - startZ)
-    this.gait.advance(travel, dt, moving, this.emit, this.bow ? bowStride : undefined)
+    const stride = this.bow ? bowStride : this.twin ? twinStride : undefined
+    this.gait.advance(travel, dt, moving, this.emit, stride)
     return dt
   }
 }

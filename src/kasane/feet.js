@@ -1,10 +1,22 @@
+import { Vector3 as V, Quaternion } from 'three'
 import { clamp, smooth } from '../combat'
 const { sin, cos, hypot, PI, abs, min, max } = Math
 
 // Each grounded sole holds a world position (including floating arena origin).
 // Once the hip leaves its support polygon, swing the trailing foot ahead.
 // During a bound, the ankles tuck up and both are free to seek the next plant.
-export function footwork() {
+export function footwork(nodes, skin) {
+  const soles = []
+  const pos = skin.geometry.attributes.position
+  for (let i = 0; i < pos.count; i++) if (pos.getY(i) < 0.012) soles.push(i)
+  const angle = new Quaternion(),
+    temp = new V()
+  const steps = [nodes.RightFoot, nodes.LeftFoot].map((foot) => ({
+    foot,
+    ankle: new V(),
+    inv: foot.rest.clone().invert(),
+    pitch: 0,
+  }))
   const feet = [-1, 1].map((s) => ({ s, x: 0, z: 0, lift: 0, startX: 0, startZ: 0 }))
   let px = 0,
     pz = 0,
@@ -15,6 +27,41 @@ export function footwork() {
   return {
     reset() {
       valid = false
+    },
+    stride(run, twin) {
+      // Compensate for lost sole height when folding between the wide
+      // guard and the narrow run. The rig uses centimetres.
+      nodes.Hips.position.y += run * (0.35 + (1 - run) * 8)
+      nodes.Spine.rotation.x += 0.1 * run
+      nodes.neck.rotation.x -= 0.081 * run
+      // During a partial stride the planted ankle and the clip can disagree
+      // on toe pitch. Correct only penetration, preserving the flight phase.
+      if (twin && run < 1) {
+        for (const { foot } of steps) foot.updateWorldMatrix(true, true)
+        let low = 0
+        for (const i of soles)
+          low = min(low, skin.getVertexPosition(i, temp).applyMatrix4(skin.matrixWorld).y)
+        nodes.Hips.position.y -= low * 100
+      }
+      for (const step of steps) {
+        step.foot.getWorldPosition(step.ankle)
+        step.foot.getWorldQuaternion(angle).multiply(step.inv)
+        temp.set(0, 0, 1).applyQuaternion(angle)
+        step.pitch = Math.atan2(-temp.y, temp.z)
+      }
+    },
+    land(w) {
+      // Fade ankle targets instead of knee rotations when an attack
+      // starts mid-stride. Keep the toe clear until the heel comes down.
+      for (let i = 0; i < 2; i++) {
+        const { ankle, pitch } = steps[i],
+          o = feet[i]
+        o.localX += (ankle.x - o.localX) * w
+        o.localZ += (ankle.z - o.localZ) * w
+        o.height += (ankle.y - (i ? 0.165 : 0.155) - o.height) * w
+        o.pitch += (pitch - o.pitch) * w
+        o.height = Math.max(o.height, 0.155 * Math.abs(Math.sin(o.pitch)))
+      }
     },
     solve(g, p, dt, amount) {
       const x = g.x + (g.field?.ox ?? 0),

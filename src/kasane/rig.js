@@ -26,6 +26,8 @@ function grip(nodes, blade, s) {
   )
   const basis = new T.Quaternion().setFromRotationMatrix(axes)
   socket.quaternion.copy(bind).multiply(basis)
+  // Centre the winding between the left palm and knuckles (rig units are cm).
+  if (s > 0) socket.translateX(0.3)
   basis.invert()
   socket.scale.setScalar(100)
   blade.castShadow = true
@@ -43,7 +45,10 @@ function grip(nodes, blade, s) {
     z = new V(),
     frame = new T.Quaternion(),
     world = new T.Quaternion()
-  const prior = new T.Quaternion()
+  const prior = new T.Quaternion(),
+    swing = new T.Quaternion(),
+    // The forearm's actual bind axis differs slightly from the palm's X axis.
+    neutral = new T.Quaternion().setFromUnitVectors(arm.axis, new V(s, 0, 0)).multiply(arm.rest)
   let last,
     blend = 0,
     visible = false
@@ -69,11 +74,12 @@ function grip(nodes, blade, s) {
       const az = -s * p[index] * rad
       const el = Math.max(p[index + 1] * rad, Math.asin(clamp((0.154 - center.y) / 1.07, -1, 1)))
       y.set(sin(az) * cos(el), sin(el), cos(az) * cos(el))
-      // Transport the blade frame along the cut, with the palm pronating
-      // toward the elbow. The blade never spins independently of the fingers.
-      x.set(s * cos(az), 0, -s * sin(az)).addScaledVector(armDir, 0.68)
-      z.crossVectors(x, y).normalize()
-      x.crossVectors(y, z).normalize()
+      // Define the hand across the grip explicitly. A cross product with the
+      // forearm alone loses its direction when thrusting along the blade.
+      const tilt = p[s < 0 ? 25 : 26] * rad
+      x.set(s * cos(az), 0, -s * sin(az)).multiplyScalar(cos(tilt))
+      x.addScaledVector(z.set(sin(az) * sin(el), -cos(el), cos(az) * sin(el)), sin(tilt))
+      z.crossVectors(x, y)
       frame.setFromRotationMatrix(axes.makeBasis(x, y, z)).multiply(basis)
       // Limit wrist speed against the last displayed frame. Slerping from a
       // fixed start to a moving endpoint can flip hemispheres at 180 degrees.
@@ -87,9 +93,18 @@ function grip(nodes, blade, s) {
       visible = true
       last = a
       prior.copy(frame)
-      // Put axial twist on the forearm. Preserve its direction and length.
+      // Carry the remaining rotation on the forearm instead of bending the
+      // glove back at the wrist. The hand and blade always share one frame.
       x.set(s, 0, 0).applyQuaternion(frame)
-      world.setFromUnitVectors(x, armDir).multiply(frame).multiply(arm.rest)
+      const angle = x.angleTo(armDir)
+      const flex = a ? smooth(0, 0.058, a.t) * smooth(0, 0.09, g.moves[a.id].length - a.t) : 0
+      const limit = (16 + 16 * flex) * rad
+      swing.setFromUnitVectors(x, armDir)
+      world
+        .identity()
+        .slerp(swing, angle > 0 ? (Math.tanh(angle / limit) * limit) / angle : 1)
+        .multiply(frame)
+        .multiply(neutral)
       arm.quaternion.copy(arm.parent.getWorldQuaternion(frameScratch).invert()).multiply(world)
       hand.quaternion.copy(world.invert()).multiply(frame).multiply(hand.rest)
     },

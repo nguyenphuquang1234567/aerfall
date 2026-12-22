@@ -56,6 +56,24 @@ test('Both blades use their own action set, and every requested cue ships as ste
     if (key !== 'dash') assert.equal(m.hit.length, m.hands.length)
   }
 })
+test('Kasane carries the blades in step without changing run or sprint speed', () => {
+  for (const hz of [30, 60, 120]) {
+    for (const Type of [Combat, Expedition]) {
+      const { g } = fight(Type)
+      const steps = []
+      g.emit = (event, side) => {
+        if (event === 'step') steps.push(side)
+      }
+      const sprint = Type === Expedition
+      const speed = sprint ? 7.9 : 5.3
+      g.vz = -speed
+      for (let i = 0; i < hz; i++) g.tick(1 / hz, 0, -1, false)
+      assert(Math.abs(g.gait.speed - speed) < 1e-6)
+      assert(Math.abs(g.gait.phase - (sprint ? 0.2 : speed / 3.32 - 1)) < 1e-6)
+      assert.deepEqual(steps, sprint ? ['left', 'right', 'left', 'right'] : ['left', 'right', 'left'])
+    }
+  }
+})
 for (const hz of [30, 60, 120]) {
   test('Kasane opens on the flank and closes exactly once at ' + hz + ' Hz', () => {
     const { g, hits, cues } = fight()

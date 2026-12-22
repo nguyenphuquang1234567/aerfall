@@ -261,11 +261,12 @@ export function makeHero(
   const bones = Object.values(nodes),
     prev = bones.map((n) => n.quaternion.clone()),
     prevHip = nodes.Hips.position.clone()
-  const scarf = streamers(scene, model.getObjectByProperty('isSkinnedMesh', true))
+  const skin = model.getObjectByProperty('isSkinnedMesh', true)
+  const scarf = streamers(scene, skin)
   const hammer = makeHammer(fulmen, scene, nodes)
   const bow = makeBow(vela, cetus, nodes)
   const twin = makeTwin(kasane, nodes),
-    feet = footwork()
+    feet = footwork(nodes, skin)
   const blade = makeSword(weapon, nodes),
     yozora = lantern && makeLantern(lantern, ctrl),
     cinder = makeCinder(lions, scene, nodes),
@@ -306,6 +307,7 @@ export function makeHero(
       const a = g.action,
         t = g.time
       const down = g.field?.down || 0
+      const clipStride = g.bow || g.twin
       if (down && !fallen) {
         spinAtHit = Math.atan2(sin(lastSpin), cos(lastSpin))
         side = sin(g.field.hurtDir - g.yaw) < 0 ? -1 : 1
@@ -316,7 +318,7 @@ export function makeHero(
       }
       if (last !== a || lastKit !== g.kit || (down && !fallen)) {
         if (g.hammer && !down && a) a.spinFrom = Math.atan2(sin(lastSpin), cos(lastSpin))
-        plantTime = g.bow && a && lastKit === g.kit && !last && runAmount > 0.01 ? 0.12 : 0
+        plantTime = clipStride && a && lastKit === g.kit && !last && runAmount > 0.01 ? 0.12 : 0
         lastKit = g.kit
         last = a
         crossfade = a?.id === 'dash' ? 0.045 : 0.09
@@ -333,7 +335,7 @@ export function makeHero(
       const speed = g.gait.speed
       const strideResponse = g.hammer ? 14 : 23
       runAmount = a ? 0 : lerp(runAmount, clamp(speed / 4.3), 1 - Math.exp(-dt * strideResponse))
-      if (g.bow && (runAmount < 0.001 || runAmount > 0.999)) runAmount = Math.round(runAmount)
+      if (clipStride && (runAmount < 0.001 || runAmount > 0.999)) runAmount = Math.round(runAmount)
       if (g.hammer) hammerPose(g, p, runAmount, g.gait.phase)
       else if (g.bow) bowPose(a, t, p, runAmount, g.gait.phase)
       else if (g.twin) twinPose(a, t, p, runAmount, g.gait.phase)
@@ -359,8 +361,10 @@ export function makeHero(
         euler.set(-p[1] * rad * 0.45, -p[2] * rad * (g.bow ? 0.84 : 0.58), -p[3] * rad * 0.31),
       )
       model.updateWorldMatrix(true, true)
-      nodes.Spine.getWorldQuaternion(bodyQ)
-      if (!g.bow || down) {
+      const flying = smooth(0, 3, g.field?.lift || 0)
+      const carryTwin = g.twin && runAmount && !flying && !down
+      if ((!g.bow && !carryTwin) || down) {
+        nodes.Spine.getWorldQuaternion(bodyQ)
         arm(nodes, true, p)
         arm(nodes, false, p)
       }
@@ -382,7 +386,6 @@ export function makeHero(
         arm.quaternion.slerp(oldArm, 1 - runAmount)
         fore.quaternion.slerp(oldFore, 1 - runAmount)
       }
-      const flying = smooth(0, 3, g.field?.lift || 0)
       if (flying) {
         for (const sign of [-1, 1]) {
           const side = sign === -1 ? 'Right' : 'Left'
@@ -408,16 +411,21 @@ export function makeHero(
       if (plants) {
         if (plantTime > 0) {
           plantTime = Math.max(0, plantTime - dt)
-          bow.land(plants, smooth(0, 0.12, plantTime))
+          feet.land(smooth(0, 0.12, plantTime))
         }
         leg(nodes, true, p, plants[1])
         leg(nodes, false, p, plants[0])
       }
       // Fade from planted combat feet into the rig's coordinated pelvis,
-      // shoulder and foot tracks before solving Vela's hand targets.
-      if (g.bow && runAmount && !down) {
+      // shoulder and foot tracks before solving the weapon arms.
+      if (clipStride && runAmount && !down) {
         run(g.gait.phase, runAmount)
-        bow.stride(runAmount)
+        feet.stride(runAmount, g.twin)
+        if (carryTwin) {
+          nodes.Spine.getWorldQuaternion(bodyQ)
+          arm(nodes, true, p)
+          arm(nodes, false, p)
+        }
       }
       if (g.hammer && !down && runAmount > 0.001) {
         run(g.gait.phase, runAmount)
