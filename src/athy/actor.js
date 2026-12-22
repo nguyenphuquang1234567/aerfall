@@ -153,7 +153,17 @@ export function princess(scene, model) {
   float mask=1.-smoothstep(.52,.59,bindPos.y)*(1.-smoothstep(.085,.116,abs(bindPos.x)))*smoothstep(.07,.112,bindPos.z);
   vec3 shade=mix(vec3(.69,.64,.79),vec3(1.02,.98,.95),smoothstep(-.26,.14,n.y-.35*n.x));
   shade*=mix(vec3(1.),vec3(.75,.79,.97),atDusk);
-  outgoingLight=mix(diffuseColor.rgb,diffuseColor.rgb*shade + edge*(vec3(.24,.15,.056)+atRim*vec3(.64,1.29,1.8)) + vec3(.87,.33,.1)*atHit,mask);
+  // The atlas includes a stray contour across the inner thighs. Restrict
+  // its colour correction to that skin patch, clear of the stocking trim.
+  vec3 base=diffuseColor.rgb;
+  if (abs(bindPos.x)<.105 && bindPos.y>-.18 && bindPos.y<-.012 && bindPos.z>.065 && bindPos.z<.174) {
+    vec3 skin=vec3(.695,.367,.379)-bindPos.y*vec3(.77,.674,.55)
+      +(bindPos.z-.09)*vec3(.546,.89,.813);
+    float fade=smoothstep(-.18,-.153,bindPos.y)*(1.-smoothstep(-.035,-.012,bindPos.y))
+      *smoothstep(.065,.091,bindPos.z)*(1.-smoothstep(.078,.105,abs(bindPos.x)));
+    base=mix(base,skin,fade);
+  }
+  outgoingLight=mix(base,base*shade + edge*(vec3(.24,.15,.056)+atRim*vec3(.64,1.29,1.8)) + vec3(.87,.33,.1)*atHit,mask);
   #include <opaque_fragment>`,
       )
   }

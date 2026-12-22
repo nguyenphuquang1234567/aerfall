@@ -1,4 +1,4 @@
-"""Check the posed stockings and shoes against both skirt LODs from qa/athy/posture.mjs."""
+"""Check hip and leg deformation and skirt clearance in qa/athy/posture.mjs poses."""
 
 import json
 from pathlib import Path
@@ -6,6 +6,7 @@ import numpy as np
 from scipy.spatial import cKDTree
 from scipy.spatial.transform import Rotation
 from glb import GLB
+from leg_weights import leg_surface
 
 
 def smooth(a, b, x):
@@ -41,32 +42,56 @@ def bounds(tri):
     return center, np.linalg.norm(tri - center[:, None], axis=2).max(1)
 
 
-def intersects(a, b):
+def intersects(a, b, shared_surface=None):
     # Cull by enclosing spheres, then check both sets of edges exactly.
     ca, ra = bounds(a)
-    cb, rb = bounds(b)
+    cb, rb = (ca, ra) if shared_surface is not None else bounds(b)
     candidates = cKDTree(ca).query_ball_point(cb, rb + ra.max())
     i = np.concatenate(candidates).astype(int)
     if not len(i):
         return False
     j = np.repeat(np.arange(len(b)), [len(r) for r in candidates])
+    if shared_surface is not None:
+        keep = i < j
+        i, j = i[keep], j[keep]
     near = np.linalg.norm(ca[i] - cb[j], axis=1) <= ra[i] + rb[j]
-    first, second = a[i[near]], b[j[near]]
+    i, j = i[near], j[near]
+    if shared_surface is not None:
+        # Faces meeting along a vertex or a split UV seam are neighbours.
+        adjacent = (shared_surface[i, :, None] == shared_surface[j, None, :]).any((1, 2))
+        i, j = i[~adjacent], j[~adjacent]
+    first, second = a[i], b[j]
     return crosses(first, second) or crosses(second, first)
 
 
 g = GLB("public/assets/athanasia.glb")
 p, ids, weights = g.a("POSITION"), g.a("JOINTS_0"), g.a("WEIGHTS_0")
 x, y, z = p.T
-stocking = ((ids >= 16) & (ids <= 23) & (weights > 0)).any(1)
+stocking = leg_surface(p, g.a("idx"))
+# Select by surface, not by assigned bone. A thigh vertex accidentally
+# painted entirely onto the pelvis must still be part of this test.
+shaft = []
+for side, femur in [(1, 16), (-1, 20)]:
+    rows = np.flatnonzero(stocking & (side * x > 0) & (y >= -0.25) & (y <= 0.010))
+    assert len(rows) > 200 and y[rows].max() > 0
+    loose = (ids[rows, 0] != femur) | (weights[rows, 0] != 1)
+    assert not loose.any(), f"{loose.sum()} thigh vertices do not follow femur {femur}"
+    shaft.append((rows, femur))
 levels = []
+hips = []
 for index in [g.a("idx"), g.acc(g.doc["meshes"][0]["extras"]["farIndex"])]:
     tri = index.reshape(-1, 3)
-    # Exclude the welded attachment high inside the bodice.
-    leg = stocking[tri].all(1) & (y[tri].max(1) < -0.075)
+    leg = stocking[tri].all(1)
     skirt = ~stocking[tri].any(1) & (y[tri].min(1) < 0.13)
     levels.append((tri[leg], tri[skirt]))
     assert leg.sum() > 4000 and skirt.sum() > 50000
+    # Include the entire transition and the faces joining it to the torso.
+    patch = tri[stocking[tri].any(1) & (y[tri].min(1) > -0.26)]
+    a, b, c = p[patch].transpose(1, 0, 2)
+    normal = np.cross(b - a, c - a)
+    assert np.all(np.linalg.norm(normal, axis=1) > 0)
+    _, welded = np.unique(p[patch.ravel()], axis=0, return_inverse=True)
+    hips.append((patch, normal, welded.reshape(patch.shape)))
 
 # Match the radius correction in the vertex shader, using the relative
 # rotation of the thigh and shin from the exported skin matrices.
@@ -97,7 +122,7 @@ def rings(faces):
     for side in (-1, 1):
         a = faces[(x[faces] * side > 0).all(1)]
         b = np.roll(a, -1, axis=1)
-        for h in np.arange(-0.14, -0.701, -0.01):
+        for h in np.arange(-0.01, -0.701, -0.01):
             hits = (y[a] > h) != (y[b] > h)
             i, j = a[hits], b[hits]
             assert len(i) > 4 and len(i) % 2 == 0
@@ -132,7 +157,7 @@ def segments(faces):
     parts = []
     for sign in (1, -1):
         leg = (x[triangles] * sign > 0).all(1)
-        for high, low in [(-0.14, -0.263), (-0.263, -0.455), (-0.455, -0.70)]:
+        for high, low in [(-0.01, -0.263), (-0.263, -0.455), (-0.455, -0.70)]:
             t = triangles[leg & (mid <= high) & (mid > low)]
             edges = np.stack((t, np.roll(t, -1, axis=1)), axis=-1).reshape(-1, 2)
             _, first, count = np.unique(np.sort(edges, axis=1), axis=0,
@@ -164,6 +189,7 @@ section_error = [rings(legs) for legs, _ in levels]
 volume_error = [segments(legs) for legs, _ in levels]
 worst = [0.0, 0.0]
 volume_drift = np.zeros((2, 6))
+drift = 0.0
 
 # Reproduce the train and the two front panels from src/athy/actor.js.
 hem = smooth(0.06, 0.82, -y) * np.maximum(smooth(0.14, 0.36, abs(x)), 1 - smooth(-0.14, 0.008, z))
@@ -186,7 +212,26 @@ for name, t, (wind, clock), (left, right), skin in poses:
     q[:, 1] += hem * wind * (0.24 + 0.059 * wave) + 0.21 * reach
     q[:, 2] += -hem * wind * (0.23 + 0.067 * wave) + 0.68 * reach
     assert np.isfinite(q).all()
+    for rows, femur in shaft:
+        m = matrices[femur]
+        rigid = p[rows] @ m[:3, :3] + m[3, :3]
+        error = np.linalg.norm(q[rows] - rigid, axis=1).max()
+        assert error < 1e-6, f"Thigh separated from femur during {name} at {t:.3f}s"
+        drift = max(drift, error)
     for k_lod, (legs, cloth) in enumerate(levels):
+        # A skin fold can turn a triangle inside out without touching cloth.
+        # Compare the geometric normal to its expected skinned direction.
+        patch, normal, welded = hips[k_lod]
+        surface = q[patch]
+        a, b, c = surface.transpose(1, 0, 2)
+        rotation = np.einsum("fij,fijab->fab", weights[patch], matrices[ids[patch], :3, :3])
+        expected = np.einsum("fi,fij->fj", normal, rotation)
+        assert np.all(dot(expected, np.cross(b - a, c - a)) > 0), (
+            f"Hip or thigh face flipped during {name} at {t:.3f}s, LOD {k_lod}"
+        )
+        assert not intersects(surface, surface, welded), (
+            f"Hip or thigh self-intersection during {name} at {t:.3f}s, LOD {k_lod}"
+        )
         if name == "foil":
             worst[k_lod] = max(worst[k_lod], section_error[k_lod](q))
             volume_drift[k_lod] = np.maximum(volume_drift[k_lod], volume_error[k_lod](q))
@@ -200,6 +245,7 @@ for name, t, (wind, clock), (left, right), skin in poses:
         if mask.any() and intersects(a, q[cloth[mask]]):
             raise AssertionError(f"{name} at {t:.3f}s, {len(cloth)} cloth faces")
 print(f"No leg/skirt intersections across {len(poses)} poses at both detail levels")
+print(f"No inverted or intersecting hip or thigh faces. Maximum thigh drift {drift:.3g} model units")
 print("Gambit maximum section area change, near and far", [f"{v:.3%}" for v in worst])
 print("Gambit maximum thigh, knee and calf volume changes", [
     f"{v:.3%}" for v in volume_drift.reshape(-1, 3).max(0)

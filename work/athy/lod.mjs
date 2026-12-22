@@ -14,8 +14,8 @@ for (let i = 0; i < lock.length; i++) {
   const z = pos[i * 3 + 2]
   // Keep the thigh, hinge and calf rings on both levels so distant triangles
   // cannot span the entire transition between two differently weighted bones.
-  const stocking = y < -0.075 && y > -0.755 && x < 0.15 && z > 0 && z < 0.174
-  lock[i] = +(stocking || y > 0.54 || (y > 0.24 && x > 0.58))
+  const leg = y < 0.107 && y > -0.755 && x < 0.157 && z > -0.002 && z < 0.174
+  lock[i] = +(leg || y > 0.54 || (y > 0.24 && x > 0.58))
   attrib.set(normals.subarray(i * 3, i * 3 + 3), 5 * i)
   attrib.set(uv.subarray(i * 2, i * 2 + 2), 5 * i + 3)
 }

@@ -214,7 +214,7 @@ weights = np.take_along_axis(w, ji, axis=1)
 cutoff = np.partition(w, -5, axis=1)[:, -5, None]
 weights *= ease(0.0, np.maximum(cutoff, 0.00001), weights - cutoff)
 weights /= weights.sum(1)[:, None]
-fit_legs(pos, ji, weights)
+fit_legs(pos, tri, ji, weights)
 assert np.allclose(weights.sum(1), 1) and weights.min() >= 0
 print("joint totals", (ji.shape, weights.shape))
 # A second index set references the same buffers and atlas.
