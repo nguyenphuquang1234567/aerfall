@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1" />
+    <title>Athanasia · 4K</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        min-height: 100dvh;
+        --gold: #f9d89c;
+        --glass: rgba(30, 20, 32, 0.87);
+        margin: 0;
+        color: #faeddb;
+        overflow: hidden;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        background: #211925;
+        color-scheme: dark;
+      }
+      main {
+        position: absolute;
+        inset: 0;
+        display: flex;
+      }
+      #stage,
+      #ref {
+        position: relative;
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+      }
+      #stage {
+        background: radial-gradient(
+          ellipse at 50% 46%,
+          #695160 0,
+          #43313f 40%,
+          #271e2c 72%,
+          #18151f 100%
+        );
+      }
+      canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+        cursor: grab;
+        touch-action: none;
+        position: absolute;
+        inset: 0;
+      }
+      canvas:active {
+        cursor: grabbing;
+      }
+      #ref {
+        display: none;
+        background: #fff;
+        border-right: 1px solid #c19a66;
+      }
+      #ref img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        user-select: none;
+        pointer-events: none;
+      }
+      .compare #ref {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .compare .hint {
+        display: none;
+      }
+      #ref.dark {
+        background: #26222a;
+      }
+      #ref img {
+        position: relative;
+        flex: none;
+        max-width: none;
+      }
+      .compare .name {
+        opacity: 0;
+      }
+      .name,
+      .tools,
+      .bar,
+      .zoom,
+      .hint,
+      #load {
+        position: absolute;
+        z-index: 3;
+      }
+      .name {
+        left: 3.6vw;
+        top: 4.5vh;
+        pointer-events: none;
+        line-height: 1;
+        text-align: center;
+      }
+      .name div {
+        font:
+          italic 44px Georgia,
+          'Times New Roman',
+          serif;
+        letter-spacing: -1.8px;
+        color: #ffebc6;
+        text-shadow: 0 2px 14px #2e111e80;
+      }
+      .name small {
+        font:
+          500 10px/1.7 -apple-system,
+          sans-serif;
+        letter-spacing: 0.35em;
+        color: #eab885;
+      }
+      .name svg {
+        height: 26px;
+        width: 58px;
+        color: #ffd280;
+        margin-bottom: 2px;
+      }
+      button,
+      nav {
+        border-radius: 24px;
+        border: 1px solid #edc98d42;
+        background: var(--glass);
+        box-shadow: 0 5px 22px #120b1824;
+        backdrop-filter: blur(12px);
+      }
+      button {
+        font:
+          500 14px/1 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+        color: inherit;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        cursor: pointer;
+        min-width: 38px;
+        min-height: 38px;
+        white-space: nowrap;
+        padding: 10px 16px;
+        transition:
+          background 0.09s,
+          color 0.09s;
+      }
+      button:hover {
+        background: #644359;
+      }
+      button:focus-visible {
+        outline: 2px solid white;
+      }
+      button[aria-pressed='true'] {
+        background: #ffe0a5;
+        color: #421e2a;
+      }
+      svg {
+        width: 18px;
+        height: 18px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.6;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        flex: none;
+      }
+      .tools {
+        right: 2.7vw;
+        top: 4.4vh;
+        display: flex;
+        gap: 8px;
+      }
+      .bar {
+        display: flex;
+        gap: 9px;
+        align-items: center;
+        bottom: max(24px, 4.5vh);
+        left: 50%;
+        transform: translateX(-50%);
+      }
+      nav {
+        display: flex;
+        padding: 4px;
+        gap: 1px;
+      }
+      nav button {
+        border: 0;
+        background: transparent;
+        box-shadow: none;
+        backdrop-filter: none;
+      }
+      #spin {
+        min-height: 48px;
+        min-width: 48px;
+      }
+      .zoom {
+        right: 2.7vw;
+        top: 50%;
+        transform: translateY(-50%);
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+      }
+      .zoom button {
+        padding: 0;
+        width: 41px;
+        height: 41px;
+        font-size: 21px;
+        font-weight: 300;
+      }
+      .hint {
+        bottom: 5.9vh;
+        font-size: 12px;
+        left: 2.7vw;
+        color: #cebac0;
+        pointer-events: none;
+      }
+      #load {
+        inset: 0;
+        background: #211925;
+        display: grid;
+        place-items: center;
+        color: #ffe0a5;
+        font:
+          italic 28px Georgia,
+          serif;
+      }
+      body[data-ready='true'] #load {
+        display: none;
+      }
+      @media (max-width: 1090px) {
+        .hint {
+          display: none;
+        }
+        .name div {
+          font-size: 32px;
+        }
+        .tools button span {
+          display: none;
+        }
+        .tools button {
+          padding: 10px;
+        }
+      }
+      @media (max-width: 690px) {
+        .name {
+          top: 21px;
+          left: 16px;
+        }
+        .name div {
+          font-size: 25px;
+        }
+        .name small {
+          font-size: 7px;
+        }
+        .name svg {
+          display: none;
+        }
+        .tools {
+          top: 18px;
+          right: 14px;
+          gap: 5px;
+        }
+        .bar {
+          gap: 5px;
+          bottom: 22px;
+        }
+        .bar button {
+          font-size: 12px;
+          padding: 9px;
+        }
+        .bar #spin {
+          min-width: 41px;
+          min-height: 41px;
+        }
+        .bar #spin span {
+          display: none;
+        }
+        .zoom {
+          top: auto;
+          bottom: 94px;
+          transform: none;
+          right: 12px;
+        }
+        .zoom button {
+          width: 35px;
+          height: 35px;
+        }
+        .compare main {
+          flex-direction: column;
+        }
+        .compare #ref {
+          border: 0;
+          border-bottom: 1px solid #f3bf78;
+        }
+        .compare .zoom {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div id="ref"><img alt="Hình thiết kế gốc" draggable="false" /></div>
+      <section id="stage" aria-label="Mô hình 3D xoay được"></section>
+    </main>
+    <div class="name">
+      <svg viewBox="0 0 58 26">
+        <path d="M9 21 4 7l13 9L28.8 2 41 16 54 7l-5 14q-20-4-40 0ZM10 24q19-4 38 0M29 7l-4 5 4 4 4-4Z" />
+        <path d="M14 6l2 3-2 3-2-3ZM44 6l2 3-2 3-2-3Z" fill="currentColor" />
+      </svg>
+      <div>Athanasia</div>
+      <small>ROYAL &nbsp; · &nbsp; 4K</small>
+    </div>
+    <div class="tools">
+      <button id="clay" title="Mesh xám" aria-label="Mesh xám" aria-pressed="false">
+        <svg viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7L12 2M3 7l9 5 9-5M12 12v10" /></svg
+        ><span>Mesh xám</span>
+      </button>
+      <button id="light" title="Bật ánh sáng 3D" aria-label="Ánh sáng 3D" aria-pressed="false">
+        <svg viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2" /></svg
+        ><span>Ánh sáng</span>
+      </button>
+      <button
+        id="compare"
+        title="Đối chiếu với ảnh mẫu"
+        aria-label="Đối chiếu với ảnh mẫu"
+        aria-pressed="false"
+      >
+        <svg viewBox="0 0 24 24">
+          <rect x="2" y="4" width="20" height="16" rx="3" />
+          <path d="M12 2v20m-9-6 4-4 5 5m0-3 4-5 6 6" /></svg
+        ><span>Ảnh gốc</span>
+      </button>
+    </div>
+    <div class="zoom">
+      <button id="plus" aria-label="Phóng to">+</button
+      ><button id="reset" title="Đặt lại góc" aria-label="Đặt lại góc">
+        <svg viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 1 7M3 4v6h6" /></svg></button
+      ><button id="minus" aria-label="Thu nhỏ">−</button>
+    </div>
+    <div class="hint">Kéo để xoay &nbsp; · &nbsp; Cuộn để thu phóng</div>
+    <div class="bar">
+      <nav aria-label="Góc nhìn">
+        <button id="face">Cận mặt</button><button id="bust">Chân dung</button
+        ><button id="body">Toàn thân</button><button id="back">Sau lưng</button>
+      </nav>
+      <button id="spin" aria-label="Tự xoay" title="Tự xoay" aria-pressed="false">
+        <svg viewBox="0 0 24 24">
+          <path
+            d="M9 16C4.7 15.6 2 14 2 12c0-2.4 4.5-4.4 10-4.4S22 9.6 22 12c0 1.7-2 3.2-5.5 4M7 12l4 4-4 4"
+          /></svg
+        ><span>Tự xoay</span>
+      </button>
+    </div>
+    <div id="load">Athanasia…</div>
+    <!--payload-->
+  </body>
+</html>

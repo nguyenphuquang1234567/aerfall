@@ -1,0 +1,2 @@
+-r ../nemi-texture/requirements.txt
+rectpack==0.2.2
