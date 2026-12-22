@@ -22,6 +22,10 @@ try {
       body.position.clone().setFromMatrixPosition(joint.matrixWorld).applyMatrix4(inv)
     const flex = ([hip, knee, foot]) =>
       (180 / Math.PI) * knee.clone().sub(hip).angleTo(foot.clone().sub(knee))
+    // Outward thigh angle from the fore-aft plane through its own socket.
+    // A long fencing step can separate the boots without flaring the knees.
+    const abduction = ([hip, knee], i) =>
+      (180 / Math.PI) * Math.asin(((i ? -1 : 1) * (knee.x - hip.x)) / hip.distanceTo(knee))
     const rows = [],
       poses = []
     const cases = [
@@ -66,7 +70,9 @@ try {
           else f.conduct(g, id === 'interrupt' ? 'foil' : id)
         }
         const length = f.cast?.length ?? f.flightPlan?.span ?? (id === 'intro' ? 8.4 : 2)
+        const contacts = []
         let bend = 0,
+          outward = 0,
           width = 0,
           airWidth = 0,
           apex = 0,
@@ -87,6 +93,14 @@ try {
           if (!(gap > 0.09 && spread > 0.05)) throw Error(id + ' crossed legs at ' + i / hz)
           width = Math.max(width, gap)
           bend = Math.max(bend, ...pair.map(flex))
+          outward = Math.max(outward, ...pair.map(abduction))
+          if (id === 'foil' && f.cast && f.cast.fired > contacts.length) {
+            const [back, front] = pair.map((leg) => leg[2])
+            const depth = front.z - back.z
+            if (Math.max(Math.abs(front.y + 0.791), Math.abs(back.y + 0.791)) > 0.0001)
+              throw Error('Unplanted strike at ' + f.cast.t)
+            contacts.push({ spread, depth, rear: flex(pair[0]), lead: flex(pair[1]) })
+          }
           if (body.position.y > 0.05) airWidth = Math.max(airWidth, spread)
           apex = Math.max(apex, body.position.y)
           if (prev) for (const j of [0, 1]) step = Math.max(step, pair[j][2].distanceTo(prev[j][2]))
@@ -107,7 +121,7 @@ try {
         if (id === 'interrupt' && (!interrupted || f.open || f.cast)) throw Error('Incomplete recovery')
         if (approach && !(apex > 0.8 && f.cast?.id === 'rose')) throw Error('Missing leap')
         if (id === 'foil' && apex < 0.1) throw Error('Missing lunge')
-        rows.push({ hz, id, bend, width, airWidth, apex, step })
+        rows.push({ hz, id, bend, outward, width, airWidth, apex, step, contacts })
       }
     }
     return { rows, poses }
@@ -116,7 +130,22 @@ try {
   fs.writeFileSync(out + 'posture.json', JSON.stringify(rows, null, 2))
   fs.writeFileSync(out + 'drape.json', JSON.stringify(poses))
   for (const r of rows) {
-    assert.ok(r.bend < 35 && r.width < 0.2 && r.airWidth < 0.13, JSON.stringify(r))
+    const gambit = r.id === 'foil' || r.id === 'interrupt'
+    assert.ok(r.bend < 35 && r.width < 0.2, JSON.stringify(r))
+    assert.ok(r.airWidth < (gambit ? 0.27 : 0.13), JSON.stringify(r))
+    if (gambit) assert.ok(r.outward < 9, JSON.stringify(r))
+    if (r.id === 'foil') {
+      assert.equal(r.contacts.length, 3)
+      for (const hit of r.contacts.slice(0, 2)) {
+        assert.ok(hit.spread > 0.24 && hit.depth > 0.4, JSON.stringify(hit))
+        assert.ok(
+          hit.rear > 6 && hit.rear < 20 && hit.lead > hit.rear && hit.lead < 30,
+          JSON.stringify(hit),
+        )
+      }
+      const sweep = r.contacts[2]
+      assert.ok(sweep.spread > 0.21 && sweep.depth > 0.29, JSON.stringify(sweep))
+    }
     assert.ok(r.step < 0.09, JSON.stringify(r))
   }
   assert.deepEqual(errors, [])

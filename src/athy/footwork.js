@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { smooth, turn } from '../combat'
 const { abs, sin, cos, sqrt, max, min, hypot, PI } = Math
+const ankleY = -0.791
 
 // Keep the ankle targets in court space. The render scene follows the boss,
 // so a world-space plant must undo both her translation and her yaw.
@@ -77,10 +78,27 @@ export function footwork(bones, skirtReach) {
     const hip = bones.Hips.position
     const x = -side * 0.018
     const drop = sqrt(a * a + b * b + 2 * a * b * cos(flex) - x * x - z * z)
-    l.lift = (hip.y + thigh.position.y - drop + 0.791) * amount
+    l.lift = (hip.y + thigh.position.y - drop - ankleY) * amount
     l.roll = (lead ? point : 0.54) * amount
     l.tx += (hip.x + thigh.position.x + x - l.tx) * amount
     l.tz += (hip.z + thigh.position.z + z - l.tz) * amount
+  }
+  // Let the pelvis settle into the long step. Compute the available
+  // height above each ankle for 9–32° of flexion. When changing lead,
+  // protect the loaded knee first if the two ranges briefly diverge.
+  function settle(cy, sy) {
+    const hip = bones.Hips.position
+    let ceiling = hip.y,
+      floor = -Infinity
+    for (const { a, b, thigh, x, z, lift } of legs) {
+      const dx = x * cy - z * sy - hip.x - thigh.position.x
+      const dz = x * sy + z * cy - hip.z - thigh.position.z
+      const height = ankleY + lift - thigh.position.y
+      const reach = a * a + b * b - dx * dx - dz * dz
+      ceiling = min(ceiling, height + sqrt(max(0, reach + 2 * a * b * cos(0.16))))
+      floor = max(floor, height + sqrt(max(0, reach + 2 * a * b * cos(0.55))))
+    }
+    hip.y = max(floor, ceiling)
   }
   // In a pivot the toes can meet even when the heels are separated.
   // Project the heel, bow and toe widths onto the bisector of the two
@@ -117,7 +135,7 @@ export function footwork(bones, skirtReach) {
     span = 0,
     height = 0,
     air = false
-  return function place(dt, yaw, speed, fresh, rest, guard, brace, jump, leap, sign, hover) {
+  return function place(dt, yaw, speed, fresh, rest, guard, stride, recover, jump, leap, sign, hover) {
     skirtReach.set(0, 0)
     const amount = max(jump, leap, hover)
     const flying = amount > 0.00001
@@ -129,21 +147,30 @@ export function footwork(bones, skirtReach) {
     // Each ankle completes its own step before releasing the IK solver.
     const cy = cos(yaw),
       sy = sin(yaw)
-    const turnSpeed = min(1, abs(speed) * 0.21)
+    // Draw the leading boot back before her heading changes. Otherwise
+    // a fast return carries the long step sideways across the skirt.
+    const turnSpeed = max(smooth(0, 0.09, recover), min(1, abs(speed) * 0.21))
     const stance = max(guard, smooth(0.09, 3.2, abs(speed)))
     const anticipate = flying || rest ? yaw : yaw + max(-0.31, min(0.31, speed * 0.062))
-    const line = (0.049 * guard + 0.036 * brace) * (1 - 0.9 * turnSpeed)
+    // Gambit lengthens the step along the blade. The rear foot stays
+    // behind the hip at contact, the front knee takes the weight.
+    const line = (0.109 * guard + 0.105 * stride) * (1 - 0.94 * turnSpeed)
+    const width = 0.051 + 0.011 * stance + (0.034 * guard + 0.033 * stride) * (1 - turnSpeed)
     for (const l of legs) {
       const s = l.side
       // The sword-side foot leads. Change from a court portrait to a
       // staggered guard by taking two steps instead of spreading the hips.
       l.lift = l.roll = 0
-      l.tx = s * (0.051 + 0.011 * stance)
-      l.tz = 0.068 - 0.043 * turnSpeed - s * line
+      l.tx = s * width
+      l.tz = 0.068 - 0.043 * turnSpeed + 0.057 * stride + 0.026 * recover - s * line
       if (flying) {
         const lead = jump ? s < 0 : s === sign
-        if (jump) floatFoot(l, jump, lead, lead ? 0.135 : -0.196, 0.18)
-        else if (leap) floatFoot(l, leap, lead, lead ? 0.064 : -0.164, 0.32)
+        if (jump) {
+          l.tx += (bones.Hips.position.x + s * 0.128 - l.tx) * jump
+          l.tz += ((lead ? 0.369 : -0.155) - l.tz) * jump
+          l.lift = (lead ? 0.035 : 0.058) * jump
+          l.roll = (lead ? 0.095 : 0.43) * jump
+        } else if (leap) floatFoot(l, leap, lead, lead ? 0.064 : -0.164, 0.32)
         else floatFoot(l, hover, lead, lead ? 0.012 : -0.107, 0.36)
       }
       const x = l.tx
@@ -159,8 +186,12 @@ export function footwork(bones, skirtReach) {
         l.yaw = l.heading
       }
     }
-    if (fresh || flying || air) active = null
-    else if (!active && dt > 0) {
+    if (fresh || flying || air) {
+      active = null
+      // A crossing thrust plants both boots. The sword foot must be
+      // free to come back first, even if it took the last guard step.
+      if (jump) prior = null
+    } else if (!active && dt > 0) {
       const [left, right] = legs
       const threshold = rest ? 0.00008 : guard > 0.1 ? 0.026 : 0.038
       const next = left.err > right.err ? left : right
@@ -168,7 +199,8 @@ export function footwork(bones, skirtReach) {
       if (next.err > threshold) {
         active = prior === next && other.err > threshold * 0.86 ? other : next
         phase = 0
-        span = rest ? 0.16 : 0.17 - 0.074 * turnSpeed
+        const drawBack = recover && active === right && hypot(right.x, right.z) > 0.25
+        span = rest ? 0.16 : drawBack ? 0.18 : 0.17 - 0.074 * turnSpeed
         height = (0.009 - 0.003 * turnSpeed) * smooth(0, 0.048, active.err)
         startX = active.x
         startZ = active.z
@@ -192,6 +224,8 @@ export function footwork(bones, skirtReach) {
         active = null
       }
     }
+    // An interrupted thrust can leave the front boot planted past guard.
+    if (guard > 0.1 || (!flying && hypot(legs[1].x, legs[1].z) > 0.17)) settle(cy, sy)
     for (const l of legs) {
       if (
         rest &&
@@ -199,7 +233,7 @@ export function footwork(bones, skirtReach) {
         hypot(l.x - l.tx, l.z - l.tz) + 0.088 * abs(turn(l.yaw, yaw, 1) - l.yaw) < 0.00008
       )
         bind(l, yaw)
-      else solve(l, l.x * cy - l.z * sy, -0.791 + l.lift, l.x * sy + l.z * cy, l.yaw - yaw, l.roll)
+      else solve(l, l.x * cy - l.z * sy, ankleY + l.lift, l.x * sy + l.z * cy, l.yaw - yaw, l.roll)
     }
   }
 }

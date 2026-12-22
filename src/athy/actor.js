@@ -153,6 +153,7 @@ export function princess(scene, model) {
     lastYaw = 0,
     yawSpeed = 0,
     lastJump = 0,
+    lastStride = 0,
     lastClock = 0
   function pose(f, cam, dt, dark) {
     const a = f.cast,
@@ -200,6 +201,7 @@ export function princess(scene, model) {
       }
     // The sword leads the glide. Keep the pelvis high until the leading
     // heel touches down, then absorb the landing before the return pivot.
+    const landing = !fresh && !foil && lastJump > 0.00001
     const guard = foil ? G(0, 0.37, 4.1, 4.59) : 0
     const hold = foil ? G(0, 0.21, 4.15, 4.57) : 0
     const cutTime = foil ? t - a.beats[2] : -1
@@ -211,7 +213,11 @@ export function princess(scene, model) {
     let thrust = 0,
       gather = 0,
       jump = 0,
+      // Step into the final cut during wind-up and keep the heel down
+      // through the follow-through. It needs less reach than the thrusts.
+      stride = 0.54 * gate(cutTime, -0.63, -0.4, 0.46, 0.72),
       brace = 0,
+      recover = 0,
       returnStep = 0
     if (foil) {
       for (let j = 0; j < 2; j++) {
@@ -219,14 +225,22 @@ export function princess(scene, model) {
         gather += gate(d, -0.79, -0.48, -0.399, -0.245)
         thrust += gate(d, -0.424, -0.256, 0.014, 0.32)
         jump += sin(Math.PI * s(-launchTime, 0, d))
-        brace += gate(d, -0.103, 0.025, 0.108, 0.39)
+        // Open the stride on the way out. Keep both feet in place while
+        // the weight settles, then recover the point before turning.
+        stride += gate(d, -launchTime, -0.16, 0.043, 0.06)
+        brace += gate(d, -0.175, 0.025, 0.052, 0.16)
+        recover += gate(d, 0.043, 0.137, 0.205, 0.445)
         returnStep += gate(d, 0.084, 0.31, 0.48, 0.76)
       }
     }
     // A poise break can cancel the cast at the apex of either thrust.
     // Finish the descent over the same half-beat as a normal landing.
-    if (!fresh && !foil) jump = max(0, lastJump - (2 * dt) / launchTime)
+    if (landing) {
+      jump = max(0, lastJump - (2 * dt) / launchTime)
+      stride = lastStride
+    }
     lastJump = jump
+    lastStride = stride
     const opening = a?.ultimate ? G(0.02, 0.83, 1.28, 2.2) : 0
     const embrace = palace ? G(1.04, 2.45, 3.59, 4.82) : blade ? G(0.94, 2.24, 3.57, 4.34) : 0
     const vow = palace ? G(12.99, 14.32, 15.06, 15.34) : blade ? G(13.36, 14.45, 16.76, 17.14) : 0
@@ -240,7 +254,7 @@ export function princess(scene, model) {
       ((foil ? 0.012 : 0.023) * which +
         0.032 * turn +
         0.026 * gather -
-        0.033 * thrust +
+        0.025 * thrust +
         0.017 * trail +
         0.026 * swing)
     const lean =
@@ -316,7 +330,7 @@ export function princess(scene, model) {
     // Blend overlapping weight shifts so they don't add up to a squat.
     const crouch =
       (1 - max(leap, jump, hover)) *
-      (0.01 * guard +
+      (0.014 * guard +
         max(
           0.014 * bow,
           0.016 * fold,
@@ -324,13 +338,16 @@ export function princess(scene, model) {
           0.009 * load,
           0.007 * settling,
           0.012 * gather,
-          0.019 * brace,
+          0.031 * brace,
           0.014 * finish,
           0.011 * recoil,
           0.019 * fall,
         ))
     root.rotation.y =
-      f.yaw + 0.36 * turn - (foil ? 0 : 0.08) * which - 0.18 * trail * s(0.009, 0.12, settling)
+      f.yaw +
+      0.36 * turn -
+      (foil ? 0 : 0.08) * which -
+      (0.18 + 0.47 * recover) * trail * s(0.009, 0.12, settling)
     root.visible = !cam.reverseAngle
     const hip = bones.Hips.position
     hip.x += (base.x + weight - hip.x) * k
@@ -338,6 +355,7 @@ export function princess(scene, model) {
     hip.z +=
       (base.z +
         0.052 * thrust -
+        0.058 * recover -
         0.022 * load -
         0.023 * gather -
         0.025 * windup +
@@ -365,8 +383,9 @@ export function princess(scene, model) {
       yawSpeed,
       replant,
       rest,
-      guard,
-      brace,
+      landing ? 1 : guard,
+      stride,
+      recover,
       jump,
       leap,
       fp?.sign ?? (blade ? -1 : 1),
