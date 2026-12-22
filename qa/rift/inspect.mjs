@@ -32,7 +32,7 @@ try {
             f.begin(g)
             f.idle = 100
             if (key === 'reprise') g.z = 3
-            if (['cathedral', 'eclipse'].includes(key)) {
+            if (['cathedral', 'lastBow'].includes(key)) {
               g.z = 7
               f.oz = 0
             }

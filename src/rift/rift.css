@@ -374,7 +374,7 @@ nav .rift-entry {
   display: none;
 }
 
-/* The space over the conductor belongs to the suspended bells and the sun. */
+/* The space over the conductor belongs to the suspended bells and the orchestra. */
 @media (min-aspect-ratio: 1/1) {
   .rift-aria #instruction {
     left: 1.7vw;
@@ -781,3 +781,31 @@ nav .rift-entry {
 .ferry.reunion nav {opacity:.36}
 .ferry.reunion nav:hover,.ferry.reunion nav:focus-within {opacity:1}
 .ferry.reunion #sister-verse {bottom:9%;letter-spacing:.018em}
+
+.theatre.pickup #movement, .theatre.pickup #instruction,
+.theatre.pickup > :is(.player,.abilities,.hints,.mobile,.numbers,.combo,.detonation,.callout) {
+  visibility: hidden;
+}
+
+.theatre.salute :is(#movement, #instruction, .hints, .combo, .numbers) {
+  visibility: hidden;
+}
+
+.theatre.salute > :is(.player, .abilities, .mobile, .detonation, .callout) {
+  opacity: 0;
+}
+.theatre:is(.pickup, .salute) nav { opacity: .35 }
+.theatre:is(.pickup, .salute) nav:is(:hover, :focus-within) { opacity: 1 }
+
+/* Keep the health bar, freeing the centre of the proscenium for the soloist. */
+.theatre.orchestra #movement { top: 1.2vh; width: 26vw }
+.theatre.orchestra #movement :is(small, b, .resolve) { display: none }
+.theatre.orchestra #movement em { font-size: .66em }
+@media (max-aspect-ratio: 1/1) {
+  .theatre.orchestra #movement { top: 2.15em; width: 44vw; left: 26% }
+  .theatre.orchestra #instruction { top: 4.8em; font-size: .92em }
+}
+
+@media (pointer: coarse) {
+  .theatre.salute > :is(.abilities, .mobile) { opacity: .44 }
+}

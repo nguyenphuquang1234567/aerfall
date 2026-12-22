@@ -308,6 +308,13 @@ export function portrait(model, head, ink) {
   return (time, power, f) => {
     const due = (time + 1.21) % 4.28
     blink.value = 1 - smooth(0, 0.083, due) * (1 - smooth(0.11, 0.235, due))
+    if (f.cast?.id === 'lastBow') {
+      const t = f.cast.t
+      blink.value =
+        1 -
+        0.96 * (smooth(0.14, 0.37, t) - smooth(0.72, 0.857, t)) -
+        0.98 * (smooth(7.24, 7.44, t) - smooth(8.52, 8.91, t))
+    }
     if (f.state === 'won') blink.value *= 1 - smooth(0.51, 1.23, f.result)
     glow.value = power
     for (let j = 0; j < 2; j++) {

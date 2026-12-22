@@ -124,20 +124,13 @@ try {
     qa.g.hp = 37400
     qa.g.field.life = 18640
   })
-  await until('eclipse', 0.68)
-  await page.evaluate(() => {
-    const { g } = qa
-    const d = 7 - g.distance
-    if (Math.abs(d) > 0.1) {
-      const ks = d > 0 ? 'KeyS' : 'KeyW'
-      window.dispatchEvent(new KeyboardEvent('keydown', { code: ks }))
-      setTimeout(
-        () => window.dispatchEvent(new KeyboardEvent('keyup', { code: ks })),
-        (1000 * Math.abs(d)) / 5.3,
-      )
-    }
-  })
-  await until('eclipse', 6.71)
+  await until('lastBow', 2.74)
+  await walk('d', 600)
+  await until('lastBow', 4.26)
+  await walk('a', 620)
+  await until('lastBow', 5.85)
+  await walk('a', 900)
+  await until('lastBow', 9.5)
   await key('v')
   await page.evaluate(() => {
     qa.g.hp = 1650

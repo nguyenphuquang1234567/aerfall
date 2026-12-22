@@ -15,6 +15,7 @@ const scores = new Map([
   ['kn_heirloom', ['sisters', 0]],
   ['kn_waltz', ['ball', 4.05]],
   ['kn_requiemarmy', ['kingdom', 0]],
+  ['il_section', ['lastBow', 0]],
   ['n_fable', ['final', 0]],
 ])
 export class Sound {
@@ -78,7 +79,7 @@ export class Sound {
                   : garden
                     ? ' m_briar m_bud m_butterfly m_carillon m_chrysalis m_conservatory m_curtsy m_diadem m_flit m_glassfall m_imprint m_midnight m_pin m_roundel m_unspool m_watch m_windup m_wings m_zip'
                     : rift
-                      ? ' battuta cathedral column curtain drown finale fracture hall organ rainkey reprise rushline shiver string sun undertone undertowBell unfold'
+                      ? ' battuta cathedral column curtain il_section il_tap il_snap il_draw il_left il_right il_tutti il_solo finale fracture hall organ rainkey reprise rushline shiver string undertone undertowBell unfold'
                       : '')
       )
         .split(' ')
@@ -114,7 +115,8 @@ export class Sound {
     p.pan.value = pan
     // Follow the leading edge across the stereo image during a moving cut.
     if (
-      (k === 'fu_cast' ||
+      (k === 'il_draw' ||
+        k === 'fu_cast' ||
         k === 'fu_pull' ||
         k === 'fu_whip' ||
         k === 'vl_jibe' ||

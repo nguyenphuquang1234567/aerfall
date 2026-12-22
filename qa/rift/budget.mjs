@@ -27,7 +27,7 @@ try {
       })
       qa.freeze()
       const result = {}
-      for (const move of ['idle', 'reprise', 'strings', 'keys', 'surge', 'cathedral', 'eclipse']) {
+      for (const move of ['idle', 'reprise', 'strings', 'keys', 'surge', 'cathedral', 'lastBow']) {
         state.reset()
         const g = qa.g,
           f = g.field

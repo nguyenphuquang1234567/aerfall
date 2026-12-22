@@ -1,3 +1,4 @@
+import { widths, entries } from './lastBow.js'
 import * as T from 'three'
 import { mesh } from '../mesh'
 import { roseGlass } from './cathedral'
@@ -8,10 +9,13 @@ const ground = `
  ${roseGlass}
  varying vec2 p;
  uniform float yaw,t,wave;
- uniform sampler2D cloth;
+ uniform sampler2D cloth,paper;
  uniform int move;
  uniform vec2 origin,spots[3];
  uniform vec3 beats;
+ uniform vec2 pen[2];
+ const vec3 pickup = vec3(${entries.join(',')});
+ const vec3 span = vec3(${widths.join(',')});
  uniform int locked;
  float bar(float q,float w){return 1.-smoothstep(w,w+max(.009,fwidth(q)),abs(q));}
  void main(){
@@ -24,7 +28,7 @@ const ground = `
    float alpha=0.;
    for(int i=0;i<3;i++){
      float left=beats[i]-t;
-     if(beats[i]<0.|| (left<-.38&&move!=3)) continue;
+     if(beats[i]<0.|| (left<-.38&&move!=3&&move!=5)) continue;
 
      float sd=50.,h=0.,duration=1.;
      float scroll=uv.y;
@@ -49,8 +53,17 @@ const ground = `
        sd=abs(mod(uv.x+2.5-(i==1?2.5:0.),5.)-2.5)-1.49;
        duration=i==0?beats[0]:beats[i]-beats[i-1];
      }else{
-       sd=2.38-min(min(length(p-spots[0]),length(p-spots[1])),length(p-spots[2]));
-       duration=4.83;scroll=r;
+       if(t<pickup[i] || locked<min(i+1,2))continue;
+       // A single signed footprint for the entire tutti, including the
+       // overlap. The two quiet impressions remain visible until the reprise.
+       float d0=abs(dot(p-spots[0],pen[0])),d1=abs(dot(p-spots[1],pen[1]));
+       bool right=i==1||(i==2&&d1<d0);
+       vec2 normal=right?pen[1]:pen[0];
+       vec2 point=p-(right?spots[1]:spots[0]);
+       h=dot(point,normal);
+       sd=abs(h)-span[i];
+       duration=beats[i]-pickup[i];
+       scroll=dot(point,vec2(-normal.y,normal.x));
      }
      float u=clamp(1.-left/duration,0.,1.);
      float warn=smoothstep(0.,min(.14,duration*.12),duration-left);
@@ -105,24 +118,46 @@ const ground = `
        amp=.85*inside;
      }
      if(move==5){
-       col=mix(vec3(.026,.84,.61),vec3(.65,.044,.025),inside);
-       amp=mix(.58,.13+u*.16,inside)+beat*.18;
-       border+=.5*bar(sd-.34,.028);
+       float age=-left;
+       float silk=h/span[i];
+       float grain=texture2D(cloth,vec2(scroll*.073,silk*.21)).r;
+       float score=texture2D(paper,vec2(scroll/(span[i]*4.85),.5+silk*.535)).r;
+       float ink=smoothstep(.4,.73,score);
+       float leaf=abs(fract(scroll*.38)-.5)*2.;
+       float thorn=bar(abs(silk)-.89+leaf*.12,.009);
+       float trim=bar(sd,.044)+.53*bar(sd+.14,.012);
+       float closing=bar(abs(silk)-(1.-u)*.96,.021);
+       float hot=1.-smoothstep(.025,.24,abs(left));
+       col=mix(vec3(.17,.002,.011),vec3(.74,.047,.031),.35*u+.45*grain+hot*.2);
+       col+=vec3(.75,.38,.12)*score+.41*vec3(.84,.32,.09)*thorn;
+       col=mix(col,vec3(.057,.003,.023),ink*.89);
+       border=trim*.66+closing*.27;
+       amp=inside*(.55+.21*u+.13*hot);
+       close=1.-smoothstep(.14,1.15,age);
+       if(age>0.){
+         col=mix(vec3(.019,.046,.093),vec3(1.4,.28,.052),hot)+vec3(.87,.51,.19)*score;
+         col+=vec3(.74,.37,.12)*hot*(.17+grain);
+         if(i==2)col*=.49+.4*score;
+         border=(trim+.75*thorn)*(.41+.59*hot);
+         if(i<2) close=max(close,.29*(1.-smoothstep(pickup.z,pickup.z+.27,t)));
+       }
      }
      float k=warn*close*clamp(amp+border,0.,1.);
-     color=mix(color,col+border*(move==5?vec3(.45,1.44,.96):vec3(1.03,.57,.16)),k);
+     color=mix(color,col+border*(move==5?vec3(1.72,.83,.29):vec3(1.03,.57,.16)),k);
      alpha=mix(alpha,1.,k);
    }
    if(alpha<.001)discard;
    gl_FragColor=vec4(color/alpha,alpha);
  }`
-const order = ['reprise', 'strings', 'keys', 'surge', 'cathedral', 'eclipse']
-export function warning(scene, cloth) {
+const order = ['reprise', 'strings', 'keys', 'surge', 'cathedral', 'lastBow']
+export function warning(scene, cloth, paper) {
   const uniforms = {
     cloth,
+    paper,
     origin: { value: new T.Vector2() },
     spots: { value: Array.from({ length: 3 }, () => new T.Vector2()) },
     beats: { value: new T.Vector3() },
+    pen: { value: [new T.Vector2(), new T.Vector2()] },
     locked: { value: 0 },
     wave: { value: 0 },
     t: { value: 0 },
@@ -150,7 +185,11 @@ export function warning(scene, cloth) {
     uniforms.origin.value.set(a.x, a.z)
     uniforms.yaw.value = a.yaw
     uniforms.locked.value = a.spots.length
-    a.spots.forEach(({ x, z }, i) => uniforms.spots.value[i].set(x, z))
+    for (let i = 0; i < a.spots.length; i++) {
+      const p = a.spots[i]
+      uniforms.spots.value[i].set(p.x, p.z)
+      if (a.id === 'lastBow') uniforms.pen.value[i].set(p.c, -p.s)
+    }
     uniforms.beats.value.set(a.beats[0], a.beats[1] ?? -1, a.beats[2] ?? -1)
     uniforms.move.value = order.indexOf(a.id)
     uniforms.t.value = a.t

@@ -45,6 +45,7 @@ export function pipeline(renderer, scene, effects, camera) {
     center = { value: new T.Vector2() },
     aria = { value: 0 },
     verdict = { value: 0 },
+    bowPrint = { value: new V() },
     overdrive = { value: new V() },
     passage = { value: new T.Vector4() },
     deck = { value: new T.Vector4() },
@@ -253,7 +254,7 @@ export function pipeline(renderer, scene, effects, camera) {
   const bx = blur(a.texture, 6, 0),
     by = blur(b.texture, 0, 6)
   const grade = screen(
-    `uniform sampler2D soft;uniform float flash,wave,bloom,thermal,verdict;uniform vec4 pulse,split;uniform vec2 center,size;
+    `uniform sampler2D soft;uniform vec3 bowPrint;uniform float flash,wave,bloom,thermal,verdict;uniform vec4 pulse,split;uniform vec2 center,size;
  void main(){
   vec2 diff=v-center;
   float d=length(diff*vec2(size.x/size.y,1.));
@@ -289,6 +290,22 @@ export function pipeline(renderer, scene, effects, camera) {
   col*=exposure*(1.035-.43*dot(v-.5,v-.5));
   col=mix(vec3(dot(col,vec3(.2126,.7152,.0722))),col,1.10);
   col+=flash*vec3(.62,.48,.32)*(1.+min(0.,verdict))+w*vec3(.14,.08,.03);
+  if(bowPrint.x>.0){
+    float aperture=smoothstep(.16,.74,length((v-.5)*vec2(1.31,1.)));
+    col*=1.-aperture*bowPrint.x*.34;
+    // As the bows stop, hold only the vermilion cue and the glint on
+    // their hair. Print the attack in vermilion and ivory on dark lacquer.
+    float cinnabar=smoothstep(.02,.29,col.r-col.g*.86);
+    col*=1.-bowPrint.y*(1.-.84*cinnabar);
+    if(bowPrint.z>.0){
+      float y=dot(col,vec3(.23,.68,.09));
+      float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))));
+      vec3 leaf=vec3(1.25,.99,.62)*(.89+.11*grain);
+      vec3 ink=mix(vec3(.003,.006,.027),leaf,smoothstep(.036,.103,y+grain*.026));
+      ink=mix(ink,mix(vec3(.43,.003,.019),leaf,smoothstep(.52,1.5,y)),cinnabar);
+      col=mix(col,ink,bowPrint.z);
+    }
+  }
   if(verdict>0.){
     float l=dot(col,vec3(.28,.61,.11));
     float dye=smoothstep(.068,.38,col.r-col.g*1.6);
@@ -306,6 +323,7 @@ export function pipeline(renderer, scene, effects, camera) {
       soft: { value: c.texture },
       size,
       flash,
+      bowPrint,
       verdict,
       split,
       wave,
@@ -468,6 +486,15 @@ export function pipeline(renderer, scene, effects, camera) {
       time.value = g.time
       eclipse.value = g.sword ? night.value : 0
       const cast = g.field?.rift && g.field.cast
+      bowPrint.value.set(0, 0, 0)
+      if (cast?.id === 'lastBow') {
+        const d = cast.t - cast.beats[2]
+        bowPrint.value.set(
+          smooth(0, 0.43, cast.t) - smooth(8.83, 9.92, cast.t),
+          reduced ? 0 : 0.71 * (smooth(-0.145, -0.094, d) - smooth(0, 0.035, d)),
+          reduced || d < 0 ? 0 : 1 - smooth(0.021, 0.054, d),
+        )
+      }
       verdict.value =
         !reduced && cast?.id === 'kingdom' && cast.fired === cast.beats.length
           ? 0.86 * (1 - smooth(0.028, 0.116, cast.t - cast.beats.at(-1)))
@@ -536,7 +563,7 @@ export function pipeline(renderer, scene, effects, camera) {
         }
       }
       aria.value = cast
-        ? (cast.ultimate ? 0.79 : 0.39) *
+        ? (cast.id === 'lastBow' ? 0.07 : cast.ultimate ? 0.79 : 0.39) *
           smooth(0, 0.43, cast.t) *
           (1 - smooth(cast.length - 0.61, cast.length, cast.t)) *
           (1 - night.value)
@@ -553,6 +580,7 @@ export function pipeline(renderer, scene, effects, camera) {
       else view.set(0, 1, 0).project(camera)
       if (view.z > 1 || view.z < -1) wave.value = 0
       center.value.set(0.5 + 0.5 * view.x, 0.5 + 0.5 * view.y)
+      pipe.beforeOpaque?.(renderer, camera)
       renderer.setRenderTarget(opaque)
       renderer.clear()
       renderer.render(scene, camera)

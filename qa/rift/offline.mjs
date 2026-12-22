@@ -29,17 +29,19 @@ try {
     await ready()
     assert.equal(await page.evaluate(() => Object.keys(window.AERFALL_ASSETS).length), 0)
     await shot('Bill')
+    // Rift weapons are selected on the playbill and locked for the duel.
+    const kits = await page
+      .locator('.weapons button')
+      .evaluateAll((nodes) => nodes.map((n) => n.dataset.weapon))
+    assert.equal(new Set(kits).size, 10)
+    await tap('.weapons [data-weapon=viridia]')
+    assert.equal(await page.getAttribute('.weapons [data-weapon=viridia]', 'aria-pressed'), 'true')
     await tap('#enter-rift')
     await page.waitForSelector('[data-play=intro]')
     await tap('#skip-rift')
     await page.waitForSelector('[data-play=duel]')
-    const kits = new Set()
-    for (let i = 0; i < 7; i++) {
-      await tap('#swap')
-      await page.waitForTimeout(160)
-      kits.add(await page.locator('#swap b').textContent())
-    }
-    assert.equal(kits.size, 7)
+    await page.keyboard.press('v')
+    assert.equal(await page.getAttribute('.skill.q', 'aria-label'), 'Adderkiss')
     await tap('.skill.q')
     await page.waitForFunction(
       () => document.querySelector('.boss-life i').style.transform !== 'scaleX(1)',

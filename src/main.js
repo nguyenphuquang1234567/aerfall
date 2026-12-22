@@ -112,9 +112,11 @@ const world = ferry
             : expedition
               ? makeLandscape(scene, assets, effects, pipe)
               : makeWorld(scene, assets)
+const castLayer = world.oneLastBow ? new T.Group() : scene
+if (castLayer !== scene) scene.add(castLayer)
 const hero = makeHero(
   assets.rig,
-  scene,
+  castLayer,
   assets.nightbloom,
   assets.tideglass,
   assets.vesper,
@@ -138,7 +140,9 @@ if (!expedition && !rift) {
   scene.add(dummy)
 }
 const dye = paint(dummy, 1.14)
-const fx = makeFX(effects, scene, hero, pipe, rift && matchMedia('(pointer: coarse)').matches)
+const playerEffects = world.oneLastBow ? new T.Group() : effects
+if (playerEffects !== effects) effects.add(playerEffects)
+const fx = makeFX(playerEffects, scene, hero, pipe, rift && matchMedia('(pointer: coarse)').matches)
 const hud = makeHUD()
 let kick = 0,
   angle = 0,
@@ -171,6 +175,7 @@ function dispatch(event, data) {
       sfx.focus(false)
     }
     if (event === 'wound' && g.field.cast?.id !== 'heir' && g.field.cast?.id !== 'tailor') {
+      if (g.field.cast?.id === 'lastBow') return // the stroke supplies its own transients
       cam.impact(0.73)
       const spell = (folio || garden) && g.field.cast?.id
       pipe.impact(
@@ -208,6 +213,7 @@ function dispatch(event, data) {
       if ((data.a.id === 'heir' || data.a.id === 'tailor') && !data.a.marks[data.i].landed) return
       const force = data.a.forces?.[data.i] ?? (data.a.ultimate ? 1.02 : 0.32)
       cam.impact(force)
+      if (data.a.id === 'lastBow') return // the bow has its own optical and bass transients
       pipe.impact(force, false, !ferry && !veil && data.a.id !== 'final')
       sfx.thud(force * 0.65)
     }
@@ -337,6 +343,7 @@ function start(kit) {
               : expedition
                 ? new Expedition(dispatch, kit)
                 : Object.assign(new Combat(dispatch, kit), { immortal: true })
+  if (world.oneLastBow && params.get('opening') === 'one-last-bow') game.field.startWithBow = true
   if (ferry && params.get('opening') === 'stay-with-me') game.field.startWithHome = true
   if (rift) {
     game.lockWeapon = true
@@ -366,14 +373,14 @@ const state = {
   },
 }
 const input = bindInput(canvas, state, cam, sfx, pipe, hud)
-explorer = rift ? riftUI(state, input) : expeditionHUD(state, cam, camera, input, expedition)
+explorer = rift ? riftUI(state, input, cam) : expeditionHUD(state, cam, camera, input, expedition)
 if (!rift) riftEntry(state)
 const frame = (dt, draw = true) => {
   if (state.paused) return
   elapsed += dt
   if (g.field) g.field.view = cam.yaw
   const sim = g.tick(dt, ...input.read())
-  if ((folio || ferry) && sfx.story) sfx.syncStory(g.field.cast)
+  if (rift && sfx.story) sfx.syncStory(g.field.cast)
   // An impact can hold the same pose over multiple display frames. Keep
   // camera recoil and exposure running, reuse the skinned pose, FX buffers
   // and shadow map until the simulation actually advances.
@@ -409,6 +416,10 @@ const frame = (dt, draw = true) => {
   if (expedition) {
     world(g, camera, cam.reverseAngle, dt)
     sfx.biome(regions[g.field.zone].sound)
+  }
+  if (castLayer !== scene) {
+    const showPlayer = cam.reduced || !(g.field.cueing || g.field.curtainCall)
+    castLayer.visible = playerEffects.visible = showPlayer
   }
   dummy.visible = !cam.reverseAngle
   if (!held) fx.update(g, sim)
@@ -466,6 +477,7 @@ if (import.meta.env.DEV)
 window.addEventListener('pagehide', (event) => {
   if (event.persisted) return
   manual = true
+  world.dispose?.()
   fx.dispose()
   hero.hammer.dispose()
   pipe.fuSky.value.dispose()

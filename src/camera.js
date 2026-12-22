@@ -142,6 +142,11 @@ export function director(camera) {
         pitch = 0.295
         field.introCamera = true
       }
+      // While the audience sees the pickup, settle the gameplay view on
+      // Ilyra’s bearing. Manual look and target lock retain their own yaw.
+      if (field?.cueing && !reduced && !locked && clock >= manualUntil)
+        yaw = turn(yaw, field.cast.yaw, 1 - Math.exp(-dt * 6))
+      if (field?.curtainCall && manualUntil - clock > 1.02) field.cast.skipBow = true
       const flight = smooth(0, 10, field?.lift || 0)
       const steering = (clock < manualUntil || walking) && !locked && id !== 'r'
       if (!steering && field?.flight) pitch = lerp(pitch, 0.44, 1 - Math.exp(-dt * 2.4))

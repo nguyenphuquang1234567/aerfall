@@ -51,7 +51,7 @@ try {
     const { scene, state, frame } = qa
     const obj = scene.getObjectByName('Ilyra')
     const out = {}
-    for (const key of ['reprise', 'strings', 'keys', 'surge', 'cathedral', 'eclipse']) {
+    for (const key of ['reprise', 'strings', 'keys', 'surge', 'cathedral', 'lastBow']) {
       state.reset()
       const g = qa.g,
         f = g.field

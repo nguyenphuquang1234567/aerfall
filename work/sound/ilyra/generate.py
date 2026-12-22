@@ -17,13 +17,12 @@ cues={
  'cathedral':(6,'A single towering low bronze cathedral bell tolled loudly in the distance with a powerful strike and beautiful ethereal beating overtones ringing out through a flooded hall, cinematic spacious stereo recording.'),
  'organ':(5,'Giant ominous pipe organ deep minor chord rising with intense crescendo and snapping to silence, grand gothic cathedral air pumping, enormous dark resonant bass and ethereal shimmering upper brass overtones, cinematic isolated stinger.'),
  'fracture':(4,'A single colossal marble monument falls with an immediate violent crack and huge resonant ground slam, rumbling floor shaking sub-bass explosion, real stone chunks falling and scattering, detailed cinematic game sound effect.'),
- 'sun':(5,'Massive ominous solar eclipse magic charging, dark reverse swell building from silence into rising thunderous tidal gravity with a high ethereal metallic singing bowl shimmer. Cinematic fantasy trailer transition.'),
- 'drown':(6,'Single cataclysmic impact of a star crashing into a deep ocean, deafening sharp bass blast, roaring volcanic steam with high crystalline echoes scattering across the stereo field and a long low rumble tail, cinematic game sound.'),
  'curtain':(5,'A cinematic reveal stinger. Delicate harp and chimes glissando over a rich resonant rising bowed cello and shimmering gong, haunting and beautiful. Single atmospheric fantasy game event, no voices.'),
  'hall':(18,'Continuous dark atmospheric soundscape inside a cavernous abandoned cathedral slowly filling with water. Very soft waves and deep distant resonances of wind through organ pipes in a beautiful vast mysterious hall. Calm wide stereo ambience.'),
  'finale':(6,'Short triumphant orchestral victory flourish, resonant brass and bright sweeping strings with a high glittering glissando and resolved major cathedral bell chord, spacious cinematic fantasy stereo stinger.'),
 }
 for i,(name,(length,prompt)) in enumerate(cues.items()):
+ if i>=13: i+=2  # retired takes 47303 and 47304
  path = out / (name+'.wav')
  if path.exists(): continue
  print(name, flush=True)

@@ -305,13 +305,13 @@ export async function clearRift(page, dir) {
         if (a?.id === 'r') return !a.tried && a.t > 2.74 && a.t < 3.1 && 'j'
         if (
           c &&
-          c.id !== 'eclipse' &&
+          (c.id !== 'lastBow' || c.t < c.beats[1]) &&
           !g.cd.dash &&
           c.beats.some((t) => t - c.t > 0.05 && t - c.t < 0.185)
         ) {
           return (!a || a.t > 0.16) && 'Space'
         }
-        if (f.flightPlan || f.hpGate) return false
+        if (f.flightPlan || f.hpGate || f.cueing) return false
         if (a?.id === 'e' && a.confirmed && a.t > 0.365 && !g.cd.f) return 'f'
         if (!g.canLink()) return false
         if (!g.cd.f && (g.pin?.returnUntil > g.time || g.pin?.caught)) return 'f'

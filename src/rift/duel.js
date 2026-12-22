@@ -1,3 +1,4 @@
+import { lastBow, bowCues, downbows, inScore, writeBow, bowHint, pickup, entries } from './lastBow.js'
 import { clearSky } from '../fulmen/moves.js'
 import { hardMoves, conductExtra, selectExtra, playExtra } from './hard/score.js'
 import { Combat, smooth, turn } from '../combat.js'
@@ -37,14 +38,7 @@ export const score = {
     power: 3560,
     ultimate: true,
   },
-  eclipse: {
-    name: 'The Drowned Sun',
-    cue: 'Shelter under a jade canopy',
-    beats: [4.83],
-    length: 7.26,
-    power: 8100,
-    ultimate: true,
-  },
+  lastBow,
 }
 const sets = [
   ['strings', 'reprise', 'keys', 'surge', 'reprise'],
@@ -82,13 +76,7 @@ const sounds = {
     [3.66, 'rushline', 0.6, 1.26],
     [4.86, 'rushline', 0.68, 0.86],
   ],
-  eclipse: [
-    [0, 'sun', 0.75, 0.88],
-    [0.33, 'curtain', 0.32, 0.67],
-    [1.47, 'cathedral', 0.49, 1.38],
-    [2.82, 'undertone', 0.8, 0.88],
-    [4.36, 'rushline', 0.67, 0.86],
-  ],
+  lastBow: bowCues,
 }
 const hits = {
   reprise: 'battuta',
@@ -96,7 +84,6 @@ const hits = {
   keys: 'column',
   surge: 'battuta',
   cathedral: 'cathedral',
-  eclipse: 'drown',
 }
 export function waveRadius(a) {
   return 1 + (a.t - a.beats[0]) * 11
@@ -125,8 +112,8 @@ export function danger(a, i, x, z) {
       return abs(hypot(dx, dz) - waveRadius(a)) < 0.78
     case 'cathedral':
       return abs(u - 5 * Math.round((u - (i === 1 ? 2.5 : 0)) / 5) - (i === 1 ? 2.5 : 0)) < 1.49
-    case 'eclipse':
-      return a.spots.every((q) => hypot(x - q.x, z - q.z) > 2.38)
+    case 'lastBow':
+      return inScore(a, i, x, z)
   }
 }
 const cue = (g, ...data) => g.emit('cue', data)
@@ -158,7 +145,7 @@ export class BossRift extends Combat {
   }
   press(key) {
     const f = this.field
-    if (f.state !== 'duel') return
+    if (f.state !== 'duel' || f.cueing) return
     if (
       key === 'dash' &&
       !this.hammer &&
@@ -171,6 +158,7 @@ export class BossRift extends Combat {
       this.emit('end', this.action)
       this.action = this.next = null
     }
+    if (f.curtainCall && key !== 'r') f.cast.skipBow = true
     if (key === 'r' && (f.cast?.ultimate || f.flightPlan || f.hpGate)) {
       if (this.next?.key === 'r') this.next = null
       return
@@ -207,10 +195,24 @@ export class BossRift extends Combat {
         if (f.intro >= introTime) f.begin(this)
       } else if (f.result) {
         f.result += dt
+        if (f.lastStroke) {
+          f.lastStroke.t = f.lastStroke.release + f.result
+          if (f.result > 1.1) f.lastStroke = null
+        }
         if (!f.life) f.down = min(1.91, f.result)
       }
       return dt
     }
+    // During the pickup the shot belongs to Ilyra. A held attack or
+    // movement key must not play out off camera. Resume before the first mark.
+    if (f.cueing) {
+      f.fightTime += dt
+      f.step(this, dt)
+      return dt
+    }
+    // The closing portrait is optional and never holds the recovery window.
+    const closing = f.cast?.id === 'lastBow' && f.cast.t >= 7.76
+    if (closing && (dx || dz || auto || this.action)) f.cast.skipBow = true
     const sim = super.tick(dt, dx, dz, auto)
     if (!sim) return 0
     f.fightTime += sim
@@ -270,11 +272,25 @@ export class Theatre {
   x = 0
   z = 6
   fightTime = 0
+  get cueing() {
+    return this.cast?.id === 'lastBow' && this.cast.t < pickup
+  }
+  get curtainCall() {
+    const a = this.cast
+    return a?.id === 'lastBow' && !a.skipBow && a.t >= 7.86 && a.t < 9.19
+  }
   get recovering() {
     return this.cast && this.cast.t > this.cast.beats.at(-1) + 0.24
   }
   get shelter() {
-    return this.cast?.id === 'eclipse' && !danger(this.cast, 0, this.x, this.z)
+    const a = this.cast
+    if (a?.id !== 'lastBow' || !a.spots.length) return false
+    if (a.t >= a.beats[1] && a.t < entries[2]) return false
+    const i = a.t < a.beats[0] ? 0 : a.t < a.beats[1] ? 1 : 2
+    return a.spots.length >= Math.min(2, i + 1) && !inScore(a, i, this.x, this.z)
+  }
+  get hint() {
+    if (this.cast?.id === 'lastBow') return bowHint(this.cast, this.shelter)
   }
   repeatUlt(g, ult1, ult2, encoreUlt) {
     if (this.phase < 2 || this.index <= 0 || this.index % 8 !== 0) return null
@@ -297,6 +313,15 @@ export class Theatre {
     cue(g, this.sounds.enter, 0.64)
   }
   begin(g) {
+    // The practice link enters the ordinary phase gate, including the
+    // conductor's trip to centre stage and the normal, playable recovery.
+    if (this.startWithBow) {
+      this.phase = 2
+      this.encore = g.hard
+      g.hp = g.gateHP
+      this.hpGate = true
+      this.idle = 0
+    }
     this.intro = introTime
     this.state = 'duel'
     this.boss.aggro = true
@@ -305,6 +330,9 @@ export class Theatre {
     g.emit('begin')
   }
   end(g, win) {
+    // The fatal stroke still has to land visually. Never keep a damaging
+    // cast or schedule later notes once the duel has ended.
+    if (!win && this.cast?.id === 'lastBow') this.lastStroke = { ...this.cast, release: this.cast.t }
     this.result = 0.001
     this.state = win ? 'won' : 'lost'
     this.open = 0
@@ -393,12 +421,7 @@ export class Theatre {
       a.x = this.x
       a.z = this.z
     }
-    if (id === 'eclipse') {
-      for (let i = 0; i < 3; i++) {
-        const d = yaw + (i * 2 * PI) / 3
-        a.spots.push({ x: sin(d) * 7, z: cos(d) * 7 })
-      }
-    }
+    if (id === 'lastBow') g.emit('hush', true)
     if (a.ultimate) {
       const next = id === 'cathedral' ? 2 : 3
       if (next > this.phase) {
@@ -465,11 +488,11 @@ export class Theatre {
       this.idle -= dt
       if (this.idle > 0 || selectExtra(this, g)) return
       const set = sets[this.phase - 1]
-      const repeat = this.hpGate ? null : this.repeatUlt(g, 'cathedral', 'eclipse', 'requiem')
+      const repeat = this.hpGate ? null : this.repeatUlt(g, 'cathedral', 'lastBow', 'requiem')
       let id = this.hpGate
         ? this.phase === 1
           ? 'cathedral'
-          : 'eclipse'
+          : 'lastBow'
         : repeat || set[this.index % set.length]
       const ult = (score[id] ?? hardMoves[id]).ultimate
       // Punish hiding at the rim, or interrupt repeated melee pressure.
@@ -492,6 +515,7 @@ export class Theatre {
     const a = this.cast,
       before = a.t
     a.t += dt
+    if (a.id === 'lastBow') writeBow(a, this.x, this.z)
     if (a.id === 'keys' && a.spots.length < 3 && a.t >= a.beats[a.spots.length] - 0.98)
       a.spots.push({ x: this.x, z: this.z })
     for (const c of sounds[a.id]) if (before < c[0] && a.t >= c[0]) cue(g, ...c.slice(1))
@@ -500,14 +524,20 @@ export class Theatre {
       const mark = a.beats[i]
       if (before < mark && a.t >= mark) {
         g.emit('accent', { a, i })
-        cue(
-          g,
-          hits[a.id],
-          a.ultimate ? 0.82 : 0.61,
-          a.id === 'cathedral' ? [1, 1.19, 0.83][i] : 1 + 0.1 * i,
-        )
-        if (a.ultimate) cue(g, 'fracture', 0.73, 0.93 + i * 0.06)
-        if (!wave && danger(a, i, this.x, this.z)) this.wound(g, a.power, a.id !== 'eclipse')
+        if (a.id === 'lastBow') {
+          cue(g, ...downbows[i])
+          if (inScore(a, i, this.x, this.z)) this.wound(g, a.damage[i], i < 2)
+          if (!this.life) return
+        } else {
+          cue(
+            g,
+            hits[a.id],
+            a.ultimate ? 0.82 : 0.61,
+            a.id === 'cathedral' ? [1, 1.19, 0.83][i] : 1 + 0.1 * i,
+          )
+          if (a.ultimate) cue(g, 'fracture', 0.73, 0.93 + i * 0.06)
+          if (!wave && danger(a, i, this.x, this.z)) this.wound(g, a.power)
+        }
       }
     }
     if (wave && !a.fired && a.t >= a.beats[0] && danger(a, 0, this.x, this.z)) {
@@ -516,6 +546,7 @@ export class Theatre {
     }
     if (this.life && a.t >= a.length) {
       this.cast = null
+      if (a.id === 'lastBow') g.emit('hush', false)
       const chain = this.phase > 1 && ((a.id === 'keys' && g.distance <= 5.2) || a.id === 'surge')
       this.idle = a.ultimate
         ? 0.84

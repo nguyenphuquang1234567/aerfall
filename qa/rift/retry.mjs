@@ -30,7 +30,7 @@ try {
       locked: !!f.locked,
     }
     pipe.bloom.value = 0
-    for (const k of ['strings', 'keys', 'surge', 'reprise', 'cathedral', 'eclipse']) {
+    for (const k of ['strings', 'keys', 'surge', 'reprise', 'cathedral', 'lastBow']) {
       f.life = 18640
       f.conduct(g, k)
       const t = f.cast.beats[0]

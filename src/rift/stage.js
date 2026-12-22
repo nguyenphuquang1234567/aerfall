@@ -1,3 +1,4 @@
+import { pit, vault, bowCamera } from './pit'
 import { cathedral } from './cathedral'
 import { hardShow, hardLens } from '../rift/hard/show'
 import * as T from 'three'
@@ -8,17 +9,20 @@ import { dancer } from './dancer'
 import { overture } from './fx'
 const { sin, cos, PI, abs, exp, max } = Math
 const env = `
+ ${vault}
  uniform sampler2D sky;
  uniform float dusk,toll,time;
  vec3 horizon(vec3 d){
    vec2 p=vec2(.5+atan(d.x,-d.z+.00001)/6.283185,.493+asin(clamp(d.y,-1.,1.))*.386);
    vec3 c=texture2D(sky,p).rgb;
-   return c*mix(vec3(1.,1.,1.),vec3(.49,.085,.15),dusk)+vec3(.052,.033,.06)*toll;
+   return deepSea(d,c*mix(vec3(1.,1.,1.),vec3(.49,.085,.15),dusk)+vec3(.052,.033,.06)*toll);
  }
 `
 const floorShader = `
  varying vec3 world;varying vec2 stage;
- uniform sampler2D stone;
+ uniform sampler2D stone,players;
+ uniform float reflective;
+ uniform vec2 resolution;
  uniform vec4 contact;
  uniform vec2 center;
  float line(float p,float w){float aa=max(.002,fwidth(p)*.58);return 1.-smoothstep(w-aa,w+aa,abs(p));}
@@ -54,6 +58,28 @@ const floorShader = `
    c=mix(c,vec3(.009,.036,.093),basin);
    c+=mirror*(.087+.36*fresnel+basin*.41);
    c*=1.-dusk*.52;
+   if(submerged>.001){
+     vec2 uv=p*vec2(.072,.125);
+     float drift=texture2D(cloth,uv*.52+cueTime*.024).r;
+     float scale=texture2D(cloth,uv+drift*.18-cueTime*.046).a;
+     float crack=smoothstep(.61,.99,scale)*(.27+.73*drift);
+     vec3 lake=vec3(.003,.008,.027)+mirror*(.112+.29*fresnel);
+     lake+=vec3(.017,.057,.072)*crack+vec3(.068,.132,.138)*min(1.,lace)*(.21+drift);
+     lake+=vec3(.19,.17,.086)*exp(-abs(r-13.47)*5.2);
+     if(reflective>.5){
+       vec2 st=gl_FragCoord.xy/max(vec2(1.),resolution);
+       vec2 offset=vec2(.003,.013)*(2.*vec2(scale,drift)-1.);
+       vec3 desk=texture2D(players,vec2(st.x,1.-st.y)+offset).rgb;
+       lake+=desk*(.21+.47*fresnel)*(.59+.43*scale);
+     }
+     lake+=vec3(.02,.14,.12)*toll*drift;
+     float solo=smoothstep(5.76,6.84,cueTime)-smoothstep(7.29,7.54,cueTime);
+     lake*=1.-.52*solo;
+     lake+=solo*vec3(.68,.28,.066)*exp(-r*r*.42)*(.42+.75*drift);
+     lake=mix(lake,vec3(.003,.014,.039),.57*smoothstep(13.6,20.,r));
+     lake*=1.-smoothstep(7.08,7.38,cueTime)*(1.-smoothstep(7.53,8.1,cueTime))*.62;
+     c=mix(c,lake,submerged);
+   }
    vec2 q=(p-contact.xy)*vec2(1.6,1.);
    vec2 b=(p-center)*vec2(1.46,1.);
    c*=1.-.76*max(exp(-dot(q,q)*2.3)*contact.z,exp(-dot(b,b)*1.95)*contact.w);
@@ -548,31 +574,29 @@ function shots(g, camera, cam) {
     camera.fov = lerp(camera.fov, aspect < 1 ? 75 : 57, w)
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
-  } else if (f.cast?.ultimate && !f.cast.extra) {
+  } else if (f.cast?.id === 'lastBow') {
+    bowCamera(g, camera, cam)
+  } else if (f.cast?.id === 'cathedral') {
     const a = f.cast,
-      k = a.t,
-      dark = a.id === 'eclipse'
-    const u = smooth(0, dark ? 2.42 : 1.8, k) * (1 - smooth(a.length - 1.35, a.length, k))
-    const reveal = dark || reduced ? 0 : smooth(0.14, 0.86, k) * (1 - smooth(1.17, 2.23, k))
+      k = a.t
+    const u = smooth(0, 1.8, k) * (1 - smooth(a.length - 1.35, a.length, k))
+    const reveal = reduced ? 0 : smooth(0.14, 0.86, k) * (1 - smooth(1.17, 2.23, k))
     const yaw = cam.yaw,
-      high = dark ? 17.5 : 13.4 - 9.94 * reveal
-    const up = dark && !reduced ? sin(PI * clamp(k / 2)) : 0
-    // Track the growing sun without tilting away from the near refuge.
-    const zenith = dark ? smooth(1.57, 3.1, k) * (1 - smooth(4.08, 4.94, k)) : 0
-    const distance = dark ? 13.6 + zenith * 2.1 : 10.6 + 1.13 * reveal
-    const eye = camera.position
-    const x = g.x * (dark ? 0.56 : 0.59),
-      z = g.z * (dark ? 0.56 : 0.59)
-    const v = shotPosition.set(x + sin(yaw) * distance, high - up * 12.5, z + cos(yaw) * distance)
-    const aim = shotAim.set(x, up * 3 + (dark ? 3.74 + 1.46 * zenith : 1.51 + 1.24 * reveal), z)
+      high = 13.4 - 9.94 * reveal
+    const distance = 10.6 + 1.13 * reveal
+    const eye = camera.position,
+      x = g.x * 0.59,
+      z = g.z * 0.59
+    const v = shotPosition.set(x + sin(yaw) * distance, high, z + cos(yaw) * distance)
+    const aim = shotAim.set(x, 1.51 + 1.24 * reveal, z)
     const q = originalRotation.copy(camera.quaternion)
     const pos = originalPosition.copy(eye)
     camera.position.copy(v)
     camera.lookAt(aim)
-    const wt = max(u, up * 0.84, reveal)
+    const wt = max(u, reveal)
     camera.quaternion.slerp(q, 1 - wt)
     camera.position.lerp(pos, 1 - wt)
-    camera.fov = lerp(camera.fov, aspect < 1 ? 76 : 60 + zenith * 5, u)
+    camera.fov = lerp(camera.fov, aspect < 1 ? 76 : 60, u)
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
   }
@@ -590,14 +614,34 @@ export function makeTheatre(scene, assets, effects, pipe) {
   const uniforms = { time: { value: 0 }, toll: { value: 0 }, dusk: { value: 0 } }
   const sky = water(scene, arena, assets, uniforms)
   const apse = cathedral(arena, matchMedia('(pointer:coarse)').matches)
-  const music = loggia(arena),
+  const boxes = new T.Group()
+  arena.add(boxes)
+  const music = loggia(boxes),
     ilyra = dancer(scene, assets.ilyra.scene),
     effect = overture(effects, scene, pipe)
   const hard = hardShow(scene, effects, pipe, 'ilyra')
-  return (g, camera, cam) => {
+  const section = pit(scene, effects, pipe, effect)
+  Object.assign(uniforms, {
+    players: { value: section.reflection?.texture || null },
+    reflective: { value: pipe.touch ? 0 : 1 },
+    resolution: pipe.size,
+    cloth: effect.cloth,
+    submerged: { value: 0 },
+    cueTime: { value: 0 },
+  })
+  function update(g, camera, cam) {
     const f = g.field,
-      a = f.cast
-    const dusk = a?.id === 'eclipse' ? smooth(0, 2.76, a.t) * (1 - smooth(4.86, 7.12, a.t)) : 0
+      a = f.cast ?? f.lastStroke
+    const playing = a?.id === 'lastBow'
+    const dusk = playing
+      ? smooth(0, 0.92, a.t) * (1 - smooth(8.24, 9.93, a.t)) * (1 - smooth(0.26, 1.09, f.result))
+      : 0
+    boxes.position.y = -dusk * 24
+    boxes.visible = dusk < 0.995
+    uniforms.submerged.value = dusk
+    uniforms.cueTime.value = playing ? a.t : 0
+    sun.intensity = 2.34 - 1.37 * dusk
+    rim.color.setRGB(1 - dusk * 0.85, 0.297 + 0.53 * dusk, 0.127 + 0.847 * dusk)
     const shade =
       a?.id === 'requiem'
         ? smooth(0, 1.21, a.t) * (1 - smooth(6.7, 8, a.t))
@@ -629,5 +673,12 @@ export function makeTheatre(scene, assets, effects, pipe) {
     pipe.resetPulse()
     effect(g, ilyra, cam.reverseAngle, cam.reduced, cam)
     hard(g, ilyra, cam)
+    section.evaluateAt(f, ilyra, cam)
   }
+  update.oneLastBow = true
+  update.dispose = () => {
+    section.dispose()
+    effect.dispose()
+  }
+  return update
 }

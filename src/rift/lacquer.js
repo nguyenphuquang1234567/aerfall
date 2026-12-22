@@ -2,7 +2,7 @@ import * as T from 'three'
 import { surface, TAU } from '../mesh'
 const { PI, sin, cos, pow, abs } = Math
 
-// One periodic field shared by silk, surf, smoke and the star. GB encodes the
+// One periodic field shared by silk, surf, smoke and the orchestra. GB encodes the
 // perpendicular of the scalar field's gradient, so the two phases curl together.
 export function brocade(touch) {
   const n = touch ? 128 : 256,
@@ -82,12 +82,6 @@ export const pigments = `
     float wick=1.-smoothstep(.04,.45,abs(v-.5));
     c=mix(vec3(.018,.002,.026),c,wick)+vec3(1.86,.71,.22)*line(v-.5,.06);
     alpha*=smoothstep(0.,.21,bell);
-  #elif FORM==13
-    vec2 f=flow(vec2(.92*u+.36*time,v*.37-.58*time),time*.61);
-    float ember=f.x*.56+f.y*.17+bell*.37-.68*v;
-    alpha*=smoothstep(-.03,.24,ember);
-    c=mix(vec3(.041,.002,.024),c,smoothstep(.05,.59,ember));
-    c+=vec3(2.,.84,.16)*(line(ember-.11,.04)+.44*line(ember-.67,.056));
 `
 // Each shape has a consistent local axis. The instance supplies the choreography.
 export function plumage(u, v) {
@@ -121,20 +115,4 @@ export function fault(u, v) {
   const n = 0.22 * (sin(17 * k) + 0.65 * cos(13 * k))
   const m = 0.22 * (sin(17 * (k + 1)) + 0.65 * cos(13 * (k + 1)))
   return [n + (m - n) * t + (v - 0.5) * 0.44 * (1 - u * 0.83), 0.031 + 0.031 * sin(PI * v), u]
-}
-export function canopy(u, v) {
-  const r = (0.907 + 0.093 * cos(9 * TAU * u)) * v
-  return [
-    r * sin(TAU * u),
-    1 - 0.26 * v * v + 0.072 * v * cos(9 * TAU * u) + 0.06 * sin(v * PI * 2),
-    r * cos(TAU * u),
-  ]
-}
-export function inferno(u, v) {
-  const w = (1 - v * 0.9) * (u - 0.5)
-  return [
-    w + 0.21 * v * v + 0.08 * v * sin(9 * v),
-    v * (1 - 0.37 * abs(w)),
-    0.23 * sin(TAU * u) * (0.4 + v) + 0.58 * v * v,
-  ]
 }

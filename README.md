@@ -83,7 +83,9 @@ Player ultimates pause the attack clock. Save yours for an opening between Mirel
 
 [Enter Boss Rift](http://127.0.0.1:5177/?mode=rift) or open **Aerfall.html** and choose **Boss Rift** in the top bar. Hold **Alt** or **Option** to free the cursor if you are already playing. Switching modes starts a fresh session and carries over your selected style. The arena has its own stage, audio, boss, camera and encounter state.
 
-[Watch the encounter with sound](Aerfall-Rift.mp4) · [Compare Ilyra’s face and grip](qa/rift/portrait-comparison.png) · [Review the shots](qa/rift/reel.jpg) · [Read the timing and test notes](qa/rift/notes.md)
+[Play One Last Bow offline](Aerfall-Ilyra.html) · [Start at Movement III in Vite](http://127.0.0.1:5177/?mode=rift&opening=one-last-bow) · [Live dodge with sound](Aerfall-Ilyra-One-Last-Bow.mp4) · [Follow Ilyra’s hands and feet](Aerfall-Ilyra-Conductor.mp4) · [Timing and test notes](qa/rift/notes.md)
+
+The tide took Ilyra’s orchestra. For ten seconds she brings them back. Seven masked cellists surface around the stage, and your footwork writes the final bars of their score. The practice link opens the ordinary weapon and difficulty menu at her last phase gate. Press **Enter** or tap **Enter Rift** to play it. Use the regular Boss Rift entry for the full duel.
 
 Press **Enter** for the opening scene. **Space** skips it. Move with **WASD**, look with the mouse, hold left click or **J** for a combo, and press **Tab** to track Ilyra. Choose your weapon on the title card. Use **Q**, **E**, **F** and **R** to attack. Use your ultimate between Ilyra’s leaps, phase transitions and ultimates. Press **Space** to dash. A precise dodge restores up to 560 HP. It also drains her guard during normal attacks. Hit during her recovery to break that guard faster. A broken guard gives you 2.75 seconds to deal 48% more damage.
 
@@ -94,7 +96,7 @@ Press **Enter** for the opening scene. **Space** skips it. Move with **WASD**, l
 | Falling Keys | Keep moving. Each descending key locks a new position. |
 | Riptide | Dash toward the moving crest as it reaches you. |
 | Cathedral of Echoes | At 68% HP she drops bells through shifting lanes of stained glass. Change aisles after each toll. |
-| The Drowned Sun | At 34% HP she drops a star. Stay inside one of the three jade canopies at impact. This hit ignores dash invulnerability. |
+| One Last Bow | At 34% HP, leave the first red stave, then the second. Both return twice as wide. Move clear of both before the final chord. Dash invulnerability cannot block it. |
 
 Press **P** for pause and the camera motion setting. After victory or defeat, **Fight again** skips the opening scene. **Return to Expeditions** starts a fresh trip.
 

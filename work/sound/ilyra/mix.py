@@ -4,7 +4,7 @@ import numpy as np
 from scipy.io import wavfile
 from scipy.signal import resample_poly
 from math import gcd
-edits=dict(battuta=(0,.9),cathedral=(.01,4.6),column=(.02,2),curtain=(0,4),drown=(0,4.7),finale=(0,5.5),fracture=(.077,2.85),hall=(0,18),organ=(.01,4.7),rainkey=(.18,1.34),reprise=(.22,1.05),rushline=(.24,1.28),shiver=(0,2.5),string=(0,2.25),sun=(.62,4.3),undertone=(.62,3),undertowBell=(1.88,2.09),unfold=(.85,.98))
+edits=dict(battuta=(0,.9),cathedral=(.01,4.6),column=(.02,2),curtain=(0,4),finale=(0,5.5),fracture=(.077,2.85),hall=(0,18),organ=(.01,4.7),rainkey=(.18,1.34),reprise=(.22,1.05),rushline=(.24,1.28),shiver=(0,2.5),string=(0,2.25),undertone=(.62,3),undertowBell=(1.88,2.09),unfold=(.85,.98))
 for k,(t,length) in edits.items():
  fs,x=wavfile.read(Path(__file__).with_name(k+'.wav'))
  x=x[round(fs*t):round(fs*(t+length))].astype(float)

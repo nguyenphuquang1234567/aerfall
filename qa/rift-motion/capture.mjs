@@ -8,7 +8,7 @@ const fps = Number(process.env.FPS || 60)
 const b = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal'] })
 try {
   for (const [mode, name, actions] of [
-    ['rift', 'Ilyra', ['reprise', 'strings', 'keys', 'surge', 'cathedral', 'eclipse']],
+    ['rift', 'Ilyra', ['reprise', 'strings', 'keys', 'surge', 'cathedral', 'lastBow']],
     ['clockrose', 'Mirelle', ['briar', 'lunge', 'flock', 'echo', 'dial', 'cocoon']],
     ['sayo', 'Sayo', ['rake', 'sever', 'wire', 'dive', 'murder', 'silence']],
   ]) {
@@ -30,7 +30,10 @@ try {
         qa.freeze()
         const { scene, frame, camera, state, effects, pipe } = qa
         const root = scene.getObjectByName(name)
-        const scarf = scene.children.filter((o) => o.name.startsWith('ScarfTail'))
+        const scarf = []
+        scene.traverse((o) => {
+          if (o.name.startsWith('ScarfTail')) scarf.push(o)
+        })
         const skin = root.getObjectByProperty('isSkinnedMesh', true)
         const joints = [
           'Hips',

@@ -9,6 +9,7 @@ import './rift.css'
 const $ = (s) => document.querySelector(s)
 function travel(state, mode) {
   const url = new URL(location.href)
+  url.searchParams.delete('opening')
   if (mode === 'expeditions') url.searchParams.delete('difficulty')
   url.searchParams.set('mode', mode)
   url.searchParams.set('style', state.g.kit)
@@ -44,7 +45,7 @@ const weaponNames = {
   aporia: ['Aporia', 'staff'],
   viridia: ['Viridia', 'orchid'],
 }
-export function riftUI(state, input) {
+export function riftUI(state, input, cam) {
   const hud = $('#hud')
   const garden = !!state.g.field.clockrose
   const night = !!state.g.field.sayo
@@ -93,7 +94,7 @@ export function riftUI(state, input) {
             ? '<br>Vermilion warns of danger. Silver marks an opening.<br>When the rain stops, stand still outside the shadow.'
             : garden
               ? '<br>Dash at impact to recover health. Leave the coral areas.<br>When time stops, attack Mirelle to shatter the cocoon.'
-              : '<br>Dash at impact to recover health and break her guard.<br>Amber marks danger. Jade marks shelter.',
+              : '<br>Dash at impact to recover health and break her guard.<br>One Last Bow · Leave each red stroke. Both return wider.',
   )
   $('.panel').insertAdjacentHTML(
     'beforeend',
@@ -109,7 +110,7 @@ export function riftUI(state, input) {
  <div class="bill-sign"><i></i>${emblem}<i></i></div>
  <div class="bill-over">Boss Rift</div>
  <h1>${title}</h1>
- <div class="bill-sub">${ferry ? 'Daughter of the Last Thread' : veil ? 'Keeper of the Black Mirror' : folio ? 'Witch of the Unwritten' : night ? 'The Last Nightjar' : garden ? 'Keeper of the Last Wish' : 'Conductor of the Drowned Sun'}</div>
+ <div class="bill-sub">${ferry ? 'Daughter of the Last Thread' : veil ? 'Keeper of the Black Mirror' : folio ? 'Witch of the Unwritten' : night ? 'The Last Nightjar' : garden ? 'Keeper of the Last Wish' : 'Conductor of the Sunken Opera'}</div>
  <div class="bill-rule"><i></i>✦<i></i></div>
  <p>${ferry ? 'Eight souls sleep inside her sword.<br>Tonight, someone pulls her strings.' : veil ? 'She hid the moon behind a looking glass.<br>Something on the other side blinked.' : folio ? 'She drew a sea across the sky.<br>Now something stirs beneath the ink.' : night ? 'The rain stopped for a single breath.<br>Only her shadow crossed the roof.' : garden ? 'She stole a minute from midnight.<br>Every rose has bloomed in it ever since.' : 'The tide has taken the orchestra.<br>She still conducts the final movement.'}</p>
  <p class="signature"></p>
@@ -145,6 +146,9 @@ export function riftUI(state, input) {
         ? '+50% HP  ·  +30% DMG  ·  3 ultimates'
         : '+50% HP  ·  +30% DMG  ·  2 new moves'
       : '4 abilities  ·  2 ultimates'
+    if (state.g.field.startWithBow) {
+      $('#risk').textContent = 'One Last Bow  ·  Movement III' + (hard ? '  ·  Hard' : '')
+    }
     $('#playbill p').hidden = hard
     $('#playbill .signature').hidden = !hard
     $('#playbill .signature').textContent = names
@@ -203,7 +207,8 @@ export function riftUI(state, input) {
       f = g.field
     if (f.state === 'ready') {
       input.release()
-      f.enter(g)
+      if (f.startWithBow) f.begin(g)
+      else f.enter(g)
     } else if (f.state === 'intro') f.begin(g)
     else if (f.result > 1.7) {
       state.reset()
@@ -232,6 +237,9 @@ export function riftUI(state, input) {
     update(g) {
       const f = g.field,
         a = f.cast
+      hud.classList.toggle('orchestra', a?.id === 'lastBow')
+      hud.classList.toggle('pickup', !!f.cueing && !cam.reduced)
+      hud.classList.toggle('salute', !!f.curtainCall && !cam.reduced)
       hud.classList.toggle(
         'rift-aria',
         !!a?.ultimate ||

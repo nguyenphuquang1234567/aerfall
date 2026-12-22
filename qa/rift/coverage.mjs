@@ -35,16 +35,16 @@ try {
       const rows = []
       for (const id of mode === 'sayo'
         ? ['knot', 'wire', 'dive', 'murder']
-        : ['surge', 'cathedral', 'strings', 'reprise', 'keys', 'eclipse', 'cadence', 'requiem']) {
+        : ['surge', 'cathedral', 'strings', 'reprise', 'keys', 'lastBow', 'cadence', 'requiem']) {
         for (const edge of [false, true]) {
-          if (edge && ['cathedral', 'eclipse'].includes(id)) continue
+          if (edge && id === 'cathedral') continue
           qa.state.reset()
           const { g, frame } = qa,
             f = g.field
           f.begin(g)
-          f.ox = edge ? 6 : 0
-          f.oz = edge ? -4 : 0
-          g.x = edge ? 2.4 : 0
+          f.ox = edge && id !== 'lastBow' ? 6 : 0
+          f.oz = edge && id !== 'lastBow' ? -4 : 0
+          g.x = edge ? (id === 'lastBow' ? -9.9 : 2.4) : 0
           g.z = edge ? 7.37 : 7
           f.resolve(g)
           f.conduct(g, id)
@@ -67,6 +67,11 @@ try {
                   ? [1.22, 1.52, 1.89, 2.25, ...(edge ? [2.75] : [])]
                   : a.beats
           for (const [i, beat] of times.entries()) {
+            // Separate Liora's two marks and rotate both stroking axes.
+            if (id === 'lastBow' && edge && i === 1) {
+              g.x += 2.4
+              f.resolve(g)
+            }
             if (id === 'requiem' && edge && i === 2) a.chord = true
             for (let j = 0; j < 700 && a.t < beat + 0.001; j++)
               frame(Math.min(1 / 60, beat + 0.002 - a.t), false)

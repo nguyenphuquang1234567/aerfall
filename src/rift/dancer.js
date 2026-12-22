@@ -139,6 +139,14 @@ const rest = stance(0.043, -0.23, -0.04, 0.035, low, poise),
   brace = stance(0.179, -0.15, 0.29, -0.06, snap, snap),
   ready = stance(0.092, 0.26, 0.05, -0.095, prayer, low),
   dip = stance(0.223, -0.52, 0.31, -0.17, low, draw)
+// A bound fan serves as a baton. The opposite hand shapes the dynamics.
+const cueUp = [0.79, 0.14, 0.31, 0.41, 0.99, 0.58, 0.39, 0.2, 0.11, 0.024],
+  point = [0.87, -0.13, 0.58, 0.86, -0.28, 0.8, 1.55, 0.16, 0.05, 0.028],
+  cut = [0.84, -0.28, 0.69, 0.23, -0.67, 1.03, 2.22, 0.47, 0.05, 0.031],
+  handOnHeart = [0.44, -0.78, 0.6, -0.77, 0.52, 0.35, -0.57, 0.17, -0.09, 0.063],
+  silkWide = [1, 0.25, -0.22, 1, 0.44, 0.23, 1.03, 0.14, 0.19, 0.99],
+  farewell = [0.84, -0.36, -0.55, 0.61, -0.76, 0.19, 2.23, 0.25, -0.11, 0.079],
+  still = stance(0.052, -0.081, -0.09, 0, cueUp, cueUp)
 const choreography = {
   // Fold both fans against the sternum, throw them apart, then clap the ribs together.
   cadence: [
@@ -231,18 +239,38 @@ const choreography = {
     [5.71, bow],
     [6.97, rest],
   ],
-  eclipse: [
+  lastBow: [
     [0, rest],
-    [0.61, dip],
-    [1.44, cross],
-    [2.25, stance(0.055, 0.32, -0.11, 0.03, spread, spread)],
-    [3.11, flare],
-    [3.94, up],
-    [4.46, stance(0.044, -0.13, -0.33, 0.01, lifted, lifted)],
-    [4.89, brace],
-    [5.35, dip],
-    [6.33, ready],
-    [7.26, rest],
+    [0.29, stance(0.084, -0.29, 0.026, -0.068, low, poise)],
+    [0.64, veil],
+    [0.754, veil],
+    [0.943, stance(0.097, -0.18, 0.024, -0.031, prayer, handOnHeart)],
+    [1.17, stance(0.159, -0.031, 0.144, 0.012, draw, handOnHeart)],
+    [1.55, stance(0.054, 0.12, -0.135, 0.017, silkWide, cueUp)],
+    [2.02, stance(0.031, 0.26, -0.189, 0.04, spread, sky)],
+    [2.49, stance(0.079, -0.123, -0.085, 0.06, poise, cueUp)],
+    [2.71, stance(0.132, -0.424, 0.159, 0.132, prayer, point)],
+    [3.18, stance(0.095, -0.673, 0.028, 0.143, draw, point)],
+    [3.63, stance(0.056, -0.52, -0.185, 0.175, draw, cueUp)],
+    [3.91, stance(0.184, 0.246, 0.257, -0.05, spread, cut)],
+    [4.07, stance(0.199, 0.418, 0.28, -0.111, poise, cut)],
+    [4.26, stance(0.124, 0.483, 0.087, -0.142, point, prayer)],
+    [4.82, stance(0.084, 0.66, -0.047, -0.146, point, draw)],
+    [5.12, stance(0.075, 0.453, -0.21, -0.126, cueUp, draw)],
+    [5.415, stance(0.189, -0.26, 0.27, 0.049, cut, spread)],
+    [5.59, stance(0.224, -0.407, 0.307, 0.124, cut, poise)],
+    [5.91, stance(0.149, -0.18, 0.146, 0.068, handOnHeart, handOnHeart)],
+    [6.25, stance(0.103, 0.085, 0.038, 0.034, draw, draw)],
+    [6.73, stance(0.029, 0.134, -0.117, 0.036, silkWide, silkWide)],
+    [7.08, stance(0.033, 0.049, -0.196, 0.015, lifted, lifted)],
+    [7.284, still],
+    [7.404, still],
+    [7.545, stance(0.174, -0.041, 0.358, 0.02, point, cut)],
+    [7.79, stance(0.237, -0.168, 0.804, 0.034, farewell, handOnHeart)],
+    [8.16, stance(0.197, -0.193, 0.853, 0.063, farewell, handOnHeart)],
+    [8.54, stance(0.171, -0.214, 0.706, 0.045, farewell, handOnHeart)],
+    [9.22, stance(0.068, -0.315, 0.045, -0.029, low, prayer)],
+    [10, rest],
   ],
   intro: [
     [0, show],
@@ -387,12 +415,13 @@ export function dancer(scene, model) {
       sway = reset ? target : sway + (target - sway) * (1 - exp(-dt * 9))
       const breath = sin(time * 2.1),
         leap = flight ? arcHeight(t, 0.16, 0.78) : 0
-      const levitate =
-        id === 'requiem'
-          ? smooth(0.57, 1.86, t) * (1 - smooth(6.04, 6.46, t))
-          : id === 'eclipse'
-            ? smooth(1.45, 3.15, t) * (1 - smooth(4.39, 4.83, t))
-            : 0
+      const levitate = id === 'requiem' ? smooth(0.57, 1.86, t) * (1 - smooth(6.04, 6.46, t)) : 0
+      const conduct = id === 'lastBow'
+      const listen = conduct ? smooth(0.08, 0.53, t) - smooth(0.66, 0.97, t) : 0
+      const salute = conduct ? smooth(7.4, 7.95, t) - smooth(8.39, 9.34, t) : 0
+      const lift = conduct
+        ? smooth(0.81, 1.52, t) - smooth(2.1, 2.79, t) + smooth(5.79, 6.87, t) - smooth(7.36, 7.84, t)
+        : 0
       const { air, height } = landMotion(id, dt, reset, leap * 1.43 + levitate * 2.2, leap + levitate),
         fall = id === 'fall' ? smooth(0.23, 1.31, t) : 0
       let pulse = 0
@@ -400,15 +429,23 @@ export function dancer(scene, model) {
       const hit = exp(-max(0, time - f.hitAt) * 9) * sin((time - f.hitAt) * 22)
       ink.flash.value = 0.77 * exp(-max(0, time - f.hitAt) * 21)
       ink.rim.value = 0.12 + pulse * 0.32 + levitate * 0.42
-      updateFace(time, pulse + levitate * 0.69, f)
+      ink.rim.value += lift * 0.58 + listen * 0.29
+      updateFace(time, pulse + levitate * 0.69 + lift * 0.49, f)
       const stance = pivot(f.yaw, air, dt, reset)
       const [sink, yaw, pitch] = pose
       const bank = pose[3] + stance.lean
+      // Plant the front foot before the up-bow. Transfer weight across it,
+      // then draw the back foot in for the curtsey, with the other heel fixed.
+      const stride = conduct ? smooth(2.32, 2.77, t) - smooth(5.79, 6.24, t) : 0
+      const shift = conduct
+        ? 0.093 * (smooth(2.57, 3.41, t) - 2 * smooth(3.62, 4.16, t) + smooth(5.18, 5.84, t))
+        : 0
+      const cross = conduct ? smooth(7.43, 7.84, t) - smooth(8.81, 9.31, t) : 0
       const pelvis = bones.Hips
       pelvis.position.set(
-        0.034 * sin(time * 1.5) * sway - bank * 0.28 + stance.x,
+        0.034 * sin(time * 1.5) * sway - bank * 0.28 + stance.x + shift,
         1.188 - sink - stance.y + 0.007 * breath,
-        -0.011 - 0.09 * fall,
+        -0.011 - 0.09 * fall - 0.108 * salute + 0.046 * stride,
       )
       pelvis.parent.worldToLocal(pelvis.position)
       orient(pelvis, pitch * 0.19, yaw * 0.32, bank * 0.32)
@@ -417,10 +454,21 @@ export function dancer(scene, model) {
       body.setFromEuler(e.set(pitch - hit * 0.18 + 0.012 * breath, yaw, bank, 'YXZ'))
       set(bones.Spine, q.copy(body).multiply(bones.Spine.rest))
       orient(bones.neck, pitch * 0.67, yaw * 0.65, bank * 0.57)
+      const look = conduct
+        ? -0.26 * (smooth(2.32, 2.78, t) - smooth(3.62, 3.97, t)) +
+          0.26 * (smooth(3.97, 4.32, t) - smooth(5.13, 5.52, t))
+        : 0
       orient(
         bones.Head,
-        pitch * 0.47 + fall * 0.6 + 0.036 + sin(time * 1.56) * 0.023 - hit * 0.23,
-        yaw * 0.27 + 0.06 * sin(time * 1.3),
+        pitch * 0.47 +
+          listen * 0.13 +
+          salute * 0.53 -
+          lift * 0.1 +
+          fall * 0.6 +
+          0.036 +
+          sin(time * 1.56) * 0.023 -
+          hit * 0.23,
+        yaw * 0.27 + look + 0.06 * sin(time * 1.3),
         bank * 0.28 - 0.065,
       )
       for (const l of limbs) {
@@ -430,13 +478,14 @@ export function dancer(scene, model) {
           fan,
         } = l
         const facing = turn(stance.yaw, l.yaw, 1) - stance.yaw,
-          lift = l.lift
+          step = s > 0 ? stride : cross,
+          lift = l.lift + 0.085 * step * (1 - step) * 4
         upper.getWorldPosition(hip)
         ankle
           .set(
-            0.194 * s,
+            0.194 * s + step * (s > 0 ? 0.143 : 0.088),
             foot.p.y + lift + air * (s === 1 ? 0.2 : 0.047),
-            s * 0.146 - 0.02 - air * 0.32 - (s < 0 ? 0.45 * fall : 0),
+            s * 0.146 + (s > 0 ? 0.134 : -0.151) * step - 0.02 - air * 0.32 - (s < 0 ? 0.45 * fall : 0),
           )
           .applyAxisAngle(upAxis, facing)
         vec.subVectors(ankle, hip)
@@ -451,7 +500,7 @@ export function dancer(scene, model) {
           .addScaledVector(bend, sqrt(max(0, upper.len ** 2 - h * h)))
         aim(upper, vec.subVectors(knee, hip))
         aim(shin, vec.subVectors(ankle, knee))
-        orient(foot, 0.52 * air + 0.28 * fall, facing + 0.16 * s, 0)
+        orient(foot, 0.52 * air + 0.28 * fall + lift * 1.16 * step, facing + 0.16 * s, 0)
         let i = s === 1 ? 4 : 14
         aim(arm, dir.set(s * pose[i], pose[i + 1] + breath * 0.029, pose[i + 2]).applyQuaternion(body))
         aim(
@@ -472,7 +521,7 @@ export function dancer(scene, model) {
           pose[i + 7] + bank,
           pose[i + 8] + yaw * 0.72,
         )
-        fan.pose(grip.joint, grip.rot, pose[i + 9], pulse + levitate * 0.48, time)
+        fan.pose(grip.joint, grip.rot, pose[i + 9], pulse + levitate * 0.48 + lift * 0.73, time)
       }
       root.position.y = height
       root.rotation.y = stance.yaw

@@ -8,7 +8,7 @@ import { Veil } from '../src/veil/duel.js'
 import { hardMoves, repertoire, stave, threat } from '../src/rift/hard/score.js'
 
 const bosses = [
-  [BossRift, 'cadence', 'requiem', 'cathedral', 'eclipse'],
+  [BossRift, 'cadence', 'requiem', 'cathedral', 'lastBow'],
   [Clockrose, 'pendulum', 'hourglass', 'dial', 'cocoon'],
   [Eaves, 'knot', 'moonfall', 'murder', 'silence'],
   [Folio, 'starpost', 'mosaic', 'whale', 'final'],
@@ -193,7 +193,7 @@ test('One caught chord protects against the Requiem finale even if the second ch
 })
 
 const allUltBosses = [
-  [BossRift, 'cathedral', 'eclipse', 'requiem', 'eclipse'],
+  [BossRift, 'cathedral', 'lastBow', 'requiem', 'lastBow'],
   [Clockrose, 'dial', 'cocoon', 'hourglass', 'cocoon'],
   [Eaves, 'murder', 'silence', 'moonfall', 'silence'],
   [Folio, 'whale', 'final', 'mosaic', 'final'],

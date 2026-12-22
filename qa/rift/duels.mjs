@@ -11,18 +11,25 @@ for (const kit of kits) {
   const seen = new Set()
   let dodge = 0,
     prior = 0
-  for (let i = 0; i < 120 * 60 && f.state === 'duel'; i++) {
+  for (let i = 0; i < (hard ? 165 : 120) * 60 && f.state === 'duel'; i++) {
     if (f.cast) seen.add(f.cast.id)
     if (hard && evade(g)) continue
     const a = f.cast,
       k = a?.id
     let dx = -g.x / g.distance,
       dz = -g.z / g.distance
-    if (k === 'eclipse') {
-      const p = a.spots[0]
-      const d = Math.hypot(p.x - f.x, p.z - f.z)
-      dx = d < 0.5 ? 0 : (p.x - f.x) / d
-      dz = d < 0.5 ? 0 : (p.z - f.z) / d
+    if (k === 'lastBow' && a.t < a.beats[2]) {
+      const i = a.t < a.beats[0] ? 0 : a.t < a.beats[1] ? 1 : 2
+      const p = a.spots[Math.min(1, i)]
+      dx = dz = 0
+      if (p) {
+        const sign = i === 0 ? 1 : -1
+        const d = sign * ((f.x - p.x) * p.c - (f.z - p.z) * p.s)
+        if (d < (i < 2 ? 2.4 : 4)) {
+          dx = p.c * sign
+          dz = -p.s * sign
+        }
+      }
     } else if (k === 'cathedral' && a.t < 5.32) {
       const j = a.beats.findIndex((b) => b > a.t)
       const c = Math.cos(a.yaw),

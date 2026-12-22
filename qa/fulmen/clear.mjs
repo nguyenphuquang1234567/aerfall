@@ -17,9 +17,14 @@ export function choose(g = qa.g) {
     c?.beats.some((b) => b - c.t > 0 && b - c.t < 0.09)
   )
     return false
-  if (c && !g.cd.dash && c.id !== 'eclipse' && c.beats.some((b) => b - c.t > 0.046 && b - c.t < 0.161))
+  if (
+    c &&
+    !g.cd.dash &&
+    (c.id !== 'lastBow' || c.t < c.beats[1]) &&
+    c.beats.some((b) => b - c.t > 0.046 && b - c.t < 0.161)
+  )
     return (!a || a.t > 0.164) && 'Space'
-  if (f.flightPlan || f.hpGate) return false
+  if (f.flightPlan || f.hpGate || f.cueing) return false
   if (a?.move?.window && !a.caught && a.t >= a.move.window + 0.052 && a.t < a.move.catch) return 'j'
   if (!g.canLink()) return false
   if (!g.cd.r && !c?.ultimate && g.hp - g.gateHP > 8400 && (g.chimes || f.open)) return 'r'

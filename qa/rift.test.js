@@ -77,9 +77,22 @@ test('Each move has its own safe response and locked origin', () => {
   assert.ok(danger(f.cast, 0, f.ox, f.oz))
   assert.ok(!danger(f.cast, 1, f.ox, f.oz))
   assert.ok(danger(f.cast, 1, 2.5, f.oz))
-  f.conduct(g, 'eclipse')
-  assert.ok(danger(f.cast, 0, 0, 0))
-  for (const p of f.cast.spots) assert.ok(!danger(f.cast, 0, p.x, p.z))
+  f.conduct(g, 'lastBow')
+  const a = f.cast
+  run(g, 2.66)
+  assert.equal(a.spots.length, 0)
+  while (!a.spots.length && a.t < 2.75) g.tick(1 / 60)
+  const first = a.spots[0]
+  assert.equal(first.x, f.x)
+  assert.equal(first.z, f.z)
+  run(g, 1.56, 60, 1, 0)
+  assert.equal(a.spots.length, 2)
+  assert.ok(a.spots[1].x > first.x + 4)
+  for (const [i, p] of a.spots.entries()) {
+    assert.ok(danger(a, i, p.x, p.z))
+    assert.ok(!danger(a, i, p.x + 2 * p.c, p.z - 2 * p.s))
+    assert.ok(danger(a, 2, p.x + 2 * p.c, p.z - 2 * p.s))
+  }
 })
 test('A precise dash avoids the entire moving crest and breaks poise', () => {
   const { g, f } = setup()
@@ -99,7 +112,7 @@ test('Boss phase gates at 68% and 34% each trigger the correct ultimate', () => 
   const { g, f } = setup()
   for (const [n, id] of [
     [2, 'cathedral'],
-    [3, 'eclipse'],
+    [3, 'lastBow'],
   ]) {
     g.damage(999999)
     assert.equal(g.hp, Math.round((n === 2 ? 0.68 : 0.34) * maxLife))
@@ -128,14 +141,35 @@ test('Stage bounds persist and the world-space position of a stationary hero sur
   assert.ok(Math.hypot(f.x - x, f.z - z) < 1e-6)
   assert.ok(Math.hypot(f.ox, f.oz) < 1e-6)
 })
-test('Sun requires shelter, defeat stops inputs and enemy state', () => {
-  const { g, f } = setup()
-  f.life = 100
+test('The unison reads both strokes once, even during a dash, and ends a lethal duel', () => {
+  const { g, f, log } = setup()
   f.oz = 0
-  g.z = 3
+  g.z = 6
   f.resolve(g)
-  f.conduct(g, 'eclipse')
-  run(g, 4.75)
+  f.conduct(g, 'lastBow')
+  const a = f.cast
+  run(g, 7.45)
+  assert.equal(vitality - f.life, a.damage[0] + a.damage[1])
+  assert.deepEqual(
+    log
+      .filter(([e]) => e === 'cue')
+      .map(([, d]) => d[0])
+      .filter((k) => k.startsWith('il_')),
+    [
+      'il_section',
+      'il_tap',
+      'il_snap',
+      'il_tap',
+      'il_draw',
+      'il_left',
+      'il_tap',
+      'il_draw',
+      'il_right',
+      'il_snap',
+      'il_snap',
+    ],
+  )
+  f.life = a.damage[2]
   g.moveDir = Math.PI
   g.press('dash')
   run(g, 2.21)
@@ -233,4 +267,77 @@ test('The boss does not reverse a jump when the player crosses behind her', () =
   g.x = -0.01
   f.faceInFlight(g, 0.51)
   assert.ok(Math.abs(f.yaw - previous) < 0.05)
+})
+
+for (const hz of [24, 60, 120])
+  test('One Last Bow remembers both angles and leaves a real opening at ' + hz + ' Hz', () => {
+    const { g, f, log } = setup()
+    f.oz = 0
+    g.z = 7
+    f.resolve(g)
+    f.conduct(g, 'lastBow')
+    const a = f.cast
+    run(g, 2.74, hz)
+    run(g, 0.63, hz, 1, 0)
+    run(g, 0.88, hz)
+    run(g, 0.66, hz, -1, 0)
+    run(g, 0.97, hz)
+    run(g, 1.21, hz, -1, 0)
+    assert.ok(f.shelter)
+    run(g, 3.12, hz)
+    assert.equal(f.life, vitality)
+    assert.equal(f.cast, null)
+    assert.deepEqual(
+      log.filter(([e]) => e === 'hush').map(([, b]) => b),
+      [true, false],
+    )
+    assert.equal(log.filter(([e]) => e === 'accent').length, 3)
+    assert.equal(a.spots.length, 2)
+  })
+
+for (const hard of [false, true])
+  test(
+    'Practice plays the real Movement III gate, with an interruptible bow ' + (hard ? 'Hard' : 'Normal'),
+    () => {
+      const { g, f } = setup('viridia', false)
+      g.setHard(hard)
+      f.startWithBow = true
+      f.begin(g)
+      assert.equal(g.hp, Math.round(g.maxLife * 0.34))
+      run(g, 1.13)
+      assert.equal(f.cast.id, 'lastBow')
+      assert.equal(f.phase, 3)
+      assert.ok(f.cueing)
+      const position = [g.x, g.z, g.time]
+      g.press('q')
+      run(g, 1.93, 60, 1, 0)
+      assert.deepEqual([g.x, g.z, g.time], position)
+      assert.equal(g.action, null)
+      run(g, 5.98)
+      assert.equal(f.life, hard ? 5484 : 8520)
+      assert.ok(f.curtainCall)
+      run(g, 0.15, 60, 1, 0)
+      assert.ok(g.x > position[0])
+      assert.ok(!f.curtainCall)
+      g.press('q')
+      assert.equal(g.action?.id, 'q')
+      run(g, 0.38)
+      assert.ok(!f.curtainCall)
+    },
+  )
+test('A fatal first stroke can finish visually without a second cue or hit', () => {
+  const { g, f, log } = setup()
+  f.life = 1000
+  f.conduct(g, 'lastBow')
+  run(g, 4.06)
+  assert.equal(f.cast, null)
+  assert.equal(f.state, 'lost')
+  assert.ok(f.lastStroke.t > f.lastStroke.release)
+  run(g, 6.5)
+  assert.equal(f.lastStroke, null)
+  assert.equal(log.filter(([e]) => e === 'accent').length, 1)
+  assert.equal(
+    log.some(([e, d]) => e === 'cue' && ['il_right', 'il_tutti', 'il_solo'].includes(d[0])),
+    false,
+  )
 })
