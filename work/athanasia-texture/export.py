@@ -3,6 +3,7 @@
 import copy, struct, json
 from princess import Model, GLB, RESULT, OUT, report, digest, write
 from project import prepare, restore
+import earrings
 import numpy as np
 import cv2 as cv
 
@@ -63,6 +64,7 @@ def build(a, lit):
     if not lit:
         d.setdefault("extensionsUsed", []).append("KHR_materials_unlit")
         mat.setdefault("extensions", {})["KHR_materials_unlit"] = {}
+    earrings.append(d, add, mat)
     d["buffers"][0]["byteLength"] = len(binary)
     binary += b"\0" * (-len(binary) % 4)
     head = json.dumps(d, separators=(",", ":")).encode()
@@ -81,6 +83,11 @@ def build(a, lit):
     assert np.array_equal(test.uv, m.uv)
     assert np.array_equal(test.attr(attr["TEXCOORD_1"]), m.originalUV)
     assert np.array_equal(test.tex, a.rgb)
+    accessory = test.doc["meshes"][0]["primitives"][1]
+    pos, nrm, uv, idx = earrings.findings()
+    for attr, expected in (("POSITION", pos), ("NORMAL", nrm), ("TEXCOORD_0", uv)):
+        assert np.array_equal(test.attr(accessory["attributes"][attr]), expected)
+    assert np.array_equal(test.attr(accessory["indices"]).ravel(), idx.ravel())
     assert test.doc["nodes"] == m.doc["nodes"] and test.doc.get(
         "animations"
     ) == m.doc.get("animations")
@@ -112,7 +119,9 @@ def load(dst):
 
 
 def package(a):
+    earrings.repair(a)
     clean(a)
+    earrings.charts(a)
     write(TEX, a.rgb)
     for lit in (False, True):
         build(a, lit)
@@ -120,8 +129,10 @@ def package(a):
         OUT / "verified.json",
         dict(
             source=a.m.hash,
-            vertices=len(a.m.xyz),
-            triangles=len(a.m.tri),
+            vertices=len(a.m.xyz) + len(earrings.findings()[0]),
+            triangles=len(a.m.tri) + len(earrings.findings()[3]),
+            originalVertices=len(a.m.xyz),
+            originalTriangles=len(a.m.tri),
             size=a.rgb.shape,
             files={f.name: digest(f.read_bytes()) for f in (ANIME, LIT, TEX)},
             unchangedViews=[

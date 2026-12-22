@@ -47,24 +47,6 @@ def jaw(a):
     p = a.xyz[sel] * 1000
     tint = mix(np.float32([245, 193, 180]), [233, 174, 166], ramp((p[:, 1] - 583) / 21))
     a.rgb[sel] = clamp(mix(a.rgb[sel].astype("f"), tint, ramp((p[:, 1] - 587) / 9)))
-    # Lobe and the tiny blue stone immediately above each pendant.
-    sel = a.used & np.isin(a.m.chart[a.ids], [988, 564, 1789, 1448, 1721])
-    p = a.xyz[sel] * 1000
-    x, y, z = p.T
-    x = np.abs(x)
-    nx, ny, nz = a.norm[sel].T
-    s = (x - 84) * 0.8 - (z - 118) * 0.6
-    t = y - 652
-    r = np.hypot(s * 0.84, t)
-    base = mix(
-        np.float32([255, 222, 208]), [219, 133, 121], 0.75 * ramp((-ny + 0.17) * 0.96)
-    )
-    base = mix(base, [128, 55, 48], ramp((6.1 - r) / 0.9))
-    base = mix(base, [255, 201, 131], ramp((4.9 - r) / 0.8))
-    base = mix(base, [77, 71, 124], ramp((4 - r) / 0.78))
-    base = mix(base, [123, 176, 239], ramp((3.1 - r) / 1.5))
-    base = mix(base, [250, 252, 255], ramp((1.6 - np.hypot(s + 0.7, t - 1.1)) / 0.92))
-    a.rgb[sel] = clamp(base)
 
 
 def dress(a):

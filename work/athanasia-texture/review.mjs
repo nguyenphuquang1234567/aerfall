@@ -77,6 +77,27 @@ try {
       clay: [0, 0, 0, 0, 2.0],
       beauty: [9, 0, 0.589, 0.06, 0.797],
     }
+    for (const s of [-1, 1]) {
+      for (const [id, yaw, pitch, mode] of [
+        ['view', 47, 0, 0],
+        ['front', 0, 0, 0],
+        ['side', 83, 3, 0],
+        ['light', 36, 5, 1],
+        ['clay', 51, 0, 2],
+      ]) {
+        const data = Buffer.from(
+          await page.evaluate(
+            (v) => window.capture3D(v),
+            [yaw * s, pitch, 0.637, 0.117, 0.112, 960, 1280, mode, s * 0.081],
+          ),
+          'base64',
+        )
+        await sharp(data)
+          .flatten({ background: '#382b39' })
+          .resize(600)
+          .toFile(path.join(out, 'ear-' + s + '-' + id + '.png'))
+      }
+    }
     const bg = { r: 50, g: 39, b: 55 }
     for (const [name, pose] of Object.entries(poses)) {
       const raw = Buffer.from(

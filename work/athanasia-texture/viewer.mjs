@@ -25,20 +25,24 @@ async function boot() {
   el('model').remove()
   const gltf = await new GLTFLoader().parseAsync(bytes.buffer, '')
   scene.add(gltf.scene)
-  let mesh
-  gltf.scene.traverse((m) => {
-    if (m.isMesh) mesh = m
+  const parts = []
+  gltf.scene.traverse((mesh) => {
+    if (!mesh.isMesh) return
+    const satin = mesh.material
+    satin.map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy())
+    const anime = new T.MeshBasicMaterial({ map: satin.map })
+    const clay = new T.MeshStandardMaterial({
+      color: 0xe7e1e1,
+      roughness: 0.84,
+      normalMap: satin.normalMap,
+      normalScale: satin.normalScale.clone(),
+    })
+    parts.push({ mesh, materials: [anime, satin, clay] })
   })
-  const satin = mesh.material
-  satin.map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy())
-  const anime = new T.MeshBasicMaterial({ map: satin.map })
-  const clay = new T.MeshStandardMaterial({
-    color: 0xe7e1e1,
-    roughness: 0.84,
-    normalMap: satin.normalMap,
-    normalScale: satin.normalScale.clone(),
-  })
-  mesh.material = anime
+  function surface(mode) {
+    for (const { mesh, materials } of parts) mesh.material = materials[mode]
+  }
+  surface(0)
   scene.add(new T.HemisphereLight(0xfff9f3, 0xffe8f4, 1.92))
   const key = new T.DirectionalLight(0xfff7f1, 1.46),
     rim = new T.DirectionalLight(0xffede2, 0.86)
@@ -64,8 +68,8 @@ async function boot() {
     body: [2.108, 1.926, 0],
     back: [1.09, 1.96, 0],
   }
-  function aim(yaw, pitch, y, z) {
-    const target = orbit.target.set(0, y, z)
+  function aim(yaw, pitch, y, z, x = 0) {
+    const target = orbit.target.set(x, y, z)
     const theta = (yaw * Math.PI) / 180,
       phi = (pitch * Math.PI) / 180
     camera.position
@@ -136,7 +140,7 @@ async function boot() {
       const enable = !state(id)
       pressed('light', enable && id === 'light')
       pressed('clay', enable && id === 'clay')
-      mesh.material = !enable ? anime : id === 'light' ? satin : clay
+      surface(!enable ? 0 : id === 'light' ? 1 : 2)
       draw()
     }
   el('spin').onclick = () => spin(!orbit.autoRotate)
@@ -176,15 +180,15 @@ async function boot() {
   }
   requestAnimationFrame(tick)
   if (location.search.includes('qa')) {
-    window.capture3D = ([yaw, pitch, y, z, height, width, px, mode = 0]) => {
+    window.capture3D = ([yaw, pitch, y, z, height, width, px, mode = 0, x = 0]) => {
       orbit.autoRotate = false
       camera.zoom = 1
-      mesh.material = [anime, satin, clay][mode]
+      surface(mode)
       renderer.setPixelRatio(1)
       renderer.setSize(width, px, false)
       aspect = width / px
       frame(height)
-      aim(yaw, pitch, y, z)
+      aim(yaw, pitch, y, z, x)
       draw()
       return renderer.domElement.toDataURL('image/png').split(',')[1]
     }

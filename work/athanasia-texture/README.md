@@ -10,6 +10,7 @@ Run from the repository root with the original three files in Downloads or set P
 A=work/athanasia-texture
 R=work/record/athanasia/nb3
 "$R/.venv/bin/python" "$A/deliver.py"
+"$R/.venv/bin/python" "$A/check_earrings.py"
 node "$A/build.mjs"
 node "$A/review.mjs"
 node "$A/boards.mjs"
@@ -26,6 +27,8 @@ The shared Nano Banana 3 client lives in ../nemi-texture/gemini.mjs. Generation 
 2. layout.py increases the texel density for facial features on a second UV layout. project.py compares surface depth and orientation with each camera. It protects the face and keeps one winning source per texel.
 3. views.py renders partially painted sheets for profile, side, quarter, high and low views. fill.py adds these observations in order.
 4. locks.py isolates the fringe. retouch.py uses only the isolated hair plates on those strands. The eyebrows stay on the face and appear through gaps in the bangs. finish.py solves for unobserved surfaces using mesh adjacency.
-5. polish.py and tresses.py correct ear, jaw, lining, stocking and hair problems found in the first turnarounds. deliver.py matches iris hue to the sheet. export.py fills UV gutters, embeds PNG and preserves the original normal mapping on UV1.
+5. polish.py and tresses.py correct jaw, lining, stocking and hair problems found in the first turnarounds. deliver.py matches iris hue to the sheet. export.py fills UV gutters, embeds PNG and preserves the original normal mapping on UV1.
+
+6. earrings.py clears the earlier lobe and hair projections and reprojects only the four pendant color charts in a dedicated strip of the same atlas. A second glTF primitive holds two sapphire studs and two oval links. The original 300,000 triangles remain intact. check_earrings.py checks the new closed surfaces and tests contact between all three interfaces on each side against the exported triangles. The additional primitive shares the color texture and has no normal map.
 
 The chart IDs and hand-tuned corrections are specific to this exact mesh. Changing topology requires new masks, layout and camera calibration. Work from a separate run directory for any new generation.
