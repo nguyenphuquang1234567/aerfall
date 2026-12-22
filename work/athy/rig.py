@@ -222,7 +222,7 @@ subprocess.run(["node", "work/athy/lod.mjs"], check=True)
 lod = np.fromfile(tmp / "lod", "<u4")
 from hands import sculpt
 
-joints, (hp, hn, hc, hj, hw, ht) = sculpt(names, parent, joints)
+joints, (hp, hn, hc, hj, hw, ht, hand_lod) = sculpt(names, parent, joints)
 out = Path("public/assets/athanasia.glb")
 d = dict(
     asset={"version": "2.0", "generator": "Aerfall · Meshy bind retarget"},
@@ -259,7 +259,7 @@ def acc(a, kind, target=34962, **opts):
             bufferView=i,
             type=kind,
             count=len(a),
-            componentType={"u": 5121 if a.itemsize == 1 else 5125, "f": 5126}[a.dtype.kind],
+            componentType={"u1": 5121, "u2": 5123, "u4": 5125, "f4": 5126}[a.dtype.str[1:]],
             **opts,
         )
     )
@@ -311,6 +311,7 @@ d["meshes"][0]["primitives"].append(
         material=1,
     )
 )
+d["meshes"][0]["extras"]["farHandIndex"] = acc(hand_lod.ravel(), "SCALAR", 34963)
 png = base.with_name("Athanasia-BaseColor-4K.png").read_bytes()
 assert png in src.data
 d["images"].append(dict(mimeType="image/png", bufferView=view(png)))

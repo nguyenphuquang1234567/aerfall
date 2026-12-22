@@ -70,7 +70,9 @@ export function princess(scene, model) {
   }
   // Both levels share the vertex and weight buffers. Only the index changes.
   const hi = mesh.geometry.index,
-    far = model.farIndex
+    far = model.farIndex,
+    handHi = hands.geometry.index,
+    handFar = model.farHandIndex ?? handHi
   const map = mesh.material.map
   map.anisotropy = 8
   const wind = { value: new T.Vector2() },
@@ -534,8 +536,13 @@ export function princess(scene, model) {
   function lod(c, h) {
     const px =
       (2.19 * h) / (2 * Math.tan((c.fov * Math.PI) / 360) * max(0.1, c.position.distanceTo(focus)))
-    if (mesh.geometry.index === hi && px < 219) mesh.geometry.setIndex(far)
-    else if (mesh.geometry.index === far && px > 280) mesh.geometry.setIndex(hi)
+    if (mesh.geometry.index === hi && px < 219) {
+      mesh.geometry.setIndex(far)
+      hands.geometry.setIndex(handFar)
+    } else if (mesh.geometry.index === far && px > 280) {
+      mesh.geometry.setIndex(hi)
+      hands.geometry.setIndex(handHi)
+    }
   }
   return {
     root,

@@ -2,9 +2,43 @@
 Units for sculpting are thousandths of the original model unit, mirrored at export.
 """
 
+import subprocess
+from pathlib import Path
+
 import numpy as np
 from scipy.sparse import csr_matrix
 from skimage.measure import marching_cubes
+
+
+def reduce_palm(v, n, rgba, ix, wt, t, wrist):
+    # An individual channel per bone preserves the gradients over the knuckles.
+    # The slot numbers in ix alone do not identify a particular finger.
+    skin = np.zeros((len(v), 17), dtype="f")
+    np.add.at(skin, (np.arange(len(v))[:, None], ix), wt)
+    skin[:, 0] *= wrist
+    skin[:, -1] = 1 - wrist
+    # Putting more weight on normal changes at the tips rounds the silhouette.
+    tips = skin[:, 3:16:3].sum(1)
+    attrs = np.column_stack((n * (1 + 1.4 * tips[:, None]), rgba, skin)).astype("<f4")
+    data = (v * 0.001).astype("<f4").tobytes() + attrs.tobytes() + t.astype("<u4").tobytes()
+    result = subprocess.run(
+        ["node", Path(__file__).with_name("palm.mjs"), str(len(v))],
+        input=data,
+        stdout=subprocess.PIPE,
+        check=True,
+    )
+    # The header gives the number of near triangles. Compact both lists together.
+    indices = np.frombuffer(result.stdout, "<u4")
+    used, remap = np.unique(indices[1:], return_inverse=True)
+    near, far = np.split(remap.reshape(-1, 3), [indices[0]])
+    return v[used], n[used], rgba[used], ix[used], wt[used], near, far
+
+
+def tube_faces(rings):
+    adjacent = np.roll(rings, -1, axis=0)
+    top = np.roll(rings, -1, axis=1)
+    corner = np.roll(adjacent, -1, axis=1)
+    return np.stack((rings, adjacent, top, adjacent, corner, top), axis=-1).reshape(-1, 3)
 
 
 def sculpt(names, parent, pivots):
@@ -104,7 +138,7 @@ def sculpt(names, parent, pivots):
     wt = np.zeros_like(ix, dtype=float)
     wt[:, 0] = 1
     near = np.full(len(v), 1e4)
-    nails = []
+    details = []
     for i, (key, pts, rads) in enumerate(digits):
         for j, (p, q, r0, r1) in enumerate(zip(pts, pts[1:], rads, rads[1:])):
             p, q = np.array(p), np.array(q)
@@ -140,9 +174,11 @@ def sculpt(names, parent, pivots):
         across = norm(np.cross(axis, up))
         up = norm(np.cross(across, axis))
         c = end - axis * 3.9 + up * (rads[-1] - 0.24)
-        A, B = 12, 20
+        # Keep a row at 105 degrees for the small highlight on each nail.
+        rings = np.deg2rad([0, 30, 60, 90, 105, 120, 150, 180])
+        A, B = len(rings) - 1, 10
         phi, theta = np.mgrid[0 : A + 1, 0:B]
-        phi = np.pi * phi.ravel() / A
+        phi = rings[phi.ravel()]
         theta = 2 * np.pi * theta.ravel() / B
         a = np.cos(phi)
         b = np.sin(phi) * np.cos(theta)
@@ -161,17 +197,24 @@ def sculpt(names, parent, pivots):
                     ar.append([h, h + B, l])
                 if j < A - 1:
                     ar.append([l, h + B, l + B])
-        nails.append((p, ng, np.clip(color, 0, 1), np.array(ar), k + 2))
+        # Share each pole across the nail fan, with outward winding.
+        tri = np.array(ar)[:, ::-1]
+        tri[tri < B] = 0
+        tri[tri >= A * B] = A * B
+        use, inverse = np.unique(tri.ravel(), return_inverse=True)
+        details.append(
+            (p[use], ng[use], np.clip(color[use], 0, 1), inverse.reshape(-1, 3), k + 2, None)
+        )
     for _ in range(3):
         rgba = rgba * 0.55 + (adj @ rgba) * 0.45
+    v, n, rgba, ix, wt, t, far = reduce_palm(v, n, rgba, ix, wt, t, ease(563, 617, v[:, 0]))
     # Soft scalloped lace and a double gold piping cover the join below
     # the flared pink sleeve, sharing the wrist's forearm weight gradient.
-    for center, rx, ry, rz, thickness, base in [
-        (570, 14.5, 26.7, 32, 1.32, [0.98, 0.789, 0.744]),
-        (582, 2.1, 26.4, 31.5, 1.86, [1.0, 0.67, 0.194]),
-        (575, 1.1, 28.2, 33.4, 1.12, [1.0, 0.68, 0.22]),
+    for center, rx, ry, rz, thickness, base, A, B in [
+        (570, 14.5, 26.7, 32, 1.32, [0.98, 0.789, 0.744], 48, 6),
+        (582, 2.1, 26.4, 31.5, 1.86, [1.0, 0.67, 0.194], 72, 4),
+        (575, 1.1, 28.2, 33.4, 1.12, [1.0, 0.68, 0.22], 72, 4),
     ]:
-        A, B = 96, 10
         a, b = np.mgrid[:A, :B]
         a = a.ravel() * np.pi * 2 / A
         b = b.ravel() * np.pi * 2 / B
@@ -189,17 +232,14 @@ def sculpt(names, parent, pivots):
             np.array(base)[None, :]
             * (0.88 + 0.11 * u + 0.072 * lace + 0.18 * np.maximum(0, c) ** 4)[:, None],
         )
-        faces = []
-        for i in range(A):
-            for j in range(B):
-                m = i * B + j
-                r = ((i + 1) % A) * B + j
-                h = i * B + (j + 1) % B
-                v2 = ((i + 1) % A) * B + (j + 1) % B
-                faces.extend([(m, r, h), (r, v2, h)])
-        nails.append((pts, N, color, np.array(faces), 0))
-    # Nail geometry shares the last phalanx.
-    for p, ng, col, tr, k in nails:
+        # Keep the thin tubes closed. The distant mesh samples a ring per
+        # scallop, sharing the full-detail vertices and wrist influences.
+        rings = np.arange(A * B).reshape(A, B)
+        details.append((pts, N, color, tube_faces(rings), 0, tube_faces(rings[1 :: A // 12])))
+    # At distance the nails are subpixel. Retain all digits and both gold bands.
+    for p, ng, col, tr, k, low in details:
+        if low is not None:
+            far = np.vstack((far, low + len(v)))
         t = np.vstack((t, tr + len(v)))
         v = np.vstack((v, p))
         n = np.vstack((n, ng))
@@ -234,12 +274,14 @@ def sculpt(names, parent, pivots):
                 j,
                 weights,
                 t if sign == 1 else t[:, ::-1] + len(v),
+                far if sign == 1 else far[:, ::-1] + len(v),
             )
         )
+    assert len(v) * 2 <= 65535
     arrays = [
         np.concatenate(pair).astype(type_)
-        for pair, type_ in zip(zip(*out), ["<f4"] * 3 + ["u1", "<f4", "<u4"])
+        for pair, type_ in zip(zip(*out), ["<f4"] * 3 + ["u1", "<f4", "<u2", "<u2"])
     ]
     assert np.allclose(arrays[4].sum(1), 1) and arrays[4].min() >= 0
-    print("hands", len(arrays[0]), len(arrays[5]), "triangles")
+    print("hands", len(arrays[0]), len(arrays[5]), len(arrays[6]), "triangles (near / far)")
     return pivots, arrays

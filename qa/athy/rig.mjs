@@ -7,7 +7,11 @@ try {
     const { frame, state, scene, camera, pipe } = qa
     const group = scene.getObjectByName('Princess'),
       m = group.getObjectByProperty('isSkinnedMesh', true)
-    const hi = m.geometry.index
+    const hands = group
+      .getObjectsByProperty('isSkinnedMesh', true)
+      .find((o) => o.material.name === 'Porcelain')
+    const hi = m.geometry.index,
+      handHi = hands.geometry.index
     const shoes = [],
       pos = m.geometry.attributes.position,
       v = group.position.clone()
@@ -65,11 +69,13 @@ try {
     g.x = 6
     f.resolve(g)
     frame(0.016)
-    const low = m.geometry.index
+    const low = m.geometry.index,
+      handLow = hands.geometry.index
     const gl = document.querySelector('canvas#game').getContext('webgl2')
     const imgs = [],
-      draw = (idx) => {
+      draw = (idx, handIdx) => {
         m.geometry.setIndex(idx)
+        hands.geometry.setIndex(handIdx)
         pipe.draw(0, g)
         const arr = new Uint8Array(240 * 240 * 4)
         gl.readPixels(520, 240, 240, 240, gl.RGBA, gl.UNSIGNED_BYTE, arr)
@@ -81,8 +87,12 @@ try {
     camera.fov = 43
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
-    const a = draw(hi),
-      d = draw(low)
+    const a = draw(hi, handHi),
+      d = draw(low, handLow)
+    state.reset()
+    frame(0.016, false)
+    if (m.geometry.index !== hi || hands.geometry.index !== handHi)
+      throw Error('The close view did not restore both meshes')
     let sum = 0,
       n = 0,
       peak = 0
@@ -101,6 +111,8 @@ try {
       soleMax,
       hi: hi.count / 3,
       low: low.count / 3,
+      handHi: handHi.count / 3,
+      handLow: handLow.count / 3,
       n,
       peak,
       mean: sum / (240 * 240),
@@ -116,6 +128,8 @@ try {
   console.log(summary, errors)
   assert.equal(summary.hi, 299203)
   assert.equal(summary.low, 139999)
+  assert.ok(summary.handHi > summary.handLow && summary.handHi <= 10000)
+  assert.ok(summary.handLow > 0 && summary.handLow <= 2000)
   assert.ok(summary.turn < 14)
   assert.ok(summary.soleMin > -0.003 && summary.soleMax < 0.004)
   assert.deepEqual(errors, [])
