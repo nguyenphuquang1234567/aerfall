@@ -1,15 +1,16 @@
 from finish import harmonic
 from princess import read, job_image
-import cv2 as cv
 import numpy as np
 from locks import FRINGE, ANGLES
 from project import layer, save, prepare, restore, see
-from paint import HEAD
 from scipy.spatial import cKDTree
 
 
 def detail(a):
+    """Use the isolated hair plates only. Brows stay on the underlying face."""
     chosen = np.isin(a.m.chart, FRINGE)
+    if np.any(chosen & (a.m.tag == 1)):
+        raise ValueError("Fringe and face charts overlap")
     select = a.used & chosen[a.ids]
     idx = np.flatnonzero(select).astype("i")
     a.q[select] = 0
@@ -32,42 +33,11 @@ def detail(a):
     a.rgb[select] = np.uint8(v)
     a.q[select] = np.maximum(0.35, q)
     a.owner[select & (a.owner == 0)] = 29
-    return select
-
-
-def brows(a, sel):
-    p = a.xyz[sel]
-    n = a.norm[sel]
-    x = np.abs(p[:, 0])
-    y = p[:, 1]
-    uv = HEAD.project(p)
-    img = read(job_image("skin"))
-    g = np.concatenate(
-        [
-            cv.remap(img, b[:, None, :2], None, cv.INTER_LINEAR)[:, 0]
-            for b in np.array_split(uv, 36)
-        ]
-    )
-    # A translucent painted trace over the front fringe, as on the source design.
-    w = (
-        np.clip((y - 0.723) * 320, 0, 1)
-        * np.clip((0.755 - y) * 180, 0, 1)
-        * np.clip((0.080 - x) * 175, 0, 1)
-    )
-    w *= (
-        np.clip((n[:, 2] + 0.07) * 2.4, 0, 1)
-        * np.clip((p[:, 2] - 0.155) * 120, 0, 1)
-        * np.clip((221.0 - g[:, 1]) / 74, 0, 1)
-        * np.clip((g[:, 0] * 1.0 - g[:, 2] - 30) / 25, 0, 1)
-    )
-    color = a.rgb[sel].astype("f")
-    a.rgb[sel] = np.uint8(color + 0.74 * w[:, None] * (g - color))
 
 
 if __name__ == "__main__":
     a = restore(prepare(), "lower")
-    s = detail(a)
-    brows(a, s)
+    detail(a)
     save(a, "bangs")
     harmonic(a)
     see(a, "fifth", [0, 27, 62, -40, 87], body=False)

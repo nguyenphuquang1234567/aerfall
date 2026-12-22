@@ -12,6 +12,7 @@ Hai file giữ nguyên 203.756 đỉnh và 300.000 tam giác của mesh gốc. N
 
 Athanasia-360.mp4 đặt hai camera cạnh nhau để xem toàn thân và cận mặt.
 Athanasia-Comparison.png đối chiếu mesh xám, ảnh mẫu và GLB.
+Athanasia-Brows.png so sánh tóc mái trước và sau khi gỡ nét chân mày trên tóc.
 Athanasia-Face.png đối chiếu vùng mặt và hai góc nghiêng.
 Athanasia-Turnaround.png và Athanasia-Details.png cho thấy các góc khác và chi tiết trang phục.
 Athanasia-Portrait.png là bản render cận mặt nền trong suốt.

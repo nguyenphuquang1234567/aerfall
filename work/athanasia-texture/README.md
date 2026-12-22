@@ -25,7 +25,7 @@ The shared Nano Banana 3 client lives in ../nemi-texture/gemini.mjs. Generation 
 1. paint.py builds the registered frontal face, a separate complexion plate and a front/back body pair. The eyes use one face layer.
 2. layout.py increases the texel density for facial features on a second UV layout. project.py compares surface depth and orientation with each camera. It protects the face and keeps one winning source per texel.
 3. views.py renders partially painted sheets for profile, side, quarter, high and low views. fill.py adds these observations in order.
-4. locks.py isolates the fringe. retouch.py replaces contaminated strands and carries the light brow trace over the bangs. finish.py solves for unobserved surfaces using mesh adjacency.
+4. locks.py isolates the fringe. retouch.py uses only the isolated hair plates on those strands. The eyebrows stay on the face and appear through gaps in the bangs. finish.py solves for unobserved surfaces using mesh adjacency.
 5. polish.py and tresses.py correct ear, jaw, lining, stocking and hair problems found in the first turnarounds. deliver.py matches iris hue to the sheet. export.py fills UV gutters, embeds PNG and preserves the original normal mapping on UV1.
 
 The chart IDs and hand-tuned corrections are specific to this exact mesh. Changing topology requires new masks, layout and camera calibration. Work from a separate run directory for any new generation.

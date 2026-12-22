@@ -4,7 +4,7 @@ import argparse
 from princess import verify_job
 from project import prepare, restore, initial
 from fill import side, complete
-from retouch import detail, brows
+from retouch import detail
 from polish import render, ramp
 from tresses import restore_gold
 from export import package
@@ -52,8 +52,7 @@ if __name__ == "__main__":
         initial(a)
         side(a)
         complete(a)
-        sel = detail(a)
-        brows(a, sel)
+        detail(a)
         render(a)
     restore_gold(a)
     sapphire(a)
