@@ -74,6 +74,7 @@ export function princess(scene, model) {
   const map = mesh.material.map
   map.anisotropy = 8
   const wind = { value: new T.Vector2() },
+    skirt = { value: new T.Vector2() },
     rim = { value: 0 },
     glow = { value: 0 },
     dusk = { value: 0 }
@@ -81,9 +82,15 @@ export function princess(scene, model) {
   // the jaw and a Fresnel only at the silhouette of the hair and gown.
   const mat = mesh.material
   mat.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, { atRim: rim, atHit: glow, atDusk: dusk, trainWind: wind })
+    Object.assign(sh.uniforms, {
+      atRim: rim,
+      atHit: glow,
+      atDusk: dusk,
+      trainWind: wind,
+      skirtReach: skirt,
+    })
     sh.vertexShader =
-      'varying vec3 bindPos,eyeDir,nView; uniform vec2 trainWind;\n' +
+      'varying vec3 bindPos,eyeDir,nView; uniform vec2 trainWind,skirtReach;\n' +
       sh.vertexShader
         .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n bindPos=position;')
         .replace(
@@ -99,6 +106,12 @@ export function princess(scene, model) {
           transformed.z-=wind*(.23+.067*wave);
           transformed.y+=wind*(.24+.059*wave);
           transformed.x+=wind*.047*sin(position.y*7.+trainWind.y*6.);
+          // Drape the front flounces over each knee. In the bind mesh
+          // the stockings sit behind z=.174 and the shoes below y=-.71.
+          float lace=smoothstep(.174,.21,position.z)*smoothstep(.01,.27,-position.y)*
+            (1.-smoothstep(.48,.7,-position.y))*(1.-smoothstep(.17,.38,abs(position.x)));
+          float reach=mix(skirtReach.y,skirtReach.x,smoothstep(-.125,.125,position.x));
+          transformed+=lace*reach*vec3(2.8*position.x,.21,.68);
         `,
         )
         .replace(
@@ -133,11 +146,13 @@ export function princess(scene, model) {
     b.quaternion.slerp(q, k)
   }
   const base = bones.Hips.position.clone()
-  const stepFeet = footwork(bones)
+  const stepFeet = footwork(bones, skirt.value)
   let follow = 0,
     velocity = 0,
     trail = 0,
     lastYaw = 0,
+    yawSpeed = 0,
+    lastJump = 0,
     lastClock = 0
   function pose(f, cam, dt, dark) {
     const a = f.cast,
@@ -183,8 +198,8 @@ export function princess(scene, model) {
         recoil += back
         which += (j % 2 ? -1 : 1) * (pull - release - 0.42 * back)
       }
-    // Drive off the back leg, extend the sword before the body takes
-    // flight, then let the front knee take the weight of the landing.
+    // The sword leads the glide. Keep the pelvis high until the leading
+    // heel touches down, then absorb the landing before the return pivot.
     const guard = foil ? G(0, 0.37, 4.1, 4.59) : 0
     const hold = foil ? G(0, 0.21, 4.15, 4.57) : 0
     const cutTime = foil ? t - a.beats[2] : -1
@@ -208,34 +223,39 @@ export function princess(scene, model) {
         returnStep += gate(d, 0.084, 0.31, 0.48, 0.76)
       }
     }
+    // A poise break can cancel the cast at the apex of either thrust.
+    // Finish the descent over the same half-beat as a normal landing.
+    if (!fresh && !foil) jump = max(0, lastJump - (2 * dt) / launchTime)
+    lastJump = jump
     const opening = a?.ultimate ? G(0.02, 0.83, 1.28, 2.2) : 0
     const embrace = palace ? G(1.04, 2.45, 3.59, 4.82) : blade ? G(0.94, 2.24, 3.57, 4.34) : 0
     const vow = palace ? G(12.99, 14.32, 15.06, 15.34) : blade ? G(13.36, 14.45, 16.76, 17.14) : 0
     const burst = palace ? G(15.09, 15.36, 16.22, 17.6) : blade ? G(16.86, 17.21, 18.08, 20.29) : 0
+    const hover = Math.min(1, embrace + vow + burst)
     const direct = palace ? G(3.9, 4.81, 12.64, 13.7) : 0
     const spell = a ? pointLight(t, a) : 0
     const pull = well ? G(0.04, 0.95, 3.8, 4.49) : 0
     const weight =
       (1 - invite) *
-      ((foil ? 0.016 : 0.032) * which +
-        0.041 * turn +
-        0.047 * gather -
-        0.053 * thrust +
-        0.03 * trail +
-        0.044 * swing)
+      ((foil ? 0.012 : 0.023) * which +
+        0.032 * turn +
+        0.026 * gather -
+        0.033 * thrust +
+        0.017 * trail +
+        0.026 * swing)
     const lean =
       0.35 * bow +
       0.21 * fall +
       0.34 * stagger +
-      0.21 * fold -
+      0.14 * fold -
       0.105 * leap -
       0.1 * embrace -
       0.17 * vow +
       0.14 * burst -
       0.15 * flinch +
-      0.39 * thrust +
-      0.23 * gather +
-      0.13 * guard -
+      0.34 * thrust +
+      0.14 * gather +
+      0.068 * guard -
       0.08 * windup +
       0.15 * finish -
       0.12 * load +
@@ -255,25 +275,16 @@ export function princess(scene, model) {
           0.13 * guard -
           0.37 * returnStep
         : 0)
-    const crouch =
-      0.062 * bow +
-      0.076 * fold +
-      0.038 * stagger +
-      0.023 * load +
-      0.084 * guard +
-      0.059 * gather +
-      0.074 * brace -
-      0.04 * jump +
-      0.055 * finish +
-      0.04 * recoil +
-      0.04 * fall
     if (fresh) {
       follow = velocity = trail = 0
-      lastYaw = f.yaw
       root.position.y = 0
     }
     lastField = f
-    const yawSpeed = dt > 0 ? Math.sin(f.yaw - lastYaw) / dt : 0
+    // A pose reset can also set a new heading on the same field. Never
+    // drag the previous pair of world anchors through a discontinuity.
+    const replant = fresh || Math.cos(f.yaw - lastYaw) < 0.8
+    if (replant) yawSpeed = 0
+    else if (dt > 0) yawSpeed = sin(f.yaw - lastYaw) / dt
     lastYaw = f.yaw
 
     const gust =
@@ -298,23 +309,26 @@ export function princess(scene, model) {
       embrace * 0.6 +
       vow * 0.86 +
       burst * 0.42
-    root.position.y += (h - root.position.y) * k
-    if (foil) root.position.y = 0.112 * jump
+    if (fp || foil || jump) root.position.y = fp ? h : 0.112 * jump
+    else root.position.y += (h - root.position.y) * k
     const settling = Math.abs(trail)
-    const rest =
-      !fp &&
-      !guard &&
-      !bow &&
-      !fall &&
-      !stagger &&
-      !load &&
-      !strike &&
-      !recoil &&
-      !embrace &&
-      !vow &&
-      !burst &&
-      Math.abs(yawSpeed) < 0.001 &&
-      settling < 0.009
+    // The knee solver already accounts for the height of a lifted heel.
+    // Blend overlapping weight shifts so they don't add up to a squat.
+    const crouch =
+      (1 - max(leap, jump, hover)) *
+      (0.01 * guard +
+        max(
+          0.014 * bow,
+          0.016 * fold,
+          0.018 * stagger,
+          0.009 * load,
+          0.007 * settling,
+          0.012 * gather,
+          0.019 * brace,
+          0.014 * finish,
+          0.011 * recoil,
+          0.019 * fall,
+        ))
     root.rotation.y =
       f.yaw + 0.36 * turn - (foil ? 0 : 0.08) * which - 0.18 * trail * s(0.009, 0.12, settling)
     root.visible = !cam.reverseAngle
@@ -323,26 +337,40 @@ export function princess(scene, model) {
     hip.y += (base.y - crouch - hip.y) * k
     hip.z +=
       (base.z +
-        0.109 * thrust -
-        0.047 * load -
-        0.051 * gather -
-        0.035 * windup +
-        0.086 * finish -
+        0.052 * thrust -
+        0.022 * load -
+        0.023 * gather -
+        0.025 * windup +
+        0.041 * finish -
         hip.z) *
       k
+    const rest =
+      !fp &&
+      !jump &&
+      !hover &&
+      !guard &&
+      !bow &&
+      !fall &&
+      !stagger &&
+      !load &&
+      !strike &&
+      !recoil &&
+      Math.abs(yawSpeed) < 0.001 &&
+      settling < 0.009 &&
+      hip.distanceToSquared(base) < 1e-7
     if (rest) hip.copy(base)
     stepFeet(
       dt,
       root.rotation.y,
       yawSpeed,
-      fresh,
+      replant,
       rest,
       guard,
-      thrust,
+      brace,
       jump,
       leap,
-      fp?.sign,
-      embrace + vow + burst,
+      fp?.sign ?? (blade ? -1 : 1),
+      hover,
     )
     bones.Spine.position.y += (spine.y + 0.007 * idle - bones.Spine.position.y) * k
     joint(bones.Spine, lean * 0.45, 0.27 * twist, -weight * 0.88)

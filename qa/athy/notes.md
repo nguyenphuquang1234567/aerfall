@@ -1,6 +1,6 @@
 # Athanasia · The Princess Who Defied Fate
 
-[Play offline](../../Aerfall-Athanasia.html) · [Full fight](../../Aerfall-Athanasia.mp4) · [Footwork close-up](../../Aerfall-Athanasia-Footwork.mp4) · [A Queen’s Gambit](../../Aerfall-Athanasia-Gambit.mp4) · [Grip and final cut](../../Aerfall-Athanasia-Sword.mp4) · [The Inverted Palace](../../Aerfall-Athanasia-Palace.mp4) · [The Execution That Never Was](../../Aerfall-Athanasia-Execution.mp4) · [Story, sources, cues and hit times](design.md)
+[Play offline](../../Aerfall-Athanasia.html) · [Full fight](../../Aerfall-Athanasia.mp4) · [Before and after](../../Aerfall-Athanasia-Before-After.mp4) · [Two-angle motion study](../../Aerfall-Athanasia-Motion.mp4) · [Footwork close-up](../../Aerfall-Athanasia-Footwork.mp4) · [A Queen’s Gambit](../../Aerfall-Athanasia-Gambit.mp4) · [Grip and final cut](../../Aerfall-Athanasia-Sword.mp4) · [The Inverted Palace](../../Aerfall-Athanasia-Palace.mp4) · [The Execution That Never Was](../../Aerfall-Athanasia-Execution.mp4) · [Story, sources, cues and hit times](design.md)
 
 | Boss selection | In combat at rest |
 | --- | --- |
@@ -26,10 +26,18 @@ Dodge three falling towers. Place them close enough to run between them. The lit
 - All 3,089 vertices of the central face check have full head influence. The same 4,011 facial triangles survive both detail levels. The ink and rim shading is masked away from the face. Eyes remain painted. She looks around by moving her head.
 - [Meshoptimizer](../../work/athy/lod.mjs) locks the upper head. The camera switches the main mesh from 299,203 to 139,999 triangles below an estimated 219 pixels of character height and restores it above 280. The hands and trim retain 59,712 triangles at both levels. The two totals are 358,915 and 199,711. Both levels share the same vertex buffers. The RGBA8 atlas costs about 85.33 MiB with mipmaps. The floor shader supplies contact shadows.
 - In a registered 240 × 240 crop at a camera distance of nine units, the mean of the largest RGB differences per pixel was 1.01 on a 255-level scale. 1,652 pixels exceeded ten levels. The peak was 106 in that pose.
-- [Footwork](../../src/athy/footwork.js) restores the original leg pose in the menu and when the fighter comes to rest. A ground anchor and a two-link leg solver keep one boot planted during turns. The other boot steps to follow the shoulders. The new charge has a weight shift, a deep guard, a push from the rear leg and a front-knee landing. Train and hair respond to the acceleration. The Meshy walk and run clips are unused.
+- [Footwork](../../src/athy/footwork.js) restores the original leg pose in the menu and when the fighter comes to rest. A ground anchor and a two-link leg solver keep one boot planted during turns. The other boot steps to follow the shoulders. A narrow guard leads into a glide with one long leg, a pointed trailing toe and a soft landing. A guard break during the thrust lets the feet finish the descent. The front lace follows each knee separately while the train responds to acceleration. The Meshy walk and run clips are unused.
 - The portrait and post-turn checks compared 5,744 leg vertices with their original local positions. Maximum error was 3.10 × 10⁻⁸ model units. At 30, 60 and 120 Hz the supporting toe moved less than 10⁻⁶ world units across each pair of frames during the pivot drill. The highest sampled distance from the ground to the lower sole during grounded casts was 0.00083 world units.
 - [Fencing](../../src/athy/fencing.js) gives the right hand a diagonal grip. All five digits close on the shorter hilt. The forearm carries the roll while the wrist bends sideways. The guard and pommel stay full size as the blade forms and dissolves. The execution swords keep their ceremonial proportions.
-- At 60 Hz the largest single step was 3.35° for the right wrist during the combo and 4.93° for the left wrist across all casts. [Skin strain](../../work/athy/strain.py) sampled 499,146 body edges in 200 poses. The largest ratio of posed edge length to bind length was 2.85 during the follow-through. Parts of the sleeves and hair are welded together on the source mesh. Some local stretching and intersections remain possible.
+- At 60 Hz the largest single step was 3.35° for the right wrist during the combo and 4.93° for the left wrist across all casts. [Skin strain](../../work/athy/strain.py) sampled 499,146 body edges in 200 poses. The largest ratio of posed edge length to bind length was 2.79 during the follow-through. Parts of the sleeves and hair are welded together on the source mesh. Some local stretching and intersections remain possible.
+
+![First thrust at 1.00 s, previous stance on the left and current stance on the right](footwork-compare.jpg)
+
+At 60 Hz the largest knee bend in the stationary-target Gambit drill fell from 84.6° to 29.8°. The widest gap between the knees in the same drill went from 0.557 to 0.182 model units. The two approach jumps peaked at 29.2° with opposite leading feet. Zero degrees means a straight leg.
+
+The [posture check](posture.mjs) samples the introduction, pivots, both jumps, the six spells, a guard break mid-thrust and defeat at 30, 60 and 120 Hz. The [clearance check](../../work/athy/clearance.py) replays the skin matrices, train wind and lace deformation from 535 sampled poses at 60 Hz. It detected no leg or shoe intersections with the skirt on either detail level. This check excludes the welded seam inside the bodice and cannot rule out contact between samples.
+
+The two-angle clip slows the thrusts and jumps. It hides the player, HUD and the effects layer during the gravity well and butterfly fan so that the skirt stays visible. The unpaused gameplay recording retains the original camera, sound and effects.
 
 ## Audio and image
 
@@ -49,15 +57,15 @@ The charge test read the endpoint of the locked red stripe from the floor shader
 
 | Sequence | Mean frame rate | 95th percentile frame time | Peak draws | Peak effects draws | Peak triangles |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Between spells | 60.03 | 16.8 ms | 28 | 12 | 775,739 |
-| Garden of Spite | 60.00 | 16.7 ms | 35 | 13 | 802,270 |
+| Between spells | 60.03 | 16.7 ms | 28 | 12 | 775,739 |
+| Garden of Spite | 60.00 | 16.8 ms | 35 | 13 | 798,794 |
 | Silkwing Rebellion | 60.00 | 16.7 ms | 30 | 14 | 642,350 |
-| A Queen's Gambit | 60.00 | 16.8 ms | 28 | 11 | 627,134 |
-| The Emperor's Blood | 60.00 | 16.7 ms | 31 | 15 | 715,841 |
+| A Queen's Gambit | 60.00 | 16.8 ms | 28 | 11 | 641,854 |
+| The Emperor's Blood | 60.00 | 16.7 ms | 31 | 15 | 711,932 |
 | The Inverted Palace | 60.00 | 16.8 ms | 28 | 10 | 824,229 |
-| The Execution That Never Was | 60.00 | 16.7 ms | 26 | 9 | 580,401 |
+| The Execution That Never Was | 60.00 | 16.7 ms | 26 | 9 | 594,016 |
 
-The frame intervals come from requestAnimationFrame during capture. They include the arena, player skills and post effects. The effects count covers the transparent pass. Solid summoned props count towards total draws. The largest delay between a strike marker and its sound trigger was 16.6 ms across 53 matched events in simulation time. Hardware output latency was not measured. The movie records the Web Audio mix.
+The frame intervals come from requestAnimationFrame during capture. They include the arena, player skills and post effects. The effects count covers the transparent pass. Solid summoned props count towards total draws. The largest delay between a strike marker and its sound trigger was 16.5 ms across 53 matched events in simulation time. Hardware output latency was not measured. The movie records the Web Audio mix.
 
 In the isolated cast sweep on both desktop and emulated touch, the scene used 16 draws at idle and peaked at 25. The effects pass rose from zero to four. The point light count rose from zero to one. Bloom-off captures retained the palace silhouette, engraved blade and placement marks. The Vite build warns about the size of the game bundle. The offline shortcut relies on the adjacent asset chunks.
 
@@ -78,6 +86,7 @@ From the project root run `npm test` and `npm run offline`. Run `node qa/athy/re
 | `node qa/athy/retry.mjs` | Idle loss, retry, pause, reset during the dip in audio and light cleanup |
 | `node qa/athy/budget.mjs` | Idle and isolated casts in two viewport sizes, active lights and draw counts |
 | `node qa/athy/feet.mjs` | Compare the menu and combat idle with the bind pose and test the supporting toe during turns |
+| `node qa/athy/posture.mjs` then `python3 work/athy/clearance.py` | Measure knee bend and lateral spacing, then check the skirt against the posed legs on both meshes |
 | `node qa/athy/fencing.mjs` | Check all five digits, handle drift and roll, wrist motion, thrust alignment, sweep speed and follow-through |
 | `node qa/athy/charge.mjs` | Compare the ends of both warning stripes with the landings and check their visibility in the camera |
 | `node qa/athy/close.mjs` | Record the full-body stance, turns and lunges with a close camera and in-game audio |
