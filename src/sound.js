@@ -227,7 +227,7 @@ export class Sound {
     }
     // The player can start an ultimate during either spoken line. Hold the
     // phrase at its current sample instead of playing the onset repeatedly.
-    if (music.id === 'heir' || music.id === 'moth' || music.k === 'kn_fw_wake') {
+    if (music.id === 'heir' || cast?.moth || music.k === 'kn_fw_wake') {
       const stalled = music.position === cast.t
       if (stalled !== !!music.held) {
         music.src.playbackRate.value = stalled ? 0 : 1

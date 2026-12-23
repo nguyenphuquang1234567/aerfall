@@ -578,13 +578,13 @@ export function pipeline(renderer, scene, effects, camera) {
       overdrive.value.set(0, 0, 0)
       split.value.w = 0
       passage.value.set(0, 0, 0, 0)
-      if (cast?.id === 'heir' || cast?.id === 'moth') {
+      if (cast?.id === 'heir' || cast?.moth) {
         const time = cast.t,
-          last = cast.marks[6]
+          last = cast.marks?.[6]
         const m = camera.matrixWorld.elements,
           lens = camera.projectionMatrix.elements
         deck.value.set(m[1] / lens[0], m[5] / lens[5], -m[9], m[13])
-        if (cast.id === 'moth') {
+        if (cast.moth) {
           passage.value.w = (smooth(0.11, 0.58, time) - smooth(5.83, 6.62, time)) * (1 - night.value)
           // Parry, dodge and reduced motion never get the cut-through.
           const mark = cast.marks[4]
@@ -631,7 +631,7 @@ export function pipeline(renderer, scene, effects, camera) {
         }
       }
       aria.value =
-        cast && !cast.funeral && cast.id !== 'moth'
+        cast && !cast.funeral && !cast.moth
           ? (cast.id === 'lastBow' ? 0.07 : cast.ultimate ? 0.79 : 0.39) *
             smooth(0, 0.43, cast.t) *
             (1 - smooth(cast.length - 0.61, cast.length, cast.t)) *
@@ -640,7 +640,7 @@ export function pipeline(renderer, scene, effects, camera) {
       flash.value =
         strength *
         (fulmenHit && !incoming ? 0 : 1 - smooth(0, 0.085, age)) *
-        (reduced || cast?.funeral || cast?.id === 'moth'
+        (reduced || cast?.funeral || cast?.moth
           ? 0.026
           : (g.staff || g.hammer || (g.bow && t)) && !incoming
             ? 0.055
