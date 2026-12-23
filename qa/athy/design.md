@@ -1,5 +1,7 @@
 # Athanasia · The Princess Who Defied Fate
 
+[Hard mode, the music box and the revised arms](hard.md) · The original encounter below describes Normal.
+
 ## The source and the invention
 
 In [Tappytoon’s licensed webtoon](https://www.tappytoon.com/en/series/whoprincess/1) Athy knows the fate of the princess Claude will execute. Hiding valuables, making herself scarce and performing sweetness are survival plans. [The ball](https://sevenseasentertainment.com/books/who-made-me-a-princess-vol-3/) puts Jeannette and the fear of replacement beside a genuine attachment to Claude. [Her dangerous magic](https://sevenseasentertainment.com/books/who-made-me-a-princess-vol-4/) costs her father's [memory of her](https://sevenseasentertainment.com/books/who-made-me-a-princess-vol-5/). She can [act as regent](https://sevenseasentertainment.com/books/who-made-me-a-princess-vol-7/), risk using [the World Tree with Lucas’s help](https://sevenseasentertainment.com/books/who-made-me-a-princess-vol-8/) and still [care about Jeannette's ending](https://sevenseasentertainment.com/books/who-made-me-a-princess-vol-9/). The specific visual language comes from the supplied character, especially sapphire eyes, garnet ribbons, lace and gold crown.

@@ -26,6 +26,8 @@ const animList = [
   { id: 'well', label: "The Emperor's Blood (well)", length: moves.well.length, cast: moves.well, key: 'well' },
   { id: 'moth', label: 'Silkwing Rebellion (moth)', length: moves.moth.length, cast: moves.moth, key: 'moth' },
   { id: 'palace', label: 'Ulti 1 · Inverted Palace', length: moves.palace.length, cast: moves.palace, key: 'palace' },
+  { id: 'waltz', label: 'Hard · Wind-Up Waltz', length: moves.waltz.length, cast: moves.waltz, key: 'waltz' },
+  { id: 'swan', label: 'Hard · The Name He Forgot', length: moves.swan.length, cast: moves.swan, key: 'swan' },
   { id: 'verdict', label: 'Ulti 2 · Execution That Never Was', length: moves.verdict.length, cast: moves.verdict, key: 'verdict' },
 ]
 

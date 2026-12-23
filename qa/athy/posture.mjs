@@ -52,6 +52,8 @@ try {
       'well',
       'palace',
       'verdict',
+      'swan',
+      'waltz',
       'won',
     ]
     for (const hz of [30, 60, 120]) {

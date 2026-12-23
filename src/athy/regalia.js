@@ -12,7 +12,7 @@ const wire = new T.TorusGeometry(1, 0.062, 8, 36)
 const jewel = new T.IcosahedronGeometry(1, 1)
 // Surfaces are built once in local space. Vertex tints describe the folds,
 // shafts and occluded roots. A second moving highlight is evaluated per pixel.
-function grid(cols, rows, sample) {
+export function grid(cols, rows, sample) {
   const xyz = [],
     rgb = [],
     idx = [],
@@ -32,7 +32,7 @@ function grid(cols, rows, sample) {
   g.computeVertexNormals()
   return g
 }
-function tapered(points, radii, cols = 12, rows = 30) {
+export function tapered(points, radii, cols = 12, rows = 30) {
   const path = new T.CatmullRomCurve3(points.map((p) => new T.Vector3(...p)))
   const G = new T.TubeGeometry(path, rows, 1, cols)
   const attr = G.attributes.position,

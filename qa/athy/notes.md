@@ -1,5 +1,7 @@
 # Athanasia · The Princess Who Defied Fate
 
+[Hard mode, the music box and the revised arms](hard.md) · The original encounter below describes Normal.
+
 [Play offline](../../Aerfall-Athanasia.html) · [Full fight](../../Aerfall-Athanasia.mp4) · [Before and after](../../Aerfall-Athanasia-Before-After.mp4) · [Two-angle motion study](../../Aerfall-Athanasia-Motion.mp4) · [Footwork close-up](../../Aerfall-Athanasia-Footwork.mp4) · [A Queen’s Gambit in the arena](../../Aerfall-Athanasia-Gambit-Court.mp4) · [Thigh and knee motion from four views](../../Aerfall-Athanasia-Gambit-Thighs.mp4) · [Grip and final cut](../../Aerfall-Athanasia-Sword.mp4) · [The Inverted Palace](../../Aerfall-Athanasia-Palace.mp4) · [The Execution That Never Was](../../Aerfall-Athanasia-Execution.mp4) · [Story, sources, cues and hit times](design.md)
 
 | Boss selection | In combat at rest |

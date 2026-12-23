@@ -86,7 +86,84 @@ export function winterCourt(scene, assets, effects, pipe) {
         dx = sin(u),
         dz = cos(u)
       const e = reduced ? 0 : hit
-      if (a.ultimate) {
+      if (a.id === 'swan') {
+        const d = t - a.beats[5]
+        const w = gate(t, 0, 0.59, a.length - 1.16, a.length)
+        const rad = 16.18 + max(0, dist - 5) * 0.81
+        const x = 0.51 * g.x,
+          z = 0.51 * g.z
+        const pitch = 9.83 + max(0, dist - 6) * 0.47 + e * 0.31
+        shot(
+          x + rad * dx,
+          pitch,
+          z + rad * dz,
+          x,
+          3.41,
+          z,
+          (small ? min(98, 57 / c.aspect) : 59) + e * 2.5,
+          w,
+        )
+        if (!reduced) {
+          if (t < 1.58) {
+            const m = s(0.15, 1.49, t),
+              hand = boss.left
+            const k = 0.37 + 0.29 * m,
+              b = a.yaw - 0.61 + 0.27 * m
+            const X = lerp(face.x, hand.x, k),
+              Y = lerp(face.y, hand.y + 0.16, k),
+              Z = lerp(face.z, hand.z, k)
+            const distance = 1.58 - 0.55 * m
+            shot(
+              X + distance * sin(b),
+              Y + 0.14 - 0.21 * m,
+              Z + distance * cos(b),
+              X,
+              Y,
+              Z,
+              small ? 59 : 39,
+              s(0, 0.42, t),
+              0.039 * (1 - m),
+            )
+          } else if (t < a.prologue) {
+            const h = s(1.58, 3.56, t),
+              b = a.yaw - 0.33 + 0.49 * h
+            const r = 8.2 + 6.21 * h
+            shot(
+              sin(b) * r,
+              0.45 + 1.49 * h,
+              cos(b) * r,
+              -a.s * 3.42,
+              4.24 + 1.61 * h,
+              -a.c * 3.42,
+              small ? min(106, 72 / c.aspect) : 64,
+              1 - s(3.07, a.prologue, t),
+              0.069 * (1 - h),
+            )
+          }
+          // The last foot position has resolved. An active player can cancel
+          // the portrait by moving or attacking. Ease out even mid-shot.
+          const portrait = a.leavePortrait == null ? 1 : 1 - s(0, 0.29, t - a.leavePortrait)
+          if (d >= 0 && portrait > 0) {
+            const m = s(0.03, 1.34, d),
+              b = a.yaw + 0.14 - 0.47 * m
+            const r = 15.86 - 14.18 * m
+            const X = lerp(-a.s * 1.37, lerp(face.x, boss.left.x, 0.49), m)
+            const Y = lerp(3.49, lerp(face.y, boss.left.y + 0.13, 0.49), m)
+            const Z = lerp(-a.c * 1.37, lerp(face.z, boss.left.z, 0.49), m)
+            shot(
+              X + r * sin(b),
+              1.09 + 0.64 * m,
+              Z + r * cos(b),
+              X,
+              Y,
+              Z,
+              small ? 64 : 66 - 27 * m,
+              gate(d, 0, 0.31, 2.08, 3.13) * portrait,
+              -0.047 * (1 - m),
+            )
+          }
+        }
+      } else if (a.ultimate) {
         const palace = a.id === 'palace'
         let x = g.x * 0.39,
           z = g.z * 0.39
@@ -180,10 +257,14 @@ export function winterCourt(scene, assets, effects, pipe) {
       } else {
         const k = gate(t, 0, 0.48, a.length - 0.61, a.length)
         let r = (small ? 8 : 6.42) + min(dist, 13) * 0.32
-        const follow = a.id === 'foil' ? 0.76 : a.id === 'well' ? 0.39 : 0.58
+        const follow = a.id === 'foil' ? 0.76 : a.id === 'well' || a.id === 'waltz' ? 0.39 : 0.58
         let cx = g.x * follow,
           cz = g.z * follow
         let height = 6.07 + dist * 0.46
+        if (a.id === 'waltz') {
+          r += 1.46
+          height += 1.25
+        }
         if (a.id === 'foil') {
           // Frame the whole runway while a charge is committed. Maintain
           // this world target across the rebase, even after passing Liora.

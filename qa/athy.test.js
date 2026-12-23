@@ -5,22 +5,32 @@ import { Athanasia, moves, danger, clips } from '../src/athy/duel.js'
 import { kits } from '../src/combat.js'
 import { vitality } from '../src/rift/duel.js'
 import { existsSync } from 'node:fs'
-const start = (kit, events = () => {}) => {
+const start = (kit, events = () => {}, hard = false) => {
   const g = new Athanasia(events, kit)
+  g.setHard(hard)
   g.field.begin(g)
   return g
 }
-test('Normal only, four ordinary spells and two ultimates with playable cues', () => {
-  assert.equal(Object.keys(moves).length, 6)
-  assert.equal(Object.values(moves).filter((a) => a.ultimate).length, 2)
+test('Hard adds one normal spell and one ultimate to the six Normal moves with playable cues', () => {
+  assert.equal(Object.keys(moves).length, 8)
+  assert.equal(Object.values(moves).filter((a) => a.ultimate).length, 3)
   for (const key of clips) assert.ok(existsSync('public/sfx/' + key + '.wav'), key)
   for (const a of Object.values(moves)) {
     for (const [, k] of a.notes) assert.ok(clips.includes('at_' + k))
     for (const [, , k] of a.strikes) assert.ok(clips.includes('at_' + k))
   }
   const g = new Athanasia(() => {})
-  g.setHard(true)
   assert.equal(g.hard, false)
+  assert.equal(g.maxLife, 134000)
+  g.setHard(true)
+  assert.equal(g.hard, true)
+  assert.equal(g.maxLife, 201000)
+  g.field.begin(g)
+  g.setHard(false)
+  assert.ok(g.hard)
+  assert.equal(g.field.select(g), 'waltz')
+  g.field.wound(g, 1000)
+  assert.equal(g.field.life, vitality - 1300)
 })
 test('distance, commitment, running, repeat lock and cooldown change her choice', () => {
   const g = start(),
@@ -59,30 +69,36 @@ function drive(g, hz = 60, answer = 'timed') {
 for (const kit of kits)
   test(kit + ' · beat every move at 30, 60 and 120 Hz using movement and a fresh attack', () => {
     for (const hz of [30, 60, 120])
-      for (const id in moves) {
-        let hits = 0
-        const g = start(kit, (e) => {
-            if (e === 'accent') hits++
-          }),
-          f = g.field
-        f.oz = 0
-        g.z = 7
-        f.resolve(g)
-        f.conduct(g, id)
-        const a = drive(g, hz)
-        assert.equal(f.life, vitality, [kit, id, hz, a.saved])
-        assert.equal(hits, a.beats.length)
-        assert.equal(a.saved, hits)
-        if (a.ultimate) assert.equal(f.open, 2.75)
-        if (id === 'verdict') {
-          assert.equal(a.broken, 3)
-          assert.ok(a.deflected >= 16.5 && a.deflected < 17.05)
+      for (const hard of [false, true])
+        for (const id in moves) {
+          if (!hard && ['waltz', 'swan'].includes(id)) continue
+          let hits = 0
+          const g = start(
+              kit,
+              (e) => {
+                if (e === 'accent') hits++
+              },
+              hard,
+            ),
+            f = g.field
+          f.oz = 0
+          g.z = 7
+          f.resolve(g)
+          f.conduct(g, id)
+          const a = drive(g, hz)
+          assert.equal(f.life, vitality, [kit, id, hz, a.saved])
+          assert.equal(hits, a.beats.length)
+          assert.equal(a.saved, hits)
+          if (a.ultimate) assert.equal(f.open, 2.75)
+          if (id === 'verdict') {
+            assert.equal(a.broken, 3)
+            assert.ok(a.deflected >= 16.5 && a.deflected < 17.05)
+          }
         }
-      }
   })
 for (const id in moves)
   test(id + ' · ignoring every warning causes damage', () => {
-    const g = start(),
+    const g = start(undefined, undefined, id === 'swan' || id === 'waltz'),
       f = g.field
     f.conduct(g, id)
     const a = f.cast
@@ -225,5 +241,104 @@ test('the three placed towers cast directional shadows and the last narrows', ()
     assert.equal(danger(a, 3 + j, b.x - 2 * b.s, b.z - 2 * b.c), true)
     assert.equal(danger(a, 3 + j, x + 1.52 * b.c, z - 1.52 * b.s), j === 2)
     assert.equal(danger(a, 3 + j, x + 7 * b.s, z + 7 * b.c), true)
+  }
+})
+
+test('Hard gates at 68 / 51 / 34 percent and spends the middle gate exactly once', () => {
+  const g = start('vela', undefined, true),
+    f = g.field
+  for (const [id, pct] of [
+    ['palace', 68],
+    ['swan', 51],
+    ['verdict', 34],
+  ]) {
+    g.damage(1e7)
+    assert.equal(g.hp, 2010 * pct)
+    for (let j = 0; j < 200 && !f.cast; j++) g.tick(1 / 60)
+    assert.equal(f.cast.id, id)
+    assert.equal(g.distance, Math.hypot(f.x, f.z))
+    drive(g)
+  }
+  assert.equal(g.gateHP, 0)
+  g.damage(1e7)
+  g.tick(1 / 60)
+  assert.equal(f.state, 'won')
+})
+test('Normal never selects the two music box spells', () => {
+  const g = start(),
+    f = g.field
+  for (const id of ['foil', 'rose', 'well', 'moth']) f.readyAt[id] = 50
+  assert.equal(f.select(g), null)
+  f.phase = 2
+  f.hpGate = true
+  assert.equal(f.select(g), 'verdict')
+})
+test('a pinned feather stays in place and only shelters its own return beat', () => {
+  const g = start('vela', undefined, true),
+    f = g.field
+  f.ox = f.oz = 0
+  g.z = 7
+  f.resolve(g)
+  f.conduct(g, 'swan')
+  const a = drive(g)
+  assert.equal(a.spots.length, 3)
+  for (let j = 0; j < 3; j++) {
+    const p = a.spots[j]
+    assert.ok(danger(a, j, p.x, p.z))
+    assert.ok(!danger(a, 5 - j, p.x, p.z))
+    assert.ok(danger(a, 5 - j, p.x + 2.1 * p.c, p.z - 2.1 * p.s))
+    assert.ok(danger(a, 5 - ((j + 1) % 3), p.x, p.z))
+  }
+})
+test('the music box alternates by half a lane, then pivots in world space', () => {
+  const g = start('viridia', undefined, true),
+    f = g.field
+  f.ox = 1.72
+  f.oz = -3.8
+  g.x = -3
+  g.z = 4
+  f.resolve(g)
+  f.conduct(g, 'waltz')
+  const a = f.cast
+  const cuts = (i, u, v) => danger(a, i, a.x + u * a.c + v * a.s, a.z - u * a.s + v * a.c)
+  for (const dir of [-1, 1]) {
+    assert.equal(cuts(0, dir * 1.53, 2.8), true)
+    assert.equal(cuts(0, dir * 1.55, 2.8), false)
+    assert.equal(cuts(1, dir * 2.8, 0), true)
+    assert.equal(cuts(2, dir * 2.8, 0), true)
+    assert.equal(cuts(2, 0, dir * 2.8), false)
+    assert.equal(cuts(3, dir * 2.8, 0), false)
+    assert.equal(cuts(3, 0, dir * 2.8), true)
+  }
+})
+test('the swan practice link uses the Hard gate, and movement leaves the closing shot without losing the recovery', () => {
+  for (const hard of [true, false]) {
+    const g = new Athanasia(() => {}, 'nightbloom'),
+      f = g.field
+    g.setHard(hard)
+    f.startWithSwan = true
+    f.begin(g)
+    assert.equal(g.hp, hard ? 102510 : 134000)
+    for (let i = 0; i < 160 && !f.cast; i++) g.tick(1 / 60)
+    if (!hard) {
+      assert.notEqual(f.cast?.id, 'swan')
+      continue
+    }
+    const a = f.cast
+    assert.equal(a.id, 'swan')
+    assert.equal(g.gateHP, 68340)
+    while (a.t < 15.62 && f.cast === a) {
+      const { x, z, stop } = evade(g),
+        d = Math.hypot(x, z)
+      g.tick(1 / 60, d > stop ? x / d : 0, d > stop ? z / d : 0)
+    }
+    assert.equal(a.saved, 6)
+    assert.equal(a.leavePortrait, undefined)
+    const time = a.t
+    g.tick(1 / 60, 1, 0)
+    assert.equal(a.leavePortrait, time)
+    for (let i = 0; i < 120 && f.cast; i++) g.tick(1 / 60, 1, 0)
+    assert.equal(f.open, 2.75)
+    assert.equal(a.leavePortrait, time)
   }
 })

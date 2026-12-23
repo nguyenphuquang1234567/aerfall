@@ -1,9 +1,12 @@
-import { create, out } from './setup.mjs'
+import { create, out, url } from './setup.mjs'
 import fs from 'node:fs'
 import { evade } from './controller.js'
 import assert from 'node:assert/strict'
 const capture = !!process.env.VIDEO
-const { p, b, errors } = await create(!!process.env.TOUCH)
+const take = process.env.TAKE
+if (take) assert.ok(['waltz', 'swan'].includes(take))
+const target = take === 'swan' ? url + '&difficulty=hard&opening=swan' : url
+const { p, b, errors } = await create(!!process.env.TOUCH, 1280, 720, target)
 const dir = out + (process.env.VIDEO || 'benchmark')
 fs.mkdirSync(dir, { recursive: true })
 try {
@@ -15,6 +18,7 @@ try {
     frames.push({ ts: metadata.timestamp, name })
     fs.writeFileSync(dir + '/' + name, Buffer.from(data, 'base64'))
   })
+  if (process.env.HARD || take) await p.click('#hard')
   await p.click('[data-weapon=nightbloom]')
   await p.evaluate(async (capture) => {
     qa.sfx.unlock()
@@ -59,7 +63,7 @@ try {
     })
   await p.waitForTimeout(780)
   await p.keyboard.press('Enter')
-  if (!capture) await p.keyboard.press('Space')
+  if (!capture && take !== 'swan') await p.keyboard.press('Space')
   await p.waitForFunction(() => qa.g.field.state === 'duel')
   await p.keyboard.press('Tab')
   await p.evaluate('window.evade=' + evade.toString())
@@ -107,13 +111,28 @@ try {
       let x = -g.x,
         z = -g.z,
         stop = 1.74
-      let fight = seen.size >= 4
+      let fight = seen.size >= (g.hard ? 5 : 4)
       if (a && a.fired < a.beats.length) {
         const steer = window.evade(g)
         x = steer.x
         z = steer.z
         stop = steer.stop
         if (steer.clash) tap('KeyJ')
+        // If a committed attack leaves us in red, use the ordinary dash
+        // cancel. Keep the new moves movement-only for the recording.
+        if (
+          g.hard &&
+          !a.ultimate &&
+          a.id !== 'waltz' &&
+          !f.shelter &&
+          a.beats[a.fired] - a.t < 0.14 &&
+          !g.cd.dash
+        )
+          tap('Space')
+        fight = false
+      } else if (a?.id === 'swan') {
+        // Let the figurine come home before spending the guard break.
+        x = z = 0
         fight = false
       } else if (!fight) stop = 4.84
       if (
@@ -158,7 +177,7 @@ try {
     }
     requestAnimationFrame(ai)
   })
-  for (let i = 0; i < 38; i++) {
+  for (let i = 0; i < 58; i++) {
     await p.waitForTimeout(5000)
     const status = await p.evaluate(() => [
       qa.g.field.state,
@@ -169,10 +188,10 @@ try {
       window.log?.length,
     ])
     console.log(status)
-    if (status[0] !== 'duel') break
+    if (status[0] !== 'duel' || (take && status[5] >= 2)) break
   }
   if (capture) {
-    await p.waitForTimeout(3400)
+    await p.waitForTimeout(take ? 870 : 3400)
     await cdp.send('Page.stopScreencast')
     fs.writeFileSync(dir + '/audio.webm', Buffer.from(await p.evaluate(() => window.finish()), 'base64'))
     fs.writeFileSync(
@@ -223,12 +242,20 @@ try {
     )
   }
   assert.deepEqual(errors, [])
-  assert.equal(data.state, 'won')
-  for (const id of ['rose', 'foil', 'moth', 'well', 'palace', 'verdict']) assert.ok(data.metrics[id])
-  assert.ok(
-    data.log.some((row) => row[6] >= 16.5 && row[6] < 17.05),
-    'missing deflection',
-  )
+  if (take) {
+    assert.equal(data.state, 'duel')
+    assert.equal(data.log[0][1], take)
+    assert.equal(data.log[1][4], take === 'swan' ? 6 : 4)
+    assert.equal(data.log[1][2], 18640)
+  } else {
+    assert.equal(data.state, 'won')
+    if (process.env.HARD) assert.ok(data.metrics.swan && data.metrics.waltz)
+    for (const id of ['rose', 'foil', 'moth', 'well', 'palace', 'verdict']) assert.ok(data.metrics[id])
+    assert.ok(
+      data.log.some((row) => row[6] >= 16.5 && row[6] < 17.05),
+      'missing deflection',
+    )
+  }
 } finally {
   await b.close()
 }

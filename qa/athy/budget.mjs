@@ -7,7 +7,7 @@ for (const touch of [false, true]) {
     const profiles = await p.evaluate(() => {
       const { state, frame, pipe, scene } = qa
       const rows = {}
-      for (const id of ['idle', 'foil', 'well', 'rose', 'moth', 'palace', 'verdict']) {
+      for (const id of ['idle', 'foil', 'well', 'rose', 'moth', 'palace', 'verdict', 'waltz', 'swan']) {
         state.reset()
         const g = qa.g,
           f = g.field

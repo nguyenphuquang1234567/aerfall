@@ -3,7 +3,7 @@ import fs from 'node:fs'
 export const out = 'work/record/athy/'
 fs.mkdirSync(out, { recursive: true })
 export const url = 'http://127.0.0.1:5189/?mode=athanasia'
-export async function create(touch = false, width = 1280, height = 720) {
+export async function create(touch = false, width = 1280, height = 720, target = url) {
   const b = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal'] })
   const p = await b.newPage({
     viewport: touch ? { width: 844, height: 390 } : { width, height },
@@ -24,7 +24,7 @@ export async function create(touch = false, width = 1280, height = 720) {
   p.on('response', (r) => {
     if (!r.ok()) errors.push(r.status() + ' ' + r.url())
   })
-  await p.goto(url)
+  await p.goto(target)
   await p.waitForFunction(() => window.qa && !document.querySelector('#load'), null, { timeout: 23000 })
   await p.evaluate(() => {
     qa.freeze()

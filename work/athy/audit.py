@@ -76,7 +76,7 @@ for p in Path("public/sfx").glob("at_*.wav"):
             np.mean((d.astype(float) / 32768) ** 2) ** 0.5,
         )
     )
-assert len(audio) == 35 and all(0 < take[2] < 1 for take in audio)
+assert len(audio) == 46 and all(0 < take[2] < 1 for take in audio)
 print(
     len(audio),
     sum(r[1] for r in audio),

@@ -18,11 +18,26 @@ try {
     for (let i = 0; i < pos.count; i++) if (pos.getY(i) < -0.946) shoes.push(i)
     const transforms = [],
       q = group.quaternion.clone()
+    const shader = { vertexShader: '', fragmentShader: '', uniforms: {} }
+    m.material.onBeforeCompile(shader)
+    const { sleeveTurn } = shader.uniforms
+    function snapshot(id, t) {
+      m.skeleton.update()
+      transforms.push([
+        id,
+        t,
+        Array.from(m.skeleton.boneMatrices.slice(0, 16 * m.skeleton.bones.length)),
+        sleeveTurn.value,
+      ])
+    }
+    state.reset()
+    frame(0, false)
+    snapshot('menu', 0)
     let worst,
       soleMin = 5,
       soleMax = -5,
       turn = 0
-    for (const id of ['foil', 'rose', 'well', 'moth', 'palace', 'verdict']) {
+    for (const id of ['foil', 'rose', 'well', 'moth', 'palace', 'verdict', 'waltz', 'swan']) {
       state.reset()
       const g = qa.g,
         f = g.field
@@ -52,14 +67,7 @@ try {
           }
           if (group.position.y < 0.001) soleMax = Math.max(soleMax, low)
         }
-        if (i % 18 === 0) {
-          m.skeleton.update()
-          transforms.push([
-            id,
-            f.cast.t,
-            Array.from(m.skeleton.boneMatrices.slice(0, 16 * m.skeleton.bones.length)),
-          ])
-        }
+        if (i % 18 === 0) snapshot(id, f.cast.t)
       }
     }
     state.reset()

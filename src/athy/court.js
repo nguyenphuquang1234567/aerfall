@@ -170,7 +170,7 @@ float cloud(vec2 q){
 }`
 const weather = `
  uniform vec3 skyAxis;
- uniform float sun, dark,time, doom,rift,stroke;
+ uniform float sun, dark,time, doom,rift,stroke,lake,invertSong;
  float fBm(vec2 v){
   mat2 R=mat2(.8,.6,-.6,.8);
   float f=.48*cloud(v);
@@ -193,6 +193,17 @@ const weather = `
    float sparkle=hash(floor(stars));
    float star=smoothstep(.87,.996,sparkle)*exp(-length(cell)*17.);
    star+=step(.997,sparkle)*exp(-abs(cell.x*cell.y)*230.)*max(0.,.59-length(cell));
+   if(lake>.5) {
+     float lon=atan(d.x,d.z+.00001);
+     float arch=.32+.16*sin(lon*4.+time*.23)+.13*cloud(d.xz*8.);
+     float ribbon=exp(-abs(d.y-arch)*8.6);
+     float shaft=cloud(vec2(lon*121.+time*.18,d.y*2.5));
+     vec3 aurora=mix(vec3(.023,.49,.62),vec3(.84,.106,.36),invertSong);
+     vec3 night=mix(vec3(.062,.051,.195),vec3(.006,.005,.044),smoothstep(.1,.67,d.y));
+     night+=aurora*ribbon*(.16+.55*shaft)+vec3(.71,.46,.59)*exp(-abs(d.y)*11.)*(.54+f*.71);
+     night+=mix(vec3(.16,.36,.75),vec3(.93,.18,.039),invertSong)*exp(-3.8*length(d-skyAxis));
+     return mix(c,night+star*vec3(2.31,2.72,3.44)+sun*vec3(.93,.44,.18),dark);
+   }
    if(doom<.5){
      // Beneath the broken edge, the same sky continues into the void.
      float v=abs(d.y);
@@ -247,6 +258,8 @@ export function winterGarden(scene) {
     contact,
     sun,
     skyAxis: { value: new T.Vector3() },
+    lake: { value: 0 },
+    invertSong: { value: 0 },
     doom: { value: 0 },
     rift: { value: 0 },
     stroke: { value: 0 },
@@ -367,7 +380,7 @@ export function winterGarden(scene) {
  daisy+=fillet(r-4.07-1.11*abs(sin(8.*a)),.02)+fillet(r-10.77,.025);
  c=mix(c,vec3(.871,.51,.236),min(1.,daisy*.75));
  if(dark>.001){
-   if(doom<.5 && r>13.56+(1.-dark)*52.)discard;
+   if(lake<.5 && doom<.5 && r>13.56+(1.-dark)*52.)discard;
    float a12=abs(fract(a*1.909859+.5)-.5);
    float pane=fillet(a12-.39*sin(r*.49),.013)+fillet(a12-.32*sin(r*.88),.011);
    float brass=fillet(r-8.41,.035)+fillet(r-8.65,.037)+fillet(r-13.39,.066);
@@ -381,7 +394,17 @@ export function winterGarden(scene) {
    float gouge=(exp(-scar*32.)+.28*exp(-scar*4.)+exp(-abs(marbling-.511)*96.)*.57);
    lava+=gouge*vec3(1.72,.243,.024)*(.28+rift*1.47+stroke*.65);
    lava+=vec3(1.,.5,.08)*sun*.43;
-   c=mix(c,mix(obsidian,lava,doom)+vec3(.16,.27,.39)*gold,dark);
+   if(lake>.5){
+     vec2 uv=q*vec2(.66,4.6);
+     float ripple=cloud(uv+sin(time*1.2+uv.y*.3)+vein);
+     float reflection=dot(q,vec2(skyAxis.z,-skyAxis.x))+(ripple-.5)*4.;
+     float crown=exp(-abs(reflection)*.31)*(.17+.84*ripple);
+     vec3 water=mix(vec3(.009,.058,.14),vec3(.035,.008,.089),invertSong)*(.55+.74*vein);
+     water+=crown*mix(vec3(.041,.38,.55),vec3(.61,.091,.13),invertSong)*smoothstep(.28,.87,ripple);
+     water+=vec3(.17,.52,.82)*smoothstep(.82,.91,ripple)*.56+vec3(.79,.66,.46)*brass;
+     water+=smoothstep(9.,24.,r)*vec3(.074,.12,.21)*(.54+ripple);
+     c=mix(c,water,dark);
+   }else c=mix(c,mix(obsidian,lava,doom)+vec3(.16,.27,.39)*gold,dark);
  }
 
  float d1=length((q-contact.xy)*vec2(.96,1.24)),d2=length((q-contact.zw)*vec2(1.,1.55));
@@ -404,6 +427,9 @@ export function winterGarden(scene) {
   function update(f, c, night, day, reduced) {
     const a = f.cast ?? f.lastStroke,
       doom = a?.id === 'verdict'
+    uniforms.lake.value = a?.id === 'swan' ? 1 : 0
+    uniforms.invertSong.value =
+      a?.id === 'swan' ? smooth(7.91, 8.94, a.t) * (1 - smooth(14.18, 15.29, a.t)) : 0
     uniforms.doom.value = doom ? 1 : 0
     uniforms.rift.value = doom ? smooth(13, 15, a.t) : 0
     uniforms.stroke.value = a?.ultimate ? smooth(a.beats.at(-1) - 0.11, a.beats.at(-1) + 0.48, a.t) : 0

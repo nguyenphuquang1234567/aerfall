@@ -87,10 +87,14 @@ export function princess(scene, model) {
     const index = mesh.skeleton.bones.indexOf(joint)
     return new T.Vector3().setFromMatrixPosition(mesh.skeleton.boneInverses[index].clone().invert())
   }
+  const sleeveTurn = { value: 0 }
   const leftKnee = pivot(bones.LeftLeg),
     rightKnee = pivot(bones.RightLeg)
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, {
+      sleeveTurn,
+      sleeveAxis: { value: forearm },
+      sleeveStart: { value: pivot(bones.LeftForeArm) },
       atRim: rim,
       atHit: glow,
       atDusk: dusk,
@@ -104,11 +108,23 @@ export function princess(scene, model) {
     sh.vertexShader =
       'varying vec3 bindPos,eyeDir,nView; uniform vec2 trainWind,skirtReach;\n' +
       'uniform vec3 leftKnee,rightKnee; uniform vec4 leftBend,rightBend;\n' +
+      `uniform float sleeveTurn; uniform vec3 sleeveAxis, sleeveStart;
+       vec3 drape(vec3 v) {
+         if (sleeveTurn<=.0 || position.x<.294 || (skinIndex.x!=10. && skinIndex.x!=9. && skinIndex.x!=11.)) return v;
+         float a=sleeveTurn*smoothstep(.294,.400,position.x);
+         return v*cos(a)+cross(sleeveAxis,v)*sin(a)+sleeveAxis*dot(sleeveAxis,v)*(1.-cos(a));
+       }
+      ` +
       sh.vertexShader
-        .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n bindPos=position;')
+        .replace(
+          '#include <beginnormal_vertex>',
+          '#include <beginnormal_vertex>\n bindPos=position; objectNormal=drape(objectNormal);',
+        )
         .replace(
           '#include <skinning_vertex>',
           `
+          // Only the arm turns inside the loose bell when a palm faces up.
+          if(sleeveTurn>0. && position.x>.294) transformed=sleeveStart+drape(transformed-sleeveStart);
           // Linear skinning shrinks the radius perpendicular to a hinge by
           // sqrt(1 - 4*w0*w1*sin(angle/2)^2). Undo just this contraction.
           // The quaternion vector gives the hinge times sin(angle/2).
@@ -180,6 +196,11 @@ export function princess(scene, model) {
     q.setFromEuler(e.set(x, y, z, order))
     b.quaternion.slerp(q, k)
   }
+  // Spread supination between shoulder and forearm when she shows the toy.
+  // Use the actual sloped bind bones as axes so rolling never moves a joint.
+  const humerus = bones.LeftForeArm.position.clone().normalize()
+  const forearm = bones.LeftHand.position.clone().normalize()
+  const axial = new T.Quaternion()
   const base = bones.Hips.position.clone()
   const stepFeet = footwork(bones, skirt.value)
   let follow = 0,
@@ -215,7 +236,9 @@ export function princess(scene, model) {
       foil = id === 'foil',
       rose = id === 'rose',
       well = id === 'well',
-      silk = id === 'moth'
+      silk = id === 'moth',
+      swan = id === 'swan',
+      waltz = id === 'waltz'
     const G = (l, b, c, r) => gate(t, l, b, c, r)
     let load = 0,
       strike = 0,
@@ -276,14 +299,32 @@ export function princess(scene, model) {
     }
     lastJump = jump
     lastStride = stride
-    const opening = a?.ultimate ? G(0.02, 0.83, 1.28, 2.2) : 0
-    const embrace = palace ? G(1.04, 2.45, 3.59, 4.82) : blade ? G(0.94, 2.24, 3.57, 4.34) : 0
-    const vow = palace ? G(12.99, 14.32, 15.06, 15.34) : blade ? G(13.36, 14.45, 16.76, 17.14) : 0
-    const burst = palace ? G(15.09, 15.36, 16.22, 17.6) : blade ? G(16.86, 17.21, 18.08, 20.29) : 0
+    // Wind the toy close to the chest, then follow its flight with the eyes.
+    // The three returning notes play the shoulder lead in reverse.
+    const cradle = swan
+      ? G(0, 0.64, 1.26, 1.93) + G(14.62, 15.54, 16.28, 17.27)
+      : waltz
+        ? G(0, 0.46, 0.63, 1.25)
+        : 0
+    const spreadWing = swan ? G(1.19, 2.16, 3.06, 4.07) + G(7.78, 8.78, 9.19, 10.12) : 0
+    const unwind = swan ? G(7.81, 8.58, 9.07, 9.83) : waltz ? G(2.71, 3.08, 3.21, 3.64) : 0
+    const gathering = swan ? G(12.49, 13.66, 14.03, 14.27) : 0
+    const downbeat = swan ? G(14.07, 14.24, 14.48, 15.36) : 0
+    const opening = a?.ultimate && !swan ? G(0.02, 0.83, 1.28, 2.2) : 0
+    const embrace = palace ? G(1.04, 2.45, 3.59, 4.82) : blade ? G(0.94, 2.24, 3.57, 4.34) : spreadWing
+    const vow = palace ? G(12.99, 14.32, 15.06, 15.34) : blade ? G(13.36, 14.45, 16.76, 17.14) : gathering
+    const burst = palace ? G(15.09, 15.36, 16.22, 17.6) : blade ? G(16.86, 17.21, 18.08, 20.29) : downbeat
     const hover = Math.min(1, embrace + vow + burst)
     const direct = palace ? G(3.9, 4.81, 12.64, 13.7) : 0
     const spell = a ? pointLight(t, a) : 0
     const pull = well ? G(0.04, 0.95, 3.8, 4.49) : 0
+    if (swan) {
+      which *= 1 - 2 * s(7.94, 8.31, t)
+      const finish = 1 - G(12.52, 13.28, 14.55, 15.25)
+      load *= finish
+      strike *= finish
+      recoil *= finish
+    }
     const weight =
       (1 - invite) *
       ((foil ? 0.012 : 0.023) * which +
@@ -293,6 +334,7 @@ export function princess(scene, model) {
         0.017 * trail +
         0.026 * swing)
     const lean =
+      0.09 * cradle +
       0.35 * bow +
       0.21 * fall +
       0.34 * stagger +
@@ -312,7 +354,9 @@ export function princess(scene, model) {
       0.06 * recoil
     const twist =
       0.073 * breath +
-      0.22 * invite +
+      0.16 * invite +
+      0.27 * cradle -
+      0.53 * unwind +
       0.32 * turn +
       (foil ? 0 : 0.21) * which +
       0.12 * direct * which +
@@ -435,6 +479,7 @@ export function princess(scene, model) {
     joint(
       bones.Head,
       0.03 * idle +
+        0.135 * cradle +
         0.18 * bow +
         0.25 * fall +
         0.13 * stagger -
@@ -444,8 +489,8 @@ export function princess(scene, model) {
         0.31 * thrust -
         0.09 * guard +
         0.08 * recoil,
-      -0.55 * twist + 0.27 * trail - 0.17 * turn + 0.07 * sin(1.28 * clock) - 0.12 * which,
-      -0.086 * invite + 0.082 * which - 0.137 * stagger,
+      0.36 * cradle - 0.55 * twist + 0.27 * trail - 0.17 * turn + 0.07 * sin(1.28 * clock) - 0.12 * which,
+      -0.095 * cradle - 0.086 * invite + 0.082 * which - 0.137 * stagger,
     )
     joint(
       bones.Train,
@@ -466,41 +511,42 @@ export function princess(scene, model) {
         0.45 * leap +
         0.165 * bow +
         cast +
-        0.32 * present +
+        0.187 * present +
         reachUp +
         0.22 * turn * side +
         0.09 * wind +
         0.26 * direct * side * which
       let down = 1.065 + 0.051 * cos(clock * 2.2 + side) + 0.14 * fall - raise - 0.21 * pull
       let front =
-        0.49 +
-        0.29 * present +
+        0.34 -
+        0.52 * present +
         0.19 * fold +
         lead * (0.34 * load + 0.58 * strike) +
-        0.42 * pull +
-        0.16 * opening -
+        0.19 * pull +
+        0.085 * opening -
         0.26 * embrace -
         0.25 * burst
+      // Bind +Z runs along the thumbs. Flex toward it, keeping the elbow
+      // outside the wrist. A large Z swing here bends toward the little
+      // finger and makes a lowered arm look broken from the front.
       let elbow =
-        0.19 +
-        0.076 * breath +
-        0.39 * present +
-        0.41 * load +
-        0.14 * recoil +
-        0.18 * leap +
-        0.11 * embrace +
-        0.23 * fold +
-        0.21 * pull
+        0.29 +
+        0.039 * breath +
+        1.01 * present +
+        0.54 * load +
+        0.16 * recoil +
+        0.19 * leap +
+        0.16 * fold +
+        0.16 * pull -
+        0.18 * strike
       let lift =
-        0.38 +
-        0.54 * present +
-        0.51 * load +
-        0.22 * stagger +
-        0.19 * opening +
-        0.37 * pull -
-        0.23 * thrust -
-        0.24 * strike +
-        0.12 * recoil
+        0.018 +
+        0.14 * present +
+        0.26 * load +
+        0.075 * stagger +
+        0.28 * pull +
+        0.12 * embrace +
+        0.062 * recoil
       if (foil) {
         const mix = (a, b) => a + (b - a) * guard
         if (i) {
@@ -512,27 +558,71 @@ export function princess(scene, model) {
         } else {
           down = mix(down, 0.71 - 0.31 * gather - 0.65 * thrust - 0.22 * returnStep - 0.45 * finish)
           front = mix(front, 0.36 + 0.49 * gather - thrust + 0.24 * windup - 0.58 * finish)
-          elbow = mix(elbow, 0.56 + 0.4 * gather - 0.47 * thrust)
-          lift = mix(lift, 0.53 + 0.32 * gather - 0.41 * thrust)
+          elbow = mix(elbow, 0.52 + 0.33 * gather - 0.43 * thrust)
+          lift = mix(lift, 0.17 + 0.13 * gather - 0.13 * thrust)
         }
       }
-      joint(l ? bones.LeftArm : bones.RightArm, 0, -side * front, -side * down, 'YZX')
+      if (swan || waltz) {
+        // Lead with the left forearm. Let the right hand lag by a few
+        // frames as the fingers turn the key and then release it.
+        const k = l ? cradle : waltz ? G(0.08, 0.46, 0.67, 1.12) : G(0.11, 0.78, 1.13, 1.69)
+        down += ((l ? 0.72 : 0.66) - down) * k
+        front += ((l ? 0.24 : 0.8) - front) * k
+        elbow += ((l ? 1.41 : 1.34) - elbow) * k
+        lift += ((l ? 0.36 : 0.49) - lift) * k
+        front += 0.31 * unwind * side
+        down -= 0.19 * spreadWing * side
+        if (waltz) {
+          down += 0.19 * wind
+          front += 0.12 * strike
+        }
+      }
+      if (l && cradle) {
+        axial.setFromAxisAngle(humerus, -1.06 * cradle)
+        q.setFromEuler(e.set(0, -front, -down, 'YZX')).multiply(axial)
+        bones.LeftArm.quaternion.slerp(q, k)
+      } else joint(l ? bones.LeftArm : bones.RightArm, 0, -side * front, -side * down, 'YZX')
       const blend = k
       if (i && foil) k = 1
       if (!i || hold < 1) {
-        joint(l ? bones.LeftForeArm : bones.RightForeArm, 0, -side * elbow, side * lift, 'ZYX')
+        const roll =
+          0.11 -
+          0.59 * present +
+          0.24 * cast +
+          0.32 * vow -
+          (l ? 1.24 : 0.11 + 0.33 * sin(t * 8)) * cradle
+        if (l && (cradle || invite)) {
+          q.setFromEuler(e.set(roll, -elbow, lift, 'YZX'))
+          if (cradle) q.premultiply(axial.invert())
+          q.multiply(axial.setFromAxisAngle(forearm, -1.28 * cradle - 1.61 * invite))
+          bones.LeftForeArm.quaternion.slerp(q, k)
+        } else
+          joint(
+            l ? bones.LeftForeArm : bones.RightForeArm,
+            side * roll,
+            -side * elbow,
+            side * lift,
+            'YZX',
+          )
         joint(
           l ? bones.LeftHand : bones.RightHand,
-          side * (0.086 * cos(clock * 2) + 0.44 * present + 0.33 * cast + 0.48 * vow),
-          side * (0.11 + 0.18 * load - 0.17 * strike),
-          side * (0.104 * idle + 0.26 * present - 0.32 * strike + 0.15 * load + 0.12 * leap),
+          side *
+            (0.04 * cos(clock * 2) - 0.09 * present - (l ? 0.18 : 0) * cradle + 0.08 * cast + 0.14 * vow),
+          side * (0.05 + 0.12 * load - 0.086 * strike + 0.053 * present),
+          side * (0.041 * idle - 0.045 * present - 0.15 * strike + 0.11 * load + 0.092 * leap),
         )
         gesture(
           i,
           side,
-          0.071 + 0.22 * fold + 0.49 * load + 0.28 * pull + 0.19 * opening + 0.065 * recoil,
-          -0.51 + 0.41 * strike + 0.4 * embrace,
-          rose ? cast * 0.94 : 0.17 * present + 0.24 * strike,
+          0.09 +
+            (l ? -0.084 : 0.39) * cradle +
+            0.22 * fold +
+            0.49 * load +
+            0.28 * pull +
+            0.19 * opening +
+            0.065 * recoil,
+          -0.73 + 0.41 * strike + 0.4 * embrace,
+          rose ? cast * 0.94 : (l ? 0 : 0.84 * cradle) + 0.17 * present + 0.24 * strike,
           0.23 * idle,
         )
       }
@@ -560,7 +650,9 @@ export function princess(scene, model) {
     if (foil) right.setFromMatrixPosition(sword.grip.matrixWorld)
     else right.set(-0.088, -0.021, 0).applyMatrix4(bones.RightHand.matrixWorld)
     wind.value.set(0.51 * follow + 0.78 * jump + 0.24 * leap + 0.26 * Math.abs(trail), clock)
-    rim.value = follow + 0.15 * spell + 0.12 * leap
+    sleeveTurn.value += (2.49 * cradle + 1.58 * invite - sleeveTurn.value) * k
+    if (sleeveTurn.value < 0.0001) sleeveTurn.value = 0
+    rim.value = 0.29 * cradle + follow + 0.15 * spell + 0.12 * leap
     glow.value = flinch * 0.47
     dusk.value = dark
   }

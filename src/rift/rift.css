@@ -811,7 +811,6 @@ nav .rift-entry {
     linear-gradient(0deg,#250f2766, transparent 32%);
 }
 .athy #playbill h1 {font-size: 5.7em}
-.athy #hard {display:none}
 .athy .bill-sign,.athy .bill-over,.athy #overture small {color:#ffda9d}
 .athy .resolve i {background:linear-gradient(90deg,#46baff,#cafbff)}
 .athy #instruction {color:#ffd9b2;background:linear-gradient(90deg,transparent,#47102de8 23% 77%,transparent)}

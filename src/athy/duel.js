@@ -1,3 +1,4 @@
+import { inComb, inPlume, pinNote, lockPlume, lastNote } from './keepsake.js'
 import { BossRift, Theatre, rim } from '../rift/duel.js'
 import { smooth, turn } from '../combat.js'
 const { sin, cos, atan2, hypot, exp, abs, min, max, PI } = Math
@@ -105,6 +106,63 @@ export const moves = {
       [3.85, 'harp', 0.3, 1.68],
     ],
   ),
+  waltz: phrase(
+    'Wind-Up Waltz',
+    6.09,
+    12,
+    [
+      [1.46, 2180, 'comb', 0.42],
+      [2.68, 2450, 'comb', 0.49],
+      [3.9, 2640, 'comb', 0.62],
+      [5.12, 3120, 'comb', 0.87],
+    ],
+    [
+      [0, 'wind', 0.83, 1.24],
+      [0.38, 'ratchet', 0.66],
+      [1.43, 'plume', 0.38, 0.92, -0.47],
+      [2.28, 'wind', 0.68, 1.61, 0.46],
+      [2.66, 'plume', 0.44, 0.84, 0.47],
+      [2.93, 'ratchet', 0.75, 1.1],
+      [3.87, 'plume', 0.52, 0.74, -0.36],
+      [4.71, 'reverse', 0.58, 3.2],
+      [5.12, 'plume', 0.68, 0.67],
+      [5.14, 'chime', 0.48, 1.33],
+    ],
+  ),
+  swan: phrase(
+    'The Name He Forgot',
+    17.32,
+    54,
+    [
+      [5.22, 2010, 'plume', 0.43],
+      [6.5, 2220, 'plume', 0.51],
+      [7.78, 2430, 'plume', 0.62],
+      [10.46, 2840, 'wake', 0.66],
+      [12.25, 3170, 'wake', 0.76],
+      [lastNote, 6420, 'breakwater', 1.37],
+    ],
+    [
+      [0, 'lullaby', 0.63],
+      [0.05, 'wind', 0.67, 0.98],
+      [1.21, 'unfurl', 0.82, 0.81],
+      [1.76, 'wake', 0.71, 0.78],
+      [2.43, 'chime', 0.38, 1.21],
+      [4.69, 'unfurl', 0.51, 1.57, -0.46],
+      [5.96, 'unfurl', 0.58, 1.39, 0.46],
+      [7.23, 'unfurl', 0.62, 1.21],
+      [7.39, 'reverse', 0.72, 1.26],
+      [8.49, 'ratchet', 0.7, 0.68],
+      [8.74, 'unfurl', 0.88, 0.67],
+      [9.32, 'reverse', 0.52, 1.22, 0.43],
+      [11.1, 'reverse', 0.56, 1.22, -0.43],
+      [12.53, 'unfurl', 0.69, 0.69],
+      [12.65, 'reverse', 0.88, 0.99],
+      [lastNote, 'unfurl', 0.62, 0.62],
+      [14.41, 'remember', 0.7],
+      [15.97, 'wind', 0.32, 0.92],
+    ],
+    3.72,
+  ),
   palace: phrase(
     'The Inverted Palace',
     18.19,
@@ -184,11 +242,12 @@ export const moves = {
   ),
 }
 export const clips =
-  'court enter depart draw fleche riposte lace heel thorn bud briar void crush nova cry wing quill palace harp invert masonry prism choir fracture launch shatter coda decree iron anvil toll tear heart end dawn'
+  'court enter depart draw fleche riposte lace heel thorn bud briar void crush nova cry wing quill palace harp invert masonry prism choir fracture launch shatter coda decree iron anvil toll tear heart end dawn wind comb ratchet lullaby unfurl wake plume reverse chime breakwater remember'
     .split(' ')
     .map((n) => 'at_' + n)
 const cue = (g, k, v = 0.65, rate = 1, pan = 0) => g.emit('cue', ['at_' + k, v, rate, pan])
 const ordinary = ['foil', 'rose', 'well', 'moth']
+const hardOrdinary = [...ordinary, 'waltz']
 export const lockLead = 0.84,
   sealRadius = 2.28,
   cutRadius = 3.09,
@@ -264,6 +323,10 @@ export function danger(a, i, x, z) {
     d = hypot(rx, rz),
     along = p ? (x - p.x) * p.s + (z - p.z) * p.c : 0
   switch (a.id) {
+    case 'waltz':
+      return inComb(a, i, x, z)
+    case 'swan':
+      return inPlume(a, i, x, z)
     case 'foil':
       if (!p) return false
       if (i === 2) return hypot(x - p.x, z - p.z) < 5.12
@@ -313,6 +376,9 @@ function aim(f, g, a) {
     const age = i ? a.t - a.beats[i - 1] : 1
     const target = p?.yaw ?? atan2(g.x, g.z)
     if (age > 0.12) f.face(target, f.dt, 8.7)
+  } else if (a.id === 'swan' && i < 3 && !a.spots[i] && rem <= lockPlume) {
+    pinNote(a, i, f.x, f.z)
+    cue(g, 'wind', 0.5, 2.28, (i - 1) * 0.42)
   } else if (a.id === 'palace' && i < 3 && !a.spots[i] && rem <= towerLock) {
     a.spots.push(buttress(a, i, f.x, f.z, {}))
     cue(g, 'bud', 0.48, 1.27 + i * 0.12)
@@ -343,8 +409,16 @@ class Court extends Theatre {
     [7.12, 'at_iron', 0.52],
   ]
   idle = 0.76
-  readyAt = { foil: 0, rose: 0, well: 0, moth: 0, palace: 0, verdict: 0 }
-  lastUse = { foil: -2, rose: -1, well: 0, moth: 0 }
+  readyAt = { foil: 0, rose: 0, well: 0, moth: 0, waltz: 0, swan: 0, palace: 0, verdict: 0 }
+  lastUse = { foil: -2, rose: -1, well: 0, moth: 0, waltz: -7 }
+  begin(g) {
+    if (g.hard && this.startWithSwan) {
+      this.phase = 2
+      g.hp = g.gateHP
+      this.hpGate = true
+    }
+    super.begin(g)
+  }
   face(target, dt, rate) {
     const delta = turn(this.yaw, target, 1) - this.yaw
     if (abs(delta) < 0.00012) {
@@ -380,7 +454,7 @@ class Court extends Theatre {
     if (!a || a.fired >= a.beats.length) return false
     if (a.id === 'verdict' && a.fired < 3 && !a.spots[a.fired]) return near(a, this.x, this.z) >= 0
     if (
-      (a.id === 'palace' && a.fired < 3 && !a.spots[a.fired]) ||
+      ((a.id === 'palace' || a.id === 'swan') && a.fired < 3 && !a.spots[a.fired]) ||
       ((a.id === 'foil' || (a.id === 'rose' && a.fired < 3)) && !a.spots[a.fired])
     )
       return false
@@ -392,6 +466,14 @@ class Court extends Theatre {
     const i = a.fired
     if (i === a.beats.length) return a.id === 'verdict' && a.deflected ? 'Fate overturned' : 'Strike now'
     switch (a.id) {
+      case 'waltz':
+        return ['Between the teeth', 'Change lanes', 'Quarter turn · Find the gap', 'One last step'][i]
+      case 'swan':
+        if (i < 3)
+          return (
+            (a.spots[i] ? 'Locked · Leave the feather' : 'Place a feather') + '  ·  ' + (i + 1) + '/3'
+          )
+        return (this.shelter ? 'Hold the blue feather' : 'Rewind · Enter blue') + '  ·  ' + (6 - i)
       case 'foil':
         return ['Sidestep her thrust', 'Watch her return', 'Escape the sweep'][i]
       case 'rose':
@@ -431,16 +513,22 @@ class Court extends Theatre {
     }
   }
   select(g) {
-    if (this.hpGate) return this.phase === 1 ? 'palace' : 'verdict'
+    if (this.hpGate) return this.phase === 1 ? 'palace' : g.hard && !this.encore ? 'swan' : 'verdict'
     if (this.index >= 6 && this.phase > 1) {
-      const id = this.phase === 3 && this.previousUlt !== 'verdict' ? 'verdict' : 'palace'
+      const id =
+        g.hard && this.encore && this.previousUlt === 'palace'
+          ? 'swan'
+          : this.phase === 3 && this.previousUlt !== 'verdict'
+            ? 'verdict'
+            : 'palace'
       if (this.clock >= this.readyAt[id]) return id
     }
     let best = -Infinity,
       choice = null
-    for (const id of ordinary) {
+    for (const id of g.hard ? hardOrdinary : ordinary) {
       if (this.clock < this.readyAt[id] || this.previous === id) continue
       let v = (this.serial - this.lastUse[id]) * 0.96
+      if (id === 'waltz' && !g.action) v += 1.56
       if (id === 'foil' && g.distance < 4.2) v += 3.81
       if (id === 'rose' && (hypot(g.vx, g.vz) > 3 || g.distance > 7.2)) v += 3.94
       if (id === 'well' && g.action && g.action.id !== 'dash') v += 4.82
@@ -498,7 +586,8 @@ class Court extends Theatre {
     })
     this.readyAt[id] = this.clock + a.cd
     if (a.ultimate) {
-      this.phase = max(this.phase, id === 'palace' ? 2 : 3)
+      if (id === 'swan') this.encore = true
+      this.phase = max(this.phase, id === 'verdict' ? 3 : 2)
       this.index = 0
       this.previousUlt = id
       this.hpGate = false
@@ -567,6 +656,11 @@ class Court extends Theatre {
     const i = a.fired
     if (a.t >= a.beats[i]) {
       const [, damage, sound] = a.strikes[i]
+      if (a.id === 'swan') {
+        // Play the same three notes backwards, regardless of hitstop.
+        const j = i < 3 ? i : 5 - i
+        cue(g, 'chime', i < 3 ? 0.48 : 0.68, [0.8, 1, 1.2][j], (j - 1) * 0.44)
+      }
       if (a.id === 'verdict' && i < 3) {
         const m = a.spots[i]
         if (m.h >= 0 && !a.seals[m.h].cut) {
@@ -603,13 +697,14 @@ export class Athanasia extends BossRift {
   constructor(emit, kit) {
     super(emit, kit, new Court())
   }
-  setHard() {
+  setHard(hard) {
     if (this.field && this.field.state !== 'ready') return
-    this.hard = false
-    this.hp = this.maxLife = 134000
+    this.hard = !!hard
+    this.hp = this.maxLife = hard ? 201000 : 134000
   }
   tick(dt, x, z, auto) {
     const a = this.field.cast
+    if (a?.id === 'swan' && a.t >= lastNote && (x || z || auto || this.action)) a.leavePortrait ??= a.t
     if (a?.id === 'verdict' && a.t >= 15.25 && a.t < clashEnd) {
       this.next = null
       auto = false

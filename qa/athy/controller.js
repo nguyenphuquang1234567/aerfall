@@ -15,7 +15,23 @@ export function evade(g) {
     z = a.z - g.field.z - u * a.s + v * a.c
   }
   const side = a.side * (i % 2 ? -1 : 1)
-  if (a.id === 'palace') {
+  if (a.id === 'waltz') {
+    const yaw = a.yaw + (i < 2 ? 0 : (a.side * Math.PI) / 2)
+    const u = g.x * cos(yaw) - g.z * sin(yaw)
+    const shift = i % 2 ? 0 : 2.8
+    const target = shift + 5.6 * Math.round((u - shift) / 5.6)
+    x = cos(yaw) * (target - u)
+    z = -sin(yaw) * (target - u)
+  } else if (a.id === 'swan') {
+    if (i < 3) {
+      const j = a.spots[i] ? i + 1 : i
+      local(a.side * [-3.3, 0.9, 3.78, -0.6][j], [4.6, 6.1, 2.3, 2.5][j])
+    } else {
+      const p = a.spots[5 - i]
+      x = p.x - f.x
+      z = p.z - f.z
+    }
+  } else if (a.id === 'palace') {
     if (i < 3) {
       const j = a.spots[i] ? i + 1 : i
       if (j < 3) local(a.side * [-3.3, 0, 3.3][j], 3.6)

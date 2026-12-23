@@ -6,6 +6,10 @@
 
 Athanasia knows how the story ends. Help her tear out the last page.
 
+[Play Hard](Aerfall-Athanasia-Hard.html) · [Practice the swan at 51%](Aerfall-Athanasia-Swan.html) · [Both new moves with sound](Aerfall-Athanasia-Hard.mp4) · [Arm comparison and Hard guide](qa/athy/hard.md)
+
+On **Hard**, Athanasia has 201,000 HP and deals 30% more damage. **Wind-Up Waltz** turns the floor into a music box. Cross to the next gap on each beat and watch for the quarter turn. At 51% HP, **The Name He Forgot** turns the court into a lake. Move off each red feather as it locks. When the music reverses, retrace the three feathers in blue.
+
 Choose **Boss Rift → Athanasia** and one of ten weapons. Press **Enter** to begin, **Tab** to lock on and **Space** to dash. Move with **WASD**, attack with **J** or left click and use **Q E F R** for weapon abilities. Normal has three acts. Dodge two lunges and a sweep, outrun the roses, resist the pull of the black star and turn with the butterfly fan. At 68% HP lure three falling towers close together. Dodge as they lock on, then take shelter in each blue shadow as the palace fires through its windows. At 34% bait the swords onto two gold clasps. Leave the fracture and tap attack once when the prompt turns turquoise.
 
 ## Vesperport · Veyra sandbox
@@ -26,7 +30,7 @@ Veyra hid the moon behind a black mirror. Fight her across three phases, slip be
 
 [Challenge Ilyra](http://127.0.0.1:5177/?mode=rift&difficulty=hard) · [Mirelle](http://127.0.0.1:5177/?mode=clockrose&difficulty=hard) · [Sayo](http://127.0.0.1:5177/?mode=sayo&difficulty=hard) · [Nemi](http://127.0.0.1:5177/?mode=nemi&difficulty=hard) · [Veyra](http://127.0.0.1:5177/?mode=veyra&difficulty=hard) · [Funeral for Two · clean escape](Veyra-Funeral-for-Two.mp4) · [Both hits](Veyra-Funeral-Hits.mp4) · [Vespers of Ruin · cathedral collapse](Veyra-Vespers-of-Ruin.mp4) · [Earlier Veyra Hard highlights](Veyra-Hard.mp4) · [Watch the first four encounters](qa/hard/Boss-Rift-Hard.mp4) · [Attack guide](qa/hard/notes.md)
 
-Choose **Hard** on the Ilyra, Mirelle, Sayo, Nemi or Veyra title card for 50% more boss health and 30% more incoming damage. Each boss gains a new attack and casts an extra ultimate at 51% health. All ten active styles remain available. Pick **Normal** to play the original encounter.
+Choose **Hard** on the Ilyra, Mirelle, Sayo, Nemi, Veyra or Athanasia title card for 50% more boss health and 30% more incoming damage. Each boss gains a new attack and casts an extra ultimate at 51% health. All ten active styles remain available. Pick **Normal** to play the original encounter.
 
 At **51% HP** Veyra calls down **Vespers of Ruin**. Stand between the stained-glass paths. Keep moving as each pillar strikes and avoid every previous mark. Run into the centre when the walls fall and out again before the bell lands. [See the timing and movement guide](qa/veyra/effects.md#vespers-of-ruin).
 

@@ -21,7 +21,7 @@ console.log('Model and', clips.length, 'clips match source, Vite and offline bui
 const { b, p, errors, capture } = await create(false)
 try {
   await p.click('#enter-rift')
-  for (const id of ['palace', 'verdict']) {
+  for (const id of ['palace', 'verdict', 'swan']) {
     const final = await p.evaluate((id) => {
       qa.state.reset()
       const { g, frame, sfx, pipe } = qa,
@@ -39,6 +39,10 @@ try {
         frame(1 / 60, false)
       }
       f.life = 100
+      if (id === 'swan') {
+        g.z = -5
+        f.resolve(g)
+      }
       for (let j = 0; j < 220 && f.state === 'duel'; j++) frame(1 / 60, false)
       for (let j = 0; j < 15; j++) frame(1 / 60, false)
       frame(1 / 60)

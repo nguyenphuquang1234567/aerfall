@@ -1,3 +1,4 @@
+import { lastNote } from './athy/keepsake.js'
 import { clips as courtClips } from './athy/duel.js'
 import { execution } from './sayo/alibi.js'
 import { sounds as puppetSounds } from './kurome/duel.js'
@@ -11,6 +12,7 @@ export const fieldCues =
   'meadow rapids pine basalt bells grunt clack flap cap owl snarl stormcall rift fault vaelcast bruise evade clear'
 // Lengthy cues follow simulation time, even through a player ultimate.
 const scores = new Map([
+  ['at_lullaby', ['swan', 0]],
   ['at_palace', ['palace', 0]],
   ['at_decree', ['verdict', 0]],
   ['kn_sm_taste', ['heir', .06]],
@@ -164,7 +166,7 @@ export class Sound {
     if (k === this.bedName) this.windLevel = gain.gain
     if (loop) src.level = gain.gain
     gain.gain.value = vol
-    src.connect(gain).connect(p).connect(k === 's_lock' || k === 's_rend' || k === 'at_masonry' || k === 'at_prism' || k === 'at_end' || k === 'at_coda' || k === 'at_shatter' || k === 'at_riposte' ? this.mix : this.room)
+    src.connect(gain).connect(p).connect(k === 's_lock' || k === 's_rend' || k === 'at_breakwater' || k === 'at_chime' || k === 'at_masonry' || k === 'at_prism' || k === 'at_end' || k === 'at_coda' || k === 'at_shatter' || k === 'at_riposte' ? this.mix : this.room)
     if (scores.has(k)) {
       const [id,at]=scores.get(k)
       this.story = {
@@ -194,7 +196,7 @@ export class Sound {
   // The orchestra follows simulated time even through player hit stops.
   // Suspend already freezes the audio clock on pause.
   syncStory(cast) {
-    this.setVacuum((cast?.id === 'alibi' && cast.t >= 10.45 && cast.t < execution) || (cast?.id === 'palace' && cast.t >= 15.06 && cast.t < 15.28) || (cast?.id === 'verdict' && cast.t >= 16.68 && cast.t < 17.05))
+    this.setVacuum((cast?.id === 'swan' && cast.t >= lastNote - 0.12 && cast.t < lastNote) || (cast?.id === 'alibi' && cast.t >= 10.45 && cast.t < execution) || (cast?.id === 'palace' && cast.t >= 15.06 && cast.t < 15.28) || (cast?.id === 'verdict' && cast.t >= 16.68 && cast.t < 17.05))
     const music = this.story
     if (!music) return
     const now = this.ctx.currentTime

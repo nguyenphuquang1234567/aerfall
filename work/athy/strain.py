@@ -20,16 +20,41 @@ face = (abs(p[:, 0]) < 0.07) & (y > 0.59) & (p[:, 2] > 0.112)
 assert np.all(k[face, 0] == 5) and np.all(w[face, 0] == 1)
 data = json.loads(Path("work/record/athy/pose.json").read_text())
 print("samples", len(data), "edges", len(i))
+
+# Match the cloth correction in actor.js before applying the bone matrices.
+rest = np.linalg.inv(a.acc(a.doc["skins"][0]["inverseBindMatrices"]).reshape(-1, 4, 4))[:, 3, :3]
+axis = rest[11] - rest[10]
+axis /= np.linalg.norm(axis)
+bell = np.isin(k[:, 0], [9, 10, 11]) & (p[:, 0] > .294)
+taper = np.clip((p[bell, :1] - .294) / (.400 - .294), 0, 1)
+taper = taper**2 * (3 - 2 * taper)
+local = p[bell] - rest[10]
+
+
+def drape(turn):
+    if not turn:
+        return p
+    points = p.copy()
+    angle = taper * turn
+    c = np.cos(angle)
+    points[bell] = (
+        rest[10] + local * c + np.cross(axis, local) * np.sin(angle)
+        + (1 - c) * (local @ axis)[:, None] * axis
+    )
+    return points
+
+
 for id in sorted({r[0] for r in data}):
     peak = 0
-    for name, t, transforms in data:
+    for name, t, transforms, turn in data:
         if name != id:
             continue
         m = np.array(transforms, dtype="f").reshape(-1, 4, 4)
+        cloth = drape(turn)
         q = np.zeros_like(p)
         for l in range(4):
             z = m[k[:, l]]
-            q += w[:, l, None] * (np.einsum("ni,nij->nj", p, z[:, :3, :3]) + z[:, 3, :3])
+            q += w[:, l, None] * (np.einsum("ni,nij->nj", cloth, z[:, :3, :3]) + z[:, 3, :3])
         ratio = np.linalg.norm(q[i] - q[j], axis=1) / length
         if ratio.max() > peak:
             peak = ratio.max()

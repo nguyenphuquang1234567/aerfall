@@ -1,10 +1,13 @@
+import { waltz } from './waltz'
+import { lake } from './lake'
+import { noteIndex } from './keepsake'
 import { palace } from './palace'
 import { rupture } from './rupture'
 import * as T from 'three'
 import { TAU, rng } from '../mesh'
 import { smooth as s } from '../combat'
 import { gate, accent } from './actor'
-import { inlay, depthGLSL } from './inlay'
+import { inlay, depthGLSL, names } from './inlay'
 import { opening, launchTime } from './duel'
 import { silks } from './silk'
 import { blossom, bramble, sword, clasp } from './regalia'
@@ -114,7 +117,7 @@ function debris(group, pipe) {
     const t0 = a?.beats.at(-1) ?? 99
     const big = a?.ultimate && t >= t0
     const clock = reduced ? t * 0.47 : t
-    field.visible = (!!a || !!fp) && m !== 4 && m !== 5 && m !== 0
+    field.visible = (!!a || !!fp) && m < 4 && m !== 0
     if (!field.visible) return
     u.kind.value = m
     field.count = Math.floor(n * (big ? 1 : pulse ? 0.62 : a?.ultimate ? 0.37 : 0.23))
@@ -333,7 +336,8 @@ export function pageant(scene, effects, pipe, boss) {
     }
     buffer.needsUpdate = true
   }
-  const ids = ['foil', 'rose', 'well', 'moth', 'palace', 'verdict']
+  const bird = lake(solid, mist, pipe, flow.tex)
+  const playBox = waltz(solid, mist, pipe, flow.tex)
   function scaffold(a, t, f) {
     const fall = s(16.65, 17.058, t),
       broken = a.deflected ? 1 : 0
@@ -395,7 +399,7 @@ export function pageant(scene, effects, pipe, boss) {
     const a = f.cast ?? f.lastStroke,
       t = a?.t || 0,
       id = a?.id,
-      m = ids.indexOf(id)
+      m = names.indexOf(id)
     const hit = accent(a)
     flow.begin(f.clock)
     edge.visible = false
@@ -404,6 +408,8 @@ export function pageant(scene, effects, pipe, boss) {
     confetti(f, a, c, boss, m, reduced)
     for (const obj of solid.children) obj.visible = false
     summon(a, f, c, reduced)
+    playBox(a, f, boss, reduced)
+    bird(a, f, boss, c, reduced)
     light.intensity = 0
     if (!a) return
     mat.uniforms.player.value.set(f.x - f.ox, f.cueing ? -80 : 1.03, f.z - f.oz)
@@ -412,11 +418,24 @@ export function pageant(scene, effects, pipe, boss) {
     const dt = t - a.beats[index],
       d = t - a.beats[i]
     const k = gate(t, 0, 0.28, a.length - 0.53, a.length)
-    const p = m === 0 && index < 2 ? null : a.spots[m === 4 ? index % 3 : index],
+    const p =
+        m === 0 && index < 2 ? null : a.spots[m === 4 ? index % 3 : m === 7 ? noteIndex(index) : index],
       x = p ? p.x - f.ox : 0,
       z = p ? p.z - f.oz : 0
-    light.position.copy(boss.right)
-    light.color.set(m === 3 || m === 4 ? 0x67dfff : 0xff6c49)
+    light.position.copy(m >= 6 ? boss.left : boss.right)
+    light.color.set(
+      m === 7
+        ? a.fired < 3
+          ? 0x92dfff
+          : a.fired < 6
+            ? 0xef72cb
+            : 0xffcc76
+        : m === 6
+          ? 0xffbf5e
+          : m === 3 || m === 4
+            ? 0x67dfff
+            : 0xff6c49,
+    )
     light.intensity = k * (1.28 + hit * 6)
     if (hit > 0) {
       light.position.set(x, 1.22, z)
@@ -508,6 +527,7 @@ export function pageant(scene, effects, pipe, boss) {
       flow.draw(3, 6, 0, 0, 0, theta, t, 1, 1, i, k * 0.91 * flare)
       flow.swarm(t, flock, blast, boss)
     }
+
     if (m === 4) strike(c, x, z, dt, index === 5 ? 1.86 : 1.04, a.yaw + index, reduced)
     if (m === 5) {
       scaffold(a, t, f)

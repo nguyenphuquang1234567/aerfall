@@ -1,3 +1,4 @@
+import { moves as courtMoves } from '../athy/duel'
 import { kits } from '../combat'
 import { icon } from '../icons'
 import { hardSpells } from '../veil/duel'
@@ -10,7 +11,7 @@ const $ = (s) => document.querySelector(s)
 function travel(state, mode) {
   const url = new URL(location.href)
   url.searchParams.delete('opening')
-  if (mode === 'expeditions' || mode === 'athanasia') url.searchParams.delete('difficulty')
+  if (mode === 'expeditions') url.searchParams.delete('difficulty')
   url.searchParams.set('mode', mode)
   url.searchParams.set('style', state.g.kit)
   location.assign(url.href)
@@ -86,7 +87,7 @@ export function riftUI(state, input, cam) {
   $('#reset').textContent = 'Leave duel'
   $('.reference').insertAdjacentHTML(
     'beforeend',
-    athy ? '<br>Evade crimson. Lure falling towers. Hide in their blue shadows.<br>Stand on a gold clasp until the blade locks, then dash out.<br>Sever two chains. Tap attack once at the flash.' : ferry
+    athy ? '<br>Evade crimson. Lure falling towers. Hide in their blue shadows.<br>In Hard, dodge the feathers, then retrace them in blue.<br>Stand on a gold clasp until the blade locks, then dash out.<br>Sever two chains. Tap attack once at the flash.' : ferry
       ? '<br>Requiem · Step across red. Parry on contact.<br>Stay With Me · Leave the jaws, then escape the ribs<br>or move to the heart and use a basic attack.<br>Return to footprints and follow the ivory dancer.<br>Hard · Slip inside the sweep. Leave the axe mark.<br>Attack as spear or katana hits to parry.<br>Lead Akame’s blade through the rose, then<br>sidestep on the click. Each cut widens the white petals.'
       : veil
         ? '<br>Sever the Seam reads your escape. Turn out of the second cut<br>or cross the silver scar to reflect it and damage her guard.<span id="veil-guide" hidden><br>Vespers of Ruin · Avoid glass lanes and all echo pillars.<br>Run in as the walls fall, then out before the bell drops.<br>Funeral for Two · Leave all five red lilies. Hide in either silver lily.</span>'
@@ -133,7 +134,7 @@ export function riftUI(state, input, cam) {
  <div id="applause"><strong></strong></div>
  <div id="endscreen"><div class="bill-sign"><i></i>${emblem}<i></i></div><div class="bill-over">Boss Rift</div><b></b><p></p><button id="retry">Fight again</button><button id="leave-rift">Return to Expeditions</button></div>`,
   )
-  const names = ferry
+  const names = athy ? courtMoves.waltz.name + '  ·  ' + courtMoves.swan.name : ferry
     ? 'Three Before Me  ·  Eternal Sisterhood'
     : (veil ? Object.values(hardSpells) : repertoire(state.g.field).map((id) => hardMoves[id]))
         .map((move) => move.name)
@@ -141,15 +142,15 @@ export function riftUI(state, input, cam) {
   function syncDifficulty() {
     const hard = state.g.hard
     hud.classList.toggle('hard', hard)
-    if (athy) $('#hard').disabled = true
     if (veil) $('#veil-guide').hidden = !hard
     $('#normal').setAttribute('aria-pressed', String(!hard))
     $('#hard').setAttribute('aria-pressed', String(hard))
     $('#risk').textContent = hard
-      ? veil || ferry
+      ? athy ? '+50% HP  ·  +30% DMG  ·  5 abilities  ·  3 ultimates' : veil || ferry
         ? '+50% HP  ·  +30% DMG  ·  3 ultimates'
         : '+50% HP  ·  +30% DMG  ·  2 new moves'
       : '4 abilities  ·  2 ultimates'
+    if (hard && state.g.field.startWithSwan) $('#risk').textContent = 'The Name He Forgot  ·  Act II  ·  Hard'
     if (state.g.field.startWithAlibi) {
       $('#risk').textContent = 'An Alibi in Ink  ·  Watch III' + (hard ? '  ·  Hard' : '')
     }
@@ -162,7 +163,7 @@ export function riftUI(state, input, cam) {
     $('#endscreen .bill-over').textContent = hard ? 'Boss Rift · Hard' : 'Boss Rift'
   }
   function choose(hard) {
-    if (athy || state.g.field.state !== 'ready' || state.g.hard === hard) return
+    if (state.g.field.state !== 'ready' || state.g.hard === hard) return
     const url = new URL(location.href)
     if (hard) url.searchParams.set('difficulty', 'hard')
     else url.searchParams.delete('difficulty')
@@ -215,7 +216,7 @@ export function riftUI(state, input, cam) {
       f = g.field
     if (f.state === 'ready') {
       input.release()
-      if (f.startWithBow || f.startWithAlibi) f.begin(g)
+      if (f.startWithBow || f.startWithAlibi || (g.hard && f.startWithSwan)) f.begin(g)
       else f.enter(g)
     } else if (f.state === 'intro') f.begin(g)
     else if (f.result > (athy && f.life ? 3.35 : 1.7)) {
@@ -283,6 +284,8 @@ export function riftUI(state, input, cam) {
         if (f.state === 'intro' && f.intro > 1.87 && f.intro < 4.91) line = 'I know what happens on the last page.'
         if (f.state === 'won' && f.result > 0.58 && f.result < 3.29) line = 'We get to write the rest.'
         if (a?.id === 'palace' && a.t < a.prologue) line = 'Let the heavens take back their throne.'
+        if (a?.id === 'swan' && a.t < a.prologue) line = 'He forgot my name. His hands remembered the tune.'
+        if (a?.id === 'swan' && a.t > 14.54 && a.t < 16.93 && a.saved === 6) line = 'Once more, Papa.'
         if (a?.id === 'verdict' && a.t < a.prologue) line = 'Papa, I refuse this ending.'
         const duel = a?.id==='verdict' && a.t>=15.34 && a.t<17.59 && a.broken>=2
         const mark=$('#athy-clash')

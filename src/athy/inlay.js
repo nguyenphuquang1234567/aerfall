@@ -1,3 +1,4 @@
+import { combAngle, combOffset, pitch, toothWidth, noteIndex, plumeSize, lockPlume } from './keepsake'
 import * as T from 'three'
 import {
   opening,
@@ -22,7 +23,7 @@ export const depthGLSL = `
  float clearance(){
   return zView(texture2D(zBuffer,gl_FragCoord.xy/max(pixels,vec2(1.))).x)-zView(gl_FragCoord.z);
  }`
-const names = ['foil', 'rose', 'well', 'moth', 'palace', 'verdict']
+export const names = ['foil', 'rose', 'well', 'moth', 'palace', 'verdict', 'waltz', 'swan']
 // The symbol is also the hit area. Use signed distances, negative on the
 // dangerous side, in the same fixed court coordinates as danger().
 export function inlay(group, pipe) {
@@ -92,6 +93,20 @@ export function inlay(group, pipe) {
     home=true;
     dec=(line(fract(.62*(y+.8*abs(x))-clock*.96)-.5,.023)+.24)*(r>0.?1.:0.);
    }
+ }else if(mode==6){
+   float across=abs(mod(x-extent+${pitch / 2},${pitch})-${pitch / 2});
+   r=across-${toothWidth};
+   float inlay=max(0.,1.-across*1.13);
+   float key=abs(fract(y*.39+.5)-.5);
+   dec=line(key+.36*across-.38,.023)*inlay+.6*line(across-.86,.028);
+   dec+=line(fract((y+across*.59)*.42-clock*2.4)-.5,.022)*inlay;
+ }else if(mode==7){
+   home=beat>=3;
+   float contour=abs(y)/1.24+x*x/max(.01,extent)-extent;
+   r=home?-contour:contour;
+   float rachis=x-.15*sin(1.7*y);
+   float vane=fract((y-abs(rachis)*.91)*1.72);
+   dec=(line(rachis,.036)+.45*line(vane-.54,.042))*(1.-smoothstep(-.67,-.21,contour));
  }else{
    r=d-extent;
    if(beat<3){
@@ -119,10 +134,14 @@ export function inlay(group, pipe) {
  if(mode==4&&beat>=3){
   tint=mix(vec3(.014,.62,.84),vec3(.29,.015,.052)+.29*ink,danger);
  }
+ if(mode==7&&home){
+   tint=mix(vec3(.008,.64,1.06),vec3(.12,.009,.063)+ink*.13,danger);
+ }
  if(mode!=5)tint+=dec*mix(vec3(.11,.51,.78),vec3(.46,.12,.054),danger);
  tint+=mix(vec3(.22,1.24,1.49),gold,smoothstep(-.046,.006,-r))*(hair+blaze*(.19+tick*.48)+wave*.42);
  float alpha=max((.53+.15*tick)*mix(home?.45:.0,1.,danger),min(1.,hair+blaze*.63+wave*.71))*fall;
  if(mode==4&&beat>=3)alpha=max(alpha,.69-.32*danger);
+ if(mode==7&&home)alpha=max(alpha,.81-.44*danger);
  if(mode==5&&lock<.5)alpha*=.47;
  if(mode==5&&dec>.0){
   tint+=dec*vec3(1.64,.93,.19);
@@ -169,6 +188,18 @@ export function inlay(group, pipe) {
         u.p.value[j].set(b.x, b.z, b.cut || i === 3 ? 0 : sealRadius / 2.28)
       }
     }
+    if (m === 6) {
+      yaw = combAngle(a, i)
+      ext = combOffset(i)
+    }
+    if (m === 7) {
+      const j = noteIndex(i),
+        note = a.spots[j]
+      x = note?.x ?? f.x
+      z = note?.z ?? f.z
+      yaw = note?.yaw ?? a.yaw + a.side * (j - 1) * 0.64
+      ext = plumeSize(i)
+    }
     if (m === 2) ext = measure(a, i)
     if (m === 3) yaw = opening(a, i)
     if (m === 4) {
@@ -179,6 +210,7 @@ export function inlay(group, pipe) {
       ext = i < 3 ? towerRadius : coverWidth(i)
     }
     const active =
+      (m === 7 && i < 3 && rem > lockPlume) ||
       (m === 4 && i < 3 && rem > towerLock) ||
       (m === 0 && !p) ||
       (m === 1 && i < 3 && !p) ||
