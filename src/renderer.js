@@ -631,7 +631,7 @@ export function pipeline(renderer, scene, effects, camera) {
         }
       }
       aria.value =
-        cast && cast.id !== 'retainers'
+        cast && !cast.funeral && cast.id !== 'retainers'
           ? (cast.id === 'lastBow' ? 0.07 : cast.ultimate ? 0.79 : 0.39) *
             smooth(0, 0.43, cast.t) *
             (1 - smooth(cast.length - 0.61, cast.length, cast.t)) *
@@ -640,7 +640,7 @@ export function pipeline(renderer, scene, effects, camera) {
       flash.value =
         strength *
         (fulmenHit && !incoming ? 0 : 1 - smooth(0, 0.085, age)) *
-        (reduced || cast?.id === 'retainers'
+        (reduced || cast?.funeral || cast?.id === 'retainers'
           ? 0.026
           : (g.staff || g.hammer || (g.bow && t)) && !incoming
             ? 0.055

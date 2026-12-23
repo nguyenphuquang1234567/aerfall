@@ -12,36 +12,24 @@ function batch(parent, geo, mat, n) {
   parent.add(m)
   return m
 }
-// Inverted crystal drops swing outside the playable area until the floor cue.
-export function pinHeight(i, t) {
-  return 4.88 + cos(i + 4 * t) * 0.19 - 2.21 * smooth(2.303, 2.52, t) + 5.7 * smooth(3.74, 4.13, t)
-}
-export function duplicate(path, i) {
-  for (let j = 0; j < i; j++)
-    if (Math.hypot(path[i].x - path[j].x, path[i].z - path[j].z) < 0.65) return true
-  return false
-}
 export function company(root, boss, pipe) {
   const mat = G.porcelain(pipe)
   const skull = batch(root, G.mask(), mat, 8),
     skirts = batch(root, G.gown(), mat, 8),
     limbs = batch(root, G.arm(), mat, 16)
   const bride = batch(root, G.gown(true), mat, 2)
-  const pins = batch(root, G.pin(), mat, 8)
-  const pinTint = new T.Color()
   const fixture = mesh(G.canopy(), mat, root)
   fixture.name = 'Chandelier'
   const crystal = [0, 1].map((i) => batch(root, G.canopyRib(i), mat, 8))
   crystal.forEach((m, i) => {
     m.name = 'Lustre' + i
   })
-  pins.name = 'Pins'
   const dummy = new T.Object3D(),
     local = new T.Object3D(),
     mx = new T.Matrix4()
   const anchor = new V(),
     wrist = new V()
-  const props = [skull, skirts, bride, limbs, pins, ...crystal]
+  const props = [skull, skirts, bride, limbs, ...crystal]
   function place(x, y, z, yaw, roll, pitch, size) {
     dummy.position.set(x, y, z)
     dummy.rotation.set(pitch, yaw, roll, 'YXZ')
@@ -97,8 +85,7 @@ export function company(root, boss, pipe) {
     fixture.visible = false
     const a = f.cast,
       id = a?.id,
-      t = a?.t || 0,
-      first = a?.marks[0]
+      t = a?.t || 0
     flying = id === 'ball' ? 1 : 0
     anchor.copy(boss.hand).sub(root.position)
     if (f.state === 'intro' || (f.state === 'duel' && !a)) {
@@ -132,37 +119,6 @@ export function company(root, boss, pipe) {
               0,
             )
         }
-    }
-    if (id === 'trace' && first) {
-      const path = first.nodes
-      const cool = smooth(2.55, 2.92, t)
-      pinTint.setRGB(1 - 0.86 * cool, 1 + 1.37 * cool, 1 + 2.41 * cool)
-      for (let i = 0; i < path.length; i++) {
-        const q = path[i],
-          start = i * 0.21 + 0.09
-        if (duplicate(path, i)) continue
-        const k = smooth(start, start + 0.29, t) * (1 - smooth(3.96, 4.48, t))
-        const y = pinHeight(i, t)
-        place(q.x, y, q.z, first.yaw + 0.36 * sin(i + t * 2), PI + 0.077 * sin(i), 0.04, k * 0.721)
-        pins.setColorAt(pins.count, pinTint)
-        item(pins)
-      }
-      const u = (path.length - 1) * smooth(2.54, 3.77, t),
-        j = Math.floor(u),
-        q = path[j],
-        next = path[j + 1] || q
-      doll(
-        lerp(q.x, next.x, u - j) - 2.34 * sin(first.yaw),
-        1.11 + sin(3 * t) * 0.19,
-        lerp(q.z, next.z, u - j) - 2.34 * cos(first.yaw),
-        first.yaw,
-        cos(t * 4) * 0.32,
-        smooth(0.23, 0.89, t) * (1 - smooth(3.88, 4.45, t)),
-        sin(t * 2) * 0.54,
-        0.3,
-        false,
-        false,
-      )
     }
     if (id === 'ball') {
       const ang = dancer(a, t),
@@ -240,7 +196,6 @@ export function company(root, boss, pipe) {
         item(crystal[odd])
       }
     }
-    if (pins.count) pins.instanceColor.needsUpdate = true
     for (const m of props) {
       m.visible = m.count > 0
       if (m.visible) m.instanceMatrix.needsUpdate = true

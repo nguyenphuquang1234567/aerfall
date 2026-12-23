@@ -37,41 +37,59 @@ NOBLOOM=1 node qa/kurome/signatures.mjs threads-no-bloom
 TOUCH=1 QUIET=1 NOBLOOM=1 CAST=retainers node qa/kurome/signatures.mjs threads-touch
 ```
 
-## Stay With Me · Normal Ability
+## The Ivory Centipede và Room for One
 
-[Mở bản offline](../../Aerfall-Kurome-Stay-With-Me.html) · [Chơi trên Vite](http://127.0.0.1:5177/?mode=kurome&opening=stay-with-me) · [Video Normal](../../Aerfall-Kurome-Stay-With-Me.mp4) · [Video Hard, cảm ứng giả lập](../../Aerfall-Kurome-Stay-With-Me-Touch.mp4) · [Góc cận](../../Aerfall-Kurome-Stay-With-Me-Close.mp4)
+[Chơi The Ivory Centipede](../../Aerfall-Kurome-Ivory-Centipede.html) · [Chơi Room for One](../../Aerfall-Kurome-Room-for-One.html) · [Xem cả hai đòn ở Hard](../../Aerfall-Kurome-Funeral.mp4) · [Cảm ứng giả lập](../../Aerfall-Kurome-Funeral-Touch.mp4) · [Ảnh trong trận](funeral.jpg)
 
-Lối tắt offline cần nằm cạnh `Aerfall.html`. Nhấn Enter hai lần để vào thẳng trận. Mỗi lần chơi lại qua lối tắt, Kurome mở đầu bằng Stay With Me. Vào từ bản đồ vẫn dùng AI chọn đòn theo khoảng cách và vận tốc. Chiêu này thay The Tailor’s Due ở cả hai độ khó, giữ mã `tailor` cho bộ điều khiển và các kịch bản kiểm thử.
+Đặt các lối tắt cạnh `Aerfall.html` và các gói `Aerfall.assets-*.js`. Chọn độ khó, vào trận rồi bỏ qua intro. Mỗi lối tắt chỉ ấn định chiêu đầu. Sau đó Kurome chọn đòn theo tình huống như khi vào từ bản đồ. Hai đòn mới thay Stay With Me và A Body Remembers ở cả Normal lẫn Hard. Mã `tailor` và `trace` vẫn dùng cho lịch sử chọn đòn. Lối tắt Stay With Me cũ mở The Ivory Centipede.
 
-Trong [tập 16](https://akame.tv/story_16.html), Yatsufusa cho phép Kurome điều khiển cả xác của một quái thú cấp cao. Ở [tập 22](https://akame.tv/story_22.html), biết mình sắp chết, cô đi tìm chị để giải quyết chuyện giữa hai người. Cách diễn giải ở đây là Kurome cố giữ những gì mình yêu lại bên cạnh bằng đúng thứ vũ khí dùng để giết chúng. Silt, con rồng sông đeo chuông, cùng trái tim ngọc là sáng tạo riêng của trận đấu này.
+| Đòn | Thời điểm chạm tính từ đầu chiêu | Cách sống sót |
+|---|---|---|
+| [The Ivory Centipede](../../Aerfall-Kurome-Ivory-Centipede.mp4) | 1,34 · 2,22 · 2,98 · 4,06 giây | Kurome đoán hướng chạy trước khi giật dây. Khi đường cong đỏ đã hiện, bước ngang ra khỏi nó. Cú thứ ba đuổi dọc đường chạy. Cú cuối có hai con rết cắt chéo. Chọn một khoảng trống giữa hai vệt. Có 1,03 giây phản công. |
+| [Room for One](../../Aerfall-Kurome-Room-for-One.mp4) | 1,46 · 2,42 · 3,25 · 4,14 giây | Ba hồi chuông báo ba khe xanh ngọc hẹp dần. Vào đúng khe lúc nắp đóng. Lướt sai vị trí vẫn mất máu. Ngay khi khe thứ ba chuyển đỏ, chạy ra ngoài. Chiếc quan tài lớn đóng đúng chỗ vừa an toàn. Có 1,10 giây phản công. |
 
-Thêm một chuỗi kiếm sẽ lặp lại Sweet Madness. Thêm một đạo quân sẽ lấn sang Kingdom of the Dead. Ở đây chỉ có một con vật. Khi nó quay về, Kurome đón mõm nó vào tay và nói **「おかえり」**. Nếu người chơi phá tim, mắt nó tắt, Kurome đổi hướng giữa cú nhảy để đỡ lấy đầu nó và nói **「置いていかないで」**. Chính lúc ấy cô để hở thế thủ.
+Trúng cả bốn nhịp mất lần lượt 10.880 và 11.950 HP ở Normal, 14.144 và 15.535 HP ở Hard. Đứng yên từ đầu chỉ trúng ba nhịp đầu của Room for One, mất 10.452 HP ở Hard. Trên Hard, rết đón đầu tối đa 0,45 giây và mỗi bên vệt đỏ rộng thêm 0,17 đơn vị. Nửa bề rộng khe an toàn đầu tiên giảm từ 1,26 còn 1,03.
 
-| Giây | Dấu hiệu và cách xử lý |
-|---|---|
-| 0–1,56 | Tiếng chuông báo Silt ngẩng đầu. Từ 0,53, vết răng trên sàn đứng yên. Đi ra trước cú ngoạm ở 1,56 để tránh 2.930 sát thương. |
-| 2,04–3,32 | Silt lật ngửa dưới vị trí mới của Liora. Chạy qua cạnh gần của dải đỏ cong trước lúc 13 đôi sườn khép ở 3,32 để tránh 4.080 sát thương. |
-| 2,34–3,075 | Có thể đi **vào** dải đỏ. Tới sát tim ngọc và bắt đầu đánh thường khi thấy **Attack now**. Dùng J, chuột trái hoặc nút kiếm cảm ứng. Đứng cạnh tim mà không đánh vẫn trúng đòn. |
-| Đến 4,66 | Phá tim hủy cú khép, trừ ngay 3.150 điểm thế và mở sớm hệ số phá thế ×1,85 cho các đòn tiếp theo. Nếu để sườn khép, vẫn còn 1,34 giây để áp sát phản công. |
+### Chuyển động, hình ảnh và âm thanh
 
-[Logic chiến đấu](../../src/kurome/home.js) tính thời điểm bắt đầu vung vũ khí để cả sáu bộ chiêu có cùng cửa sổ phản đòn 735 ms. [Mô hình](../../src/kurome/reliquary.js) có hàm dưới tách riêng, các đốt sống và sườn xoay độc lập. [Hiệu ứng](../../src/kurome/homeFX.js) lấy tọa độ từ mũi Yatsufusa, tay trái và hai vị trí đã chốt trên sàn. Mực dùng độ sâu có sẵn của cảnh, không thêm lượt hậu kỳ toàn màn hình.
+- [Bản nhịp](../../src/kurome/funeral.js) khóa từng mục tiêu trên sàn. [Mực và dải lụa](../../src/kurome/funeralInk.js) dùng cùng trục, biên và độ cong với vùng trúng. Mực nhạt đi trước va chạm, lụa bật khỏi mép rồi rách dần. Mảnh giấy rơi theo quỹ đạo cố định.
+- [Đạo cụ 3D](../../src/kurome/funeralCarvings.js) gồm mặt nạ ngà, 19 đốt giáp, chân lưỡi liềm, quan tài sơn mài, hai cánh cửa và tay rối. [Chuyển động](../../src/kurome/funeralFX.js) chạy từ đầu rết về đuôi. Rối vươn tay rồi rụt lại trước khi cửa sập. Bản cảm ứng dùng sáu quan tài thay cho tám.
+- [Kurome](../../src/kurome/actor.js) kéo dây từ tay trái và mũi Yatsufusa, nghiêng người theo nhịp, bật lên trước cú cuối và hạ trọng tâm khi tiếp đất. [Máy quay](../../src/kurome/stage.js) giữ hướng do người chơi chọn. Giảm chuyển động tắt cú nhấn máy, giảm lóe và bớt giấy vụn.
+- [Stable Audio 3 Medium](../../work/sound/kurome/funeral/generate.py) chạy MLX, decoder same-l, 8 bước, seed 731291–731301. [Bản phối](../../work/sound/kurome/funeral/mix.py) tạo 13 tiếng cho Kurome và tiếng phun mới cho Athanasia. Tiếng chân, dây kéo, chuông, khóa và nắp cửa đi theo từng nhịp. Âm va vào người chỉ phát khi mất máu.
 
-[Stable Audio 3 Medium](../../work/sound/kurome/home/generate.py) chạy MLX, decoder same-l, 8 bước, seed 624819–624828. [Bản phối](../../work/sound/kurome/home/mix.py) dùng 10 bản thu nguồn cho 12 hiệu ứng. Hai câu nói dùng ElevenLabs v4, Yuki, cùng ID `JTlYtJrcTzPC71hMLOxo` với Sweet Madness, lấy ở lượt đọc đầu và giữ cao độ gốc.
+### Kiểm tra
 
-- Chạy `npm test` để kiểm tra thời gian ở 30/60/120 Hz, biên vùng sát thương, các pha đánh hụt, ngắt chiêu và 32 vị trí sát mép sân.
-- Sau `npm run offline`, chạy `node qa/kurome/home-offline.mjs` để Chrome ngắt mạng, mở lối tắt, đổi lần lượt cả sáu vũ khí, lùi né và đánh vào tim bằng J. Kiểm tra đủ 18.640 HP sau từng lượt, xen kẽ Normal và Hard.
-- `node qa/kurome/home-camera.mjs` dựng lại hai lượt Normal bằng mô phỏng 60 Hz và thay góc máy để xem bàn tay, hàm và vai. Clip này dùng lại âm thanh đã ghi trong trận Normal, cần chạy `node qa/kurome/home.mjs` trước.
-- Khi Vite chạy cổng 5177, `node qa/kurome/home.mjs` và `TOUCH=1 node qa/kurome/home.mjs` ghi hình Nightbloom và âm thanh đầu ra của game. Kịch bản gọi cùng chiêu hai lần để so sánh. Lượt đầu đứng yên mất 7.010 HP ở Normal hoặc 9.113 HP ở Hard. Lượt sau phá tim mất 0 HP. Chrome trên máy phát triển ghi nhận 26 đến 37 lượt vẽ ở 1366×768 và 23 đến 34 ở 844×390 khi giả lập cảm ứng, giảm chuyển động và tắt bloom. Chưa đo trên điện thoại thật.
+Chrome trên máy phát triển, Hard, Nightbloom. Video thu liên tục từ game và đầu ra Web Audio. Kịch bản chọn thứ tự hai đòn và dùng hướng di chuyển theo dấu đã hiện. Hai clip riêng để nhân vật đứng yên. Bản cảm ứng dùng Chrome giả lập, chưa đo trên điện thoại thật.
+
+| Lượt chạy | Lượt vẽ khi chờ → cao nhất | HP sau hai đòn |
+|---|---|---|
+| 1280 × 720, HDR và bloom | 26 → 35 | 18.640 / 18.640 |
+| 844 × 390, cảm ứng, giảm chuyển động, tắt bloom | 23 → 32 | 18.640 / 18.640 |
+
+Trong hai đoạn tung chiêu của lượt né, khoảng cách giữa các khung hình được đo từ đồng hồ của trình duyệt. Máy tính đạt 59,99 và 60,00 FPS, với 95% khoảng cách không quá 17,9 ms ở cả hai chiêu. Cảm ứng giả lập đạt 60,02 FPS, với mốc 95% lần lượt là 18,0 và 18,1 ms.
+
+Hai đòn dùng lại bộ đệm độ sâu, HDR và bloom hiện có. Mỗi đòn thêm tối đa năm lượt vẽ hình khối và bốn lượt hiệu ứng, không thêm đèn hoặc lượt hậu kỳ toàn màn hình. Trong mô phỏng 60 Hz, cả tám tiếng va được gọi trong vòng 15 ms kể từ mốc tương ứng. Đó là thời gian gọi phát trong game, chưa tính độ trễ của loa.
+
+- `npm test` kiểm tra cả mười bộ vũ khí, hai chiều ra đòn, hai độ khó, 30/60/120 Hz, đường né ở giữa và sát mép sân, ngắt chiêu, lướt sai khe và đứng lại trong khe cuối.
+- `npm run offline` rồi `node qa/kurome/funeral-offline.mjs` đối chiếu 14 WAV, mở từng lối tắt khi ngắt mạng, kiểm tra tên đòn, HP, tắt mở tiếng, lời nhắc phản công và trở về màn chọn.
+- Chạy Vite ở cổng 5189 để ghi lại các mốc, kiểm tra ma trận khớp, độ sâu, sai số âm thanh và dọn hiệu ứng khi phá thế.
+
+```sh
+node qa/kurome/funeral.mjs final
+NOBLOOM=1 node qa/kurome/funeral.mjs plain
+TOUCH=1 QUIET=1 NOBLOOM=1 SERIAL=1 ANGLE=1.7 RANGE=13 node qa/kurome/funeral.mjs rail
+for take in duet touch tailor trace; do node qa/kurome/live-funeral.mjs "$take"; done
+```
 
 ## Cách đọc sân khấu
 
-Vùng viền đỏ đồng gây sát thương ở thời điểm thanh báo kết thúc. Khi A Body Remembers rút ghim, các bóng tím cũng nằm trong vùng nguy hiểm. Vùng xanh ngọc chỉ chỗ cần đứng hoặc cơ hội phong ấn. Đúng vị trí lúc chạm là đủ. Có thể lướt để tới đó. Miễn sát thương khi lướt chỉ có tác dụng với những nhịp không bắt buộc đứng đúng chỗ.
+Vùng viền đỏ đồng gây sát thương ở thời điểm thanh báo kết thúc. Vùng xanh ngọc chỉ chỗ cần đứng hoặc cơ hội phong ấn. Đúng vị trí lúc chạm là đủ. Có thể lướt để tới đó. Miễn sát thương khi lướt chỉ có tác dụng với những nhịp không bắt buộc đứng đúng chỗ.
 
 | Chiêu | Diễn biến và cách đối phó |
 |---|---|
 | Sweet Madness | Phá thế khi Kurome lấy bánh. Cô đón đầu người chạy thẳng. Khi dấu đỏ hiện ra, đổi hướng, lướt hoặc đánh thường sát lúc chạm. Sau sáu nhát liên tiếp, đợi cô khựng lại rồi né nhát cuối. |
-| Stay With Me | Bước khỏi dấu răng. Khi lồng sườn trồi lên, thoát khỏi dải đỏ cong hoặc áp sát tim ngọc và đánh thường để phá nó. |
-| A Body Remembers | Tám dấu chân được ghi trong khoảng 1,56 giây đầu. Rời đường ghim trước lúc kiếm rơi, quay lại bất cứ dấu nào trước lúc kiếm bị giật lên. Nhịp quay lại bắt buộc đúng vị trí. |
+| The Ivory Centipede | Đợi vệt đỏ hiện rồi bước ngang qua cạnh gần. Đổi hướng khi rết chặn đầu và rời cả hai đường cong ở nhịp cuối. |
+| Room for One | Qua ba khe xanh ngọc theo tiếng chuông. Thoát ngay khi khe cuối chuyển đỏ. |
 | Phantom Requiem | Bước ngang ra khỏi lưỡi đỏ. Mũi sáng báo hướng Kurome xuất hiện. Đếm bốn nhát, chờ nhịp nghỉ rồi né lần cuối. Đánh thường sát lúc chạm cũng đỡ được kiếm. Bóng đỏ giữ nguyên tư thế và không gây sát thương. |
 | Waltz of the Unburied | Sáu lần đứng dưới chìa bạc đúng nhịp. Lúc hai con rối đổi vai, chạy thẳng tới lỗ khóa xanh được rọi sáng. Mỗi bước trượt thêm 22% cho bước kế, tối đa 66%. Bắt đúng một nhịp xóa hết. Chạy qua cửa lồng về phía lỗ khóa cuối để né đèn chùm. Cả bảy mốc đều kiểm tra vị trí. Đủ sáu bước được 2,75 giây phá thế sau màn diễn nếu chưa chạm ngưỡng chuyển hồi. |
 | Kingdom of the Dead | Lách qua kiếm, ra khỏi hàng tên rồi tránh cả hai đầu búa. Qua hai nắm đấm, chọn một trong hai lối xanh ngọc giữa lưỡi đại kiếm và đoàn quân. |
@@ -139,13 +157,13 @@ Chiêu thay The Ninth String ở mốc 34% HP Normal và 51% HP Hard. [Nhịp s�
 
 ## Dàn dựng
 
-Sáu vũ khí và chỉ số sát thương giữ nguyên. Các mốc dưới đây tính bằng giây từ khi bắt đầu từng chiêu. Mỗi dòng ghi thời điểm lấy thế, khóa mục tiêu hoặc chuyển động, va chạm, hồi chuyển và kết thúc. Mọi mốc sát thương và âm thanh nằm trong [bản nhịp](../../src/kurome/duel.js).
+Các mốc dưới đây tính bằng giây từ khi bắt đầu từng chiêu. [Bộ điều khiển](../../src/kurome/duel.js) dùng chung các mốc va chạm cho sát thương và âm thanh.
 
 | Chiêu | Hình khối, nơi phát và màu từ tối đến sáng | Mốc chính |
 |---|---|---|
 | Sweet Madness | Tay trái cầm bánh. Mũi và gốc lưỡi kiếm tay phải kéo vệt đen, đỏ thẫm, viền ngà. Ba bóng lưu khi tăng tốc, vệt xước và đá dưới gót, tia thép dọc kiếm và tại chỗ va. | 1,14 · 1,68 · 2,68–4,71 · 5,58 · 7,84 |
-| Stay With Me | Mực đen in dấu răng đỏ đồng. Tim ngọc nhô khỏi lồng sườn. Nếu tim vỡ, hốc mắt tắt lửa và xương ngà chuyển xanh tro khi Kurome ôm lấy đầu con thú. | 0,53 · 1,56 · 2,04 · 2,34–3,075 · 3,32 · 4,66 |
-| Remembers | Ghim xuyên bóng của Liora để lại dấu mực. Lúc rút ghim, sáu khuôn mặt hiện dưới lớp sơn tím. Bàn tay xương trồi từ miệng từng bóng, bỏ qua những vị trí gần đường về. | 0,09 · 1,56 · 2,52 · 3,92 · 4,76 |
+| The Ivory Centipede | Mặt nạ ngà nhấc cao, dây đỏ siết vào đốt giáp. Hai thân rết chém chéo trước khi chìm xuống sàn. | 0,40 · 1,34 · 2,22 · 2,98 · 4,06 · 5,09 |
+| Room for One | Rối xương trong quan tài viền vàng vươn ra đón. Nắp khép theo tiếng khóa. Quan tài cuối lấp khe vừa mở. | 0,41 · 1,46 · 2,42 · 3,25 · 4,14 · 5,24 |
 | Phantom Requiem | Mũi kiếm lóe sáng. Chém ngang, trả kiếm, xoay chém xuống, rút kiếm từ thấp. Bốn bóng giữ nguyên tư thế và Yatsufusa. Sau nhịp lặng là đường chém xuyên đen đỏ. | 0,06 / 0,436 / 0,76 / 1,16 / 1,56 / 1,98 / 2,126 / 2,78 / 3,50 |
 | Waltz | Sân khấu thành hộp nhạc. Tám thanh điều khiển kéo cổ tay rối, phím ngà hạ nhịp, ống đàn vươn cao. Nhịp cuối khóa lồng vào sàn, ngọc vỡ dưới từng chân lồng. Ánh kim chạy lên theo các thanh sắt đến lúc chìa trên đỉnh xoay mở khóa. | 0,62 · 5,47 · 7,72 / 9,77 / 11,79 / 13,94 / 16,09 · 19,32 · 21,80 |
 | Kingdom | Kiếm, tên, búa, hai tay của Colossus rồi nhát xử quyết. Tro đổ về Yatsufusa trước khi đại kiếm hạ xuống. | 3,74 · 4,97 · 6,41 · 9,88 · 11,38 · 14,38 · hết chiêu ở 16,62 |
@@ -211,7 +229,7 @@ Tám dây nâng hàm sọ xám tro từ giây 17,23. Vương miện đen dừng 
 - Đã thử 54 mốc với [bloom mặc định](default.jpg) và cùng 54 mốc [giảm chuyển động, tắt bloom, có cảm ứng giả lập](reduced.jpg). Máy quay bỏ nghiêng khung hình, bỏ cú kéo sát đầu ultimate và giảm rung ở chế độ này. Không đo trên điện thoại thật.
 - Kiểm tra vùng báo với 30, 60 và 120 bước mô phỏng mỗi giây, đường về từ mép đối diện, phong ấn, vị trí khi đổi góc máy, khóa máu, phá thế và chuyển hồi. Tất cả 207 kiểm thử trong dự án đạt. Bản web và bản HTML chạy ngoại tuyến đều được thử bằng Chrome với chuột và cảm ứng giả lập. Kiểm tra model giữ nguyên 24.389 tam giác và 28 xương. Loạt ảnh nhiều góc dùng để kiểm tra tư thế, không chứng minh quần áo không bao giờ xuyên nhau ở mọi khung hình.
 - [Kiểm tra tay](grip.mjs) đo vị trí giữa cán trong bàn tay ở các giây 19,72, 21,34 và 21,65. Ngón cái nằm phía chắn kiếm, ngón út phía đuôi chuôi. Cả ba góc cận tạm ẩn cánh kính để soi bàn tay. Bài kiểm tra bốn hướng và clip chơi thật giữ nguyên cánh. Khi lấy mẫu ở 120 bước mỗi giây, các đỉnh bàn tay và đốt ngón sau khi uốn đều nằm ngoài thân trụ của cán và viên ngọc bát diện ở chắn kiếm. Phép thử không bao quát mọi giao cắt giữa các mặt tam giác.
-- [Hoa văn sân](../../src/kurome/shroud.js) ghép hoa hồng, bóng người và dấu tay vào ba kênh của một ảnh 384 px, giảm còn 256 px trên cảm ứng. [Bản khắc nhát cắt tim](../../src/kurome/mortuary.js) vẫn riêng. [Mặt nạ, rối nhỏ và xích](../../src/kurome/masque.js) dùng hình học dựng sẵn, men ngà, viền vàng và thép bạc. [Chuyển động](../../src/kurome/marionette.js) giữ các mắt xích liên kết khi co về hai phía. Vật liệu đọc độ sâu để giữ rõ bóng nhân vật. Khi cú đập sát máy quay trên máy tính, camera lùi để lấy đủ hai nửa mặt nạ. Chế độ giảm chuyển động bỏ nhịp lùi này.
+- Hoa văn sân cũ ghép hoa hồng, bóng người và dấu tay vào ba kênh của một ảnh 384 px, giảm còn 256 px trên cảm ứng. Bản khắc nhát cắt tim vẫn riêng. [Mặt nạ, rối nhỏ và xích](../../src/kurome/masque.js) dùng hình học dựng sẵn, men ngà, viền vàng và thép bạc. [Chuyển động](../../src/kurome/marionette.js) giữ các mắt xích liên kết khi co về hai phía. Vật liệu đọc độ sâu để giữ rõ bóng nhân vật. Khi cú đập sát máy quay trên máy tính, camera lùi để lấy đủ hai nửa mặt nạ. Chế độ giảm chuyển động bỏ nhịp lùi này.
 - [Ảnh ba chiêu](masque.jpg) trích từ video. Đường kiếm cuối dùng tiếng thép, dây đứt, âm trầm và hơi thở.
 - [Máy tính](masque-metrics.json) dùng Nightbloom, ghi 2.172 khung trong 36,18 giây trước khi cắt. Từ 25 lượt vẽ ở phòng chờ đến 37 ở Tailor và Remembers, 43 ở Ninth. Đỉnh toàn cảnh là 621.245 tam giác ở Ninth. [Cảm ứng giả lập](masque-mobile-metrics.json) ghi 2.177 khung trong 36,27 giây, đỉnh 40 lượt vẽ và 593.368 tam giác. [Ảnh trích bản cảm ứng](masque-mobile.jpg). Các số liệu này đo trên máy phát triển. Qua 54 mốc dùng Viridia, số lượt vẽ từ lúc chờ tới cực đại là 24–43 ở chế độ thường và 21–40 ở chế độ cảm ứng giả lập, giảm chuyển động và tắt bloom.
 - [Hộp nhạc](../../src/kurome/clockwork.js) dùng lại các nhóm hình học dựng sẵn cho thanh điều khiển, chấn song, ống đàn, phím, khóa và xích. [Mặt sàn](../../src/kurome/score.js) dùng một bản khắc chung cho tám múi. Chế độ cảm ứng giảm số thanh lồng từ 11 xuống 8 và giảm số mảnh ngọc. Cài đặt giảm chuyển động cũng bỏ ánh sáng chạy lên thanh lồng. Không thêm đèn điểm hay lượt hậu kỳ.

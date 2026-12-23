@@ -149,13 +149,7 @@ try {
             f.idle = 0
           } else f.conduct(g, id)
         }
-        // During recording, run across the stage long enough to leave several
-        // distinct poses, then step past the final pin before returning.
         if (box && f.cast?.id === 'phantom' && f.cast.t < 1.94) return play(dt, 0, 0)
-        if (short && f.cast?.id === 'trace' && f.cast.t < 2.4) {
-          const x = f.cast.marks[0]?.x ?? f.x
-          return play(dt, x < 0 ? 1 : -1, 0)
-        }
         return play(dt, ...pilot(g, false))
       }
     },

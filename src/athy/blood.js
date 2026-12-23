@@ -3,104 +3,172 @@ import { rng, TAU } from '../mesh'
 import { clamp, smooth as s } from '../combat'
 import { cut, landing, bounce, shoulderDrop } from './lastPage'
 
-const { min, max, sin, cos, sqrt } = Math
+const { min, max, abs, sin, cos, sqrt } = Math
 const gravity = 4.82 // half g
-const sides = 10,
-  steps = 30
 
-// Each thread is a tapered, moving section of a ballistic stream. The end
-// leaves the socket first. The tail breaks free when the pressure drops.
-function streams(jets, wet, source) {
-  const indices = []
+// A moving section of a ballistic jet. Each ring is normal to the stream,
+// not to the floor. Parallel transport keeps the wet highlight continuous
+// through bends. Compute central differences across the closed seam too.
+function streams(jets, wet, source, touch) {
+  const sides = touch ? 18 : 28,
+    steps = touch ? 48 : 76
   const stride = (steps + 1) * sides
-  const pos = new T.BufferAttribute(new Float32Array(jets.length * stride * 3), 3)
-  pos.setUsage(T.DynamicDrawUsage)
+  const geometry = new T.BufferGeometry()
+  const attribute = (name) => {
+    const a = new T.BufferAttribute(new Float32Array(jets.length * stride * 3), 3)
+    geometry.setAttribute(name, a.setUsage(T.DynamicDrawUsage))
+    return a
+  }
+  const pos = attribute('position'),
+    norm = attribute('normal')
+  const indices = []
   for (let j = 0; j < jets.length; j++)
     for (let k = 0; k < steps; k++)
       for (let i = 0; i < sides; i++) {
-        const base = j * stride + k * sides
-        const a = base + i,
+        const base = j * stride + k * sides,
+          a = base + i,
           b = base + ((i + 1) % sides)
         indices.push(a, b, a + sides, b, b + sides, a + sides)
       }
-  const geometry = new T.BufferGeometry()
-  geometry.setAttribute('position', pos)
   geometry.setIndex(indices)
   const mesh = new T.Mesh(geometry, wet)
-  mesh.frustumCulled = false
   mesh.name = 'Athanasia • jets'
-  const pt = new T.Vector3()
+  mesh.frustumCulled = false
+  const line = Array.from({ length: steps + 1 }, () => new T.Vector3())
+  const span = new Float32Array(steps + 1)
+  const ring = Array.from({ length: sides }, (_, i) => {
+    const a = (TAU * i) / sides
+    return [cos(a), sin(a), cos(3 * a), sin(3 * a)]
+  })
+  const tangent = new T.Vector3(),
+    right = new T.Vector3(),
+    front = new T.Vector3()
+  const across = new T.Vector3(),
+    along = new T.Vector3(),
+    n = new T.Vector3(),
+    tmp = new T.Vector3()
+  const buffers = [pos, norm]
   function update(t) {
     let count = 0
     for (const jet of jets) {
       const { start, duration, x, y, z, r } = jet
       const a = t - start
-      if (a < 0 || a > duration + 0.62) continue
-      const end = min(duration, a)
+      if (a <= 0 || a >= duration + 0.56) continue
+      const first = max(0, a - 0.56),
+        end = min(duration, a)
+      const base = count
       for (let j = 0; j <= steps; j++) {
         const k = j / steps,
-          emit = end * k,
+          emit = first + (end - first) * k,
           age = a - emit,
           u = emit / duration
-        source(pt, start + emit)
-        const pressure = 1 - 0.57 * u + 0.064 * sin(u * 12)
-        const neck = s(0, 0.07, u) * (1 - s(0.64, 1, u))
-        const ripple = 0.74 + 0.22 * sin(27 * u + start * 32) + 0.17 * sin(55 * u)
-        const w = r * neck * ripple * (1 - s(0.13, 0.56, age))
-        pt.x += age * (x * pressure + 0.12 * sin(17 * u + start * 51))
+        const pt = source(line[j], start + emit)
+        const pressure = 1 - 0.55 * u + 0.038 * sin(u * 10)
+        const pinch = s(0, 0.061, u) * (1 - s(0.67, 1, u))
+        // Thinner fluid between pressure lobes breaks into free lengths as it ages.
+        const lobe = sin(u * 28 + start * 29) + 0.36 * sin(u * 53)
+        const breakup = s(0.055, 0.28, age) * (1 - s(-0.98, -0.22, lobe))
+        const tide = (0.69 + 0.16 * lobe) * (1 - breakup)
+        span[j] = r * pinch * tide * (1 - s(0.12, 0.56, age)) * s(0, 0.024, a)
+        pt.x += age * (x * pressure + 0.094 * sin(13 * u + start * 51))
         pt.y += age * (y * pressure - age * gravity)
-        pt.z += age * (z * pressure + 0.13 * sin(11 * u))
+        pt.z += age * (z * pressure + 0.106 * sin(10 * u))
+      }
+      right.set(1, 0, 0)
+      for (let j = 0; j <= steps; j++) {
+        const pt = line[j],
+          w = span[j]
+        tangent.subVectors(line[min(j + 1, steps)], line[max(j - 1, 0)])
+        if (tangent.lengthSq() < 1e-15) tangent.set(0, -1, 0)
+        tangent.normalize()
+        if (abs(right.dot(tangent)) > 0.999) {
+          if (abs(tangent.x) < 0.9) right.set(1, 0, 0)
+          else right.set(0, 0, 1)
+        }
+        right.addScaledVector(tangent, -tangent.dot(right)).normalize()
+        front.crossVectors(tangent, right)
+        const phase = (12 * (first + ((end - first) * j) / steps)) / duration + start * 32
+        const c = cos(phase),
+          d = sin(phase)
         for (let i = 0; i < sides; i++) {
-          const v = (TAU * i) / sides
-          const radius = w * (1 + 0.21 * sin(3 * v + u * 23) + 0.11 * sin(5 * v - u * 47))
-          pos.setXYZ(count++, pt.x + radius * cos(v), pt.y + w * 0.26 * sin(v), pt.z + radius * sin(v))
+          const [cx, sy, c3, s3] = ring[i]
+          const radius = w * (1 + 0.087 * (s3 * c + c3 * d))
+          tmp
+            .copy(pt)
+            .addScaledVector(right, radius * cx)
+            .addScaledVector(front, 0.76 * radius * sy)
+          pos.setXYZ(count, tmp.x, tmp.y, tmp.z)
+          count++
+        }
+      }
+      for (let j = 0; j <= steps; j++) {
+        const row = base + j * sides
+        for (let i = 0; i < sides; i++) {
+          const k = row + i
+          across
+            .fromBufferAttribute(pos, row + ((i + 1) % sides))
+            .sub(tmp.fromBufferAttribute(pos, row + ((i + sides - 1) % sides)))
+          along
+            .fromBufferAttribute(pos, k + (j < steps ? sides : 0))
+            .sub(tmp.fromBufferAttribute(pos, k - (j > 0 ? sides : 0)))
+          n.crossVectors(across, along)
+          if (n.lengthSq() < 1e-22) n.copy(along).multiplyScalar(j === 0 ? -1 : 1)
+          if (n.lengthSq() < 1e-22) n.set(0, 1, 0)
+          n.normalize()
+          norm.setXYZ(k, n.x, n.y, n.z)
         }
       }
     }
-    mesh.visible = !!count
-    if (count) {
-      pos.needsUpdate = true
-      geometry.setDrawRange(0, (count / stride) * steps * sides * 6)
-    }
+    mesh.visible = count > 0
+    geometry.setDrawRange(0, (count / stride) * steps * sides * 6)
+    if (count)
+      for (const a of buffers) {
+        a.clearUpdateRanges()
+        a.addUpdateRange(0, count * 3)
+        a.needsUpdate = true
+      }
   }
   return { mesh, update }
 }
 
-// An opaque wet surface. Use face derivatives for the changing liquid
-// normals so the narrow specular streaks also wrap around the droplets.
+// A single smooth normal field for the meniscus, spray and moving jets.
+// Two reflected apertures break up the crimson without faceted highlights.
 function liquid() {
   return new T.ShaderMaterial({
     side: T.DoubleSide,
     vertexShader: `
-      varying vec3 v, norm;
+      varying vec3 v,norm;
       void main(){
         vec4 p=vec4(position,1.);
-        norm=vec3(0.);
+        vec3 n=normal;
         #ifdef USE_INSTANCING
           mat3 m=mat3(instanceMatrix);
           vec3 scale2=vec3(dot(m[0],m[0]),dot(m[1],m[1]),dot(m[2],m[2]));
-          norm=normalMatrix*m*(normal/max(scale2,vec3(.0000001)));
+          n=m*(n/max(scale2,vec3(1.e-10)));
           p=instanceMatrix*p;
         #endif
+        norm=normalize(normalMatrix*n+vec3(1.e-5));
         vec4 mv=modelViewMatrix*p;
         v=mv.xyz;
         gl_Position=projectionMatrix*mv;
       }`,
     fragmentShader: `
-      varying vec3 v, norm;
+      varying vec3 v,norm;
       void main(){
-        #ifdef USE_INSTANCING
-          vec3 n=normalize(norm+vec3(.00001));
-        #else
-          vec3 n=normalize(cross(dFdx(v),dFdy(v))+vec3(1.e-10));
-        #endif
-        vec3 eye=normalize(-v+vec3(.00001));
-        vec3 light=vec3(-.39,.74,.54);
-        float ndl=dot(n,light);
-        float gloss=dot(n,normalize(eye+light+vec3(.00001)));
-        vec3 red=mix(vec3(.075,.0007,.005),vec3(.57,.002,.013),smoothstep(-.32,.71,ndl));
-        red+=vec3(.91,.23,.2)*smoothstep(.89,.993,gloss);
-        red*=.59+.41*abs(dot(eye,n));
+        vec3 n=normalize(norm+vec3(1.e-5)),eye=normalize(-v+vec3(1.e-5));
+        if(dot(eye,n)<0.)n=-n;
+        vec3 ray=reflect(-eye,n);
+        float light=.38+.59*dot(n,vec3(-.39,.74,.54));
+        float facing=clamp(dot(eye,n),0.,1.);
+        float edge=1.-facing;
+        vec3 red=mix(vec3(.046,.00045,.0042),vec3(.53,.0018,.014),smoothstep(.19,1.,light));
+        red*=.47+.53*smoothstep(.0,.62,facing);
+        red+=vec3(.34,.004,.011)*smoothstep(.39,.95,ray.y);
+        float stripe=abs(ray.x+.49-.31*ray.y);
+        float window=(1.-smoothstep(.022,.15,stripe))*smoothstep(-.07,.42,ray.y)*smoothstep(-.42,.34,ray.z);
+        float gleam=pow(max(.0001,dot(ray,vec3(.634,.606,.48))),24.);
+        red+=vec3(1.,.54,.48)*(.68*window+.41*gleam);
+        red+=vec3(.31,.044,.045)*edge*edge*edge*smoothstep(-.6,.65,ray.y);
         gl_FragColor=vec4(red,1.);
       }`,
   })
@@ -151,6 +219,7 @@ export function blood(root, head, neck, offset, path, touch) {
     const groove = 0.47 + 0.23 * sin(11 * x + 7 * z) + 0.17 * sin(19 * z - 5 * x)
     edge.setY(i, y * (margin + 0.26) * groove)
   }
+  cap.computeVertexNormals()
   const collar = new T.Mesh(cap, wet),
     jaw = new T.Mesh(cap, wet)
   collar.scale.set(0.038, 0.009, 0.043)
@@ -175,16 +244,22 @@ export function blood(root, head, neck, offset, path, touch) {
     [0.693, 0.16, -1.86, 1.67, 0.58, 0.018],
     [0.963, 0.18, -0.76, 1.46, 0.79, 0.024],
   ].map(([delay, duration, x, y, z, r]) => ({ start: cut + delay, duration, x, y, z, r }))
-  const stream = streams(jets, wet, source)
+  const stream = streams(jets, wet, source, touch)
   const count = touch ? 108 : 212
-  const bead = new T.SphereGeometry(1, 9, 7)
+  const bead = new T.SphereGeometry(1, touch ? 16 : 24, touch ? 12 : 18)
   const shape = bead.attributes.position
   for (let j = 0; j < shape.count; j++) {
     const y = shape.getY(j)
-    const taper = 0.82 + 0.36 * y
-    shape.setXYZ(j, shape.getX(j) * taper, y - 0.32 * (1 - y) ** 2, shape.getZ(j) * taper)
+    // Differentiate the tapered sphere analytically. Unlike averaged
+    // triangle normals these match at the UV seam and both poles.
+    const x = shape.getX(j),
+      z = shape.getZ(j),
+      taper = 0.94 + 0.23 * y
+    const slope = 1 + 0.22 * (1 - y)
+    shape.setXYZ(j, x * taper, y - 0.11 * (1 - y) ** 2, z * taper)
+    bead.attributes.normal.setXYZ(j, x * slope, y * taper - 0.23 * (1 - y * y), z * slope)
   }
-  bead.computeVertexNormals()
+  bead.normalizeNormals()
   const drops = new T.InstancedMesh(bead, wet, count)
   drops.name = 'Athanasia • spray'
   drops.instanceMatrix.setUsage(T.DynamicDrawUsage)
@@ -235,7 +310,9 @@ export function blood(root, head, neck, offset, path, touch) {
       }
       tmp.position.set(origin.x + x * u, origin.y + u * (y - u * gravity), origin.z + z * u)
       v.set(x, y - 2 * gravity * u, z)
-      tmp.scale.set(r, r * (1.1 + 0.31 * v.length()), r)
+      const stretch = 1 + 0.23 * v.length() + 0.13 * cos(u * 28 + start * 57) * s(0, 0.1, u)
+      const width = r * sqrt(1.38 / stretch) * s(0, 0.018, u)
+      tmp.scale.set(width, width * stretch, width)
       tmp.quaternion.setFromUnitVectors(up, v.normalize())
       tmp.updateMatrix()
       drops.setMatrixAt(drops.count++, tmp.matrix)

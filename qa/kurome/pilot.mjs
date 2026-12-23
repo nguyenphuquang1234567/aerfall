@@ -6,14 +6,12 @@ export function pilot(g, strike = true) {
     p = f.current,
     d = p ? p.time - a.t : 100
   const { hypot, cos, sin } = Math
-  const dist = (q) => hypot(f.x - q.x, f.z - q.z)
   function go(x, z) {
     const dx = x - f.x,
       dz = z - f.z,
       h = hypot(dx, dz)
     return h > 0.29 ? [dx / h, dz / h] : [0, 0]
   }
-  const offset = (q, n) => go(q.x + n * cos(p.yaw), q.z - n * sin(p.yaw))
   if (a?.id === 'retainers' && !p && a.fired < 4) return [0, 0]
   if (p && !p.canceled) {
     if (p.kingdom) {
@@ -46,7 +44,36 @@ export function pilot(g, strike = true) {
       }
       return go(X, Z)
     }
-    if (a.id === 'retainers' || p.home) {
+    if (p.funeral) {
+      if (!p.exit) {
+        let best = Infinity
+        for (let j = 0; j < 64; j++) {
+          const x = sin((j * Math.PI) / 32),
+            z = cos((j * Math.PI) / 32)
+          for (let r = 0.55; r < 5.6; r += 0.14) {
+            const X = f.x + x * r,
+              Z = f.z + z * r
+            if (
+              hypot(X, Z) > 13.38 ||
+              danger(p, X, Z) ||
+              danger(p, X + 0.32, Z) ||
+              danger(p, X - 0.32, Z) ||
+              danger(p, X, Z + 0.32) ||
+              danger(p, X, Z - 0.32)
+            )
+              continue
+            const score = r + 0.09 * hypot(X, Z)
+            if (score < best) {
+              p.exit = { x: X, z: Z }
+              best = score
+            }
+            break
+          }
+        }
+      }
+      return p.exit ? go(p.exit.x, p.exit.z) : [0, 0]
+    }
+    if (a.id === 'retainers') {
       if (!p.exit) {
         let best = Infinity
         const centre = Math.atan2(f.x - f.ox, f.z - f.oz)
@@ -117,14 +144,6 @@ export function pilot(g, strike = true) {
       return go(p.exit.x, p.exit.z)
     }
     if (p.kind === 'partner' || p.kind === 'chandelier') return go(p.x, p.z)
-    if (p.kind === 'future') {
-      const q = p.nodes.reduce((best, r) => (dist(r) < dist(best) ? r : best))
-      return go(q.x, q.z)
-    }
-    if (p.kind === 'past') {
-      if (d > 0.94) return offset(p, 1.7)
-      return offset(p, -4.53)
-    }
   }
   if (p && danger(p, f.x, f.z) && d < 0.2 && !g.cd.dash) g.press('dash')
   else if (strike && !g.action && (g.distance < 4 || !g.cd.r) && f.canHit() && !a?.ultimate) {

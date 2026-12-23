@@ -1,4 +1,4 @@
-import * as home from './home.js'
+import * as funeral from './funeral.js'
 import * as sweet from './sweet.js'
 import { campaign, marchMusic, kingdomSounds, decrees, advance, decree, condemned } from './kingdom.js'
 import {
@@ -14,6 +14,7 @@ import { blows, riseAt, muster, lock, inReach, cross } from './retainers.js'
 import { vows, cues, verses, inscribe, bound, listen, dancerPose } from './bond.js'
 import { BossRift, Theatre, rim } from '../rift/duel.js'
 import { smooth, clamp, turn } from '../combat.js'
+const { centipede, coffins } = funeral
 const { cos, sin, hypot, atan2, min, max, PI } = Math
 // Contact time, command, advance notice, damage, transient, camera impulse.
 // Animation, audio, collision and the ground inlay all read this one score.
@@ -47,25 +48,8 @@ export const moves = {
   ]),
   sisters: score('Eternal Sisterhood', 36.8, vows, cues, true),
   heir: score('Sweet Madness', sweet.duration, sweet.cuts, sweet.music),
-  tailor: score('Stay With Me', home.length, home.orders, home.music),
-  trace: score(
-    'A Body Remembers',
-    4.76,
-    [
-      [2.52, 'past', 2.43, 3470, 'needle', 0.58],
-      [3.92, 'future', 1.32, 3750, 'glass', 0.64],
-    ],
-    [
-      [0, 'key'],
-      [0.47, 'tick', 0.48],
-      [1.04, 'tick', 0.46, 1.15],
-      [1.61, 'tick', 0.51, 1.32],
-      [1.86, 'breath', 0.4],
-      [2.61, 'pluck', 0.42],
-      [3.45, 'velvet', 0.41],
-      [3.92, 'iaido', 0.75],
-    ],
-  ),
+  tailor: score(centipede.name, centipede.length, centipede.orders, centipede.music),
+  trace: score(coffins.name, coffins.length, coffins.orders, coffins.music),
   phantom: score('Phantom Requiem', 3.5, slashes, flightCues),
   ball: score(
     'Waltz of the Unburied',
@@ -105,7 +89,7 @@ export const moves = {
 export const sounds =
   'hush silver iaido velvet scissor snip key tick glass breath needle silk dancers waltz shoe chime fall pull loom palm pluck cutoff bye plant tomb unfold pike scythe axe reel verdict dust draw rush heave vaultaxe heirloom carmine ivory harrow coronet spindle'
     .split(' ')
-    .concat(phantomClips, kingdomSounds, sweet.sweetClips, home.clips)
+    .concat(phantomClips, kingdomSounds, sweet.sweetClips, funeral.clips)
     .map((k) => 'kn_' + k)
 const cue = (g, k, vol = 0.57, rate = 1, pan = 0) => g.emit('cue', ['kn_' + k, vol, rate, pan])
 const pt = (x, z) => ({ x, z })
@@ -125,9 +109,7 @@ export const directions = {
   execute: 'Sidestep or attack on contact',
   ...verses,
   ...sweet.advice,
-  ...home.advice,
-  past: 'Lead the nails away, then leave',
-  future: 'Return to your footprints',
+  ...funeral.advice,
   flank: 'Sidestep or parry on contact',
   reverse: 'Backhand · move across',
   oblique: 'Downstroke · sidestep',
@@ -137,12 +119,11 @@ export const directions = {
   chandelier: 'Take her last hand',
   ...decrees,
 }
-// Positive inside danger. Coordinates and tolerances are mirrored in inlay.js.
-// Points of the remembered walk are fixed as they are played, never predicted.
+// Marks carry the same deck coordinates and tolerances as their floor projections.
 export function danger(p, x, z) {
   if (!p || p.canceled) return false
   const d = near(p, x, z)
-  if (p.home) return home.inside(p, x, z)
+  if (p.funeral) return funeral.inside(p, x, z)
   if (p.kingdom) return condemned(p, x, z)
   if (p.sweet) return sweet.inReach(p, x, z)
   if (p.phantom) return inCut(p, x, z)
@@ -161,9 +142,6 @@ export function danger(p, x, z) {
     case 'fold':
     case 'locket':
       return bound(p, x, z)
-    case 'past':
-    case 'future':
-      return p.nodes.some((q) => near(q, x, z) <= p.r) === (p.kind === 'past')
     case 'chandelier':
     case 'partner':
       return d > p.r
@@ -219,7 +197,11 @@ function order(f, g, a, i) {
     a.marks.push(p)
     return
   }
-  const H = a.marks[0]
+  if (a.funeral) {
+    funeral.lock(p, a, g)
+    a.marks.push(p)
+    return
+  }
   if (a.id === 'phantom') {
     p.phantom = true
     lockCut(p, a)
@@ -242,18 +224,6 @@ function order(f, g, a, i) {
     case 'fold':
     case 'locket':
       inscribe(p, a)
-      break
-    case 'maw':
-    case 'embrace':
-      home.lock(p, a)
-      break
-    case 'past':
-      p.nodes.push(T)
-      p.r = 2.47
-      break
-    case 'future':
-      p.nodes = H.nodes
-      p.r = 2.94
       break
     case 'partner':
     case 'chandelier': {
@@ -285,16 +255,12 @@ class Opera extends Theatre {
   get current() {
     return this.cast?.marks[this.cast.fired]
   }
-  get recovering() {
-    return !!this.cast?.severed || super.recovering
-  }
   get shelter() {
     const p = this.current
     return !!p && !p.canceled && !danger(p, this.x, this.z)
   }
   get hint() {
     const p = this.current
-    if (this.cast?.id === 'tailor') return home.hint(this.cast, this)
     if (this.cast?.id === 'heir' && this.cast.t < 1.9) return 'Break her guard'
     if (p?.kind === 'sentence' && this.cast.t >= 2.47) return 'Step aside or parry'
     return p?.hint || this.cast?.hint || ''
@@ -303,7 +269,7 @@ class Opera extends Theatre {
     // Keep marked crossing routes open. The performer cannot body-block
     // a timed passage or push a stationary player into a locked strike.
     if (
-      (this.cast?.id === 'tailor' && this.cast.t >= 2.77 && this.cast.t < 3.8) ||
+      (this.cast?.funeral && this.cast.t < this.cast.beats[3] + 0.25) ||
       (this.cast?.id === 'retainers' && this.cast.t >= 4.14 && this.cast.t < 4.6) ||
       (this.cast?.id === 'heir' && this.cast.t >= 1.89 && this.cast.t < 6.08) ||
       (this.cast?.id === 'phantom' && this.cast.t >= 0.415 && this.cast.t < 3.1) ||
@@ -337,7 +303,7 @@ class Opera extends Theatre {
     }
     // The optional shortcut sets only the opener. Register it normally
     // so neither mode can immediately repeat it after the recovery.
-    if (this.startWithHome && !this.history.length) n = normals.indexOf('tailor')
+    if (this.opener && !this.history.length) n = normals.indexOf(this.opener)
     this.history.unshift(normals[n])
     this.history.length = min(2, this.history.length)
     this.counters[n]++
@@ -377,7 +343,7 @@ class Opera extends Theatre {
       a.back = g.yaw + PI
       a.origin = pt(this.ox, this.oz)
     }
-    if (id === 'tailor') home.call(a, this)
+    if (id === 'tailor' || id === 'trace') funeral.begin(a, this, g.hard)
     if (id === 'retainers') muster(a, this)
     if (id === 'sisters') {
       a.choice = this.x * cos(a.view) - this.z * sin(a.view) < 0 ? -1 : 1
@@ -449,28 +415,25 @@ class Opera extends Theatre {
     if (a.id === 'kingdom') advance(this, g, a)
     // Announce the next entry in advance. The bright mark is always the
     // only armed edge, even if two targets have already been committed.
-    const returning = a.id === 'tailor'
-    if (phantom || madness || returning) {
+    if (phantom || madness || a.funeral) {
       while (a.marks.length < a.orders.length) {
         const j = a.marks.length,
           row = a.orders[j]
         if (a.t < row[0] - row[2]) break
         order(this, g, a, j)
       }
-      if (returning) home.advance(this, g, a, dt)
+      if (a.funeral) funeral.advance(this, g, a)
       else if (madness) sweet.advance(this, g, a, dt)
       else phantomStep(this, g, a, dt)
     }
     while (a.sound < a.music.length && a.music[a.sound][0] <= a.t) {
       const [, name, v, rate, pan] = a.music[a.sound++]
-      if (returning && (a.severed ? name === 'sw_dive' || name === 'sw_welcome' : name === 'sw_stay'))
-        continue
       const side = phantom
         ? cueSide(a.marks[pan], this.view ?? a.view)
         : a.id === 'kingdom'
           ? (pan ?? 0) * a.sign * cos((this.view ?? a.view) - a.view)
-          : returning
-            ? (pan ?? 0) * (a.marks[1]?.side ?? a.sign) * cos(this.yaw - (this.view ?? a.view))
+          : a.funeral
+            ? (pan ?? 0) * a.sign * cos(a.view - (this.view ?? a.view))
             : a.id === 'retainers' || madness
               ? (pan ?? 0) * a.sign
               : 0
@@ -478,13 +441,9 @@ class Opera extends Theatre {
     }
     const i = a.fired,
       o = a.orders[i]
-    if (!phantom && !madness && !returning && o && !this.current && a.t >= o[0] - o[2])
+    if (!phantom && !madness && !a.funeral && o && !this.current && a.t >= o[0] - o[2])
       order(this, g, a, i)
     const p = this.current
-    if (p?.kind === 'past') {
-      const n = p.nodes.length
-      if (n < 8 && a.t >= 0.21 * n + 0.09) p.nodes.push(pt(this.x, this.z))
-    }
     if (a.id === 'sisters') {
       if (listen(this, p, a.t)) cue(g, 'tick', 0.77, p.aligned ? 1.27 : 0.79)
       const body = dancerPose(a, false, a.ku)
@@ -507,7 +466,7 @@ class Opera extends Theatre {
             : a.id === 'ball'
               ? dancer(a, a.t)
               : atan2(g.x, g.z)
-    if (!phantom && !madness && !returning) this.yaw = turn(this.yaw, face, 1 - Math.exp(-dt * 8))
+    if (!phantom && !madness && !a.funeral) this.yaw = turn(this.yaw, face, 1 - Math.exp(-dt * 8))
     if (madness) {
       const strike = p && a.t >= p.time
       const blade = strike ? p : a.marks[i - 1]
@@ -522,7 +481,7 @@ class Opera extends Theatre {
       a.fired++
       if (!p.canceled) {
         const safe = !danger(p, this.x, this.z)
-        if (!returning) g.emit('accent', { a, i })
+        if (!a.funeral) g.emit('accent', { a, i })
         if (p.kingdom)
           cue(
             g,
@@ -539,7 +498,8 @@ class Opera extends Theatre {
           p.cut = true
           cue(g, 'snip', 0.53, 1.08)
         }
-        const mandatory = ['fold', 'locket', 'partner', 'chandelier', 'future'].includes(p.kind)
+        const mandatory =
+          (p.wall && !p.shut) || ['fold', 'locket', 'partner', 'chandelier'].includes(p.kind)
         if (p.kind === 'partner') {
           // Each missed step pulls another string taut. A clean beat cuts all of them.
           const knots = a.knots || 0
@@ -563,12 +523,12 @@ class Opera extends Theatre {
           } else this.wound(g, p.damage, !mandatory)
           // Only a solid contact arrests the simulation. A clean sidestep
           // or invulnerable dodge must never take away movement time.
-          if (returning && this.life < before) {
+          if (a.funeral && this.life < before) {
             p.landed = true
             p.hitX = this.x
             p.hitZ = this.z
-            g.stop = max(g.stop, i ? 0.055 : 0.032)
-            cue(g, 'sw_hit', i ? 0.83 : 0.69, i ? 0.89 : 1.14)
+            g.stop = max(g.stop, i === 3 ? 0.054 : 0.014)
+            cue(g, 'fw_contact', i === 3 ? 0.81 : 0.58, 1.14 - i * 0.081)
           }
           if (phantom && this.life && (this.life < before || p.parried)) {
             p.landed = true
@@ -583,11 +543,11 @@ class Opera extends Theatre {
             if (i < 3) g.stop = max(g.stop, i === 0 ? 0.019 : i === 1 ? 0.027 : 0.044)
           }
         }
-        if (returning) g.emit('accent', { a, i })
+        if (a.funeral) g.emit('accent', { a, i })
         if (!this.life) return
       }
       a.hint =
-        (phantom || a.id === 'kingdom' || (a.id === 'retainers' && !p?.parried)) &&
+        (a.funeral || phantom || a.id === 'kingdom' || (a.id === 'retainers' && !p?.parried)) &&
         a.fired === a.beats.length
           ? 'Strike now'
           : p?.parried

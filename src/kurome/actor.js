@@ -20,25 +20,53 @@ const { sin, cos, PI, exp, max, abs, sqrt } = Math
 // thumb rotation around the blade, inclination of the chin.
 // Blade bearing and elevation in the travelling hip frame. Separating the
 // edge from the shoulder curve lets the wrist lead and then brake the steel.
-const homeEdge = [
-  [0.07, -1.11, -0.39],
-  [0.26, -0.5, -0.52],
-  [0.69, -1.36, 0.06],
-  [0.944, -1.27, 1.031],
-  [1.16, -2.33, 0.629],
-  [1.29, -1.28, 0.369],
-  [1.39, -0.18, -0.041],
-  [1.56, 0.93, -0.38],
-  [1.78, 1.12, -0.42],
-  [2.044, -0.31, -0.17],
-  [2.389, -1.51, 1.204],
-  [2.78, -2.42, -0.104],
-  [3.087, -2.74, 0.08],
-  [3.28, -1.713, -0.328],
-  [3.52, -1.48, -0.411],
-  [3.94, -1.2, -0.37],
-  [4.281, -0.771, -0.36],
-  [4.588, -1.049, -0.337],
+const lashEdge = [
+  [0, -1.1, -0.31],
+  [0.26, -0.36, 0.25],
+  [0.62, -1.55, 0.96],
+  [1.06, -2.35, 0.41],
+  [1.17, -2.24, 0.45],
+  [1.34, 0.61, -0.23],
+  [1.5, 1.11, -0.41],
+  [1.91, 0.87, 0.55],
+  [2.054, 0.98, 0.64],
+  [2.22, -1.89, -0.18],
+  [2.39, -2.19, -0.31],
+  [2.72, -1.39, 1.06],
+  [2.82, -1.24, 1.12],
+  [2.98, 0.32, -0.49],
+  [3.19, 0.73, -0.38],
+  [3.56, -2.16, -0.12],
+  [3.83, -1.58, 1.23],
+  [3.93, -0.85, 1.29],
+  [4.06, 0.13, -0.37],
+  [4.22, 0.55, -0.5],
+  [4.6, -0.58, -0.14],
+  [5.09, -1.05, -0.33],
+]
+const latchEdge = [
+  [0, -1.09, -0.33],
+  [0.26, -0.25, -0.19],
+  [0.51, -0.12, 0.94],
+  [0.97, -0.53, 1.18],
+  [1.29, -0.38, 1.24],
+  [1.46, -0.15, -0.46],
+  [1.68, -0.38, -0.32],
+  [2.16, -1.72, 0.63],
+  [2.26, -1.83, 0.68],
+  [2.42, 0.32, -0.11],
+  [2.63, 0.75, -0.25],
+  [3, 0.53, 0.69],
+  [3.08, 0.63, 0.71],
+  [3.25, -1.68, -0.24],
+  [3.44, -1.76, -0.44],
+  [3.67, -0.93, -0.23],
+  [3.93, -0.29, 1.14],
+  [4.012, -0.21, 1.18],
+  [4.14, -0.16, -0.61],
+  [4.37, -0.39, -0.59],
+  [4.83, -1.17, -0.14],
+  [5.24, -1.04, -0.34],
 ]
 const phantomEdge = [
   [0.14, -1.35, -0.51],
@@ -295,50 +323,63 @@ const tracks = {
     [0.82, idle],
   ],
   heir: phrases(P, idle),
-  // Offer the empty hand, send the beast out with the point, draw the
-  // blade behind the shoulder to jump, then absorb the skull's weight.
+  // Opposed hands draw the spine out of the deck. On each release
+  // the lead shoulder changes sides before the blade catches up.
   tailor: [
     [0, idle],
-    [0.19, P(0.14, -0.41, 0.32, 0.07, [0.33, -0.73, 0.62, 0.24, -0.33, 0.94], hilt, -0.42, 0.32)],
-    [0.57, P(0.065, 0.29, -0.04, -0.12, [0.79, -0.41, 0.19, 0.68, 0.54, 0.37], arm, 0.32, -0.16)],
-    [0.91, P(0.068, 0.44, -0.143, -0.083, [0.81, 0.05, 0.34, 0.61, 0.73, 0.48], high, 1.03, -0.29)],
-    [1.092, P(0.153, -0.61, 0.09, 0.13, command, [0.92, 0.11, -0.45, 0.69, 0.74, -0.15], 1.22, -0.17)],
-    [1.19, P(0.19, -0.81, 0.28, 0.175, command, arm, 0.97, -0.12)],
-    [1.36, P(0.164, 0.027, 0.34, -0.063, trail, reach, 0.46, -0.024)],
-    [1.56, P(0.251, 0.94, 0.59, -0.16, trail, [-0.06, -0.79, 0.61, -0.61, -0.48, 0.57], -0.53, 0.093)],
-    [1.73, P(0.234, 1.07, 0.51, -0.171, trail, low, -0.68, 0.061)],
-    [2.044, P(0.146, 0.402, 0.319, -0.027, pluck, hilt, -0.17, 0.21)],
-    [2.39, P(0.083, -0.487, -0.12, 0.083, command, high, 0.96, 0.022)],
-    [2.59, P(0.156, -0.711, 0.137, 0.11, command, arm, 0.34, -0.093)],
-    [2.781, P(0.278, -0.77, 0.62, 0.193, [0.53, -0.28, 0.76, 0.23, -0.16, 1], trail, -0.48, -0.187)],
-    [
-      2.963,
-      P(0.074, 0.067, 0.187, -0.07, command, [0.65, -0.43, -0.64, 0.59, -0.14, -0.75], -0.84, -0.172),
-    ],
-    [3.155, P(0.117, 0.41, 0.266, -0.136, [0.87, 0.07, 0.236, 0.47, 0.35, 0.87], arm, -0.46, -0.12)],
-    [
-      3.318,
-      P(0.279, -0.37, 0.676, 0.165, [0.78, -0.482, 0.414, 0.63, -0.26, 0.756], trail, -0.75, 0.157),
-    ],
-    [3.489, P(0.291, -0.284, 0.566, 0.185, [0.69, -0.367, 0.671, 0.56, 0.024, 0.847], low, -0.59, 0.069)],
-    [3.701, P(0.195, 0.096, 0.29, 0.13, [0.53, -0.673, 0.41, -0.23, 0.33, 0.91], low, -0.461, 0.337)],
-    [3.973, P(0.154, 0.171, 0.337, 0.091, [0.44, -0.711, 0.42, -0.57, 0.46, 0.68], low, -0.33, 0.438)],
-    [4.21, P(0.137, 0.109, 0.307, 0.054, [0.52, -0.78, 0.33, 0.081, -0.21, 0.92], hilt, -0.22, 0.37)],
-    [4.46, P(0.064, -0.101, 0.14, 0.033, loose, low, -0.24, 0.117)],
-    [4.66, idle],
+    [0.23, cradle],
+    [0.6, prayer],
+    [0.93, returning],
+    [1.11, load],
+    [1.17, load],
+    [1.34, strike],
+    [1.49, end],
+    [1.87, P(0.083, 0.59, -0.06, -0.13, pull, high, 1.16, -0.14)],
+    [2.043, P(0.13, 0.74, 0.09, -0.21, trail, reach, 0.74, -0.07)],
+    [2.22, P(0.212, -0.72, 0.42, 0.16, command, arm, -0.4, 0.11)],
+    [2.36, load],
+    [2.63, lift],
+    [2.798, prayer],
+    [2.98, P(0.259, 0.48, 0.59, -0.12, trail, reach, -0.18, 0.21)],
+    [3.16, bow],
+    [3.38, cradle],
+    [3.61, P(0.29, -0.81, 0.58, 0.14, command, arm, -0.43, 0.02)],
+    [3.84, lift],
+    [3.94, prayer],
+    [4.06, P(0.27, 0.4, 0.58, -0.15, trail, reach, 0.25, 0.1)],
+    [4.18, P(0.306, 0.57, 0.75, -0.19, trail, low, -0.45, 0.17)],
+    [4.44, bow],
+    [4.77, shy],
+    [5.09, idle],
   ],
+  // A measured lift of the key hand, a pair of latch pulls and a stamp.
   trace: [
     [0, idle],
-    [0.46, P(0.041, 0.42, 0.05, 0.13, pluck, low, 0.28, 0.11)],
-    [1.03, P(0.08, -0.11, 0.03, -0.1, command, low, -0.26, -0.16)],
-    [1.62, P(0.072, -0.37, -0.03, -0.14, pull, arm, 0.16, 0.19)],
-    [2.29, P(0.072, 0.26, -0.15, 0.12, pluck, high, 1.03, -0.17)],
-    [2.52, P(0.29, -0.54, 0.58, -0.09, trail, reach, 0.22, 0.34)],
-    [2.74, P(0.31, -0.69, 0.71, -0.08, trail, low, 0.12, 0.19)],
-    [3.5, P(0.18, -0.41, 0.44, 0.07, loose, hilt, 0.16, 0.4)],
-    [3.92, P(0.025, 0.69, -0.18, 0.18, command, high, 1.46, -0.28)],
-    [4.19, P(0.05, 0.81, -0.21, 0.12, pluck, high, 1.62, 0.01)],
-    [4.76, idle],
+    [0.21, shy],
+    [0.49, cradle],
+    [0.92, P(0.048, -0.16, -0.09, 0.045, pluck, high, 1.07, -0.24)],
+    [1.18, prayer],
+    [1.305, prayer],
+    [1.46, P(0.233, 0.16, 0.39, 0, command, reach, 0.06, 0.19)],
+    [1.62, fold],
+    [1.96, returning],
+    [2.219, load],
+    [2.42, strike],
+    [2.59, end],
+    [2.954, P(0.098, 0.57, -0.08, -0.15, trail, high, 0.56, -0.13)],
+    [3.07, P(0.139, 0.75, 0.08, -0.15, pull, high, 0.67, 0)],
+    [3.25, P(0.22, -0.48, 0.36, 0.15, command, arm, -0.46, 0.13)],
+    [3.41, tug],
+    [3.65, fold],
+    [3.86, call],
+    [3.976, prayer],
+    [4.026, prayer],
+    [4.14, P(0.291, 0.16, 0.62, 0.033, pull, reach, -0.34, 0.29)],
+    [4.253, fold],
+    [4.49, bow],
+    [4.78, cradle],
+    [5.05, ready],
+    [5.24, idle],
   ],
   phantom: [
     [0, idle],
@@ -716,11 +757,21 @@ export function puppeteer(scene, model) {
     last = time
     const p = play(f, id, t)
     const glide = id === 'ball' ? smooth(1.48, 2.92, t) * (1 - smooth(19.06, 19.33, t)) : 0
-    const home = id === 'tailor'
-    const leap = home ? clamp((t - 2.79) / 0.49) : 0
+    const summoning = id === 'tailor' || id === 'trace'
+    const finish = summoning ? a.beats[3] : 0
+    const leap = summoning ? clamp((t - finish + 0.43) / 0.454) : 0
     const spring = 4 * leap * (1 - leap)
-    const flinch = home && a.severed ? sin(PI * smooth(0, 0.327, t - a.severed)) : 0
-    const catchHead = home ? smooth(3.34, 3.71, t) - smooth(4.08, 4.44, t) : 0
+    let commandPull = 0,
+      flare = 0,
+      lean = 0
+    if (summoning)
+      for (let i = 0; i < 4; i++) {
+        const d = t - a.beats[i]
+        const pull = smooth(-0.38, -0.18, d) - smooth(-0.04, 0.22, d)
+        commandPull += pull
+        lean += (i % 2 ? -1 : 1) * (smooth(-0.19, 0.032, d) - smooth(0.064, 0.38, d))
+        flare = max(flare, 1 - smooth(0.012, 0.152, abs(d)))
+      }
     const madness = id === 'heir'
     const strain = madness ? tremor(t) : 0
     const tension = madness ? smooth(1.66, 2.11, t) - smooth(6.88, 7.64, t) : 0
@@ -730,18 +781,8 @@ export function puppeteer(scene, model) {
         0.52 * (smooth(5.98, 6.39, t) - smooth(7.12, 7.57, t))
       : 0
     if (madness) expressionAt(sweet.value, t)
-    else if (home) {
-      const voice = t - (a.severed ? 3.391 : 3.552)
-      const syllables =
-        smooth(0.051, 0.152, voice) *
-        (1 - smooth(a.severed ? 0.846 : 0.566, a.severed ? 1.071 : 0.754, voice))
-      sweet.value.set(
-        syllables,
-        a.severed ? 0 : 0.51 * syllables,
-        syllables * (0.27 + 0.196 * sin(voice * 32)),
-        0,
-      )
-    } else sweet.value.set(0, 0, 0, 0)
+    else if (summoning) sweet.value.set(0.22 * commandPull, 0.28 * flare, 0.096 * flare, 0)
+    else sweet.value.set(0, 0, 0, 0)
     const bound = madness
       ? 0.72 * sin(PI * smooth(2.31, 2.648, t)) +
         1.8 * sin(PI * smooth(3.389, 3.695, t)) +
@@ -795,7 +836,7 @@ export function puppeteer(scene, model) {
       air,
       dt,
       reset ||
-        (home && spring > 0) ||
+        (summoning && spring > 0) ||
         (madness && t > 1.88 && t < 6.45) ||
         (flash && t > 0.435 && t < 3.12),
     )
@@ -837,28 +878,14 @@ export function puppeteer(scene, model) {
       : ritual
         ? smooth(4.49, 4.9, t) - smooth(4.93, 5.24, t)
         : 0
-    const snapLight = home
-      ? max(0, 1 - 9 * Math.min(abs(t - 1.416), abs(t - (a.severed || 3.32))))
+    const snapLight = summoning
+      ? flare
       : ritual
         ? max(0, 1 - 12 * Math.min(abs(t - 0.46), abs(t - 4.34)))
         : 0
-    // Counter-rotate the head on each footfall. Hips lead the shoulder
-    // through the cut, then the trailing sleeve catches up during braking.
-    const brace = home ? smooth(0.93, 1.39, t) - smooth(1.78, 2.14, t) : 0
-    const torque = home
-      ? 0.73 * brace - 0.48 * spring + 0.33 * catchHead
-      : madness
-        ? -drive * trailLeg
-        : 0
-    const shoulder = home && a.marks[1]?.side < 0 ? catchHead : 0
-    const y = p[1] + 0.32 * recoil + 0.029 * strain - 0.69 * shoulder,
-      x =
-        p[2] -
-        0.21 * flinch +
-        (a?.severed ? 0.141 * catchHead : 0) -
-        0.28 * recoil +
-        0.014 * breath -
-        hurt * 0.11,
+    const torque = summoning ? 0.55 * lean - 0.48 * spring : madness ? -drive * trailLeg : 0
+    const y = p[1] + 0.32 * recoil + 0.029 * strain,
+      x = p[2] - 0.28 * recoil + 0.014 * breath - hurt * 0.11,
       z = p[3] + st.lean + 0.012 * strain
     for (const m of mat) {
       m.emissive.setRGB(
@@ -866,8 +893,8 @@ export function puppeteer(scene, model) {
         hurt * 0.13 + glide * 0.034,
         hurt * 0.07 + glide * 0.036,
       )
-      m.userData.candle.value = home
-        ? 0.41 * catchHead + 0.59 * snapLight
+      m.userData.candle.value = summoning
+        ? 0.31 * commandPull + 0.69 * snapLight
         : royal
           ? smooth(0.22, 0.86, t) - smooth(1.62, 2.25, t)
           : id === 'sisters'
@@ -923,13 +950,11 @@ export function puppeteer(scene, model) {
     angle(b.neck, x * 0.6, y * 0.51, z * 0.52)
     angle(
       b.Head,
-      0.22 * x + p[17] - flinch * 0.29,
+      0.22 * x + p[17],
       y * (madness && tension ? 0.11 : 0.22) +
         0.045 * sin(time * 1.53) +
         1.29 * glance +
-        0.44 * catchHead -
-        0.93 * shoulder +
-        (home ? 0.47 * a.sign * (smooth(0.21, 0.66, t) - smooth(1.01, 1.38, t)) : 0),
+        (summoning ? 0.22 * lean - 0.18 * y : 0),
       z * 0.36 - 0.04 * cos(time * 1.94) + (madness ? 0.111 * sweet.value.y : 0),
     )
     provisions.update(root, madness ? t : -1)
@@ -958,14 +983,14 @@ export function puppeteer(scene, model) {
             (s > 0 ? 0.161 * step + 0.16 * dash : -0.103 * dash),
         )
         .applyAxisAngle(up, heading)
-      if (home) {
-        // The lead foot steps through the first command, returns, then
-        // folds underneath her in flight. Land wide before collecting.
-        const plant = smooth(3.056, 3.28, t) - smooth(4.04, 4.46, t)
-        const step = s > 0 ? brace : plant
-        foot.x += s * (step * 0.082 + spring * 0.06)
-        foot.y += 0.108 * sin(PI * step) + spring * (s > 0 ? 0.116 : 0.069)
-        foot.z += step * (s > 0 ? 0.209 : -0.209) + spring * (s > 0 ? 0.374 : -0.163)
+      if (summoning) {
+        const plant =
+          s > 0
+            ? smooth(0.15, 0.46, t) - smooth(finish + 0.32, a.length, t)
+            : smooth(finish - 0.23, finish + 0.024, t) - smooth(finish + 0.41, a.length, t)
+        foot.x += s * (plant * 0.061 + spring * 0.045)
+        foot.y += 0.094 * sin(PI * plant) + spring * (s > 0 ? 0.19 : 0.069)
+        foot.z += s * 0.17 * plant + spring * (s > 0 ? 0.335 : -0.128)
       }
       if (madness) steps(a, f, t, s, foot)
       v.subVectors(foot, hip)
@@ -1012,9 +1037,9 @@ export function puppeteer(scene, model) {
         grip.palm.scale.set(1 + 0.036 * tension, 1 - 0.035 * tension, 1 - 0.052 * tension)
         blade.position.copy(grip.joint)
         blade.quaternion.copy(grip.rot)
-        if (flash || royal || madness || home) {
-          const w = home
-            ? smooth(0.029, 0.227, t) - smooth(4.36, 4.623, t)
+        if (flash || royal || madness || summoning) {
+          const w = summoning
+            ? smooth(0.029, 0.227, t) - smooth(a.length - 0.38, a.length, t)
             : madness
               ? smooth(0.03, 0.32, t) - smooth(7.51, 7.836, t)
               : royal
@@ -1026,9 +1051,17 @@ export function puppeteer(scene, model) {
           const guide = edge(
             t,
             socket,
-            home ? homeEdge : madness ? edgeKeys : royal ? royalEdge : phantomEdge,
+            summoning
+              ? id === 'trace'
+                ? latchEdge
+                : lashEdge
+              : madness
+                ? edgeKeys
+                : royal
+                  ? royalEdge
+                  : phantomEdge,
           )
-          if (home) {
+          if (summoning) {
             const limit = (0.155 - v.y) / 1.075
             if (guide.y < limit) guide.setY(limit).normalize()
           }

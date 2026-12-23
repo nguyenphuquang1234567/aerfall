@@ -1,5 +1,7 @@
 """Render the two short effects for the last page at the court's 32 kHz mix rate."""
 from pathlib import Path
+import subprocess
+import sys
 
 import numpy as np
 from scipy.io import wavfile
@@ -7,7 +9,7 @@ from scipy.signal import butter, sosfilt
 
 rate = 32000
 random = np.random.default_rng(2491)
-out = Path('public/sfx')
+out = Path(__file__).resolve().parents[2] / 'public' / 'sfx'
 
 
 def hit(length, low, high):
@@ -38,27 +40,9 @@ def render():
     impact *= (1 - np.exp(-1100*t))[:, None]
     write('impact', impact)
 
-    t = np.arange(round(2.03*rate)) / rate
-    mix = np.zeros((len(t), 2))
-    for start, gain, decay, pan in [(0, 1., .25, -.2), (.36, .71, .18, -.32), (.75, .46, .19, .28)]:
-        k = round(start*rate)
-        u = t[:len(t)-k]
-        hiss = hit(len(u), 830, 7400)
-        wet = hit(len(u), 160, 1550) * (.3 + abs(hit(len(u), 15, 84)))
-        spray = gain * (wet + .53*hiss) * np.exp(-u/decay) * (1 - np.exp(-370*u))
-        mix[k:] += spray[:, None] * np.array([1-pan, 1+pan])
-    # Small bubbles have a rising pitch and a shorter life than large drops.
-    for i in range(520):
-        k = round(rate * (random.exponential(.39) if i < 350 else .62+random.random()**1.5))
-        if k >= len(t):
-            continue
-        u = t[:min(2900, len(t)-k)]
-        f = random.uniform(380, 2100)
-        phase = f * (u + 8*u**2)
-        drop = np.sin(2*np.pi*phase)*np.exp(-(.06*f+40)*u)*(1-np.exp(-1300*u))
-        pan = random.uniform(-.63, .63)
-        mix[k:k+len(u)] += drop[:, None] * random.uniform(.13, .95) * np.array([1-pan, 1+pan])
-    write('spray', mix)
+    # Use the same Stable Audio take and edit as the packaged game.
+    edit = Path(__file__).resolve().parents[1] / 'sound' / 'kurome' / 'funeral' / 'mix.py'
+    subprocess.run([sys.executable, edit, 'spray'], check=True)
 
 
 if __name__ == '__main__':

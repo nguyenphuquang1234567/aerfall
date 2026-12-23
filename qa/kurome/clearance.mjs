@@ -19,8 +19,8 @@ try {
     qa.g.field.begin(qa.g)
   })
   for (const [id, times] of Object.entries({
-    tailor: [1.32, 1.56, 1.76, 2.98, 3.92],
-    trace: [1.51, 2.53, 3.94, 4.54],
+    tailor: [1.04, 1.34, 2.22, 2.98, 3.69, 4.06, 4.93],
+    trace: [1.06, 1.46, 2.42, 3.25, 3.84, 4.14, 5.05],
     ball: [18.31, 19.32, 19.94, 21.16],
   })) {
     const report = { min: Infinity, samples: 0, byMesh: {} }
@@ -38,23 +38,16 @@ try {
             cam.orbit(cam.yaw * 200, 0)
             frame(0, false)
             f.conduct(g, id)
-            if (id === 'trace') {
-              const play = g.tick.bind(g)
-              g.tick = (dt, ...args) =>
-                f.cast?.id === 'trace' && f.cast.t < 1.58 ? play(dt, 1, 0) : play(dt, ...args)
-            }
           }
           let hits = 0
           let min = Infinity,
             samples = 0,
             closest = 0,
             byMesh = {}
+          // Summons intentionally cross the deck. Sweep the blade through
+          // both new jump landings and the original solid waltz fixtures.
           const models =
-            id === 'tailor'
-              ? ['Yatsufusa', 'Silt • heart']
-              : id === 'trace'
-                ? ['Pins']
-                : ['Chandelier', 'Lustre0', 'Lustre1', 'MusicBox', 'WardKey']
+            id === 'ball' ? ['Chandelier', 'Lustre0', 'Lustre1', 'MusicBox', 'WardKey'] : ['Yatsufusa']
           const matrix = scene.matrixWorld.clone(),
             instance = matrix.clone()
           const point = scene.position.clone(),
@@ -77,35 +70,6 @@ try {
               }
             }
             if (f.cast.t < (id === 'ball' ? 13.6 : 0.1)) continue
-            if (id === 'trace' && Math.abs(f.cast.t - 1.89) < 0.005) {
-              // Sample actual vertices of the captured running pose. Bone matrices
-              // already encode world translation, including a moving stage.
-              for (let i = 0; i < 3; i++) {
-                const m = scene.getObjectByName('Imprint' + i)
-                const q = m.userData.point
-                const center = m.position.clone().set(0, 0, 0)
-                const temp = center.clone(),
-                  matrix = m.matrix.clone()
-                m.updateWorldMatrix(true, false)
-                const g = m.geometry.attributes
-                for (let j = 0; j < g.position.count; j += 43) {
-                  const v = m.position
-                    .clone()
-                    .fromBufferAttribute(g.position, j)
-                    .applyMatrix4(m.bindMatrix)
-                  temp.set(0, 0, 0)
-                  for (let k = 0; k < 4; k++) {
-                    const index = g.skinIndex.getComponent(j, k)
-                    matrix.fromArray(m.skeleton.boneMatrices, index * 16)
-                    temp.addScaledVector(v.clone().applyMatrix4(matrix), g.skinWeight.getComponent(j, k))
-                  }
-                  center.add(temp.applyMatrix4(m.bindMatrixInverse).applyMatrix4(m.matrixWorld))
-                }
-                center.divideScalar(Math.ceil(g.position.count / 43))
-                if (!m.visible || !(Math.hypot(center.x + f.ox - q.x, center.z + f.oz - q.z) < 0.63))
-                  throw Error('misaligned imprint ' + i)
-              }
-            }
             for (const key of models) {
               const m = scene.getObjectByName(key)
               if (!m?.visible || !m.parent.visible) continue
@@ -151,7 +115,7 @@ try {
         report.min = stats.min
         report.closest = stats.closest
       }
-      if (t === 3.92 || t === 21.16 || t === 4.54 || t === 4.14) continue
+      if (t === 4.93 || t === 21.16 || t === 5.05 || t === 4.14) continue
       for (const rot of [0, 1.39, Math.PI, -0.72]) {
         await page.evaluate((r) => {
           const { cam, frame, g } = qa

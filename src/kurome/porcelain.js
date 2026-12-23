@@ -588,60 +588,6 @@ export function palm() {
   grip.computeVertexNormals()
   return poses(open, [grip])
 }
-export function pin() {
-  const b = atelier()
-  // A hollow eye, chased hilt and a tapered double edged steel shaft.
-  b.shape(
-    surface(26, 8, (u, v) => {
-      const r = (0.112 + 0.23 * (1 - u) ** 6) * (1 - u ** 4)
-      return [r * sin(TAU * v), 0.21 + u * 3.09, 0.61 * r * cos(TAU * v)]
-    }),
-    ivory,
-  )
-  b.post(0, 1.16, 0, 0.046, 2.27, pearl, 0.74)
-  for (const s of [-1, 1]) {
-    b.stem(
-      [
-        [0, -0.91, 0],
-        [s * 0.42, -0.45, 0],
-        [s * 0.297, 0.024, 0],
-        [0, 0.36, 0],
-      ],
-      0.11,
-      gold,
-      0.48,
-      16,
-    )
-    b.stem(
-      [
-        [0, -0.76, 0],
-        [s * 0.294, -0.42, 0],
-        [0, 0.26, 0],
-        [s * 0.28, 0.54, 0],
-        [0, 2.16, 0],
-      ],
-      0.05,
-      wine,
-      0.18,
-      21,
-    )
-    b.stem(
-      [
-        [0, 0.12, 0],
-        [s * 0.77, 0.42, 0],
-        [s * 0.92, 0.23, 0],
-        [s * 0.79, -0.09, 0],
-      ],
-      0.09,
-      gold,
-      0.12,
-      16,
-    )
-  }
-  b.gem(0, -0.911, 0, 0.147, 0.421, fire)
-  b.gem(0, 0.24, 0.22, 0.21, 0.38, ruby)
-  return b.finish()
-}
 export function canopyRib(i) {
   const b = atelier(),
     R = i ? 3.94 : 2.61,

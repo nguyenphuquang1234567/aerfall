@@ -17,6 +17,7 @@ const scores = new Map([
   ['at_decree', ['verdict', 0]],
   ['kn_sm_taste', ['heir', .06]],
   ['kn_sm_again', ['heir', 6.71]],
+  ['kn_fw_wake', ['trace', .05]],
   ['kn_tomb', ['retainers', .48]],
   ['kn_heirloom', ['sisters', 0]],
   ['kn_waltz', ['ball', 4.05]],
@@ -208,7 +209,7 @@ export class Sound {
     }
     // The player can start an ultimate during either spoken line. Hold the
     // phrase at its current sample instead of playing the onset repeatedly.
-    if (music.id === 'heir') {
+    if (music.id === 'heir' || music.k === 'kn_fw_wake') {
       const stalled = music.position === cast.t
       if (stalled !== !!music.held) {
         music.src.playbackRate.value = stalled ? 0 : 1

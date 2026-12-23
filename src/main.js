@@ -186,7 +186,7 @@ function dispatch(event, data) {
       sfx.thud(0.57)
       return
     }
-    if (event === 'wound' && g.field.cast?.id !== 'heir' && g.field.cast?.id !== 'tailor') {
+    if (event === 'wound' && g.field.cast?.id !== 'heir' && !g.field.cast?.funeral) {
       if (g.field.cast?.id === 'lastBow' || g.field.cast?.id === 'alibi') return // the stroke supplies its own transients
       cam.impact(0.73)
       const spell = (folio || garden) && g.field.cast?.id
@@ -222,7 +222,7 @@ function dispatch(event, data) {
       pipe.impact(0.47)
     }
     if (event === 'accent' || event === 'clash') {
-      if ((data.a.id === 'heir' || data.a.id === 'tailor') && !data.a.marks[data.i].landed) return
+      if ((data.a.id === 'heir' || data.a.funeral) && !data.a.marks[data.i].landed) return
       const force = data.a.forces?.[data.i] ?? (data.a.ultimate ? 1.02 : 0.32)
       cam.impact(force)
       if (athy) {
@@ -362,7 +362,11 @@ function start(kit) {
   if (athy && params.get('opening') === 'swan') game.field.startWithSwan = true
   if (world.oneLastBow && params.get('opening') === 'one-last-bow') game.field.startWithBow = true
   if (rooftop && params.get('opening') === 'ink') game.field.startWithAlibi = true
-  if (ferry && params.get('opening') === 'stay-with-me') game.field.startWithHome = true
+  if (ferry) {
+    const opening = params.get('opening')
+    if (opening === 'ivory-centipede' || opening === 'stay-with-me') game.field.opener = 'tailor'
+    if (opening === 'room-for-one') game.field.opener = 'trace'
+  }
   if (rift) {
     game.lockWeapon = true
     game.setHard(new URLSearchParams(location.search).get('difficulty') === 'hard')

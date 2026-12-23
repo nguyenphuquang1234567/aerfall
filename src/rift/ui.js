@@ -89,7 +89,7 @@ export function riftUI(state, input, cam) {
   $('.reference').insertAdjacentHTML(
     'beforeend',
     athy ? '<br>Evade crimson. Lure falling towers. Hide in their blue shadows.<br>In Hard, dodge the feathers, then retrace them in blue.<br>Stand on a gold clasp until the blade locks, then dash out.<br>Sever two chains. Tap attack once at the flash.' : ferry
-      ? '<br>Requiem · Step across red. Parry on contact.<br>Stay With Me · Leave the jaws, then escape the ribs<br>or move to the heart and use a basic attack.<br>Return to footprints and follow the ivory dancer.<br>Hard · Slip inside the sweep. Leave the axe mark.<br>Attack as spear or katana hits to parry.<br>Lead Akame’s blade through the rose, then<br>sidestep on the click. Each cut widens the white petals.'
+      ? '<br>Requiem · Step across red. Parry on contact.<br>Centipede · Cross red spines. Watch the fork.<br>Room for One · Take three ivory aisles, then get out.<br>Read the strings and follow the ivory dancer.<br>Hard · Slip inside the sweep. Leave the axe mark.<br>Attack as spear or katana hits to parry.<br>Lead Akame’s blade through the rose, then<br>sidestep on the click. Each cut widens the white petals.'
       : veil
         ? '<br>Sever the Seam reads your escape. Turn out of the second cut<br>or cross the silver scar to reflect it and damage her guard.<span id="veil-guide" hidden><br>Vespers of Ruin · Avoid glass lanes and all echo pillars.<br>Run in as the walls fall, then out before the bell drops.<br>Funeral for Two · Leave all five red lilies. Hide in either silver lily.</span>'
         : folio
@@ -254,7 +254,7 @@ export function riftUI(state, input, cam) {
         'rift-aria',
         (athy && !!a) || !!a?.ultimate ||
           (ferry &&
-            (a?.id === 'tailor' || a?.id === 'retainers' || a?.id === 'phantom' || a?.id === 'heir')) ||
+            (a?.funeral || a?.id === 'retainers' || a?.id === 'phantom' || a?.id === 'heir')) ||
           (night && (a?.id === 'dive' || a?.id === 'wire')),
       )
       if (ferry) {
@@ -359,7 +359,7 @@ export function riftUI(state, input, cam) {
           .filter(Boolean)
           .join('   '),
       )
-      const beat = a?.severed ? -1 : a?.id === 'alibi' ? inkBeat(a.t) : a?.beats.findIndex((b) => a.t < b)
+      const beat = a?.id === 'alibi' ? inkBeat(a.t) : a?.beats.findIndex((b) => a.t < b)
       const warn =
         (night && a?.id === 'dive' && a.t < 3.74) ||
         (!athy && a?.broken) ||
@@ -367,8 +367,8 @@ export function riftUI(state, input, cam) {
         (a?.id === 'surge' && a.t < 3.2)
       const opening = (athy && a && a.fired === a.beats.length) ||
         ferry &&
-        (a?.id === 'tailor' || a?.id === 'retainers' || a?.id === 'phantom' || a?.id === 'heir') &&
-        (a.fired === a.beats.length || a.severed)
+        (a?.funeral || a?.id === 'retainers' || a?.id === 'phantom' || a?.id === 'heir') &&
+        a.fired === a.beats.length
       $('#instruction').classList.toggle('active', !!(warn || opening || f.open || (f.hpGate && !a)))
       $('#instruction').classList.toggle(
         'jade',

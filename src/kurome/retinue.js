@@ -1,5 +1,5 @@
 import { signatures } from './signatures'
-import { homeFX } from './homeFX'
+import { funeralFX } from './funeralFX'
 import { sweetFX } from './sweetFX'
 import { kingdomFX } from './kingdomFX'
 import { phantomFX } from './phantomFX'
@@ -7,16 +7,13 @@ import { inkWake, silhouette } from './inkwake'
 import { duet } from './duet'
 import { sacrament } from './sacrament'
 import { bequest } from './bequest'
-import { impressions } from './shroud'
 import { scorePlate } from './score'
 import * as T from 'three'
 import { mesh, surface, rng, TAU, V } from '../mesh'
 import { smooth } from '../combat'
 import { procession } from './procession'
-import { engraving } from './mortuary'
 import { inlay } from './inlay'
 import { clockwork } from './clockwork'
-import { mechanisms } from './mechanisms'
 import { company } from './company'
 const { sin, cos, PI, max, abs } = Math
 // One preallocated stream of 3D surfaces for the articulated strings,
@@ -188,10 +185,10 @@ function textiles(group, pipe) {
   }
   function start(t, cast) {
     rigged = cast?.id === 'ball'
-    clock.value = t
+    clock.value = cast?.funeral ? cast.t : t
     count = 0
     tension = -1
-    if (cast?.id === 'trace') {
+    if (cast?.funeral) {
       tension = 0
       for (const beat of cast.beats) {
         const dt = cast.t - beat
@@ -250,7 +247,7 @@ function petals(root) {
     m.instanceMatrix.needsUpdate = true
   }
 }
-export function retinue(scene, effects, pipe, boss, source, sister) {
+export function retinue(scene, effects, pipe, boss, sister) {
   const root = new T.Group(),
     silk = new T.Group()
   scene.add(root)
@@ -259,20 +256,17 @@ export function retinue(scene, effects, pipe, boss, source, sister) {
     works = clockwork(root, pipe)
   const { start, stroke, write, cord, finish, texture } = textiles(silk, pipe)
   let rite, blades
-  const home = homeFX(root, silk, pipe, texture, boss)
+  const funeral = funeralFX(root, silk, pipe, texture, boss, cord)
   const shape = silhouette(boss)
   const signature = signatures(silk, pipe, texture, boss)
   const guard = inkWake(root, silk, pipe, texture, boss, shape, signature)
   const madness = sweetFX(root, silk, pipe, texture, boss, shape)
   const phantom = phantomFX(silk, pipe, texture, boss, shape)
   const court = kingdomFX(root, silk, pipe, texture)
-  const plates = impressions()
   const actors = company(root, boss, pipe),
-    props = mechanisms(root, pipe, source),
-    crest = engraving(),
     stave = scorePlate(),
-    ground = inlay(root, crest, stave, plates, texture),
-    fade = inlay(root, crest, stave, plates, texture),
+    ground = inlay(root, stave),
+    fade = inlay(root, stave),
     burst = petals(root)
 
   const tip = new V()
@@ -316,12 +310,11 @@ export function retinue(scene, effects, pipe, boss, source, sister) {
     works.finish()
     curtain(f, reduced)
     tip.copy(boss.tip).sub(root.position)
-    props.update(f, tip)
     spectacle.update(f, reduced)
     const holy = a?.id === 'sisters',
       march = a?.id === 'retainers'
     court(f, reduced, tip, camera)
-    home(f, reduced)
+    funeral(f, reduced)
     guard(f, reduced, camera)
     phantom(f, reduced)
     madness(f, reduced, camera)
@@ -330,14 +323,7 @@ export function retinue(scene, effects, pipe, boss, source, sister) {
     rite?.(f, camera, holy, reduced)
     if (a?.id === 'sisters' && !blades) blades = duet(silk, pipe, boss, texture, cord)
     blades?.(f, reduced, camera)
-    if (
-      holy ||
-      march ||
-      a?.id === 'tailor' ||
-      a?.id === 'heir' ||
-      a?.id === 'kingdom' ||
-      a?.id === 'phantom'
-    ) {
+    if (holy || march || a?.funeral || a?.id === 'heir' || a?.id === 'kingdom' || a?.id === 'phantom') {
       ground(null, null, reduced)
       fade(null, null, reduced)
       burst(null, -1, false)
@@ -347,9 +333,8 @@ export function retinue(scene, effects, pipe, boss, source, sister) {
     ground(a, p, reduced)
     fade(a, l, reduced)
     const big = l?.kind === 'chandelier'
-    const metal = a?.id === 'trace'
-    burst(metal || l?.kind === 'partner' ? null : l, age, big)
-    if (age >= 0 && age < 0.37 && !l.canceled && !metal) {
+    burst(l?.kind === 'partner' ? null : l, age, big)
+    if (age >= 0 && age < 0.37 && !l.canceled) {
       pipe.focusImpact(
         (big ? 0 : l.x) - f.ox,
         big ? 2.46 : 0.78,

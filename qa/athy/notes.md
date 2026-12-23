@@ -20,11 +20,15 @@ Dodge three falling towers. Place them close enough to run between them. The lit
 
 ## Athanasia's defeat
 
-[Ending with game audio](../../Aerfall-Athanasia-Defeat-Revised.mp4) · [Previous and revised hair at half speed](../../Aerfall-Athanasia-Hair-Compare.mp4) · [Timing and sound cues](../../src/athy/lastPage.js)
+[Ending with game audio](../../Aerfall-Athanasia-Liquid.mp4) · [Fluid comparison at 205 ms, original left and revised right](liquid-compare.png) · [Previous and revised hair at half speed](../../Aerfall-Athanasia-Hair-Compare.mp4) · [Timing and sound cues](../../src/athy/lastPage.js)
+
+[Moving jets](../../src/athy/blood.js) use 28 vertices around each of 77 sections on desktop and 18 around each of 49 sections on touch. A frame follows the flow through bends. Smooth normals wrap across the seam. Pressure falls over each pulse, the thinner sections break apart, and the droplets stretch along their velocities. The original floor contacts and camera timing are preserved.
+
+Run `node qa/athy/liquid.mjs` and `TOUCH=1 node qa/athy/liquid.mjs` with Vite on port 5189. Both runs check positions and normals and save six frames between 105 and 1,090 ms after the cut. `node qa/kurome/live-funeral.mjs athy` records the full ending and game audio after applying lethal damage once.
 
 The last point of boss HP starts the same sequence on Normal and Hard. The head separates at 0.62 s. The crown hits the floor at 1.52 s and bounces at 1.79 s. The hips land at 2.16 s, followed by the shoulders at 2.49 s. The result and retry button appear after 4.45 s. Reduced motion keeps a fixed camera. Player defeat and phase gates keep their original behaviour.
 
-The high detail mesh assigns 94,999 triangles to the head, hair and ornaments and 206,853 to the body. The two surfaces share the original texture and vertices. Run `python3 work/athy/hair.py` after changing the source mesh. The script uses NumPy, SciPy and Pillow to separate connected surfaces along the painted edges and write `src/athy/locks.bin`. Run `python3 work/athy/foley.py` to regenerate the two stereo cues.
+The high detail mesh assigns 94,999 triangles to the head, hair and ornaments and 206,853 to the body. The two surfaces share the original texture and vertices. Run `python3 work/athy/hair.py` after changing the source mesh. The script uses NumPy, SciPy and Pillow to separate connected surfaces along the painted edges and write `src/athy/locks.bin`. Run `python3 work/athy/foley.py` with NumPy, SciPy and SoundFile to regenerate both stereo cues. The spray uses four edits from the [Stable Audio 3 Medium take](../../work/sound/kurome/funeral/drop.wav) generated with seed 731301.
 
 The [simulation](../../src/athy/curls.js) starts from the last skinned pose. Eleven roots follow the head. Each of the ten rows stores a position and rotation per guide at 120 Hz. The upper hair shares one continuous mesh. At the bottom, [sixteen separate ends](../../src/athy/ringlets.js) flex according to their length and speed. The solver uses moving shapes around the collar, shoulder and left sleeve to approximate contact. Each lock slows as it touches the marble. Six samples drive the contact shadow.
 

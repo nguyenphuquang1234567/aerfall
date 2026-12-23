@@ -4,94 +4,15 @@ import * as T from 'three'
 import { surface, TAU } from '../mesh'
 import { smooth } from '../combat'
 import { atelier } from './porcelain'
-import { moves, dancer } from './duel'
-import { portraits } from './shroud'
+import { dancer } from './duel'
 import { barAngle } from './clockwork'
-const { sin, cos, PI, max, min, abs, hypot } = Math
-const marrow = 0xd59c86,
-  umber = 0x6b2125,
-  lacquer = 0x240822,
+const { sin, cos, PI } = Math
+const lacquer = 0x240822,
   garnet = 0x950927
 const gilt = new T.Color(1.36, 0.46, 0.126),
   scarlet = new T.Color(1.57, 0.022, 0.046),
   pearl = new T.Color(2.19, 1.18, 0.53)
 const sides = [-1, 1]
-const [nail, recall] = moves.trace.beats
-// A tapering forearm ends in five independently shaped phalange chains.
-// Negative space between the finger bones remains visible at battle scale.
-function mourner() {
-  const b = atelier()
-  for (const sign of sides) {
-    b.stem(
-      [
-        [sign * 0.28, 0, -0.074],
-        [sign * 0.12, 0.64, 0.02],
-        [sign * 0.156, 1.18, 0.094],
-        [sign * 0.113, 1.55, 0],
-      ],
-      0.106,
-      marrow,
-      0.59,
-      10,
-    )
-    b.stem(
-      [
-        [sign * 0.47, 0, -0.17],
-        [sign * 0.219, 0.75, 0],
-        [sign * 0.29, 1.16, -0.032],
-        [sign * 0.19, 1.45, 0.067],
-      ],
-      0.16,
-      lacquer,
-      0.11,
-      9,
-    )
-    b.stem(
-      [
-        [sign * 0.14, 1.41, 0],
-        [sign * 0.29, 1.51, 0.01],
-        [sign * 0.24, 1.63, 0.05],
-      ],
-      0.054,
-      gilt,
-      0.2,
-      7,
-    )
-  }
-  b.stem(
-    [
-      [0, 0, 0.172],
-      [0, 0.81, 0.151],
-      [0, 1.23, 0.144],
-      [0, 1.51, 0.125],
-    ],
-    0.075,
-    scarlet,
-    0.17,
-    10,
-  )
-  b.egg(0, 1.51, 0.061, 0.192, 0.157, 0.127, umber)
-  b.gem(0, 1.46, 0.182, 0.089, 0.196, pearl)
-  for (let i = 0; i < 5; i++) {
-    const x = (i - 2.47) * 0.178
-    const t = i === 0
-    const h = [0.17, 0.55, 0.72, 0.65, 0.39][i]
-    const pivot = [x, t ? 1.75 : 2.04 - abs(x) * 0.24, 0.01]
-    const mid = [x * 1.52, t ? 1.92 : pivot[1] + 0.57 * h, 0.075]
-    const end = [x * 1.21, t ? 2.05 : pivot[1] + h * 0.94, 0.31 + h * 0.21]
-    b.stem([[x * 0.32, 1.52, 0.037], [x * 0.69, 1.71, 0], pivot], 0.082, marrow, 0.81, 5)
-    b.egg(...pivot, 0.092, 0.105, 0.093, gilt)
-    b.stem([pivot, mid, end], 0.072, marrow, 0.77, 9)
-    b.stem(
-      [end, [end[0] * 0.89, end[1] - 0.067, 0.59], [x * 0.5, end[1] - 0.28, 0.69]],
-      0.063,
-      umber,
-      0.01,
-      8,
-    )
-  }
-  return b.finish()
-}
 function haunted(pipe) {
   return new T.ShaderMaterial({
     vertexColors: true,
@@ -212,7 +133,6 @@ export function procession(parent, pipe) {
     return m
   }
   const chips = cast(enamelChip(), 48, 'Enamel')
-  const grasp = cast(mourner(), 24, 'Revenants')
   const pose = new T.Object3D(),
     value = new T.Color()
   function put(m, x, y, z, yaw, roll, pitch, w, h, alpha, hot, cold = 0) {
@@ -227,99 +147,6 @@ export function procession(parent, pipe) {
   let reduced = false
   function rush(d) {
     return (reduced ? 0.42 : 1) * (1 - smooth(0.014, 0.24, d)) * smooth(-0.021, 0.006, d)
-  }
-  function timing(d, life) {
-    return smooth(-0.37, -0.146, d) * (1 - smooth(life * 0.39, life, d))
-  }
-  const prints = new Array(8)
-  function hands(p, t) {
-    const out = t > recall - 0.66,
-      d = t - (out ? recall : nail)
-    if (d < -0.61 || d > 0.81) return
-    const light = rush(d),
-      reveal = timing(d, out ? 0.77 : 0.57)
-    const born = smooth(-0.04, 0.098, d),
-      fall = smooth(0.15, 0.76, d)
-    const nodes = p.nodes
-    // Hands rise out of the engraved mouths. Both the stamp and its
-    // socket use the same deck UV at full pressure (384 * .042).
-    if (out) {
-      for (let i = 0; i < portraits.length; i++) {
-        const stamp = portraits[i]
-        const x = (stamp[0] - 192) / 16.128,
-          z = (stamp[1] - 192) / 16.128
-        let safe = false
-        for (const pt of nodes) if (hypot(pt.x - x, pt.z - z) < 5.6) safe = true
-        if (safe) continue
-        const reach = smooth(-0.11, 0.086, d - 0.017 * (i % 3))
-        const size = 1.2 * stamp[2]
-        const h = (reach - 1) * 3.2 * size - fall * size * 3.42 - 0.08
-        const yaw = Math.atan2(-x, -z)
-        put(
-          grasp,
-          x,
-          h,
-          z,
-          yaw,
-          0.14 * sin(3.2 * i),
-          0.09 + 0.36 * reach + 0.43 * fall,
-          size,
-          size * 1.31,
-          reveal,
-          0.23 * light,
-          1,
-        )
-      }
-      return
-    }
-    // Keep two crossing pairs for a stationary target, even when eight
-    // samples fell at the same place. A moving trail gets alternating arms.
-    let n = 0
-    for (const q of nodes) {
-      let overlap = false
-      for (let j = 0; j < n; j++) {
-        if (hypot(q.x - prints[j].x, q.z - prints[j].z) < 1.4) {
-          overlap = true
-          break
-        }
-      }
-      if (!overlap) prints[n++] = q
-    }
-    const number = n === 1 ? 2 : n
-    for (let i = 0; i < number; i++) {
-      const q = prints[n === 1 ? 0 : i]
-      const next = prints[min(i + 1, n - 1)],
-        prev = prints[max(0, i - 1)]
-      const yaw = n > 1 ? Math.atan2(next.x - prev.x, next.z - prev.z) : p.yaw + (i * PI) / 2
-      for (const side of sides) {
-        if (n > 2 && (i % 2 === 0) !== side > 0) continue
-        const angle = yaw + (side * PI) / 2
-        const offset = 1.62
-        const X = q.x + sin(angle) * offset,
-          Z = q.z + cos(angle) * offset
-        if (X * X + Z * Z > 196) continue
-        const roll = 0.3 * sin(2.35 * i + side)
-        const k = 0.85 + 0.19 * cos(i * 4.77 + side)
-        const size = 1.17 * k
-        const lag = 0.029 * (i % 3)
-        const rise = smooth(-0.09, 0.097, d - lag)
-        const y = (rise - 1) * size * 2.43 - fall * size * 3.04 - 0.13
-        put(
-          grasp,
-          X,
-          y,
-          Z,
-          angle + PI + side * (0.51 + 0.35 * fall),
-          roll,
-          0.33 + 0.22 * born - 0.48 * fall,
-          0.94 * size,
-          size,
-          reveal,
-          light * 0.37,
-          0,
-        )
-      }
-    }
   }
   function downbeat(a, t) {
     const last = a.fired - 1
@@ -370,7 +197,6 @@ export function procession(parent, pipe) {
       t = a?.t,
       p = a?.marks[0]
     if (p) {
-      if (a.id === 'trace') hands(p, t)
       if (a.id === 'ball') downbeat(a, t)
     }
     for (const m of pool) {
