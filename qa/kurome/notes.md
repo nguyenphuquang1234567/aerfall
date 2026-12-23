@@ -4,38 +4,52 @@
 
 Trong Sweet Madness, Kurome hạ Yatsufusa, ăn một chiếc bánh rồi lao vào chém bảy nhát. Tám bạn nhảy trong vũ hội gợi tám linh hồn trong kiếm. Trong Kingdom of the Dead, chỉ một cử động của lưỡi kiếm cũng đủ khiến cả vương quốc quỳ gối.
 
-## VFX · Sweet Madness và Three Before Me
+## Death’s-Head Silk · Hard
 
-[Chơi Three Before Me offline](../../Aerfall-Kurome-Three-Before-Me.html) · [Xem đủ bốn nhịp](../../Aerfall-Kurome-Three-Before-Me-All.mp4) · [Cảm ứng giả lập](../../Aerfall-Kurome-Three-Before-Me-Touch.mp4) · [Cũ bên trái, mới bên phải](three-before-me.jpg) · [Ảnh lưu của hai chiêu ở bản trước](signatures.jpg)
+[Chơi offline](../../Aerfall-Kurome-Deaths-Head-Silk.html) · [Né bốn nhịp rồi đỡ kiếm](../../Aerfall-Kurome-Deaths-Head-Silk.mp4) · [Đứng yên](../../Aerfall-Kurome-Deaths-Head-Silk-Hit.mp4) · [Né cả năm trên màn hình cảm ứng giả lập](../../Aerfall-Kurome-Deaths-Head-Silk-Touch.mp4)
 
-Kurome cắm kiếm, kéo ba tử thi lên bằng chỉ đỏ rồi thu cả ba sợi về tay cầm kiếm. Mỗi con rối có một bàn tay sứ riêng. Dây căng lên trước khi vũ khí vung tới. Nhìn xem bàn tay nào đang khép ngón là biết tử thi nào sắp đánh.
+Kurome nâng một con ngài trên đầu ngón tay. Khi cô tung nó lên, bốn cánh bung sau vai, kéo cả người cô lên theo hai sợi chỉ. Cứ mỗi lần cánh khép, chỗ vừa che được người chơi sẽ trở thành bẫy.
 
-Các mốc tính từ lúc bắt đầu chiêu theo đồng hồ chiến đấu. Video giữ cả khoảng khựng khi đòn trúng.
+Giữ lối tắt cạnh `Aerfall.html` và các gói `Aerfall.assets-*.js`. Lối tắt cũ cũng mở đòn mới với Nightbloom ở Hard. Chọn vũ khí trước khi nhập trận. Lối tắt chỉ ấn định đòn mở màn. Chuyển sang Normal sẽ loại chiêu này khỏi danh sách.
 
-| Nhịp | [Sweet Madness](../../Aerfall-Kurome-Sweet-Madness-VFX.mp4) | [Three Before Me](../../Aerfall-Kurome-Three-Before-Me-All.mp4) |
-| --- | --- | --- |
-| Lấy đà | 0,36–1,14 giây. Chỉ vàng cuốn vào chiếc bánh trên tay trái. Khi Kurome cắn, bụi sáng chuyển sang bám theo môi. | 0,13–0,46 giây. Mũi Yatsufusa bắt sáng rồi cắm xuống sàn, tách ra ba đường chỉ. |
-| Triệu hồi | 1,14–1,88 giây. Hoa bỉ ngạn cuộn cánh sau đầu, bướm vỗ cánh, mắt bắt sáng theo nhịp tim. | 0,59 / 0,81 / 1,04 giây. Ba tử thi trồi lên. Ngón sứ móc chỉ vào hai cổ tay và đỉnh đầu từng lính. |
-| Tấn công | 1,88–4,71 giây. Từ cụm hoa trên sàn, Kurome lao vào sáu nhát chém. Tia sáng bật ra ở điểm chạm. | 1,76 / 2,55 / 3,36 giây. Thương đâm thẳng, lưỡi hái quét ngang, rìu bổ dọc. Sau mỗi nhịp, dây đứt và một bàn tay tan thành cánh hoa. |
-| Kết đòn | 5,43–5,58 giây. Kurome giữ thế rồi chém nhát bảy. Khi trúng, hoa và bướm bung ra từ vị trí đối thủ. | 3,46–4,115 giây. Chỉ cuộn về chuôi kiếm. 4,34 giây. Kurome chém chéo, chỉ lóe tại chỗ trúng. |
-| Hạ màn | Hoa và bướm tan trước 7,24 giây. Hết chiêu ở 7,84 giây. | Cánh hoa tản hai bên khi trúng hoặc đỡ. Khi né, vài cánh lướt dọc đường chém hụt. Lúc 5,46 giây phần hiệu ứng mới đã ngừng vẽ. Chiêu kết thúc ở 5,48 giây. |
+| Báo → chạm (giây) | Dấu trên sàn | Mất HP nếu trúng | Cách né |
+|---|---|---:|---|
+| 0,82 → 1,78 | Hai cánh mở | 2.860 | Vào khe trắng có họa tiết hình thoi. |
+| 1,84 → 2,59 | Đường chỉ khép | 2.665 | Chạy ngang khỏi chính khe vừa chuyển đỏ. |
+| 2,65 → 3,55 | Hai mắt mở | 3.263 | Đứng trong một trong hai mắt ngà. Gần lan can, hai mắt nằm dọc theo mép sân. |
+| 3,61 → 4,34 | Hai mắt khép | 2.912 | Ra khỏi cả hai mắt. Có thể quay lại khoảng giữa. |
+| 4,40 → 5,49 | Yatsufusa ghim tâm hình ngài | 5.005 | Thoát khỏi hình đỏ hoặc bấm đánh thường trong 0,13 giây cuối để đỡ. |
 
-[Hoa và bướm](../../src/kurome/lycoris.js) trong Sweet Madness giữ màu đỏ son và nhụy vàng. [Bàn tay sứ](../../src/kurome/puppetHands.js) của Three Before Me dùng một mẫu 3D, mỗi bàn tay có 15 khớp ngón và một lòng bàn tay. Viền sơn đen đỏ, thân đỏ thẫm và lõi trắng ngà là ba mức sáng của [chỉ và lụa](../../src/kurome/filigree.js). [Cánh hoa](../../src/kurome/salvo.js) cong, có nếp gấp và xoay trên ba trục. Tay, chỉ và cánh hoa dùng tối đa ba lượt vẽ. Ngắt chiêu sẽ ẩn cả ba và xóa đường chỉ.
+Kurome thu kiếm ở giây 6,62. Người chơi có 1,13 giây để đánh trả sau cú ghim. Đứng yên từ đầu trận sẽ trúng nhịp 1, 3 và 5, còn 7.512 trên 18.640 HP. Bảng dùng đồng hồ chiến đấu. Video có thêm thời gian khựng khi chạm.
 
-[Bộ dựng hình](../../src/renderer.js) dùng lại độ sâu của cảnh đặc, bản đồ nhiễu 128 × 128, HDR half-float và bloom từ 1,05 đến 1,55 với cường độ 0,34. Hiệu ứng va chạm chỉ nhấn vết chém khi trúng trực diện. Không thêm đèn điểm, ảnh hay lượt xử lý toàn màn hình. Desktop dùng MSAA 2×. Trên cảm ứng, game bỏ MSAA, giảm số đoạn mỗi sợi từ 26 xuống 16 và giảm số cánh ở nhát chốt từ 92 xuống 36. Chế độ giảm chuyển động cũng giảm biên độ lắc tay, thu hẹp quỹ đạo cánh hoa và bỏ méo hình của chiêu.
+- [Vùng đánh](../../src/kurome/moth.js) và [hình in trên sàn](../../src/kurome/mothInk.js) dùng cùng vị trí, hướng và kích thước đã khóa. Cú bổ không đổi đích khi người chơi di chuyển. [Tư thế](../../src/kurome/mothPose.js) điều khiển hông, hai tay, hướng kiếm, độ cao và động tác co chân.
+- [Cánh ngài](../../src/kurome/mothWings.js) có mặt cong, viền lượn, mắt khép mở, đuôi vải xoắn và mặt nạ xương. [Chỉ](../../src/kurome/mothFX.js) nối tay trái và mũi kiếm với hai mắt cánh. Khi kiếm ghim xuống, lụa tách khỏi mũi kiếm rồi bầy ngài nhỏ bay đi. Khi xoay máy ra sau, cánh ở gần máy mờ đi để lộ người chơi.
+- [Stable Audio 3 Medium](../../work/sound/kurome/moth/generate.py) chạy MLX, decoder SAME-L, 8 bước, seed 860410–860420. [Bản phối](../../work/sound/kurome/moth/mix.py) dùng 11 bản thu gốc cùng thư mục để tạo 13 tệp stereo 32 kHz trong `public/sfx/kn_mh_*.wav`. Có 15 mốc lấy đà và chuyển động, 5 mốc chạm. Tiếng trúng người chỉ phát khi mất HP. Âm nền hạ xuống trong 97 ms trước tiếng ghim.
 
-[Ảnh đối chiếu](three-before-me.jpg) chụp cùng vị trí và góc máy ở 1,43 / 3,84 / 4,34 giây. Ở giây 1,43, độ sáng trung bình một mảng sàn bên trái tăng từ 25 lên 103 trên thang 255. Ở giây 4,06, con số tăng từ 8 lên 104. Phép đo dùng trọng số Rec. 709 trên ảnh JPEG thu về 420 × 236, vùng 36 × 14 pixel bắt đầu tại (38, 151). Số đo chỉ áp dụng cho mảng sàn đó.
+### Kiểm tra Death’s-Head Silk
 
-Bản ghi trước của Sweet Madness có [video hai chiêu](../../Aerfall-Kurome-VFX.mp4), [bản chậm 0,5×](../../Aerfall-Kurome-VFX-Slow.mp4) và [bản cảm ứng](../../Aerfall-Kurome-VFX-Touch.mp4). Các clip lưu này vẫn dùng hiệu ứng cũ cho Three Before Me.
+`npm test` kiểm tra đường né với cả mười bộ vũ khí ở 30, 60 và 120 Hz. [Bài thử đường đi](moth-routes.mjs) xét 60 góc, 6 khoảng cách và 2 phía ở 60 Hz. Bot chỉ đi bộ sau khi thấy dấu. Chờ 0,32 giây né được 720/720 lần. Chờ 0,44 giây thì cả 720 lần đều trúng ít nhất một nhịp. Kết quả này mô tả bot, không phải ngưỡng phản xạ bắt buộc cho người chơi.
 
-Với Vite ở cổng 5177, [bài kiểm tra hình](signatures.mjs) chụp 27 mốc mỗi chiêu, kiểm tra vị trí đầu dây so với khớp thực, độ sáng sàn, số lượt vẽ, tính lặp lại khi giữ khung và dọn hiệu ứng khi ngắt chiêu. Ảnh và số liệu nằm trong `work/record/duovfx`.
+Dùng Vite cổng 5189 để [đo vị trí mũi kiếm](moth.mjs), [kiểm tra từng mốc](signatures.mjs) và [quay trận cùng tiếng trong game](live-funeral.mjs). Ảnh và số liệu nằm trong `work/record/duovfx`, `work/record/kurome/moth` và `work/record/funeral`. Bản cảm ứng giả lập dùng khung 844 × 390, giảm chuyển động và tắt bloom.
 
 ```sh
-CAST=retainers node qa/kurome/signatures.mjs threads-final
-node qa/kurome/signatures.mjs threads-both
-NOBLOOM=1 node qa/kurome/signatures.mjs threads-no-bloom
-TOUCH=1 QUIET=1 NOBLOOM=1 CAST=retainers node qa/kurome/signatures.mjs threads-touch
+node qa/kurome/moth-routes.mjs
+HARD=1 node qa/kurome/clear.mjs
+for hz in 30 60 120; do HZ=$hz node qa/kurome/moth.mjs; done
+node qa/kurome/signatures.mjs final
+NOBLOOM=1 CAST=moth node qa/kurome/signatures.mjs nb
+TOUCH=1 QUIET=1 NOBLOOM=1 CAST=moth node qa/kurome/signatures.mjs mobile
+for shot in moth moth-touch moth-hit; do node qa/kurome/live-funeral.mjs "$shot"; done
+npm run offline
+node qa/kurome/funeral-offline.mjs
 ```
+
+### VFX của Sweet Madness
+
+[Video Sweet Madness](../../Aerfall-Kurome-Sweet-Madness-VFX.mp4) · [Hoa và bướm](../../src/kurome/lycoris.js) · [Chỉ và lụa](../../src/kurome/filigree.js)
+
+Chỉ vàng cuốn vào chiếc bánh ở giây 0,36–1,14. Khi Kurome cắn, bụi sáng bám theo môi. Hoa bỉ ngạn cuộn cánh sau đầu và bướm vỗ cánh ở giây 1,14–1,88. Từ cụm hoa trên sàn, Kurome lao vào sáu nhát chém đến giây 4,71. Cô giữ thế rồi chém nhát bảy ở giây 5,43–5,58. Hoa và bướm bung ra từ điểm trúng, tan trước giây 7,24. Chiêu kết thúc ở giây 7,84.
+
 
 ## The Ivory Centipede và Room for One
 
@@ -91,6 +105,7 @@ Vùng viền đỏ đồng gây sát thương ở thời điểm thanh báo kế
 | The Ivory Centipede | Đợi vệt đỏ hiện rồi bước ngang qua cạnh gần. Đổi hướng khi rết chặn đầu và rời cả hai đường cong ở nhịp cuối. |
 | Room for One | Qua ba khe xanh ngọc theo tiếng chuông. Thoát ngay khi khe cuối chuyển đỏ. |
 | Phantom Requiem | Bước ngang ra khỏi lưỡi đỏ. Mũi sáng báo hướng Kurome xuất hiện. Đếm bốn nhát, chờ nhịp nghỉ rồi né lần cuối. Đánh thường sát lúc chạm cũng đỡ được kiếm. Bóng đỏ giữ nguyên tư thế và không gây sát thương. |
+| Death’s-Head Silk · Hard | Lách vào khe trắng, bước ra khi nó hóa đỏ. Vào một mắt rồi chạy khỏi cả hai. Thoát khỏi hình ngài hoặc đỡ kiếm khi Kurome đáp xuống. |
 | Waltz of the Unburied | Sáu lần đứng dưới chìa bạc đúng nhịp. Lúc hai con rối đổi vai, chạy thẳng tới lỗ khóa xanh được rọi sáng. Mỗi bước trượt thêm 22% cho bước kế, tối đa 66%. Bắt đúng một nhịp xóa hết. Chạy qua cửa lồng về phía lỗ khóa cuối để né đèn chùm. Cả bảy mốc đều kiểm tra vị trí. Đủ sáu bước được 2,75 giây phá thế sau màn diễn nếu chưa chạm ngưỡng chuyển hồi. |
 | Kingdom of the Dead | Lách qua kiếm, ra khỏi hàng tên rồi tránh cả hai đầu búa. Qua hai nắm đấm, chọn một trong hai lối xanh ngọc giữa lưỡi đại kiếm và đoàn quân. |
 
@@ -105,7 +120,7 @@ Sweet Madness thay A Sword by Inheritance trong ô `heir` của AI. Ô này vẫ
 - **0–1,68** · Tay trái lấy bánh từ túi. Ngón cái và ngón trỏ kẹp bánh đường kính 58 mm, ba ngón còn lại khum theo lòng bàn tay. Model thiếu xương ngón nên dùng hình dạng nắm tay dựng từ lưới gốc. Khuỷu hạ dần khi cổ tay xoay. Ở giây 1,14, mép bánh tới môi và vụn rơi xuống. Có thể đánh và phá thế ngay lúc này.
 - **1,68–2,68** · Mắt chuyển đỏ, vai chùng, tay siết chuôi, chân đạp đất theo nhịp tim. Máy cắt về cảnh đấu ở 1,876 trước khi dấu đầu hiện ra. Áp sát hoặc ra đòn hủy cảnh cận cho phần còn lại của lần thi triển.
 - **2,68–4,71** · Chém ngang, trả ngược, bổ chéo, đâm, hất từ dưới rồi xoay chém. Mốc chạm là 2,68 / 3,22 / 3,68 / 4,075 / 4,41 / 4,71. Khi hiện từng dấu, Kurome dùng vận tốc hiện tại của người chơi để đón đầu, giới hạn bởi tầm bước và mép sàn. Dấu đã hiện giữ nguyên vị trí và hướng. Cả sáu loại vũ khí đều có thể đỡ bằng đòn thường trong 130 ms trước khi chạm.
-- **4,71–5,58** · Kurome bật lùi chéo từ chỗ đặt chân nhát sáu, chùng gối và giữ thế. Ở 5,274, cô bật lên, co một gối và giơ kiếm qua vai. Lưỡi kiếm bắt sáng ở đỉnh rồi bổ xuống đúng điểm đã chốt. Máy vẫn giữ góc rộng của Three Before Me. Mỗi nhát chỉ tính một lần. Cửa sổ trúng đòn là 43 ms, riêng nhát cuối 67 ms. Nhát cuối dừng hình 65 ms nếu trúng hoặc bị đỡ. Trượt và né hoàn hảo không gây dừng hình.
+- **4,71–5,58** · Kurome bật lùi chéo từ chỗ đặt chân nhát sáu, chùng gối và giữ thế. Ở 5,274, cô bật lên, co một gối và giơ kiếm qua vai. Lưỡi kiếm bắt sáng ở đỉnh rồi bổ xuống đúng điểm đã chốt. Máy vẫn giữ góc rộng. Mỗi nhát chỉ tính một lần. Cửa sổ trúng đòn là 43 ms, riêng nhát cuối 67 ms. Nhát cuối dừng hình 65 ms nếu trúng hoặc bị đỡ. Trượt và né hoàn hảo không gây dừng hình.
 - **5,58–7,84** · Trượt theo đà tối đa 1,85 m, miết lưỡi kiếm xuống mặt sàn rồi đỡ cẳng tay. Khi sát lan can, Kurome hãm chân và trượt chếch vào trong. Sau 0,24 giây, hệ số phá thế trong hồi phục là 1,85. Chịu cả bảy nhát mất 9.510 HP ở Normal và 12.363 HP ở Hard.
 
 | Độ khó | Thời gian báo trước cho bảy nhát, tính bằng ms | Chạy sang phải | Né theo dấu |
@@ -256,45 +271,7 @@ Các thử nghiệm độc lập chạy bằng `npm test`, `node qa/kurome/model
 
 Kurome có 238.500 HP. Sát thương tăng 30%. Ba mốc 68%, 51% và 34% lần lượt gọi Waltz of the Unburied, Kingdom of the Dead và Eternal Sisterhood. Bài thử Hard hoàn thành trận với cả mười bộ vũ khí. Normal giữ nguyên hai mốc cũ.
 
-### Three Before Me · Ba kẻ đi trước
-
-[Mở bản offline](../../Aerfall-Kurome-Three-Before-Me.html) · [Trước và sau](three-before-me.jpg) · [Trúng cả bốn đòn](../../Aerfall-Kurome-Three-Before-Me-All.mp4) · [Trúng cả ba đòn của lính](../../Aerfall-Kurome-Three-Before-Me-Contact.mp4) · [Né ba đòn rồi đỡ nhát chém cuối](../../Aerfall-Kurome-Three-Before-Me.mp4) · [Né cả bốn nhịp trên màn hình cảm ứng giả lập](../../Aerfall-Kurome-Three-Before-Me-Touch.mp4)
-
-Đòn thường mở màn Hard kéo dài 5,48 giây. Kurome cắm Yatsufusa ở giây 0,46. Vòng sóng đỏ lan dưới chân, bóng dưới mũi kiếm tách ba nhánh. Ba tử thi lần lượt trồi lên ở giây 0,59, 0,81 và 1,04.
-
-Máy quay giữ góc cận chiến sau Liora từ lúc Kurome cắm kiếm đến khi kết thúc chiêu. Cả bốn nhịp giữ nguyên khoảng cách, góc nhìn và hướng người chơi chọn, kể cả khi Kurome lao ra sau lưng.
-
-Ba tử thi có giáp, trang phục và vũ khí riêng. The Rook đội mũ lông đỏ, The Mourner đeo mặt nạ sứ dưới mũ trùm, The Headsman mặc trọng giáp đội vương miện. Mỗi mẫu dùng 17 khớp và một lượt vẽ. Chạy `node qa/kurome/guards.mjs close` để xem [ba mẫu](../../work/record/kurome/court/close/lineup.png) và [góc giao chiến](../../work/record/kurome/court/close/fight1.43.jpg) từ các tư thế trong game.
-
-| Chốt mục tiêu → va chạm (giây) | Đòn đánh | Sát thương Hard | Cách đối phó |
-|---|---|---:|---|
-| 0,99 → 1,76 | The Rook hạ giáo và đâm thẳng | 2.041 | Bước ngang hoặc đỡ |
-| 1,79 → 2,55 | The Mourner vặn hông, quét lưỡi hái | 2.262 | Áp sát vào khoảng trống trong cung chém, ra sau lưng hoặc ra ngoài mép cung |
-| 2,58 → 3,36 | The Headsman bật lên, bổ rìu xuống | 2.743 | Rời vòng báo ngay khi thấy điểm đáp |
-| 3,40 → 4,34 | Kurome hút bóng về kiếm rồi lao xuyên qua vị trí đã khóa | 4.004 | Bước ngang hoặc đỡ nhát chém chéo |
-
-Hai sợi sáng quấn quanh cán thương của The Rook và gặp nhau tại mũi. Lưỡi hái của The Mourner vẽ một cung lõm, chừa khoảng trống sát chân. Rìu của The Headsman bổ xuống, tách hai hàng vết nứt kể cả khi đánh hụt. Kurome thu chỉ về kiếm rồi chém chéo một đường đỏ viền trắng ngà. Cả bốn vệt vũ khí dùng chung một lượt vẽ.
-
-Vệt lưỡi hái, rìu và kiếm nối các vị trí liên tiếp của lưỡi vũ khí trong sân. Khi các khung hình cách nhau quá ít, lần lấy mẫu mới thay thế điểm gần nhất để vệt giữ được độ cong. Vòng sóng chỉ xuất hiện lúc triệu hồi. Tia va chạm trên người Liora chỉ bật khi trúng đòn hoặc đỡ thành công.
-
-Ba cú va làm khựng lần lượt 19, 27 và 44 mili giây khi mất máu hoặc đỡ giáo. Né thành công thì nhịp di chuyển liên tục. Các mốc trong bảng tính theo đồng hồ chiêu. Bụi, tia lửa và cánh hoa sau va chạm không gây thêm sát thương.
-
-Cả mười bộ vũ khí đều có thể đỡ mũi giáo và nhát chém cuối bằng cách bắt đầu một đòn đánh thường trong 0,13 giây trước khi trúng. Mỗi lần đỡ thành công làm Kurome mất 3.200 điểm thế. Từ giây 4,58 đến hết chiêu, đánh vào Kurome gây sát thương thế gấp 1,85 lần.
-
-Cùng một vị trí khóa điều khiển vùng báo, đường lao và va chạm. Khi Liora áp sát, Kurome lùi lấy đà trong phạm vi mép sân. Ba tàn ảnh lưu ba tư thế thật của cả người lẫn kiếm. Khi xoay góc nhìn, tay sứ, lụa và áo choàng phía trước mờ đi quanh nhân vật. Khi lính xuất hiện xa hơn do người chơi ở sát mép sàn, cổ tay hạ thấp xuống để tránh thanh máu. Tắt bloom và giảm chuyển động vẫn giữ vùng báo, cạnh lưỡi kiếm và các tư thế.
-
-Chín bản thu nguồn do Stable Audio 3 Medium tạo được phối thành 13 âm thanh. Hai tiếng va kim loại có thêm lớp ivory từ bộ bloodline. Chạy `python3 work/sound/kurome/retainers/generate.py <đường-dẫn-optimized/mlx>` để tạo nguồn còn thiếu, sau đó `python3 work/sound/kurome/retainers/mix.py` để phối lại. Tiếng chạm vũ khí dùng chung mốc với sát thương.
-
-Chạy `npm test` và `HARD=1 node qa/kurome/clear.mjs` để kiểm tra chiến đấu. Với Vite ở cổng 5177, chạy `node qa/kurome/retainers.mjs` để kiểm tra vị trí mũi kiếm, vùng báo, camera, các tư thế, hình học vũ khí, âm thanh và dọn hiệu ứng khi ngắt chiêu. Có thể đặt `HZ=30`, `HZ=60` hoặc `HZ=120` khi chạy bài kiểm tra để đối chiếu đường vũ khí và thời gian xuất hiện vòng triệu hồi. Chạy `RETAINERS=1 sh qa/kurome/hard.sh` để quay lại bằng bot. Thêm `ALL_HITS=1` để đứng yên nhận đủ bốn đòn, `CONTACT=1` để nhận đủ ba đòn và đỡ nhát cuối, hoặc `TOUCH=1` để giả lập cảm ứng với bloom tắt và giảm chuyển động.
-
-Các clip chạy ở tốc độ thật, có tiếng game. Kịch bản đặt vị trí ban đầu và chọn chiêu, sau đó chỉ gửi lệnh di chuyển và tấn công. Bản cảm ứng giữ khoảng cách mở màn mặc định. Các cột dưới ghi đỉnh riêng trong lúc chiêu đang chạy. Trước chiêu, riêng hiệu ứng dùng 0 lượt vẽ. Tốc độ thu khung hình trên Chrome không phản ánh hiệu năng điện thoại thật.
-
-| Bản quay Chrome trên máy tính | Lượt vẽ trước chiêu → đỉnh | Lượt VFX đỉnh | Tam giác đỉnh | Khung hình thu được mỗi giây |
-|---|---:|---:|---:|---:|
-| 1280 × 720, trúng cả bốn đòn | 26 → 36 | 6 | 513.512 | 60,14 |
-| 1280 × 720, trúng ba đòn và đỡ nhát cuối | 26 → 37 | 7 | 523.662 | 60,14 |
-| 1280 × 720, né ba đòn và đỡ nhát cuối | 26 → 37 | 7 | 523.626 | 60,15 |
-| 844 × 390, cảm ứng giả lập, giảm chuyển động, tắt bloom | 23 → 33 | 6 | 505.881 | 60,14 |
+Đòn mở màn ở Hard là [Death’s-Head Silk](#deaths-head-silk--hard).
 
 ### Eternal Sisterhood · Nghi thức đoàn tụ
 

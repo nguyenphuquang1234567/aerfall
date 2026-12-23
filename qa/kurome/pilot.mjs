@@ -12,7 +12,9 @@ export function pilot(g, strike = true) {
       h = hypot(dx, dz)
     return h > 0.29 ? [dx / h, dz / h] : [0, 0]
   }
-  if (a?.id === 'retainers' && !p && a.fired < 4) return [0, 0]
+  // Don't commit a long attack in the short gaps between two prints.
+  // Walk to the revealed refuge before choosing a counterattack.
+  if ((a?.moth || a?.funeral) && !p && a.fired < a.beats.length) return [0, 0]
   if (p && !p.canceled) {
     if (p.kingdom) {
       // Walk to the nearest clear position, with a margin for braking.
@@ -44,7 +46,8 @@ export function pilot(g, strike = true) {
       }
       return go(X, Z)
     }
-    if (p.funeral) {
+    if (p.funeral || p.moth) {
+      if (strike && d < 0.12 && !g.cd.dash && danger(p, f.x, f.z) && !(p.wall && !p.shut)) g.press('dash')
       if (!p.exit) {
         let best = Infinity
         for (let j = 0; j < 64; j++) {
@@ -72,42 +75,6 @@ export function pilot(g, strike = true) {
         }
       }
       return p.exit ? go(p.exit.x, p.exit.z) : [0, 0]
-    }
-    if (a.id === 'retainers') {
-      if (!p.exit) {
-        let best = Infinity
-        const centre = Math.atan2(f.x - f.ox, f.z - f.oz)
-        for (let i = 0; i < 72; i++) {
-          const angle = centre + (i * Math.PI) / 36
-          const X = sin(angle),
-            Z = cos(angle)
-          for (let step = 0.75; step <= 5.15; step += 0.25) {
-            const x = f.x + step * X,
-              z = f.z + step * Z
-            if (hypot(x, z) > 13.22) continue
-            const dx = f.x - f.ox,
-              dz = f.z - f.oz
-            const foot = Math.max(0, Math.min(step, -dx * X - dz * Z))
-            if (hypot(dx + foot * X, dz + foot * Z) < 1.255) continue
-            if (
-              danger(p, x, z) ||
-              danger(p, x + 0.36, z) ||
-              danger(p, x - 0.36, z) ||
-              danger(p, x, z + 0.36) ||
-              danger(p, x, z - 0.36)
-            )
-              continue
-            const gap = hypot(x - f.ox, z - f.oz)
-            const score = step + 0.16 * gap
-            if (score < best) {
-              p.exit = { x, z }
-              best = score
-            }
-          }
-        }
-      }
-      if (strike && d < 0.15 && danger(p, f.x, f.z) && !g.cd.dash) g.press('dash')
-      if (p.exit) return go(p.exit.x, p.exit.z)
     }
     if (a.id === 'sisters') {
       if (p.knot && !p.locked) return go(p.knot.x, p.knot.z)

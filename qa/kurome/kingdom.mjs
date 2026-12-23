@@ -130,7 +130,7 @@ try {
     if (Math.abs(qa.cam.yaw - idleYaw) > 1e-5 || !qa.camera.position.toArray().every(Number.isFinite))
       throw Error('orbit not restored')
     // Exercise all shared props after the army is dismissed.
-    for (const id of ['heir', 'tailor', 'trace', 'phantom', 'ball', 'retainers', 'sisters']) {
+    for (const id of ['heir', 'tailor', 'trace', 'phantom', 'ball', 'moth', 'sisters']) {
       f.begin(g)
       f.life = 1e7
       f.open = 0

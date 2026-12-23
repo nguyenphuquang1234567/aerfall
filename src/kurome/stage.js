@@ -25,13 +25,15 @@ export function lastFerry(scene, assets, effects, pipe) {
       active = 0
       formation = false
     }
-    if (a) formation = a.id === 'retainers' || a.id === 'phantom' || a.id === 'heir' || a.funeral
+    if (a) formation = a.id === 'moth' || a.id === 'phantom' || a.id === 'heir' || a.funeral
     // Retain the same view for linked casts, then ease back in recovery.
     const target =
-      a && !a.ultimate && g.action?.id !== 'r' && !(a.funeral && a.t > a.length - 0.47) ? 1 : 0
+      a && !a.ultimate && g.action?.id !== 'r' && !((a.funeral || a.moth) && a.t > a.length - 0.47)
+        ? 1
+        : 0
     // A close approach or input cancels the cut-in for the rest of this cast.
     // Never cut back in when an attack ends or the player backs out.
-    if (a?.id !== 'heir' || a.t < 0.18) skipPortrait = false
+    if ((a?.id !== 'heir' && !a?.moth) || a.t < 0.12) skipPortrait = false
     else if (still || g.action || g.distance < (small ? 2.33 : 2.14)) skipPortrait = true
     if (dt > 0) active = lerp(active, target, 1 - exp(-dt * (target ? 7.7 : 2.37)))
     let impact = 0
@@ -244,7 +246,44 @@ export function lastFerry(scene, assets, effects, pipe) {
     } else if (active > 0.001 && g.action?.id !== 'r' && f.state === 'duel') {
       const dx = sin(cam.yaw),
         dz = cos(cam.yaw)
-      if (a?.funeral) {
+      if (a?.moth) {
+        const t = a.t,
+          dive = t - a.beats[4]
+        const shock = !still && a.marks[4]?.landed && dive >= 0 ? exp(-dive * 10) : 0
+        const lift = smooth(0.38, 1.07, t) - smooth(5.33, 5.97, t)
+        const high = still ? 0 : smooth(4.44, 5.09, t) - smooth(5.21, 5.6, t)
+        // Leave room below the player for the nearer pupil, clear of the
+        // ability buttons. Start the pullback on the previous downbeat.
+        const eyes = smooth(2.28, 2.91, t) - smooth(4.22, 4.86, t)
+        const d = (small ? 9.84 : 7.84) + 0.61 * lift + 0.47 * high + 1.15 * eyes
+        const look = 1.19 + 0.83 * lift - 0.68 * eyes
+        shot(
+          g.x + dx * d,
+          5.4 + 1.85 * lift + 0.55 * high - 0.23 * shock,
+          g.z + dz * d,
+          g.x - dx * look,
+          1.05 + 1.11 * lift - 0.74 * eyes,
+          g.z - dz * look,
+          (small ? 70 : 56) + high * 2.8 + shock * 2.57 + 4.4 * eyes,
+          active,
+        )
+        // Only the small moth in her palm gets a close-up. Return to
+        // the player's orbit before the first print opens on the deck.
+        if (!skipPortrait && t >= 0.12 && t < 0.775) {
+          const yaw = f.yaw + 0.44 - 0.59 * t
+          const release = smooth(0.54, 0.775, t)
+          const radius = (small ? 1.81 : 1.32) + 1.42 * release
+          shot(
+            focus.x + radius * sin(yaw),
+            focus.y - 0.1 - 0.26 * t,
+            focus.z + radius * cos(yaw),
+            focus.x + 0.11 * cos(yaw),
+            focus.y - 0.17 + 0.42 * release,
+            focus.z - 0.11 * sin(yaw),
+            42 + release * 6,
+          )
+        }
+      } else if (a?.funeral) {
         // Keep yaw under player control. Pull out as the second spine
         // joins, then follow the landing without a 180 at the crossing.
         const t = a.t,

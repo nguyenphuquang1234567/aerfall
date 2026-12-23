@@ -1,14 +1,19 @@
+import { strikes, music } from '../../src/kurome/moth.js'
 // Capture real RAF + the Web Audio master bus. Never pause, step, or splice a cast.
-// Run with Vite on 5189. Pass "duet", "touch", "tailor", "trace" or "athy".
+// Run with Vite on 5189. Pass "moth", "moth-hit", "moth-touch", "duet", "touch", "tailor", "trace" or "athy".
 import { chromium } from 'playwright'
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
 const tag = process.argv[2] || 'duet',
-  touch = tag === 'touch',
+  moth = tag.startsWith('moth'),
+  touch = tag === 'touch' || tag === 'moth-touch',
   athy = tag === 'athy'
 const dir = 'work/record/funeral/live-' + tag
 const file = {
+  moth: 'Kurome-Deaths-Head-Silk',
+  'moth-hit': 'Kurome-Deaths-Head-Silk-Hit',
+  'moth-touch': 'Kurome-Deaths-Head-Silk-Touch',
   athy: 'Athanasia-Liquid',
   duet: 'Kurome-Funeral',
   touch: 'Kurome-Funeral-Touch',
@@ -49,7 +54,7 @@ try {
   const press = (s) => (touch ? page.tap(s) : page.click(s))
   await press('#enter-rift')
   await page.evaluate(
-    async ([touch, tag]) => {
+    async ([touch, tag, moth]) => {
       const { sfx, g, pipe, cam } = qa,
         f = g.field
       if (touch) {
@@ -60,7 +65,7 @@ try {
       await sfx.ready
       await sfx.ctx.resume()
       const { pilot } = await import('/qa/kurome/pilot.mjs')
-      const series = tag === 'duet' || touch ? ['tailor', 'trace'] : [tag]
+      const series = moth ? [] : tag === 'duet' || touch ? ['tailor', 'trace'] : [tag]
       const play = g.tick.bind(g),
         audio = sfx.play.bind(sfx)
       const cues = [],
@@ -68,7 +73,7 @@ try {
         spans = {}
       sfx.play = (k, ...args) => {
         const src = audio(k, ...args)
-        if (k.startsWith('kn_fw_') || k === 'at_spray')
+        if (k.startsWith('kn_mh_') || k.startsWith('kn_fw_') || k === 'at_spray')
           cues.push([k, f.cast?.t ?? f.result, sfx.ctx.currentTime, !!src])
         return src
       }
@@ -78,7 +83,8 @@ try {
         last = 0
       g.tick = (dt, ...args) => {
         if (!armed || f.state === 'intro') return play(dt, ...args)
-        if (f.state === 'duel' && !active) {
+        if (moth && f.cast?.moth) active = true
+        if (!moth && f.state === 'duel' && !active) {
           if (!start) {
             start = performance.now()
             f.idle = 20
@@ -101,7 +107,13 @@ try {
           f.idle = 1
         }
         if (tag === 'athy' && f.result > 4.56) window.complete = true
-        const step = active && f.cast && (tag === 'duet' || touch) ? pilot(g, false) : [0, 0]
+        const p = f.current
+        let step = [0, 0]
+        if (moth && p && tag !== 'moth-hit' && f.cast.t - p.start > 0.2) {
+          if (!touch && p.kind === 'pinned') {
+            if (p.time - f.cast.t < 0.082 && !g.action) g.press('attack')
+          } else step = pilot(g, false)
+        } else if (!moth && active && f.cast && (tag === 'duet' || touch)) step = pilot(g, false)
         const elapsed = play(dt, ...step)
         const id = f.cast?.id || f.state
         const now = performance.now()
@@ -113,6 +125,9 @@ try {
         return elapsed
       }
       const dest = sfx.ctx.createMediaStreamDestination()
+      const gl = document.querySelector('canvas').getContext('webgl2')
+      const info = gl.getExtension('WEBGL_debug_renderer_info')
+      const device = gl.getParameter(info?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER)
       sfx.output.connect(dest)
       const rec = new MediaRecorder(dest.stream, {
           mimeType: 'audio/webm;codecs=opus',
@@ -131,6 +146,9 @@ try {
                 cues,
                 samples,
                 life: f.life,
+                parry: f.parry,
+                quiet: sfx.quiet,
+                device,
                 state: f.state,
                 begin: window.begin,
               })
@@ -144,7 +162,7 @@ try {
         armed = true
       }
     },
-    [touch, tag],
+    [touch, tag, moth],
   )
   await session.send('Page.startScreencast', {
     format: 'jpeg',
@@ -161,7 +179,16 @@ try {
   const { sound, begin, ...report } = await page.evaluate(() => window.stopRecord())
   assert.deepEqual(errors, [])
   assert.ok(report.cues.length && report.cues.every((c) => c[3]), JSON.stringify(report.cues))
-  if (tag === 'duet' || touch) assert.equal(report.life, 18640)
+  if (tag === 'duet' || touch || tag === 'moth') assert.equal(report.life, 18640)
+  if (moth) {
+    if (tag === 'moth-hit') assert.equal(report.life, 18640 - 1.3 * (2200 + 2510 + 3850))
+    if (tag === 'moth') assert.ok(report.parry > 0)
+    assert.ok(!report.quiet)
+    for (const [at, clip] of [...music, ...strikes.map((row) => [row[0], row[4]])]) {
+      const match = report.cues.filter(([k, t]) => k === 'kn_' + clip && t >= at - 1e-6 && t < at + 0.051)
+      assert.equal(match.length, 1, JSON.stringify([clip, at, report.cues]))
+    }
+  }
   assert.ok(athy ? report.state === 'won' : report.state === 'duel')
   fs.writeFileSync(dir + '/audio.webm', Buffer.from(sound, 'base64'))
   fs.writeFileSync(

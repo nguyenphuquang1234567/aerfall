@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright'
+import { kits } from '../../src/combat.js'
 const dir = 'work/record/kurome/'
 fs.mkdirSync(dir, { recursive: true })
 const b = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal'] })
@@ -36,29 +37,32 @@ try {
     await tap('#hard')
     assert.equal(await page.locator('#hard').getAttribute('aria-pressed'), 'true')
     if (touch) await tap('#normal')
+    // Rift loadouts are selected on the playbill before the duel.
+    assert.equal(await page.locator('#playbill [data-weapon]').count(), kits.length)
+    for (const kit of [...kits, 'nightbloom']) {
+      const button = '#playbill [data-weapon="' + kit + '"]'
+      await tap(button)
+      assert.equal(await page.getAttribute(button, 'aria-pressed'), 'true')
+    }
     await shot('Bill')
     await tap('#enter-rift')
     await page.waitForSelector('[data-play=intro]')
     await tap('#skip-rift')
     await page.waitForSelector('[data-play=duel]')
-    const kits = new Set()
-    for (let i = 0; i < 7; i++) {
-      await tap('#swap')
-      await page.waitForTimeout(160)
-      kits.add(await page.locator('#swap b').textContent())
-    }
-    assert.deepEqual(
-      kits,
-      new Set(['Aporia', 'Cindermaw', 'Vesper', 'Tideglass', 'Nightbloom', 'Skyweaver', 'Viridia']),
-    )
+    assert.equal(await page.locator('#swap b').textContent(), 'Nightbloom')
     await page.waitForSelector('#instruction.active')
     if (touch) await page.waitForTimeout(1280)
     else {
       await page.waitForFunction(
-        () => document.querySelector('#instruction b')?.textContent === 'Three Before Me',
+        () => document.querySelector('#instruction b')?.textContent === 'Death’s-Head Silk',
       )
-      await page.waitForTimeout(4010)
-      await shot('Execution')
+      await page.waitForFunction(() =>
+        document.querySelector('#instruction span')?.textContent.includes('Leave the moth'),
+      )
+      await shot('Dive')
+      await page.waitForFunction(() =>
+        document.querySelector('#instruction span')?.textContent.includes('Strike now'),
+      )
     }
     await tap('.skill.q')
     await page.waitForFunction(

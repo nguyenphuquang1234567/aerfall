@@ -186,7 +186,7 @@ function dispatch(event, data) {
       sfx.thud(0.57)
       return
     }
-    if (event === 'wound' && g.field.cast?.id !== 'heir' && !g.field.cast?.funeral) {
+    if (event === 'wound' && g.field.cast?.id !== 'heir' && !g.field.cast?.funeral && !g.field.cast?.moth) {
       if (g.field.cast?.id === 'lastBow' || g.field.cast?.id === 'alibi') return // the stroke supplies its own transients
       cam.impact(0.73)
       const spell = (folio || garden) && g.field.cast?.id
@@ -222,7 +222,7 @@ function dispatch(event, data) {
       pipe.impact(0.47)
     }
     if (event === 'accent' || event === 'clash') {
-      if ((data.a.id === 'heir' || data.a.funeral) && !data.a.marks[data.i].landed) return
+      if ((data.a.id === 'heir' || data.a.funeral || data.a.moth) && !data.a.marks[data.i].landed) return
       const force = data.a.forces?.[data.i] ?? (data.a.ultimate ? 1.02 : 0.32)
       cam.impact(force)
       if (athy) {
@@ -231,7 +231,7 @@ function dispatch(event, data) {
       }
       if (data.a.id === 'lastBow' || data.a.id === 'alibi') return // these attacks supply their own transients
       pipe.impact(force, false, !ferry && !veil && data.a.id !== 'final')
-      sfx.thud(force * 0.65)
+      if (!data.a.moth) sfx.thud(force * 0.65)
     }
   }
   if (expedition) {
@@ -365,6 +365,7 @@ function start(kit) {
   if (ferry) {
     const opening = params.get('opening')
     if (opening === 'ivory-centipede' || opening === 'stay-with-me') game.field.opener = 'tailor'
+    if (opening === 'deaths-head-silk') game.field.opener = 'moth'
     if (opening === 'room-for-one') game.field.opener = 'trace'
   }
   if (rift) {
@@ -402,7 +403,7 @@ const frame = (dt, draw = true) => {
   elapsed += dt
   if (g.field) g.field.view = cam.yaw
   const sim = g.tick(dt, ...input.read())
-  if (rift && (sfx.story || athy)) sfx.syncStory(g.field.cast)
+  if (rift && (sfx.story || athy || g.field.cast?.moth || sfx.quiet)) sfx.syncStory(g.field.cast)
   // An impact can hold the same pose over multiple display frames. Keep
   // camera recoil and exposure running, reuse the skinned pose, FX buffers
   // and shadow map until the simulation actually advances.

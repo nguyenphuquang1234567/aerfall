@@ -3,7 +3,7 @@ import { funeralFX } from './funeralFX'
 import { sweetFX } from './sweetFX'
 import { kingdomFX } from './kingdomFX'
 import { phantomFX } from './phantomFX'
-import { inkWake, silhouette } from './inkwake'
+import { silhouette } from './inkwake'
 import { duet } from './duet'
 import { sacrament } from './sacrament'
 import { bequest } from './bequest'
@@ -259,7 +259,6 @@ export function retinue(scene, effects, pipe, boss, sister) {
   const funeral = funeralFX(root, silk, pipe, texture, boss, cord)
   const shape = silhouette(boss)
   const signature = signatures(silk, pipe, texture, boss)
-  const guard = inkWake(root, silk, pipe, texture, boss, shape, signature)
   const madness = sweetFX(root, silk, pipe, texture, boss, shape)
   const phantom = phantomFX(silk, pipe, texture, boss, shape)
   const court = kingdomFX(root, silk, pipe, texture)
@@ -311,11 +310,9 @@ export function retinue(scene, effects, pipe, boss, sister) {
     curtain(f, reduced)
     tip.copy(boss.tip).sub(root.position)
     spectacle.update(f, reduced)
-    const holy = a?.id === 'sisters',
-      march = a?.id === 'retainers'
+    const holy = a?.id === 'sisters'
     court(f, reduced, tip, camera)
     funeral(f, reduced)
-    guard(f, reduced, camera)
     phantom(f, reduced)
     madness(f, reduced, camera)
     signature.update(f, camera, reduced)
@@ -323,7 +320,7 @@ export function retinue(scene, effects, pipe, boss, sister) {
     rite?.(f, camera, holy, reduced)
     if (a?.id === 'sisters' && !blades) blades = duet(silk, pipe, boss, texture, cord)
     blades?.(f, reduced, camera)
-    if (holy || march || a?.funeral || a?.id === 'heir' || a?.id === 'kingdom' || a?.id === 'phantom') {
+    if (holy || a?.moth || a?.funeral || a?.id === 'heir' || a?.id === 'kingdom' || a?.id === 'phantom') {
       ground(null, null, reduced)
       fade(null, null, reduced)
       burst(null, -1, false)

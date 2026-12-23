@@ -156,10 +156,11 @@ export function harbour(scene, assets) {
         waltz: { value: new T.Vector3() },
         stone: { value: assets.stone },
         feet: { value: new T.Vector4() },
+        shade: { value: new T.Vector4() },
       },
       vertexShader:
         'varying vec2 v;void main(){v=position.xy*vec2(1,-1);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: `varying vec2 v;uniform sampler2D stone;uniform vec4 feet;uniform vec3 waltz;uniform float time,wake,sun,night,hush;
+      fragmentShader: `varying vec2 v;uniform sampler2D stone;uniform vec4 feet,shade;uniform vec3 waltz;uniform float time,wake,sun,night,hush;
  float line(float d,float w){float a=max(.006,fwidth(d)*.69);return 1.-smoothstep(w-a,w+a,abs(d));}
  void main(){
  float r=length(v),a=atan(v.x,v.y),s=floor(v.x*1.6);
@@ -201,7 +202,15 @@ export function harbour(scene, assets) {
    float trace=exp(-abs(r-6.14)*.42)*(.09+fluted*.41);
    c+=vec3(1.38,.512,.117)*waltz.x*(.46*wick*fluted+trace*waltz.z)*(.53+.49*grain);
  }
- c*=1.-.61*exp(-3.*min(dot(v-feet.xy,v-feet.xy),dot(v-feet.zw,v-feet.zw)));
+ vec2 caster=v-feet.xy;
+ float shadeBoss=.61*exp(-3.*dot(caster,caster));
+ if(shade.w>0.){
+   vec2 q=vec2(abs(dot(caster,shade.xy)),dot(caster,vec2(-shade.y,shade.x)));
+   vec2 lobe=vec2((q.x-2.58*shade.z)/(.67+shade.z),q.y+.29*q.x-.25);
+   float overhang=.42*exp(-dot(lobe,lobe))+.26*exp(-dot(caster,caster)*.41);
+   shadeBoss=mix(shadeBoss,overhang,shade.w);
+ }
+ c*=1.-max(shadeBoss,.61*exp(-3.*dot(v-feet.zw,v-feet.zw)));
  gl_FragColor=vec4(c,1.);}`,
     }),
     world,
@@ -286,7 +295,7 @@ export function harbour(scene, assets) {
       mark = f.current || a?.marks[a.fired - 1]
     const age = mark ? a.t - mark.time : 10
     hush.value =
-      mark && !mark.canceled && a.id !== 'heir' && a.id !== 'retainers'
+      mark && !mark.canceled && a.id !== 'heir' && a.id !== 'moth'
         ? smooth(-0.63, -0.096, age) * (1 - smooth(0.014, 0.59, age))
         : 0
     lantern.color.setScalar(1 - 0.974 * u - 0.19 * (1 - u) * hush.value)
@@ -312,6 +321,19 @@ export function harbour(scene, assets) {
       f.x * co - f.z * si,
       f.z * co + f.x * si,
     )
+    // Soften the contact shadow and project the outstretched pair on
+    // the wood, beneath the warnings, without a second shadow map.
+    const shade = deck.material.uniforms.shade.value
+    shade.w = 0
+    if (a?.moth) {
+      let spread = 0.91
+      for (let i = 0; i < a.beats.length; i++) {
+        const d = a.t - a.beats[i]
+        const beat = smooth(-0.2, 0, d) - smooth(0.08, 0.47, d)
+        spread += beat * (i % 2 ? -0.49 : 0.2)
+      }
+      shade.set(cos(f.yaw), -sin(f.yaw), spread, smooth(0.54, 1.06, a.t) - smooth(5.39, 5.97, a.t))
+    }
     floaters.rotation.y = f.clock * 0.021
     floaters.position.y = 0.076 * sin(f.clock * 2) + wake.value * 0.7
     lamps.position.y = -u * (1.18 + 3.07 * smooth(0, 0.85, t) * (1 - smooth(20.94, 21.8, t)))

@@ -156,7 +156,7 @@ export function director(camera) {
       // parry and recovery even when Kurome ends up behind the player.
       const keepHeading =
         (field?.athy && field?.cast?.id === 'foil' || field?.cast?.funeral ||
-          field?.cast?.id === 'retainers' ||
+          field?.cast?.id === 'moth' ||
           field?.cast?.id === 'phantom' ||
           field?.cast?.id === 'heir') &&
         id !== 'r'

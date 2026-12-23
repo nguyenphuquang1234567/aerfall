@@ -1,5 +1,4 @@
-import { salvo } from './salvo'
-import { puppetHands } from './puppetHands'
+import { mothFX } from './mothFX'
 import * as T from 'three'
 import { filigree } from './filigree'
 import { lycoris } from './lycoris'
@@ -19,10 +18,7 @@ export function signatures(silk, pipe, grain, boss) {
   }
   const pen = filigree(root, u, touch)
   const bloom = lycoris(root, u, pen, pipe, boss, touch)
-  const knots = Array.from({ length: 3 }, () => [new T.Vector3(), new T.Vector3(), new T.Vector3()])
-  const tips = Array.from({ length: 3 }, () => new T.Vector3())
-  const hands = puppetHands(root, u, pen, knots, touch)
-  const strikes = salvo(root, u, pen, boss, pipe, tips, touch)
+  const moth = mothFX(root, u, pen, pipe, boss, touch)
   function dispose() {
     silk.removeEventListener('removed', dispose)
     root.removeFromParent()
@@ -35,16 +31,15 @@ export function signatures(silk, pipe, grain, boss) {
   silk.addEventListener('removed', dispose)
   function update(f, camera, reduced) {
     const a = f.cast
-    const live = a?.id === 'heir' || a?.id === 'retainers'
+    const live = a?.id === 'heir' || !!a?.moth
     if (!live && !root.visible) return
     root.visible = live
     u.clock.value = a?.t ?? 0
     u.quiet.value = +reduced
     pen.begin(camera)
     bloom(f, camera, reduced)
-    hands(a, reduced)
-    strikes(f, reduced)
+    moth(f, camera, reduced)
     pen.finish()
   }
-  return { knots, tips, update }
+  return { update }
 }

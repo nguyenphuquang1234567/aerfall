@@ -18,7 +18,7 @@ const scores = new Map([
   ['kn_sm_taste', ['heir', .06]],
   ['kn_sm_again', ['heir', 6.71]],
   ['kn_fw_wake', ['trace', .05]],
-  ['kn_tomb', ['retainers', .48]],
+  ['kn_mh_sigh', ['moth', .28]],
   ['kn_heirloom', ['sisters', 0]],
   ['kn_waltz', ['ball', 4.05]],
   ['kn_requiemarmy', ['kingdom', 0]],
@@ -143,8 +143,8 @@ export class Sound {
         k === 'ks_reed' ||
         k === 'ap_binary' ||
         k === 'ap_swish' ||
-        k === 'kn_rush' ||
-        k === 'kn_heave' ||
+        k === 'kn_mh_sweep' ||
+        k === 'kn_mh_flock' ||
         k === 'n_flight' ||
         k === 'n_surge' ||
         k === 'y_flit' ||
@@ -167,7 +167,19 @@ export class Sound {
     if (k === this.bedName) this.windLevel = gain.gain
     if (loop) src.level = gain.gain
     gain.gain.value = vol
-    src.connect(gain).connect(p).connect(k === 's_lock' || k === 's_rend' || k === 'at_breakwater' || k === 'at_chime' || k === 'at_masonry' || k === 'at_prism' || k === 'at_end' || k === 'at_coda' || k === 'at_shatter' || k === 'at_riposte' ? this.mix : this.room)
+    const dry =
+      k === 'kn_mh_pin' ||
+      k === 's_lock' ||
+      k === 's_rend' ||
+      k === 'at_breakwater' ||
+      k === 'at_chime' ||
+      k === 'at_masonry' ||
+      k === 'at_prism' ||
+      k === 'at_end' ||
+      k === 'at_coda' ||
+      k === 'at_shatter' ||
+      k === 'at_riposte'
+    src.connect(gain).connect(p).connect(dry ? this.mix : this.room)
     if (scores.has(k)) {
       const [id,at]=scores.get(k)
       this.story = {
@@ -197,7 +209,13 @@ export class Sound {
   // The orchestra follows simulated time even through player hit stops.
   // Suspend already freezes the audio clock on pause.
   syncStory(cast) {
-    this.setVacuum((cast?.id === 'swan' && cast.t >= lastNote - 0.12 && cast.t < lastNote) || (cast?.id === 'alibi' && cast.t >= 10.45 && cast.t < execution) || (cast?.id === 'palace' && cast.t >= 15.06 && cast.t < 15.28) || (cast?.id === 'verdict' && cast.t >= 16.68 && cast.t < 17.05))
+    this.setVacuum(
+      (cast?.moth && cast.t >= cast.beats[4] - 0.097 && cast.t < cast.beats[4]) ||
+      (cast?.id === 'swan' && cast.t >= lastNote - 0.12 && cast.t < lastNote) ||
+      (cast?.id === 'alibi' && cast.t >= 10.45 && cast.t < execution) ||
+      (cast?.id === 'palace' && cast.t >= 15.06 && cast.t < 15.28) ||
+      (cast?.id === 'verdict' && cast.t >= 16.68 && cast.t < 17.05),
+    )
     const music = this.story
     if (!music) return
     const now = this.ctx.currentTime
@@ -209,7 +227,7 @@ export class Sound {
     }
     // The player can start an ultimate during either spoken line. Hold the
     // phrase at its current sample instead of playing the onset repeatedly.
-    if (music.id === 'heir' || music.k === 'kn_fw_wake') {
+    if (music.id === 'heir' || music.id === 'moth' || music.k === 'kn_fw_wake') {
       const stalled = music.position === cast.t
       if (stalled !== !!music.held) {
         music.src.playbackRate.value = stalled ? 0 : 1

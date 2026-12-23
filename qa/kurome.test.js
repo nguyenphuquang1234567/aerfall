@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Kurome, moves, danger } from '../src/kurome/duel.js'
 import { spine } from '../src/kurome/funeral.js'
-import { lock, cross } from '../src/kurome/retainers.js'
+import { eyeOffset } from '../src/kurome/moth.js'
 import { pilot } from './kurome/pilot.mjs'
 import { kits } from '../src/combat.js'
 function round(kit, hard = false) {
@@ -407,7 +407,7 @@ test('Hard locks at all three thresholds and releases the sister only after thre
   f.enter(g)
   f.begin(g)
   assert.equal(g.maxLife, 238500)
-  assert.equal(f.select(g), 'retainers')
+  assert.equal(f.select(g), 'moth')
   f.life = 99999
   for (const [id, fraction] of [
     ['ball', 0.68],
@@ -438,110 +438,89 @@ test('An untouched ritual keeps all threads, narrows the refuge and grants no op
   assert.equal(f.open, 0)
 })
 
-test('The three graves are distinct and the four contacts use the original player lock', () => {
-  for (const kit of kits) {
-    const { g, f } = round(kit)
-    f.conduct(g, 'retainers')
-    const a = f.cast
-    assert.equal(a.ultimate, false)
-    assert.equal(a.graves.length, 3)
-    const hp = f.life
-    for (const [i, beat] of a.beats.entries()) {
-      until(g, () => !!f.current)
-      const p = f.current
-      assert.equal(p.index, i)
-      assert.ok(danger(p, p.x, p.z))
-      if (i === 1) {
-        assert.equal(danger(p, p.sx, p.sz), false)
-        assert.equal(danger(p, p.sx - p.s, p.sz - p.c), false)
-      }
-      until(g, () => a.t >= beat - 0.025)
-      const life = f.life
-      until(g, () => a.fired > i)
-      assert.equal(life - f.life, p.damage)
-      assert.equal(p.landed, true)
-      assert.deepEqual([p.hitX, p.hitZ], [f.x, f.z])
-      if (i < 3) assert.ok(g.stop > 0 && g.stop <= 0.045)
-      assert.equal(f.current, undefined)
-      assert.ok(a.t - beat < 0.018)
+test('The two wingbeats punish the exact refuge they just offered', () => {
+  const { g, f, events } = round(kits[0], true)
+  f.conduct(g, 'moth')
+  const a = f.cast
+  until(g, () => !f.cast)
+  assert.equal(a.ultimate, false)
+  assert.equal(a.fired, 5)
+  assert.deepEqual(
+    a.marks.map((p) => !!p.landed),
+    [true, false, true, false, true],
+  )
+  assert.equal(f.life, 18640 - 1.3 * (2200 + 2510 + 3850))
+  for (const i of [0, 2]) {
+    const p = a.marks[i],
+      next = a.marks[i + 1]
+    assert.deepEqual([p.x, p.z, p.yaw], [next.x, next.z, next.yaw])
+    for (const side of [-1, 1]) {
+      const u = i === 2 ? side * eyeOffset : 0,
+        x = p.x + p.c * u,
+        z = p.z - p.s * u
+      assert.equal(danger(p, x, z), false)
+      assert.equal(danger(next, x, z), true)
     }
-    assert.equal(hp - f.life, 8500)
-    until(g, () => f.recovering)
-    assert.ok(f.oz > f.z)
-    assert.ok(a.length - a.t > 0.865)
   }
+  const played = events.filter(([k, d]) => k === 'cue' && d[0].startsWith('kn_mh_')).map(([, d]) => d[0])
+  assert.equal(played.length, a.music.length + a.beats.length + 3)
+  assert.equal(played.filter((k) => k === 'kn_mh_wound').length, 3)
 })
-test('Three Before Me can be walked out of at the rail and on the inside', () => {
-  for (const hz of [30, 60, 120])
-    for (const angle of [0, 0.87, 2.3, -1.32])
-      for (const r of [1.85, 3.25, 8.2, 13.43]) {
-        const { g, f } = round(kits[0])
-        f.move(g, 0, 0)
-        f.x = g.x = r * Math.sin(angle)
-        f.z = g.z = r * Math.cos(angle)
-        f.conduct(g, 'retainers')
-        const a = f.cast
-        while (f.cast) {
-          g.tick(1 / hz, ...pilot(g, false))
-          assert.equal(g.action, null)
-          assert.equal(g.stop, 0, 'A miss must not arrest player movement')
-          assert.ok(Math.hypot(f.ox, f.oz) <= 13.501)
-        }
-        assert.equal(f.life, 18640, 'rim ' + [hz, angle, r])
-        assert.equal(a.fired, 4)
-        assert.ok(a.marks.every((p) => !p.landed))
-      }
-})
-test('The finishing draw takes a short step back, crosses the lock on time and stops inside the rail', () => {
-  for (const [origin, target] of [
-    [0, 0.4],
-    [12.9, 13.5],
-    [-13.3, -13],
-  ]) {
-    const p = { index: 3, x: 0, z: target, time: moves.retainers.beats[3] }
-    const a = { origin: { x: 0, z: origin }, view: 0, marks: [null, null, null, p] }
-    lock(p, a)
-    assert.ok(Math.abs(p.sz - Math.max(-13.5, target - 3.14)) < 1e-6)
-    let z = origin
-    const field = {
-      move(_, x, next) {
-        assert.ok(Math.abs(x) < 1e-6 && Math.abs(next) <= 13.500001)
-        z = next
-      },
-    }
-    for (let ms = -340; ms <= 110; ms += 5) {
-      const before = z
-      a.t = p.time + ms / 1000
-      cross(field, null, a)
-      assert.ok(ms <= -180 ? z <= before + 1e-6 : z >= before - 1e-6)
-      if (ms === 0) assert.ok(Math.abs(z - target) < 1e-6)
-    }
-    assert.ok(a.landed)
-    assert.ok(Math.abs(z - Math.min(13.5, target + 2.15)) < 1e-6)
-  }
-})
-test('A fresh attack meets the pike or the blade on every kit, a held attack does not', () => {
+test('The moth has a walking route from the rail and from melee, with time to react', () => {
   for (const kit of kits)
-    for (const i of [0, 3])
-      for (const early of [false, true]) {
-        const { g, f } = round(kit)
-        f.conduct(g, 'retainers')
-        const a = f.cast
-        until(g, () => a.t >= a.beats[i] - (early ? 0.23 : 0.076))
-        const life = f.life
-        g.press('attack')
-        until(g, () => a.fired > i)
-        assert.equal(!!a.marks[i].parried, !early)
-        if (!early) assert.equal(a.marks[i].landed, true)
-        // A lunging basic can physically leave the lane even if too early.
-        const inside = danger(a.marks[i], f.x, f.z)
-        assert.equal(life - f.life, early && inside ? a.marks[i].damage : 0)
-      }
+    for (const hz of [30, 60, 120])
+      for (const angle of [0, 0.87, 2.3, -1.32, 3.14])
+        for (const r of [1.85, 8.2, 13.43]) {
+          const { g, f } = round(kit, true)
+          f.move(g, 0, 0)
+          f.x = g.x = r * Math.sin(angle)
+          f.z = g.z = r * Math.cos(angle)
+          f.view = angle * 0.44
+          if (r < 10) f.serial = 1
+          f.conduct(g, 'moth')
+          const a = f.cast
+          while (f.cast) {
+            const p = f.current
+            const [x, z] = p && a.t - p.start >= 0.2 ? pilot(g, false) : [0, 0]
+            g.tick(1 / hz, x, z)
+            assert.equal(g.action, null)
+            assert.equal(g.stop, 0, [kit, hz, angle, r, p?.kind])
+            assert.ok(Math.hypot(f.ox, f.oz) <= 13.501)
+          }
+          assert.equal(f.life, 18640, [kit, hz, angle, r])
+          assert.equal(a.fired, 5)
+          assert.ok(a.marks.every((p) => !p.landed))
+          const eyes = a.marks[2]
+          for (const x of [-eyeOffset, eyeOffset])
+            assert.ok(Math.hypot(eyes.x + eyes.c * x, eyes.z - eyes.s * x) <= 12.83)
+          const hit = a.marks[4]
+          assert.ok(Math.abs(Math.hypot(hit.x - hit.tx, hit.z - hit.tz) - 1.19) < 1e-6)
+        }
+})
+test('The moth commits its dive before a dodge and accepts a fresh parry from every kit', () => {
+  for (const kit of kits)
+    for (const early of [false, true]) {
+      const { g, f } = round(kit, true)
+      f.conduct(g, 'moth')
+      const a = f.cast
+      until(g, () => f.current?.kind === 'pinned')
+      const p = f.current,
+        lock = [p.x, p.z, p.tx, p.tz, p.yaw]
+      until(g, () => a.t >= p.time - (early ? 0.23 : 0.076))
+      const life = f.life
+      g.press('attack')
+      until(g, () => a.fired === 5)
+      assert.deepEqual([p.x, p.z, p.tx, p.tz, p.yaw], lock)
+      assert.equal(!!p.parried, !early)
+      assert.ok(Math.hypot(p.tx - f.ox, p.tz - f.oz) < 0.001)
+      assert.equal(life - f.life, early && danger(p, f.x, f.z) ? Math.round(p.damage * 1.3) : 0)
+      assert.ok(a.length - a.t > 1.06)
+    }
 })
 test('Breaking the summoner before a blow cancels all pending impacts', () => {
-  for (const at of [0.54, 1.72, 2.46, 3.24, 4.27, 4.53]) {
+  for (const at of [0.54, 1.72, 2.46, 3.24, 4.27, 4.53, 5.44, 5.88]) {
     const { g, f, events } = round(kits[1])
-    f.conduct(g, 'retainers')
+    f.conduct(g, 'moth')
     until(g, () => f.cast.t >= at)
     const life = f.life,
       n = f.cast.fired

@@ -10,7 +10,7 @@ import {
   inCut,
   phantomStep,
 } from './phantom.js'
-import { blows, riseAt, muster, lock, inReach, cross } from './retainers.js'
+import * as moth from './moth.js'
 import { vows, cues, verses, inscribe, bound, listen, dancerPose } from './bond.js'
 import { BossRift, Theatre, rim } from '../rift/duel.js'
 import { smooth, clamp, turn } from '../combat.js'
@@ -30,22 +30,7 @@ function score(name, length, orders, music, ultimate = false) {
   }
 }
 export const moves = {
-  retainers: score('Three Before Me', 5.48, blows, [
-    [0.09, 'draw', 0.44],
-    [0.46, 'plant', 0.85],
-    [0.48, 'tomb', 0.4],
-    ...riseAt.map((t, i) => [t, 'unfold', 0.53, 1.21 - 0.18 * i, [-0.48, 0.48, 0.11][i]]),
-    [1.51, 'rush', 0.57, 1.22, -0.46],
-    [1.97, 'dust', 0.34, 1.26],
-    [2.24, 'heave', 0.66, 1, 0.42],
-    [2.7, 'dust', 0.38, 0.87],
-    [2.84, 'vaultaxe', 0.51],
-    [3.48, 'dust', 0.36],
-    [3.56, 'reel', 0.61],
-    [4.005, 'draw', 0.59, 1.34],
-    [4.16, 'rush', 0.75, 0.81, 0.58],
-    [4.62, 'dust', 0.51, 0.77],
-  ]),
+  moth: score(moth.name, moth.duration, moth.strikes, moth.music),
   sisters: score('Eternal Sisterhood', 36.8, vows, cues, true),
   heir: score('Sweet Madness', sweet.duration, sweet.cuts, sweet.music),
   tailor: score(centipede.name, centipede.length, centipede.orders, centipede.music),
@@ -87,9 +72,9 @@ export const moves = {
   kingdom: score('Kingdom of the Dead', 16.62, campaign, marchMusic, true),
 }
 export const sounds =
-  'hush silver iaido velvet scissor snip key tick glass breath needle silk dancers waltz shoe chime fall pull loom palm pluck cutoff bye plant tomb unfold pike scythe axe reel verdict dust draw rush heave vaultaxe heirloom carmine ivory harrow coronet spindle'
+  'hush silver iaido velvet scissor snip key tick glass breath needle silk dancers waltz shoe chime fall pull loom palm pluck cutoff bye heirloom carmine ivory harrow coronet spindle'
     .split(' ')
-    .concat(phantomClips, kingdomSounds, sweet.sweetClips, funeral.clips)
+    .concat(phantomClips, kingdomSounds, sweet.sweetClips, funeral.clips, moth.clips)
     .map((k) => 'kn_' + k)
 const cue = (g, k, vol = 0.57, rate = 1, pan = 0) => g.emit('cue', ['kn_' + k, vol, rate, pan])
 const pt = (x, z) => ({ x, z })
@@ -103,10 +88,7 @@ function near(p, x, z) {
   return hypot(x - p.x, z - p.z)
 }
 export const directions = {
-  pierce: 'Sidestep or attack on contact',
-  reap: 'Step inside the sweep',
-  inter: 'Leave the landing site',
-  execute: 'Sidestep or attack on contact',
+  ...moth.advice,
   ...verses,
   ...sweet.advice,
   ...funeral.advice,
@@ -123,16 +105,12 @@ export const directions = {
 export function danger(p, x, z) {
   if (!p || p.canceled) return false
   const d = near(p, x, z)
+  if (p.moth) return moth.inside(p, x, z)
   if (p.funeral) return funeral.inside(p, x, z)
   if (p.kingdom) return condemned(p, x, z)
   if (p.sweet) return sweet.inReach(p, x, z)
   if (p.phantom) return inCut(p, x, z)
   switch (p.kind) {
-    case 'pierce':
-    case 'reap':
-    case 'inter':
-    case 'execute':
-      return inReach(p, x, z)
     case 'write':
     case 'read':
     case 'scissors':
@@ -197,6 +175,11 @@ function order(f, g, a, i) {
     a.marks.push(p)
     return
   }
+  if (a.moth) {
+    moth.lock(p, a, f)
+    a.marks.push(p)
+    return
+  }
   if (a.funeral) {
     funeral.lock(p, a, g)
     a.marks.push(p)
@@ -209,12 +192,6 @@ function order(f, g, a, i) {
     return
   }
   switch (kind) {
-    case 'pierce':
-    case 'reap':
-    case 'inter':
-    case 'execute':
-      lock(p, a)
-      break
     case 'write':
     case 'read':
     case 'scissors':
@@ -237,7 +214,7 @@ function order(f, g, a, i) {
   }
   a.marks.push(p)
 }
-const normals = ['heir', 'tailor', 'trace', 'phantom', 'retainers']
+const normals = ['heir', 'tailor', 'trace', 'phantom', 'moth']
 class Opera extends Theatre {
   kurome = true
   leap = null // Retained for replay readers. This slot now travels via locked steps.
@@ -270,7 +247,7 @@ class Opera extends Theatre {
     // a timed passage or push a stationary player into a locked strike.
     if (
       (this.cast?.funeral && this.cast.t < this.cast.beats[3] + 0.25) ||
-      (this.cast?.id === 'retainers' && this.cast.t >= 4.14 && this.cast.t < 4.6) ||
+      (this.cast?.moth && this.cast.t >= 0.52 && this.cast.t < this.cast.beats[4] + 0.25) ||
       (this.cast?.id === 'heir' && this.cast.t >= 1.89 && this.cast.t < 6.08) ||
       (this.cast?.id === 'phantom' && this.cast.t >= 0.415 && this.cast.t < 3.1) ||
       this.cast?.id === 'sisters' ||
@@ -303,7 +280,8 @@ class Opera extends Theatre {
     }
     // The optional shortcut sets only the opener. Register it normally
     // so neither mode can immediately repeat it after the recovery.
-    if (this.opener && !this.history.length) n = normals.indexOf(this.opener)
+    if (this.opener && !this.history.length && (this.opener !== 'moth' || g.hard))
+      n = normals.indexOf(this.opener)
     this.history.unshift(normals[n])
     this.history.length = min(2, this.history.length)
     this.counters[n]++
@@ -344,7 +322,7 @@ class Opera extends Theatre {
       a.origin = pt(this.ox, this.oz)
     }
     if (id === 'tailor' || id === 'trace') funeral.begin(a, this, g.hard)
-    if (id === 'retainers') muster(a, this)
+    if (id === 'moth') moth.begin(a, this)
     if (id === 'sisters') {
       a.choice = this.x * cos(a.view) - this.z * sin(a.view) < 0 ? -1 : 1
       a.ku = dancerPose(a, false, {})
@@ -415,14 +393,15 @@ class Opera extends Theatre {
     if (a.id === 'kingdom') advance(this, g, a)
     // Announce the next entry in advance. The bright mark is always the
     // only armed edge, even if two targets have already been committed.
-    if (phantom || madness || a.funeral) {
+    if (phantom || madness || a.funeral || a.moth) {
       while (a.marks.length < a.orders.length) {
         const j = a.marks.length,
           row = a.orders[j]
         if (a.t < row[0] - row[2]) break
         order(this, g, a, j)
       }
-      if (a.funeral) funeral.advance(this, g, a)
+      if (a.moth) moth.advance(this, g, a)
+      else if (a.funeral) funeral.advance(this, g, a)
       else if (madness) sweet.advance(this, g, a, dt)
       else phantomStep(this, g, a, dt)
     }
@@ -432,16 +411,16 @@ class Opera extends Theatre {
         ? cueSide(a.marks[pan], this.view ?? a.view)
         : a.id === 'kingdom'
           ? (pan ?? 0) * a.sign * cos((this.view ?? a.view) - a.view)
-          : a.funeral
+          : a.funeral || a.moth
             ? (pan ?? 0) * a.sign * cos(a.view - (this.view ?? a.view))
-            : a.id === 'retainers' || madness
+            : madness
               ? (pan ?? 0) * a.sign
               : 0
       cue(g, name, v, rate, side)
     }
     const i = a.fired,
       o = a.orders[i]
-    if (!phantom && !madness && !a.funeral && o && !this.current && a.t >= o[0] - o[2])
+    if (!phantom && !madness && !a.funeral && !a.moth && o && !this.current && a.t >= o[0] - o[2])
       order(this, g, a, i)
     const p = this.current
     if (a.id === 'sisters') {
@@ -450,23 +429,17 @@ class Opera extends Theatre {
       dancerPose(a, true, a.sis)
       this.move(g, body.x, body.z)
     }
-    if (a.id === 'retainers') cross(this, g, a)
     const face =
       a.id === 'sisters'
         ? a.ku.yaw +
           PI * (1 - smooth(2.4, 3.62, a.t) + smooth(25.35, 27.02, a.t) - smooth(35.86, 36.8, a.t))
-        : a.id === 'retainers'
-          ? a.t < 3.94
-            ? a.yaw
-            : a.t < 4.91
-              ? (a.marks[3]?.yaw ?? a.yaw)
-              : atan2(g.x, g.z)
-          : a.id === 'kingdom'
-            ? a.view
-            : a.id === 'ball'
-              ? dancer(a, a.t)
-              : atan2(g.x, g.z)
-    if (!phantom && !madness && !a.funeral) this.yaw = turn(this.yaw, face, 1 - Math.exp(-dt * 8))
+        : a.id === 'kingdom'
+          ? a.view
+          : a.id === 'ball'
+            ? dancer(a, a.t)
+            : atan2(g.x, g.z)
+    if (!phantom && !madness && !a.funeral && !a.moth)
+      this.yaw = turn(this.yaw, face, 1 - Math.exp(-dt * 8))
     if (madness) {
       const strike = p && a.t >= p.time
       const blade = strike ? p : a.marks[i - 1]
@@ -481,7 +454,7 @@ class Opera extends Theatre {
       a.fired++
       if (!p.canceled) {
         const safe = !danger(p, this.x, this.z)
-        if (!a.funeral) g.emit('accent', { a, i })
+        if (!a.funeral && !a.moth) g.emit('accent', { a, i })
         if (p.kingdom)
           cue(
             g,
@@ -490,6 +463,7 @@ class Opera extends Theatre {
             i === 4 ? 0.89 : 1,
             i === 3 || i === 4 ? p.side * 0.48 * cos((this.view ?? a.view) - a.view) : 0,
           )
+        else if (a.moth) cue(g, p.hit, i === 4 ? 0.98 : 0.79, i === 2 ? 0.89 : 1)
         else if (phantom) cue(g, p.hit, i === 4 ? 0.97 : 0.78, 1, -cueSide(p, this.view ?? a.view) * 0.44)
         else cue(g, p.hit, 0.82, 1.02 - i * 0.017, clamp((p.x - this.x) * 0.03, -0.33, 0.33))
         if (p.kind === 'fold') a.kept = this.x * sin(p.yaw) + this.z * cos(p.yaw) >= 0 ? 1 : -1
@@ -511,7 +485,7 @@ class Opera extends Theatre {
           // A freshly timed basic attack meets the blade with any weapon.
           const hand = g.action
           if (
-            (phantom || p.kind === 'pierce' || p.kind === 'execute') &&
+            (phantom || p.kind === 'pinned') &&
             hand &&
             ['a', 'b', 'c'].includes(hand.id) &&
             hand.t <= 0.13
@@ -534,21 +508,19 @@ class Opera extends Theatre {
             p.landed = true
             g.stop = max(g.stop, i === 4 ? 0.054 : 0.009)
           }
-          if (a.id === 'retainers' && this.life && (this.life < before || p.parried)) {
-            // The weapon stays on its locked path. Pin the contact flecks
-            // to where the hero was struck, even on a glancing hit.
+          if (a.moth && (this.life < before || p.parried)) {
             p.landed = true
             p.hitX = this.x
             p.hitZ = this.z
-            if (i < 3) g.stop = max(g.stop, i === 0 ? 0.019 : i === 1 ? 0.027 : 0.044)
+            if (this.life) g.stop = max(g.stop, i === 4 ? 0.06 : 0.018)
+            if (!p.parried) cue(g, 'mh_wound', i === 4 ? 0.77 : 0.55, 1.1 - i * 0.065)
           }
         }
-        if (a.funeral) g.emit('accent', { a, i })
+        if (a.funeral || a.moth) g.emit('accent', { a, i })
         if (!this.life) return
       }
       a.hint =
-        (a.funeral || phantom || a.id === 'kingdom' || (a.id === 'retainers' && !p?.parried)) &&
-        a.fired === a.beats.length
+        (a.funeral || phantom || a.id === 'kingdom' || a.moth) && a.fired === a.beats.length
           ? 'Strike now'
           : p?.parried
             ? 'Parried'
