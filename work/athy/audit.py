@@ -2,7 +2,9 @@
 
 from glb import GLB, base, np
 from hashlib import sha256
+from io import BytesIO
 from pathlib import Path
+from PIL import Image
 from scipy.io import wavfile
 
 a = GLB("public/assets/athanasia.glb")
@@ -79,6 +81,31 @@ bv = a.doc["bufferViews"][im["bufferView"]]
 png = a.data[bv["byteOffset"] : bv["byteOffset"] + bv["byteLength"]]
 print(sha256(png).hexdigest())
 assert png == base.with_name("Athanasia-BaseColor-4K.png").read_bytes()
+assert png in original.data
+assert png in GLB(base.with_name("Athanasia-4K-PBR.glb")).data
+
+# Measure the unlit atlas at triangle centres. The previous projected
+# finger outlines reached 60 or less in green on both hands. Check the wrist
+# and palm on matching sides so the softer palm tint stays intentional.
+with Image.open(BytesIO(png)) as image:
+    assert image.size == (4096, 4096)
+    rgb = np.asarray(image)
+xyz = p[reference].mean(axis=1)
+ny = a.a("NORMAL")[reference, 1].mean(axis=1)
+uv = (a.a("TEXCOORD_0")[reference].mean(axis=1) * 4096).astype(int)
+samples = rgb[uv[:, 1], uv[:, 0]]
+for side, sign in (("Left", 1), ("Right", -1)):
+    x = sign * xyz[:, 0]
+    hand = x > 0.585
+    assert hand.sum() > 1200 and samples[hand, 1].min() >= 128, side
+    wrist = hand & (x < 0.615)
+    palm = (x > 0.630) & (x < 0.690) & (xyz[:, 2] < 0.140)
+    for direction in (-1, 1):
+        facing = ny * direction > 0.6
+        w = np.median(samples[wrist & facing], axis=0)
+        h = np.median(samples[palm & facing], axis=0)
+        print(side, "wrist and hand RGB", w, h)
+        assert np.max(abs(w - h)) <= 12, side
 print("size", Path("public/assets/athanasia.glb").stat().st_size)
 audio = []
 for p in Path("public/sfx").glob("at_*.wav"):

@@ -159,16 +159,6 @@ export function princess(scene, model, touch) {
       *smoothstep(.065,.091,bindPos.z)*(1.-smoothstep(.078,.105,abs(bindPos.x)));
     base=mix(base,skin,fade);
   }
-  // The source has a squared-off painted shadow on each wrist. Feather
-  // the shadow inside the sleeve, keeping the lace and finger details.
-  float wrist=abs(bindPos.x);
-  if (wrist>.513 && wrist<.674 && bindPos.y>.4) {
-    float radius=length(bindPos.yz-vec2(.477,.100));
-    float skin=1.-smoothstep(.030,.034,radius);
-    float fade=smoothstep(.513,.552,wrist)*(1.-smoothstep(.598,.674,wrist));
-    float light=smoothstep(.457,.491,bindPos.y)*smoothstep(.508,.594,wrist);
-    base=mix(base,mix(vec3(.82,.43,.407),vec3(.977,.83,.758),light),skin*fade);
-  }
   outgoingLight=mix(base,base*shade + edge*(vec3(.24,.15,.056)+atRim*vec3(.64,1.29,1.8)) + vec3(.87,.33,.1)*atHit,mask);
   ${stain}
   #include <opaque_fragment>`,

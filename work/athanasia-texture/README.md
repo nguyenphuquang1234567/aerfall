@@ -1,6 +1,6 @@
 # Athanasia
 
-Open [the standalone viewer](result/Athanasia-3D.html) or [the file guide](result/README.txt). This is a texture pass for the supplied 300k Meshy remesh. No animation, rig or game content is modified.
+Open [the standalone viewer](result/Athanasia-3D.html) or [the file guide](result/README.txt). The 300k Meshy remesh and the rigged game asset share a 4K base color. The texture pass preserves the rig and animation.
 
 ## Rebuild locally from cached images
 
@@ -30,5 +30,6 @@ The shared Nano Banana 3 client lives in ../nemi-texture/gemini.mjs. Generation 
 5. polish.py and tresses.py correct jaw, lining, stocking and hair problems found in the first turnarounds. deliver.py matches iris hue to the sheet. export.py fills UV gutters, embeds PNG and preserves the original normal mapping on UV1.
 
 6. earrings.py clears the earlier lobe and hair projections and reprojects only the four pendant color charts in a dedicated strip of the same atlas. A second glTF primitive holds two sapphire studs and two oval links. The original 300,000 triangles remain intact. check_earrings.py checks the new closed surfaces and tests contact between all three interfaces on each side against the exported triangles. The additional primitive shares the color texture and has no normal map.
+7. Before export.py fills UV gutters, [hand_skin.py](hand_skin.py) shades both hands in the original mesh pose. It follows the angled cuff, finger valleys and nail beds across UV boundaries. The game no longer paints a separate wrist gradient. See the [comparison](../../qa/athy/hand-skin.jpg) and run `python3 work/athy/audit.py` after packaging the game asset.
 
 The chart IDs and hand-tuned corrections are specific to this exact mesh. Changing topology requires new masks, layout and camera calibration. Work from a separate run directory for any new generation.

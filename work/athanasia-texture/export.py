@@ -4,6 +4,7 @@ import copy, struct, json
 from princess import Model, GLB, RESULT, OUT, report, digest, write
 from project import prepare, restore
 import earrings
+import hand_skin
 import numpy as np
 import cv2 as cv
 
@@ -21,6 +22,7 @@ def clean(a):
     c = a.rgb[sel].astype("f")
     t = np.clip((np.abs(c - med).max(1) - 30) * 0.018, 0, 0.84)
     a.rgb[sel] = np.rint(c + (med - c) * t[:, None]).astype(np.uint8)
+    hand_skin.bake(a)
     # Fill gutters all the way to their Voronoi bisectors. No background under mips.
     _, lab = cv.distanceTransformWithLabels(
         np.uint8(~a.used), cv.DIST_L2, 5, labelType=cv.DIST_LABEL_PIXEL

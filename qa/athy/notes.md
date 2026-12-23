@@ -32,13 +32,17 @@ At 30, 60 and 120 Hz the [motion check](curls.mjs) measured a maximum handoff er
 
 ## Character
 
-The [runtime GLB](../../public/assets/athanasia.glb) uses a single skinned mesh. The [rig](../../work/athy/rig.py) keeps the original hands from the [4K model](../../work/athanasia-texture/result/Athanasia-4K.glb). Its 59 joints include the 24 from Meshy, five for the curls, earrings and train, and three per finger. [Finger weights](../../work/athy/hand_weights.py) blend across shared vertices between adjacent fingers. These contacts limit how far the fingers can spread. The bell sleeve can turn around the forearm without twisting the hand. The shader softens a rectangular painted shadow on each wrist.
+The [runtime GLB](../../public/assets/athanasia.glb) uses a single skinned mesh. The [rig](../../work/athy/rig.py) keeps the original hands from the [4K model](../../work/athanasia-texture/result/Athanasia-4K.glb). Its 59 joints include the 24 from Meshy, five for the curls, earrings and train, and three per finger. [Finger weights](../../work/athy/hand_weights.py) blend across shared vertices between adjacent fingers. These contacts limit how far the fingers can spread. The bell sleeve can turn around the forearm without twisting the hand.
 
-[View the raised hand and slow-motion swan and sword grips](../../Aerfall-Athanasia-Wrists.mp4)
+The [hand texture bake](../../work/athanasia-texture/hand_skin.py) replaces the projected wrist shadows and dark finger streaks in both hands. The top row uses the menu camera. The lower rows isolate the base color on the same posed mesh with scene lighting disabled.
 
-![Original wrists in the invitation, the swan cast and the sword grip](original-wrists.jpg)
+![Before and after on the raised hand and both palms](hand-skin.jpg)
 
-- Both detail levels retain the same 2,649 source triangles across the hands and wrists. The [asset audit](../../work/athy/audit.py) checks that every edge around each wrist has a matching face and that duplicates at texture seams move together. It also checks that positions, normals, UVs and the original 4096 × 4096 base-colour PNG match the 4K source. A 15-triangle bridge between the shoes was removed and each side capped.
+[Watch the updated hands during the invitation, swan cast and sword grip](../../Aerfall-Athanasia-Hands.mp4) · [Earlier wrist footage](../../Aerfall-Athanasia-Wrists.mp4)
+
+[Wrist close-ups before the texture cleanup](original-wrists.jpg)
+
+- Both detail levels retain the same 2,649 source triangles across the hands and wrists. The [asset audit](../../work/athy/audit.py) checks that every edge around each wrist has a matching face and that duplicates at texture seams move together. It also checks positions, normals, UVs and the shared 4096 × 4096 base-colour PNG. The audit uses Pillow to sample each hand for dark streaks and compare the median wrist and hand colours on both sides. A 15-triangle bridge between the shoes was removed and each side capped.
 - All 3,089 vertices of the central face check have full head influence. The same 4,011 facial triangles survive both detail levels. The ink and rim shading is masked away from the face. Eyes remain painted. She looks around by moving her head.
 - [Meshoptimizer](../../work/athy/lod.mjs) protects the head, hands, wrist seams and leg contours. Below an estimated height of 219 pixels, the camera switches from 301,852 to 140,000 triangles. It restores the full mesh above 280 pixels. Both levels share the same vertex buffers. The RGBA8 atlas costs about 85.33 MiB with mipmaps.
 - In a registered 240 × 240 crop from nine units away, the mean of the largest RGB differences per pixel was 0.98 on a 255-level scale. 1,630 pixels exceeded ten levels. The peak was 99 in that pose.
@@ -55,7 +59,7 @@ The previous hip blend ran down the exposed thigh. During the first step, the pe
 
 [Leg weights](../../work/athy/leg_weights.py) now trace connected surfaces from the shoes to the waist, including vertices previously attached only to the pelvis. The hip blend stays around each socket. Both visible thighs follow their own femur, with the same skeleton, stance and knee motion.
 
-The [game shader](../../src/athy/actor.js) also softens a painted line on the inner thighs. The original 4K texture and the stocking trim are unchanged. The [viewer](../../work/athanasia-texture/result/Athanasia-3D.html) uses the same skin for textured and grey playback. Scrubbing reconstructs the foot anchors at 120 Hz.
+The [game shader](../../src/athy/actor.js) also softens a painted line on the inner thighs. The leg texture and stocking trim are unchanged. The [viewer](../../work/athanasia-texture/result/Athanasia-3D.html) uses the same skin for textured and grey playback. Scrubbing reconstructs the foot anchors at 120 Hz.
 
 The [earlier knee comparison](gambit-knees.jpg) shows the stance change at 1.18 s, before this hip correction. Against a stationary target at 60 Hz, the lateral and fore-aft ankle distances on both thrusts went from 0.258 by 0.428 to 0.342 by 0.540 model units. The finishing cut held 0.298 by 0.400. At the three contacts the front knee bent 17.9°, 12.6° and 20.8°. The rear knee kept 6.8° of flexion. Both boots were planted at every contact.
 
