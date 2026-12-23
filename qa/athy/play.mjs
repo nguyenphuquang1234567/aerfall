@@ -191,7 +191,7 @@ try {
     if (status[0] !== 'duel' || (take && status[5] >= 2)) break
   }
   if (capture) {
-    await p.waitForTimeout(take ? 870 : 3400)
+    await p.waitForTimeout(take ? 870 : 5600)
     await cdp.send('Page.stopScreencast')
     fs.writeFileSync(dir + '/audio.webm', Buffer.from(await p.evaluate(() => window.finish()), 'base64'))
     fs.writeFileSync(

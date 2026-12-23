@@ -1,4 +1,5 @@
 import { execution } from './sayo/alibi'
+import { cut } from './athy/lastPage'
 import { skybellGLSL } from './fulmen/sky.js'
 import { seaGLSL } from './vela/sea.js'
 import { makeSky, skyGLSL } from './aporia/sky.js'
@@ -569,6 +570,11 @@ export function pipeline(renderer, scene, effects, camera) {
         !reduced && cast?.id === 'kingdom' && cast.fired === cast.beats.length
           ? 0.86 * (1 - smooth(0.028, 0.116, cast.t - cast.beats.at(-1)))
           : 0
+      if (!reduced && g.field?.athy && g.field.state === 'won') {
+        const elapsed = g.field.result - cut
+        royal.value.y = 0.78 * (smooth(-0.18, -0.075, elapsed) - smooth(-0.03, 0, elapsed))
+        if (elapsed >= 0) verdict.value = 0.86 * (1 - smooth(0.022, 0.058, elapsed))
+      }
       overdrive.value.set(0, 0, 0)
       split.value.w = 0
       passage.value.set(0, 0, 0, 0)

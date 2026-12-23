@@ -16,6 +16,20 @@ function extractScript(id) {
   return m ? m[1] : null
 }
 
+const inlineBin = {
+  name: 'inline-bin',
+  setup(b) {
+    b.onResolve({ filter: /\.bin\?url&inline$/ }, (args) => ({
+      path: path.resolve(args.resolveDir, args.path.replace(/\?.*$/, '')),
+      namespace: 'inline-bin',
+    }))
+    b.onLoad({ filter: /.*/, namespace: 'inline-bin' }, (args) => ({
+      contents: `export default "data:application/octet-stream;base64,${fs.readFileSync(args.path).toString('base64')}"`,
+      loader: 'js',
+    }))
+  },
+}
+
 const js = (
   await build({
     absWorkingDir: process.cwd(),
@@ -23,6 +37,7 @@ const js = (
     bundle: true,
     minify: true,
     write: false,
+    plugins: [inlineBin],
   })
 ).outputFiles[0].text
 

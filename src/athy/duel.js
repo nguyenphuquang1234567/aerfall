@@ -1,3 +1,4 @@
+import { lastPage } from './lastPage.js'
 import { inComb, inPlume, pinNote, lockPlume, lastNote } from './keepsake.js'
 import { BossRift, Theatre, rim } from '../rift/duel.js'
 import { smooth, turn } from '../combat.js'
@@ -242,7 +243,7 @@ export const moves = {
   ),
 }
 export const clips =
-  'court enter depart draw fleche riposte lace heel thorn bud briar void crush nova cry wing quill palace harp invert masonry prism choir fracture launch shatter coda decree iron anvil toll tear heart end dawn wind comb ratchet lullaby unfurl wake plume reverse chime breakwater remember'
+  'court enter depart draw fleche riposte lace heel thorn bud briar void crush nova cry wing quill palace harp invert masonry prism choir fracture launch shatter coda decree iron anvil toll tear heart end dawn wind comb ratchet lullaby unfurl wake plume reverse chime breakwater remember spray impact'
     .split(' ')
     .map((n) => 'at_' + n)
 const cue = (g, k, v = 0.65, rate = 1, pan = 0) => g.emit('cue', ['at_' + k, v, rate, pan])
@@ -703,6 +704,11 @@ export class Athanasia extends BossRift {
     this.hp = this.maxLife = hard ? 201000 : 134000
   }
   tick(dt, x, z, auto) {
+    const { state, result } = this.field
+    if (state === 'won' && result < lastPage.at(-1)[0]) {
+      for (const [at, key, gain, rate, pan] of lastPage)
+        if (result < at && result + dt >= at) cue(this, key, gain, rate, pan)
+    }
     const a = this.field.cast
     if (a?.id === 'swan' && a.t >= lastNote && (x || z || auto || this.action)) a.leavePortrait ??= a.t
     if (a?.id === 'verdict' && a.t >= 15.25 && a.t < clashEnd) {

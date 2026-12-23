@@ -1,3 +1,4 @@
+import { defeat, drape, stain } from './defeat'
 import { footwork } from './footwork'
 import { fencing } from './fencing'
 import { launchTime } from './duel'
@@ -12,7 +13,7 @@ export function accent(a) {
 }
 // Articulate in bind axes. Negative shoulder pitch brings the sleeve forward,
 // clear of both the train and the locks welded behind it on this remesh.
-export function princess(scene, model) {
+export function princess(scene, model, touch) {
   const root = new T.Group(),
     body = model.scene,
     mesh = body.getObjectByProperty('isSkinnedMesh', true)
@@ -92,6 +93,8 @@ export function princess(scene, model) {
     rightKnee = pivot(bones.RightLeg)
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, {
+      pageAge: ending.age,
+      trainFrame: ending.trainFrame,
       sleeveTurn,
       sleeveAxis: { value: forearm },
       sleeveStart: { value: pivot(bones.LeftForeArm) },
@@ -108,7 +111,7 @@ export function princess(scene, model) {
     sh.vertexShader =
       'varying vec3 bindPos,eyeDir,nView; uniform vec2 trainWind,skirtReach;\n' +
       'uniform vec3 leftKnee,rightKnee; uniform vec4 leftBend,rightBend;\n' +
-      `uniform float sleeveTurn; uniform vec3 sleeveAxis, sleeveStart;
+      `uniform mat4 trainFrame; uniform float pageAge, sleeveTurn; uniform vec3 sleeveAxis, sleeveStart;
        vec3 drape(vec3 v) {
          if (sleeveTurn<=.0 || position.x<.294 || (skinIndex.x!=10. && skinIndex.x!=9. && skinIndex.x!=11.)) return v;
          float a=sleeveTurn*smoothstep(.294,.400,position.x);
@@ -153,6 +156,7 @@ export function princess(scene, model) {
             (1.-smoothstep(.48,.7,-position.y))*(1.-smoothstep(.17,.38,abs(position.x)));
           float reach=mix(skirtReach.y,skirtReach.x,smoothstep(-.125,.125,position.x));
           transformed+=lace*reach*vec3(2.8*position.x,.21,.68);
+          ${drape}
         `,
         )
         .replace(
@@ -160,7 +164,7 @@ export function princess(scene, model) {
           '#include <project_vertex>\n eyeDir=-mvPosition.xyz; nView=transformedNormal;',
         )
     sh.fragmentShader =
-      'varying vec3 bindPos,eyeDir,nView; uniform float atRim,atHit,atDusk;\n' +
+      'varying vec3 bindPos,eyeDir,nView; uniform float atRim,atHit,atDusk,pageAge;\n' +
       sh.fragmentShader.replace(
         '#include <opaque_fragment>',
         `
@@ -180,6 +184,7 @@ export function princess(scene, model) {
     base=mix(base,skin,fade);
   }
   outgoingLight=mix(base,base*shade + edge*(vec3(.24,.15,.056)+atRim*vec3(.64,1.29,1.8)) + vec3(.87,.33,.1)*atHit,mask);
+  ${stain}
   #include <opaque_fragment>`,
       )
   }
@@ -203,6 +208,7 @@ export function princess(scene, model) {
   const axial = new T.Quaternion()
   const base = bones.Hips.position.clone()
   const stepFeet = footwork(bones, skirt.value)
+  const ending = defeat(root, body, mesh, bones, base, spine, touch)
   let follow = 0,
     velocity = 0,
     trail = 0,
@@ -217,6 +223,22 @@ export function princess(scene, model) {
       id = a?.id,
       clock = f.clock,
       fp = f.flightPlan
+    if (f.state === 'won') {
+      k = 1
+      ending.pose(f, gesture)
+      hands.geometry.setIndex(handHi)
+      root.updateMatrixWorld(true)
+      focus.setFromMatrixPosition(ending.neck.matrixWorld)
+      wind.value.set(0, 0)
+      skirt.value.set(0, 0)
+      sleeveTurn.value = 0
+      rim.value = dusk.value = 0
+      glow.value = 0.36 * exp(-14 * f.result)
+      lastField = null
+      lastJump = lastStride = 0
+      return
+    }
+    ending.reset()
     const fresh = f !== lastField
     if (!fresh && f.state === 'duel') dt = Math.min(dt, Math.max(0, clock - lastClock))
     lastClock = clock
@@ -225,7 +247,6 @@ export function princess(scene, model) {
     const invite = f.state === 'ready' ? 1 : f.state === 'intro' ? 1 - s(1.23, 2.27, f.intro) : 0
     const bow = f.state === 'intro' ? gate(f.intro, 2.47, 3.63, 4.04, 5.21) : 0
     const stagger = f.open ? gate(2.75 - f.open, 0, 0.24, 1.9, 2.73) : 0
-    const fall = f.state === 'won' ? s(0, 1.24, f.result) : 0
     const flinch = exp(-9 * (clock - f.hitAt)) * (a?.ultimate ? 0.12 : 1)
     const u = fp ? fp.t / fp.span : 0,
       leap = fp ? sin(Math.PI * s(0.19, 0.84, u)) : 0
@@ -336,7 +357,6 @@ export function princess(scene, model) {
     const lean =
       0.09 * cradle +
       0.35 * bow +
-      0.21 * fall +
       0.34 * stagger +
       0.14 * fold -
       0.105 * leap -
@@ -420,7 +440,6 @@ export function princess(scene, model) {
           0.014 * brace,
           0.009 * finish,
           0.011 * recoil,
-          0.019 * fall,
         ))
     root.rotation.y =
       f.yaw +
@@ -447,7 +466,6 @@ export function princess(scene, model) {
       !hover &&
       !guard &&
       !bow &&
-      !fall &&
       !stagger &&
       !load &&
       !strike &&
@@ -481,7 +499,6 @@ export function princess(scene, model) {
       0.03 * idle +
         0.135 * cradle +
         0.18 * bow +
-        0.25 * fall +
         0.13 * stagger -
         0.09 * embrace +
         0.13 * opening -
@@ -516,7 +533,7 @@ export function princess(scene, model) {
         0.22 * turn * side +
         0.09 * wind +
         0.26 * direct * side * which
-      let down = 1.065 + 0.051 * cos(clock * 2.2 + side) + 0.14 * fall - raise - 0.21 * pull
+      let down = 1.065 + 0.051 * cos(clock * 2.2 + side) - raise - 0.21 * pull
       let front =
         0.34 -
         0.52 * present +
@@ -660,6 +677,7 @@ export function princess(scene, model) {
     return a ? s(0, 0.42, t) * (1 - s(a.length - 0.5, a.length, t)) : 0
   }
   function lod(c, h) {
+    if (ending.age.value > -1) return
     const px =
       (2.19 * h) / (2 * Math.tan((c.fov * Math.PI) / 360) * max(0.1, c.position.distanceTo(focus)))
     if (mesh.geometry.index === hi && px < 219) {
@@ -675,11 +693,13 @@ export function princess(scene, model) {
     focus,
     left,
     right,
+    head: ending.head,
     grip: sword.grip,
     pose,
     lod,
     mesh,
     dispose() {
+      ending.dispose()
       hands.geometry.dispose()
       hands.material.dispose()
       mesh.geometry.dispose()

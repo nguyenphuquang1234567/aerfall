@@ -1,3 +1,4 @@
+import { curtain } from '../athy/lastPage'
 import { moves as courtMoves } from '../athy/duel'
 import { kits } from '../combat'
 import { icon } from '../icons'
@@ -219,7 +220,7 @@ export function riftUI(state, input, cam) {
       if (f.startWithBow || f.startWithAlibi || (g.hard && f.startWithSwan)) f.begin(g)
       else f.enter(g)
     } else if (f.state === 'intro') f.begin(g)
-    else if (f.result > (athy && f.life ? 3.35 : 1.7)) {
+    else if (f.result > (athy && f.state === 'won' ? curtain : 1.7)) {
       state.reset()
       state.g.field.begin(state.g)
     }
@@ -278,11 +279,10 @@ export function riftUI(state, input, cam) {
       }
       if (hud.dataset.play !== f.state) hud.dataset.play = f.state
       $('.title-shot').style.opacity = f.intro > 5.05 && f.intro < 6.93 ? 1 : 0
-      $('#endscreen').classList.toggle('result', f.result > (athy && f.life ? 3.35 : 1.7))
+      $('#endscreen').classList.toggle('result', f.result > (athy && f.state === 'won' ? curtain : 1.7))
       if (athy) {
         let line = ''
         if (f.state === 'intro' && f.intro > 1.87 && f.intro < 4.91) line = 'I know what happens on the last page.'
-        if (f.state === 'won' && f.result > 0.58 && f.result < 3.29) line = 'We get to write the rest.'
         if (a?.id === 'palace' && a.t < a.prologue) line = 'Let the heavens take back their throne.'
         if (a?.id === 'swan' && a.t < a.prologue) line = 'He forgot my name. His hands remembered the tune.'
         if (a?.id === 'swan' && a.t > 14.54 && a.t < 16.93 && a.saved === 6) line = 'Once more, Papa.'

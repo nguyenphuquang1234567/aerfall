@@ -256,6 +256,8 @@ export function winterGarden(scene) {
     dark,
     time,
     contact,
+    fallen: { value: new T.Vector4() },
+    tresses: { value: new T.Vector2() },
     sun,
     skyAxis: { value: new T.Vector3() },
     lake: { value: 0 },
@@ -351,7 +353,7 @@ export function winterGarden(scene) {
     new T.ShaderMaterial({
       uniforms,
       vertexShader: `uniform float dark;varying vec2 q;varying vec3 wp;void main(){wp=(modelMatrix*vec4(position,1.)).xyz;q=position.xz*(1.+2.6*dark);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fragmentShader: `varying vec2 q;varying vec3 wp;uniform vec4 contact;${noise}${weather}
+      fragmentShader: `varying vec2 q;varying vec3 wp;uniform vec4 contact,fallen;uniform vec2 tresses;${noise}${weather}
  float fillet(float d,float w){float aa=clamp(fwidth(d),.003,.08);return 1.-smoothstep(w,w+aa,abs(d));}
  void main(){
  vec2 p=vec2(q.x+q.y,q.y-q.x)*.385;
@@ -408,7 +410,22 @@ export function winterGarden(scene) {
  }
 
  float d1=length((q-contact.xy)*vec2(.96,1.24)),d2=length((q-contact.zw)*vec2(1.,1.55));
- c*=1.-.61*exp(-d1*d1*2.2)-.48*exp(-d2*d2*3.);
+ if(fallen.w<0.){
+   c*=1.-.61*exp(-d1*d1*2.2)-.48*exp(-d2*d2*3.);
+ }else{
+   // Contact moves from the shoes to the length of the gown. The detached
+   // head casts a tighter, darker shadow as it approaches the surface.
+   vec2 axis=contact.zw-contact.xy, rel=q-contact.xy;
+   float along=clamp(dot(rel,axis)/max(.001,dot(axis,axis)),.0,1.);
+   vec2 offset=rel-axis*along;
+   float body=mix(.63*exp(-d1*d1*2.3),.79*exp(-dot(offset,offset)*(4.7+along*3.1)),fallen.w);
+   vec2 h=q-fallen.xz;
+   float proximity=1.-smoothstep(.16,1.38,fallen.y);
+   float head=proximity*(.47*exp(-dot(h,h)*16.)+.51*exp(-dot(h,h)*66.));
+   vec2 trail=h-tresses;
+   float hair=(1.-smoothstep(.27,.63,fallen.y))*.64*exp(-dot(trail,trail)*9.);
+   c*=max(.09,(1.-body)*(1.-head)*(1.-hair));
+ }
  gl_FragColor=vec4(c+sun*vec3(.46,.27,.16),1.);
  }`,
     }),
@@ -424,7 +441,7 @@ export function winterGarden(scene) {
   const seeds = Float32Array.from({ length: snow.count * 4 }, rand)
   group.add(snow)
   snow.frustumCulled = false
-  function update(f, c, night, day, reduced) {
+  function update(f, c, night, day, reduced, boss) {
     const a = f.cast ?? f.lastStroke,
       doom = a?.id === 'verdict'
     uniforms.lake.value = a?.id === 'swan' ? 1 : 0
@@ -448,7 +465,17 @@ export function winterGarden(scene) {
     clip.setFromProjectionMatrix(vp.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse))
     cull(arches, colonnades, c)
     cull(city, facades, c)
-    contact.value.set(f.ox, f.oz, f.x, f.z)
+    const fallen = uniforms.fallen.value
+    if (f.state === 'won') {
+      const m = boss.head.matrixWorld.elements
+      const weight = 1 - smooth(0.14, 1.24, boss.focus.y)
+      uniforms.tresses.value.set(-0.36, -0.32).rotateAround({ x: 0, y: 0 }, -f.yaw)
+      fallen.set(m[12] + f.ox, boss.head.visible ? m[13] : 2, m[14] + f.oz, weight)
+      contact.value.set(f.ox, f.oz, f.ox + boss.focus.x, f.oz + boss.focus.z)
+    } else {
+      fallen.w = -1
+      contact.value.set(f.ox, f.oz, f.x, f.z)
+    }
     for (let i = 0; i < snow.count; i++) {
       const t = f.clock * (reduced ? 0.16 : 1),
         j = i * 4,

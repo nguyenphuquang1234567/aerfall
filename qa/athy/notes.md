@@ -18,6 +18,14 @@ Open the shortcut beside `Aerfall.html` and all eleven `Aerfall.assets-*.js` fil
 
 Dodge three falling towers. Place them close enough to run between them. The lit tower casts a blue rectangular shadow. Take shelter inside it until the rays have passed. The shadow gets narrower each time. During the execution, stand on an intact gold clasp until the targeting blade stops following you, then dash away. Repeat at a different clasp. Get beyond the fracture and release the attack button. When the word **Attack** appears, tap once. You have 550 milliseconds. Holding the button cannot rescue a missed input.
 
+## Athanasia's defeat
+
+[Ending with game audio](../../Aerfall-Athanasia-Defeat.mp4) · [Half-speed curls from behind](../../Aerfall-Athanasia-Defeat-Hair.mp4) · [Timing and sound cues](../../src/athy/lastPage.js)
+
+The last point of boss HP starts the same sequence on Normal and Hard. The head separates at 0.62 s. The crown hits the floor at 1.52 s and bounces at 1.79 s. The hips land at 2.16 s, followed by the shoulders at 2.49 s. The result and retry button appear after 4.45 s. Reduced motion keeps a fixed camera. Player defeat and phase gates keep their original behaviour.
+
+The high detail mesh gives 94,999 triangles to the head, hair and ornaments. The remaining 204,204 stay on the body. The two surfaces share the original texture and vertices. Run `python3 work/athy/hair.py` if the source mesh changes. The script uses NumPy, SciPy and Pillow to separate connected surfaces along the painted edges and write `src/athy/locks.bin`. A 120 Hz simulation guides the long curls from the nape to the marble. The floor pose blends into a spread under the rolling head. Run `python3 work/athy/foley.py` to regenerate the two stereo cues for the spray and impacts.
+
 ## Character
 
 [The rig conversion](../../work/athy/rig.py) provided 24 joints and a reference skin. The conversion verifies that its mesh matches the finished [4K model](../../work/athanasia-texture/result/Athanasia-4K.glb) after scale, translation and UV-set conversion. The new GLB adds five joints for the curls, earrings and train, plus 30 finger joints. Each of the ten digits has three animated segments. [The hand builder](../../work/athy/hands.py) creates a palm with separated fingers, nail beds, warm tips and a scalloped cuff with gold trim. The old hands are excluded from the triangle lists. A 15-triangle bridge between the shoes was removed and each side capped. Foot weights now follow the boot surface to the hem.
@@ -93,6 +101,7 @@ From the project root run `npm test` and `npm run offline`. Run `node qa/athy/re
 | Command | What it exercises |
 | --- | --- |
 | `node qa/athy/play.mjs` | Real-time Chrome duel driven by keyboard events, fight log and frame times |
+| `node qa/athy/defeat.mjs` | Head and hair split, bounce, body fall, result timing, retry, portrait framing and reduced motion |
 | `sh qa/athy/film.sh` | Full unpaused duel and three cuts with the game's stereo output, requires FFmpeg |
 | `node qa/athy/finale.mjs` | Verify offline bytes for the GLB and every cue, then test death at both final blows, the effect tails and retry |
 | `node qa/athy/clash.mjs` | Confirm a new click, landscape tap and portrait tap can turn the blade after breaking the seals |

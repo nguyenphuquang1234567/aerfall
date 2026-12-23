@@ -199,7 +199,7 @@ assert not lace[stocking].any()
 side = smooth(-0.125, 0.125, x)
 poses = json.loads(Path("work/record/athy/drape.json").read_text())
 assert poses and any(name == "foil" for name, *_ in poses)
-for name, t, (wind, clock), (left, right), skin in poses:
+for name, t, (wind, clock), (left, right), skin, *fall in poses:
     matrices = np.asarray(skin, dtype="f").reshape(-1, 4, 4)
     src = correct(matrices)
     q = np.zeros_like(p)
@@ -211,6 +211,24 @@ for name, t, (wind, clock), (left, right), skin in poses:
     q[:, 0] += hem * wind * 0.047 * np.sin(7 * y + clock * 6) + 2.8 * x * reach
     q[:, 1] += hem * wind * (0.24 + 0.059 * wave) + 0.21 * reach
     q[:, 2] += -hem * wind * (0.23 + 0.067 * wave) + 0.68 * reach
+    if fall and fall[0] > .36:
+        # Mirror the falling train and floor contact in src/athy/defeat.js.
+        age, transform = fall
+        m = np.asarray(transform).reshape(4, 4)
+        fold = smooth(.36, .89, age)
+        skirt = np.isin(ids[:, 0], [0, 26]) & ~np.isin(ids, [16, 20]).any(1)
+        belt = (smooth(.025, .088, y) * (1 - smooth(.12, .184, y))
+                * (1 - smooth(.044, .137, z)) * (1 - smooth(.12, .191, abs(x))))
+        fabric = np.maximum(.42 * belt, skirt * (1 - smooth(-.017, .117, y)))
+        cover = p @ m[:3, :3] + m[3, :3]
+        knee = smooth(.08, .26, -y) * (1 - smooth(.43, .59, -y))
+        front = smooth(.15, .27, z) * (1 - smooth(.16, .4, abs(x)))
+        cover += m[2, :3] * (front * (.076 + .089 * knee) * fold)[:, None]
+        q += (cover - q) * fabric[:, None] * fold
+        sink = np.maximum(0, -.939 - q[:, 1])
+        q[:, 0] += x * .64 * sink
+        q[:, 1] = np.maximum(-.95, q[:, 1] + sink * .99)
+        q[:, 2] -= .18 * sink
     assert np.isfinite(q).all()
     for rows, femur in shaft:
         m = matrices[femur]

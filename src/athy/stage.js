@@ -1,3 +1,4 @@
+import { cut, landing, shoulderDrop } from './lastPage'
 import * as T from 'three'
 import { smooth as s, lerp } from '../combat'
 import { princess, accent, gate } from './actor'
@@ -5,7 +6,7 @@ import { winterGarden } from './court'
 import { pageant } from './pageant'
 const { sin, cos, max, min } = Math
 export function winterCourt(scene, assets, effects, pipe) {
-  const boss = princess(scene, assets.athanasia),
+  const boss = princess(scene, assets.athanasia, pipe.touch),
     place = winterGarden(scene),
     fx = pageant(scene, effects, pipe, boss)
   const old = new T.Vector3(),
@@ -68,19 +69,76 @@ export function winterCourt(scene, assets, effects, pipe) {
         )
       else shot(0, 1.11, 5, 0, 1.21, 0, 47, 1 - s(7.14, 8.39, i))
     } else if (f.state === 'won') {
-      const d = 3.68 - s(0.4, 3.11, f.result) * 2.27,
-        b = yaw + 0.28 - 0.24 * s(0.1, 2.9, f.result)
-      const side = small ? 0 : 0.24 * d * s(1.89, 3.31, f.result)
-      shot(
-        sin(b) * d,
-        1.57,
-        cos(b) * d,
-        face.x - side * cos(b),
-        face.y - 0.32 + 0.26 * s(0.1, 3.1, f.result),
-        face.z + side * sin(b),
-        40,
-        s(0, 0.62, f.result),
-      )
+      // Shoot in the same local frame as the roll so a last hit near
+      // the edge of the court keeps both landings on screen.
+      const time = f.result,
+        sn = sin(yaw),
+        cs = cos(yaw)
+      const at = (x, y, z, X, Y, Z, fov, roll = 0) =>
+        shot(x * cs + z * sn, y, z * cs - x * sn, X * cs + Z * sn, Y, Z * cs - X * sn, fov, 1, roll)
+      const head = boss.head.position
+      if (reduced && small) {
+        at(2.29, 2.39, 3.37, 0.39, 0.93, 0.15, 73)
+      } else if (reduced) {
+        const width = max(1, 1.52 / c.aspect)
+        at(-0.71, 1.49, 3.24, 0.34, 1.14, 0.07, (2 * Math.atan(0.474 * width) * 180) / Math.PI)
+      } else if (time < 1.29) {
+        const ease = s(0, 0.48, time)
+        const pull = s(cut - 0.11, 1.24, time)
+        const snap = max(0, time - cut)
+        const kick = 0.035 * sin(65 * snap) * Math.exp(-21 * snap)
+        at(
+          -0.39 + 0.29 * ease - 0.27 * pull,
+          1.87 + 0.123 * ease - 0.48 * pull + kick,
+          1.58 - 0.41 * ease + 1.28 * pull,
+          0.014 + 0.229 * pull + (small ? 0.115 : 0.067) * s(cut, 0.87, time),
+          1.827 + 0.079 * ease - 0.167 * pull,
+          0.1 + 0.14 * pull,
+          small ? 62 + 14 * pull : 38 + 7 * pull,
+          -0.036 * ease + 0.061 * pull,
+        )
+      } else if (time < 1.98) {
+        const follow = s(1.29, 1.98, time)
+        const d = max(0, time - landing)
+        const kick = 0.05 * sin(47 * d) * Math.exp(-15 * d)
+        at(
+          0.05 + 0.61 * follow,
+          0.35 + 0.13 * follow + kick,
+          2.37 + 0.18 * follow,
+          head.x - (small ? 0.159 : 0.14),
+          0.46 + 0.31 * (1 - s(1.29, 1.61, time)),
+          head.z,
+          small ? 67 : 40,
+          -0.021 * (1 - follow),
+        )
+      } else {
+        const settle = s(1.98, 3.92, time)
+        const d = max(0, time - shoulderDrop)
+        const kick = 0.087 * sin(39 * d) * Math.exp(-13 * d)
+        const zoom = max(1, 1.75 / c.aspect)
+        if (small) {
+          // Look along the fall on a narrow screen so the full length of
+          // the gown and the hair fit without shrinking the two subjects.
+          at(
+            2.21 + 0.16 * settle,
+            1.83 + 1.56 * settle + kick,
+            2.76 - 0.44 * settle,
+            0.46,
+            0.69 - 0.56 * s(1.98, 2.81, time),
+            0.11,
+            72 - 12 * settle,
+          )
+        } else
+          at(
+            -1.78 + 0.11 * settle,
+            1.34 + 1.18 * settle + kick,
+            2.54 - 0.58 * settle,
+            0.14 + 0.06 * settle,
+            0.62 - 0.52 * s(1.98, 2.81, time),
+            0.07 + 0.045 * settle,
+            (2 * Math.atan((0.414 - 0.075 * settle) * zoom) * 180) / Math.PI,
+          )
+      }
     } else if (a && g.action?.id !== 'r' && f.state === 'duel') {
       const u = cam.yaw,
         dx = sin(u),
@@ -300,9 +358,13 @@ export function winterCourt(scene, assets, effects, pipe) {
     c.updateProjectionMatrix()
     c.updateMatrixWorld()
     boss.lod(c, pipe.size.value.y)
-    place.update(f, c, night, day, reduced)
+    place.update(f, c, night, day, reduced, boss)
     pipe.resetPulse()
     fx.update(f, c, reduced)
+    if (f.state === 'won' && !reduced) {
+      const d = f.result - cut
+      if (d >= 0 && d < 0.14) pipe.focusImpact(face.x, face.y, face.z, d, 0.62 * Math.exp(-20 * d), false)
+    }
   }
   update.dispose = () => {
     boss.dispose()

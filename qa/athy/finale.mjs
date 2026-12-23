@@ -4,6 +4,8 @@ import { create } from './setup.mjs'
 import { clips } from '../../src/athy/duel.js'
 
 // Verify embedded runtime assets byte for byte without executing the standalone JS.
+const hair = readFileSync('src/athy/locks.bin').toString('base64')
+assert.ok(hair && readFileSync('Aerfall.html', 'utf8').includes(hair), 'Missing hair partition')
 const embedded = {}
 for (const chunk of [10, 11]) {
   const script = readFileSync('Aerfall.assets-' + chunk + '.js', 'utf8')

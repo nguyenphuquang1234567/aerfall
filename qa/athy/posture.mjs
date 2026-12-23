@@ -15,7 +15,7 @@ try {
     )
     const shader = { vertexShader: '', fragmentShader: '', uniforms: {} }
     mesh.material.onBeforeCompile(shader)
-    const { trainWind, skirtReach } = shader.uniforms
+    const { trainWind, skirtReach, pageAge, trainFrame } = shader.uniforms
     const inv = mesh.matrixWorld.clone(),
       bone = inv.clone()
     const point = (joint) =>
@@ -83,7 +83,8 @@ try {
           } else if (id === 'won') f.end(g, true)
           else f.conduct(g, id === 'interrupt' ? 'foil' : id)
         }
-        const length = f.cast?.length ?? f.flightPlan?.span ?? (id === 'intro' ? 8.4 : 2)
+        const length =
+          f.cast?.length ?? f.flightPlan?.span ?? (id === 'intro' ? 8.4 : id === 'won' ? 4.45 : 2)
         const contacts = []
         let bend = 0,
           minBend = Infinity,
@@ -152,7 +153,8 @@ try {
           prev = pair
           // Export local skin matrices and both shader controls for the
           // triangle check. Sample the short lunges and pivots more often.
-          const interval = id === 'foil' ? 1 : id === 'interrupt' || id === 'pivot' || approach ? 3 : 18
+          const interval =
+            id === 'foil' ? 1 : id === 'interrupt' || id === 'pivot' || approach || id === 'won' ? 3 : 18
           if (hz !== 60 || i % interval) continue
           const skin = mesh.skeleton.bones.map((joint, j) =>
             bone
@@ -161,7 +163,9 @@ try {
               .multiply(mesh.bindMatrix)
               .toArray(),
           )
-          poses.push([id, f.clock, trainWind.value.toArray(), skirtReach.value.toArray(), skin])
+          const data = [id, f.clock, trainWind.value.toArray(), skirtReach.value.toArray(), skin]
+          if (id === 'won') data.push(pageAge.value, trainFrame.value.toArray())
+          poses.push(data)
         }
         if (id === 'interrupt' && (!interrupted || f.open || f.cast)) throw Error('Incomplete recovery')
         if (approach && !(apex > 0.8 && f.cast?.id === 'rose')) throw Error('Missing leap')
@@ -192,7 +196,9 @@ try {
   for (const r of rows) {
     const gambit = r.id === 'foil' || r.id === 'interrupt'
     assert.ok(r.minBend > 0 && r.lengthError < 1e-6 && r.offAxis < 1e-5, JSON.stringify(r))
-    assert.ok(r.bend < 35 && r.width < (gambit ? 0.27 : 0.2), JSON.stringify(r))
+    // During the collapse the knees buckle and the feet slide apart.
+    if (r.id === 'won') assert.ok(r.bend > 45 && r.bend < 80 && r.width < 0.32, JSON.stringify(r))
+    else assert.ok(r.bend < 35 && r.width < (gambit ? 0.27 : 0.2), JSON.stringify(r))
     assert.ok(r.airWidth < (gambit ? 0.35 : 0.13), JSON.stringify(r))
     if (gambit) assert.ok(r.outward < 11 && r.twist < 10, JSON.stringify(r))
     if (r.id === 'foil') {

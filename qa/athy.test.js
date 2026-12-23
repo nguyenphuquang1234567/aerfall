@@ -342,3 +342,55 @@ test('the swan practice link uses the Hard gate, and movement leaves the closing
     assert.equal(a.leavePortrait, time)
   }
 })
+
+test('the last page follows boss defeat once, never a player loss or an HP gate', () => {
+  for (const hard of [false, true]) {
+    for (const [i, kit] of kits.entries()) {
+      const heard = []
+      const g = start(
+        kit,
+        (event, data) => {
+          if (event === 'cue') heard.push(data[0])
+        },
+        hard,
+      )
+      const f = g.field
+      const step = 1 / [20, 30, 60, 120][i % 4]
+      g.damage(g.maxLife)
+      g.tick(step)
+      assert.equal(f.state, 'duel')
+      assert.ok(g.hp > 0)
+      assert.ok(!heard.includes('at_spray'))
+      f.phase = 3
+      f.hpGate = false
+      f.cast = null
+      f.flightPlan = null
+      g.damage(g.hp)
+      g.tick(step)
+      assert.equal(f.state, 'won')
+      heard.length = 0
+      const life = f.life
+      for (let j = 0; j < 6 / step; j++) {
+        g.tick(0)
+        g.tick(step)
+      }
+      assert.equal(f.life, life)
+      assert.equal(f.cast, null)
+      assert.equal(heard.filter((k) => k === 'at_spray').length, 1)
+      assert.equal(heard.filter((k) => k === 'at_impact').length, 4)
+      assert.ok(heard.every((k) => clips.includes(k)))
+      heard.length = 0
+      const lost = start(
+        kit,
+        (event, data) => {
+          if (event === 'cue') heard.push(data[0])
+        },
+        hard,
+      )
+      lost.field.wound(lost, 1e6)
+      for (let j = 0; j < 6 / step; j++) lost.tick(step)
+      assert.equal(lost.field.state, 'lost')
+      assert.ok(!heard.includes('at_spray') && !heard.includes('at_impact'))
+    }
+  }
+})
