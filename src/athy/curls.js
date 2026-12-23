@@ -3,6 +3,18 @@ import { clamp, smooth as s } from '../combat'
 import { cut } from './lastPage'
 import { ringlets } from './ringlets'
 
+// Both LODs keep this bind-space wedge entirely inside the long locks.
+// The painted ridges already turn into gold half-tones. A second sharp
+// light cutoff across all the folds would make a single transverse shadow.
+export const silkLight = `
+  vec3 lightLocks(vec3 shade, vec3 p, vec3 n) {
+    float wave = smoothstep(.015,.115,-p.z)*smoothstep(.345,.426,p.y-p.z)
+      *smoothstep(.125,.195,p.y)*(1.-smoothstep(.55,.625,p.y));
+    vec3 soft = vec3(.954,.935,.959) + (.085*n.y - .036*n.x);
+    return mix(shade,soft,wave);
+  }
+`
+
 // The high-res mesh is a single welded surface down to the bottom curls.
 // Follow its flare out from the bows, then tuck back in at the ends.
 const cols = 11,

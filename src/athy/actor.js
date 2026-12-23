@@ -1,4 +1,5 @@
 import { defeat, drape, stain } from './defeat'
+import { silkLight } from './curls'
 import { footwork } from './footwork'
 import { fencing } from './fencing'
 import { launchTime } from './duel'
@@ -140,6 +141,7 @@ export function princess(scene, model, touch) {
           '#include <project_vertex>\n eyeDir=-mvPosition.xyz; nView=transformedNormal;',
         )
     sh.fragmentShader =
+      silkLight +
       'varying vec3 bindPos,eyeDir,nView; uniform float atRim,atHit,atDusk,pageAge;\n' +
       sh.fragmentShader.replace(
         '#include <opaque_fragment>',
@@ -148,6 +150,7 @@ export function princess(scene, model, touch) {
   float edge=1.-smoothstep(.04,.42,dot(v,n));
   float mask=1.-smoothstep(.52,.59,bindPos.y)*(1.-smoothstep(.085,.116,abs(bindPos.x)))*smoothstep(.07,.112,bindPos.z);
   vec3 shade=mix(vec3(.69,.64,.79),vec3(1.02,.98,.95),smoothstep(-.26,.14,n.y-.35*n.x));
+  shade=lightLocks(shade,bindPos,n);
   shade*=mix(vec3(1.),vec3(.75,.79,.97),atDusk);
   // The atlas includes a stray contour across the inner thighs. Restrict
   // its colour correction to that skin patch, clear of the stocking trim.

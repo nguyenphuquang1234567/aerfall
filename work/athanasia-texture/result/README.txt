@@ -3,6 +3,8 @@ ATHANASIA    /    4K
 Mở Athanasia-3D.html bằng Chrome để xoay, thu phóng và đối chiếu với PNG gốc.
 Kéo chuột trái để xoay, chuột phải để di chuyển, cuộn để phóng to.
 Phím 1–4 chuyển góc xem. S bật tự xoay, C đối chiếu, L bật ánh sáng, R đặt lại góc.
+Nhấn G để xem Athy có rig và chọn động tác. Phím cách tạm dừng hoặc phát tiếp.
+Chọn “4K gốc” để quay về T-pose. Phím 1 xem tóc mái, phím 4 xem tóc sau.
 
 Athanasia-4K.glb giữ màu minh hoạ anime với KHR_materials_unlit.
 Athanasia-4K-PBR.glb nhận ánh sáng cảnh và dùng normal map gốc.
@@ -13,11 +15,15 @@ UV màu của hai mặt khuyên đã được căn lại. Dùng GLB và texture 
 
 Athanasia-360.mp4 đặt hai camera cạnh nhau để xem toàn thân và cận mặt.
 Athanasia-Comparison.png đối chiếu mesh xám, ảnh mẫu và GLB.
-Athanasia-Earrings.png so sánh cả hai khuyên tai trước và sau khi nối khoen và căn đá.
-Athanasia-Brows.png so sánh tóc mái trước và sau khi gỡ nét chân mày trên tóc.
+Athanasia-Hair.png so sánh tóc cũ bên trái và tóc mới bên phải cùng góc máy.
+Athanasia-Hair-Views.png cho thấy 9 góc kiểm tra, gồm đỉnh đầu và đuôi tóc.
+Athanasia-Hair-Game.png và Athanasia-Hair-Action.png chụp trong game, có cả góc máy cận cảnh.
 Athanasia-Face.png đối chiếu vùng mặt và hai góc nghiêng.
 Athanasia-Turnaround.png và Athanasia-Details.png cho thấy các góc khác và chi tiết trang phục.
 Athanasia-Portrait.png là bản render cận mặt nền trong suốt.
 
-Bím tóc phía sau và nơ lưng được vẽ trên bề mặt hiện có. Độ nổi theo hình khối của mesh gốc.
-Vùng khuất giữa các lớp váy và tóc được nội suy từ vùng lân cận trên cùng bề mặt.
+Hai bím nhỏ ở thái dương bám theo khối tóc thật. Phần tóc ngang gáy liền mạch theo mesh.
+Ở vùng khuất, màu tóc được tính từ các điểm lân cận trên cùng bề mặt.
+Trong gói ZIP, thư mục Nano-Banana-3/jobs chứa 5 ảnh JPEG gốc của Gemini, mỗi ảnh có 4 góc.
+Thư mục refs chứa ảnh mesh xám dùng để căn từng góc. Bản đồ hair-scope.png đánh dấu
+vùng tóc và phần đệm UV được phép đổi màu bằng màu trắng.

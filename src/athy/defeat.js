@@ -1,5 +1,5 @@
 import cuts from './locks.bin?url&inline'
-import { curls, hairVertex } from './curls'
+import { curls, hairVertex, silkLight } from './curls'
 import * as T from 'three'
 import { clamp, smooth as s, lerp } from '../combat'
 import { cut, landing, bounce, hipDrop, shoulderDrop } from './lastPage'
@@ -98,13 +98,15 @@ function split(mesh, age, root, scale, path, arm) {
         gl_Position=projectionMatrix*viewMatrix*w;
       }`,
       fragmentShader: `
+      ${silkLight}
       varying vec2 st; varying vec3 bindPos,N;
       uniform sampler2D portrait; uniform float age;
       void main(){
         vec3 col=texture2D(portrait,st).rgb;
         vec3 n=normalize(N+vec3(.00001));
         float hair=smoothstep(.098,.129,abs(bindPos.x))+(1.-smoothstep(.075,.141,bindPos.z));
-        col*=mix(vec3(1.),mix(vec3(.63,.54,.68),vec3(1.01,.97,.96),smoothstep(-.47,.13,n.y-.39*n.x)),min(1.,hair));
+        vec3 shade=mix(vec3(.63,.54,.68),vec3(1.01,.97,.96),smoothstep(-.47,.13,n.y-.39*n.x));
+        col*=mix(vec3(1.),lightLocks(shade,bindPos,n),min(1.,hair));
         float x=bindPos.x, y=bindPos.y;
         float seam=y-.58-.005*sin(x*211.)-.003*sin(x*469.);
         if(y>.565 && abs(x)<.062 && bindPos.z>.012) col=mix(vec3(.23,.001,.008),col,smoothstep(.012,.021,seam));

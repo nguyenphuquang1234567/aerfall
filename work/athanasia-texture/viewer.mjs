@@ -392,6 +392,42 @@ async function boot() {
     requestAnimationFrame(tick)
   }
   requestAnimationFrame(tick)
+  if (new URLSearchParams(location.search).has('qa')) {
+    // The static and animated models use the same calibrated cameras.
+    window.capture3D = ([yaw, pitch, y, z, height, w, h, mode = 0, x = 0]) => {
+      const previous = surfMode
+      const size = renderer.getSize(new T.Vector2())
+      const scale = renderer.getPixelRatio()
+      const shot = new T.OrthographicCamera(
+        (-height * w) / (2 * h),
+        (height * w) / (2 * h),
+        height / 2,
+        -height / 2,
+        0.02,
+        20,
+      )
+      const a = T.MathUtils.degToRad(yaw),
+        b = T.MathUtils.degToRad(pitch)
+      const target = new T.Vector3(x, y, z)
+      shot.position
+        .set(Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b))
+        .multiplyScalar(3.1)
+        .add(target)
+      shot.lookAt(target)
+      try {
+        surface(mode)
+        renderer.setPixelRatio(1)
+        renderer.setSize(w, h, false)
+        renderer.render(scene, shot)
+        return renderer.domElement.toDataURL('image/png').split(',')[1]
+      } finally {
+        renderer.setPixelRatio(scale)
+        renderer.setSize(size.x, size.y, false)
+        surface(previous)
+        draw()
+      }
+    }
+  }
   document.body.dataset.ready = 'true'
 }
 boot().catch((e) => {

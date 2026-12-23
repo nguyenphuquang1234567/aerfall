@@ -91,7 +91,7 @@ await montage(
   'Athanasia-Details',
   [
     [
-      [render('braid'), 'BÍM TÓC'],
+      [render('braid'), 'TÓC SAU'],
       [render('high'), 'GÓC CAO'],
       [render('lit'), 'ÁNH SÁNG 3D'],
     ],
@@ -105,3 +105,73 @@ await montage(
   806,
 )
 fs.copyFileSync(render('face'), path.join(result, 'Athanasia-Portrait.png'))
+
+// Matched views of the released model on either side of the hair bake.
+const before = (n) => path.resolve(out, '../pre-hair/viewer', 'render-' + n + '-alpha.png')
+const game = (n) => path.resolve(out, '../game', n + '.png')
+if (fs.existsSync(before('face')) && fs.existsSync(render('mane'))) {
+  await montage(
+    'Athanasia-Hair',
+    ['face', 'mane', 'twist'].map((key, i) => {
+      const label = ['TÓC MÁI', 'TÓC SAU', 'THÁI DƯƠNG'][i]
+      return [
+        [before(key), label + '  /  TRƯỚC'],
+        [render(key), label + '  /  SAU'],
+      ]
+    }),
+    968,
+    968,
+  )
+  await montage(
+    'Athanasia-Hair-Views',
+    [
+      [
+        ['face', 'CHÍNH DIỆN'],
+        ['right', 'PHẢI'],
+        ['twist', 'TRÁI'],
+      ],
+      [
+        ['summit', 'ĐỈNH ĐẦU'],
+        ['mane', 'PHÍA SAU'],
+        ['wave', 'GÓC SAU'],
+      ],
+      [
+        ['tips', 'ĐUÔI TÓC'],
+        ['lit', 'ÁNH SÁNG 3D'],
+        ['locks', 'TOÀN BỘ TÓC'],
+      ],
+    ].map((row) => row.map(([key, label]) => [render(key), label])),
+    920,
+    920,
+  )
+}
+if (fs.existsSync(game('front'))) {
+  await montage(
+    'Athanasia-Hair-Game',
+    [
+      [
+        [game('front'), 'TRONG GAME  /  MẶT TRƯỚC', [242, 0, 1016, 1080]],
+        [game('rear'), 'TRONG GAME  /  MẶT SAU', [242, 0, 1016, 1080]],
+      ],
+    ],
+    1016,
+    1080,
+  )
+  await montage(
+    'Athanasia-Hair-Action',
+    [
+      [
+        [game('temple'), 'GÓC NGHIÊNG'],
+        [game('top'), 'GÓC CAO'],
+        [game('turn'), 'GÓC SAU'],
+      ],
+      [
+        [game('play'), 'SÂN ĐẤU'],
+        [game('foil'), 'RÚT KIẾM'],
+        [game('swing'), 'RA ĐÒN'],
+      ],
+    ],
+    1090,
+    785,
+  )
+}

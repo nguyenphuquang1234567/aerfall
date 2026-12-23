@@ -57,6 +57,12 @@ try {
   if (!process.argv.includes('plates')) await ui()
   if (!process.argv.includes('ui')) {
     const poses = {
+      mane: [180, 0, 0.47, -0.04, 0.987],
+      tips: [154, -8, 0.27, -0.09, 0.6],
+      summit: [-12, 82, 0.751, 0.045, 0.56],
+      locks: [0, 0, 0.471, -0.02, 0.99],
+      twist: [-62, 4, 0.74, 0.069, 0.44],
+      wave: [125, 3, 0.47, -0.04, 1.0],
       face: [0, 0, 0.731, 0.079, 0.49],
       right: [40, 0, 0.731, 0.079, 0.49],
       left: [-52, 3, 0.731, 0.079, 0.49],
@@ -78,6 +84,7 @@ try {
       beauty: [9, 0, 0.589, 0.06, 0.797],
     }
     for (const s of [-1, 1]) {
+      if (process.argv.includes('before')) break
       for (const [id, yaw, pitch, mode] of [
         ['view', 47, 0, 0],
         ['front', 0, 0, 0],
@@ -100,6 +107,11 @@ try {
     }
     const bg = { r: 50, g: 39, b: 55 }
     for (const [name, pose] of Object.entries(poses)) {
+      if (
+        process.argv.includes('before') &&
+        !['mane', 'tips', 'summit', 'locks', 'twist', 'wave', 'face', 'right'].includes(name)
+      )
+        continue
       const raw = Buffer.from(
         await page.evaluate(
           (v) => window.capture3D(v),
