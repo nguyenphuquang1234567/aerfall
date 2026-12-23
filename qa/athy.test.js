@@ -89,7 +89,7 @@ for (const kit of kits)
           assert.equal(f.life, vitality, [kit, id, hz, a.saved])
           assert.equal(hits, a.beats.length)
           assert.equal(a.saved, hits)
-          if (a.ultimate) assert.equal(f.open, 2.75)
+          if (a.ultimate) assert.equal(f.open, !hard || id === 'verdict' ? 2.75 : 0)
           if (id === 'verdict') {
             assert.equal(a.broken, 3)
             assert.ok(a.deflected >= 16.5 && a.deflected < 17.05)
@@ -338,7 +338,7 @@ test('the swan practice link uses the Hard gate, and movement leaves the closing
     g.tick(1 / 60, 1, 0)
     assert.equal(a.leavePortrait, time)
     for (let i = 0; i < 120 && f.cast; i++) g.tick(1 / 60, 1, 0)
-    assert.equal(f.open, 2.75)
+    assert.equal(f.open, hard ? 0 : 2.75)
     assert.equal(a.leavePortrait, time)
   }
 })

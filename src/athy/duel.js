@@ -684,7 +684,8 @@ class Court extends Theatre {
     if (a.t >= a.length) {
       if (a.ultimate) {
         g.emit('hush', false)
-        if ((a.deflected || a.saved === a.beats.length) && !this.hpGate) {
+        const opens = !g.hard || a.id === 'verdict'
+        if (opens && (a.deflected || a.saved === a.beats.length) && !this.hpGate) {
           this.open = 2.75
           g.emit('broken')
         }
