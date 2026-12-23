@@ -106,6 +106,7 @@ async function boot() {
         // The detached hair needs the same moving guides in both modes.
         clay = new T.ShaderMaterial({
           side: orig.side,
+          defines: orig.defines,
           uniforms: orig.uniforms,
           vertexShader: orig.vertexShader,
           fragmentShader: `

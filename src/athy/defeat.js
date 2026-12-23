@@ -15,7 +15,7 @@ const throat = new T.Vector3(0, plane, 0.07)
 // The high detail mesh is welded at the shoulders and the bow on the back.
 // work/athy/hair.py classifies faces across those contacts. Each run stores
 // the number of triangles before switching between dress and hair.
-function split(mesh, age, root, hair, scale) {
+function split(mesh, age, root, scale, path, arm) {
   const source = mesh.geometry
   const top = new T.BufferGeometry()
   for (const key of ['position', 'normal', 'uv']) top.setAttribute(key, source.attributes[key])
@@ -59,16 +59,21 @@ function split(mesh, age, root, hair, scale) {
     offset.setXYZ(i, attached.x, attached.y, attached.z)
   }
   top.setAttribute('releaseOffset', offset)
+  const hair = curls(center, scale, rollHead, path, arm, top.attributes.position, upper, offset)
+  top.setAttribute('lockBind', hair.bind)
+  top.setAttribute('ringlet', hair.tips.group)
   const face = new T.Mesh(
     top,
     new T.ShaderMaterial({
       side: T.DoubleSide,
+      defines: { COLS: hair.cols, ROWS: hair.rows, TIPS: hair.tips.offset.value.length },
       uniforms: {
         portrait: { value: mesh.material.map },
         age,
         locks: hair.points,
         sections: hair.framesQ,
-        hairScale: { value: scale },
+        ends: hair.tips.offset,
+        sleeve: hair.sleeve,
         actor: { value: root.matrixWorld },
       },
       vertexShader: `
@@ -76,19 +81,19 @@ function split(mesh, age, root, hair, scale) {
       attribute vec3 releaseOffset; uniform float age;
       ${hairVertex}
       void main(){
-        st=uv; bindPos=position; N=normalMatrix*normal;
+        st=uv; bindPos=position; N=normalize(mat3(viewMatrix*modelMatrix)*normal+vec3(.00001));
         vec3 p=position;
         vec4 w=modelMatrix*vec4(p,1.);
+        w.xyz+=mat3(actor)*releaseOffset*(1.-smoothstep(0.,.18,age));
         float hair=max(1.-smoothstep(.002,.026,p.z),smoothstep(.057,.111,abs(p.x)));
-        float influence=(1.-smoothstep(.592,.66,p.y))*max(hair,1.-smoothstep(.546,.57,p.y));
+        float influence=(1.-smoothstep(.601,.67,p.y))*max(hair,1.-smoothstep(.546,.57,p.y));
         if(influence>.0) {
           vec3 n;
           w=mix(w,actor*vec4(guide(p,n),1.),influence);
           N=mix(N,mat3(viewMatrix*actor)*n,influence);
         }
-        w.xyz+=mat3(actor)*releaseOffset*(1.-smoothstep(0.,.18,age));
         float unit=length(actor[1].xyz), floorY=actor[3].y;
-        w.xz+=max(0.,floorY+.014*unit-w.y)*.44*vec2(.54,-.86);
+        w.xyz+=unit*napeOffset(p);
         w.y=max(floorY+.002*unit,w.y);
         gl_Position=projectionMatrix*viewMatrix*w;
       }`,
@@ -121,7 +126,7 @@ function split(mesh, age, root, hair, scale) {
   face.position.copy(center).negate()
   face.frustumCulled = false
   head.add(face)
-  return { head, lower: new T.BufferAttribute(lower, 1) }
+  return { head, hair, lower: new T.BufferAttribute(lower, 1) }
 }
 
 // Keep the lace clear of the knees and fan the train over the floor.
@@ -345,18 +350,21 @@ export function defeat(root, body, mesh, bones, base, spine, touch) {
     }
   }
   const path = [],
-    wrists = []
+    arm = []
   // Bake actual collar positions for airborne droplets. A drop keeps its
   // launch point when the body moves, regardless of the display frame rate.
   for (let j = 0; j <= 125; j++) {
     collapse(cut + j / 60)
     path.push(neck.getWorldPosition(new T.Vector3()))
-    wrists.push(bones.LeftHand.getWorldPosition(new T.Vector3()))
+    arm.push({
+      shoulder: bones.LeftArm.getWorldPosition(new T.Vector3()),
+      elbow: bones.LeftForeArm.getWorldPosition(new T.Vector3()),
+      wrist: bones.LeftHand.getWorldPosition(new T.Vector3()),
+    })
   }
   collapse(cut)
   root.updateMatrixWorld(true)
-  const hair = curls(center, scale, rollHead, path, wrists)
-  const { head, lower } = split(mesh, age, root, hair, scale)
+  const { head, hair, lower } = split(mesh, age, root, scale, path, arm)
   root.add(head)
   for (let i = 0; i < start.length; i++) mesh.skeleton.bones[i].quaternion.copy(start[i])
   hip.position.copy(startHip)
@@ -407,7 +415,7 @@ export function defeat(root, body, mesh, bones, base, spine, touch) {
     head.visible = neck.visible = spray.group.visible = severed
     if (severed) {
       rollHead(head, t, scale)
-      hair.sample(age.value, head.quaternion)
+      hair.sample(age.value, head)
       spray.update(t)
     }
   }
@@ -417,6 +425,7 @@ export function defeat(root, body, mesh, bones, base, spine, touch) {
     pose,
     reset,
     head,
+    hairContacts: hair.contacts,
     neck,
     dispose() {
       reset()

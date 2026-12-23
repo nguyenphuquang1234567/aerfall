@@ -1,229 +1,425 @@
 import * as T from 'three'
-import { smooth as s } from '../combat'
+import { clamp, smooth as s } from '../combat'
 import { cut } from './lastPage'
+import { ringlets } from './ringlets'
 
-// A cross section through the painted locks, from the two bows down to the
-// ends. Points and gravity are in the court frame, never in the rolling frame.
-const cols = 9,
-  rows = 12,
-  stride = rows * cols * 3
-const rate = 120,
+// The high-res mesh is a single welded surface down to the bottom curls.
+// Follow its flare out from the bows, then tuck back in at the ends.
+const cols = 11,
+  rows = 10,
+  count = cols * rows,
+  rate = 120,
   frames = 420
-const width = (y) => 0.24 + 0.15 * s(0.015, 0.19, y) * (1 - s(0.33, 0.69, y))
-const depth = (u, y) => -0.215 + 0.15 * y + 0.055 * s(0.39, 0.66, y) + (0.19 - 0.16 * y) * u * u
+const span = (y) => 0.142 + 0.227 * s(0, 0.266, 0.67 - y) - 0.055 * s(0, 0.23, 0.28 - y)
+const layer = (u, y) => -0.215 + 0.16 * y + 0.06 * s(0.39, 0.67, y) + (0.19 - 0.16 * y) * u * u
 
-export function curls(center, scale, rollHead, collar, wrists) {
-  const rest = [],
-    pos = [],
-    prev = [],
-    target = [],
-    constraints = []
-  function link(i, j, stiffness) {
-    constraints.push({
+function binding(position, index, releaseOffset, center, scale, head) {
+  const start = [],
+    correction = [],
+    mass = new Float32Array(count)
+  const joint = new T.Vector3()
+  function release(p) {
+    return p.sub(center).multiplyScalar(scale).applyQuaternion(head.quaternion).add(head.position)
+  }
+  for (let r = 0; r < rows; r++) {
+    const y = 0.67 - (0.63 * r) / (rows - 1)
+    for (let c = 0; c < cols; c++) {
+      const u = (2 * c) / (cols - 1) - 1
+      start.push(release(new T.Vector3(u * span(y), y, layer(u, y))))
+      correction.push(new T.Vector3())
+    }
+  }
+  const bind = new T.BufferAttribute(new Int16Array(position.count * 4), 4, true)
+  const p = new T.Vector3(),
+    delta = new T.Vector3()
+  const ids = [],
+    seen = new Uint8Array(position.count)
+  const corners = [0, 1, cols, cols + 1],
+    weights = [0, 0, 0, 0]
+  function locate(id) {
+    p.fromBufferAttribute(position, id)
+    delta.fromBufferAttribute(releaseOffset, id)
+    const x = (bind.getX(id) + 1) * ((cols - 1) / 2)
+    const y = clamp((0.67 - p.y) / 0.63) * (rows - 1)
+    const c = Math.min(cols - 2, Math.floor(x)),
+      r = Math.min(rows - 2, Math.floor(y))
+    const a = x - c,
+      b = y - r
+    weights[0] = (1 - a) * (1 - b)
+    weights[1] = a * (1 - b)
+    weights[2] = (1 - a) * b
+    weights[3] = a * b
+    return r * cols + c
+  }
+  // Transfer the skinned pose *into* the initial conditions. Otherwise a
+  // straightening head drags the tips ten centimetres out of their launch pose.
+  for (const id of index) {
+    if (seen[id]) continue
+    seen[id] = 1
+    const y = position.getY(id)
+    if (y >= 0.67) continue
+    ids.push(id)
+    bind.setX(id, clamp(position.getX(id) / span(y), -1, 1))
+    const j = locate(id)
+    if (p.y > 0.56 && p.z > 0.076) continue
+    for (let i = 0; i < 4; i++) {
+      const k = j + corners[i]
+      correction[k].addScaledVector(delta, weights[i])
+      mass[k] += weights[i]
+    }
+  }
+  for (let k = 0; k < count; k++) if (mass[k]) start[k].addScaledVector(correction[k], 1 / mass[k])
+  // Keep the painted thickness and the original vertex-to-guide offset.
+  // Quantise only the short residual, never the guide's absolute position.
+  for (const id of ids) {
+    const j = locate(id)
+    release(p).add(delta)
+    joint.setScalar(0)
+    for (let i = 0; i < 4; i++) joint.addScaledVector(start[j + corners[i]], weights[i])
+    p.sub(joint).multiplyScalar(3)
+    bind.setY(id, p.x)
+    bind.setZ(id, p.y)
+    bind.setW(id, p.z)
+  }
+  return { start, bind }
+}
+
+export function curls(center, scale, rollHead, collar, arm, position, index, releaseOffset) {
+  const head = new T.Object3D()
+  const face = new T.Vector3(),
+    v = new T.Vector3()
+  rollHead(head, cut, scale)
+  const { start, bind } = binding(position, index, releaseOffset, center, scale, head)
+  const tips = ringlets(position, index, bind, cols, rows, frames, rate)
+  const initial = head.quaternion.clone().invert()
+  const rel = start.map((p) => p.clone().sub(head.position).applyQuaternion(initial))
+  const pos = start.map((p) => p.clone()),
+    prev = start.map((p) => p.clone())
+  const links = [],
+    fibers = []
+  function link(i, j, stretch, compress = stretch) {
+    const pinned = j < cols
+    links.push({
       a: pos[i],
       b: pos[j],
-      length: rest[i].distanceTo(rest[j]) * scale,
-      k: stiffness / (j < cols ? 1 : 2),
-      pinned: j < cols,
+      length: start[i].distanceTo(start[j]),
+      stretch: stretch / (pinned ? 1 : 2),
+      compress: compress / (pinned ? 1 : 2),
+      pinned,
     })
   }
-  const rigid = new T.Object3D()
-  const v = new T.Vector3(),
-    face = new T.Vector3()
-  function follow(time) {
-    rollHead(rigid, cut + time, scale)
-    face.set(0, 0, 1).applyQuaternion(rigid.quaternion)
-    for (let i = 0; i < rest.length; i++)
-      target[i]
-        .copy(rest[i])
-        .sub(center)
-        .multiplyScalar(scale)
-        .applyQuaternion(rigid.quaternion)
-        .add(rigid.position)
+  rollHead(head, cut + 1 / rate, scale)
+  for (let i = cols; i < count; i++) {
+    const c = i % cols,
+      r = Math.floor(i / cols),
+      u = r / (rows - 1)
+    const edge = Math.abs((2 * c) / (cols - 1) - 1)
+    const wisp = edge ** 3
+    const loose = s(0.35, 1, u)
+    const p = pos[i]
+    // Only the first few links inherit much of the impulse. Use the full
+    // rotating socket velocity, which differs on either side of the part.
+    v.copy(rel[i]).applyQuaternion(head.quaternion).add(head.position).sub(p)
+    prev[i].addScaledVector(v, -((1 - u) ** 3))
+    fibers.push({
+      p,
+      last: prev[i],
+      local: rel[i],
+      u,
+      side: (2 * c) / (cols - 1) - 1,
+      air: 0.982 - 0.042 * u - 0.032 * wisp + 0.012 * Math.sin(c * 1.65) * u,
+      spring: ((1 - u) ** 9 * (1500 - 600 * wisp)) / (rate * rate),
+      radius: (0.021 + (0.037 - 0.018 * wisp) * (1 - loose)) * s(0, 0.275, u),
+      friction: 0.31 + 0.13 * wisp,
+    })
+    link(i, i - cols, 1)
+    if (r > 1) link(i, i - 2 * cols, 0.49, 0.174 - 0.12 * u)
+    if (r > 2) link(i, i - 3 * cols, 0.13, 0.018)
+    // The upper shell shares tension. Farther down the long locks can
+    // gather, shear and spread without turning the whole fan like a board.
+    const cohesion = (1 - 0.91 * loose) * (1 - 0.38 * wisp)
+    if (c) link(i, i - 1, 0.54 * cohesion, 0.154 * cohesion)
+    if (c > 1) link(i, i - 2, 0.13 * cohesion, 0.071 * cohesion)
+    if (c >= 4) link(i, i - 4, 0.011 * cohesion, 0.017 * cohesion)
+    if (c) link(i, i - cols - 1, 0.007 * cohesion)
+    if (c + 1 < cols) link(i, i - cols + 1, 0.007 * cohesion)
   }
-  for (let row = 0; row < rows; row++)
-    for (let c = 0; c < cols; c++) {
-      const i = rest.length
-      const u = (2 * c) / (cols - 1) - 1
-      const y = 0.66 - (0.63 * row) / (rows - 1)
-      rest.push(new T.Vector3(u * width(y), y, depth(u, y)))
-      target.push(new T.Vector3())
-      pos.push(new T.Vector3())
-      prev.push(new T.Vector3())
-      if (!row) continue
-      link(i, i - cols, 1)
-      if (c) link(i, i - 1, 0.61)
-      if (c) link(i, i - cols - 1, 0.026)
-      if (c < cols - 1) link(i, i - cols + 1, 0.026)
-      if (row > 1) link(i, i - 2 * cols, 0.145)
-      if (c > 1) link(i, i - 2, 0.195)
-    }
 
-  const points = { value: new Float32Array(stride) }
-  const framesQ = { value: Array.from({ length: rows }, () => new T.Quaternion()) }
+  // Reconstruct a frame per guide. Neighbouring locks can turn at different
+  // rates, even on the same row. Filter over a small patch of the surface.
   const x = new T.Vector3(),
     y = new T.Vector3(),
     z = new T.Vector3(),
     basis = new T.Matrix4()
-  // Transport the thickness and normals with each cross section. Simply
-  // adding the depth in court Z makes the painted volume slide as it turns.
-  function section(grid, row, q) {
-    const mid = row * cols + (cols - 1) / 2
-    x.subVectors(grid[mid + 3], grid[mid - 3]).normalize()
-    y.subVectors(grid[mid - Math.min(2, row) * cols], grid[mid + Math.min(2, rows - 1 - row) * cols])
-    z.crossVectors(x, y).normalize()
-    y.crossVectors(z, x)
-    return q.setFromRotationMatrix(basis.makeBasis(x, y, z)).normalize()
+  function section(grid, i, q) {
+    const c = i % cols,
+      r = Math.floor(i / cols)
+    x.subVectors(grid[i + Math.min(2, cols - 1 - c)], grid[i - Math.min(2, c)])
+    y.subVectors(grid[i - Math.min(2, r) * cols], grid[i + Math.min(2, rows - 1 - r) * cols])
+    z.crossVectors(x, y)
+    if (z.lengthSq() < 1e-10) return false
+    z.normalize()
+    y.normalize()
+    x.crossVectors(y, z)
+    q.setFromRotationMatrix(basis.makeBasis(x, y, z)).normalize()
+    return true
   }
-  const inverse = framesQ.value.map((_, row) => section(rest, row, new T.Quaternion()).invert())
-  const rotations = new Float32Array((frames + 1) * rows * 4)
+  const inverse = pos.map((_, i) => {
+    const q = new T.Quaternion()
+    section(start, i, q)
+    return q.invert()
+  })
+  const points = { value: new Float32Array(count * 3) }
+  const framesQ = { value: pos.map(() => new T.Quaternion()) }
+  const cache = new Float32Array((frames + 1) * count * 3)
+  const rotations = new Float32Array((frames + 1) * count * 4)
   const desired = new T.Quaternion()
-
-  // Start in the release pose. Derive the kick from the same trajectory as
-  // the crown, including tangential velocity on opposite sides of the head.
-  const cache = new Float32Array((frames + 1) * stride)
-  follow(0)
-  for (let i = 0; i < pos.length; i++) pos[i].copy(target[i]).toArray(cache, i * 3)
-  for (let i = 0; i < rows; i++) framesQ.value[i].copy(rigid.quaternion).toArray(rotations, i * 4)
-  const last = rigid.position.clone()
-  follow(1 / rate)
-  for (let i = cols; i < pos.length; i++) {
-    const u = Math.floor(i / cols) / (rows - 1)
-    prev[i].copy(pos[i]).addScaledVector(v.subVectors(pos[i], target[i]), (1 - u) ** 2)
+  function store(frame) {
+    tips.store(frame, pos)
+    for (let i = 0; i < count; i++) {
+      pos[i].toArray(cache, (frame * count + i) * 3)
+      const q = framesQ.value[i]
+      if (i < cols) q.multiplyQuaternions(head.quaternion, initial)
+      else if (section(pos, i, desired)) {
+        desired.multiply(inverse[i])
+        q.rotateTowards(desired, Math.min(0.156, 0.33 * q.angleTo(desired)))
+      }
+    }
+    // A tight fold can reverse the measured normal. Limit relative twist
+    // before interpolation to keep adjacent rotations on the same arc.
+    for (let i = cols; i < count; i++) {
+      const q = framesQ.value[i]
+      q.slerp(framesQ.value[i - cols], 0.255)
+      if (i % cols) q.slerp(framesQ.value[i - 1], 0.225)
+      if ((i + 1) % cols) q.slerp(framesQ.value[i + 1], 0.225)
+    }
+    for (let i = 0; i < count; i++) {
+      framesQ.value[i].toArray(rotations, (frame * count + i) * 4)
+    }
   }
-  // Verlet integration with distance, shear and bend constraints. Bake once
-  // so a retry or a scrub follows exactly the same substeps as a live run.
-  const trail = new T.Vector3(),
-    floor = new T.Vector3()
+
+  // All motion lives in the court, including friction. Bake once so the
+  // viewer can seek backwards and slow frames never miss a collision.
+  const neck = new T.Vector3(),
+    shoulder = new T.Vector3(),
+    elbow = new T.Vector3(),
+    wrist = new T.Vector3(),
+    axis = new T.Vector3()
+  function sleeveAt(t) {
+    const key = Math.min(collar.length - 2, Math.floor(t * 60)),
+      mix = Math.min(1, t * 60 - key)
+    neck.lerpVectors(collar[key], collar[key + 1], mix)
+    const a = arm[key],
+      b = arm[key + 1]
+    shoulder.lerpVectors(a.shoulder, b.shoulder, mix)
+    elbow.lerpVectors(a.elbow, b.elbow, mix)
+    wrist.lerpVectors(a.wrist, b.wrist, mix)
+  }
+  function slide(p, last, a, b, radius, weight) {
+    axis.subVectors(b, a)
+    v.subVectors(p, a)
+    v.addScaledVector(axis, -clamp(v.dot(axis) / axis.lengthSq()))
+    const distance = v.length()
+    if (distance >= radius) return
+    v.multiplyScalar(weight * (radius / Math.max(0.0001, distance) - 1))
+    p.add(v)
+    last.addScaledVector(v, 0.86)
+  }
+  rollHead(head, cut, scale)
+  store(0)
+  const previous = head.position.clone(),
+    track = new T.Vector3(),
+    trail = new T.Vector3(),
+    across = new T.Vector3()
   for (let frame = 1; frame <= frames; frame++) {
-    if (frame > 1) follow(frame / rate)
-    v.subVectors(last, rigid.position).setY(0)
-    last.copy(rigid.position)
-    if (v.lengthSq() > 1e-9) trail.lerp(v.normalize(), 0.05).normalize()
-    const grounded = 1 - s(0.265, 0.45, rigid.position.y)
-    for (let i = 0; i < cols; i++) pos[i].copy(target[i])
-    for (let i = cols; i < pos.length; i++) {
-      const p = pos[i]
-      const u = Math.floor(i / cols) / (rows - 1)
-      const contact = 1 - s(0.038, 0.085, p.y)
-      v.subVectors(p, prev[i]).multiplyScalar(0.989 - 0.116 * u - 0.24 * contact)
-      prev[i].copy(p)
+    const t = frame / rate
+    rollHead(head, cut + t, scale)
+    face.set(0, 0, 1).applyQuaternion(head.quaternion)
+    sleeveAt(t)
+    const back = s(0, 0.1, t)
+    const flight = s(0.215, 0.85, head.position.y)
+    const speed = v.subVectors(head.position, previous).setY(0).multiplyScalar(rate)
+    previous.copy(head.position)
+    track.lerp(speed, 0.052)
+    const speedFactor = Math.min(track.length() * 1.75, 1)
+    trail.copy(track).normalize().negate()
+    across.set(-trail.z, 0, trail.x)
+    for (let i = 0; i < cols; i++) pos[i].copy(rel[i]).applyQuaternion(head.quaternion).add(head.position)
+    for (const { p, last, air, spring, local, side, u, radius } of fibers) {
+      v.subVectors(p, last).multiplyScalar(air - 0.086 * (1 - s(radius, radius + 0.095, p.y)))
+      last.copy(p)
       p.add(v)
       p.y -= 9.81 / (rate * rate)
-      // Bend stiffness falls off along each lock. Let friction take over as
-      // the hair touches the floor, without driving it to a preset floor pose.
-      const bend = (6 + 407 * (1 - u) ** 5) * (1 - 0.95 * contact) * s(0.17, 0.63, rigid.position.y)
-      p.lerp(target[i], bend / (rate * rate))
-      // As the head rolls away, tension draws the grounded lengths out
-      // along its track. Leave the roots free to follow every turn.
-      const drag = grounded * s(0.12, 0.72, u) * (1 - s(0.31, 0.89, p.y))
-      const length = (0.66 - rest[i].y) * scale
-      const across = rest[i].x * scale
-      floor.set(
-        rigid.position.x + trail.x * length + trail.z * across,
-        0.036,
-        rigid.position.z + trail.z * length - trail.x * across - 0.123,
-      )
-      p.lerp(floor, (drag * 172) / (rate * rate))
+      // The rolling head draws slack out along its path. Relax the
+      // lateral fan as speed falls, leaving friction to hold each curl.
+      const load = (1 - flight) * speedFactor * s(0.0, 0.6, u)
+      if (load) {
+        v.subVectors(p, head.position)
+        const slack = Math.max(0, u * 0.72 - v.dot(trail))
+        const spread = side * (0.125 + u * 0.23) - v.dot(across)
+        const k = (load * 113) / (rate * rate)
+        p.addScaledVector(trail, k * slack).addScaledVector(across, k * spread * 0.65)
+        p.y -= (load * 40 * (p.y - radius)) / (rate * rate)
+      }
+      if (spring > 0.00001)
+        p.lerp(v.copy(local).applyQuaternion(head.quaternion).add(head.position), spring * flight)
     }
-    const pose = Math.floor((frame * 60) / rate)
-    const neck = collar[pose],
-      wrist = wrists[pose]
-    const back = s(0, 0.14, frame / rate)
-    for (let pass = 0; pass < 7; pass++) {
-      for (const { a, b, k, length, pinned } of constraints) {
+    for (let pass = 0; pass < 8; pass++) {
+      for (const { a, b, stretch, compress, length, pinned } of links) {
         v.subVectors(b, a)
-        v.multiplyScalar(k * (1 - length / Math.max(0.0001, v.length())))
+        const d = Math.max(0.00001, v.length())
+        v.multiplyScalar((d > length ? stretch : compress) * (1 - length / d))
         a.add(v)
         if (!pinned) b.sub(v)
       }
-      for (let i = cols; i < pos.length; i++) {
-        const p = pos[i]
-        v.subVectors(p, rigid.position)
-        const distance = v.length()
-        if (distance < 0.39) {
-          p.addScaledVector(face, -s(0, 0.23, 0.39 - distance) * Math.max(0, v.dot(face) + 0.065))
-          v.subVectors(p, rigid.position)
-          const radius = v.length()
-          if (radius < 0.183) p.addScaledVector(v, 0.183 / Math.max(0.0001, radius) - 1)
+      for (const { p, last, radius } of fibers) {
+        v.subVectors(p, head.position)
+        if (v.lengthSq() < 0.13) {
+          const d = v.length()
+          const push = s(0, 0.17, 0.36 - d) * Math.max(0, v.dot(face) + 0.034)
+          p.addScaledVector(face, -push)
+          v.subVectors(p, head.position)
+          const gap = v.length()
+          if (gap < 0.163) p.addScaledVector(v, 0.163 / Math.max(0.00001, gap) - 1)
         }
-        // The long locks start behind the back. Slide them around the
-        // shoulders until they have cleared the moving torso.
-        if (neck && p.y < neck.y + 0.04) {
-          const u = Math.abs(p.x - neck.x)
-          const cover = (1 - s(0.14, 0.34, u)) * (1 - s(-0.11, 0.04, p.y - neck.y))
-          const contact = 0.17 * back * cover * Math.max(0, p.z - neck.z + 0.171)
-          p.z -= contact
-          prev[i].z -= 0.94 * contact
+        // Slide out from behind the shoulder blades and the flared cuff.
+        // The sleeve and collar follow the actual collapsing skeleton.
+        if (t < 1.1) {
+          const thick = 0.034 + radius * 0.68
+          v.subVectors(p, neck)
+          v.y = Math.max(0, v.y + 0.108)
+          v.x *= 0.8
+          const d = v.length()
+          const r = 0.139 + thick
+          if (d < r) {
+            v.x /= 0.8
+            v.multiplyScalar(0.34 * back * (r / Math.max(0.0001, d) - 1))
+            p.add(v)
+            last.addScaledVector(v, 0.86)
+          }
+          slide(p, last, neck, shoulder, 0.082 + thick, 0.53 * back)
+          slide(p, last, shoulder, elbow, 0.088 + thick, 0.5 * back)
+          slide(p, last, elbow, wrist, 0.128 + thick, 0.5 * back)
         }
-        // The left sleeve lies across the release path. Keep the curls
-        // behind its flared cuff as the hand drops and the head passes it.
-        if (wrist && p.z > wrist.z - 0.21) {
-          const dx = p.x - wrist.x
-          const dy = 0.65 * (p.y - wrist.y - 0.07)
-          const cover = 1 - s(0.14, 0.275, Math.sqrt(dx * dx + dy * dy))
-          const push = 0.19 * cover * (p.z - wrist.z + 0.21)
-          p.z -= push
-          prev[i].z -= 0.94 * push
-        }
-        p.y = Math.max(0.036, p.y)
+        p.y = Math.max(radius, p.y)
       }
     }
-    for (let i = 0; i < pos.length; i++) pos[i].toArray(cache, frame * stride + i * 3)
-    // A row can fold tightly at impact. Dampen the local frame so that the
-    // outer curls do not flip as its tangent passes through the fold.
-    for (let row = 1; row < rows; row++) {
-      const q = framesQ.value[row]
-      section(pos, row, desired).multiply(inverse[row])
-      q.rotateTowards(desired, Math.min(0.21, 0.37 * q.angleTo(desired)))
-      q.toArray(rotations, 4 * (frame * rows + row))
+    // Remove only the tangential speed supported by each contact. An end
+    // can come to rest on the marble while its neighbours are still falling.
+    for (const { p, last, radius, friction } of fibers) {
+      if (p.y > radius + 0.00001) continue
+      v.subVectors(p, last).setY(0)
+      const normal = Math.max(0, last.y - p.y)
+      const slip = friction * (normal + 12.8 / (rate * rate))
+      p.addScaledVector(v, -Math.min(1, slip / Math.max(v.length(), 0.00001)))
+      last.y = p.y - 0.1 * normal
     }
+    store(frame)
   }
 
-  function sample(age, rotation) {
-    const time = Math.min(frames, Math.max(0, age * rate))
+  // Sample three locks across the body of the hair and again near the
+  // ends. The floor needs their heights as well as the contact footprint.
+  const footprint = [4, 8].flatMap((r) => [1, 5, 9].map((c) => 3 * (r * cols + c)))
+  const contacts = footprint.map(() => new T.Vector3())
+  // Pack the wrist in the last components to keep the complete vertex
+  // shader within the WebGL 2 minimum of 256 uniform vectors.
+  const sleeve = { value: [new T.Vector4(), new T.Vector4(), new T.Vector4()] }
+  function sample(age, head) {
+    const time = clamp(age * rate, 0, frames)
     const j = Math.min(frames - 1, Math.floor(time)),
       f = time - j
-    for (let i = 0; i < stride; i++) {
-      const n = j * stride + i
-      points.value[i] = cache[n] * (1 - f) + cache[n + stride] * f
+    tips.sample(j, f)
+    sleeveAt(age)
+    sleeve.value[0].set(neck.x, neck.y, neck.z, wrist.x)
+    sleeve.value[1].set(shoulder.x, shoulder.y, shoulder.z, wrist.y)
+    sleeve.value[2].set(elbow.x, elbow.y, elbow.z, wrist.z)
+    for (let i = 0; i < count; i++) {
+      const k = j * count + i
+      const q = framesQ.value[i]
+      if (i < cols) {
+        v.copy(rel[i]).applyQuaternion(head.quaternion).add(head.position)
+        q.multiplyQuaternions(head.quaternion, initial)
+      } else {
+        v.fromArray(cache, k * 3).lerp(x.fromArray(cache, (k + count) * 3), f)
+        // Float32 rounding can push the dot product of two nearly equal
+        // rotations above one. Restore unit length before interpolating.
+        q.fromArray(rotations, k * 4).normalize()
+        if (f) q.slerp(desired.fromArray(rotations, (k + count) * 4).normalize(), f)
+      }
+      v.toArray(points.value, i * 3)
     }
-    framesQ.value[0].copy(rotation)
-    for (let row = 1; row < rows; row++) {
-      const n = 4 * (j * rows + row)
-      framesQ.value[row].fromArray(rotations, n).slerp(desired.fromArray(rotations, n + 4 * rows), f)
-    }
+    for (let i = 0; i < contacts.length; i++) contacts[i].fromArray(points.value, footprint[i])
   }
-  return { points, framesQ, sample }
+  return { points, framesQ, bind, sample, cols, rows, tips, contacts, sleeve }
 }
 
 export const hairVertex = `
-  uniform vec3 locks[${cols * rows}];
-  uniform vec4 sections[${rows}];
-  uniform float hairScale;
+  uniform vec3 locks[COLS*ROWS];
+  uniform vec4 sections[COLS*ROWS];
   uniform mat4 actor;
-  float span(float y) { return .24+.15*smoothstep(.015,.19,y)*(1.-smoothstep(.33,.69,y)); }
-  vec3 restPoint(int c,int r) {
-    float u=float(c)/${(cols - 1) / 2}.-1.;
-    float y=.66-.63*float(r)/${rows - 1}.;
-    return vec3(u*span(y),y,-.215+.15*y+.055*smoothstep(.39,.66,y)+(.19-.16*y)*u*u);
+  attribute vec4 lockBind;
+  attribute float ringlet;
+  uniform vec4 ends[TIPS];
+  uniform vec4 sleeve[3];
+  // The inner loops extend well beyond the guide centres. Compress just
+  // the thickness facing the collider, preserving a soft contact edge.
+  vec3 clearOf(vec3 guidePos,vec3 offset,vec3 a,vec3 b,float radius){
+    vec3 axis=b-a, d=guidePos-a;
+    d-=axis*clamp(dot(d,axis)/max(.00001,dot(axis,axis)),0.,1.);
+    float dist=max(.00001,length(d));
+    vec3 n=d/dist;
+    float depth=max(0.,radius+.026-dist-dot(n,offset));
+    return offset+n*(depth*depth/(depth+.026));
   }
   vec3 turn(vec4 q,vec3 v) {return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
+  vec4 blend(vec4 a,vec4 b,float f){return normalize(mix(a,dot(a,b)<0.?-b:b,f));}
+  // Tight folds at the nape roll back around the scalp. Read the
+  // bend of the centre lock so the outer loops tuck in as it turns.
+  vec3 napeOffset(vec3 p) {
+    if(p.y<=.36 || p.y>=.73 || p.z>=.09) return vec3(0.);
+    int mid=COLS/2;
+    vec3 right=normalize(modelMatrix[0].xyz);
+    vec3 down=-normalize(modelMatrix[1].xyz);
+    vec3 back=-normalize(modelMatrix[2].xyz);
+    vec3 dir=normalize(mat3(actor)*(locks[2*COLS+mid]-locks[mid]));
+    float fold=1.-smoothstep(-.86,.22,dot(down,dir));
+    float nape=smoothstep(.36,.526,p.y)*(1.-smoothstep(.615,.73,p.y))*(1.-smoothstep(.01,.09,p.z));
+    float side=smoothstep(.00,.19,abs(p.x));
+    float gather=(.01+.096*side)*smoothstep(.50,.614,p.y);
+    float roundness=1.-smoothstep(.49,.62,p.y);
+    return nape*fold*(-right*p.x*.22+back*(.066*roundness-.025*side)+down*(.044*roundness-gather));
+  }
   vec3 guide(vec3 p,out vec3 n) {
-    float u=clamp(p.x/span(p.y),-1.,1.);
-    vec2 coord=vec2((u+1.)*${(cols - 1) / 2}.,clamp((.66-p.y)/.63,.0,1.)*${rows - 1}.);
-    ivec2 i=min(ivec2(coord),ivec2(${cols - 2},${rows - 2}));
+    vec2 coord=vec2((lockBind.x+1.)*.5,clamp((.67-p.y)/.63,.0,1.))*vec2(COLS-1,ROWS-1);
+    ivec2 i=min(ivec2(coord),ivec2(COLS-2,ROWS-2));
     vec2 k=coord-vec2(i);
-    int j=i.x+i.y*${cols};
+    int j=i.x+i.y*COLS;
     vec3 a=mix(locks[j],locks[j+1],k.x);
-    vec3 b=mix(locks[j+${cols}],locks[j+${cols + 1}],k.x);
-    vec3 ra=mix(restPoint(i.x,i.y),restPoint(i.x+1,i.y),k.x);
-    vec3 rb=mix(restPoint(i.x,i.y+1),restPoint(i.x+1,i.y+1),k.x);
-    vec4 r=sections[i.y],t=sections[i.y+1];
-    vec4 q=normalize(mix(r,dot(r,t)<0.?-t:t,k.y));
+    vec3 b=mix(locks[j+COLS],locks[j+COLS+1],k.x);
+    vec4 r=blend(sections[j],sections[j+1],k.x);
+    vec4 t=blend(sections[j+COLS],sections[j+COLS+1],k.x);
+    vec4 q=blend(r,t,k.y);
     n=turn(q,normal);
     vec3 v=mix(a,b,k.y);
-    vec3 offset=hairScale*turn(q,p-mix(ra,rb,k.y));
-    offset.y*=.32+.68*smoothstep(.025,.13,v.y);
+    vec3 offset=turn(q,lockBind.yzw/3.);
+    offset.y*=.49+.51*smoothstep(.028,.13,v.y);
+    if(ringlet>0.) {
+      vec4 tip=ends[int(ringlet)-1];
+      offset+=tip.xyz*smoothstep(0.,tip.w,.165-p.y);
+    }
+    if(age<1.1){
+      vec3 neck=sleeve[0].xyz, arm=sleeve[1].xyz, elbow=sleeve[2].xyz;
+      vec3 wrist=vec3(sleeve[0].w,sleeve[1].w,sleeve[2].w);
+      vec3 safe=clearOf(v,offset,neck,neck-vec3(0.,.43,0.),.122);
+      safe=clearOf(v,safe,neck,arm,.094);
+      safe=clearOf(v,safe,arm,elbow,.086);
+      safe=clearOf(v,safe,elbow,wrist,.116);
+      offset=mix(offset,safe,smoothstep(0.,.092,age)*(1.-smoothstep(.92,1.1,age)));
+    }
+    // Squeeze only the underside as it runs out of clearance. Preserve
+    // the taper of the tips instead of planing off everything below zero.
+    float room=max(.001,v.y-.002);
+    float under=max(0.,-offset.y-room*.5);
+    offset.y+=under*under/(under+room*.5);
     return v+offset;
   }`

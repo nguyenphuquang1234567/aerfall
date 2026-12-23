@@ -47,7 +47,8 @@ for (const screen of ['desktop', 'landscape', 'portrait', 'reduced']) {
           neck = find('collar'),
           [face] = head.children
         const grid = face.material.uniforms.locks.value
-        const tip = Array.from(grid.slice(-15, -12))
+        const center = grid.length - 3 * Math.ceil(face.material.defines.COLS / 2)
+        const tip = Array.from(grid.slice(center, center + 3))
         const ndc = head.getWorldPosition(head.position.clone()).project(camera)
         return {
           t: f.result,

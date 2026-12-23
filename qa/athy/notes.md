@@ -20,13 +20,15 @@ Dodge three falling towers. Place them close enough to run between them. The lit
 
 ## Athanasia's defeat
 
-[Ending with game audio](../../Aerfall-Athanasia-Defeat.mp4) · [Half-speed curls from behind](../../Aerfall-Athanasia-Defeat-Hair.mp4) · [Timing and sound cues](../../src/athy/lastPage.js)
+[Ending with game audio](../../Aerfall-Athanasia-Defeat-Revised.mp4) · [Previous and revised hair at half speed](../../Aerfall-Athanasia-Hair-Compare.mp4) · [Timing and sound cues](../../src/athy/lastPage.js)
 
 The last point of boss HP starts the same sequence on Normal and Hard. The head separates at 0.62 s. The crown hits the floor at 1.52 s and bounces at 1.79 s. The hips land at 2.16 s, followed by the shoulders at 2.49 s. The result and retry button appear after 4.45 s. Reduced motion keeps a fixed camera. Player defeat and phase gates keep their original behaviour.
 
 The high detail mesh assigns 94,999 triangles to the head, hair and ornaments and 206,853 to the body. The two surfaces share the original texture and vertices. Run `python3 work/athy/hair.py` after changing the source mesh. The script uses NumPy, SciPy and Pillow to separate connected surfaces along the painted edges and write `src/athy/locks.bin`. Run `python3 work/athy/foley.py` to regenerate the two stereo cues.
 
-At release the hair starts in its last skinned pose. Nine guide roots follow the full head rotation. The lower rows carry momentum and react to gravity, the shoulders, left sleeve and floor. The [simulation](../../src/athy/curls.js) runs at 120 Hz and stores the position and orientation of each section for playback and scrubbing. At 30, 60 and 120 Hz the [motion check](curls.mjs) measured a handoff error below 0.000025 scene units. The guides agreed at every shared sample. In the [viewer](../../work/athanasia-texture/result/Athanasia-3D.html), choose **Trong game**, **Gục ngã** and **Sau lưng** to follow the full 4.45 seconds.
+The [simulation](../../src/athy/curls.js) starts from the last skinned pose. Eleven roots follow the head. Each of the ten rows stores a position and rotation per guide at 120 Hz. The upper hair shares one continuous mesh. At the bottom, [sixteen separate ends](../../src/athy/ringlets.js) flex according to their length and speed. The solver uses moving shapes around the collar, shoulder and left sleeve to approximate contact. Each lock slows as it touches the marble. Six samples drive the contact shadow.
+
+At 30, 60 and 120 Hz the [motion check](curls.mjs) measured a maximum handoff error below 0.000030 scene units. The first and last tip guides reached floor height between 1.65 and 2.09 s. The individual ends retain some height where the curls turn up. In the [viewer](../../work/athanasia-texture/result/Athanasia-3D.html), choose **Trong game**, **Gục ngã** and **Sau lưng** to follow the full 4.45 seconds.
 
 ## Character
 
@@ -73,7 +75,7 @@ The opaque depth texture is available to the separate effects pass. The existing
 
 ## Validation
 
-With the restored hands and hair simulation, the [recorded ending](../../Aerfall-Athanasia-Defeat.mp4) came from a complete Nightbloom run on Normal in Chrome. It finished with 6,710 HP, averaged 60 FPS across the six moves and reported no WebGL errors. The [rear view](../../Aerfall-Athanasia-Defeat-Hair.mp4) uses a separate camera and a 120 Hz replay shown at 60 FPS.
+The [revised ending](../../Aerfall-Athanasia-Defeat-Revised.mp4) came from a complete Nightbloom run on Normal in Chrome. It finished with 6,710 HP, averaged 59.96 FPS during combat and reported no WebGL errors. The [comparison](../../Aerfall-Athanasia-Hair-Compare.mp4) uses the same rear tracking camera for both versions, sampled at 120 Hz and shown at 60 FPS.
 
 The original unpaused keyboard run used Nightbloom in Chrome at 1280 × 720 on an Apple M4 Pro with Metal. The driver used the same keyboard handlers as the player. It cleared Normal with 6,710 HP left. It avoided all six palace strikes, broke three chains and pressed attack at 16.653 seconds into the execution. The three gameplay cuts include the transitions around the casts. The separate close-up uses a diagnostic camera and scripted target positions. It hides the player and HUD to keep the footwork visible.
 
@@ -105,7 +107,7 @@ From the project root run `npm test` and `npm run offline`. Run `node qa/athy/re
 | --- | --- |
 | `node qa/athy/play.mjs` | Real-time Chrome duel driven by keyboard events, fight log and frame times |
 | `node qa/athy/defeat.mjs` | Head and hair split, bounce, body fall, result timing, retry, portrait framing and reduced motion |
-| `node qa/athy/curls.mjs` | Check release continuity, root rotation and relative tip motion at 30, 60 and 120 Hz |
+| `node qa/athy/curls.mjs` | Check release continuity, root rotation, stretch, twist, tip motion, contact timing and settling at 30, 60 and 120 Hz |
 | `sh qa/athy/film.sh` | Full unpaused duel and three cuts with the game's stereo output, requires FFmpeg |
 | `node qa/athy/finale.mjs` | Verify offline bytes for the GLB and every cue, then test death at the palace, execution and swan finales, the effect tails and retry |
 | `node qa/athy/clash.mjs` | Confirm a new click, landscape tap and portrait tap can turn the blade after breaking the seals |

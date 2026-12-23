@@ -677,6 +677,7 @@ export function princess(scene, model, touch) {
     left,
     right,
     head: ending.head,
+    hairContacts: ending.hairContacts,
     grip: sword.grip,
     pose,
     lod,

@@ -257,7 +257,7 @@ export function winterGarden(scene) {
     time,
     contact,
     fallen: { value: new T.Vector4() },
-    tresses: { value: new T.Vector2() },
+    tresses: { value: Array.from({ length: 6 }, () => new T.Vector3()) },
     sun,
     skyAxis: { value: new T.Vector3() },
     lake: { value: 0 },
@@ -353,7 +353,7 @@ export function winterGarden(scene) {
     new T.ShaderMaterial({
       uniforms,
       vertexShader: `uniform float dark;varying vec2 q;varying vec3 wp;void main(){wp=(modelMatrix*vec4(position,1.)).xyz;q=position.xz*(1.+2.6*dark);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fragmentShader: `varying vec2 q;varying vec3 wp;uniform vec4 contact,fallen;uniform vec2 tresses;${noise}${weather}
+      fragmentShader: `varying vec2 q;varying vec3 wp;uniform vec4 contact,fallen;uniform vec3 tresses[6];${noise}${weather}
  float fillet(float d,float w){float aa=clamp(fwidth(d),.003,.08);return 1.-smoothstep(w,w+aa,abs(d));}
  void main(){
  vec2 p=vec2(q.x+q.y,q.y-q.x)*.385;
@@ -422,8 +422,16 @@ export function winterGarden(scene) {
    vec2 h=q-fallen.xz;
    float proximity=1.-smoothstep(.16,1.38,fallen.y);
    float head=proximity*(.47*exp(-dot(h,h)*16.)+.51*exp(-dot(h,h)*66.));
-   vec2 trail=h-tresses;
-   float hair=(1.-smoothstep(.27,.63,fallen.y))*.64*exp(-dot(trail,trail)*9.);
+   float hair=0.;
+   if(fallen.y<1.2 && dot(h,h)<2.56){
+     for(int i=0;i<6;i++){
+       vec3 lock=tresses[i];
+       vec2 d=wp.xz-lock.xz;
+       float close=1.-smoothstep(.035,.54,lock.y);
+       float shade=.43*close*exp(-dot(d,d)*mix(8.,27.,close));
+       hair+=(1.-hair)*shade;
+     }
+   }
    c*=max(.09,(1.-body)*(1.-head)*(1.-hair));
  }
  gl_FragColor=vec4(c+sun*vec3(.46,.27,.16),1.);
@@ -469,7 +477,11 @@ export function winterGarden(scene) {
     if (f.state === 'won') {
       const m = boss.head.matrixWorld.elements
       const weight = 1 - smooth(0.14, 1.24, boss.focus.y)
-      uniforms.tresses.value.set(-0.36, -0.32).rotateAround({ x: 0, y: 0 }, -f.yaw)
+      if (boss.head.visible) {
+        const locks = uniforms.tresses.value
+        for (let i = 0; i < locks.length; i++)
+          locks[i].copy(boss.hairContacts[i]).applyMatrix4(boss.root.matrixWorld)
+      }
       fallen.set(m[12] + f.ox, boss.head.visible ? m[13] : 2, m[14] + f.oz, weight)
       contact.value.set(f.ox, f.oz, f.ox + boss.focus.x, f.oz + boss.focus.z)
     } else {
