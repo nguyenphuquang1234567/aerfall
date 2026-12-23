@@ -126,7 +126,7 @@ for (const screen of ['desktop', 'landscape', 'portrait', 'reduced']) {
       ]
     })
     assert.deepEqual(after.slice(0, 5), ['duel', true, false, false, false])
-    assert.ok([299203, 139999].includes(after[5]))
+    assert.ok([301852, 140000].includes(after[5]))
     assert.deepEqual(errors, [])
     console.log(screen, { curls, marks: still.marks, draws: release.calls, retry: after[0] })
   } finally {

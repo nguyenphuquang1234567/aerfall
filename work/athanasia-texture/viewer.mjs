@@ -2,6 +2,7 @@ import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { princess } from '../../src/athy/actor.js'
+import { curtain } from '../../src/athy/lastPage.js'
 import { moves } from '../../src/athy/duel.js'
 
 const el = (id) => document.getElementById(id)
@@ -20,7 +21,7 @@ const animList = [
   { id: 'idle', label: 'Đứng thở (Idle)', length: 6, state: 'duel' },
   { id: 'intro', label: 'Cúi chào (Intro)', length: 5.5, state: 'intro' },
   { id: 'open', label: 'Choáng (Stagger)', length: 2.75, state: 'duel' },
-  { id: 'won', label: 'Gục ngã (Defeat)', length: 2.2, state: 'won' },
+  { id: 'won', label: 'Gục ngã (Defeat)', length: curtain, state: 'won' },
   { id: 'foil', label: "A Queen's Gambit (foil)", length: moves.foil.length, cast: moves.foil, key: 'foil' },
   { id: 'rose', label: 'Garden of Spite (rose)', length: moves.rose.length, cast: moves.rose, key: 'rose' },
   { id: 'well', label: "The Emperor's Blood (well)", length: moves.well.length, cast: moves.well, key: 'well' },
@@ -91,7 +92,7 @@ async function boot() {
       0,
     )
     gameGroup.updateMatrixWorld(true)
-    const box = new T.Box3().setFromObject(gameActor.root)
+    const box = new T.Box3().setFromObject(gameActor.mesh)
     const center = box.getCenter(new T.Vector3())
     const size = box.getSize(new T.Vector3())
     const scale4k = 1.98 / Math.max(0.01, size.y)
@@ -100,15 +101,32 @@ async function boot() {
     gameActor.root.traverse((mesh) => {
       if (!mesh.isMesh) return
       const orig = mesh.material
-      const clay = new T.MeshStandardMaterial({ color: 0xe7e1e1, roughness: 0.84 })
-      if (mesh === gameActor.mesh) {
-        // Use the same joint correction and moving hem in the clay review.
-        clay.onBeforeCompile = (shader) => {
-          const fragment = shader.fragmentShader
-          orig.onBeforeCompile(shader)
-          shader.fragmentShader = fragment
+      let clay
+      if (mesh === gameActor.head.children[0]) {
+        // The detached hair needs the same moving guides in both modes.
+        clay = new T.ShaderMaterial({
+          side: orig.side,
+          uniforms: orig.uniforms,
+          vertexShader: orig.vertexShader,
+          fragmentShader: `
+          varying vec3 N;
+          void main(){
+            vec3 n=normalize(N+vec3(.00001));
+            gl_FragColor=vec4(vec3(.79,.75,.74)*(.64+.36*dot(n,normalize(vec3(-.45,.7,.55)))),1.);
+            #include <colorspace_fragment>
+          }`,
+        })
+      } else {
+        clay = new T.MeshStandardMaterial({ color: 0xe7e1e1, roughness: 0.84 })
+        if (mesh === gameActor.mesh) {
+          // Use the same joint correction and moving hem in the clay review.
+          clay.onBeforeCompile = (shader) => {
+            const fragment = shader.fragmentShader
+            orig.onBeforeCompile(shader)
+            shader.fragmentShader = fragment
+          }
+          clay.customProgramCacheKey = () => 'athanasia-clay'
         }
-        clay.customProgramCacheKey = () => 'athanasia-clay'
       }
       partsGame.push({ mesh, materials: [orig, orig, clay] })
     })
@@ -220,7 +238,7 @@ async function boot() {
     stage.parentElement.parentElement.querySelector('.name small').innerHTML =
       mode === 'game' ? 'IN-GAME &nbsp; · &nbsp; RIGGED' : 'ROYAL &nbsp; · &nbsp; 4K'
     if (mode === 'game') applyActor()
-    draw()
+    resize()
   }
 
   el('mode-4k').onclick = () => setModel('4k')
@@ -233,7 +251,7 @@ async function boot() {
     animT = 0
     poseFrame = -1
     applyActor()
-    draw()
+    resize()
   }
   animSeek.oninput = () => {
     animT = parseFloat(animSeek.value) || 0
@@ -272,6 +290,8 @@ async function boot() {
     const [, , , height, width] = poses[view]
     extent = Math.max(height, width / aspect)
     if (view === 'body' || view === 'back') extent = Math.max(extent, 2.1 + 188 / h)
+    if (activeModel === 'game' && curAnim.id === 'won' && (view === 'body' || view === 'back'))
+      extent = Math.max(extent, 2.78 + 135 / h, 4.12 / aspect)
     if (state('compare')) {
       const [rw, rh, ry] = refs[view]
       const mobile = innerWidth <= 690

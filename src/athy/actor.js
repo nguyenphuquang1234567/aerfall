@@ -25,31 +25,6 @@ export function princess(scene, model, touch) {
   const bones = Object.fromEntries(mesh.skeleton.bones.map((b) => [b.name, b]))
   mesh.frustumCulled = false
   mesh.castShadow = false
-  let hands
-  body.traverse((o) => {
-    if (o.isSkinnedMesh && o.material.name === 'Porcelain') hands = o
-  })
-  hands.frustumCulled = false
-  hands.material.onBeforeCompile = (sh) => {
-    sh.vertexShader =
-      'varying vec3 palmN;\n' +
-      sh.vertexShader.replace(
-        '#include <project_vertex>',
-        '#include <project_vertex>\n palmN=transformedNormal;',
-      )
-    sh.fragmentShader =
-      'varying vec3 palmN;\n' +
-      sh.fragmentShader.replace(
-        '#include <opaque_fragment>',
-        `
-    vec3 n=normalize(palmN+vec3(1e-5));
-    float l=dot(n,vec3(-.43,.71,.55));
-    vec3 shade=mix(vec3(.59,.41,.49),vec3(.97,.93,.95),smoothstep(-.41,.39,l));
-    outgoingLight=diffuseColor.rgb*shade+.09*max(l-.52,0.);
-    #include <opaque_fragment>`,
-      )
-  }
-  hands.material.customProgramCacheKey = () => 'pearl-manicure'
   const fingers = ['Left', 'Right'].map((side) =>
     ['Index', 'Middle', 'Ring', 'Pinky', 'Thumb'].map((digit) =>
       [1, 2, 3].map((j) => bones[side + digit + j]),
@@ -60,9 +35,12 @@ export function princess(scene, model, touch) {
     for (let d = 0; d < 5; d++) {
       const j = fingers[i][d],
         thumb = d === 4
+      // The original fingers share vertices along their sides. Let the
+      // neighbouring digits follow a pointing index in a diminishing arc.
+      const extend = 1 - point * Math.max(0, 0.65 - 0.23 * d)
       const curl = thumb
         ? grip * 0.52 + beat * 0.14
-        : (0.12 + 0.052 * d + grip * (0.9 - 0.061 * d) + beat * 0.13) * (d === 0 ? 1 - point * 0.89 : 1)
+        : (0.12 + 0.052 * d + grip * (0.9 - 0.061 * d) + beat * 0.13) * extend
       const fan = thumb ? 0.062 - 0.39 * grip : 0.02 * (d - 1.5) + spread * (d - 1.48) * 0.045
       joint(j[0], thumb ? side * 0.36 : 0, side * fan, -side * curl * 0.98, 'ZYX')
       joint(j[1], 0, thumb ? side * grip * 0.37 : 0, -side * curl * 1.19)
@@ -71,9 +49,7 @@ export function princess(scene, model, touch) {
   }
   // Both levels share the vertex and weight buffers. Only the index changes.
   const hi = mesh.geometry.index,
-    far = model.farIndex,
-    handHi = hands.geometry.index,
-    handFar = model.farHandIndex ?? handHi
+    far = model.farIndex
   const map = mesh.material.map
   map.anisotropy = 8
   const wind = { value: new T.Vector2() },
@@ -111,10 +87,10 @@ export function princess(scene, model, touch) {
     sh.vertexShader =
       'varying vec3 bindPos,eyeDir,nView; uniform vec2 trainWind,skirtReach;\n' +
       'uniform vec3 leftKnee,rightKnee; uniform vec4 leftBend,rightBend;\n' +
-      `uniform mat4 trainFrame; uniform float pageAge, sleeveTurn; uniform vec3 sleeveAxis, sleeveStart;
+      `attribute float _sleeve; uniform mat4 trainFrame; uniform float pageAge, sleeveTurn; uniform vec3 sleeveAxis, sleeveStart;
        vec3 drape(vec3 v) {
-         if (sleeveTurn<=.0 || position.x<.294 || (skinIndex.x!=10. && skinIndex.x!=9. && skinIndex.x!=11.)) return v;
-         float a=sleeveTurn*smoothstep(.294,.400,position.x);
+         float a=sleeveTurn*_sleeve;
+         if (a<=0.) return v;
          return v*cos(a)+cross(sleeveAxis,v)*sin(a)+sleeveAxis*dot(sleeveAxis,v)*(1.-cos(a));
        }
       ` +
@@ -127,7 +103,7 @@ export function princess(scene, model, touch) {
           '#include <skinning_vertex>',
           `
           // Only the arm turns inside the loose bell when a palm faces up.
-          if(sleeveTurn>0. && position.x>.294) transformed=sleeveStart+drape(transformed-sleeveStart);
+          if (sleeveTurn>0. && _sleeve>0.) transformed=sleeveStart+drape(transformed-sleeveStart);
           // Linear skinning shrinks the radius perpendicular to a hinge by
           // sqrt(1 - 4*w0*w1*sin(angle/2)^2). Undo just this contraction.
           // The quaternion vector gives the hinge times sin(angle/2).
@@ -183,6 +159,16 @@ export function princess(scene, model, touch) {
       *smoothstep(.065,.091,bindPos.z)*(1.-smoothstep(.078,.105,abs(bindPos.x)));
     base=mix(base,skin,fade);
   }
+  // The source has a squared-off painted shadow on each wrist. Feather
+  // the shadow inside the sleeve, keeping the lace and finger details.
+  float wrist=abs(bindPos.x);
+  if (wrist>.513 && wrist<.674 && bindPos.y>.4) {
+    float radius=length(bindPos.yz-vec2(.477,.100));
+    float skin=1.-smoothstep(.030,.034,radius);
+    float fade=smoothstep(.513,.552,wrist)*(1.-smoothstep(.598,.674,wrist));
+    float light=smoothstep(.457,.491,bindPos.y)*smoothstep(.508,.594,wrist);
+    base=mix(base,mix(vec3(.82,.43,.407),vec3(.977,.83,.758),light),skin*fade);
+  }
   outgoingLight=mix(base,base*shade + edge*(vec3(.24,.15,.056)+atRim*vec3(.64,1.29,1.8)) + vec3(.87,.33,.1)*atHit,mask);
   ${stain}
   #include <opaque_fragment>`,
@@ -226,7 +212,6 @@ export function princess(scene, model, touch) {
     if (f.state === 'won') {
       k = 1
       ending.pose(f, gesture)
-      hands.geometry.setIndex(handHi)
       root.updateMatrixWorld(true)
       focus.setFromMatrixPosition(ending.neck.matrixWorld)
       wind.value.set(0, 0)
@@ -682,10 +667,8 @@ export function princess(scene, model, touch) {
       (2.19 * h) / (2 * Math.tan((c.fov * Math.PI) / 360) * max(0.1, c.position.distanceTo(focus)))
     if (mesh.geometry.index === hi && px < 219) {
       mesh.geometry.setIndex(far)
-      hands.geometry.setIndex(handFar)
     } else if (mesh.geometry.index === far && px > 280) {
       mesh.geometry.setIndex(hi)
-      hands.geometry.setIndex(handHi)
     }
   }
   return {
@@ -700,8 +683,6 @@ export function princess(scene, model, touch) {
     mesh,
     dispose() {
       ending.dispose()
-      hands.geometry.dispose()
-      hands.material.dispose()
       mesh.geometry.dispose()
       mesh.skeleton.dispose()
       map.dispose()

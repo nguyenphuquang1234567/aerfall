@@ -21,13 +21,18 @@ assert np.all(k[face, 0] == 5) and np.all(w[face, 0] == 1)
 data = json.loads(Path("work/record/athy/pose.json").read_text())
 print("samples", len(data), "edges", len(i))
 
+# Include both wrists and the ring of triangles where the old mesh was cut.
+arm = (abs(p[:, 0]) > 0.55) & (abs(p[:, 0]) < 0.64) & (y > 0.34)
+wrist = arm[i] & arm[j]
+assert wrist.any()
+
 # Match the cloth correction in actor.js before applying the bone matrices.
 rest = np.linalg.inv(a.acc(a.doc["skins"][0]["inverseBindMatrices"]).reshape(-1, 4, 4))[:, 3, :3]
 axis = rest[11] - rest[10]
 axis /= np.linalg.norm(axis)
-bell = np.isin(k[:, 0], [9, 10, 11]) & (p[:, 0] > .294)
-taper = np.clip((p[bell, :1] - .294) / (.400 - .294), 0, 1)
-taper = taper**2 * (3 - 2 * taper)
+turn_weight = a.a("_SLEEVE").ravel() / 255
+bell = turn_weight > 0
+taper = turn_weight[bell, None]
 local = p[bell] - rest[10]
 
 
@@ -46,6 +51,7 @@ def drape(turn):
 
 for id in sorted({r[0] for r in data}):
     peak = 0
+    wrist_peak = 0
     for name, t, transforms, turn in data:
         if name != id:
             continue
@@ -56,6 +62,7 @@ for id in sorted({r[0] for r in data}):
             z = m[k[:, l]]
             q += w[:, l, None] * (np.einsum("ni,nij->nj", cloth, z[:, :3, :3]) + z[:, 3, :3])
         ratio = np.linalg.norm(q[i] - q[j], axis=1) / length
+        wrist_peak = max(wrist_peak, ratio[wrist].max())
         if ratio.max() > peak:
             peak = ratio.max()
             worst = (
@@ -64,4 +71,5 @@ for id in sorted({r[0] for r in data}):
                 np.sum(ratio > 2.0),
                 np.quantile(ratio, 0.999),
             )
-    print(id, peak, worst)
+    print(id, peak, worst, "wrist", wrist_peak)
+    assert wrist_peak < 2, (id, wrist_peak)

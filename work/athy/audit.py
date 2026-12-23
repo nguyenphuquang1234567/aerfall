@@ -13,7 +13,8 @@ for key in ("POSITION", "NORMAL", "TEXCOORD_0"):
     src = np.vstack([original.a(key, i) for i in (0, 1)])
     assert np.array_equal(a.a(key), src)
     print(key, "max diff", np.max(abs(a.a(key) - src)))
-for i in range(2):
+assert len(a.parts) == 1
+for i in range(len(a.parts)):
     print(
         i,
         a.a("POSITION", i).shape,
@@ -42,21 +43,36 @@ lo = faces(a.acc(a.doc["meshes"][0]["extras"]["farIndex"]))
 print("face", face.sum(), len(hi), len(lo), len(hi ^ lo))
 assert hi == lo
 
-# Check both hand levels in bind pose, including the small closed cuff tubes.
-hand = a.a("POSITION", 1)
-normal = a.a("NORMAL", 1)
-joint, weight = a.a("JOINTS_0", 1), a.a("WEIGHTS_0", 1)
-far = a.acc(a.doc["meshes"][0]["extras"]["farHandIndex"])
-for indices in (a.a("idx", 1), far):
+
+# Require the original hand faces at both levels, including every edge
+# crossing the former cut. UV duplicates must move together as the palm turns.
+def hand_faces(indices):
     tri = indices.reshape(-1, 3)
-    assert set(joint[tri][weight[tri] > 0]) == {10, 11, 14, 15, *range(29, 59)}
-    edges = np.stack((tri, np.roll(tri, 1, axis=1)), axis=-1).reshape(-1, 2)
-    # Each directed edge must have exactly one opposite partner.
+    region = (abs(p[:, 0]) > 0.581) & (p[:, 1] > 0.34)
+    return tri[region[tri].any(1)]
+
+
+reference = hand_faces(original.a("idx"))
+joint, weight, twist = a.a("JOINTS_0"), a.a("WEIGHTS_0"), a.a("_SLEEVE")
+assert not twist[abs(p[:, 0]) > 0.601].any()
+_, first, weld = np.unique(p, axis=0, return_index=True, return_inverse=True)
+for indices in (a.a("idx"), a.acc(a.doc["meshes"][0]["extras"]["farIndex"])):
+    tri = hand_faces(indices)
+    assert set(map(tuple, tri)) == set(map(tuple, reference))
+    used = np.unique(tri)
+    assert set(joint[used][weight[used] > 0.0001]) == {10, 11, 14, 15, *range(29, 59)}
+    for arr in (joint, weight, twist):
+        assert np.array_equal(arr[used], arr[first[weld[used]]])
+    # After welding texture seams, each wrist edge must have both faces.
+    welded = weld[indices.reshape(-1, 3)]
+    wrist = (abs(p[first, 0]) > 0.55) & (p[first, 1] > 0.34)
+    welded = welded[wrist[welded].any(1)]
+    edges = np.stack((welded, np.roll(welded, 1, axis=1)), axis=-1).reshape(-1, 2)
+    edges = edges[wrist[edges].any(1)]
     pairs = set(map(tuple, edges))
     assert len(pairs) == len(edges) and all((v, u) in pairs for u, v in pairs)
-    x, y, z = hand[tri].transpose(1, 0, 2)
-    assert (np.sum(np.cross(y - x, z - x) * normal[tri].mean(1), axis=1) > 0).all()
-    print("hands", len(tri), "triangles", np.unique(tri).size, "referenced vertices")
+    print("original hand faces", len(tri), "paired edges", len(edges) // 2)
+
 
 im = a.doc["images"][0]
 bv = a.doc["bufferViews"][im["bufferView"]]

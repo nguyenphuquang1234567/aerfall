@@ -19,6 +19,15 @@ for (let i = 0; i < lock.length; i++) {
   attrib.set(normals.subarray(i * 3, i * 3 + 3), 5 * i)
   attrib.set(uv.subarray(i * 2, i * 2 + 2), 5 * i + 3)
 }
+// Lock the triangles crossing each wrist as well as the fingers. A free
+// neighbour on the sleeve side would let simplification move that edge.
+for (let i = 0; i < idx.length; i += 3) {
+  for (let k = i; k < i + 3; k++) {
+    const v = 3 * idx[k]
+    if (Math.abs(pos[v]) > 0.581 && pos[v + 1] > 0.34)
+      lock[idx[i]] = lock[idx[i + 1]] = lock[idx[i + 2]] = 1
+  }
+}
 await opt.ready
 const [lod, err] = opt.simplifyWithAttributes(
   idx,

@@ -102,9 +102,8 @@ if (window.AERFALL_ASSETS) {
 }
 if (athy) {
   const model = assets.athanasia
-  const { farIndex, farHandIndex } = model.parser.json.meshes[0].extras
+  const { farIndex } = model.parser.json.meshes[0].extras
   model.farIndex = await model.parser.getDependency('accessor', farIndex)
-  if (farHandIndex != null) model.farHandIndex = await model.parser.getDependency('accessor', farHandIndex)
 }
 const world = athy ? winterCourt(scene, assets, effects, pipe) : ferry
   ? lastFerry(scene, assets, effects, pipe)

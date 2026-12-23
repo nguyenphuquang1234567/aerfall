@@ -20,15 +20,15 @@ Athy holds a crowned swan. A toy becomes a bird with a wingspan wider than the p
 
 ![The original pose on the left and the corrected pose on the right, front and three-quarter views](arms-compare.jpg)
 
-The elbow now folds toward the thumb. The arm rolls around its own bones to present the palm. The bell sleeve turns independently. The game and viewer share the same pose code. In the viewer, select **Trong game** and **Cúi chào** to inspect the invitation, or scrub either Hard animation. Spell props appear in the game. The 4K texture, dress design and GLB are unchanged.
+The elbow now folds toward the thumb. The arm rolls around its own bones to present the palm. The bell sleeve turns independently. The game and viewer share the same pose code. In the viewer, select **Trong game** and **Cúi chào** to inspect the invitation, or scrub either Hard animation. Spell props appear in the game. The [current mesh](notes.md#character) restores the original hands and keeps the 4K texture and dress design. The comparison above predates that change.
 
-[Arm tests](arms.mjs) sample 30, 60 and 120 Hz. At 60 Hz the largest wrist angle during the invitation was 12.27°. The largest wrist rotation between frames in either new move was 2.50°. Sword grip drift stayed below 0.00001 world units. The [strain check](../../work/athy/strain.py) sampled 499,146 edges across 281 poses. The final sleeve adjustment reduced the peak length ratio in the swan cast from 2.93 to 2.59. Some local fabric stretch remains near the elbow.
+[Arm tests](arms.mjs) sample 30, 60 and 120 Hz. At 60 Hz the largest wrist angle during the invitation was 12.09°. The largest wrist rotation between frames in either new move was 2.50°. Sword grip drift stayed below 0.00001 world units. The [strain check](../../work/athy/strain.py) sampled 503,608 edges across 281 poses. The final sleeve adjustment reduced the peak length ratio in the swan cast from 2.93 to 2.59. Some local fabric stretch remains near the elbow.
 
 ## Sound and rendering
 
-[Source takes](../../work/athy/keepsake.py) use local Stable Audio 3 Medium on MLX, SAME-L, eight steps and seeds 94210–94220. The [mix](../../work/athy/keepsake_mix.py) trims the transients, reverses the lullaby and exports eleven 32 kHz stereo cues. The last impact follows a 120 ms dip. The 46 Athanasia clips and the game model match the offline and Vite builds byte for byte.
+[Source takes](../../work/athy/keepsake.py) use local Stable Audio 3 Medium on MLX, SAME-L, eight steps and seeds 94210–94220. The [mix](../../work/athy/keepsake_mix.py) trims the transients, reverses the lullaby and exports eleven 32 kHz stereo cues. The last impact follows a 120 ms dip. The 48 Athanasia clips and the game model match the offline and Vite builds byte for byte.
 
-The swan has 144 articulated wing feathers on desktop and 84 on touch. Ribbons follow actual feather tips. Water, trails and glints sample the existing depth buffer. Both moves reuse the HDR pipeline, selective bloom, impact pass, noise atlas and one light. Reduced motion keeps the play camera and softens secondary movement. The following are isolated peaks sampled every 0.2 seconds by [budget.mjs](budget.mjs). Solid geometry counts toward total calls.
+The swan has 144 articulated wing feathers on desktop and 84 on touch. Ribbons follow actual feather tips. Water, trails and glints sample the existing depth buffer. Both moves reuse the HDR pipeline, selective bloom, impact pass, noise atlas and one light. Reduced motion keeps the play camera and softens secondary movement. The following values predate the hand restoration. They are isolated peaks sampled every 0.2 seconds by [budget.mjs](budget.mjs). Solid geometry counts toward total calls.
 
 | Scene | Total draws | Effect pass | Active point lights | Desktop triangles | Touch triangles |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -36,7 +36,7 @@ The swan has 144 articulated wing feathers on desktop and 84 on touch. Ribbons f
 | Waltz | 22 | 2 | 1 | 539,575 | 541,563 |
 | Swan | 21 | 3 | 1 | 680,688 | 566,956 |
 
-The unpaused [keyboard run](play.mjs) with Nightbloom cleared all three gates and finished at 18,640 HP. That full recording predates the last sleeve adjustment. The short clips use the revised sleeve, real game sound and continuous playback within each move. Chrome on Apple M4 Pro averaged 60 FPS during both moves. The touch and portrait checks used Chrome emulation, including bloom off and reduced motion. The [combat tests](../athy.test.js) exercise all ten weapon styles.
+The unpaused [keyboard run](play.mjs) with Nightbloom cleared all three gates and finished at 18,640 HP. That full recording predates the last sleeve adjustment. The short clips predate the restored hands and use the revised sleeve, real game sound and continuous playback within each move. Chrome on Apple M4 Pro averaged 60 FPS during both moves. The touch and portrait checks used Chrome emulation, including bloom off and reduced motion. The [combat tests](../athy.test.js) exercise all ten weapon styles.
 
 To record the short clips with the dev server on port 5189 and FFmpeg installed, run these commands from the game directory.
 

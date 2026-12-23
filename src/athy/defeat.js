@@ -15,7 +15,7 @@ const throat = new T.Vector3(0, plane, 0.07)
 // The high detail mesh is welded at the shoulders and the bow on the back.
 // work/athy/hair.py classifies faces across those contacts. Each run stores
 // the number of triangles before switching between dress and hair.
-function split(mesh, age, root, hair) {
+function split(mesh, age, root, hair, scale) {
   const source = mesh.geometry
   const top = new T.BufferGeometry()
   for (const key of ['position', 'normal', 'uv']) top.setAttribute(key, source.attributes[key])
@@ -42,6 +42,23 @@ function split(mesh, age, root, hair) {
   top.setIndex(new T.BufferAttribute(upper, 1))
   const head = new T.Group()
   head.name = 'Athanasia • head'
+  // Preserve the final skinned pose at the switch. The lower curls have
+  // shoulder and spine weights, so a rigid bind pose alone would pop.
+  rollHead(head, cut, scale)
+  head.scale.setScalar(scale)
+  head.updateMatrix()
+  const offset = new T.BufferAttribute(new Int16Array(source.attributes.position.count * 3), 3, true)
+  const point = new T.Vector3(),
+    attached = new T.Vector3()
+  const visited = new Uint8Array(offset.count)
+  for (const i of upper) {
+    if (visited[i]) continue
+    visited[i] = 1
+    point.fromBufferAttribute(source.attributes.position, i).sub(center).applyMatrix4(head.matrix)
+    mesh.getVertexPosition(i, attached).applyMatrix4(mesh.matrixWorld).sub(point)
+    offset.setXYZ(i, attached.x, attached.y, attached.z)
+  }
+  top.setAttribute('releaseOffset', offset)
   const face = new T.Mesh(
     top,
     new T.ShaderMaterial({
@@ -50,10 +67,13 @@ function split(mesh, age, root, hair) {
         portrait: { value: mesh.material.map },
         age,
         locks: hair.points,
+        sections: hair.framesQ,
+        hairScale: { value: scale },
         actor: { value: root.matrixWorld },
       },
       vertexShader: `
       varying vec2 st; varying vec3 bindPos, N;
+      attribute vec3 releaseOffset; uniform float age;
       ${hairVertex}
       void main(){
         st=uv; bindPos=position; N=normalMatrix*normal;
@@ -62,11 +82,14 @@ function split(mesh, age, root, hair) {
         float hair=max(1.-smoothstep(.002,.026,p.z),smoothstep(.057,.111,abs(p.x)));
         float influence=(1.-smoothstep(.592,.66,p.y))*max(hair,1.-smoothstep(.546,.57,p.y));
         if(influence>.0) {
-          w=mix(w,actor*vec4(guide(p),1.),influence);
-          N=mix(N,mat3(viewMatrix*actor)*normal,influence);
+          vec3 n;
+          w=mix(w,actor*vec4(guide(p,n),1.),influence);
+          N=mix(N,mat3(viewMatrix*actor)*n,influence);
         }
-        w.xz+=max(0.,.014-w.y)*.44*vec2(.54,-.86);
-        w.y=max(.002,w.y);
+        w.xyz+=mat3(actor)*releaseOffset*(1.-smoothstep(0.,.18,age));
+        float unit=length(actor[1].xyz), floorY=actor[3].y;
+        w.xz+=max(0.,floorY+.014*unit-w.y)*.44*vec2(.54,-.86);
+        w.y=max(floorY+.002*unit,w.y);
         gl_Position=projectionMatrix*viewMatrix*w;
       }`,
       fragmentShader: `
@@ -91,6 +114,7 @@ function split(mesh, age, root, hair) {
         col=mix(col,vec3(dot(col,vec3(.26,.59,.15))),cold*(.13+.56*eye));
         col*=mix(vec3(1.),vec3(.82,.85,.94),cold);
         gl_FragColor=vec4(col,1.);
+        #include <colorspace_fragment>
       }`,
     }),
   )
@@ -184,9 +208,6 @@ export function defeat(root, body, mesh, bones, base, spine, touch) {
   const age = { value: -10 },
     high = mesh.geometry.index
   const scale = body.scale.x
-  const hair = curls(center, scale, rollHead)
-  const { head, lower } = split(mesh, age, root, hair)
-  head.scale.setScalar(scale)
   const neck = new T.Group()
   neck.name = 'Athanasia • collar'
   const origin = new T.Vector3().setFromMatrixPosition(
@@ -194,7 +215,6 @@ export function defeat(root, body, mesh, bones, base, spine, touch) {
   )
   neck.position.copy(throat).sub(origin)
   bones.Neck.add(neck)
-  root.add(head)
   const start = mesh.skeleton.bones.map((b) => b.quaternion.clone())
   const startHip = base.clone(),
     startSpine = spine.clone()
@@ -324,13 +344,20 @@ export function defeat(root, body, mesh, bones, base, spine, touch) {
       drop.quaternion.identity()
     }
   }
-  const path = []
+  const path = [],
+    wrists = []
   // Bake actual collar positions for airborne droplets. A drop keeps its
   // launch point when the body moves, regardless of the display frame rate.
   for (let j = 0; j <= 125; j++) {
     collapse(cut + j / 60)
     path.push(neck.getWorldPosition(new T.Vector3()))
+    wrists.push(bones.LeftHand.getWorldPosition(new T.Vector3()))
   }
+  collapse(cut)
+  root.updateMatrixWorld(true)
+  const hair = curls(center, scale, rollHead, path, wrists)
+  const { head, lower } = split(mesh, age, root, hair, scale)
+  root.add(head)
   for (let i = 0; i < start.length; i++) mesh.skeleton.bones[i].quaternion.copy(start[i])
   hip.position.copy(startHip)
   bones.Spine.position.copy(startSpine)
@@ -380,7 +407,7 @@ export function defeat(root, body, mesh, bones, base, spine, touch) {
     head.visible = neck.visible = spray.group.visible = severed
     if (severed) {
       rollHead(head, t, scale)
-      hair.sample(age.value)
+      hair.sample(age.value, head.quaternion)
       spray.update(t)
     }
   }
