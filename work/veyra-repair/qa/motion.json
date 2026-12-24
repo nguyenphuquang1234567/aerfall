@@ -1,0 +1,110 @@
+{
+  "Left": {
+    "skin_outer": {
+      "frames": 0,
+      "peak": 0
+    },
+    "skin_lining": {
+      "frames": 0,
+      "peak": 0
+    },
+    "lining_outer": {
+      "frames": 0,
+      "peak": 0
+    },
+    "wrist_lining": {
+      "frames": 0,
+      "peak": 0
+    },
+    "wrist_bell": {
+      "frames": 0,
+      "peak": 0
+    },
+    "wrist_outer": {
+      "frames": 0,
+      "peak": 0
+    },
+    "bell_outer": {
+      "frames": 0,
+      "peak": 0
+    },
+    "skin_skin": {
+      "frames": 0,
+      "peak": 0
+    },
+    "lining_lining": {
+      "frames": 0,
+      "peak": 0
+    },
+    "bell_bell": {
+      "frames": 0,
+      "peak": 0
+    },
+    "bell_lining": {
+      "frames": 0,
+      "peak": 0
+    }
+  },
+  "Right": {
+    "skin_outer": {
+      "frames": 0,
+      "peak": 0
+    },
+    "skin_lining": {
+      "frames": 0,
+      "peak": 0
+    },
+    "lining_outer": {
+      "frames": 0,
+      "peak": 0
+    },
+    "wrist_lining": {
+      "frames": 0,
+      "peak": 0
+    },
+    "wrist_bell": {
+      "frames": 0,
+      "peak": 0
+    },
+    "wrist_outer": {
+      "frames": 0,
+      "peak": 0
+    },
+    "bell_outer": {
+      "frames": 0,
+      "peak": 0
+    },
+    "skin_skin": {
+      "frames": 0,
+      "peak": 0
+    },
+    "lining_lining": {
+      "frames": 0,
+      "peak": 0
+    },
+    "bell_bell": {
+      "frames": 0,
+      "peak": 0
+    },
+    "bell_lining": {
+      "frames": 0,
+      "peak": 0
+    }
+  },
+  "stride": 1,
+  "frames": 2817,
+  "clips": {
+    "Idle": 119,
+    "Prologue": 503,
+    "Mirror Step": 66,
+    "Splinter Hex": 177,
+    "Velvet Brood": 148,
+    "Sever the Seam": 183,
+    "Grinning Dark": 218,
+    "Night Unfurled": 429,
+    "Eye of the Eclipse": 458,
+    "Guard Break": 164,
+    "Dissolve": 113,
+    "Pivot": 239
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "Veyra-Animated.glb": {
+    "errors": 0,
+    "warnings": 1,
+    "counts": {
+      "NODE_SKINNED_MESH_NON_ROOT": 1,
+      "UNUSED_OBJECT": 1
+    },
+    "triangles": 34226,
+    "animations": 12,
+    "examples": [
+      {
+        "code": "NODE_SKINNED_MESH_NON_ROOT",
+        "message": "Node with a skinned mesh is not root. Parent transforms will not affect a skinned mesh.",
+        "severity": 1,
+        "pointer": "/nodes/66"
+      },
+      {
+        "code": "UNUSED_OBJECT",
+        "message": "This object may be unused.",
+        "severity": 2,
+        "pointer": "/accessors/0"
+      }
+    ]
+  },
+  "Veyra-Base.glb": {
+    "errors": 0,
+    "warnings": 0,
+    "counts": {
+      "NODE_MATRIX_DEFAULT": 1
+    },
+    "triangles": 31256,
+    "animations": 0,
+    "examples": [
+      {
+        "code": "NODE_MATRIX_DEFAULT",
+        "message": "Do not specify default transform matrix.",
+        "severity": 2,
+        "pointer": "/nodes/0/matrix"
+      }
+    ]
+  },
+  "Veyra-Game.glb": {
+    "errors": 0,
+    "warnings": 1,
+    "counts": {
+      "NODE_SKINNED_MESH_NON_ROOT": 1,
+      "UNUSED_OBJECT": 1
+    },
+    "triangles": 34226,
+    "animations": 0,
+    "examples": [
+      {
+        "code": "NODE_SKINNED_MESH_NON_ROOT",
+        "message": "Node with a skinned mesh is not root. Parent transforms will not affect a skinned mesh.",
+        "severity": 1,
+        "pointer": "/nodes/66"
+      },
+      {
+        "code": "UNUSED_OBJECT",
+        "message": "This object may be unused.",
+        "severity": 2,
+        "pointer": "/accessors/0"
+      }
+    ]
+  }
+}

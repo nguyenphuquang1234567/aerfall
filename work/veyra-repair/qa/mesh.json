@@ -1,0 +1,62 @@
+{
+  "Veyra-Animated": {
+    "Left": {
+      "removedCapTriangles": 11,
+      "armTriangles": 598,
+      "liningTriangles": 755
+    },
+    "Right": {
+      "removedCapTriangles": 17,
+      "armTriangles": 598,
+      "liningTriangles": 755
+    },
+    "originalTriangles": 31900,
+    "triangles": 34226,
+    "vertices": 21729,
+    "retainedVertices": 20177,
+    "removedTriangles": 380,
+    "newManifoldEdges": 4106,
+    "clips": 12,
+    "joints": 75
+  },
+  "Veyra-Base": {
+    "Left": {
+      "removedCapTriangles": 11,
+      "armTriangles": 598,
+      "liningTriangles": 755
+    },
+    "Right": {
+      "removedCapTriangles": 17,
+      "armTriangles": 598,
+      "liningTriangles": 755
+    },
+    "originalTriangles": 28578,
+    "triangles": 31256,
+    "vertices": 85956,
+    "retainedVertices": 84404,
+    "removedTriangles": 28,
+    "newManifoldEdges": 4106,
+    "clips": 0,
+    "joints": 0
+  },
+  "Veyra-Game": {
+    "Left": {
+      "removedCapTriangles": 11,
+      "armTriangles": 598,
+      "liningTriangles": 755
+    },
+    "Right": {
+      "removedCapTriangles": 17,
+      "armTriangles": 598,
+      "liningTriangles": 755
+    },
+    "originalTriangles": 31548,
+    "triangles": 34226,
+    "vertices": 21729,
+    "retainedVertices": 20177,
+    "removedTriangles": 28,
+    "newManifoldEdges": 4106,
+    "clips": 0,
+    "joints": 75
+  }
+}
