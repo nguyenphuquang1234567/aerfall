@@ -15,7 +15,7 @@ from geometry import glb, labels
 
 BASE = DIR.parent/'meshy/veyra/veyra-base.glb'
 ANIM = DIR.parent/'veyra-texture/result/Veyra-Animated.glb'
-GAME = ROOT/'public/assets/veyra-4k.glb'
+GAME = DIR.parent/'veyra-texture/result/Veyra.glb'
 TYPES={5126:'<f4',5125:'<u4',5123:'<u2',5121:'u1'}
 DIMS={'SCALAR':1,'VEC2':2,'VEC3':3,'VEC4':4,'MAT4':16}
 
