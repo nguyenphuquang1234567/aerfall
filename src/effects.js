@@ -1,3 +1,4 @@
+import { lunarFX } from './lunarch/fx.js'
 import { fulmenFX } from './fulmen/fx.js'
 import { velaFX } from './vela/fx.js'
 import { kasaneFX } from './kasane/fx.js'
@@ -786,6 +787,7 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
   })
   const hammerFX = fulmenFX(scene, pipe, hero, glow)
   const bowFX = velaFX(scene, pipe, hero, glow)
+  const moonFX = lunarFX(scene, pipe, hero.moon)
   const twinFX = kasaneFX(scene, pipe, hero, glow)
   const staffFX = makeStaffFX(scene, pipe, hero, glow)
   const yozoraFX = hero.yozora && makeYozoraFX({ make, put, hero, world, glow, gem })
@@ -957,6 +959,7 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
     yozoraFX?.(g)
     staffFX.update(g)
     twinFX.update(g, dt)
+    moonFX.update(g)
     hammerFX.update(g, dt)
     bowFX.update(g, dt)
     impactAge += dt
@@ -968,6 +971,7 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
       hammerFX.dispose()
       bowFX.dispose()
       twinFX.dispose()
+      moonFX.dispose()
       staffFX.dispose()
       for (const o of sfx) {
         o.geometry.dispose()
@@ -994,7 +998,9 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
         sfx.forEach((o) => (o.visible = false))
       }
     },
-    hit({ a, big, rapid, i }) {
+    hit(data, g) {
+      const { a, big, rapid, i } = data
+      if (a.lunar) return moonFX.hit(data, g)
       if (a.hammer || a.twin || a.bow || a.staff) return
       impactAge = 0
       impactScale = big ? 1.75 : rapid ? 0.34 : 0.73
@@ -1025,6 +1031,7 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
       bowFX.reset()
       twinFX.reset()
       staffFX.reset()
+      moonFX.reset()
       old = null
       actions = []
       arcs.forEach((s) => (s.life = 9))

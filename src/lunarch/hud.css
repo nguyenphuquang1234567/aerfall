@@ -1,0 +1,112 @@
+.lunar-meter {
+  display: none;
+}
+#hud.lunarch .lunar-meter {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  position: absolute;
+  bottom: calc(100% + 0.5em);
+  left: 0;
+  font:
+    800 0.76em 'Nunito Sans',
+    sans-serif;
+  background: linear-gradient(90deg, #13152400, #131524ae 8%, #13152494 94%, #13152400);
+  padding: 0.14em 0.82em;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  color: #fff5ed;
+  text-shadow: 0 1px 4px #171322;
+}
+.lunar-meter i {
+  display: block;
+  width: 8.3em;
+  height: 0.42em;
+  background: #131426ba;
+  transform: skewX(-30deg);
+  border: 1px solid #fbedd8a8;
+}
+.lunar-meter b {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, #a11135, #ff5b61, #fff3df);
+  transform-origin: left;
+}
+.lunar-meter strong {
+  min-width: 2ch;
+}
+.lunar-meter em {
+  white-space: nowrap;
+  font-style: normal;
+  color: #fff;
+}
+.lunarch .skill.recast {
+  color: #fff;
+  border-color: #ffd3bf;
+  box-shadow: 0 0 0 2px #a81232;
+}
+.lunarch .skill.recast strong {
+  font-size: 0.85em;
+  top: -2em;
+  display: block;
+  color: white;
+  white-space: nowrap;
+}
+.lunarch .skill.empty {
+  filter: saturate(0.23) brightness(0.76);
+}
+.lunar-height {
+  display: none;
+}
+@media (pointer: coarse) {
+  .lunarch .lunar-height {
+    display: flex;
+    position: absolute;
+    right: 10.1em;
+    bottom: 15.8em;
+    gap: 7px;
+    pointer-events: auto;
+  }
+  .lunar-height button {
+    border: 1px solid #fff8;
+    border-radius: 50%;
+    background: #14172799;
+    color: white;
+    width: 44px;
+    height: 44px;
+    touch-action: none;
+  }
+  .lunar-height button:active {
+    background: #be2443;
+  }
+  .lunar-meter i {
+    width: 5em;
+  }
+}
+#hud.lunarch .skill:is(.q, .e, .f, .r, .attack) {
+  background: radial-gradient(ellipse at 56% 91%, #a32140, #42192c 48%, #131824 84%);
+  border-color: #ffdde1;
+  color: #eef6ff;
+}
+#hud.lunarch .skill.r {
+  background: radial-gradient(ellipse at 45% 77%, #fa724e, #981330 55%, #331324);
+}
+@media (pointer: coarse) {
+  .lunarch .mobile .dash {
+    bottom: 10.8em;
+  }
+  #hud.lunarch .lunar-meter {
+    font-size: 10px;
+    bottom: calc(100% + 0.24em);
+  }
+}
+@media (pointer: coarse) and (max-width: 630px) {
+  .lunarch .mobile .dash {
+    bottom: 9.3em;
+  }
+  .lunarch .lunar-height {
+    right: 9.6em;
+    bottom: 14.4em;
+  }
+}

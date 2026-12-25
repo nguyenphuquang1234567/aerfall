@@ -1,0 +1,63 @@
+import { chromium } from 'playwright'
+import fs from 'node:fs'
+const out = 'work/record/lunarch/' + (process.env.TAKE || 'frames')
+fs.mkdirSync(out, { recursive: true })
+const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal'] })
+try {
+  const p = await browser.newPage({ viewport: { width: 1152, height: 648 } })
+  p.on('pageerror', (e) => console.error(e.message, e.stack))
+  p.on('console', (m) => {
+    if (['warning', 'error'].includes(m.type())) console.log(m.text().slice(0, 900))
+  })
+  await p.goto('http://127.0.0.1:5286/?style=lunarch')
+  await p.waitForFunction(() => window.qa && !document.querySelector('#load'), null, { timeout: 16000 })
+  await p.evaluate(() => {
+    qa.freeze()
+    if (location.search.includes('nobloom')) qa.pipe.bloom.value = 0
+  })
+  let i = 0
+  for (const [id, times] of Object.entries({
+    idle: [0],
+    attack: [0.13, 0.21, 0.46, 0.96, 1.22, 1.63, 1.99, 2.5],
+    q: [0.16, 0.39, 0.73],
+    e: [0.248, 0.661, 1.38, 1.536],
+    f: [0.29, 0.6, 1.13],
+    r: [
+      0.46, 1.34, 2.33, 3.47, 4.6, 5.28, 5.92, 6.89, 7.63, 8.38, 8.59, 9.66, 10.16, 10.385, 10.65, 11.22,
+      11.6, 12.27, 12.86,
+    ],
+  })) {
+    if (process.argv.length > 2 && !process.argv.includes(id)) continue
+    await p.evaluate((id) => {
+      qa.input.release()
+      qa.state.reset()
+      qa.frame(1 / 60)
+      if (id === 'attack') window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyJ' }))
+      else if (id !== 'idle') qa.g.press(id)
+    }, id)
+    for (const time of times) {
+      const data = await p.evaluate(
+        ([id, time]) => {
+          const { frame, g, hero, camera } = qa
+          let limit = 999
+          while ((id === 'attack' ? g.time : (g.action?.t ?? g.time)) < time && --limit)
+            frame(1 / 120, false)
+          frame(0, true)
+          const v = hero.moon.halves[0].edge.clone()
+          hero.nodes.Hips.getWorldPosition(v).project(camera)
+          return [g.action?.id, g.loft, v.x, v.y, qa.pipe.stats.fx, g.total]
+        },
+        [id, time],
+      )
+      console.log(
+        i,
+        id,
+        time,
+        data.map((x) => (typeof x === 'number' ? Number(x.toFixed(2)) : x)),
+      )
+      await p.screenshot({ path: out + '/' + String(i++).padStart(3, '0') + '.jpg', quality: 90 })
+    }
+  }
+} finally {
+  await browser.close()
+}

@@ -43,6 +43,7 @@ const weaponNames = {
   cindermaw: ['Cindermaw', 'lion'],
   fulmen: ['Fulmen', 'hammer'],
   vela: ['Vela', 'bow'],
+  lunarch: ['Xích Nguyệt','lunar'],
   kasane: ['Kasane', 'twin'],
   aporia: ['Aporia', 'staff'],
   viridia: ['Viridia', 'orchid'],

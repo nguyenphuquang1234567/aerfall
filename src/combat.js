@@ -1,3 +1,5 @@
+import { moonState, lunarTick, lunarLink, lunarPress } from './lunarch/state.js'
+import { lunarMoves } from './lunarch/moves.js'
 import {
   beginHammer,
   clearSky,
@@ -161,6 +163,7 @@ export const kits = [
   'viridia',
   'vela',
   'fulmen',
+  'lunarch',
   'kasane',
 ]
 const moveSets = [
@@ -173,6 +176,7 @@ const moveSets = [
   viridiaMoves,
   bowMoves,
   fulmenMoves,
+  lunarMoves,
   twinMoves,
 ]
 export const maxHP = 40000
@@ -197,6 +201,16 @@ export class Combat {
     this.kits = kits.map(() => ({ q: 0, e: 0, f: 0, r: 0, dash: 0 }))
     this.pendingSwap = false
     this.lockWeapon = false
+    this.moon = moonState()
+  }
+  get lunar() {
+    return this.kit === 'lunarch'
+  }
+  stowMoon() {
+    if (!this.lunar) return
+    this.moon = moonState(this.moon.energy)
+    this.loft = this.vx = this.vz = 0
+    this.chainUntil = 0
   }
   get hammer() {
     return this.kit === 'fulmen'
@@ -215,6 +229,15 @@ export class Combat {
     return !!a?.aligned && a.id === 'e' && !a.captured && a.t < staffMoves.e.hit[1]
   }
   catchWound(power) {
+    // The closing latch can turn away a single evadable strike.
+    const a = this.action
+    if (this.lunar && power > 0 && a?.id === 'pursuit' && a.t >= 0.348 && a.t < 0.472 && !a.parried) {
+      a.parried = true
+      this.moon.engaged = this.time
+      this.moon.momentum = Math.min(100, this.moon.momentum + 14)
+      this.emit('cue', ['ln_silver', 0.87, 1.48])
+      return true
+    }
     if (this.hammer && power > 0 && stealThunder(this)) return true
     if (!this.timeWard || power <= 0) return false
     this.action.captured = Math.min(2200, power)
@@ -267,6 +290,7 @@ export class Combat {
       this.next = null
       return
     }
+    this.stowMoon()
     clearSky(this)
     this.pin = null
     this.fold = null
@@ -279,6 +303,7 @@ export class Combat {
     if (!kits.includes(kit) || this.kit === kit) return false
     if (this.lockWeapon && this.field && this.field.state !== 'ready') return false
     if (this.action) return false
+    this.stowMoon()
     clearSky(this)
     this.pin = null
     this.fold = null
@@ -295,6 +320,7 @@ export class Combat {
   // A hold plays the whole string. Deliberate inputs can trade remaining
   // skill hits for a different move. Basic-to-basic keeps its natural tempo.
   canLink(key) {
+    if (this.lunar) return lunarLink(this, key)
     const a = this.action
     if (!a || a.t >= (a.hammer ? a.move : this.moves[a.id]).cancel) return true
     if (a.hammer) return hammerLink(a, key)
@@ -309,6 +335,7 @@ export class Combat {
   press(key) {
     if (key === 'swap') return this.switchKit()
     if (this.pendingSwap) return
+    if (this.lunar) return lunarPress(this, key)
     if (this.hammer && key === 'attack' && ring(this)) return
     if (this.bow && key === 'attack' && this.action?.id === 'r' && this.action.t < 3.2)
       return catchTide(this)
@@ -414,6 +441,11 @@ export class Combat {
     if (this.canLink(this.next?.key)) {
       if (this.next) this.press(this.next.key)
       else if (auto) this.press('attack')
+    }
+    if (this.lunar) {
+      lunarTick(this, dt, dx, dz)
+      if (this.venom.stacks) this.venom.advance(this.time, this)
+      return dt
     }
     const a = this.action
     const resolveFirst = this.field?.enemies && (a?.twin || a?.bow || a?.hammer) && a.id !== 'dash'

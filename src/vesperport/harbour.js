@@ -127,11 +127,12 @@ function paving() {
   tex.anisotropy = 8
   return tex
 }
-function paints(clock, player) {
+function paints(clock, player, cutaway) {
   const m = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.74 })
   m.onBeforeCompile = (s) => {
     s.uniforms.portTime = clock
     s.uniforms.keeper = { value: player }
+    s.uniforms.cutaway = cutaway
     s.vertexShader =
       'attribute float injury;attribute float surface;uniform float portTime;varying float hurt,kind;varying vec3 local,fragmentPos;\n' +
       s.vertexShader.replace(
@@ -139,7 +140,7 @@ function paints(clock, player) {
         '#include <begin_vertex>\nhurt=injury;kind=surface;local=position;if(kind==3. && position.y>.1)transformed.x+=.032*position.y*sin(position.z*3.4+portTime*2.+instanceMatrix[3].x);fragmentPos=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;',
       )
     s.fragmentShader =
-      'uniform float portTime;uniform vec3 keeper;varying float hurt,kind;varying vec3 local,fragmentPos;\n' +
+      'uniform float portTime;uniform vec3 keeper;uniform vec4 cutaway;varying float hurt,kind;varying vec3 local,fragmentPos;\n' +
       s.fragmentShader
         .replace(
           '#include <roughnessmap_fragment>',
@@ -156,8 +157,13 @@ function paints(clock, player) {
      float fade=smoothstep(.19,1.05,1./max(.0001,gl_FragCoord.w));
      vec3 sight=keeper+vec3(0.,1.12,0.)-cameraPosition;
      vec3 ray=fragmentPos-cameraPosition;
+     if(cutaway.w>0.){
+        float depth=length(cutaway.xyz-cameraPosition);
+        float forward=dot(ray,normalize(cutaway.xyz-cameraPosition));
+        fade*=smoothstep(.79,.96,forward/max(1.,depth));
+     }
      float u=dot(ray,sight)/max(.0001,dot(sight,sight));
-     if(u<.98 && abs(hurt)>.005)fade*=smoothstep(.56,1.67,length(ray-sight*u));
+     if(u<.98 && (abs(hurt)>.005 || cutaway.w>0.))fade*=smoothstep(.56,1.67,length(ray-sight*u));
      if(fade<1.&&fract(dot(floor(gl_FragCoord.xy),vec2(.75488,.56984)))>fade)discard;
      vec2 cell=local.xy+local.z*.283;
      float grain=fract(sin(dot(floor(cell*63.),vec2(41.61,18.75)))*762.94);
@@ -324,7 +330,8 @@ export function harbour(scene, city, small) {
   }
   const islands = new T.Mesh(bg.merge(), new T.MeshLambertMaterial({ vertexColors: true }))
   scene.add(islands)
-  const mat = paints(clock, city.feet),
+  const cutaway = { value: new T.Vector4(0, 0, 0, 0) }
+  const mat = paints(clock, city.feet, cutaway),
     batches = [],
     debris = new Map()
   for (const kind of new Set(city.pieces.map((p) => p.kind))) {
@@ -399,6 +406,9 @@ export function harbour(scene, city, small) {
   function draw(camera, night, sunrise) {
     const t = city.time
     clock.value = t
+    const focus = city.sightline
+    if (focus) cutaway.value.set(focus.x, focus.y, focus.z, 1)
+    else cutaway.value.w = 0
     eclipse.value = night
     dawn.value = sunrise
     sky.position.copy(camera.position)

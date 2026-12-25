@@ -151,12 +151,17 @@ export function nightWatch(scene, c, magic, notify) {
   }
   function update(dt) {
     if (!w.enabled) return
-    if (w.next && c.time >= w.next) wave()
+    if (!w.eclipse && w.next && c.time >= w.next) wave()
     let active = 0
     w.warning = false
     for (const p of w.guards) {
       if (!p.fixed || !p.body.isEnabled()) continue
       active++
+      if (w.eclipse) {
+        p.fire += dt
+        p.enter += dt
+        continue
+      }
       const t = c.time,
         remain = p.fire - t
       if (remain > 1.43) {
@@ -204,7 +209,13 @@ export function nightWatch(scene, c, magic, notify) {
         p.lastShot = t
         w.shots++
         p.fire = t + max(3.65, 6.5 - 0.32 * w.wave)
-        if (!blocker && c.feet.distanceToSquared(p.mark) < 2.95 && !(magic.active?.i === 3)) {
+        if (
+          !w.protected &&
+          !blocker &&
+          c.feet.distanceToSquared(p.mark) < 2.95 &&
+          !(magic.active?.i === 3) &&
+          !w.parry?.()
+        ) {
           w.integrity--
           w.hits++
           notify('wound', p.mark, w)

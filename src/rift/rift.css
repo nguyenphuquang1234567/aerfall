@@ -548,7 +548,7 @@ nav .rift-entry {
 }
 .weapons {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 0.16em;
   max-width: 36em;
   margin: 0 auto 0.9em;

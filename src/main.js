@@ -156,10 +156,11 @@ let kick = 0,
   angle = 0,
   elapsed = 0,
   hitAt = 0
-let explorer
+let explorer, lunarWind
 const swapCue = {
   fulmen: 'fu_bell',
   vela: 'vl_taut',
+  lunarch: 'ln_latch',
   kasane: 'ks_pluck',
   aporia: 'ap_key',
   yozora: 'y_suzu',
@@ -256,10 +257,14 @@ function dispatch(event, data) {
   }
   if (
     (event === 'start' || event === 'end') &&
-    (data.hammer || data.bow || data.twin || data.staff || data.sword || data.tide || data.vesper || data.viridia || data.cinder || data.yozora) &&
+    (data.lunar || data.hammer || data.bow || data.twin || data.staff || data.sword || data.tide || data.vesper || data.viridia || data.cinder || data.yozora) &&
     data.id === 'r'
   )
     sfx.focus(event === 'start')
+  if (event === 'rupture') {
+    cam.impact(1.04)
+    pipe.impact(.87,false,false)
+  }
   if (event === 'swap') {
     // Clear queued casts and trails when the swap actually takes effect.
     fx.reset()
@@ -277,7 +282,7 @@ function dispatch(event, data) {
     sfx.venomPulse(data.enhanced, g.venom.stacks)
   }
   if (event === 'hit') {
-    fx.hit(data)
+    fx.hit(data,g)
     hud.hit(data, g)
     const { a, big, rapid } = data
     kick = big ? 1.23 : rapid ? 0.26 : a.id === 'a' || a.id === 'b' ? 0.36 : 0.65
@@ -286,6 +291,14 @@ function dispatch(event, data) {
     angle = a.dir
     hitAt = g.time
     dye.flash.value = a.hammer ? (big ? 0.67 : 0.32) : a.twin ? (big ? 0.62 : 0.32) : 1
+    if (a.lunar) {
+      if (!big) {
+        cam.impact(rapid ? .085 : .22)
+        pipe.impact(rapid ? .064 : .21, false, false)
+        sfx.play('ln_carve', rapid ? .36 : .61, .86 + .11 * ((a.serial+data.i)%5), Math.sin(a.dir)*.37)
+      }
+      return
+    }
     if (a.hammer) {
       const force = big ? 0.91 : rapid ? 0.16 : a.id === 'c' || a.id === 'e' ? 0.55 : 0.29
       if (a.id !== 'q' && !a.remote) {
@@ -403,7 +416,19 @@ const frame = (dt, draw = true) => {
   elapsed += dt
   if (g.field) g.field.view = cam.yaw
   const sim = g.tick(dt, ...input.read())
-  if (rift && (sfx.story || athy || g.field.cast?.moth || sfx.quiet)) sfx.syncStory(g.field.cast)
+  if (g.lunar && g.action?.id==='r') sfx.setVacuum(g.action.t>6.66 && g.action.t<10.6)
+  else if (rift && (sfx.story || athy || g.field.cast?.moth || sfx.quiet)) sfx.syncStory(g.field.cast)
+  if (g.lunar && g.moon.flight && !state.paused) {
+    if (!lunarWind) lunarWind = sfx.play('ln_gust',.08,1,0,true)
+    if (lunarWind) {
+      lunarWind.level.setTargetAtTime(.104+.29*g.moon.thrust, sfx.ctx.currentTime, .09)
+      lunarWind.playbackRate.setTargetAtTime(.91+.36*g.moon.thrust, sfx.ctx.currentTime, .089)
+    }
+  } else if (lunarWind) {
+    lunarWind.level.setTargetAtTime(0,sfx.ctx.currentTime,.05)
+    lunarWind.stop(sfx.ctx.currentTime+.24)
+    lunarWind=null
+  }
   // An impact can hold the same pose over multiple display frames. Keep
   // camera recoil and exposure running, reuse the skinned pose, FX buffers
   // and shadow map until the simulation actually advances.
@@ -430,7 +455,7 @@ const frame = (dt, draw = true) => {
     const toll =
       g.hammer && g.action?.id === 'r' &&
       g.action.t >= (cam.reduced ? 0.26 : 0.58) && g.action.t < (cam.reduced ? 5.06 : 4.71)
-    world(g.time, toll || (t >= (cam.reduced ? 0.64 : 1.19) && t < 4.625))
+    world(g.time, (g.lunar && g.action?.id==='r' && g.action.t>=1.97 && g.action.t<11.38) || toll || (t >= (cam.reduced ? 0.64 : 1.19) && t < 4.625))
   }
   if (g.field) state.lock = !!g.field.locked
   cam.update(g, dt, input.lock, input.walking)
@@ -506,6 +531,7 @@ window.addEventListener('pagehide', (event) => {
   pipe.fuSky.value.dispose()
   hero.bow.dispose()
   pipe.vlSky.value.dispose()
+  hero.moon.dispose()
   hero.twin.dispose()
   hero.twin.dawn.dispose()
   hero.staff.dispose()

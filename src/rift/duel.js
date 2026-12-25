@@ -149,6 +149,7 @@ export class BossRift extends Combat {
     if (
       key === 'dash' &&
       !this.hammer &&
+      !this.lunar &&
       this.action &&
       this.action.id !== 'r' &&
       this.action.id !== 'dash' &&
@@ -177,7 +178,12 @@ export class BossRift extends Combat {
     this.total += dealt
     this.lastHit = this.time
     f.hitAt = f.clock
-    if (f.open <= 0 && !f.cast?.ultimate && !f.flightPlan && a?.id !== 'r') {
+    if (
+      f.open <= 0 &&
+      !f.cast?.ultimate &&
+      !f.flightPlan &&
+      (a?.id !== 'r' || (a?.lunar && a.t >= 10.38))
+    ) {
       f.poise = max(0, f.poise - dealt * (f.recovering ? 1.85 : 1))
     }
     if (this.hp === 0) this.venom.clear()
@@ -339,6 +345,7 @@ export class Theatre {
     this.open = 0
     this.locked = this.cast = this.flightPlan = g.next = g.action = null
     this.boss.aggro = false
+    g.stowMoon()
     clearSky(g)
     g.pin = null
     g.vx = g.vz = 0

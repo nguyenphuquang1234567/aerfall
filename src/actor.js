@@ -1,3 +1,5 @@
+import { moonPose, boardRoll } from './lunarch/pose.js'
+import { moonRig } from './lunarch/rig.js'
 import { makeHammer } from './fulmen/rig.js'
 import { hammerPose } from './fulmen/pose.js'
 import { makeBow } from './vela/rig.js'
@@ -267,6 +269,7 @@ export function makeHero(
   const bow = makeBow(vela, cetus, nodes)
   const twin = makeTwin(kasane, nodes),
     feet = footwork(nodes, skin)
+  const moon = moonRig(scene, [twin.right.socket, twin.left.socket])
   const blade = makeSword(weapon, nodes),
     yozora = lantern && makeLantern(lantern, ctrl),
     cinder = makeCinder(lions, scene, nodes),
@@ -294,6 +297,7 @@ export function makeHero(
     blade,
     hammer,
     twin,
+    moon,
     bow,
     staff: blade.staff,
     cinder,
@@ -307,7 +311,7 @@ export function makeHero(
       const a = g.action,
         t = g.time
       const down = g.field?.down || 0
-      const clipStride = g.bow || g.twin
+      const clipStride = g.bow || g.twin || g.lunar
       if (down && !fallen) {
         spinAtHit = Math.atan2(sin(lastSpin), cos(lastSpin))
         side = sin(g.field.hurtDir - g.yaw) < 0 ? -1 : 1
@@ -338,6 +342,7 @@ export function makeHero(
       if (clipStride && (runAmount < 0.001 || runAmount > 0.999)) runAmount = Math.round(runAmount)
       if (g.hammer) hammerPose(g, p, runAmount, g.gait.phase)
       else if (g.bow) bowPose(a, t, p, runAmount, g.gait.phase)
+      else if (g.lunar) moonPose(g, p, runAmount)
       else if (g.twin) twinPose(a, t, p, runAmount, g.gait.phase)
       else if (g.staff) staffPose(a, t, p)
       else if ((!g.yozora && !g.cinder && !g.tide && !g.vesper && !g.viridia) || a?.id === 'dash')
@@ -362,19 +367,20 @@ export function makeHero(
       )
       model.updateWorldMatrix(true, true)
       const flying = smooth(0, 3, g.field?.lift || 0)
-      const carryTwin = g.twin && runAmount && !flying && !down
+      const carryTwin = (g.twin || g.lunar) && runAmount && !flying && !down
       if ((!g.bow && !carryTwin) || down) {
         nodes.Spine.getWorldQuaternion(bodyQ)
         arm(nodes, true, p)
         arm(nodes, false, p)
       }
-      if (!(g.hammer || g.bow || g.twin) || down) feet.reset()
-      const plants = (g.hammer || g.twin || g.bow) && !down ? feet.solve(g, p, dt, runAmount) : null
+      const planted = (g.hammer || g.twin || g.bow || (g.lunar && g.loft < 0.04)) && !down
+      if (!planted) feet.reset()
+      const plants = planted ? feet.solve(g, p, dt, runAmount) : null
       if (!plants) {
         leg(nodes, true, p)
         leg(nodes, false, p)
       }
-      if (!g.hammer && !g.twin && !g.bow && runAmount > 0.001) run(g.gait.phase, runAmount)
+      if (!g.hammer && !clipStride && runAmount > 0.001) run(g.gait.phase, runAmount)
       if ((g.sword || g.staff) && runAmount > 0.001) {
         const sway = sin(g.gait.phase * Math.PI * 2)
         const arm = nodes.RightArm,
@@ -420,7 +426,7 @@ export function makeHero(
       // shoulder and foot tracks before solving the weapon arms.
       if (clipStride && runAmount && !down) {
         run(g.gait.phase, runAmount)
-        feet.stride(runAmount, g.twin)
+        feet.stride(runAmount, g.twin || g.lunar)
         if (carryTwin) {
           nodes.Spine.getWorldQuaternion(bodyQ)
           arm(nodes, true, p)
@@ -465,10 +471,17 @@ export function makeHero(
       lastSpin = down ? spinAtHit * (1 - smooth(0, 0.27, down)) : p[18] * rad
       if (g.hammer && !down && a) lastSpin += (a.spinFrom || 0) * (1 - smooth(0, 0.092, a.t))
       alignToGround(ctrl, g, down, lastSpin)
+      ctrl.position.set(0, 0, 0)
+      if (g.lunar && g.moon.flight) {
+        const bank = boardRoll(g)
+        ctrl.rotation.z = bank
+        if (a?.id === 'dash') ctrl.position.set(0.95 * sin(bank), 0.95 * (1 - cos(bank)), 0)
+      }
       obj.updateMatrixWorld(true)
       cinder.update(g, down)
       blade.update(g, p)
       twin.update()
+      moon.place(g)
       hammer.update(g, dt)
       bow.update(g)
       vesper.update()
@@ -497,9 +510,9 @@ export function makeHero(
         t,
         dt,
         g.yaw + lastSpin,
-        speed / runSpeed,
+        g.lunar ? clamp(g.moon.speed / runSpeed, 0, 1.65) : speed / runSpeed,
         a,
-        recoil + gust + returnStroke * 0.62,
+        recoil + gust + returnStroke * 0.62 + (g.lunar ? clamp(g.moon.speed / 20) : 0),
         down,
         g.field?.elevation || 0,
       )

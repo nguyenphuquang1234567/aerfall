@@ -1,3 +1,4 @@
+import { fingerWeight } from './lunarch/rig.js'
 import { opening } from './fulmen/rig.js'
 import { makeStaff } from './aporia/staff.js'
 import * as T from 'three'
@@ -97,8 +98,9 @@ function makeFingers(nodes) {
             ? 0.037 + 0.116 * pluck
             : air + 0.071 + 0.212 * pluck
           : air
-      const w =
-        g.hammer && right
+      const w = g.lunar
+        ? fingerWeight(g, right ? 0 : 1)
+        : g.hammer && right
           ? gripWeight
           : g.bow
             ? right
@@ -109,7 +111,7 @@ function makeFingers(nodes) {
             : g.twin || (right && (g.sword || g.staff))
               ? 1
               : curl * (thumb ? 0.43 : 1.21 - i * 0.14)
-      const angle = g.twin ? twin : g.bow ? grip : a
+      const angle = g.twin || g.lunar ? twin : g.bow ? grip : a
       bone.quaternion.copy(bone.base).multiply(q.setFromAxisAngle(axis, angle * w))
     }
   }

@@ -439,6 +439,27 @@ export function sorceress(scene, model) {
   let field,
     last = 0,
     lastYaw = 0
+  const lunarPose = new Float32Array(21)
+  function wield(f) {
+    const p = lunarPose,
+      m = f.lunar,
+      rad = Math.PI / 180
+    p[0] = -m[0] * 0.86
+    p[1] = m[2] * rad
+    p[2] = m[1] * rad
+    p[3] = m[3] * rad
+    p[20] = m[20]
+    for (let i = 0; i < 6; i++) {
+      const sign = i % 3 === 0 ? -1 : 1
+      p[4 + i] = sign * m[12 + i]
+      p[12 + i] = sign * m[6 + i]
+    }
+    p[10] = 0.3 + rad * (m[26] - 70)
+    p[11] = f.gripL
+    p[18] = 0.3 + rad * (m[25] - 70)
+    p[19] = f.gripR
+    return p
+  }
   function animate(f, hidden) {
     const a = f.cast,
       won = f.state === 'won',
@@ -451,7 +472,7 @@ export function sorceress(scene, model) {
       dt = reset ? 0 : time - last
     field = f
     last = time
-    const p = play(f, id, t),
+    const p = f.lunar ? wield(f) : play(f, id, t),
       pitch = p[2],
       yaw = p[1]
     const lift = flight
@@ -504,7 +525,7 @@ export function sorceress(scene, model) {
       p[2] += stride * 0.16 + air * gait.speed * 0.19 + gait.land * 0.15
       p[1] += 0.11 * stride * cos(phase)
       p[3] += 0.052 * stride * sin(phase) + gait.bank
-      if (!a)
+      if (!a && !f.lunar)
         for (const s of [1, -1]) {
           const i = s > 0 ? 4 : 12
           p[i + 2] -= s * 0.74 * stride * cos(phase) + air * 0.59
@@ -525,7 +546,7 @@ export function sorceress(scene, model) {
     root.visible = !hidden
     if (gait) root.position.set(0, 0, 0)
     root.position.y = 0
-    root.rotation.y = 0
+    root.rotation.set(0, 0, 0, 'YXZ')
     root.updateMatrixWorld(true)
     const pelvis = bones.Hips
     pelvis.position.copy(pelvis.home)
@@ -670,9 +691,15 @@ export function sorceress(scene, model) {
       beat,
       won ? 1 - smooth(0.16, 0.7, t) : f.open ? 0.55 + 0.45 * smooth(1.7, 2.75, t) : 1,
     )
-    root.rotation.y = stance.yaw
+    root.rotation.set(0, f.lunar ? f.yaw : stance.yaw, f.roll || 0, 'YXZ')
     if (gait) root.position.copy(gait.at)
     root.position.y = gait ? gait.at.y + air * 0.048 * sin(time * 3.7) : height
+    if (f.roll) {
+      const offset = 0.95 * sin(f.roll)
+      root.position.x += offset * cos(f.yaw)
+      root.position.z -= offset * sin(f.yaw)
+      root.position.y += 0.95 * (1 - cos(f.roll))
+    }
     root.updateMatrixWorld(true)
     bones.Head.getWorldPosition(focus)
     focus.y += 0.037

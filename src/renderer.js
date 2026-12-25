@@ -1,3 +1,5 @@
+import { lunarSky } from './lunarch/sky.js'
+import { impact as lunarImpact } from './lunarch/moves.js'
 import { execution } from './sayo/alibi'
 import { cut } from './athy/lastPage'
 import { skybellGLSL } from './fulmen/sky.js'
@@ -78,9 +80,11 @@ export function pipeline(renderer, scene, effects, camera) {
     vlOrigin = { value: new V() },
     vlLens = { value: new T.Vector2() }
   const sky = makeSky(touch)
+  const lunation = { value: new T.Vector3() }
   const copy = screen(
     `uniform vec4 deck,split,passage; uniform float verdict; uniform vec3 overdrive; uniform float dawnEye,dawn,aria,night,eclipse,ocean,dusk,jungle,furnace,festival,time;uniform sampler2D depthMap; uniform vec2 size;
  ${skyGLSL}
+ ${lunarSky}
  ${seaGLSL}
  ${skybellGLSL}
  float zAt(vec2 uv){return 10.8/max(.001,180.-texture2D(depthMap,uv).r*179.94);}
@@ -217,9 +221,11 @@ export function pipeline(renderer, scene, effects, camera) {
     col=mix(col,col*vec3(.11,.48,.63)+abyss*.83,ocean*farAway);
     col*=mix(vec3(1.),mix(vec3(2.91,2.02,1.38),vec3(.68,1.,1.),portrait),ocean);
   }
+  col=lunarGrade(col,z);
   gl_FragColor=vec4(skybell(invertSea(witnessSky(col,z,ink),z,ink),z,ink),1.);}`,
     {
       ...sky.uniforms,
+      lunation,
       vlSky,
       fuSky,
       fuStorm,
@@ -269,7 +275,7 @@ export function pipeline(renderer, scene, effects, camera) {
   const bx = blur(a.texture, 6, 0),
     by = blur(b.texture, 0, 6)
   const grade = screen(
-    `uniform sampler2D soft;uniform vec3 royal,bowPrint; uniform vec4 woodcut;uniform float flash,wave,bloom,thermal,verdict;uniform vec4 pulse,split;uniform vec2 center,size;
+    `uniform vec3 lunation;uniform sampler2D soft;uniform vec3 royal,bowPrint; uniform vec4 woodcut;uniform float flash,wave,bloom,thermal,verdict;uniform vec4 pulse,split;uniform vec2 center,size;
  void main(){
   vec2 diff=v-center;
   float d=length(diff*vec2(size.x/size.y,1.));
@@ -361,6 +367,11 @@ export function pipeline(renderer, scene, effects, camera) {
     vec3 ink=mix(vec3(.009,.004,.013),vec3(1.4,1.25,1.14),smoothstep(.05,.29,l));
     col=mix(col,mix(ink,vec3(1.15,.008,.018),dye),verdict);
   }
+  if(lunation.z>.001){
+    float ink=smoothstep(.052,.39,dot(col,vec3(.27,.66,.07)));
+    vec3 freeze=mix(vec3(.019,.002,.015),vec3(1.54,1.46,1.3),ink);
+    col=mix(col,mix(freeze,vec3(1.5,.004,.018),smoothstep(.13,.48,col.r-col.g*1.67)),lunation.z);
+  }
   col=max(vec3(0.),col);
   vec3 over=max(vec3(0.),col-.77);
   col=min(col,vec3(.77))+.23*(1.-exp(-over*4.34));
@@ -370,10 +381,12 @@ export function pipeline(renderer, scene, effects, camera) {
     {
       base: { value: combined.texture },
       soft: { value: c.texture },
+      lunation,
       size,
       flash,
       bowPrint,
-      royal,woodcut,
+      royal,
+      woodcut,
       verdict,
       split,
       wave,
@@ -478,7 +491,18 @@ export function pipeline(renderer, scene, effects, camera) {
       renderer.info.reset()
       const t = g.action?.id === 'r' ? g.action.t : 0
       night.value = smooth(0.12, 0.85, t) * (1 - smooth(g.sword ? 2.97 : 2.45, g.sword ? 4.33 : 3.68, t))
-      if (g.staff || g.twin || g.bow || g.hammer) night.value = 0
+      if (g.staff || g.twin || g.bow || g.hammer || g.lunar) night.value = 0
+      const lunarTime = g.lunar ? t : 0
+      lunation.value.set(
+        lunarTime,
+        reduced
+          ? 0
+          : smooth(lunarImpact - 0.126, lunarImpact - 0.062, lunarTime) *
+              (1 - smooth(lunarImpact - 0.032, lunarImpact, lunarTime)),
+        !reduced && lunarTime >= lunarImpact && lunarTime < lunarImpact + 0.095
+          ? 1 - smooth(0.018, 0.052, age)
+          : 0,
+      )
       const fulmenHit = g.hammer && t > 0 && t >= g.action.move.hit.at(-1)
       fuStorm.value.x = 0
       if (g.hammer && t) {
@@ -539,12 +563,12 @@ export function pipeline(renderer, scene, effects, camera) {
       const print = cast || g.field?.lastStroke
       royal.value.setScalar(0)
       if (!reduced && g.field?.athy && print) {
-        const delta=print.t-print.beats.at(-1)
-        const dt=delta<0?delta:Math.max(delta,age-.009)
+        const delta = print.t - print.beats.at(-1)
+        const dt = delta < 0 ? delta : Math.max(delta, age - 0.009)
         royal.value.set(
-          smooth(-.003,.006,dt)*(1-smooth(.027,.052,dt))*(print.ultimate?.91:.36),
-          smooth(-.132,-.086,dt)*(1-smooth(-.025,.0,dt)),
-          print.id==='palace'||print.id==='moth'||print.deflected ? 0 : 1
+          smooth(-0.003, 0.006, dt) * (1 - smooth(0.027, 0.052, dt)) * (print.ultimate ? 0.91 : 0.36),
+          smooth(-0.132, -0.086, dt) * (1 - smooth(-0.025, 0.0, dt)),
+          print.id === 'palace' || print.id === 'moth' || print.deflected ? 0 : 1,
         )
       }
       woodcut.value.setScalar(0)

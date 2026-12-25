@@ -101,6 +101,7 @@ export class Expedition extends Combat {
     if (
       key === 'dash' &&
       !this.hammer &&
+      !this.lunar &&
       this.action &&
       this.action.id !== 'r' &&
       !this.cd.dash &&
@@ -240,7 +241,8 @@ export class Field {
   }
   // Sweep the whole path. A dash can cross a narrow trunk in one slow frame.
   // Short moves fit the cell margin of 2m. For a long lunge inspect all solids.
-  moveSolid(p, x, z, radius, slide = true) {
+  groundAt = height
+  moveSolid(p, x, z, radius, slide = true, altitude = -Infinity) {
     let dx = x - p.x,
       dz = z - p.z
     let hit = false
@@ -255,6 +257,8 @@ export class Field {
         hitNz = 0
       if (objects)
         for (const o of objects) {
+          if (altitude > -Infinity && altitude > height(o.x, o.z) + (o.h ?? (o.hx ? 18 : o.r * 3.5)))
+            continue
           if (o.hx) {
             const ox = p.x - o.x,
               oz = p.z - o.z
@@ -358,14 +362,15 @@ export class Field {
       dz = (dz - nz * dot) * (1 - limit)
     }
     // Overlapping spawns and the island edge still need positional correction.
-    for (let i = 0; i < 4 && this.pushOut(p, radius); i++) hit = true
+    for (let i = 0; i < 4 && this.pushOut(p, radius, altitude); i++) hit = true
     return hit
   }
-  pushOut(p, r) {
+  pushOut(p, r, altitude = -Infinity) {
     const cell = Math.floor(p.x / 12) * 128 + Math.floor(p.z / 12)
     const obstacles = this.cells && r <= 2 ? this.cells.get(cell) || [] : this.solids
     let collided = false
     for (const o of obstacles) {
+      if (altitude > -Infinity && altitude > height(o.x, o.z) + (o.h ?? (o.hx ? 18 : o.r * 3.5))) continue
       const dx = p.x - o.x,
         dz = p.z - o.z,
         b = o.r + r
@@ -468,7 +473,14 @@ export class Field {
     if (this.flight || this.down) return
     const fromX = this.x,
       fromZ = this.z
-    this.moveSolid(this, g.x + this.ox, g.z + this.oz, 0.36)
+    this.moveSolid(
+      this,
+      g.x + this.ox,
+      g.z + this.oz,
+      0.36,
+      true,
+      g.lunar && g.loft > 0 ? height(this.x, this.z) + g.loft : -Infinity,
+    )
     // Only score a bystander once on the actual, collision-resolved route.
     // Main-target contact, pin swap and refunds stay on the release marker.
     const a = g.action
@@ -486,7 +498,13 @@ export class Field {
       if (!e.hp || Math.abs(e.x - this.x) > 3 || Math.abs(e.z - this.z) > 3) continue
       const d = dist(this.x, this.z, e),
         sep = e.boss ? 2.36 : e.elite ? 1.61 : 1.14
-      if (d < sep && d > 0.001 && !g.action?.vault && g.action?.id !== 'dash') {
+      if (
+        d < sep &&
+        d > 0.001 &&
+        !(g.lunar && g.loft > e.size) &&
+        !g.action?.vault &&
+        g.action?.id !== 'dash'
+      ) {
         this.moveSolid(this, e.x + ((this.x - e.x) * sep) / d, e.z + ((this.z - e.z) * sep) / d, 0.36)
       }
     }
@@ -583,7 +601,7 @@ export class Field {
     e.landed = false
     if (this.locked === e) this.locked = null
   }
-  injure(g, e, n) {
+  injure(g, e, n, posture = 0) {
     if (!e?.hp) return 0
     const now = this.clock
     const amount = Math.min(e.hp, Math.round(n * (e.guard ? 0.22 : e.mode === 'broken' ? 1.42 : 1)))
@@ -591,7 +609,7 @@ export class Field {
     e.hit = this.visualTime
     e.aggro = true
     this.lastFight = now
-    if (e.mode === 'channel' && (e.breakLeft -= amount) <= 0) {
+    if (e.mode === 'channel' && (e.breakLeft -= amount + posture) <= 0) {
       e.mode = 'broken'
       e.stagger = now + 3.65
       e.ready = e.stagger + 0.3
@@ -642,6 +660,7 @@ export class Field {
   }
   strike(g, h) {
     if (!inTell(h, this.x, this.z) || this.down || this.flight || !h.owner.hp) return
+    if (g.lunar && g.loft > 2.45 && !h.shot && !h.owner.boss) return
     if (g.catchWound(h.damage)) return
     if (g.action?.id === 'dash' && g.action.t < 0.37) {
       if (this.clock - this.dodge > 0.5) {
@@ -663,6 +682,7 @@ export class Field {
       this.down = 0.001
       g.embers = 0
       g.fold = null
+      g.stowMoon()
       clearSky(g)
       g.pin = null
       g.foresight = false
@@ -677,6 +697,7 @@ export class Field {
   }
   travel(g, point) {
     if (g.action || this.down || this.flight) return false
+    g.stowMoon()
     clearSky(g)
     g.pin = null
     this.x = point.x
@@ -875,6 +896,13 @@ export class Field {
       return
     }
     if (e.venom.stacks && e !== this.target) this.pulse(g, e)
+    if (e.hp && (e.recoilX || e.recoilZ)) {
+      const k = 1 - Math.exp(-8 * dt)
+      this.moveSolid(e, e.x + e.recoilX * k, e.z + e.recoilZ * k, e.elite ? 1 : 0.54)
+      e.recoilX *= 1 - k
+      e.recoilZ *= 1 - k
+      if (hypot(e.recoilX, e.recoilZ) < 0.01) e.recoilX = e.recoilZ = 0
+    }
     if (!e.hp || e.stagger > now) return
     if (e.mode === 'broken') e.mode = 'chase'
     if (e.boss && e.phase < 3 && e.hp / e.max < [0, 0.68, 0.32][e.phase]) {
@@ -1063,11 +1091,7 @@ export class Field {
       const followDone = now >= (e.followThrough ?? 0)
       const timeToCast = e.ready - now
       // Launch a winged storm swoop to flank or close distance between casts.
-      if (
-        followDone &&
-        now > (e.nextSwoop ?? 0) &&
-        (timeToCast >= 1.45 || d > 13.5 || d < 4.5)
-      ) {
+      if (followDone && now > (e.nextSwoop ?? 0) && (timeToCast >= 1.45 || d > 13.5 || d < 4.5)) {
         const dir = e.orbitDir || (this.random() < 0.5 ? 1 : -1)
         e.orbitDir = dir
         const toBoss = atan2(e.x - this.x, e.z - this.z)

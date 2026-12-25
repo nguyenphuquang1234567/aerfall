@@ -48,6 +48,7 @@ let current = [],
 // stay byte-identical when the last style is rebuilt.
 const twinFile = (path) => /^\.\/(assets\/kasane[.-]|sfx\/ks_)/.test(path)
 const packOrder = (path) =>
+  /^\.\/sfx\/ln_/.test(path) ? 8 :
   /^\.\/sfx\/kn_mh_/.test(path) ? 7 :
   /^\.\/sfx\/kn_fw_/.test(path) ? 6 :
   /^\.\/(assets\/athanasia\.|sfx\/at_)/.test(path) ? 5 : /^\.\/sfx\/s_(brush|draw|drop|flight|lock|panel|paper|peel|rend|stamp)\.wav$/.test(path)

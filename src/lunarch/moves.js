@@ -1,0 +1,180 @@
+// Author time in seconds. Action time advances with haste, world timers do not.
+export const ground = ['a', 'b', 'c', 'd', 'rise']
+export const aerial = ['talon', 'helix', 'relay', 'shear']
+export const breaks = [0.26, 0.55, 0.84, 1.13, 1.54]
+export const hunt = [2.39, 2.96, 3.53, 4.1, 4.67]
+export const impact = 10.38
+export const lunarCues =
+  'clutch latch bearing throw return silk edge carve launch gust tension drop rift grit silver'
+    .split(' ')
+    .map((s) => 'ln_' + s)
+function cut(length, cancel, at, power, reach, chase, sound, pitch, pan) {
+  const offset = sound === 'silk' ? 0.102 : 0.14
+  return {
+    length,
+    cancel,
+    hit: [at],
+    power,
+    reach,
+    chase,
+    cues: [[at - offset / pitch, 'ln_' + sound, 0.57, pitch, pan]],
+  }
+}
+export const lunarMoves = {
+  a: cut(0.47, 0.307, 0.184, 302, 2.35, 3.1, 'silk', 1.02, 0.28),
+  b: cut(0.51, 0.342, 0.212, 366, 2.48, 2.1, 'edge', 1.19, -0.41),
+  c: cut(0.64, 0.49, 0.311, 435, 6.6, 1.4, 'throw', 1.17, 0.42),
+  d: cut(0.63, 0.458, 0.314, 517, 2.91, 4.3, 'edge', 0.84, -0.34),
+  rise: cut(0.77, 0.516, 0.327, 691, 3.28, 3.6, 'launch', 1.1, 0.15),
+  talon: cut(0.49, 0.317, 0.193, 356, 2.83, 3.4, 'silk', 1.24, -0.28),
+  helix: cut(0.56, 0.38, 0.246, 399, 3.27, 2.75, 'edge', 0.99, 0.26),
+  relay: cut(0.61, 0.47, 0.288, 475, 7.4, 1.72, 'throw', 1.31, -0.4),
+  shear: cut(0.71, 0.513, 0.351, 598, 3.44, 3.8, 'edge', 0.78, 0.33),
+  dash: {
+    length: 0.49,
+    cancel: 0.364,
+    cool: 0.65,
+    hit: [],
+    reach: 0,
+    cues: [[0.018, 'ln_launch', 0.47, 1.45]],
+  },
+  q: {
+    name: 'Crescent Pursuit',
+    length: 0.53,
+    cancel: 0.326,
+    hit: [],
+    cool: 5,
+    power: 810,
+    reach: 21,
+    cues: [
+      [0, 'ln_clutch', 0.65, 1.15],
+      [0.087, 'ln_throw', 0.81, 1.03, 0.26],
+      [0.236, 'ln_bearing', 0.32, 1.17],
+    ],
+  },
+  pursuit: {
+    length: 0.862,
+    cancel: 0.662,
+    hit: [0.558],
+    power: 1180,
+    reach: 3.95,
+    cues: [
+      [0, 'ln_launch', 0.78, 1.2],
+      [0.132, 'ln_return', 0.65, 1.23],
+      [0.372, 'ln_latch', 0.77, 1.12],
+      [0.4, 'ln_edge', 0.79, 0.88, -0.37],
+    ],
+  },
+  e: {
+    name: 'Orbit Breaker',
+    length: 1.89,
+    cancel: 1.71,
+    hit: breaks,
+    cool: 6,
+    power: 434,
+    mult: [0.92, 0.96, 1, 1.09, 2.13],
+    reach: 3.6,
+    chase: 7.5,
+    cues: [
+      [0, 'ln_clutch', 0.7, 1.4],
+      ...breaks.map((v, i) => [
+        v - (i % 2 ? 0.083 : 0.13),
+        i % 2 ? 'ln_silk' : 'ln_edge',
+        i === 4 ? 0.82 : 0.55,
+        [1.11, 1.23, 1.08, 1.34, 0.84][i],
+        i % 2 ? -0.5 : 0.5,
+      ]),
+      [1.333, 'ln_latch', 0.79, 0.86],
+    ],
+  },
+  f: {
+    name: 'Gravity Waltz',
+    length: 0.61,
+    cancel: 0.435,
+    cool: 8,
+    hit: [0.34],
+    power: 501,
+    reach: 4.14,
+    cues: [
+      [0, 'ln_clutch', 0.49, 0.85],
+      [0.172, 'ln_latch', 0.72, 0.9],
+      [0.23, 'ln_launch', 0.69, 0.76],
+    ],
+  },
+  shot: {
+    length: 0.449,
+    cancel: 0.304,
+    hit: [],
+    power: 376,
+    reach: 27,
+    cues: [[0.058, 'ln_silk', 0.52, 1.44]],
+  },
+  dive: {
+    length: 0.96,
+    cancel: 0.72,
+    hit: [0.56],
+    power: 1434,
+    reach: 4.6,
+    chase: 15,
+    cues: [
+      [0, 'ln_return', 0.6, 0.93],
+      [0.36, 'ln_edge', 0.77, 0.74],
+      [0.53, 'ln_carve', 0.86, 0.64],
+      [0.582, 'ln_grit', 0.51, 1.56],
+    ],
+  },
+  r: {
+    name: 'The Sky Has Fallen',
+    length: 13,
+    cancel: 13,
+    cool: 22,
+    hit: [...hunt, impact],
+    power: 942,
+    reach: 24,
+    mult: [0.78, 0.82, 0.9, 1, 1.18, 8.45],
+    cues: [
+      [0.014, 'ln_clutch', 0.72, 0.61],
+      [0.376, 'ln_throw', 0.83, 0.8, -0.31],
+      [0.6, 'ln_bearing', 0.58, 0.76],
+      [0.848, 'ln_launch', 0.82, 0.69],
+      [1.843, 'ln_clutch', 0.67, 0.89],
+      ...hunt.flatMap((t, i) => [
+        [
+          t - 0.345,
+          ['ln_return', 'ln_launch', 'ln_throw', 'ln_return', 'ln_clutch'][i],
+          0.39,
+          [1.16, 1.63, 1.26, 1.03, 0.87][i],
+          i % 2 ? 0.55 : -0.55,
+        ],
+        [t - 0.114, i % 2 ? 'ln_silk' : 'ln_edge', 0.7, 1.17 - i * 0.04, i % 2 ? -0.57 : 0.57],
+      ]),
+      [4.86, 'ln_bearing', 0.62, 0.51],
+      [5.255, 'ln_latch', 0.86, 0.58],
+      [5.29, 'ln_tension', 0.86, 0.89],
+      [8.04, 'ln_drop', 0.52, 1.14],
+      [9.32, 'ln_launch', 0.32, 0.56],
+      [impact, 'ln_rift', 1.15, 0.87],
+      [impact + 0.026, 'ln_launch', 0.68, 0.65],
+      [impact + 0.105, 'ln_clutch', 0.37, 0.58, -0.37],
+      [impact, 'ln_carve', 0.87, 0.63],
+      [10.57, 'ln_grit', 0.63, 1.32],
+      [11.44, 'ln_return', 0.55, 0.81],
+      [12.221, 'ln_latch', 0.86, 1.04],
+      [12.257, 'ln_silver', 0.74, 1.06],
+    ],
+  },
+}
+export const lunarEntries = [
+  [
+    'q',
+    lunarMoves.q.name,
+    'Aim with mouse or hold X / Z to throw up / down. Tap again within 4s to chase. The catch parries one hit.',
+  ],
+  ['e', lunarMoves.e.name, 'Steer five passes with WASD. C changes targets. Cancel just after a cut.'],
+  ['f', lunarMoves.f.name, 'Fly for 5s. X rises, Z dives, J fires, Space rolls. Tap F again to plunge.'],
+  [
+    'r',
+    lunarMoves.r.name,
+    'Steer the hunt with A / D. Hits charge R. Keep moving in combat to build Momentum.',
+  ],
+]

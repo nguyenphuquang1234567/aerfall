@@ -1,5 +1,22 @@
 # Aerfall
 
+## Xích Nguyệt · split crescent blades
+
+[Play as Liora offline](Aerfall-Xich-Nguyet.html) · [Play as Veyra offline](Vesperport-Xich-Nguyet.html) · [Training with sound](Aerfall-Xich-Nguyet.mp4) · [Half speed](Aerfall-Xich-Nguyet-0.5x.mp4) · [Night Watch](Vesperport-Xich-Nguyet.mp4) · [Timing and test notes](qa/lunarch/README.md)
+
+Hold **J** for five ground attacks. The last cut lifts you into a separate four-hit air combo. Try **E** after the handoff, then **F** to keep flying. Steer with **WASD**. The camera keeps the horizon level through each pass and roll. Turn on reduced camera motion in the pause menu for a continuous wide shot during the eclipse.
+
+| Input | Ability | Cooldown | Follow-up |
+| --- | --- | --- | --- |
+| Q | Crescent Pursuit | 5 s | Aim with the mouse or hold X or Z to throw up or down. Press Q again within 4 s to chase, catch and spin. The catch can parry one hit. Otherwise the ring returns on its own. |
+| E | Orbit Breaker | 6 s | Steer five crossing attacks. Change target with C where available. Dash or use another skill just after a cut. |
+| F | Gravity Waltz | 8 s | Ride for up to 5 s. X climbs, Z descends, J shoots and Space rolls. Press F to plunge or go straight into Q or E. |
+| R | The Sky Has Fallen | 22 s | Starts charged. Spend 100 energy and steer with A or D from 2 to 5 seconds. Land hits to charge the next cast. |
+
+Liora can select the weapon from the picker, cycle with **V** while training or exploring, or choose it before a Boss Rift duel. **Tab** toggles tracking. In Vesperport, **B** or **☾** switches Veyra between blades and grimoire. **V** calls the Night Watch. **C** cycles nearby Wardens.
+
+For local development, run `npm run dev -- --port 5286` and open [Training](http://127.0.0.1:5286/?style=lunarch), [Expeditions](http://127.0.0.1:5286/?style=lunarch&mode=expeditions) or [Vesperport](http://127.0.0.1:5286/?style=lunarch&mode=sandbox). Keep each offline shortcut beside its main HTML file and matching asset scripts.
+
 ## Boss Rift · Athanasia — The Princess Who Defied Fate
 
 [Play offline](Aerfall-Athanasia.html) · [Open the local dev server](http://127.0.0.1:5189/?mode=athanasia) · [Full duel with sound](Aerfall-Athanasia.mp4) · [Footwork close-up](Aerfall-Athanasia-Footwork.mp4) · [A Queen’s Gambit](Aerfall-Athanasia-Gambit.mp4) · [The Inverted Palace](Aerfall-Athanasia-Palace.mp4) · [The Execution That Never Was](Aerfall-Athanasia-Execution.mp4) · [Story and spell timings](qa/athy/design.md) · [Build and test notes](qa/athy/notes.md)
@@ -10,7 +27,7 @@ Athanasia knows how the story ends. Help her tear out the last page.
 
 On **Hard**, Athanasia has 201,000 HP and deals 30% more damage. **Wind-Up Waltz** turns the floor into a music box. Cross to the next gap on each beat and watch for the quarter turn. At 51% HP, **The Name He Forgot** turns the court into a lake. Move off each red feather as it locks. When the music reverses, retrace the three feathers in blue.
 
-Choose **Boss Rift → Athanasia** and one of ten weapons. Press **Enter** to begin, **Tab** to lock on and **Space** to dash. Move with **WASD**, attack with **J** or left click and use **Q E F R** for weapon abilities. Normal has three acts. Dodge two lunges and a sweep, outrun the roses, resist the pull of the black star and turn with the butterfly fan. At 68% HP lure three falling towers close together. Dodge as they lock on, then take shelter in each blue shadow as the palace fires through its windows. At 34% bait the swords onto two gold clasps. Leave the fracture and tap attack once when the prompt turns turquoise.
+Choose **Boss Rift → Athanasia** and one of eleven weapons. Press **Enter** to begin, **Tab** to lock on and **Space** to dash. Move with **WASD**, attack with **J** or left click and use **Q E F R** for weapon abilities. Normal has three acts. Dodge two lunges and a sweep, outrun the roses, resist the pull of the black star and turn with the butterfly fan. At 68% HP lure three falling towers close together. Dodge as they lock on, then take shelter in each blue shadow as the palace fires through its windows. At 34% bait the swords onto two gold clasps. Leave the fracture and tap attack once when the prompt turns turquoise.
 
 ## Vesperport · Veyra sandbox
 
@@ -24,13 +41,13 @@ Play as Veyra and bring down five bell towers to restore daylight. Fly with F, c
 
 [Challenge Veyra](http://127.0.0.1:5177/?mode=veyra) · [Sever the Seam · 60 fps](Veyra-Seam-Ink.mp4) · [Earlier trio](Veyra-Dark-Magic.mp4) · [Duel with sound](Aerfall-Veyra.mp4) · [Three-angle animation review](Veyra-Motion.mp4) · [Attacks, models and checks](qa/veyra/notes.md)
 
-Veyra hid the moon behind a black mirror. Fight her across three phases, slip between flights of bats and shelter in the shadows of the mirrors. The encounter uses the ten active weapon styles.
+Veyra hid the moon behind a black mirror. Fight her across three phases, slip between flights of bats and shelter in the shadows of the mirrors. The encounter uses the eleven active weapon styles.
 
 ## Boss Rift · Hard
 
 [Challenge Ilyra](http://127.0.0.1:5177/?mode=rift&difficulty=hard) · [Mirelle](http://127.0.0.1:5177/?mode=clockrose&difficulty=hard) · [Sayo](http://127.0.0.1:5177/?mode=sayo&difficulty=hard) · [Nemi](http://127.0.0.1:5177/?mode=nemi&difficulty=hard) · [Veyra](http://127.0.0.1:5177/?mode=veyra&difficulty=hard) · [Funeral for Two · clean escape](Veyra-Funeral-for-Two.mp4) · [Both hits](Veyra-Funeral-Hits.mp4) · [Vespers of Ruin · cathedral collapse](Veyra-Vespers-of-Ruin.mp4) · [Earlier Veyra Hard highlights](Veyra-Hard.mp4) · [Watch the first four encounters](qa/hard/Boss-Rift-Hard.mp4) · [Attack guide](qa/hard/notes.md)
 
-Choose **Hard** on the Ilyra, Mirelle, Sayo, Nemi, Veyra or Athanasia title card for 50% more boss health and 30% more incoming damage. Each boss gains a new attack and casts an extra ultimate at 51% health. All ten active styles remain available. Pick **Normal** to play the original encounter.
+Choose **Hard** on the Ilyra, Mirelle, Sayo, Nemi, Veyra or Athanasia title card for 50% more boss health and 30% more incoming damage. Each boss gains a new attack and casts an extra ultimate at 51% health. All eleven active styles remain available. Pick **Normal** to play the original encounter.
 
 At **51% HP** Veyra calls down **Vespers of Ruin**. Stand between the stained-glass paths. Keep moving as each pillar strikes and avoid every previous mark. Run into the centre when the walls fall and out again before the bell lands. [See the timing and movement guide](qa/veyra/effects.md#vespers-of-ruin).
 
@@ -42,7 +59,7 @@ Veyra’s final Hard cast at 34% HP is **Funeral for Two**. Leave all five red l
 
 Nemi can bring anything she draws to life. A rabbit lands on its own paw print. A paper castle rises from the tiles. And somewhere between the covers of Lapin, her spellbook, a whale is trying to swim out.
 
-Open **Aerfall.html** and choose **Boss Rift → Nemi**. Press **Enter** to start, **Space** to skip the opening, and **Tab** to lock on. Choose one of ten weapons on the title card before entering. Coral ink shows where the next spell will land. A well-timed dash against an ordinary spell restores health and weakens Nemi’s guard. In The Final Page it simply avoids the hit.
+Open **Aerfall.html** and choose **Boss Rift → Nemi**. Press **Enter** to start, **Space** to skip the opening, and **Tab** to lock on. Choose one of eleven weapons on the title card before entering. Coral ink shows where the next spell will land. A well-timed dash against an ordinary spell restores health and weakens Nemi’s guard. In The Final Page it simply avoids the hit.
 
 | Spell | How to respond |
 | --- | --- |
@@ -61,7 +78,7 @@ The Last Nightjar opens her hand. A red bird takes flight. Keep an eye on the sh
 
 For a quick rematch, open **Aerfall-Sayo.html** beside the main offline build. Pick a weapon and press **Enter** to start at the third watch.
 
-Open **Aerfall.html**, then select **Boss Rift → Sayo** at the top right. Press **Enter** to begin or **Space** to skip the scene. Move with **WASD**, look with the mouse, lock on with **Tab**, dash with **Space**, attack with **J** or left click, and use **Q E F R** for abilities. Choose one of ten styles on the title card before the fight. The pause menu includes reduced camera motion.
+Open **Aerfall.html**, then select **Boss Rift → Sayo** at the top right. Press **Enter** to begin or **Space** to skip the scene. Move with **WASD**, look with the mouse, lock on with **Tab**, dash with **Space**, attack with **J** or left click, and use **Q E F R** for abilities. Choose one of eleven styles on the title card before the fight. The pause menu includes reduced camera motion.
 
 | Attack | Counterplay |
 | --- | --- |
@@ -80,7 +97,7 @@ A perfect dash through an ordinary hit restores up to 560 HP and damages her gua
 
 Mirelle stole a minute from midnight to keep her roses in bloom. Her butterfly key winds the entire garden, including the floor under your feet.
 
-Open **Aerfall.html**, choose **Boss Rift**, then **Mirelle** at the top right. Use **Ilyra** in the same place to go back. **Enter** starts the scene and **Space** skips it. In combat, use **WASD** and the mouse, **Tab** to track the boss, **Space** to dash, **J** or left click for the combo, and **Q E F R** for skills. Choose one of ten weapons before the opening scene.
+Open **Aerfall.html**, choose **Boss Rift**, then **Mirelle** at the top right. Use **Ilyra** in the same place to go back. **Enter** starts the scene and **Space** skips it. In combat, use **WASD** and the mouse, **Tab** to track the boss, **Space** to dash, **J** or left click for the combo, and **Q E F R** for skills. Choose one of eleven weapons before the opening scene.
 
 | Attack | How to respond |
 | --- | --- |
@@ -130,7 +147,7 @@ The island is roughly 380 metres across. Its roads form loops, and you can leave
 | Saffron Rift | Cinderfins circle the mesas and drop a staggered fan of fire. Keep moving until the third impact. |
 | Choir of Storms | Walk north from the waystone. **T** at the court summons Vael early. The boss also wakes on a timer. Watch the ground for lightning lanes, alternating inner and outer rings and targeted storms. The second phase brings reinforcements. |
 
-**Move the mouse to look around** while idle, running or holding left click. Click the scene or press **WASD** to capture the cursor. Releasing the last movement key keeps mouse look active. Hold **Alt** (**Option** on Mac) to use the interface. Opening the map or pausing also releases the cursor. If the browser denies pointer lock, free look works up to the screen edge. **Tab** toggles tracking. **C** selects another nearby enemy. Right-drag releases the lock. Dodge through an impact with **Space** to recover one second on the active style's four skills. **V** cycles through the ten active styles immediately or queues a swap until recovery ends. Venom stays on each affected creature. Damage spreads to nearby enemies according to the move. Health recovers after six seconds out of combat. Defeat returns Liora to a regional waystone.
+**Move the mouse to look around** while idle, running or holding left click. Click the scene or press **WASD** to capture the cursor. Releasing the last movement key keeps mouse look active. Hold **Alt** (**Option** on Mac) to use the interface. Opening the map or pausing also releases the cursor. If the browser denies pointer lock, free look works up to the screen edge. **Tab** toggles tracking. **C** selects another nearby enemy. Right-drag releases the lock. Dodge through an impact with **Space** to recover one second on the active style's four skills. **V** cycles through the eleven active styles immediately or queues a swap until recovery ends. Venom stays on each affected creature. Damage spreads to nearby enemies according to the move. Health recovers after six seconds out of combat. Defeat returns Liora to a regional waystone.
 
 Event notices on the right can be selected to track them. Hold a sky breach for nine cumulative seconds, defeat the ambushers, intercept a rogue elite or repel two waves of an invasion. Events are optional and expire. The population starts with 87 normal creatures and four elite patrols across five habitats. New expeditions reroll patrols, timing and event locations. The landscape and principal landmarks are fixed. There is no saved progression or item economy.
 
@@ -155,17 +172,17 @@ Liora trains against an immortal clockwork fox. The combo counter shows the dama
 | Input | Action |
 |---|---|
 | Top-right style button | Open the weapon picker while idle |
-| V | Cycle Viridia → Aporia → Cindermaw → Vesper → Tideglass → Nightbloom → Skyweaver → Kasane → Fulmen → Vela → Viridia |
+| V | Cycle Viridia → Aporia → Cindermaw → Vesper → Tideglass → Nightbloom → Skyweaver → Kasane → Xích Nguyệt → Fulmen → Vela → Viridia |
 | WASD + mouse | Move and steer the camera |
-| Left click or J | Hold for the active three-stage combo |
+| Left click or J | Hold for the active weapon’s combo |
 | Mouse, wheel | Look around and zoom. Right drag releases tracking. |
 | Hold Alt or Option | Show the cursor for menus and buttons |
 | Tab | Toggle target tracking |
 | Space or Shift | Dash along movement or facing direction |
-| Q or 1 | Adderkiss / Parallax / Lionstep / Triplet / Twin Tides / Rift Waltz / Slipstream / Reedrunner |
-| E or 2 | Briarwell / Stolen Hour / Drumfire / Bellgarden / Breakwater / Astral Court / Frostbloom / Counterfold |
-| F or 3 | Molting Veil / Roche Limit / Kilnfall / Silkstorm / Dragonspout / Lotus Spiral / Sunshower / Scissor Gate |
-| R or 4 | Reign of the Basilisk / The Last Witness / Twin Suns / Midnight Aria / Ocean of Stars / Eclipse Requiem / Heavenfall / Six Views of Dawn |
+| Q or 1 | Adderkiss / Parallax / Lionstep / Triplet / Twin Tides / Rift Waltz / Slipstream / Reedrunner / Crescent Pursuit |
+| E or 2 | Briarwell / Stolen Hour / Drumfire / Bellgarden / Breakwater / Astral Court / Frostbloom / Counterfold / Orbit Breaker |
+| F or 3 | Molting Veil / Roche Limit / Kilnfall / Silkstorm / Dragonspout / Lotus Spiral / Sunshower / Scissor Gate / Gravity Waltz |
+| R or 4 | Reign of the Basilisk / The Last Witness / Twin Suns / Midnight Aria / Ocean of Stars / Eclipse Requiem / Heavenfall / Six Views of Dawn / The Sky Has Fallen |
 | Esc, H or P | Pause, controls, reset, reduced camera motion |
 | M | Mute |
 
@@ -196,7 +213,7 @@ All times below are action seconds. A connected strike briefly holds simulation 
 
 The hammer can fight while Liora runs. Throw it past an enemy, then keep attacking to send it through the enemy from different sides. Steer each exit with WASD. Call the hammer to your hand or launch yourself after it. A chime rings when you catch it on the beat.
 
-Keep the shortcut beside Aerfall.html and the `Aerfall.assets-*.js` files. From Viridia press **V** eight times in Training or Expeditions. Pick **Fulmen** before entering a Boss Rift.
+Keep the shortcut beside Aerfall.html and the `Aerfall.assets-*.js` files. From Viridia press **V** nine times in Training or Expeditions. Pick **Fulmen** before entering a Boss Rift.
 
 | Input | Move | Hit times | Cooldown | Play |
 | --- | --- | --- | --- | --- |
@@ -216,7 +233,7 @@ Try **Q → J → J → Q → J on Catch → E → F at the apex → J on Catch 
 
 Vela turns the space between you and a brass anchor into a bowstring. A straight line rewards ranged shots. Step to one side and you can use the same line to escape. At the crest of a turn, hook your opponent and sling yourself around the corner.
 
-Open the shortcut beside Aerfall.html and the `Aerfall.assets-*.js` files. From Viridia press **V** nine times in Training or Expeditions. Pick **Vela** on the Boss Rift title card before entering.
+Open the shortcut beside Aerfall.html and the `Aerfall.assets-*.js` files. From Viridia press **V** ten times in Training or Expeditions. Pick **Vela** on the Boss Rift title card before entering.
 
 | Input | Move | Cooldown | How to use it |
 | --- | --- | --- | --- |
@@ -398,7 +415,7 @@ Run `node qa/vesper.mjs` for a Vesper contact sheet and `node qa/plucks.mjs` to 
 
 Run `node qa/tide.mjs` for a Tideglass contact sheet, `node qa/tide-check.mjs` for desktop and emulated touch checks including audio cues and reduced motion, and `sh qa/video.sh --tide` for a new Tideglass clip.
 
-Run `node qa/inspect.mjs` to measure the scarf anchors in the ten active styles and the sword hand offset, `node qa/night.mjs` for the Nightbloom effect phases, and `sh qa/video.sh --sword` for a new Nightbloom clip.
+Run `node qa/inspect.mjs` to measure the scarf anchors in the eleven active styles and the sword hand offset, `node qa/night.mjs` for the Nightbloom effect phases, and `sh qa/video.sh --sword` for a new Nightbloom clip.
 
 Run `node qa/hand-motion.mjs` to measure per-frame hand rotation and prop drift at 60 Hz, `node qa/hand-views.mjs` for close-up stills, and `node qa/combo-camera.mjs --video` for the slow-motion review. The review samples the live game at 120 Hz and encodes 60 frames per second with FFmpeg.
 

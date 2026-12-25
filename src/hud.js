@@ -1,3 +1,5 @@
+import { lunarEntries } from './lunarch/moves.js'
+import './lunarch/hud.css'
 import { fulmenEntries, canCatch } from './fulmen/moves.js'
 import './fulmen/hud.css'
 import {
@@ -68,6 +70,7 @@ const yozoraEntries = [
 const styles = {
   fulmen: ['Fulmen', 'hammer', 'fu', fulmenEntries],
   vela: ['Vela', 'bow', 'vl', bowEntries],
+  lunarch: ['Xích Nguyệt', 'lunar', 'ln', lunarEntries],
   kasane: ['Kasane', 'twin', 'ks', twinEntries],
   aporia: ['Aporia', 'staff', 'ap', staffEntries],
   yozora: ['Yozora', 'fox', 'y', yozoraEntries],
@@ -87,13 +90,21 @@ export function makeHUD() {
   $('#hud').innerHTML = `
  <div class="vignette"></div>
  <section class="place"><div>${icon('place')}</div><aside>Cloudspire Terrace<small>Training Grounds</small></aside></section>
- <nav><button id="swap" aria-haspopup="true" aria-expanded="false" title="Choose weapon (V to cycle)"><span></span><b></b><kbd>V</kbd></button><div id="armory" role="menu" aria-label="Choose weapon" hidden>${kits.map((id) => { const [name, emblem] = styles[id]; return `<button role="menuitemradio" data-kit="${id}" aria-checked="false"><span>${icon(emblem ?? 'r')}</span><b>${name}</b></button>` }).join('')}</div><button id="audio" aria-label="Mute" title="Audio (M)">${icon('sound')}</button><button id="help" aria-label="Controls" title="Controls (H)">${icon('help')}</button><button id="pause" aria-label="Pause" title="Pause (Esc)">${icon('pause')}</button></nav>
+ <nav><button id="swap" aria-haspopup="true" aria-expanded="false" title="Choose weapon (V to cycle)"><span></span><b></b><kbd>V</kbd></button><div id="armory" role="menu" aria-label="Choose weapon" hidden>${kits
+   .map((id) => {
+     const [name, emblem] = styles[id]
+     return `<button role="menuitemradio" data-kit="${id}" aria-checked="false"><span>${icon(emblem ?? 'r')}</span><b>${name}</b></button>`
+   })
+   .join(
+     '',
+   )}</div><button id="audio" aria-label="Mute" title="Audio (M)">${icon('sound')}</button><button id="help" aria-label="Controls" title="Controls (H)">${icon('help')}</button><button id="pause" aria-label="Pause" title="Pause (Esc)">${icon('pause')}</button></nav>
  <div class="target"><aside class="venom" hidden><b>Venom</b><div></div><small></small><i></i></aside><div><span>Lv. 80</span> Training Dummy</div><div class="hp" role="meter" aria-label="Dummy HP" aria-valuemin="0" aria-valuemax="${maxHP}"><i></i><b></b></div><em></em></div>
  <div class="numbers"></div><div class="combo"><b></b> Hits<small></small></div>
  <section class="player"><div class="portrait"><div></div></div>
  <article><div class="name">Liora <span>Lv. 80</span></div>
  <div class="health"><i></i></div><div class="charge"></div><div class="points">18,640 <span>/ 18,640</span></div></article></section>
- <div class="abilities">${entries.map(([k, n]) => ability(k, n, k.toUpperCase())).join('')}</div>
+ <aside class="lunar-height"><button data-altitude="KeyX" aria-label="Climb">▲</button><button data-altitude="KeyZ" aria-label="Descend">▼</button></aside>
+ <div class="abilities"><div class="lunar-meter">MOMENTUM <i><b></b></i><strong></strong><em></em></div>${entries.map(([k, n]) => ability(k, n, k.toUpperCase())).join('')}</div>
  <div class="hints"><kbd>WASD</kbd> Move · Mouse to look <kbd class="mouse"></kbd> Attack <kbd>Space</kbd> Dash <kbd>Alt</kbd> Cursor</div>
  <div class="mobile">${ability('dash', 'Dash', '')}${ability('attack', 'Attack', '')}<div class="stick"><b></b></div></div>
  <div class="bar top"></div><div class="bar bottom"></div>
@@ -119,6 +130,7 @@ export function makeHUD() {
     el,
     el.querySelector('strong'),
   ])
+  const meter = $('.lunar-meter')
   const tide = $('.catch-tide')
   const catchLabel = matchMedia('(pointer: coarse)').matches ? 'Tap  ·  Catch' : 'J  ·  Catch'
   const embers = $('.embers')
@@ -137,6 +149,7 @@ export function makeHUD() {
     $('#hud').classList.toggle('fulmen', g.hammer)
     $('#hud').classList.toggle('vela', g.bow)
     $('#hud').classList.toggle('kasane', g.twin)
+    $('#hud').classList.toggle('lunarch', g.lunar)
     $('#hud').classList.toggle('aporia', g.staff)
     $('#hud').classList.toggle('yozora', g.yozora)
     $('#hud').classList.toggle('cinder', g.cinder)
@@ -359,27 +372,29 @@ export function makeHUD() {
         'cinematic',
         t > 0.02 &&
           t <
-            (g.hammer
-              ? 4.82
-              : g.bow
-                ? 4.49
-                : g.twin
-                  ? 3.78
-                  : g.staff
-                    ? 5.11
-                    : g.yozora
-                      ? 4.58
-                      : g.cinder
-                        ? 4.08
-                        : g.viridia
-                          ? 4.62
-                          : g.vesper
-                            ? 4.48
-                            : g.tide
-                              ? 4.24
-                              : g.sword
-                                ? 3.9
-                                : 3.36),
+            (g.lunar
+              ? 12.63
+              : g.hammer
+                ? 4.82
+                : g.bow
+                  ? 4.49
+                  : g.twin
+                    ? 3.78
+                    : g.staff
+                      ? 5.11
+                      : g.yozora
+                        ? 4.58
+                        : g.cinder
+                          ? 4.08
+                          : g.viridia
+                            ? 4.62
+                            : g.vesper
+                              ? 4.48
+                              : g.tide
+                                ? 4.24
+                                : g.sword
+                                  ? 3.9
+                                  : 3.36),
       )
       tide.hidden = g.hammer
         ? t < 1.79 || t > 2.49
@@ -439,9 +454,24 @@ export function makeHUD() {
             ? '◆ Locked'
             : ''
       ui.combo.classList.toggle('visible', g.hits > 1)
-      ui.charge.style.transform = 'scaleX(' + clamp(1 - g.cd.r / moves.r.cool) + ')'
+      const l = g.moon
+      ui.charge.style.transform =
+        'scaleX(' + (g.lunar ? l.energy / 100 : clamp(1 - g.cd.r / moves.r.cool)) + ')'
+      if (g.lunar) {
+        meter.querySelector('b').style.transform = 'scaleX(' + l.momentum / 100 + ')'
+        meter.querySelector('strong').textContent = Math.floor(l.momentum)
+        meter.querySelector('em').textContent = l.flight
+          ? 'F ↓ ' + l.flight.toFixed(1)
+          : l.disc && !l.disc.back
+            ? 'Q ↗ ' + Math.max(0, 4 - g.time + l.disc.at).toFixed(1)
+            : 'R ' + l.energy + '%'
+      }
       for (let [key, el, time] of skills) {
-        let cd = g.cd[key] || 0
+        const recast =
+          g.lunar && ((key === 'q' && l.disc && !l.disc.back) || (key === 'f' && l.flight > 0))
+        el.classList.toggle('recast', !!recast)
+        el.classList.toggle('empty', g.lunar && key === 'r' && l.energy < 100)
+        let cd = recast ? 0 : g.cd[key] || 0
         el.classList.toggle('cool', cd > 0.01)
         el.classList.toggle('used', a?.id === key)
         time.textContent =

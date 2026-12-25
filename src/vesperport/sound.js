@@ -1,10 +1,13 @@
+import { lunarCues } from '../lunarch/moves.js'
 import { resource } from '../files.js'
 const names =
-  'nana0 nana1 nana2 nana3 atsushi0 atsushi1 atsushi2 atsushi3 fuuka0 fuuka1 fuuka2 fuuka3 powder groan tinkle avalanche tremor group needle undertow ransom masonry memory roost vault moon quay axle remember invert witness v_sever v_fetter v_wings v_gaze v_knell v_mirror v_panes v_flutter v_ruin v_draw v_shard v_toll step stepR'.split(
-    ' ',
-  )
+  'nana0 nana1 nana2 nana3 atsushi0 atsushi1 atsushi2 atsushi3 fuuka0 fuuka1 fuuka2 fuuka3 powder groan tinkle avalanche tremor group needle undertow ransom masonry memory roost vault moon quay axle remember invert witness v_sever v_fetter v_wings v_gaze v_knell v_mirror v_panes v_flutter v_ruin v_draw v_shard v_toll step stepR'
+    .split(' ')
+    .concat(lunarCues)
 export const portSounds = names.map(
-  (name) => (name.startsWith('v_') || name.startsWith('step') ? name : 'vp_' + name) + '.wav',
+  (name) =>
+    (name.startsWith('ln_') || name.startsWith('v_') || name.startsWith('step') ? name : 'vp_' + name) +
+    '.wav',
 )
 // A short, smoothed envelope in audio time, so pauses, delayed cues and
 // per-person pitch changes also pause, delay and stretch the jaw motion.
@@ -82,13 +85,13 @@ export function sound() {
     s.playbackRate.value = rate
     g.gain.value = volume
     p.pan.value = Math.max(-1, Math.min(1, pan))
-    s.loop = name === 'quay'
+    s.loop = name === 'quay' || name === 'ln_gust'
     const spoken = ['invert', 'witness', 'remember'].includes(name)
     const start = ctx.currentTime + delay
     if (actor) actor.speech = { source: s, levels: envelopes[name], start, rate, gain: g }
     s.connect(g)
       .connect(p)
-      .connect(spoken ? voice : actor ? townsfolk : s.loop ? bed : fx)
+      .connect(name.startsWith('ln_') ? master : spoken ? voice : actor ? townsfolk : s.loop ? bed : fx)
     if (spoken) {
       const t = ctx.currentTime
       fx.gain.cancelScheduledValues(t)
@@ -99,6 +102,8 @@ export function sound() {
       townsfolk.gain.setTargetAtTime(1, t + s.buffer.duration - 0.09, 0.07)
     }
     s.start(start)
+    s.level = g.gain
+    return s
   }
   return {
     ctx,
@@ -119,6 +124,12 @@ export function sound() {
       paused = on
       if (on) ctx.suspend()
       else if (started) ctx.resume()
+    },
+    eclipse(on) {
+      for (const channel of [bed, fx, voice, townsfolk]) {
+        channel.gain.cancelScheduledValues(ctx.currentTime)
+        channel.gain.setTargetAtTime(on ? 0.003 : 1, ctx.currentTime, on ? 0.097 : 0.23)
+      }
     },
     mute() {
       muted = !muted

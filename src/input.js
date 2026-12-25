@@ -82,9 +82,25 @@ export function bindInput(canvas, state, cam, sfx, pipe, hud) {
     sfx.toggle()
     hud.mute(sfx.muted)
   }
+  function aimMoon() {
+    if (!state.g.lunar) return
+    state.g.climb = Number(keys.has('KeyX')) - Number(keys.has('KeyZ'))
+    state.g.lookYaw = cam.yaw + Math.PI
+    state.g.aimPitch = cam.aimPitch
+    state.g.aimLock = state.lock
+  }
+  for (const button of document.querySelectorAll('[data-altitude]')) {
+    button.onpointerdown = (e) => {
+      e.preventDefault()
+      button.setPointerCapture(e.pointerId)
+      keys.add(button.dataset.altitude)
+    }
+    button.onlostpointercapture = () => keys.delete(button.dataset.altitude)
+  }
   function act(key) {
     if (!state.paused) {
       sfx.unlock()
+      aimMoon()
       state.g.press(key)
       hud.hideHints()
     }
@@ -116,12 +132,16 @@ export function bindInput(canvas, state, cam, sfx, pipe, hud) {
   document.addEventListener('pointerdown', (e) => {
     if (!armory.hidden && !armory.contains(e.target) && !swapBtn.contains(e.target)) closeArmory()
   })
-  document.addEventListener('keydown', (e) => {
-    if (e.code === 'Escape' && !armory.hidden) {
-      closeArmory()
-      e.stopImmediatePropagation()
-    }
-  }, true)
+  document.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.code === 'Escape' && !armory.hidden) {
+        closeArmory()
+        e.stopImmediatePropagation()
+      }
+    },
+    true,
+  )
   document.querySelector('#audio').onclick = audio
   document.querySelector('#help').onclick = document.querySelector('#pause').onclick = () => pause(true)
   document.querySelector('#resume').onclick = () => pause(false)
@@ -193,7 +213,7 @@ export function bindInput(canvas, state, cam, sfx, pipe, hud) {
       return
     }
     if (e.pointerId !== drag?.id) return
-    cam.orbit(e.clientX - drag.x, e.clientY - drag.y)
+    cam.orbit(e.clientX - drag.x, e.clientY - drag.y, state.g.lunar)
     drag.x = e.clientX
     drag.y = e.clientY
   })
@@ -211,7 +231,7 @@ export function bindInput(canvas, state, cam, sfx, pipe, hud) {
       drag.y = e.clientY
     }
     // Explicit lock stays on until Tab or a right drag cancels it.
-    if (!state.lock && !state.g.field?.locked) cam.orbit(e.movementX, e.movementY)
+    if (!state.lock && !state.g.field?.locked) cam.orbit(e.movementX, e.movementY, state.g.lunar)
   }
   function up(e) {
     if (hold === e.pointerId) hold = null
@@ -318,6 +338,7 @@ export function bindInput(canvas, state, cam, sfx, pipe, hud) {
       return state.lock && !drag
     },
     read() {
+      aimMoon()
       let u = Number(keys.has('KeyD')) - Number(keys.has('KeyA')) + wx,
         v = Number(keys.has('KeyS')) - Number(keys.has('KeyW')) + wz
       const length = Math.max(Math.hypot(u, v), 1),

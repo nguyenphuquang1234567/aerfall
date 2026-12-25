@@ -1,3 +1,5 @@
+import { portMoon, portKeys } from '../lunarch/port.js'
+import { flightHeight } from '../lunarch/state.js'
 import { bloodEffects } from './blood.js'
 import { nightWatch } from './hunt.js'
 import * as T from 'three'
@@ -129,7 +131,10 @@ export async function vesperport(params) {
   }
   city.watch = nightWatch(scene, city, magic, signal)
   const ui = interfaceFor(g, small)
+  const luna = (g.luna = portMoon(g, scene, fx, ui, small))
+  if (params.get('style') === 'lunarch') luna.toggle()
   function cast(i) {
+    if (g.lunar) return luna.press(portKeys[i])
     if (g.paused) return
     magic.trigger(i, target, aim)
   }
@@ -193,7 +198,8 @@ export async function vesperport(params) {
     vel.z += ((x * f - z * r) * speed - vel.z) * blend
     if (g.flying) vel.y += ((down('Space') - down('KeyC')) * 10 - vel.y) * 0.107
     else vel.y = max(-31, vel.y - 21 * tick)
-    if (city.ride) {
+    if (g.lunar) luna.tick(tick, x, z, vel)
+    else if (city.ride) {
       const car = city.ride
       city.steer(z, x, fast)
       g.yaw = turn(g.yaw, PI - car.heading, 0.09)
@@ -216,7 +222,7 @@ export async function vesperport(params) {
     city.step()
     if (city.found === 5) dawn = min(1, dawn + 0.005)
     const v = hypot(vel.x, vel.z)
-    if (v > 0.18 && !a) actor.yaw = turn(actor.yaw, Math.atan2(vel.x, vel.z), 0.27)
+    if (v > 0.18 && !a && !g.lunar) actor.yaw = turn(actor.yaw, Math.atan2(vel.x, vel.z), 0.27)
     actor.clock = city.time
     travel.land *= 0.85
     travel.speed = min(1, v / 6)
@@ -235,7 +241,9 @@ export async function vesperport(params) {
   function draw(dt) {
     const a = magic.active,
       t = city.time
-    const power = g.reduced ? 0 : max(city.rumble || 0, magic.power * exp(-9 * magic.hitTime))
+    const power = g.reduced
+      ? 0
+      : max(city.rumble || 0, magic.power * exp(-9 * magic.hitTime)) * (g.lunar ? 0.22 : 1)
     const ult = a && (a.i === 4 || a.i === 5)
     const wide =
       ult && !g.reduced ? smooth(0, 1.1, a.t) * (1 - smooth(a.length - 1.36, a.length, a.t)) : 0
@@ -248,9 +256,12 @@ export async function vesperport(params) {
     const shoulder = camera.aspect < 1 ? 0.49 : 0.79
     at.copy(city.feet)
     at.y += 1.47 + wide * 3.1
+    if (g.lunar && luna.g.moon.flight) at.y = flightHeight(luna.g) + 1.47
     at.x += r * shoulder
     at.z += f * shoulder
-    const obstruction = city.ray(at, back, distance + 0.23, null, true)
+    // The crescent rig fades foreground scenery along its sightline. Pulling
+    // in to each passing wall would also snap the zoom during the roll.
+    const obstruction = !g.lunar && city.ray(at, back, distance + 0.23, null, true)
     const d = obstruction ? max(0.29, obstruction.dist - 0.24) : distance
     camera.position.copy(at).addScaledVector(back, d)
     camera.position.y = max(0.24, camera.position.y)
@@ -272,7 +283,7 @@ export async function vesperport(params) {
       if (look.y > limit && wide > 0.1) look.y += (limit - look.y) * smooth(0.1, 0.45, wide)
     }
     camera.lookAt(look)
-    camera.fov = 53 + travel.speed * 3 + power * 3 + wide * 20
+    camera.fov = 53 + (g.lunar ? 0 : travel.speed * 3) + power * 3 + wide * 20
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
     camera.getWorldDirection(aim)
@@ -283,7 +294,9 @@ export async function vesperport(params) {
     if (focus) target.copy(focus.pos).setY(focus.chest + focus.floorY)
     target.y = max(0.08, target.y)
     const phasing = a?.i === 3 && a.t > 0.4 && a.t < 0.788
-    hero.animate(actor, phasing || d < 0.65)
+    if (g.lunar) luna.pose()
+    hero.animate(actor, phasing || (!g.lunar && d < 0.65))
+    if (g.lunar) luna.draw(look)
     people.update(dt)
     blood.update(city.time)
     city.watch.draw()
@@ -316,6 +329,7 @@ export async function vesperport(params) {
   window.addEventListener('pagehide', (e) => {
     if (e.persisted) return
     freeze = true
+    luna.dispose()
     audio.dispose()
     city.dispose()
     effects.dispose()

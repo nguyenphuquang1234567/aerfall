@@ -24,6 +24,7 @@ try {
       'nightbloom',
       'skyweaver',
       'kasane',
+      'lunarch',
       'fulmen',
       'vela',
       'viridia',
@@ -37,7 +38,7 @@ try {
         if (qa.g.kit !== kit) qa.g.press('swap')
         if (qa.g.kit !== kit) throw Error('Expected style ' + kit)
         qa.g.press(id)
-        for (let i = 0; i < 440 && qa.g.action; i++) {
+        for (let i = 0; i < 850 && qa.g.action; i++) {
           qa.frame(1 / 60, false)
           frames++
           skin.getVertexPosition(23402, p).applyMatrix4(skin.matrixWorld)
@@ -90,7 +91,7 @@ try {
       [name, side, y, z],
     )
     await page.waitForTimeout(155)
-    await page.screenshot({ path: 'qa/' + name + '.jpg', quality: 96 })
+    await page.screenshot({ path: (process.env.CAPTURES || 'qa/') + name + '.jpg', quality: 96 })
   }
 } finally {
   await browser.close()

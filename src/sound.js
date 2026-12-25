@@ -1,3 +1,4 @@
+import { lunarCues } from './lunarch/moves.js'
 import { lastNote } from './athy/keepsake.js'
 import { clips as courtClips } from './athy/duel.js'
 import { execution } from './sayo/alibi.js'
@@ -100,6 +101,7 @@ export class Sound {
         .concat(
           extra,
           twinCues,
+          lunarCues,
           bowCues,
           fulmenCues,
           'ap_key ap_swish ap_spark ap_rise ap_ray ap_ratchet ap_glass ap_binary ap_nova ap_choir ap_well ap_blink ap_creation ap_dust'.split(
@@ -168,6 +170,7 @@ export class Sound {
     if (loop) src.level = gain.gain
     gain.gain.value = vol
     const dry =
+      k.startsWith('ln_') ||
       k === 'kn_mh_pin' ||
       k === 's_lock' ||
       k === 's_rend' ||

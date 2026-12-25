@@ -1,3 +1,5 @@
+import { lunarShot } from './lunarch/camera.js'
+import { flightHeight } from './lunarch/state.js'
 import { execution } from './sayo/alibi.js'
 import { skyShot } from './fulmen/camera.js'
 import { bowShot } from './vela/camera.js'
@@ -16,6 +18,10 @@ export function director(camera) {
     shake = 0,
     twinWeight = 0,
     bossWeight = 0,
+    rideWeight = 0,
+    lunarWeight = 0,
+    lunarHeight = 0,
+    holdYaw = 0,
     manualUntil = -1,
     reduced = false
   const anchor = new V(),
@@ -49,6 +55,9 @@ export function director(camera) {
       anchor.x += dx
       anchor.z += dz
     },
+    get aimPitch() {
+      return 0.146 - pitch
+    },
     get yaw() {
       return yaw
     },
@@ -58,10 +67,10 @@ export function director(camera) {
     reduce(v) {
       reduced = v
     },
-    orbit(dx, dy) {
+    orbit(dx, dy, lunar = false) {
       manualUntil = clock + 1.15
       yaw -= dx * 0.005
-      pitch = clamp(pitch + dy * 0.004, -0.095, 1.12)
+      pitch = clamp(pitch + dy * 0.004, lunar ? -1.25 : -0.095, 1.12)
     },
     zoom(d) {
       radius = clamp(radius + d * 0.003, 2.98, 7)
@@ -78,6 +87,7 @@ export function director(camera) {
       cutDuration = 0
       manualUntil = -1
       kick = shake = twinWeight = bossWeight = 0
+      rideWeight = lunarWeight = lunarHeight = holdYaw = 0
       yaw = 0
       pitch = 0.146
       radius = 4.48
@@ -144,7 +154,8 @@ export function director(camera) {
         field.introCamera = true
       }
       // Settle on the cast's bearing before the first warning. Preserve manual look.
-      const printing = (field?.cast?.id === 'alibi' && field.cast.t < execution) ||
+      const printing =
+        (field?.cast?.id === 'alibi' && field.cast.t < execution) ||
         (field?.athy && field.cast?.ultimate && field.cast.t < field.cast.length - 1.5)
       if (field?.cueing && (printing || (!reduced && !locked)) && clock >= manualUntil)
         yaw = turn(yaw, field.cast.yaw, 1 - Math.exp(-dt * 6))
@@ -155,7 +166,8 @@ export function director(camera) {
       // During the close-quarters casts, keep the player's heading through the
       // parry and recovery even when Kurome ends up behind the player.
       const keepHeading =
-        (field?.athy && field?.cast?.id === 'foil' || field?.cast?.funeral ||
+        ((field?.athy && field?.cast?.id === 'foil') ||
+          field?.cast?.funeral ||
           field?.cast?.id === 'moth' ||
           field?.cast?.id === 'phantom' ||
           field?.cast?.id === 'heir') &&
@@ -163,8 +175,39 @@ export function director(camera) {
       // The printed pattern is fixed to the rooftop. Do not pan round
       // the player's back on target lock in the middle of crossing a fold.
       const auto = !printing && !keepHeading && (locked || (attack && !steering))
-      if (auto) pitch = lerp(pitch, field ? 0.28 : 0.16, 1 - Math.exp(-dt * 4))
-      if (auto)
+      if (!g.lunar) pitch = Math.max(-0.095, pitch)
+      // The blades orbit the lock. Keep the camera on the player's side, including
+      // the coast after a roll or dive. A mouse drag still acts immediately.
+      if (g.lunar) {
+        const lift = flightHeight(g)
+        const riding = g.moon.flight > 0 || id === 'dive'
+        const passing = riding || id === 'e' || id === 'pursuit' || id === 'r' || id === 'dash'
+        if (passing) holdYaw = clock + 0.62
+        if (auto && locked) {
+          if (clock >= holdYaw && g.distance > 0.45) {
+            const goal = Math.atan2(x, z) + (portrait ? 0.16 : Math.min(0.53, 1.65 / g.distance))
+            const limit = (reduced ? 0.26 : 0.53) * dt
+            yaw += clamp(turn(yaw, goal, 1 - Math.exp(-dt * 2.1)) - yaw, -limit, limit)
+          }
+          if (id !== 'r') {
+            const desired = (field ? 0.28 : 0.16) + (reduced ? 0.047 : 0.126) * smooth(0, 5, lift)
+            const limit = (reduced ? 0.13 : 0.25) * dt
+            pitch += clamp((desired - pitch) * (1 - Math.exp(-dt * 3)), -limit, limit)
+          }
+        }
+        rideWeight = lerp(rideWeight, riding ? 1 : 0, 1 - Math.exp(-dt * (riding ? 4 : 2.9)))
+        const wide = riding || id === 'e' || id === 'pursuit'
+        lunarWeight = lerp(lunarWeight, wide ? 1 : 0, 1 - Math.exp(-dt * (wide ? 5 : 3)))
+        lunarHeight = clamp(
+          lerp(lunarHeight, lift, 1 - Math.exp(-dt * (riding ? 8 : 14))),
+          lift - 0.95,
+          lift + 1.23,
+        )
+      } else {
+        rideWeight = lunarWeight = lunarHeight = holdYaw = 0
+      }
+      if (auto && !g.lunar) pitch = lerp(pitch, field ? 0.28 : 0.16, 1 - Math.exp(-dt * 4))
+      if (auto && !g.lunar)
         yaw = turn(
           yaw,
           (a?.hammer && a.track != null) || (a?.bow && id === 'f')
@@ -185,18 +228,24 @@ export function director(camera) {
       let r = radius + 3 * flight + (field ? 1.42 + bossWeight * 2.23 : 0) + (portrait ? 1.65 : 0),
         offset = slider + 0.11
       if (auto) offset = slider
-      const up = a?.hammer
-        ? 0.57 * g.loft
-        : a?.twin
-          ? 0
-          : a?.sword && id === 'e'
-            ? 0.75 * smooth(0, 0.4, t) * (1 - smooth(1.28, 1.85, t))
-            : id === 'f'
-              ? (a.sword ? 0.66 : 0.38) * Math.sin(t * 1.49)
-              : 0
+      const up = g.lunar
+        ? lunarHeight
+        : a?.hammer
+          ? 0.57 * g.loft
+          : a?.twin
+            ? 0
+            : a?.sword && id === 'e'
+              ? 0.75 * smooth(0, 0.4, t) * (1 - smooth(1.28, 1.85, t))
+              : id === 'f'
+                ? (a.sword ? 0.66 : 0.38) * Math.sin(t * 1.49)
+                : 0
       let fov = 12 * flight + (portrait ? 51 : 43) + (field ? 7 + bossWeight * 5 : 0)
+      if (g.lunar) {
+        fov += (reduced ? 1.5 : 4) * lunarWeight
+        r += 1.12 * lunarWeight + 1.1 * rideWeight
+      }
       const wide =
-        !a?.hammer && !a?.twin && !a?.bow && id === 'e'
+        !a?.hammer && !a?.twin && !a?.bow && !a?.lunar && id === 'e'
           ? smooth(0, 0.53, t) * (1 - smooth(0.85, 1.33, t))
           : 0
       fov += wide * 6
@@ -225,7 +274,7 @@ export function director(camera) {
       r += wide * 0.44
       // Retain one steady shoulder shot with enough headroom for the airborne pose.
       const steady =
-        reduced && id === 'r' && !a.hammer && !a.twin && !a.bow
+        reduced && id === 'r' && !a.hammer && !a.twin && !a.bow && !a.lunar
           ? smooth(0.16, 1.15, t) *
             (1 -
               smooth(
@@ -273,6 +322,17 @@ export function director(camera) {
       target.x += dz * offset - dx * 0.87
       target.y = 1.08 + up + steady * 2.18 + bossWeight * 1.1 - 0.79 * down
       target.z -= dx * offset + dz * 0.87
+      if (g.lunar && locked && lunarWeight > 0.001) {
+        // Dolly back to fit both actors as they cross. Keep distant locks from
+        // dragging the rider off screen when flying away to explore.
+        const d = Math.hypot(anchor.x, anchor.z)
+        const w = lunarWeight * (1 - smooth(9, 17, d))
+        const centre = w * (portrait ? 0.28 : 0.46)
+        target.x *= 1 - centre
+        target.z *= 1 - centre
+        target.y -= Math.min(1.7, lunarHeight * 0.27) * w
+        r += w * (0.53 * d + 0.25 * Math.min(9, lunarHeight))
+      }
       if (down) {
         target.x -= sin(g.yaw) * 0.57 * down
         target.z -= cos(g.yaw) * 0.57 * down
@@ -343,7 +403,9 @@ export function director(camera) {
       if (a?.staff && g.moves[id].align && !reduced && !field && !steering)
         fov = staffView(a, g, portrait, path, look, eye, target, fov)
       let roll = 0
-      if (a?.hammer && id !== 'dash') {
+      if (a?.lunar && id === 'r') {
+        fov = lunarShot(g, camera.aspect, path, look, eye, target, fov, reduced)
+      } else if (a?.hammer && id !== 'dash') {
         fov = skyShot(g, camera.aspect, path, look, eye, target, fov, reduced)
         if (!reduced && id === 'e') roll = 0.074 * a.side * sin(Math.PI * smooth(0.04, 0.97, t))
         if (!reduced && id === 'r')
@@ -604,7 +666,7 @@ export function director(camera) {
         roll *= f
       }
       // Keep the cutaway within the garden, with a high crane shot when the player is near a wall.
-      if (!field && id === 'r' && !a.hammer && !a.bow && !a.twin && !a.staff && !reduced) {
+      if (!field && id === 'r' && !a.hammer && !a.bow && !a.twin && !a.lunar && !a.staff && !reduced) {
         let distance = Math.hypot(eye.x, eye.z),
           u = smooth(9.3, 13, distance) * smooth(1.35, 1.65, t) * (1 - smooth(3.2, 3.79, t))
         if (u > 0) {
@@ -643,12 +705,13 @@ export function director(camera) {
         fov = lerp(fov, cutFov, u)
       }
       if (!reduced) {
-        if (id === 'q' && !a.hammer && !a.bow && !a.twin && !a.staff)
+        if (id === 'q' && !a.hammer && !a.bow && !a.twin && !a.lunar && !a.staff)
           fov += 8 * smooth(0.13, 0.29, t) * (1 - smooth(0.4, 0.94, t))
-        eye.x += shake * sin(clock * 109) * 0.099
-        eye.y += shake * cos(clock * 132) * 0.087
-        fov += kick * 4.0
-        roll += shake * 0.014 * sin(clock * 82)
+        const impulse = shake * (g.lunar ? 0.26 : 1)
+        eye.x += impulse * sin(clock * 109) * 0.099
+        eye.y += impulse * cos(clock * 132) * 0.087
+        fov += kick * (g.lunar ? 0.85 : 4)
+        if (!g.lunar) roll += shake * 0.014 * sin(clock * 82)
       }
       kick *= Math.exp(-dt * 12)
       shake *= Math.exp(-dt * 14)

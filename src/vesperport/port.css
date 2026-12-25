@@ -395,3 +395,32 @@
     top: 60px;
   }
 }
+.port.equipped :is(#holdPort, #fly, #ridePort) {
+  display: none;
+}
+.port #moonPort[aria-pressed='true'] {
+  color: #fff;
+  background: #982438;
+}
+.port #moonMeter {
+  position: absolute;
+  bottom: 104px;
+  right: 3vw;
+  color: #fff6f5;
+  background: linear-gradient(90deg, transparent, #210c18bb 16%, #210c18bb 96%, transparent);
+  border-bottom: 2px solid #200b16a3;
+  border-image: linear-gradient(90deg,#ff4165 var(--momentum),#281427ab var(--momentum)) 1;
+  padding: 5px 14px 5px 38px;
+  font:
+    600 14px/1.1 'Nunito Sans',
+    sans-serif;
+  white-space: pre;
+  font-variant-numeric: tabular-nums;
+}
+@media (pointer: coarse) {
+  .port #moonMeter {
+    bottom: 87px;
+    right: 12px;
+    font-size: 12px;
+  }
+}

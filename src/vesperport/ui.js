@@ -1,3 +1,5 @@
+import { icon } from '../icons.js'
+import { lunarMoves } from '../lunarch/moves.js'
 import { ledger } from './ledger.js'
 import { book } from './magic.js'
 import './port.css'
@@ -17,10 +19,10 @@ export function interfaceFor(game, small) {
   hud.className = 'port'
   hud.innerHTML = `<div class="district"><small>THE BLACK MIRROR</small><div>Vesperport</div><span id="bells"></span><span id="lossPort"></span></div>
  <div class="bearing"><i></i><b></b></div>
- <div class="tools"><button id="mutePort" aria-label="Sound">♫</button><button id="menuPort" aria-label="Grimoire">Ⅱ</button></div>
+ <div class="tools"><button id="moonPort" aria-label="Xích Nguyệt" title="B · Xích Nguyệt" aria-pressed="false">☾</button><button id="mutePort" aria-label="Sound">♫</button><button id="menuPort" aria-label="Grimoire">Ⅱ</button></div>
  <div class="reticle"></div><div class="herald"></div>
  <div class="hintPort"></div><div id="watchStatus"></div><div id="chainPort"></div><div id="noticePort"></div>
- <div class="folioPort">${book
+ <div id="moonMeter" hidden></div><div class="folioPort">${book
    .slice(0, 6)
    .map(
      (s, i) =>
@@ -37,6 +39,7 @@ export function interfaceFor(game, small) {
    )
    .join('')}
  <p>${small ? 'Drag to look · left stick to move · tap a seal to cast · ↑ jump or rise · ↓ descend' : 'WASD move · Shift sprint · Space jump / rise · F flight · C descend · E ride or release a nearby carriage · Drag to aim · Click to cut · Wheel zoom · P mouse lock · M sound · Esc pause'}</p>
+ <p>B or ☾ · Equip Xích Nguyệt. J attacks, Q throws and pursues, E chains five cuts, F rides or dives, X and Z change altitude, Space dodges, R calls the eclipse.</p>
  <footer><button id="resumePort">Resume</button><button id="watchPort"></button><button id="resetPort">Reset city</button><button id="motionPort">Motion</button><button id="exitPort">Expeditions</button></footer><p>V · Night Watch summons flying Wardens. Dodge the locks or take cover. Three hits shatter your mirror. Every new wave repairs one crack. Defeat a Warden to shorten both ultimate cooldowns.</p>
  <details><summary id="journalHeading"></summary><ol id="journalPort"></ol></details></section></div>`
   const $ = (s) => hud.querySelector(s),
@@ -95,8 +98,37 @@ export function interfaceFor(game, small) {
   $('#menuPort').onclick = () => pause(true)
   $('#resumePort').onclick = () => pause(false)
   $('#mutePort').onclick = mute
+  $('#moonPort').onclick = () => game.luna.toggle()
+  const lunarKeys = ['attack', 'q', 'e', 'f', 'dash', 'r']
+  const lunarControls = ['KeyJ', 'KeyQ', 'KeyE', 'KeyF', 'Space', 'KeyR']
+  function equip(on) {
+    $('#moonPort').setAttribute('aria-pressed', String(on))
+    $('#moonMeter').hidden = !on
+    hud.classList.toggle('equipped', on)
+    buttons.forEach((b, i) => {
+      const name = on ? lunarMoves[lunarKeys[i]]?.name || (i ? 'Dodge' : 'Attack') : book[i].name
+      b.setAttribute('aria-label', name)
+      b.title = on ? name : name + ' · ' + book[i].tip
+      b.querySelector('i').innerHTML = on
+        ? icon(['lunar', 'lnq', 'lne', 'lnf', 'dash', 'lnr'][i])
+        : glyph(i)
+      b.querySelector('span').textContent = on ? ['J', 'Q', 'E', 'F', '␣', 'R'][i] : i + 1
+    })
+  }
   buttons.forEach((b, i) => {
     b.onclick = () => game.cast(i)
+    if (i === 0) {
+      b.onpointerdown = (e) => {
+        if (!game.lunar) return
+        b.setPointerCapture(e.pointerId)
+        game.cast(0)
+        keys.add('KeyJ')
+      }
+      b.onlostpointercapture = () => keys.delete('KeyJ')
+      b.onclick = (e) => {
+        if (!game.lunar || !e.detail) game.cast(0)
+      }
+    }
   })
   const canvas = document.querySelector('#game')
   let drag = null,
@@ -167,10 +199,13 @@ export function interfaceFor(game, small) {
     const b = $('#' + id)
     b.onpointerdown = (e) => {
       b.setPointerCapture(e.pointerId)
-      keys.add(key)
-      if (id === 'rise') game.jump()
+      keys.add(game.lunar ? (id === 'rise' ? 'KeyX' : 'KeyZ') : key)
+      if (!game.lunar && id === 'rise') game.jump()
     }
-    b.onlostpointercapture = () => keys.delete(key)
+    b.onlostpointercapture = () => {
+      keys.delete(key)
+      keys.delete(id === 'rise' ? 'KeyX' : 'KeyZ')
+    }
   }
   window.addEventListener('keydown', (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return
@@ -183,6 +218,9 @@ export function interfaceFor(game, small) {
     }
     if (game.paused) return
     keys.add(e.code)
+    if (e.code === 'KeyB') return game.luna.toggle()
+    if (game.lunar && e.code === 'KeyC') return game.luna.cycle()
+    if (game.lunar && lunarControls.includes(e.code)) return game.cast(lunarControls.indexOf(e.code))
     if (/^Digit[1-6]$/.test(e.code)) game.cast(Number(e.code.at(-1)) - 1)
     if (e.code === 'Space') game.jump()
     if (e.code === 'KeyV') watch.toggle()
@@ -229,9 +267,12 @@ export function interfaceFor(game, small) {
     if (c.stasis.size) $('#holdPort').textContent = 'Fire'
     else $('#holdPort').textContent = 'Q'
     buttons.forEach((b, i) => {
-      const cd = m.cool[i],
+      const g = game.luna?.g
+      const recast =
+        game.lunar && ((i === 1 && g.moon.disc && !g.moon.disc.back) || (i === 3 && g.moon.flight))
+      const cd = game.lunar ? (recast ? 0 : g.cd[lunarKeys[i]] || 0) : m.cool[i],
         n = b.querySelector('b')
-      b.classList.toggle('casting', m.active?.i === i || (i === 1 && c.held.length > 0))
+      b.classList.toggle('casting', recast || m.active?.i === i || (i === 1 && c.held.length > 0))
       n.textContent = cd > 0.08 ? cd.toFixed(cd < 1 ? 1 : 0) : ''
       b.querySelector('i').style.opacity = cd > 0.08 ? '.28' : '1'
     })
@@ -253,6 +294,21 @@ export function interfaceFor(game, small) {
     const car = c.ride || c.nearby()
     $('#ridePort').hidden = !car
     $('#ridePort').textContent = c.ride ? 'Exit' : 'Ride'
+    if (game.lunar) {
+      const l = game.luna.g.moon
+      $('#moonMeter').style.setProperty('--momentum', l.momentum + '%')
+      $('#moonMeter').textContent =
+        'Momentum  ' +
+        Math.floor(l.momentum) +
+        '   ·   R  ' +
+        l.energy +
+        '%' +
+        (l.flight ? '   ·   ' + l.flight.toFixed(1) + ' s' : '')
+      hint.textContent = small
+        ? ''
+        : 'B   Grimoire      C   Target      X / Z   Altitude      Q   Pursuit      F   Ride / Dive'
+      return
+    }
     hint.textContent = c.ride
       ? small
         ? 'Steer with the stick'
@@ -264,7 +320,7 @@ export function interfaceFor(game, small) {
           : c.time < 12
             ? small
               ? 'Drag to look   ·   Tap a seal'
-              : 'WASD   Move      Shift   Run      F   Fly      Drag   Aim      1–6   Cast      Q   Suspend      Tab   Grimoire'
+              : 'B   Xích Nguyệt      WASD   Move      Shift   Run      F   Fly      Drag   Aim      1–6   Cast      Q   Suspend      Tab   Grimoire'
             : car && !small
               ? 'E   ·   Ride carriage'
               : game.flying
@@ -276,5 +332,5 @@ export function interfaceFor(game, small) {
       hint.textContent = 'Q   Suspend rubble     ·     Q again   Hurl'
     $('#fly').textContent = game.flying ? 'Land' : 'Fly'
   }
-  return { update, pause, say }
+  return { update, pause, say, equip }
 }

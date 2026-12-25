@@ -109,7 +109,7 @@ export function lens(canvas, camera, scene, fx, small) {
       const a = m.active,
         g = m.power,
         t = m.hitTime,
-        impact = a && setImpactTargetWorldPos(post, m.impact, camera) && !reduced
+        impact = (a || c.watch?.eclipse) && setImpactTargetWorldPos(post, m.impact, camera) && !reduced
       u.uTime.value = c.time
       u.uImpactMode.value = a?.i === 5 ? 2 : a?.i === 4 ? 3 : 1
       u.uImpactFrame.value = impact && !small && g > 0.34 ? 0.49 * g * (1 - smooth(0.027, 0.077, t)) : 0

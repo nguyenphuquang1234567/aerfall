@@ -62,7 +62,8 @@ function grip(nodes, blade, s) {
       const a = g.action,
         index = s < 0 ? 21 : 23
       const down = g.field?.down || 0
-      socket.visible = g.twin && down < 0.26
+      socket.visible = (g.twin || g.lunar) && down < 0.26
+      blade.visible = !!g.twin
       if (!socket.visible) {
         visible = false
         return
