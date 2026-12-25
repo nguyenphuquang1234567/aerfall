@@ -68,10 +68,7 @@ export function lunarPress(g, key) {
       ? (g.moveDir ?? g.yaw)
       : id === 'pursuit'
         ? atan2(l.disc.x - px(g), l.disc.z - pz(g))
-        : id === 'q' &&
-            !g.field?.locked &&
-            !g.aimLock &&
-            (loose || cos(bearing - view) < 0.887 || abs(g.aimPitch || 0) > 0.28)
+        : id === 'q' && loose
           ? view
           : loose
             ? id === 'shot'
@@ -241,14 +238,9 @@ function release(g, a, disc) {
   const dist = hypot(tx - px(g), tz - pz(g))
   let pitch = a.pitch
   // At full strafe the board moves two metres during the wind-up.
-  if (!disc && (!f?.enemies || target)) a.dir = bearing
+  if ((!disc || !a.vertical) && (!f?.enemies || target)) a.dir = bearing
   const y = py(g) + 1.16
-  if (
-    (!disc || !a.vertical) &&
-    (!f?.enemies || target) &&
-    (!disc || abs(pitch) < 0.28 || f?.locked || g.aimLock) &&
-    cos(a.dir - bearing) > 0.95
-  ) {
+  if ((!disc || !a.vertical) && (!f?.enemies || target)) {
     pitch = atan2(
       floor(g, tx, tz) + (target?.hover || 0) + (target?.airY || 0) + (target?.size ?? 2) * 0.51 - y,
       dist,
