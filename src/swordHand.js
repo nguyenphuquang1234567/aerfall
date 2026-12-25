@@ -45,7 +45,7 @@ const bowHook = {
   Thumb: [24, 24, 28],
 }
 // Convert rotations about the mesh bind axes to each Meshy joint's own frame.
-function makeFingers(nodes) {
+export function makeFingers(nodes) {
   const digits = []
   for (const side of ['Right', 'Left']) {
     const sign = side === 'Right' ? 1 : -1
@@ -99,7 +99,7 @@ function makeFingers(nodes) {
             : air + 0.071 + 0.212 * pluck
           : air
       const w = g.lunar
-        ? fingerWeight(g, right ? 0 : 1)
+        ? fingerWeight(g, right ? 0 : 1, true)
         : g.hammer && right
           ? gripWeight
           : g.bow

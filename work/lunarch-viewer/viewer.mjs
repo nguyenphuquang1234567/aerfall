@@ -1,14 +1,16 @@
 import * as T from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
-import { moonRig, fingerWeight } from '../../src/lunarch/rig.js'
-import { moonPose, boardRoll } from '../../src/lunarch/pose.js'
-import { lunarMoves, ground, aerial, breaks, hunt, impact } from '../../src/lunarch/moves.js'
-import { moonState, lunarPress, lunarTick } from '../../src/lunarch/state.js'
+import { moonRig } from '../../src/lunarch/rig.js'
+import { moonPose, boardRoll, moonChannels } from '../../src/lunarch/pose.js'
+import { lunarMoves, ground, aerial } from '../../src/lunarch/moves.js'
+import { moonBody } from '../../src/lunarch/limbs.js'
+import { handSocket } from '../../src/kasane/rig.js'
+import { makeFingers } from '../../src/swordHand.js'
 import { paint } from '../../src/mesh.js'
-import { clamp, smooth } from '../../src/combat.js'
+import { Combat } from '../../src/combat.js'
 
-const { sin, cos, PI, max, min } = Math
+const { PI, max, min } = Math
 const rad = PI / 180
 const V = T.Vector3
 const Q = T.Quaternion
@@ -62,6 +64,11 @@ scene.background = new T.Color(0x0c1018)
 scene.fog = new T.Fog(0x0c1018, 18, 55)
 
 const camera = new T.PerspectiveCamera(42, innerWidth / innerHeight, 0.05, 160)
+// Centre the actor in the usable viewport between the list and controls.
+function frameViewer() {
+  camera.setViewOffset(innerWidth, innerHeight, -124, 36, innerWidth, innerHeight)
+}
+frameViewer()
 const controls = new OrbitControls(camera, canvas)
 controls.enableDamping = true
 controls.dampingFactor = 0.08
@@ -91,7 +98,7 @@ const crimson = new T.PointLight(0xff4a60, 0.9, 14)
 crimson.position.set(0, 2.2, -3)
 scene.add(crimson)
 
-// Floor + Grid + subtle target post at origin's front
+// Floor + Grid + target marker at origin's front
 const floor = new T.Mesh(
   new T.CircleGeometry(36, 64),
   new T.MeshStandardMaterial({ color: 0x121824, roughness: 0.88, metalness: 0.12 }),
@@ -103,21 +110,15 @@ const grid = new T.GridHelper(32, 32, 0x2b3a55, 0x1a2234)
 grid.position.y = 0.004
 scene.add(grid)
 
-// Target pillar at (0,0,0) — combat actions start at z=+3.2 facing -Z toward 0,0,0
+// Target marker at (0,0,0) — combat actions start at z=+3.2 facing -Z toward 0,0,0
 const dummy = new T.Group()
-const post = new T.Mesh(
-  new T.CylinderGeometry(0.18, 0.24, 1.65, 16),
-  new T.MeshStandardMaterial({ color: 0x273247, roughness: 0.65, metalness: 0.35 }),
-)
-post.position.y = 0.825
-post.castShadow = true
 const halo = new T.Mesh(
   new T.TorusGeometry(0.42, 0.018, 8, 32),
   new T.MeshBasicMaterial({ color: 0xff5a6e, transparent: true, opacity: 0.45 }),
 )
 halo.rotation.x = PI / 2
 halo.position.y = 0.03
-dummy.add(post, halo)
+dummy.add(halo)
 scene.add(dummy)
 
 // ── Decode embedded rig.glb ──
@@ -137,7 +138,7 @@ const obj = new T.Group()
 const ctrl = new T.Group()
 const model = gltf.scene
 const nodes = {}
-const p = new Float32Array(29)
+const p = new Float32Array(moonChannels)
 paint(model, 1.25)
 model.updateMatrixWorld(true)
 
@@ -159,358 +160,106 @@ obj.add(ctrl)
 scene.add(obj)
 const bones = Object.values(nodes)
 
-// Exact hand sockets matching src/kasane/rig.js
-function makeSocket(s) {
-  const name = s < 0 ? 'Right' : 'Left'
-  const hand = nodes[name + 'Hand']
-  const socket = new T.Group()
-  socket.name = 'Lunarch' + name
-  const bind = hand.rest.clone().invert()
-  socket.position
-    .set(s < 0 ? -0.64554 : 0.6507, 1.35836, -0.016)
-    .sub(hand.getWorldPosition(new V()))
-    .multiplyScalar(100)
-    .applyQuaternion(bind)
-  const roll = 16.43 * rad
-  const axes = new T.Matrix4().makeBasis(
-    new V(s * cos(roll), 0, -sin(roll)),
-    new V(s * sin(roll), 0, cos(roll)),
-    new V(0, -s, 0),
-  )
-  const basis = new Q().setFromRotationMatrix(axes)
-  socket.quaternion.copy(bind).multiply(basis)
-  if (s > 0) socket.translateX(0.3)
-  socket.scale.setScalar(100)
-  hand.add(socket)
-  return socket
-}
-
-const rightSocket = makeSocket(-1)
-const leftSocket = makeSocket(1)
-const moon = moonRig(scene, [rightSocket, leftSocket])
-
-// Crisp weapon ribbon trails for both blade halves
-function makeTrail(colorHex) {
-  const N = 26
-  const geo = new T.BufferGeometry()
-  const pos = new Float32Array(N * 2 * 3)
-  const col = new Float32Array(N * 2 * 3)
-  const idx = []
-  for (let i = 0; i < N - 1; i++) {
-    const a = i * 2
-    idx.push(a, a + 1, a + 2, a + 2, a + 1, a + 3)
-  }
-  geo.setAttribute('position', new T.BufferAttribute(pos, 3))
-  geo.setAttribute('color', new T.BufferAttribute(col, 3))
-  geo.setIndex(idx)
-  const mat = new T.MeshBasicMaterial({
-    vertexColors: true,
-    transparent: true,
-    opacity: 0.72,
-    side: T.DoubleSide,
-    depthWrite: false,
-    blending: T.AdditiveBlending,
-  })
-  const mesh = new T.Mesh(geo, mat)
-  mesh.frustumCulled = false
-  scene.add(mesh)
-  const c = new T.Color(colorHex)
-  const ring = Array.from({ length: N }, () => [new V(), new V()])
-  function clear(a, b) {
-    for (let i = 0; i < N; i++) {
-      ring[i][0].copy(a)
-      ring[i][1].copy(b)
-    }
-  }
-  function push(a, b) {
-    for (let i = N - 1; i > 0; i--) {
-      ring[i][0].copy(ring[i - 1][0])
-      ring[i][1].copy(ring[i - 1][1])
-    }
-    ring[0][0].copy(a)
-    ring[0][1].copy(b)
-    const pa = geo.attributes.position
-    const ca = geo.attributes.color
-    for (let i = 0; i < N; i++) {
-      const f = (1 - i / (N - 1)) ** 1.5
-      pa.setXYZ(i * 2, ring[i][0].x, ring[i][0].y, ring[i][0].z)
-      pa.setXYZ(i * 2 + 1, ring[i][1].x, ring[i][1].y, ring[i][1].z)
-      ca.setXYZ(i * 2, c.r * f, c.g * f, c.b * f)
-      ca.setXYZ(i * 2 + 1, c.r * f * 0.2, c.g * f * 0.2, c.b * f * 0.2)
-    }
-    pa.needsUpdate = true
-    ca.needsUpdate = true
-  }
-  return { mesh, push, clear }
-}
-
-const trails = [
-  { push() {}, clear() {} },
-  { push() {}, clear() {} },
-]
-
-// ── Pose helpers matching src/actor.js ──
-const vec = new V()
-const q = new Q()
-const euler = new T.Euler()
-const localQ = new Q()
-const hip = new V()
-const ankle = new V()
-const knee = new V()
-const bend = new V()
-const bodyQ = new Q()
-
-function setWorld(n, rotation) {
-  n.quaternion.copy(n.parent.getWorldQuaternion(localQ).invert().multiply(rotation))
-  n.updateWorldMatrix(false, false)
-}
-function point(n, dir) {
-  q.setFromUnitVectors(n.axis, dir.normalize()).multiply(n.rest)
-  setWorld(n, q)
-}
-function arm(left) {
-  const side = left ? 'Left' : 'Right'
-  const sign = left ? -1 : 1
-  let i = left ? 12 : 6
-  for (const suffix of ['Arm', 'ForeArm']) {
-    const n = nodes[side + suffix]
-    point(n, vec.set(p[i] * sign, p[i + 1], p[i + 2]).applyQuaternion(bodyQ))
-    i += 3
-  }
-}
-function leg(left) {
-  const sign = left ? 1 : -1
-  const limb = left ? 'Left' : 'Right'
-  const upper = nodes[limb + 'UpLeg']
-  const lower = nodes[limb + 'Leg']
-  const foot = nodes[limb + 'Foot']
-  const floating = p[19] || 0
-  const lift = left ? floating : 0.12 * floating
-  upper.getWorldPosition(hip)
-  const d = p[0]
-  ankle.set(
-    sign * p[5],
-    (left ? 0.162 : 0.152) + max(0, d) + lift * 0.35,
-    sign * p[4] - (left ? 0.04 : 0.065) - floating * (left ? 0.03 : 0.43),
-  )
-  vec.subVectors(ankle, hip)
-  const a = lower.position.y * 0.01
-  const b = foot.position.y * 0.01
-  const l = clamp(vec.length(), 0.16, a + b - 0.0001)
-  vec.normalize()
-  const h = (a * a - b * b + l * l) / (2 * l)
-  bend
-    .set(sign * 0.29, 0, 1)
-    .addScaledVector(vec, -(vec.z + sign * 0.29 * vec.x))
-    .normalize()
-  knee
-    .copy(hip)
-    .addScaledVector(vec, h)
-    .addScaledVector(bend, Math.sqrt(max(0, a * a - h * h)))
-  point(upper, vec.subVectors(knee, hip))
-  point(lower, vec.subVectors(ankle, knee))
-  setWorld(
-    foot,
-    q.setFromEuler(euler.set(floating * 0.59, sign * 0.21, 0)).multiply(foot.rest),
-  )
-}
-
-function poseHand(side, az, el, roll, gripW) {
-  const hand = nodes[side + 'Hand']
-  if (!hand) return
-  const s = side === 'Right' ? -1 : 1
-  const azR = az * rad
-  const elR = el * rad
-  const rR = roll * rad
-  const dir = vec.set(s * cos(elR) * sin(azR), sin(elR), cos(elR) * cos(azR))
-  q.setFromUnitVectors(hand.axis, dir.normalize()).multiply(hand.rest)
-  if (gripW > 0.001) {
-    localQ.setFromAxisAngle(new V(0, 0, 1), rR * s * 0.35)
-    q.multiply(localQ)
-  }
-  setWorld(hand, q)
-}
-
-// ── State simulation for exact deterministic scrubbing ──
+const hands = [handSocket(nodes, -1), handSocket(nodes, 1)]
+const moon = moonRig(scene, hands, ctrl)
+const body = moonBody(nodes)
+const fingers = makeFingers(nodes)
+const origin = new V(),
+  follow = new V(),
+  lightOffset = key.position.clone()
+scene.add(key.target)
 let currentId = 'e'
 let playing = true
 let speed = 1
 let time = 0
 let camMode = '34'
 const DT = 1 / 60
+const sampleRate = 120
+let sim, activeId, sample
 
-// Keep a stable action object reference per move so rig.js doesn't trigger a
-// crossfade lock (rig.js compares `last !== a`).
-let activeG = null
-let activeAction = null
-
-function resetGame(id) {
-  const g = {
-    lunar: true,
-    sword: false,
-    staff: false,
-    twin: false,
-    bow: false,
-    hammer: false,
-    tide: false,
-    viridia: false,
-    vesper: false,
-    yozora: false,
-    cinder: false,
-    moon: moonState(100),
-    time: 0,
-    x: 0,
-    z: 3.1,
-    yaw: PI,
-    lookYaw: PI,
-    loft: 0,
-    distance: 3.1,
-    moveDir: null,
-    steer: 0,
-    aimPitch: 0,
-    climb: 0,
-    chain: 0,
-    chainUntil: 0,
-    airChain: false,
-    action: null,
-    next: null,
-    cd: { q: 0, e: 0, f: 0, r: 0, dash: 0 },
-    kits: [{ dash: 0 }],
-    gait: { speed: 0, phase: 0 },
-    field: { ox: 0, oy: 0, oz: 0, elevation: 0, lift: 0, down: 0, aim() {}, groundAt: () => 0 },
-    damage() {},
-    hitstop: 0,
-    shake: 0,
-  }
-  const m = lunarMoves[id]
-  const isAir = aerial.includes(id)
-  const isRide = id === 'shot' || id === 'dive'
-  if (isAir) g.loft = 1.6
-  if (isRide) {
-    g.loft = 1.9
-    g.moon.flight = 4.5
-    g.moon.speed = 6.5
-  }
-  if (id === 'pursuit') {
-    g.moon.disc = { x: 0, y: 1.35, z: -2.5, at: -0.6, back: 0, a: { dir: PI } }
-  }
-  const a = (g.action = {
-    id,
-    lunar: true,
-    t: 0,
-    dir: PI,
-    from: PI,
-    x: g.x,
-    z: g.z,
-    wx: g.x,
-    wz: g.z,
-    h: g.loft,
-    haste: 1,
-    ride: isRide,
-    air: isAir,
-    swapFrom: 0,
-    vertical: false,
-    pitch: 0,
-    stage: PI,
-    side: 1,
-    confirmed: 0,
-    serial: 1,
-    reach: min(m.chase || 0, 2.2),
-    vault: isAir || id === 'r',
-  })
-  if (id === 'pursuit') a.disc = g.moon.disc
-  activeG = g
-  activeAction = a
-  return g
-}
-
-function setGameTime(id, tTarget) {
-  if (!activeG || !activeAction || activeAction.id !== id || tTarget < activeAction.t - 1e-4) {
-    resetGame(id)
-  }
-  const g = activeG
-  const a = activeAction
-  const m = lunarMoves[id]
-  const clampedT = clamp(tTarget, 0, m.length)
-  // Advance g.time monotonically (prevents rig.js reset) and keep action ref stable
-  g.time = clampedT + 1.0
-  a.t = clampedT
-  const u = a.t / m.length
-  const isAir = aerial.includes(id)
-  const isRide = id === 'shot' || id === 'dive'
-  g.z = 3.1
-  g.loft = isAir ? 1.6 : isRide ? 1.9 : 0
-  if (id === 'dash') g.z = 3.1 - smooth(0, 0.75, u) * 2.5
-  else if (id === 'pursuit') g.z = 3.1 - smooth(0.1, 0.65, u) * 4.4
-  else if (id === 'dive') {
-    g.loft = max(0, 1.9 * (1 - smooth(0.25, 0.62, u)))
-    g.z = 3.1 - smooth(0.2, 0.62, u) * 2.6
-  } else if (id === 'rise') {
-    g.loft = sin(clamp(u, 0, 1) * PI) * 1.65
-  } else if (id === 'f') {
-    g.loft = smooth(0.1, 0.65, u) * 1.85
-    g.moon.flight = u > 0.2 ? 4.8 : 0
-  } else if (id === 'e') {
-    g.z = 3.1 - smooth(0, 0.75, u) * 2.1
-  } else if (id === 'r') {
-    g.loft = u > 0.05 && u < 0.85 ? 1.5 + sin(u * PI * 3) * 0.45 : 0
-    g.moon.flight = 0
-  }
-  return g
-}
-
-const buildGame = setGameTime
-
-function applyPose(g) {
-  moonPose(g, p, 0)
+// Advance combat on its authored timeline. Replaying from a neutral state
+// when scrubbing backwards reproduces the same joints and the same catch.
+function pose(g, dt) {
   obj.position.set(0, 0, 0)
   obj.rotation.set(0, 0, 0)
   ctrl.rotation.set(0, 0, 0)
   for (const n of bones) {
-    n.quaternion.copy(n.base)
     n.position.copy(n.basePos)
+    n.quaternion.copy(n.base)
   }
-  nodes.Hips.position.y += p[0] * 100
-  nodes.Hips.position.x += p[20] * 100
-  nodes.Hips.quaternion.setFromEuler(euler.set(0, p[2] * rad * 0.36, 0))
-  for (const k of ['Spine02', 'Spine01', 'Spine']) {
-    nodes[k].quaternion.setFromEuler(
-      euler.set((p[1] * rad) / 3, (p[2] * rad * 0.64) / 3, (p[3] * rad) / 3),
-    )
-  }
-  nodes.neck.quaternion.setFromEuler(
-    euler.set(-p[1] * rad * 0.45, -p[2] * rad * 0.58, -p[3] * rad * 0.31),
-  )
-  model.updateWorldMatrix(true, true)
-  nodes.Spine.getWorldQuaternion(bodyQ)
-  arm(true)
-  arm(false)
-  leg(true)
-  leg(false)
-  poseHand('Right', p[21], p[22], p[25], fingerWeight(g, 0))
-  poseHand('Left', p[23], p[24], p[26], fingerWeight(g, 1))
-
+  moonPose(g, p, 0)
+  body(g, p, dt)
+  fingers(g, 0, 0)
   obj.position.set(g.x, g.loft, g.z)
   obj.rotation.y = g.yaw
-  ctrl.rotation.y = p[18] * rad
-  ctrl.position.set(0, 0, 0)
-  if (g.moon.flight) {
-    ctrl.rotation.z = boardRoll(g)
-  }
+  ctrl.rotation.set(0, p[18] * rad, g.moon.flight ? boardRoll(g) : 0, 'YXZ')
   obj.updateMatrixWorld(true)
   moon.place(g)
+}
+function advance(dt) {
+  // A paused contact in game consumes no action time in the scrubber.
+  sim.stop = 0
+  sim.tick(dt, 0, 0, false)
+  pose(sim, dt)
+}
+function resetGame(id) {
+  body.reset()
+  activeId = id
+  sample = 0
+  sim = new Combat(() => {}, 'lunarch')
+  sim.immortal = true
+  sim.x = 0
+  sim.z = 3.12
+  sim.yaw = PI
+  sim.time = 0.42
+  if (aerial.includes(id)) sim.loft = 1.6
+  pose(sim, DT)
+  if (id === 'shot' || id === 'dive' || id === 'pursuit') {
+    sim.press(id === 'pursuit' ? 'q' : 'f')
+    while (sim.action) advance(1 / sampleRate)
+  }
+  if (ground.includes(id) || aerial.includes(id)) {
+    sim.chainUntil = sim.time + 1
+    sim.airChain = aerial.includes(id)
+    sim.chain = (sim.airChain ? aerial : ground).indexOf(id)
+    sim.press('attack')
+  } else sim.press({ shot: 'attack', dive: 'f', pursuit: 'q' }[id] || id)
+  if (sim.action?.id !== id) throw Error('Missing move ' + id)
+  pose(sim, 0)
+}
+function seek(id, t) {
+  const target = Math.round(t * sampleRate)
+  if (id !== activeId || target < sample) resetGame(id)
+  while (sample < target) {
+    const remaining = sim.action ? lunarMoves[id].length - sim.action.t : 0
+    // Hold the last authored frame. The next game tick would enter idle.
+    if (remaining > 1e-6) advance(min(1 / sampleRate, remaining - 1e-7) / sim.action.haste)
+    sample++
+  }
+  follow.subVectors(obj.position, origin)
+  camera.position.add(follow)
+  controls.target.add(follow)
+  origin.copy(obj.position)
+  key.target.position.copy(origin)
+  key.position.copy(lightOffset).add(origin)
+  rim.position.set(-5, 4, -6).add(origin)
+  rim.target = key.target
+  crimson.position.set(0, 2.2, -3).add(origin)
+  dummy.visible = sim.loft < 1.1 && sim.distance > 1
+  updateUI()
 }
 
 function setCamera(mode) {
   camMode = mode
   camBtns.forEach((b) => b.classList.toggle('active', b.dataset.cam === mode))
-  const t = new V(0, 1.15, 2.2)
-  if (mode === 'front') camera.position.set(0, 1.35, 6.2)
-  else if (mode === 'side') camera.position.set(4.8, 1.35, 2.2)
-  else if (mode === '34') camera.position.set(3.2, 2.05, 5.6)
-  else if (mode === 'top') camera.position.set(0.2, 7.2, 3.8)
-  else if (mode === 'close') camera.position.set(1.5, 1.55, 4.4)
-  controls.target.copy(t)
+  const target = controls.target.copy(origin)
+  target.y += 0.92
+  if (mode === 'front') camera.position.set(0, 0.15, -3.72)
+  else if (mode === 'side') camera.position.set(3.96, 0.18, 0)
+  else if (mode === '34') camera.position.set(2.24, 0.69, -3.37)
+  else if (mode === 'top') camera.position.set(-0.01, 4.93, -0.5)
+  else if (mode === 'close') camera.position.set(1.06, 0.28, -2.27)
+  camera.position.add(target)
   controls.update()
 }
 
@@ -551,26 +300,10 @@ function selectMove(id) {
   }
   scrub.max = m.length
   scrub.step = 0.005
-  // Keep camera framed when switching between ground, aerial, and R ult moves
-  if (id === 'r') {
-    camera.position.set(5.5, 4.2, 9.8)
-    controls.target.set(0, 2.3, 2.6)
-    controls.update()
-  } else if (aerial.includes(id) || id === 'shot' || id === 'dive' || id === 'f') {
-    camera.position.set(4.1, 3.0, 6.9)
-    controls.target.set(0, 2.0, 2.4)
-    controls.update()
-  } else {
-    setCamera(camMode)
-  }
-  // Clear trails cleanly
-  const g = buildGame(currentId, 0)
-  applyPose(g)
-  moon.halves.forEach((h, i) => trails[i].clear(h.tip, h.edge))
-  updateUI(g)
+  seek(id, 0)
 }
 
-function updateUI(g) {
+function updateUI() {
   const m = lunarMoves[currentId]
   scrub.value = time
   timeEl.textContent = `${time.toFixed(2)} / ${m.length.toFixed(2)}s (f${Math.round(time * 60)})`
@@ -588,28 +321,20 @@ prevBtn.onclick = () => {
   playing = false
   playBtn.textContent = '▶ Play'
   time = max(0, time - DT)
-  const g = buildGame(currentId, time)
-  applyPose(g)
-  updateUI(g)
+  seek(currentId, time)
 }
 nextBtn.onclick = () => {
   playing = false
   playBtn.textContent = '▶ Play'
   const m = lunarMoves[currentId]
   time = min(m.length, time + DT)
-  const g = buildGame(currentId, time)
-  applyPose(g)
-  moon.halves.forEach((h, i) => trails[i].push(h.tip, h.edge))
-  updateUI(g)
+  seek(currentId, time)
 }
 scrub.oninput = () => {
   playing = false
   playBtn.textContent = '▶ Play'
   time = parseFloat(scrub.value)
-  const g = buildGame(currentId, time)
-  applyPose(g)
-  moon.halves.forEach((h, i) => trails[i].clear(h.tip, h.edge))
-  updateUI(g)
+  seek(currentId, time)
 }
 speedBtns.forEach((b) => {
   b.onclick = () => {
@@ -626,7 +351,7 @@ addEventListener('keydown', (e) => {
   else if (e.code === 'ArrowRight') nextBtn.click()
 })
 addEventListener('resize', () => {
-  camera.aspect = innerWidth / innerHeight
+  frameViewer()
   camera.updateProjectionMatrix()
   renderer.setSize(innerWidth, innerHeight)
 })
@@ -644,16 +369,8 @@ function loop(now) {
   if (playing) {
     const m = lunarMoves[currentId]
     time += dt * speed
-    if (time > m.length) {
-      time = 0
-      const g0 = buildGame(currentId, 0)
-      applyPose(g0)
-      moon.halves.forEach((h, i) => trails[i].clear(h.tip, h.edge))
-    }
-    const g = buildGame(currentId, time)
-    applyPose(g)
-    moon.halves.forEach((h, i) => trails[i].push(h.tip, h.edge))
-    updateUI(g)
+    if (time > m.length) time %= m.length
+    seek(currentId, time)
   }
   controls.update()
   renderer.render(scene, camera)

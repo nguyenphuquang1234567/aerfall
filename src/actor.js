@@ -1,4 +1,5 @@
-import { moonPose, boardRoll } from './lunarch/pose.js'
+import { moonBody } from './lunarch/limbs.js'
+import { moonPose, boardRoll, moonChannels } from './lunarch/pose.js'
 import { moonRig } from './lunarch/rig.js'
 import { makeHammer } from './fulmen/rig.js'
 import { hammerPose } from './fulmen/pose.js'
@@ -237,7 +238,7 @@ export function makeHero(
     model = asset.scene,
     ctrl = new T.Group()
   const nodes = {},
-    p = new Float32Array(29)
+    p = new Float32Array(moonChannels)
   const style = paint(model, 1.25)
   model.updateMatrixWorld(true)
   model.traverse((n) => {
@@ -269,7 +270,8 @@ export function makeHero(
   const bow = makeBow(vela, cetus, nodes)
   const twin = makeTwin(kasane, nodes),
     feet = footwork(nodes, skin)
-  const moon = moonRig(scene, [twin.right.socket, twin.left.socket])
+  const poseLiora = moonBody(nodes)
+  const moon = moonRig(scene, [twin.right.socket, twin.left.socket], ctrl)
   const blade = makeSword(weapon, nodes),
     yozora = lantern && makeLantern(lantern, ctrl),
     cinder = makeCinder(lions, scene, nodes),
@@ -351,95 +353,103 @@ export function makeHero(
       obj.position.set(0, 0, 0)
       obj.rotation.set(0, 0, 0)
       ctrl.rotation.set(0, 0, 0)
+      ctrl.position.set(0, 0, 0)
       for (const n of bones) {
         n.quaternion.copy(n.base)
         n.position.copy(n.basePos)
       }
-      nodes.Hips.position.y += p[0] * 100
-      nodes.Hips.position.x += p[20] * 100
-      nodes.Hips.quaternion.setFromEuler(euler.set(0, p[2] * rad * 0.36, 0))
-      for (const k of ['Spine02', 'Spine01', 'Spine'])
-        nodes[k].quaternion.setFromEuler(
-          euler.set((p[1] * rad) / 3, (p[2] * rad * 0.64) / 3, (p[3] * rad) / 3),
-        )
-      nodes.neck.quaternion.setFromEuler(
-        euler.set(-p[1] * rad * 0.45, -p[2] * rad * (g.bow ? 0.84 : 0.58), -p[3] * rad * 0.31),
-      )
-      model.updateWorldMatrix(true, true)
       const flying = smooth(0, 3, g.field?.lift || 0)
-      const carryTwin = (g.twin || g.lunar) && runAmount && !flying && !down
-      if ((!g.bow && !carryTwin) || down) {
-        nodes.Spine.getWorldQuaternion(bodyQ)
-        arm(nodes, true, p)
-        arm(nodes, false, p)
-      }
-      const planted = (g.hammer || g.twin || g.bow || (g.lunar && g.loft < 0.04)) && !down
-      if (!planted) feet.reset()
-      const plants = planted ? feet.solve(g, p, dt, runAmount) : null
-      if (!plants) {
-        leg(nodes, true, p)
-        leg(nodes, false, p)
-      }
-      if (!g.hammer && !clipStride && runAmount > 0.001) run(g.gait.phase, runAmount)
-      if ((g.sword || g.staff) && runAmount > 0.001) {
-        const sway = sin(g.gait.phase * Math.PI * 2)
-        const arm = nodes.RightArm,
-          fore = nodes.RightForeArm
-        const oldArm = qArm.copy(arm.quaternion),
-          oldFore = qFore.copy(fore.quaternion)
-        point(arm, vec.set(-0.47, -0.84, -0.22 + 0.26 * sway))
-        point(fore, vec.set(-0.42, -0.71, 0.33 + 0.33 * sway))
-        arm.quaternion.slerp(oldArm, 1 - runAmount)
-        fore.quaternion.slerp(oldFore, 1 - runAmount)
-      }
-      if (flying) {
-        for (const sign of [-1, 1]) {
-          const side = sign === -1 ? 'Right' : 'Left'
-          for (const name of ['Arm', 'ForeArm']) {
-            const bone = nodes[side + name],
-              base = qArm.copy(bone.quaternion)
-            point(bone, vec.set(sign, -0.13 + 0.09 * sin(3 * t + sign), -0.38))
-            bone.quaternion.slerp(base, 1 - flying)
-          }
-        }
-        nodes.Spine.rotation.x += 0.34 * flying
-        nodes.LeftUpLeg.rotation.x += 0.31 * flying
-        nodes.RightUpLeg.rotation.x -= 0.18 * flying
-      }
-      if (crossfade > 0) {
-        crossfade -= dt
-        let w = smooth(0, a?.id === 'dash' ? 0.045 : 0.09, crossfade)
-        bones.forEach((b, i) => b.quaternion.slerp(from[i], w))
-        nodes.Hips.position.lerp(fromHip, w)
-      }
-      // Solve planted feet against the already blended pelvis. Blending
-      // knee quaternions afterwards would pull planted boots through stone.
-      if (plants) {
-        if (plantTime > 0) {
-          plantTime = Math.max(0, plantTime - dt)
-          feet.land(smooth(0, 0.12, plantTime))
-        }
-        leg(nodes, true, p, plants[1])
-        leg(nodes, false, p, plants[0])
-      }
-      // Fade from planted combat feet into the rig's coordinated pelvis,
-      // shoulder and foot tracks before solving the weapon arms.
-      if (clipStride && runAmount && !down) {
-        run(g.gait.phase, runAmount)
-        feet.stride(runAmount, g.twin || g.lunar)
-        if (carryTwin) {
+      if (g.lunar && !down && !flying) {
+        feet.reset()
+        poseLiora(g, p, dt, runAmount)
+        crossfade = 0
+      } else {
+        poseLiora.reset()
+        nodes.Hips.position.y += p[0] * 100
+        nodes.Hips.position.x += p[20] * 100
+        nodes.Hips.quaternion.setFromEuler(euler.set(0, p[2] * rad * 0.36, 0))
+        for (const k of ['Spine02', 'Spine01', 'Spine'])
+          nodes[k].quaternion.setFromEuler(
+            euler.set((p[1] * rad) / 3, (p[2] * rad * 0.64) / 3, (p[3] * rad) / 3),
+          )
+        nodes.neck.quaternion.setFromEuler(
+          euler.set(-p[1] * rad * 0.45, -p[2] * rad * (g.bow ? 0.84 : 0.58), -p[3] * rad * 0.31),
+        )
+        model.updateWorldMatrix(true, true)
+        const carryTwin = (g.twin || g.lunar) && runAmount && !flying && !down
+        if ((!g.bow && !carryTwin) || down) {
           nodes.Spine.getWorldQuaternion(bodyQ)
           arm(nodes, true, p)
           arm(nodes, false, p)
         }
-      }
-      if (g.hammer && !down && runAmount > 0.001) {
-        run(g.gait.phase, runAmount)
-        // Retain the clip's shoulder, pelvis and free arm. Only the
-        // loaded arm needs a shorter arc to carry the hammer.
-        if (!g.post && !flying) {
-          nodes.Spine.getWorldQuaternion(bodyQ)
-          arm(nodes, false, p)
+        const planted = (g.hammer || g.twin || g.bow || (g.lunar && g.loft < 0.04)) && !down
+        if (!planted) feet.reset()
+        const plants = planted ? feet.solve(g, p, dt, runAmount) : null
+        if (!plants) {
+          leg(nodes, true, p)
+          leg(nodes, false, p)
+        }
+        if (!g.hammer && !clipStride && runAmount > 0.001) run(g.gait.phase, runAmount)
+        if ((g.sword || g.staff) && runAmount > 0.001) {
+          const sway = sin(g.gait.phase * Math.PI * 2)
+          const arm = nodes.RightArm,
+            fore = nodes.RightForeArm
+          const oldArm = qArm.copy(arm.quaternion),
+            oldFore = qFore.copy(fore.quaternion)
+          point(arm, vec.set(-0.47, -0.84, -0.22 + 0.26 * sway))
+          point(fore, vec.set(-0.42, -0.71, 0.33 + 0.33 * sway))
+          arm.quaternion.slerp(oldArm, 1 - runAmount)
+          fore.quaternion.slerp(oldFore, 1 - runAmount)
+        }
+        if (flying) {
+          for (const sign of [-1, 1]) {
+            const side = sign === -1 ? 'Right' : 'Left'
+            for (const name of ['Arm', 'ForeArm']) {
+              const bone = nodes[side + name],
+                base = qArm.copy(bone.quaternion)
+              point(bone, vec.set(sign, -0.13 + 0.09 * sin(3 * t + sign), -0.38))
+              bone.quaternion.slerp(base, 1 - flying)
+            }
+          }
+          nodes.Spine.rotation.x += 0.34 * flying
+          nodes.LeftUpLeg.rotation.x += 0.31 * flying
+          nodes.RightUpLeg.rotation.x -= 0.18 * flying
+        }
+        if (crossfade > 0) {
+          crossfade -= dt
+          let w = smooth(0, a?.id === 'dash' ? 0.045 : 0.09, crossfade)
+          bones.forEach((b, i) => b.quaternion.slerp(from[i], w))
+          nodes.Hips.position.lerp(fromHip, w)
+        }
+        // Solve planted feet against the already blended pelvis. Blending
+        // knee quaternions afterwards would pull planted boots through stone.
+        if (plants) {
+          if (plantTime > 0) {
+            plantTime = Math.max(0, plantTime - dt)
+            feet.land(smooth(0, 0.12, plantTime))
+          }
+          leg(nodes, true, p, plants[1])
+          leg(nodes, false, p, plants[0])
+        }
+        // Fade from planted combat feet into the rig's coordinated pelvis,
+        // shoulder and foot tracks before solving the weapon arms.
+        if (clipStride && runAmount && !down) {
+          run(g.gait.phase, runAmount)
+          feet.stride(runAmount, g.twin || g.lunar)
+          if (carryTwin) {
+            nodes.Spine.getWorldQuaternion(bodyQ)
+            arm(nodes, true, p)
+            arm(nodes, false, p)
+          }
+        }
+        if (g.hammer && !down && runAmount > 0.001) {
+          run(g.gait.phase, runAmount)
+          // Retain the clip's shoulder, pelvis and free arm. Only the
+          // loaded arm needs a shorter arc to carry the hammer.
+          if (!g.post && !flying) {
+            nodes.Spine.getWorldQuaternion(bodyQ)
+            arm(nodes, false, p)
+          }
         }
       }
       bow.pose(g, p, dt, runAmount)

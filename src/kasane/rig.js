@@ -6,10 +6,9 @@ const rad = Math.PI / 180
 
 // Use the dressed rig's two bind palms, including the asymmetry between the
 // weighted glove meshes. The transform from each palm to its sword is fixed.
-function grip(nodes, blade, s) {
+export function handSocket(nodes, s) {
   const name = s < 0 ? 'Right' : 'Left'
-  const hand = nodes[name + 'Hand'],
-    arm = nodes[name + 'ForeArm']
+  const hand = nodes[name + 'Hand']
   const socket = new T.Group()
   socket.name = 'Kasane' + name
   const bind = hand.rest.clone().invert()
@@ -28,13 +27,21 @@ function grip(nodes, blade, s) {
   socket.quaternion.copy(bind).multiply(basis)
   // Centre the winding between the left palm and knuckles (rig units are cm).
   if (s > 0) socket.translateX(0.3)
-  basis.invert()
   socket.scale.setScalar(100)
+  hand.add(socket)
+  return socket
+}
+function grip(nodes, blade, s) {
+  const name = s < 0 ? 'Right' : 'Left'
+  const hand = nodes[name + 'Hand'],
+    arm = nodes[name + 'ForeArm']
+  const socket = handSocket(nodes, s)
+  const basis = hand.rest.clone().multiply(socket.quaternion).invert()
+  const axes = new T.Matrix4()
   blade.castShadow = true
   blade.frustumCulled = false
   blade.name = name + ' • Kasane'
   socket.add(blade)
-  hand.add(socket)
   const tip = new V(),
     heel = new V(),
     center = new V(),
@@ -64,7 +71,7 @@ function grip(nodes, blade, s) {
       const down = g.field?.down || 0
       socket.visible = (g.twin || g.lunar) && down < 0.26
       blade.visible = !!g.twin
-      if (!socket.visible) {
+      if (!socket.visible || g.lunar) {
         visible = false
         return
       }

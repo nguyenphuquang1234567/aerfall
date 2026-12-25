@@ -220,6 +220,59 @@ export function forge() {
   geo.computeVertexNormals()
   return geo
 }
+// Fold-out heel and toe supports. The central collar is on the handle;
+// in flight the upper ribs are 96 mm above the swept plane of the blade.
+export function footplate() {
+  const pos = [],
+    colors = []
+  function layer(width, front, rear, z0, z1, color) {
+    const bevel = Math.min(0.016, (rear - front) * 0.26)
+    const points = [
+      [-width + bevel, front],
+      [width - bevel, front],
+      [width, front + bevel],
+      [width, rear - bevel],
+      [width - bevel, rear],
+      [-width + bevel, rear],
+      [-width, rear - bevel],
+      [-width, front + bevel],
+    ]
+    const tint = new T.Color(color)
+    function vertex(i, z) {
+      pos.push(...points[i], z)
+      colors.push(tint.r, tint.g, tint.b)
+    }
+    for (let i = 0; i < 8; i++) {
+      const j = (i + 1) % 8
+      vertex(i, z0)
+      vertex(j, z0)
+      vertex(j, z1)
+      vertex(j, z1)
+      vertex(i, z1)
+      vertex(i, z0)
+      if (i > 0 && i < 7) {
+        vertex(0, z1)
+        vertex(i, z1)
+        vertex(j, z1)
+        vertex(0, z0)
+        vertex(j, z0)
+        vertex(i, z0)
+      }
+    }
+  }
+  layer(0.061, -0.16, 0.072, -0.006, 0.027, 0x39405a)
+  layer(0.063, -0.155, 0.067, 0.027, 0.033, 0x9abbd4)
+  layer(0.058, -0.151, 0.064, 0.033, 0.039, 0x101222)
+  for (let i = 0; i < 10; i++) {
+    const y = 0.04 - 0.0195 * i
+    layer(0.049, y, y + 0.009, 0.039, 0.042, i === 0 || i === 9 ? 0xc61330 : 0x54617a)
+  }
+  const geo = new T.BufferGeometry()
+  geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
+  geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+  geo.computeVertexNormals()
+  return geo
+}
 export function steel() {
   return new T.ShaderMaterial({
     side: T.DoubleSide,

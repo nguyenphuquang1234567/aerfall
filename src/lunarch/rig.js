@@ -1,9 +1,9 @@
 import * as T from 'three'
-import { forge, steel, grip, radius } from './blade.js'
+import { forge, steel, grip, radius, footplate } from './blade.js'
 import { boardRoll } from './pose.js'
 import { breaks, impact } from './moves.js'
 import { clamp, lerp, smooth as S } from '../combat.js'
-const { sin, cos, PI, abs, max, min } = Math
+const { sin, cos, PI, max, min } = Math
 const V = T.Vector3,
   Q = T.Quaternion
 const tau = 2 * PI
@@ -19,10 +19,18 @@ function freed(a, j) {
   if (a.id === 'c' || a.id === 'relay') return span(t, 0.126, 0.295, 0.319, 0.467)
   return 0
 }
-export function fingerWeight(g, j) {
+export function fingerWeight(g, j, hinge = false) {
   const a = g.action,
     l = g.moon
   if (l.disc) return l.disc.back ? S(0.345, 0.445, g.time - l.disc.back) : 0.06
+  if (hinge) {
+    if (a?.recall && a.t < 0.153) return S(0.117, 0.153, a.t)
+    if (j && g.time - l.returning < 0.235) return S(0.171, 0.235, g.time - l.returning)
+    if (a?.id === 'f') return 1 - (j ? S(0.01, 0.06, a.t) : S(0.098, 0.154, a.t))
+    if (a?.id === 'dive') return j ? S(0.739, 0.862, a.t) : S(0.393, 0.475, a.t)
+    if (a?.id === 'd' && !j) return 1 - span(a.t, 0.023, 0.079, 0.402, 0.462)
+    if (a?.id === 'e' && !j && a.t > 1.218) return 1 - span(a.t, 1.218, 1.294, 1.786, 1.86)
+  }
   if (!a) return l.flight ? 0.1 : 1
   if (a.id === 'r') {
     const release = j ? S(0.085, 0.257, a.t) : S(0.466, 0.565, a.t)
@@ -36,10 +44,33 @@ export function fingerWeight(g, j) {
   if (a.id === 'd' && !j) return 1 - span(a.t, 0.035, 0.16, 0.4, 0.57)
   if (a.id === 'q') return 1 - S(j ? 0.04 : 0.168, j ? 0.14 : 0.24, a.t)
   if (a.id === 'e' && !j && a.t > 1.25) return 1 - span(a.t, 1.25, 1.415, 1.61, 1.84)
-  return 1 - S(0.035, 0.38, freed(a, j))
+  return 1 - (hinge ? S(0.008, 0.125, freed(a, j)) : S(0.035, 0.38, freed(a, j)))
+}
+// Keep the same arc as the hand turns through 180 degrees. Recomputing
+// the shortest arc every frame can reverse a moving blade halfway through.
+function movingArc() {
+  const prev = new Q(),
+    delta = new Q(),
+    v = new V()
+  let previous = null
+  return (from, to, t, token) => {
+    if (t <= 0 || t >= 1) {
+      previous = null
+      return t >= 1 ? from.copy(to) : from
+    }
+    delta.copy(from).invert().multiply(to).normalize()
+    if ((previous === token ? prev.dot(delta) : delta.w) < 0)
+      delta.set(-delta.x, -delta.y, -delta.z, -delta.w)
+    previous = token
+    prev.copy(delta)
+    v.set(delta.x, delta.y, delta.z)
+    const angle = 2 * Math.atan2(v.length(), delta.w)
+    return from.multiply(delta.setFromAxisAngle(v.normalize(), angle * t)).normalize()
+  }
 }
 // Both bodies remain in scene space. Never clone a blade on throw or swap a prop on catch.
-export function moonRig(scene, hands) {
+export function moonRig(scene, hands, carrier) {
+  const tread = carrier ? footplate() : null
   const shape = forge(),
     mat = steel()
   const root = new T.Group()
@@ -50,7 +81,16 @@ export function moonRig(scene, hands) {
     mesh.name = i ? 'Lunar • waning' : 'Lunar • waxing'
     mesh.frustumCulled = false
     root.add(mesh)
+    let plate
+    if (tread) {
+      plate = new T.Mesh(tread, mat)
+      plate.name = 'Waltz • footplate'
+      plate.position.set(-0.124, grip, 0.024)
+      plate.visible = false
+      mesh.add(plate)
+    }
     return {
+      plate,
       mesh,
       edge: new V(),
       tip: new V(),
@@ -59,8 +99,18 @@ export function moonRig(scene, hands) {
       start: new V(),
       orientation: new Q(),
       free: 0,
+      pass: movingArc(),
+      handoff: movingArc(),
+      released: false,
+      duration: 0,
+      fromScale: 1,
+      fromBoard: false,
+      tilt: 0,
+      priorTilt: 0,
+      dock: movingArc(),
     }
   })
+  const releaseArc = movingArc()
   const center = new V(),
     palm = new V(),
     base = new V(),
@@ -73,6 +123,12 @@ export function moonRig(scene, hands) {
     closed = new Q(),
     swing = new Q(),
     axis = new V(0, 0, 1)
+  const alongGrip = new V(1, 0, 0)
+  const out = new V(),
+    leading = new V(),
+    advance = new V(),
+    across = new V()
+  const stance = new Q()
   const frame = new T.Euler()
   const angle = (q, yaw, pitch, roll) => q.setFromEuler(frame.set(pitch, yaw, roll, 'YXZ'))
   let last,
@@ -101,21 +157,37 @@ export function moonRig(scene, hands) {
       was = false
       blend = -10
     }
+    if (!was) for (const half of halves) half.duration = half.priorTilt = 0
     if (was && (last !== a || oldFlight !== board)) {
       blend = g.time
       for (const b of halves) {
-        b.start.copy(b.mesh.position).add(b.center)
+        b.start.copy(b.mesh.position)
         b.orientation.copy(b.mesh.quaternion)
+        if (carrier) {
+          // Carry only loose blades across a cancel. Anchor their starting
+          // positions to the rider so a dash cannot pull steel through her.
+          b.start.sub(base)
+          b.fromBoard = oldFlight && !board
+          b.priorTilt = b.released ? 0 : b.tilt
+          const keep = (board && oldFlight) || id === 'dive' || l.disc || a?.recall || a?.disc
+          b.duration = !keep && b.released ? (b.fromBoard ? 0.152 : 0.13) : 0
+          b.fromScale = b.mesh.scale.x
+        } else b.start.add(b.center)
       }
     }
     const link =
-      was && g.time >= lastTime
+      !carrier && was && g.time >= lastTime
         ? 1 - S(0, id === 'f' || (!a?.ride && oldFlight) ? 0.164 : 0.084, g.time - blend)
         : 0
     lastTime = g.time
     oldFlight = board
     last = a
     base.set(g.x, h, g.z)
+    if (carrier) {
+      carrier.getWorldQuaternion(stance)
+      advance.set(0, 0, 1).applyQuaternion(stance)
+      across.set(1, 0, 0).applyQuaternion(stance)
+    }
     const q = l.disc || a?.disc
     let merge = 0,
       scale = 1,
@@ -135,7 +207,8 @@ export function moonRig(scene, hands) {
       hot = 0.35 * rise + span(t, 5.07, 5.38, 5.6, 6.4) * 0.65 + span(t, 8, 10.32, 10.39, 10.74)
       if (t < 1.97) {
         center.copy(base)
-        center.y += 1.57 + rise * (2.13 * (1 - chase) + 4.15 * sin(PI * chase))
+        center.y +=
+          1.57 + rise * (2.13 * (1 - chase) + 4.15 * sin(PI * chase)) + (carrier ? 1.38 * chase : 0)
         center.x += sin(a.dir) * 0.92
         center.z += cos(a.dir) * 0.92
         angle(rotation, a.dir, 0.42, spin * rise)
@@ -145,7 +218,17 @@ export function moonRig(scene, hands) {
         center.y += lerp(1.41, -0.664 * scale, union)
         center.x += sin(a.stage) * 0.83 * sin(PI * union)
         center.z += cos(a.stage) * 0.83 * sin(PI * union)
-        angle(rotation, a.dir, 0.28 * (1 - union), spin * (1 - union))
+        if (carrier) {
+          center.y += 1.54 * (1 - union) - 0.47 * sin(PI * union)
+          center.x += sin(a.stage) * (1 - union) * (0.92 + 1.37 * union)
+          center.z += cos(a.stage) * (1 - union) * (0.92 + 1.37 * union)
+        }
+        angle(
+          rotation,
+          a.dir,
+          (carrier ? 0.42 : 0.28) * (1 - union),
+          carrier ? lerp(spin, 4 * tau, union) : spin * (1 - union),
+        )
       } else {
         const drop = S(impact, 11.03, t)
         center.set(
@@ -157,6 +240,16 @@ export function moonRig(scene, hands) {
         center.lerp(target.copy(base).add(offset.set(0, -0.664 * scale, 0)), 1 - size)
         center.lerp(target.copy(base).add(offset.set(-1.13, 3.42, 0.36)), fold)
         angle(rotation, a.stage, 0.08 * sin(PI * size), -fall * PI * 1.53 - drop * 2.6 - 6.3 * fold)
+        if (carrier) {
+          // The saddle tracks both feet through expansion. After takeoff
+          // the plane of the wheel clears the falling rider before folding.
+          const leave = S(9.54, 10.19, t)
+          center.lerp(target.copy(base).add(offset.set(0, -0.664 * scale - 0.008, 0)), 1 - leave)
+          const gap = span(t, 9.46, 9.97, 11.8, 12.16)
+          center.x += sin(a.stage) * gap * 1.86
+          center.z += cos(a.stage) * gap * 1.86
+          angle(rotation, a.stage, 0, -fall * leave * PI * 1.53 - drop * 2.6 - 6.3 * fold)
+        }
         returning = S(11.85, 12.263, t)
       }
     } else if (q) {
@@ -168,11 +261,17 @@ export function moonRig(scene, hands) {
         returning = S(0.327, 0.424, t)
         merge = 1 - S(0.591, 0.828, t)
       } else returning = 1 - S(0, 0.056, g.time - q.at)
+      if (carrier && a?.disc) {
+        // An upward throw can put the catch directly overhead. Bank it
+        // towards the outstretched hand before the rider reaches the disc.
+        const approach = span(t, 0.17, 0.34, 0.35, 0.424)
+        center.addScaledVector(advance, approach * 1.28)
+      }
       hot = 0.47
     } else if (board || id === 'dive') {
       const roll = boardRoll(g)
       center.copy(base)
-      center.y -= 0.063
+      center.y -= carrier ? 0.096 : 0.063
       if (id === 'dash' && a.ride) {
         const d = sin(roll) * 0.95
         center.x += d * cos(g.yaw)
@@ -181,7 +280,14 @@ export function moonRig(scene, hands) {
       }
       angle(rotation, g.yaw, -PI / 2, 0)
       rotation.premultiply(swing.setFromAxisAngle(local.set(sin(g.yaw), 0, cos(g.yaw)), roll))
-      const leap = id === 'f' ? S(0.128, 0.331, t) : id === 'dive' ? 1 - S(0.148, 0.417, t) : 1
+      if (carrier) {
+        carrier
+          .getWorldPosition(center)
+          .addScaledVector(local.set(0, 1, 0).applyQuaternion(stance), -0.096)
+        rotation.copy(stance).multiply(swing.setFromAxisAngle(alongGrip, -PI / 2))
+      }
+      const leap =
+        id === 'f' ? S(0.128, 0.331, t) : id === 'dive' ? 1 - S(0.148, carrier ? 0.47 : 0.417, t) : 1
       returning = 1 - leap
       merge = id === 'f' ? S(0, 0.144, t) : id === 'dive' ? 1 - S(0.587, 0.849, t) : 1
       scale = 1 + 0.45 * leap
@@ -196,16 +302,38 @@ export function moonRig(scene, hands) {
             : id === 'e'
               ? span(t, 1.218, 1.375, 1.6, 1.86)
               : id === 'd'
-                ? span(t, 0.02, 0.174, 0.38, 0.584)
+                ? span(t, 0.02, 0.174, carrier ? 0.315 : 0.38, carrier ? 0.456 : 0.584)
                 : 0
     }
     mat.uniforms.heat.value = 0.61 * hot + (0.09 * l.momentum) / 100
     const lead = id === 'd' || (id === 'e' && t > 1.225) ? 1 : 0
     const leadHand = hands[lead]
     leadHand.getWorldQuaternion(closed).multiply(swing.setFromAxisAngle(axis, -PI * 0.5))
+    // The handle is the hinge. Turn the disc across the end of the
+    // forearm before docking the second half, keeping the grip invariant.
+    const tilt = carrier ? (lead ? 1 : -1) * 1.59 * merge : 0
+    if (carrier) {
+      leading.set(0, 1, 0).applyQuaternion(closed)
+      closed.multiply(swing.setFromAxisAngle(alongGrip, tilt))
+    }
     joint.set(0, -grip, 0).applyQuaternion(closed).add(leadHand.getWorldPosition(palm))
     center.lerp(joint, returning)
-    rotation.slerp(closed, returning)
+    if (carrier) releaseArc(rotation, closed, returning, a || l)
+    else rotation.slerp(closed, returning)
+    if (carrier && returning > 0 && returning < 1) {
+      const release = sin(PI * returning)
+      center.addScaledVector(leading, release * (board || id === 'dive' ? 1.03 : 0.68))
+      if (board || id === 'dive') {
+        center.addScaledVector(advance, 1.34 * release)
+        if (board) center.addScaledVector(across, -0.54 * release)
+        center.y -= (id === 'dive' ? 1.34 : 0.41) * release
+        if (board) {
+          const normal = local.set(0, 0, 1).applyQuaternion(rotation)
+          const floor = (f?.elevation || 0) + 0.04
+          center.y = max(center.y, floor + scale * (radius * Math.hypot(normal.x, normal.z) + 0.065))
+        }
+      }
+    }
     for (let j = 0; j < 2; j++) {
       const b = halves[j],
         mesh = b.mesh,
@@ -216,6 +344,14 @@ export function moonRig(scene, hands) {
       const free = a ? freed(a, original) : 0
       b.free = free
       hand.getWorldQuaternion(handQ).multiply(swing.setFromAxisAngle(axis, -PI * 0.5))
+      if (carrier) {
+        out.set(0, 1, 0).applyQuaternion(handQ)
+        // On a cancel the held half can unwind on its axle while the
+        // guard returns. Do not pull its handle away from the glove.
+        b.tilt = index === lead ? tilt : 0
+        if (b.priorTilt) b.tilt += b.priorTilt * (1 - S(0, 0.092, g.time - blend)) * (1 - merge)
+        handQ.multiply(swing.setFromAxisAngle(alongGrip, b.tilt))
+      }
       mesh.position.set(0, -grip, 0).applyQuaternion(handQ).add(hand.getWorldPosition(palm))
       mesh.quaternion.copy(handQ)
       if (free) {
@@ -231,23 +367,63 @@ export function moonRig(scene, hands) {
           h + (lob ? 2.34 : 1.04 - g.loft * 0.65) + sin(PI * free) * 0.69,
           g.z + cos(dir) * u - sin(dir) * side,
         )
-        mesh.position.lerp(target, free)
-        mesh.quaternion
-          .slerp(angle(swing, dir, sign * 0.9, 0), free)
-          .multiply(swing.setFromAxisAngle(axis, sign * tau * free))
+        const travel = carrier ? S(0.105, 0.94, free) : free
+        if (carrier) {
+          if (lob) target.y = h + 2.88
+          const flight = sin(PI * travel)
+          const s = index ? 1 : -1
+          target.x = g.x + sin(dir) * u + cos(dir) * s * flight * 0.65
+          target.z = g.z + cos(dir) * u - sin(dir) * s * flight * 0.65
+          mesh.position
+            .lerp(target, travel)
+            .addScaledVector(out, sin(PI * free) * 0.93)
+            .addScaledVector(across, s * flight * 0.54)
+            .addScaledVector(advance, flight * 0.63)
+          mesh.position.y += 0.88 * flight
+          if (id === 'e') {
+            // Steer the flying half away from the hand on the recovery side.
+            mesh.position
+              .addScaledVector(across, s * sin(PI * free) * 0.46)
+              .addScaledVector(advance, sin(PI * free) * 0.99 * S(0.43, 0.69, free))
+            mesh.position.y += 0.29 * flight
+          }
+        } else mesh.position.lerp(target, free)
+        angle(swing, dir, sign * 0.9, 0)
+        if (carrier) b.pass(mesh.quaternion, swing, travel, a)
+        else mesh.quaternion.slerp(swing, free)
+        mesh.quaternion.multiply(
+          swing.setFromAxisAngle(axis, sign * tau * (carrier ? S(0.04, 0.99, free) : free)),
+        )
       }
       if (merge) {
-        mesh.position.lerp(center, merge)
+        const dock = carrier && index !== lead ? S(0.152, 0.873, merge) : merge
+        mesh.position.lerp(center, dock)
+        if (carrier && index !== lead && merge < 1) {
+          const arc = sin(PI * merge),
+            around = sin(PI * S(0.163, 0.737, merge))
+          mesh.position
+            .addScaledVector(out, arc * (1 - dock) * 1.24)
+            .addScaledVector(leading, arc * dock * 1.23)
+            .addScaledVector(advance, around * 1.16)
+          mesh.position.y += 0.74 * around
+          // Approach along the hub normal and align the bevels before contact.
+          const normal = local.set(0, 0, lead ? -1 : 1).applyQuaternion(rotation)
+          const split = S(0.22, 0.67, merge)
+          const gap = mesh.position.dot(normal) - center.dot(normal)
+          mesh.position.addScaledVector(normal, split * max(0, 1.07 * arc - gap))
+        }
         swing.copy(rotation)
         if (index !== lead) swing.multiply(handQ.setFromAxisAngle(axis, PI))
-        mesh.quaternion.slerp(swing, merge)
+        if (carrier)
+          b.dock(mesh.quaternion, swing, index === lead ? dock : S(0.143, 0.748, merge), a || l)
+        else mesh.quaternion.slerp(swing, dock)
       }
       if (id === 'r' && t >= 1.89 && t <= 5.4) {
         const w = span(t, 1.89, 2.209, 4.797, 5.39)
         const cycle = (t - 2) / 0.57
         const u = clamp(cycle - original, 0, 5)
         const plunge = sin(PI * clamp(((u % 2) - 0.28) / 0.82)) ** 2
-        scale = 1 + w * 0.95
+        scale = 1 + w * 0.95 + (carrier ? S(5.27, 6.64, t) * (15 / radius - 1) : 0)
         const range = (1 - plunge) * (6.4 + sin(4 * t + j))
         target
           .set(
@@ -256,22 +432,93 @@ export function moonRig(scene, hands) {
             (1 - plunge) * (-2.3 + 3 * sin(3 * t + j * PI)),
           )
           .applyAxisAngle(local.set(0, 1, 0), a.stage)
+        if (carrier) {
+          // Make the hunting arcs pass in front of the rider on the way down.
+          target.x += sin(a.stage) * (1 - plunge) * 6.8
+          target.z += cos(a.stage) * (1 - plunge) * 6.8
+        }
         mesh.position.lerp(target, w)
-        mesh.quaternion.multiply(swing.setFromAxisAngle(axis, sign * w * tau * (t - 1.89) * 1.53))
+        // Wind to an integer number of revolutions, so the opposed jaws
+        // are parallel before the last few centimetres of travel.
+        let turns = w * (t - 1.89) * 1.53
+        if (carrier) {
+          const join = S(4.796, 5.232, t)
+          turns = lerp((t - 1.89) * 1.53 * S(1.89, 2.209, t), 5, join)
+          local.set(0, 0, 1).applyQuaternion(rotation)
+          mesh.position.addScaledVector(local, sign * 0.98 * sin(PI * w))
+        }
+        mesh.quaternion.multiply(swing.setFromAxisAngle(axis, sign * tau * turns))
       }
       if (a?.recall && t < 0.153) {
         const d = a.recall
         const recall = 1 - S(0, 0.153, t)
         mesh.position.lerp(target.set(d.x - x, d.y - y, d.z - z), recall)
         angle(swing, d.a.dir, 1.24 + 0.21 * sin(g.time * 5), 17 * (g.time - d.at))
+        if (carrier) {
+          const arc = sin(PI * recall)
+          mesh.position
+            .addScaledVector(out, arc * 0.85)
+            .addScaledVector(across, (index ? 1 : -1) * arc * 0.75)
+          // Open on the seam first, then peel away towards the palms.
+          local.set(0, 1, 0).applyQuaternion(swing)
+          const w = S(0.43, 0.867, recall)
+          const distance = mesh.position.dot(local) - target.dot(local)
+          mesh.position.addScaledVector(local, w * max(0, 0.6 * arc - distance))
+          local.set(0, 0, 1).applyQuaternion(swing)
+          mesh.position.addScaledVector(local, (index ? 1 : -1) * 0.41 * sin(PI * S(0.47, 0.902, recall)))
+        }
         if (index) swing.multiply(handQ.setFromAxisAngle(axis, PI))
-        mesh.quaternion.slerp(swing, recall)
+        if (carrier) b.pass(mesh.quaternion, swing, S(0.085, 0.573, recall), a)
+        else mesh.quaternion.slerp(swing, recall)
+        if (carrier) {
+          const n = local.set(0, 0, 1).applyQuaternion(mesh.quaternion)
+          mesh.position.y = max(
+            mesh.position.y,
+            (f?.elevation || 0) + 0.064 + radius * Math.hypot(n.x, n.z),
+          )
+        }
       }
       if (link) {
         mesh.position.lerp(target.copy(b.start).sub(offset.set(x, y, z)), link)
         mesh.quaternion.slerp(b.orientation, link)
       }
-      mesh.scale.setScalar(scale)
+      let size = scale
+      b.released = board || free > 0.007 || (merge > 0.01 && index !== lead)
+      if (carrier && b.duration && g.time - blend < b.duration) {
+        const u = (g.time - blend) / b.duration
+        const w = 1 - S(0, 1, u)
+        mesh.position.lerp(target.copy(b.start).add(base), w)
+        const arc = sin(PI * w)
+        if (b.fromBoard) {
+          // Peel each cutting edge out of its own half of the board first.
+          local.set(0, 1, 0).applyQuaternion(b.orientation)
+          const start = Math.atan2(local.x, local.z)
+          const end = Math.atan2(across.x, across.z) + (index ? 0 : PI)
+          const delta = end - start
+          const direction = start + Math.atan2(sin(delta), cos(delta)) * S(0, 0.81, u)
+          mesh.position.addScaledVector(local.set(sin(direction), 0, cos(direction)), arc * 1.34)
+          mesh.position.y -= 0.44 * arc
+        } else {
+          const leave = sin(PI * S(0, 0.77, u))
+          mesh.position.y += 1.18 * leave
+          mesh.position.addScaledVector(advance, leave * 0.86)
+        }
+        mesh.position.addScaledVector(out, sin(PI * S(0.19, 1, u)) * (b.fromBoard ? 0.52 : 1.06))
+        b.handoff(mesh.quaternion, b.orientation, 1 - S(b.fromBoard ? 0.25 : 0, 0.74, u), a || l)
+        size = lerp(scale, b.fromScale, w)
+      }
+      mesh.scale.setScalar(size)
+      if (b.plate) {
+        const weight = board
+          ? id === 'f'
+            ? S(0.267, 0.352, t)
+            : 1
+          : id === 'dive'
+            ? 1 - S(0.034, 0.146, t)
+            : 0
+        b.plate.visible = weight > 0
+        b.plate.scale.set(1, weight, weight)
+      }
       // Trails consume this same local frame. Vesperport translates its
       // opaque and effects parents together after choosing a target.
       mesh.updateMatrix()
@@ -289,6 +536,7 @@ export function moonRig(scene, hands) {
     dispose() {
       root.removeFromParent()
       shape.dispose()
+      tread?.dispose()
       mat.dispose()
     },
   }

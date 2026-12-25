@@ -1,7 +1,7 @@
 import { prepareCurves, sampleCurve } from '../curves.js'
 import { clamp, smooth } from '../combat.js'
 import { breaks, hunt, lunarMoves } from './moves.js'
-const { sin, cos, PI, max, min } = Math
+const { sin, cos, PI, max } = Math
 // Local elbow and wrist vectors, followed by azimuth, elevation and forearm roll.
 const carry = [-0.62, -0.88, -0.24, -0.64, -0.69, 0.48, -83, -31, 12]
 const guard = [-0.6, -0.53, 0.35, -0.57, -0.21, 0.93, -56, 36, 18]
@@ -18,7 +18,28 @@ const cut = [-0.27, -0.24, 1, 0.55, -0.12, 1, 38, -4, 113]
 const cross = [-0.12, -0.23, 1, 0.9, -0.27, 0.61, 78, -16, 63]
 const push = [-0.71, -0.43, 0.37, -0.52, -0.15, 1, -23, 0, 67]
 const flight = [-0.89, -0.36, -0.51, -0.91, -0.34, -0.19, -110, -33, 59]
-function key(t, h, p, y, b, z, w, x, r, l, spin = 0, k = 0) {
+// Shoulder sweep, elevation, swivel, elbow hinge, forearm roll, wrist bias.
+// Keep the legacy direction channels for the other skeleton. Liora interpolates
+// these angles instead of solving two unrelated directions and a palm target.
+const joints = new Map([
+  [carry, [-10, -55, 9, 29, 27, 12]],
+  [guard, [12, -35, 23, 47, 20, 13]],
+  [reach, [57, -10, 19, 25, 8, 13]],
+  [high, [4, 54, 16, 22, -20, 12]],
+  [cock, [-27, 11, 37, 51, -5, 13]],
+  [open, [-14, -6, 11, 17, 0, 10]],
+  [stream, [-39, -22, 5, 17, 13, 9]],
+  [scoop, [-14, -39, 6, 26, 18, 12]],
+  [lift, [46, 17, 34, 39, -9, 12]],
+  [low, [53, -31, 1, 28, 4, 14]],
+  [fold, [20, -30, 39, 58, 8, 10]],
+  [cut, [57, -13, 13, 42, 0, 14]],
+  [cross, [64, -9, 9, 54, 6, 12]],
+  [push, [18, -28, 24, 31, 16, 13]],
+  [flight, [-29, -25, 10, 16, 18, 11]],
+])
+export const moonChannels = 39
+function key(t, h, p, y, b, z, w, x, r, l, spin = 0, k = 0, right = r, left = l) {
   return [
     t,
     [
@@ -39,6 +60,8 @@ function key(t, h, p, y, b, z, w, x, r, l, spin = 0, k = 0) {
       l[7],
       r[8],
       l[8],
+      ...joints.get(right),
+      ...joints.get(left),
     ],
   ]
 }
@@ -73,8 +96,8 @@ const tracks = {
     rest(0),
     key(0.103, -0.2, 26, 41, -16, -0.26, 0.27, -0.05, guard, cock, -52),
     key(0.203, 0.064, 29, 15, 18, 0.16, 0.155, 0.04, open, open, -188, 0.94),
-    key(0.314, -0.103, 25, -21, 21, 0.28, 0.25, 0.07, stream, low, -339, 0.12),
-    brace(0.423, -360),
+    key(0.314, -0.103, 25, -21, 21, 0.28, 0.25, 0.07, stream, low, -339, 0.12, stream, reach),
+    key(0.423, -0.259, 34, -35, 8, 0.29, 0.278, 0.083, scoop, fold, -360, 0, open, guard),
     rest(0.63, -360),
   ],
   rise: [
@@ -89,14 +112,14 @@ const tracks = {
     spread(0),
     key(0.084, -0.08, -13, 43, 25, -0.22, 0.18, -0.06, stream, high, 0, 0.87),
     key(0.193, -0.117, 35, -22, 16, 0.21, 0.18, 0.054, open, low, 0, 1.03),
-    key(0.302, -0.09, 27, -44, 9, 0.22, 0.22, 0.073, guard, cross, 0, 0.66),
+    key(0.302, -0.09, 27, -44, 9, 0.22, 0.22, 0.073, guard, cross, 0, 0.66, stream, cross),
     spread(0.49),
   ],
   helix: [
     spread(0),
-    key(0.104, -0.14, 31, -41, -21, -0.1, 0.17, -0.031, cock, fold, 87, 1),
+    key(0.104, -0.14, 31, -41, -21, -0.1, 0.17, -0.031, cock, fold, 87, 1, cock, scoop),
     key(0.246, -0.05, -8, 34, -26, 0.15, 0.185, 0.054, cut, open, 327, 0.59),
-    key(0.359, -0.073, -14, 46, 7, 0.2, 0.2, 0.041, lift, guard, 365, 1.14),
+    key(0.359, -0.073, -14, 46, 7, 0.2, 0.2, 0.041, lift, guard, 365, 1.14, lift, stream),
     spread(0.56, 360),
   ],
   relay: [
@@ -111,8 +134,8 @@ const tracks = {
     spread(0),
     key(0.164, -0.11, -17, -27, -7, 0.19, 0.2, 0.036, high, high, 0, 1.13),
     key(0.277, -0.041, 8, -11, -9, 0.16, 0.17, 0.06, open, open, 0, 0.55),
-    key(0.351, -0.187, 45, 16, 12, -0.19, 0.21, -0.05, low, cut, 0, 0.89),
-    key(0.478, -0.18, 36, 32, -14, -0.18, 0.24, -0.065, cross, fold, 0, 1.2),
+    key(0.351, -0.187, 45, 16, 12, -0.19, 0.21, -0.05, low, cut, 0, 0.89, low, open),
+    key(0.478, -0.18, 36, 32, -14, -0.18, 0.24, -0.065, cross, fold, 0, 1.2, cross, stream),
     spread(0.71),
   ],
   q: [
@@ -150,8 +173,8 @@ const tracks = {
   dive: [
     surf(0),
     key(0.147, -0.086, -23, -23, -12, 0.14, 0.18, 0.057, high, guard, 0, 0.94),
-    key(0.412, -0.087, 61, 9, 11, 0.12, 0.16, 0.024, low, stream, 0, 0.83),
-    key(0.56, -0.332, 53, 39, -14, -0.33, 0.31, -0.086, low, open),
+    key(0.412, -0.087, 61, 9, 11, 0.12, 0.16, 0.024, low, stream, 0, 0.83, lift, stream),
+    key(0.56, -0.332, 53, 39, -14, -0.33, 0.31, -0.086, low, open, 0, 0, lift, open),
     key(0.66, -0.287, 34, 51, -19, -0.36, 0.297, -0.096, cross, open),
     rest(0.96),
   ],
@@ -304,6 +327,10 @@ export function moonPose(g, p, run) {
       for (let i = 0; i < 6; i++) {
         p[i + 6] += (stream[i] - p[i + 6]) * run
         p[i + 12] += (flight[i] - p[i + 12]) * run
+        if (p.length >= moonChannels) {
+          p[i + 27] += (joints.get(stream)[i] - p[i + 27]) * run
+          p[i + 33] += (joints.get(flight)[i] - p[i + 33]) * run
+        }
       }
   }
   if (id === 'shot' && a.hand < 0) {
@@ -311,6 +338,11 @@ export function moonPose(g, p, run) {
       const x = p[i]
       p[i] = p[i + 6]
       p[i + 6] = x
+      if (p.length >= moonChannels) {
+        const angle = p[i + 21]
+        p[i + 21] = p[i + 27]
+        p[i + 27] = angle
+      }
     }
     p[2] *= -1
   }
@@ -325,7 +357,14 @@ export function moonPose(g, p, run) {
     }
   } else if (a?.air && id !== 'r' && id !== 'dive') p[19] = max(p[19], 0.56)
   if (id === 'q') p[1] -= a.pitch * 35 * sin((PI * t) / lunarMoves.q.length)
-  if (l.disc?.back) p[7] += 0.77 * smooth(0, 0.37, g.time - l.disc.back)
+  if (l.disc?.back) {
+    const catchWeight = smooth(0, 0.37, g.time - l.disc.back)
+    p[7] += 0.77 * catchWeight
+    if (p.length >= moonChannels) {
+      p[27] += 39 * catchWeight
+      p[28] += 43 * catchWeight
+    }
+  }
 }
 export function boardRoll(g) {
   const a = g.action
