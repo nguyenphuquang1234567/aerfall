@@ -2,6 +2,7 @@ node_modules/
 dist/
 work/record/
 work/veyra-clay-2k/bake/
+work/veyra-mixamo/build/
 **/__pycache__/
 .DS_Store
 *.mp4
