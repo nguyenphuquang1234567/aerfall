@@ -471,14 +471,14 @@ function motion(g, a, dt, before) {
     g.loft = (a.h + 0.75 * smooth(0, 0.14, t)) * (1 - smooth(0.15, 0.56, t))
   } else if (id === 'rise') {
     slide(g, a.dir, a.reach * step(0.083, 0.34))
-    g.loft = 1.52 * smooth(0.217, 0.54, t) + 0.3 * sin(PI * smooth(0.22, 0.721, t))
+    g.loft = 0.82 * smooth(0.217, 0.54, t) + 0.16 * sin(PI * smooth(0.22, 0.721, t))
   } else if (ground.includes(id) || aerial.includes(id)) {
     slide(g, a.dir, a.reach * step(0.049, m.hit[0] + 0.024))
     if (a.air) {
-      const goal = min(a.h, 1.47 + (g.field?.target?.airY || 0) + (g.field?.target?.hover || 0))
+      const goal = min(a.h, 0.82 + (g.field?.target?.airY || 0) + (g.field?.target?.hover || 0))
       g.loft =
         lerp(a.h, goal, smooth(0.012, 0.284, t)) +
-        (id === 'helix' ? 0.4 : 0.17) * sin(PI * smooth(0, m.cancel, t))
+        (id === 'helix' ? 0.2 : 0.09) * sin(PI * smooth(0, m.cancel, t))
     }
   }
   g.yaw = turn(g.yaw, a.dir, 1 - exp(-dt * (id === 'e' ? 26 : 21)))
