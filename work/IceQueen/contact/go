@@ -1,0 +1,5 @@
+B=/Applications/Blender.app/Contents/MacOS/Blender
+set -e
+file="../physics/Ice Queen - Dynamics.blend"
+src=$1;shift
+"$B" -b -t 5 --factory-startup --python-exit-code 1 "$file" -P src/$src.py -- "$@"
