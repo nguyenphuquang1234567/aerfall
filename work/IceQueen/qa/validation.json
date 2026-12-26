@@ -1,0 +1,148 @@
+{
+  "ok": true,
+  "pass": true,
+  "errors": [],
+  "warnings": [],
+  "ground_z": 0.0,
+  "zfighting": [],
+  "floating": [],
+  "back_to_back": [],
+  "enclosed": [],
+  "objects": {
+    "Body": {
+      "verts": 16465,
+      "faces": 15000,
+      "tris": 30000,
+      "ngons": 0,
+      "boundary_edges": 2924,
+      "nonmanifold_edges": 0,
+      "wire_edges": 0,
+      "loose_verts": 0,
+      "degenerate_faces": 0,
+      "zero_length_edges": 0,
+      "inconsistent_normals_edges": 0,
+      "duplicate_verts": 0,
+      "islands": 55,
+      "inside_out_islands": 0,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "materials": 1
+    },
+    "Hair": {
+      "verts": 15321,
+      "faces": 15000,
+      "tris": 30000,
+      "ngons": 0,
+      "boundary_edges": 630,
+      "nonmanifold_edges": 0,
+      "wire_edges": 0,
+      "loose_verts": 0,
+      "degenerate_faces": 0,
+      "zero_length_edges": 0,
+      "inconsistent_normals_edges": 0,
+      "duplicate_verts": 0,
+      "islands": 11,
+      "inside_out_islands": 0,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "materials": 1
+    },
+    "Head": {
+      "verts": 15336,
+      "faces": 15000,
+      "tris": 30000,
+      "ngons": 0,
+      "boundary_edges": 688,
+      "nonmanifold_edges": 0,
+      "wire_edges": 0,
+      "loose_verts": 0,
+      "degenerate_faces": 0,
+      "zero_length_edges": 0,
+      "inconsistent_normals_edges": 0,
+      "duplicate_verts": 0,
+      "islands": 13,
+      "inside_out_islands": 0,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "materials": 1
+    }
+  },
+  "checks": {
+    "eps_mm": 0.2,
+    "contact_tolerance_mm": 1,
+    "uv_evaluated": false
+  },
+  "parts": {
+    "Body": {
+      "task": "01a2b33b-b628-7735-8087-94317fde1f99",
+      "quad_faces": 15000,
+      "triangle_faces": 0,
+      "image_textures": 0,
+      "dimensions_m": [
+        1.5379526615142822,
+        0.5815590620040894,
+        1.4859143495559692
+      ],
+      "verts": 16465,
+      "uv_maps": 0
+    },
+    "Hair": {
+      "task": "01a2b33b-cccd-70ea-8dac-33c82525a52a",
+      "quad_faces": 15000,
+      "triangle_faces": 0,
+      "image_textures": 0,
+      "dimensions_m": [
+        0.7970202565193176,
+        0.5576646327972412,
+        0.849425733089447
+      ],
+      "verts": 15321,
+      "uv_maps": 0
+    },
+    "Head": {
+      "task": "01a2b33b-dfa3-7507-a346-34302f85ca88",
+      "quad_faces": 15000,
+      "triangle_faces": 0,
+      "image_textures": 0,
+      "dimensions_m": [
+        0.1839781105518341,
+        0.2005842924118042,
+        0.2328585386276245
+      ],
+      "verts": 15336,
+      "uv_maps": 0
+    }
+  },
+  "dimensions_m": [
+    1.537952721118927,
+    0.5842398852109909,
+    1.6996374130249023
+  ],
+  "overlaps": {
+    "Body Hair": {
+      "intersecting_face_pairs": 0,
+      "nearest_vertex_mm": 9.047447703778744
+    },
+    "Body Head": {
+      "intersecting_face_pairs": 57,
+      "nearest_vertex_mm": 0.11753585567930713,
+      "height_range_m": [
+        1.450798511505127,
+        1.4621435403823853
+      ]
+    },
+    "Hair Head": {
+      "intersecting_face_pairs": 0,
+      "nearest_vertex_mm": 0.4720720462501049
+    }
+  }
+}

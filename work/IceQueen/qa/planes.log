@@ -1,0 +1,139 @@
+Body near contacts 10
+detail 0 0 gap mm -0.1342 [-421.77   26.34 1318.63]
+detail 0 0 gap mm 0.1479 [ 309.13   30.19 1313.97]
+detail 0 0 gap mm 0.0912 [ 422.32   28.01 1313.8 ]
+detail 0 0 gap mm -0.0177 [ 421.73   26.36 1319.24]
+detail 0 0 gap mm 0.1389 [ 440.93   27.04 1315.93]
+detail 0 0 gap mm -0.1441 [ 442.96   26.03 1317.62]
+detail 0 0 gap mm -0.1432 [ 311.15   30.21 1311.41]
+detail 0 0 gap mm -0.1591 [ 311.15   30.21 1311.41]
+Body near contacts 1
+Body near contacts 0
+Body movement mm 0.14515662
+Head near contacts 84
+detail 0 0 gap mm -0.0752 [ -67.47  -77.8  1526.66]
+detail 12 0 gap mm 0.0091 [  30.18  -92.26 1501.87]
+detail 12 0 gap mm 0.0207 [  30.18  -92.26 1501.87]
+detail 12 0 gap mm 0.0011 [  30.18  -92.26 1501.87]
+detail 12 0 gap mm 0.1185 [  30.83  -92.71 1501.15]
+detail 12 0 gap mm 0.1182 [  30.83  -92.71 1501.15]
+detail 12 0 gap mm 0.1113 [  30.83  -92.71 1501.15]
+detail 12 0 gap mm 0.126 [  30.83  -92.71 1501.15]
+detail 12 0 gap mm -0.0066 [  32.17  -91.79 1501.52]
+detail 12 0 gap mm 0.0048 [  33.15  -91.29 1501.65]
+detail 12 0 gap mm 0.0017 [  33.15  -91.29 1501.65]
+detail 12 0 gap mm 0.0087 [  33.15  -91.29 1501.65]
+detail 0 0 gap mm 0.016 [  64.7   -80.33 1526.32]
+detail 0 0 gap mm 0.0508 [  68.3   -77.   1526.67]
+detail 0 12 gap mm -0.0591 [  34.38  -91.24 1501.16]
+detail 0 0 gap mm -0.0106 [  64.84  -80.16 1526.1 ]
+detail 0 0 gap mm -0.0228 [  64.84  -80.16 1526.1 ]
+detail 0 0 gap mm 0.0034 [  64.84  -80.16 1526.1 ]
+detail 0 0 gap mm -0.0124 [  64.84  -80.16 1526.1 ]
+detail 0 0 gap mm 0.0586 [ -68.03  -77.26 1526.93]
+detail 0 0 gap mm 0.0709 [ -68.03  -77.26 1526.93]
+detail 12 0 gap mm 0.0594 [  28.45  -93.25 1501.56]
+detail 12 0 gap mm 0.0581 [  28.45  -93.25 1501.56]
+detail 0 0 gap mm -0.0455 [  68.71  -76.48 1525.79]
+detail 0 0 gap mm 0.0569 [  69.96  -75.39 1526.39]
+detail 0 0 gap mm 0.0812 [  69.96  -75.39 1526.39]
+detail 0 0 gap mm 0.0669 [  69.96  -75.39 1526.39]
+detail 12 0 gap mm 0.0011 [  32.79  -91.54 1501.54]
+detail 12 0 gap mm 0.0002 [  32.79  -91.54 1501.54]
+detail 12 0 gap mm 0.0073 [  32.79  -91.54 1501.54]
+detail 12 0 gap mm 0.0569 [  34.33  -91.35 1501.16]
+detail 12 0 gap mm 0.064 [  34.33  -91.35 1501.16]
+detail 12 0 gap mm 0.0567 [  34.33  -91.35 1501.16]
+detail 12 0 gap mm 0.0499 [  34.33  -91.35 1501.16]
+detail 0 0 gap mm -0.0802 [  70.    -75.64 1526.89]
+detail 0 0 gap mm 0.0012 [ 2.70000e-01 -1.06030e+02  1.48429e+03]
+detail 0 0 gap mm -0.0009 [ 2.60000e-01 -1.06050e+02  1.48433e+03]
+Head near contacts 7
+Head near contacts 0
+Head movement mm 0.21723777
+Hair near contacts 19
+Hair near contacts 3
+Hair near contacts 0
+Hair movement mm 0.1437451
+{
+ "ok": true,
+ "pass": true,
+ "errors": [],
+ "warnings": [],
+ "ground_z": 0.0,
+ "zfighting": [],
+ "floating": [],
+ "back_to_back": [],
+ "enclosed": [],
+ "objects": {
+  "Body": {
+   "verts": 16463,
+   "faces": 15000,
+   "tris": 30000,
+   "ngons": 0,
+   "boundary_edges": 2918,
+   "nonmanifold_edges": 0,
+   "wire_edges": 0,
+   "loose_verts": 0,
+   "degenerate_faces": 0,
+   "zero_length_edges": 0,
+   "inconsistent_normals_edges": 0,
+   "duplicate_verts": 0,
+   "islands": 55,
+   "inside_out_islands": 0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": 1
+  },
+  "Head": {
+   "verts": 15336,
+   "faces": 15000,
+   "tris": 30000,
+   "ngons": 0,
+   "boundary_edges": 688,
+   "nonmanifold_edges": 0,
+   "wire_edges": 0,
+   "loose_verts": 0,
+   "degenerate_faces": 0,
+   "zero_length_edges": 0,
+   "inconsistent_normals_edges": 0,
+   "duplicate_verts": 0,
+   "islands": 13,
+   "inside_out_islands": 0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": 1
+  },
+  "Hair": {
+   "verts": 15321,
+   "faces": 15000,
+   "tris": 30000,
+   "ngons": 0,
+   "boundary_edges": 630,
+   "nonmanifold_edges": 0,
+   "wire_edges": 0,
+   "loose_verts": 0,
+   "degenerate_faces": 0,
+   "zero_length_edges": 0,
+   "inconsistent_normals_edges": 0,
+   "duplicate_verts": 0,
+   "islands": 11,
+   "inside_out_islands": 0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": 1
+  }
+ }
+}
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:21)
+
+Blender quit

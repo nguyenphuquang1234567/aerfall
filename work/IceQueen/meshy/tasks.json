@@ -1,0 +1,116 @@
+[
+  {
+    "part": "Body",
+    "request_id": "icequeen-body-01a2b334-5c48-7ed0-be1a-e9795f6c40fb",
+    "image_file": "references/Body.png",
+    "ai_model": "meshy-t3-preview",
+    "should_texture": false,
+    "topology": "quad",
+    "target_polycount": 15000,
+    "result": {
+      "ai_model": "meshy-t3-preview",
+      "created_at": 1798303366197,
+      "formats": [
+        "glb",
+        "fbx",
+        "obj",
+        "usdz",
+        "stl",
+        "3mf",
+        "blend"
+      ],
+      "model_type": "smart-topology",
+      "progress": 100,
+      "refinable": false,
+      "riggable": true,
+      "size": [
+        0.9995120167732239,
+        0.9692379832267761,
+        0.3950200080871582
+      ],
+      "status": "SUCCEEDED",
+      "task_id": "01a2b33b-b628-7735-8087-94317fde1f99",
+      "task_type": "image-to-3d",
+      "texturable": true,
+      "textured": false,
+      "topology": "quad",
+      "ui_enabled": true
+    }
+  },
+  {
+    "part": "Head",
+    "request_id": "icequeen-head-01a2b334-5c48-7ed0-be1a-e9795f6c40fb",
+    "image_file": "references/Head.png",
+    "ai_model": "meshy-t3-preview",
+    "should_texture": false,
+    "topology": "quad",
+    "target_polycount": 15000,
+    "result": {
+      "ai_model": "meshy-t3-preview",
+      "created_at": 1798303376733,
+      "formats": [
+        "glb",
+        "fbx",
+        "obj",
+        "usdz",
+        "stl",
+        "3mf",
+        "blend"
+      ],
+      "model_type": "smart-topology",
+      "progress": 100,
+      "refinable": false,
+      "riggable": true,
+      "size": [
+        0.7866219878196716,
+        0.9995120167732239,
+        0.9438480138778687
+      ],
+      "status": "SUCCEEDED",
+      "task_id": "01a2b33b-dfa3-7507-a346-34302f85ca88",
+      "task_type": "image-to-3d",
+      "texturable": true,
+      "textured": false,
+      "topology": "quad",
+      "ui_enabled": true
+    }
+  },
+  {
+    "part": "Hair",
+    "request_id": "icequeen-hair-01a2b334-5c48-7ed0-be1a-e9795f6c40fb",
+    "image_file": "references/Hair.png",
+    "ai_model": "meshy-t3-preview",
+    "should_texture": false,
+    "topology": "quad",
+    "target_polycount": 15000,
+    "result": {
+      "ai_model": "meshy-t3-preview",
+      "created_at": 1798303372044,
+      "formats": [
+        "glb",
+        "fbx",
+        "obj",
+        "usdz",
+        "stl",
+        "3mf",
+        "blend"
+      ],
+      "model_type": "smart-topology",
+      "progress": 100,
+      "refinable": false,
+      "riggable": true,
+      "size": [
+        0.9223639965057373,
+        0.9995120167732239,
+        0.5512700080871582
+      ],
+      "status": "SUCCEEDED",
+      "task_id": "01a2b33b-cccd-70ea-8dac-33c82525a52a",
+      "task_type": "image-to-3d",
+      "texturable": true,
+      "textured": false,
+      "topology": "quad",
+      "ui_enabled": true
+    }
+  }
+]

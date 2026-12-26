@@ -1,0 +1,148 @@
+{
+  "ok": true,
+  "pass": true,
+  "errors": [],
+  "warnings": [],
+  "ground_z": 0.0,
+  "zfighting": [],
+  "floating": [],
+  "back_to_back": [],
+  "enclosed": [],
+  "objects": {
+    "Head": {
+      "verts": 15359,
+      "faces": 15000,
+      "tris": 30000,
+      "ngons": 0,
+      "boundary_edges": 736,
+      "nonmanifold_edges": 0,
+      "wire_edges": 0,
+      "loose_verts": 0,
+      "degenerate_faces": 0,
+      "zero_length_edges": 0,
+      "inconsistent_normals_edges": 0,
+      "duplicate_verts": 0,
+      "islands": 13,
+      "inside_out_islands": 0,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "materials": 1,
+      "quads": 15000,
+      "triangular_faces": 0,
+      "uv": 0,
+      "textures": 0,
+      "same_layer_self_intersections": {
+        "0": 434,
+        "5": 7,
+        "8": 2,
+        "14": 4
+      }
+    },
+    "Body": {
+      "verts": 16488,
+      "faces": 15000,
+      "tris": 30000,
+      "ngons": 0,
+      "boundary_edges": 2972,
+      "nonmanifold_edges": 0,
+      "wire_edges": 0,
+      "loose_verts": 0,
+      "degenerate_faces": 0,
+      "zero_length_edges": 0,
+      "inconsistent_normals_edges": 0,
+      "duplicate_verts": 0,
+      "islands": 55,
+      "inside_out_islands": 0,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "materials": 1,
+      "quads": 15000,
+      "triangular_faces": 0,
+      "uv": 0,
+      "textures": 0,
+      "same_layer_self_intersections": {
+        "0": 256,
+        "5": 1,
+        "8": 13,
+        "7": 4,
+        "47": 1,
+        "48": 5
+      }
+    },
+    "Hair": {
+      "verts": 15373,
+      "faces": 15000,
+      "tris": 30000,
+      "ngons": 0,
+      "boundary_edges": 728,
+      "nonmanifold_edges": 0,
+      "wire_edges": 0,
+      "loose_verts": 0,
+      "degenerate_faces": 0,
+      "zero_length_edges": 0,
+      "inconsistent_normals_edges": 0,
+      "duplicate_verts": 0,
+      "islands": 14,
+      "inside_out_islands": 0,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "materials": 1,
+      "quads": 15000,
+      "triangular_faces": 0,
+      "uv": 0,
+      "textures": 0,
+      "same_layer_self_intersections": {
+        "1": 367,
+        "2": 1,
+        "8": 3,
+        "3": 21
+      }
+    }
+  },
+  "settings": {
+    "uv": false,
+    "eps_mm": 0.2,
+    "tol_mm": 1.0
+  },
+  "neck": {
+    "pairs": 48,
+    "gap_max_mm": 0.0,
+    "oppositely_wound_boundary_edges": 48,
+    "normal_deviation_max_degrees": 0.002558737682475585
+  },
+  "intersections": {
+    "Head / Body": {
+      "non_shared_face_pairs": 0,
+      "shared_vertex_contacts": 1
+    },
+    "Head / Hair": {
+      "non_shared_face_pairs": 0,
+      "shared_vertex_contacts": 0
+    },
+    "Body / Hair": {
+      "non_shared_face_pairs": 0,
+      "shared_vertex_contacts": 0
+    }
+  },
+  "fringe": {
+    "heights_reference_units": [
+      1155,
+      1160,
+      1165
+    ],
+    "center_clearance_mm": [
+      8.2475,
+      9.7724,
+      11.0645
+    ]
+  }
+}

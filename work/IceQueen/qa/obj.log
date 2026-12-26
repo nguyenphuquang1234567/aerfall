@@ -1,0 +1,11 @@
+00:00.246  blend            | Read blend: "/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/Ice Queen.blend"
+Head {'quad_faces': 15000, 'has_custom_normals': True, 'position_error_max_mm': 0.00012666328984778374, 'normal_deviation_p99_deg': 0.012400077873805334, 'normal_deviation_max_deg': 0.031170383662548352, 'uv_layers': 0, 'materials': 0}
+Body {'quad_faces': 15000, 'has_custom_normals': True, 'position_error_max_mm': 0.00011222437024116516, 'normal_deviation_p99_deg': 0.0017493911410267826, 'normal_deviation_max_deg': 0.006317771881225072, 'uv_layers': 0, 'materials': 0}
+Hair {'quad_faces': 15000, 'has_custom_normals': True, 'position_error_max_mm': 0.00012945383787155151, 'normal_deviation_p99_deg': 0.003659698561827111, 'normal_deviation_max_deg': 0.028670973747339453, 'uv_layers': 0, 'materials': 0}
+{'Body': 0, 'Head': 0}
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:21)
+OBJ import of 'Head.obj' took 8.64 ms
+OBJ import of 'Body.obj' took 10.22 ms
+OBJ import of 'Hair.obj' took 9.04 ms
+
+Blender quit

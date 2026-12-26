@@ -1,0 +1,65 @@
+/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/src/deliver.py:105: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  matte.use_nodes=True
+/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/src/deliver.py:43: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+  sc.world.use_nodes=True
+Body near contacts 10
+detail 0 0 gap mm -0.1344 [-418.98   26.34 1318.63]
+detail 0 0 gap mm 0.1479 [ 309.13   30.19 1313.97]
+detail 0 0 gap mm 0.0913 [ 419.43   28.01 1313.8 ]
+detail 0 0 gap mm -0.0179 [ 418.95   26.36 1319.24]
+detail 0 0 gap mm 0.1388 [ 436.34   27.04 1315.93]
+detail 0 0 gap mm -0.1441 [ 438.16   26.03 1317.62]
+detail 0 0 gap mm -0.1432 [ 311.15   30.21 1311.41]
+detail 0 0 gap mm -0.1591 [ 311.15   30.21 1311.41]
+Body near contacts 1
+Body near contacts 0
+Body movement mm 0.145023
+Head near contacts 84
+detail 0 0 gap mm -0.0752 [ -67.47  -77.8  1526.66]
+detail 12 0 gap mm 0.0091 [  30.18  -92.26 1501.87]
+detail 12 0 gap mm 0.0207 [  30.18  -92.26 1501.87]
+detail 12 0 gap mm 0.0011 [  30.18  -92.26 1501.87]
+detail 12 0 gap mm 0.1185 [  30.83  -92.71 1501.15]
+detail 12 0 gap mm 0.1182 [  30.83  -92.71 1501.15]
+detail 12 0 gap mm 0.1113 [  30.83  -92.71 1501.15]
+detail 12 0 gap mm 0.126 [  30.83  -92.71 1501.15]
+detail 12 0 gap mm -0.0066 [  32.17  -91.79 1501.52]
+detail 12 0 gap mm 0.0048 [  33.15  -91.29 1501.65]
+detail 12 0 gap mm 0.0017 [  33.15  -91.29 1501.65]
+detail 12 0 gap mm 0.0087 [  33.15  -91.29 1501.65]
+detail 0 0 gap mm 0.016 [  64.7   -80.33 1526.32]
+detail 0 0 gap mm 0.0508 [  68.3   -77.   1526.67]
+detail 0 12 gap mm -0.0591 [  34.38  -91.24 1501.16]
+detail 0 0 gap mm -0.0106 [  64.84  -80.16 1526.1 ]
+detail 0 0 gap mm -0.0228 [  64.84  -80.16 1526.1 ]
+detail 0 0 gap mm 0.0034 [  64.84  -80.16 1526.1 ]
+detail 0 0 gap mm -0.0124 [  64.84  -80.16 1526.1 ]
+detail 0 0 gap mm 0.0586 [ -68.03  -77.26 1526.93]
+detail 0 0 gap mm 0.0709 [ -68.03  -77.26 1526.93]
+detail 12 0 gap mm 0.0594 [  28.45  -93.25 1501.56]
+detail 12 0 gap mm 0.0581 [  28.45  -93.25 1501.56]
+detail 0 0 gap mm -0.0455 [  68.71  -76.48 1525.79]
+detail 0 0 gap mm 0.0569 [  69.96  -75.39 1526.39]
+detail 0 0 gap mm 0.0812 [  69.96  -75.39 1526.39]
+detail 0 0 gap mm 0.0669 [  69.96  -75.39 1526.39]
+detail 12 0 gap mm 0.0011 [  32.79  -91.54 1501.54]
+detail 12 0 gap mm 0.0002 [  32.79  -91.54 1501.54]
+detail 12 0 gap mm 0.0073 [  32.79  -91.54 1501.54]
+detail 12 0 gap mm 0.0569 [  34.33  -91.35 1501.16]
+detail 12 0 gap mm 0.064 [  34.33  -91.35 1501.16]
+detail 12 0 gap mm 0.0567 [  34.33  -91.35 1501.16]
+detail 12 0 gap mm 0.0499 [  34.33  -91.35 1501.16]
+detail 0 0 gap mm -0.0802 [  70.    -75.64 1526.89]
+detail 0 0 gap mm 0.0012 [ 2.70000e-01 -1.06030e+02  1.48429e+03]
+detail 0 0 gap mm -0.0009 [ 2.60000e-01 -1.06050e+02  1.48433e+03]
+Head near contacts 7
+Head near contacts 0
+Head movement mm 0.21723208
+Hair near contacts 5
+Hair near contacts 2
+Hair near contacts 0
+Hair movement mm 0.20242155
+Info: Saved as "Ice Queen.blend"
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:21)
+
+Blender quit

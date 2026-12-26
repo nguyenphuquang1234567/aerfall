@@ -1,0 +1,33 @@
+{
+  "Head": {
+    "quad_faces": 15000,
+    "has_custom_normals": true,
+    "position_error_max_mm": 0.00012666328984778374,
+    "normal_deviation_p99_deg": 0.012444727081856666,
+    "normal_deviation_max_deg": 0.031170383662548352,
+    "uv_layers": 0,
+    "materials": 0
+  },
+  "Body": {
+    "quad_faces": 15000,
+    "has_custom_normals": true,
+    "position_error_max_mm": 0.000109897053334862,
+    "normal_deviation_p99_deg": 0.0018063138734678529,
+    "normal_deviation_max_deg": 0.006298747235864484,
+    "uv_layers": 0,
+    "materials": 0
+  },
+  "Hair": {
+    "quad_faces": 15000,
+    "has_custom_normals": true,
+    "position_error_max_mm": 0.00012945468188263476,
+    "normal_deviation_p99_deg": 0.003661574887578197,
+    "normal_deviation_max_deg": 0.02690201242199122,
+    "uv_layers": 0,
+    "materials": 0
+  },
+  "hair_intersections": {
+    "Body": 0,
+    "Head": 0
+  }
+}
