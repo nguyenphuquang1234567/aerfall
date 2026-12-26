@@ -1,6 +1,7 @@
 import { Vector3 as V, Quaternion as Q, Euler, Matrix4 } from 'three'
 import { clamp, lerp, smooth, turn } from '../combat.js'
 import { moonChannels } from './pose.js'
+import { ground, aerial, lunarMoves } from './moves.js'
 
 const { PI, sin, cos, sqrt, acos, max, exp } = Math
 const rad = PI / 180
@@ -106,6 +107,9 @@ export function moonBody(nodes) {
     const a = g.action,
       id = a?.id,
       t = a?.t || 0
+    const planted = ground.includes(id)
+    const striking = planted || aerial.includes(id)
+    const move = striking && lunarMoves[id]
     const first = then < 0 || then > g.time || g.time - then > 0.18
     then = g.time
     const track = (i, target, rate, k = 32) => {
@@ -123,15 +127,15 @@ export function moonBody(nodes) {
     const phase = (g.gait.phase - 0.32) * 2 * PI
     const transfer =
       id === 'a'
-        ? step(t, 0.04, 0.226)
+        ? step(t, 0.024, 0.16)
         : id === 'b'
-          ? step(t, 0.066, 0.236)
+          ? step(t, 0.034, 0.19)
           : id === 'c'
-            ? step(t, 0.075, 0.251)
+            ? step(t, 0.059, 0.224)
             : id === 'd'
-              ? step(t, 0.09, 0.338)
+              ? step(t, 0.09, 0.304)
               : id === 'rise'
-                ? step(t, 0.14, 0.342)
+                ? step(t, 0.12, 0.249)
                 : id === 'q'
                   ? step(t, 0.074, 0.263)
                   : id === 'dash'
@@ -149,13 +153,37 @@ export function moonBody(nodes) {
     const rim = id === 'r' ? smooth(6.13, 6.57, t) * (1 - smooth(9.34, 9.8, t)) : 0
     const air = (1 - board) * (1 - rim)
     const tuck = track(19, clamp(p[19] + 0.16 * smooth(0.08, 0.5, g.loft)) * air, 7, 26) * air
-    const bend = track(1, lerp(p[1] * 0.74, 14, gait), 388)
-    const twist = track(2, lerp(p[2] * 0.77, 9 * sin(phase), gait), 714)
+    const bend = track(1, lerp(p[1] * (striking ? 0.89 : 0.74), 14, gait), striking ? 612 : 388)
+    const twist = track(
+      2,
+      lerp(p[2] * (striking ? 0.94 : 0.77), 9 * sin(phase), gait),
+      striking ? 1060 : 714,
+    )
     const bank = track(3, lerp(p[3] * 0.68, -4 * cos(phase), gait), 394)
-    const shift = track(20, lerp(p[20] * 0.74, 0.02 * cos(phase), gait), 1.12)
-    const stride = track(4, lerp(lerp(p[4] * 0.73, 0.105, rim), 0.322, board), 2.78, 24)
+    const shift = track(20, lerp(p[20] * 0.74, 0.02 * cos(phase), gait), striking ? 1.95 : 1.12)
+    const stride = track(
+      4,
+      lerp(lerp(p[4] * 0.73, 0.105, rim), 0.322, board),
+      planted ? 4.12 : 2.78,
+      planted ? 52 : 24,
+    )
     const width = track(5, lerp(lerp(lerp(p[5] * 0.89, 0.13, rim), 0.18, board), 0.12, gait), 1.1)
-    const drop = track(0, lerp(p[0] * 0.76, -0.092 - 0.034 * sin(2 * phase), gait), 1.55)
+    const drop = track(
+      0,
+      lerp(p[0] * 0.76, -0.092 - 0.034 * sin(2 * phase), gait),
+      striking ? 2.81 : 1.55,
+      striking ? 48 : 32,
+    )
+    // Transfer the pelvis over the planted boot before the palm arrives.
+    // Keep this travel inside the IK solve, separate from gameplay reach.
+    const contact = move ? move.hit[0] : 0
+    const lunge =
+      planted && id !== 'd'
+        ? -0.064 * step(t, 0, contact - 0.045) +
+          0.113 * smooth(contact - 0.125, contact, t) * (1 - smooth(contact + 0.033, move.cancel, t))
+        : 0
+    const lean = track(24, lunge, 2.85, 54)
+    const belt = track(25, twist, 850, 23)
     const target = p[18] * rad
     // Keep the authored direction through multi-turn attacks. Only unwrap
     // the residual heading at the boundary between two actions.
@@ -169,7 +197,9 @@ export function moonBody(nodes) {
     hips.position.copy(hips.basePos)
     hips.position.x += shift * 100
     hips.position.y += drop * 100
-    hips.quaternion.setFromAxisAngle(Y, twist * rad * 0.34)
+    hips.position.z += lean * 100
+    const lead = striking ? (twist - belt) * 0.21 : 0
+    hips.quaternion.setFromAxisAngle(Y, (twist * 0.34 + lead) * rad)
     for (const n of spine)
       n.quaternion.setFromEuler(euler.set((bend * rad) / 3, twist * rad * 0.22, (bank * rad) / 3, 'YXZ'))
     nodes.neck.quaternion.setFromEuler(
@@ -186,7 +216,7 @@ export function moonBody(nodes) {
       const open = s === 1 ? leftOpening : rightOpening
       for (let i = 0; i < 6; i++) {
         const sway = i === 0 ? s * 10 * sin(phase) * gait - open : 0
-        track(at + i, p[at + i] + sway, rates[i], 49)
+        track(at + i, p[at + i] + sway, striking && !i ? 1250 : rates[i], 49)
       }
       arm(side)
       side.thigh.getWorldPosition(hip)

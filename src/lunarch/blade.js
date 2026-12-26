@@ -277,11 +277,11 @@ export function steel() {
   return new T.ShaderMaterial({
     side: T.DoubleSide,
     vertexColors: true,
-    uniforms: { heat: { value: 0 } },
-    vertexShader: `varying vec3 tint,N,V;void main(){
+    uniforms: { heat: { value: 0 }, light: { value: new T.Vector3() } },
+    vertexShader: `varying vec3 tint,N,V,blade;void main(){
  vec4 p=modelViewMatrix*vec4(position,1.);
- tint=color;N=normalMatrix*normal;V=-p.xyz;gl_Position=projectionMatrix*p;}`,
-    fragmentShader: `varying vec3 tint,N,V;uniform float heat;
+ blade=position;tint=color;N=normalMatrix*normal;V=-p.xyz;gl_Position=projectionMatrix*p;}`,
+    fragmentShader: `varying vec3 tint,N,V,blade;uniform float heat;uniform vec3 light;
  void main(){
  vec3 n=normalize(N+1.e-5),v=normalize(V+1.e-5);
  vec3 r=reflect(-v,n);
@@ -292,6 +292,24 @@ export function steel() {
  base+=vec3(.21,.35,.51)*(edge*edge+line*.55)*(.4+.6*silver);
  base+=red*vec3(1.,.027,.014)*(.088+heat*.64);
  base+=heat*silver*vec3(.43,.49,.63);
+ if(light.x+light.z>0.){
+   float radius=length(blade.xy);
+   float bevel=smoothstep(.54,.67,radius);
+   float crossLight=r.x*.7+r.y*.27-abs(blade.x+.036)*1.8;
+   float grain=sin(radius*6143.+11.*crossLight)*.12;
+   grain*=1.-smoothstep(.00025,.001,fwidth(radius));
+   float flare=exp(-abs(abs(blade.x)-light.y*.68)*44.)*smoothstep(.02,.23,light.y);
+   float bronze=smoothstep(.42,.95,bevel+.058*grain);
+   vec3 sky=vec3(.018,.011,.025)+vec3(.26,.236,.23)*line*(.12+.79*silver);
+   sky*=.64+.28*bevel+.08*grain;
+   sky+=vec3(.37,.002,.015)*red;
+   sky+=mix(vec3(.08,.104,.127),vec3(.57,.52,.47),smoothstep(-.35,.46,crossLight+bevel*.41))*silver*bronze;
+   sky+=vec3(.41,.017,.012)*bevel*heat;
+   sky+=vec3(1.98,.88,.35)*flare*(.04+.74*bronze+.39*red);
+   sky+=vec3(.87,.035,.023)*smoothstep(.64,.666,radius)*light.x*(1.-light.y)*.35;
+   base=mix(base,sky,light.x);
+   base+=vec3(.69,.027,.018)*light.z*(.81*red+.66*bronze);
+ }
  gl_FragColor=vec4(base,1.);}`,
   })
 }

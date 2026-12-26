@@ -508,10 +508,19 @@ export function makeHero(
           prop.visible = k > 0.005
         }
       } else if (g.sword) blade.sword.visible = true
-      const gust =
-        (a?.hammer || a?.staff || a?.twin || a?.bow) && a.id !== 'dash'
-          ? smooth(0, 0.24, a.t) * (1 - smooth(g.moves[a.id].hit.at(-1), g.moves[a.id].length, a.t))
+      const lunarGust =
+        g.lunar && a?.lunar
+          ? a.id === 'r'
+            ? smooth(5.35, 7.28, a.t) * (1 - smooth(9.76, 10.88, a.t))
+            : g.moves[a.id].hit.length
+              ? 0.61 * (1 - smooth(0.018, 0.146, Math.abs(a.t - g.moves[a.id].hit[0])))
+              : 0
           : 0
+      const gust =
+        lunarGust +
+        ((a?.hammer || a?.staff || a?.twin || a?.bow) && a.id !== 'dash'
+          ? smooth(0, 0.24, a.t) * (1 - smooth(g.moves[a.id].hit.at(-1), g.moves[a.id].length, a.t))
+          : 0)
       const returnStroke =
         a?.hammer && a.id === 'r'
           ? smooth(3.943, a.move.hit.at(-1), a.t) * (1 - smooth(4.041, 4.45, a.t))

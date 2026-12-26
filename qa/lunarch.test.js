@@ -10,6 +10,8 @@ import { moonRig, fingerWeight } from '../src/lunarch/rig.js'
 import { grip, radius } from '../src/lunarch/blade.js'
 import { flightHeight } from '../src/lunarch/state.js'
 import { lunarShot } from '../src/lunarch/camera.js'
+import { lunarFX } from '../src/lunarch/fx.js'
+import { history } from '../src/lunarch/sumi.js'
 import { Group, Vector3 } from 'three'
 
 function setup(Mode = Combat) {
@@ -451,4 +453,96 @@ test('A missed shot or air throw earns no energy or momentum. Swapping clears pr
   assert.ok(g.cd.q > 4.1)
   assert.equal(g.moon.energy, 0)
   assert.equal(g.moon.momentum, 0)
+})
+
+test('The stroke follows a curved arc in seconds and never bridges a pause, reset or teleport', () => {
+  for (const hz of [30, 60, 120, 360]) {
+    const h = history(5)
+    const v = new Vector3()
+    for (let i = 0; i <= 8; i++) h.push(i / hz, v.set(i, i * i * 0.25, 0))
+    // Hit-stop and screenshots may send the same pose more than once.
+    assert.ok(Math.abs(h.push(8 / hz, v) - 4 / hz) < 1e-8)
+    for (const t of [6.5, 5, 5.5, 6, 5.25]) {
+      h.at(t / hz, v)
+      assert.ok(v.distanceTo(new Vector3(t, t * t * 0.25, 0)) < 1e-6)
+    }
+    assert.equal(h.push(9 / hz, v.set(45, 0, 0)), 0)
+    assert.equal(h.push(0, v), 0)
+    assert.equal(h.push(0.3, v), 0)
+    h.reset()
+    assert.equal(h.push(0.31, v), 0)
+  }
+})
+
+test('Liora drives the sharpened rim into the floor on the R damage frame', () => {
+  const { g } = setup()
+  const rig = moonRig(new Group(), [new Group(), new Group()], new Group())
+  g.press('r')
+  g.action.stage = 1.32
+  const p = new Vector3()
+  function clearance(t) {
+    g.action.t = g.time = t
+    rig.place(g)
+    let floor = Infinity
+    for (const { mesh } of rig.halves) {
+      const vertices = mesh.geometry.getAttribute('position')
+      for (let i = 0; i < vertices.count; i++) {
+        p.fromBufferAttribute(vertices, i).applyMatrix4(mesh.matrix)
+        floor = Math.min(floor, p.y)
+      }
+    }
+    return floor
+  }
+  assert.ok(clearance(impact - 0.09) > 0.75)
+  const y = clearance(impact)
+  assert.ok(y < 0 && y > -0.09, 'rim at ' + y + ' m')
+  rig.dispose()
+})
+
+test('Switching out of a ride or a split moon cannot leave a stroke on the next weapon', () => {
+  for (const touch of [false, true]) {
+    const fxScene = new Group()
+    const rig = moonRig(new Group(), [new Group(), new Group()], new Group())
+    const fx = lunarFX(fxScene, { touch, reduced: touch }, rig)
+    const active = () => {
+      const names = []
+      fxScene.traverseVisible((o) => {
+        if (!o.isMesh) return
+        assert.ok(o.geometry.attributes.position.array.every(Number.isFinite), o.name)
+        names.push(o.name)
+      })
+      return names
+    }
+    for (const id of ['f', 'r']) {
+      const { g } = setup()
+      g.press(id)
+      let t = 0
+      function advance(end) {
+        while (t < end) {
+          t += 1 / 60
+          g.tick(1 / 60, 0, 0)
+          rig.place(g)
+          fx.update(g)
+        }
+        return active()
+      }
+      if (id === 'f') {
+        assert.ok(advance(0.8).includes('Gravity Waltz • bow wave'))
+        g.press('dash')
+        assert.ok(advance(1.036).includes('Gravity Waltz • bow wave'))
+      } else {
+        assert.equal(advance(9.4).filter((name) => name.startsWith('Lunar • umbra ')).length, 2)
+        assert.ok(advance(10.68).includes('Lunar • cleft'))
+      }
+      fx.reset()
+      assert.deepEqual(active(), [])
+      const idle = setup().g
+      rig.place(idle)
+      fx.update(idle)
+      assert.deepEqual(active(), [])
+    }
+    fx.dispose()
+    assert.equal(fxScene.children.length, 0)
+    rig.dispose()
+  }
 })

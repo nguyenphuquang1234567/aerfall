@@ -245,10 +245,16 @@ export function moonRig(scene, hands, carrier) {
           // the plane of the wheel clears the falling rider before folding.
           const leave = S(9.54, 10.19, t)
           center.lerp(target.copy(base).add(offset.set(0, -0.664 * scale - 0.008, 0)), 1 - leave)
-          const gap = span(t, 9.46, 9.97, 11.8, 12.16)
-          center.x += sin(a.stage) * gap * 1.86
-          center.z += cos(a.stage) * gap * 1.86
-          angle(rotation, a.stage, 0, -fall * leave * PI * 1.53 - drop * 2.6 - 6.3 * fold)
+          // Seat the middle of the sharpened arc, not the open latch, in
+          // the floor at the damage marker. Keep the rider clear on exit.
+          const seat = span(t, 10.02, impact, impact + 0.13, 11.04)
+          const gap = span(t, 9.46, 9.97, 11.8, 12.16) * 1.86 - 0.64 * seat
+          center.x += sin(a.stage) * gap
+          center.z += cos(a.stage) * gap
+          // At full scale the forged bevel sits 13.2 cm inside the nominal
+          // radius and the hub is 14 cm above that nominal contact height.
+          center.y -= (0.298 + (f?.elevation || 0)) * seat
+          angle(rotation, a.stage, 0, -fall * leave * tau - drop * 2.6 - 6.3 * fold)
         }
         returning = S(11.85, 12.263, t)
       }
@@ -306,6 +312,12 @@ export function moonRig(scene, hands, carrier) {
                 : 0
     }
     mat.uniforms.heat.value = 0.61 * hot + (0.09 * l.momentum) / 100
+    // Reflected moonlight travels from the two latches towards the saddle.
+    mat.uniforms.light.value.set(
+      id === 'r' ? span(t, 5.14, 6.34, 10.6, 11.77) : 0,
+      id === 'r' ? 1 - S(6.65, 8.12, t) : 0,
+      board ? S(0.25, 0.41, 5 - l.flight) : 0,
+    )
     const lead = id === 'd' || (id === 'e' && t > 1.225) ? 1 : 0
     const leadHand = hands[lead]
     leadHand.getWorldQuaternion(closed).multiply(swing.setFromAxisAngle(axis, -PI * 0.5))
@@ -422,9 +434,12 @@ export function moonRig(scene, hands, carrier) {
         const w = span(t, 1.89, 2.209, 4.797, 5.39)
         const cycle = (t - 2) / 0.57
         const u = clamp(cycle - original, 0, 5)
-        const plunge = sin(PI * clamp(((u % 2) - 0.28) / 0.82)) ** 2
+        const pass = clamp(((u % 2) - 0.28) / 0.82)
+        const plunge = sin(PI * pass) ** 2
         scale = 1 + w * 0.95 + (carrier ? S(5.27, 6.64, t) * (15 / radius - 1) : 0)
-        const range = (1 - plunge) * (6.4 + sin(4 * t + j))
+        // Cut through the target instead of retracing the downward path.
+        const sweep = carrier ? sin(tau * pass) * sin(PI * pass) : 0
+        const range = (1 - plunge) * (6.4 + sin(4 * t + j)) + 4.22 * sweep
         target
           .set(
             sign * range,
@@ -471,6 +486,14 @@ export function moonRig(scene, hands, carrier) {
         if (carrier) b.pass(mesh.quaternion, swing, S(0.085, 0.573, recall), a)
         else mesh.quaternion.slerp(swing, recall)
         if (carrier) {
+          // Pass the open side over the glove before seating the handle.
+          // A lateral catch otherwise drags the tip through the fingers.
+          local.set(1, 0, 0).applyQuaternion(mesh.quaternion)
+          const lateral = Math.abs(palm.dot(local) - mesh.position.dot(local))
+          local.set(0, 1, 0).applyQuaternion(mesh.quaternion)
+          const clearance = grip - 0.48 * S(0.069, 0.353, lateral)
+          const inside = palm.dot(local) - mesh.position.dot(local) - clearance
+          mesh.position.addScaledVector(local, max(0, inside) * (1 - S(0.113, 0.226, recall)))
           const n = local.set(0, 0, 1).applyQuaternion(mesh.quaternion)
           mesh.position.y = max(
             mesh.position.y,

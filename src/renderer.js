@@ -368,9 +368,12 @@ export function pipeline(renderer, scene, effects, camera) {
     col=mix(col,mix(ink,vec3(1.15,.008,.018),dye),verdict);
   }
   if(lunation.z>.001){
-    float ink=smoothstep(.052,.39,dot(col,vec3(.27,.66,.07)));
-    vec3 freeze=mix(vec3(.019,.002,.015),vec3(1.54,1.46,1.3),ink);
-    col=mix(col,mix(freeze,vec3(1.5,.004,.018),smoothstep(.13,.48,col.r-col.g*1.67)),lunation.z);
+    float light=dot(col,vec3(.24,.68,.08));
+    float red=smoothstep(.055,.37,col.r-col.g*1.43);
+    vec3 ink=mix(vec3(.009,.003,.017),vec3(.31,.34,.46),smoothstep(.087,.41,light));
+    ink=mix(ink,vec3(.76,.002,.021),red);
+    vec3 edge=mix(ink,vec3(1.26,1.08,1.04),smoothstep(.46,.85,light));
+    col=mix(col,edge,lunation.z);
   }
   col=max(vec3(0.),col);
   vec3 over=max(vec3(0.),col-.77);
@@ -666,7 +669,7 @@ export function pipeline(renderer, scene, effects, camera) {
         (fulmenHit && !incoming ? 0 : 1 - smooth(0, 0.085, age)) *
         (reduced || cast?.funeral || cast?.moth
           ? 0.026
-          : (g.staff || g.hammer || (g.bow && t)) && !incoming
+          : (g.staff || g.hammer || (g.bow && t) || g.lunar) && !incoming
             ? 0.055
             : cast
               ? 0.1
