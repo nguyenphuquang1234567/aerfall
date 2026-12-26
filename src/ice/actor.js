@@ -70,22 +70,27 @@ export function queen(scene, model) {
       let stroke = 0
       for (const at of a.beats) stroke += gate(t, at - 0.26, at + 0.045, at + 0.08, at + 0.57)
       const alt = 1 - 2 * s(a.beats[0] - 0.06, a.beats[0] + 0.55, t)
-      if (id === 'whale') {
-        const soar = gate(t, 1.6, 3.32, 5.1, 6.02)
-        L = tension * (0.54 + 0.63 * soar - 0.26 * stroke)
-        R = tension * (0.88 - 0.46 * soar - 0.35 * stroke)
-        Y = 0.34 * tension - 0.52 * soar
-        B = 0.26 * tension
-        A = 0.34 * tension
-        H = 0.35 * tension + 0.81 * soar
-        P = -0.15 * soar + 0.19 * stroke
-      } else if (id === 'sun') {
-        const grip = gate(t, 4.42, 5.92, 7.79, 8.34)
-        L = R = tension * (0.89 + 0.15 * sin(t) - 0.3 * grip - 0.39 * stroke)
-        A = tension * (0.15 + 0.92 * grip)
-        B = 0.33 * tension - 0.28 * grip
-        H = 0.91 * tension + 0.23 * grip
-        P = tension * -0.12 + 0.37 * stroke + 0.15 * grip
+      if (id === 'ballet') {
+        const fan = gate(t, 0.45, 1.33, 9.06, 9.78)
+        const jump = gate(t, 8.8, 10.29, 10.43, 10.99)
+        const swish = sin(3.72 * t - 0.84)
+        L = 0.67 * tension + 0.28 * fan + 0.19 * swish * fan - 0.31 * stroke
+        R = 0.21 * tension + 0.71 * fan - 0.19 * swish * fan + 0.86 * jump - 0.22 * stroke
+        A = 0.34 * tension + 0.26 * stroke
+        B = 0.29 * tension
+        Y = tension * (0.27 * swish + 0.21 * jump)
+        H = 0.64 * fan + 0.48 * tension + 0.22 * swish * fan + 2.51 * jump
+        P = -0.12 * tension + 0.23 * stroke
+      } else if (id === 'midnight') {
+        const order = gate(t, 0.75, 1.63, 9.56, 10.22)
+        const toll = gate(t, 9.48, 10.42, 10.49, 11)
+        L = tension * (0.87 - 0.52 * stroke + 0.093 * sin(3 * t))
+        R = tension * (0.21 + 0.61 * order + 0.94 * toll - 0.24 * stroke)
+        B = tension * (0.18 + 0.28 * order)
+        Y = 0.23 * order * sin(t * 2.41)
+        A = 0.58 * tension - 0.27 * order + 0.21 * stroke
+        H = order * (1.25 + 0.24 * sin(3 * t)) - 0.29 * stroke * order + 1.85 * toll
+        P = -0.14 * order + 0.36 * stroke - 0.15 * toll
       } else if (id === 'needles') {
         L = 0.82 * tension - 0.32 * stroke
         R = 0.22 * tension + 0.28 * stroke
@@ -141,7 +146,21 @@ export function queen(scene, model) {
         sign * 0.23 * sin(f.clock * 3.1) * w,
       )
     }
-    root.rotation.y = f.yaw
+    if (id === 'ballet') {
+      const turn =
+        gate(t, 1.04, 1.62, 2.2, 2.74) +
+        gate(t, 4.95, 5.67, 6.23, 6.78) +
+        gate(t, 8.94, 9.65, 10.41, 11.13)
+      const tuck = gate(t, 2.16, 3.66, 5.1, 5.73) + gate(t, 6.5, 7.82, 8.84, 9.41)
+      rotate('LeftUpLeg', -0.28 * turn + 0.08 * tuck, 0, 0.096 * turn)
+      rotate('LeftLeg', 0.58 * turn, 0, 0)
+      rotate('LeftFoot', 0.17 * turn, 0, 0)
+      rotate('RightUpLeg', -0.18 * tuck, 0, -0.065 * tuck)
+      rotate('RightLeg', 0.43 * tuck, 0, 0)
+      rotate('RightFoot', 0.19 * turn + 0.11 * tuck, 0, 0)
+    }
+    const pirouette = id === 'ballet' ? s(1.32, 2.46, t) + s(5.36, 6.51, t) + s(9.33, 10.62, t) : 0
+    root.rotation.y = f.yaw + 2 * PI * pirouette
     root.position.y = hover + 0.57 * lift + 0.025 * (1 + sin(f.clock * 2.7)) * (hover + lift)
     root.visible = !cam.reverseAngle && fallen < 0.999
     root.updateMatrixWorld(true)
@@ -153,5 +172,5 @@ export function queen(scene, model) {
     dye.flash.value = 0.68 * exp(-15 * (f.clock - f.hitAt))
     dye.shade.value = night * 0.11
   }
-  return { pose, root, left, right, face }
+  return { pose, root, left, right, face, back: bones.Spine2 }
 }

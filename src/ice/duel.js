@@ -1,9 +1,9 @@
-import { BossRift, Theatre } from '../rift/duel.js'
+import { BossRift, Theatre, rim } from '../rift/duel.js'
 import { smooth, turn } from '../combat.js'
 
 const { sin, cos, atan2, abs, hypot, max, min } = Math
 export const iceClips =
-  'field needles strike snap maw bloom petal calve call surge plunge sun grip collapse dust'
+  'field needles strike snap maw bloom petal calve grip dust porcelain pinion skate scythe pirouette mirror chime ratchet vault pillar abyss midnight glide flurry cutglass pendulum ruin'
     .split(' ')
     .map((k) => 'iq_' + k)
 const cue = (g, k, volume, rate = 1, pan = 0) => g.emit('cue', ['iq_' + k, volume, rate, pan])
@@ -52,43 +52,64 @@ export const iceMoves = {
     hit: 'calve',
     cast: 'grip',
   },
-  whale: {
-    name: 'The Sea Remembers',
+  ballet: {
+    name: 'Mirrorblade Ballet',
     ultimate: true,
-    cue: 'Leave the breach',
-    tells: [1.32, 3.05, 5.58],
-    beats: [3.05, 5.58, 7.48],
-    length: 9.54,
-    power: [2480, 3120, 3450],
-    forces: [0.68, 0.82, 0.94],
-    cast: 'call',
-    hit: 'plunge',
+    cue: 'Dodge the skate cuts',
+    tells: [2.06, 3.51, 5.24, 6.48, 8.25, 9.37],
+    beats: [3.48, 5.21, 6.45, 8.22, 9.34, 10.78],
+    length: 12,
+    power: [1630, 1590, 1980, 1810, 1880, 2860],
+    forces: [0.43, 0.5, 0.68, 0.52, 0.64, 0.98],
+    cast: 'porcelain',
+    hit: ['scythe', 'cutglass', 'mirror', 'scythe', 'cutglass', 'mirror'],
     sounds: [
-      [1.72, 'grip', 0.51, 0.88],
-      [2.62, 'surge', 0.63],
-      [4.06, 'call', 0.52, 1.48],
-      [6.52, 'surge', 0.48, 1.19],
-      [7.63, 'dust', 0.45],
+      [0.61, 'pinion', 0.77],
+      [1.42, 'porcelain', 0.52, 1.42],
+      [2.18, 'glide', 0.52, 0.9, -0.65],
+      [2.73, 'flurry', 0.44, 0.86, -0.26],
+      [3.75, 'glide', 0.56, 1.03, 0.65],
+      [4.53, 'skate', 0.4, 1.24, 0.45],
+      [5.18, 'pirouette', 0.34, 1.02],
+      [6.08, 'skate', 0.57, 1.29],
+      [6.71, 'glide', 0.49, 1.1, 0.53],
+      [7.27, 'flurry', 0.41, 1.17, 0.28],
+      [8.4, 'glide', 0.56, 1.36, -0.53],
+      [8.84, 'skate', 0.36, 1.41, -0.2],
+      [9.43, 'pinion', 0.63, 1.42],
+      [9.52, 'pirouette', 0.35, 1.22],
+      [10.18, 'flurry', 0.5, 0.78],
+      [10.81, 'calve', 0.49, 1.32],
+      [11.13, 'porcelain', 0.58, 0.89],
     ],
   },
-  sun: {
-    name: 'The Last Sunrise',
+  midnight: {
+    name: 'The Thirteenth Hour',
     ultimate: true,
-    cue: 'Step away from the palms',
-    tells: [1.45, 3.35, 5.86],
-    beats: [3.35, 5.86, 8.12],
-    length: 10.45,
-    power: [2140, 2940, 4090],
-    forces: [0.54, 0.79, 1.01],
-    cast: 'sun',
-    hit: 'collapse',
+    cue: 'Cross to the blue tile',
+    tells: [2.32, 4.08, 5.58, 7, 8.34, 9.6],
+    beats: [4.05, 5.55, 6.97, 8.31, 9.57, 10.86],
+    length: 12,
+    power: [2020, 1840, 1870, 1930, 2020, 3270],
+    forces: [0.58, 0.51, 0.56, 0.65, 0.74, 1.02],
+    cast: 'chime',
+    hit: ['pillar', 'pillar', 'cutglass', 'pillar', 'pillar', 'midnight'],
     sounds: [
-      [1.58, 'maw', 0.62, 0.86],
-      [3.68, 'sun', 0.46, 0.9],
-      [4.36, 'grip', 0.69],
-      [6.06, 'bloom', 0.41, 0.76],
-      [7.03, 'needles', 0.42, 0.67],
-      [8.35, 'dust', 0.63, 0.85],
+      [0.76, 'ratchet', 0.62, 0.87],
+      [1.07, 'vault', 0.67, 1.06],
+      [2.32, 'ratchet', 0.54, 1.2, -0.36],
+      [3.84, 'chime', 0.46, 1.4],
+      [4.25, 'ratchet', 0.55, 1.27, 0.32],
+      [5.77, 'ratchet', 0.47, 1.55, -0.26],
+      [6.35, 'pendulum', 0.61, 1.08],
+      [6.99, 'snap', 0.64, 0.82],
+      [7.15, 'ratchet', 0.55, 1.42, 0.34],
+      [8.33, 'chime', 0.43, 1.12],
+      [8.45, 'abyss', 0.58, 1.09],
+      [9.66, 'ratchet', 0.64, 0.73],
+      [10.86, 'ruin', 0.86, 1.12],
+      [11.07, 'chime', 0.39, 0.78],
+      [11.07, 'dust', 0.61, 1.06],
     ],
   },
 }
@@ -97,13 +118,15 @@ const decks = [
   ['bloom', 'calve', 'needles', 'maw'],
   ['calve', 'maw', 'needles', 'bloom'],
 ]
-// Ellipses and oriented boxes are shared by the floor shader, the casts and the hit test.
+// Coordinates in the warning shader and hit test share a frame. Skate cuts bend in local metres.
 // Each tell takes a snapshot. No homing after the floor changes colour.
 export function inside(p, x, z) {
   const dx = x - p.x,
     dz = z - p.z
-  const u = (dx * p.c - dz * p.s) / p.w,
-    v = (dx * p.s + dz * p.c) / p.h
+  const along = dx * p.s + dz * p.c
+  const u = (dx * p.c - dz * p.s - (p.bend || 0) * along * along) / p.w,
+    v = along / p.h
+  if ((p.range || p.bend) && hypot(x, z) > rim + 1e-6) return false
   return p.box ? max(abs(u), abs(v)) <= 1 : u * u + v * v <= 1
 }
 export function threatened(a, i, x, z) {
@@ -144,16 +167,24 @@ function mark(g, a, i) {
     })
   }
   if (id === 'needles') {
-    area(a.x + sin(yaw) * 12, a.z + cos(yaw) * 12, 1.07 + i * 0.091, 12, true)
-    a.spots.at(-1).range = hypot(x - a.x, z - a.z)
-    if (i) {
-      const dx = x - a.x + sin(dir) * (i === 1 ? 3.63 : 4.22),
-        dz = z - a.z + cos(dir) * (i === 1 ? 3.63 : 4.22)
-      const fork = atan2(dx, dz)
-      area(a.x + sin(fork) * 12, a.z + cos(fork) * 12, 1.2, 12, true, fork)
-      a.spots.at(-1).fork = true
-      a.spots.at(-1).range = hypot(dx, dz)
+    // Stop at the locked target, including the predicted fork. Leave room
+    // for the splinter pattern at the tip, clipped to the lake in both passes.
+    function lane(X, Z, w, fork) {
+      const k = min(1, rim / (hypot(X, Z) || 1))
+      const dx = X * k - a.x,
+        dz = Z * k - a.z
+      const angle = hypot(dx, dz) < 0.01 ? yaw : atan2(dx, dz)
+      const c = cos(angle),
+        s = sin(angle)
+      const projection = a.x * s + a.z * c
+      const end = Math.sqrt(Math.max(0, rim ** 2 - (a.x * c - a.z * s) ** 2)) - projection
+      const reach = min(end, max(1.3, hypot(dx, dz) + 0.48))
+      area(a.x + s * reach * 0.5, a.z + c * reach * 0.5, w, reach * 0.5, true, angle)
+      Object.assign(a.spots.at(-1), { range: reach, fork })
     }
+    lane(x, z, 1.07 + i * 0.091, false)
+    const lead = i === 1 ? 3.63 : 4.22
+    if (i) lane(x + sin(dir) * lead, z + cos(dir) * lead, 1.2, true)
   }
   if (id === 'maw') {
     area(x, z, 2.84, 2.22, false, yaw + i * 1.32)
@@ -173,72 +204,83 @@ function mark(g, a, i) {
     area(x, z, 1.88, 10.4, true, bearing)
     if (i) area(x, z, 1.88, 10.4, true, bearing + Math.PI * 0.5)
   }
-  if (id === 'whale') {
-    // The flukes follow the head into the SAME hole. Their fall widens across it.
-    if (i === 0) {
-      const d = hypot(x, z),
-        bearing = atan2(x, z)
-      // Aim back towards open water even when the player hugs the rim.
-      a.angle = bearing + Math.asin(min(0.82, max(0.09, (d * d + 81 - 10.86 ** 2) / max(1, 18 * d))))
-      a.dx = cos(a.angle)
-      a.dz = -sin(a.angle)
-      a.originX = x
-      a.originZ = z
-      area(x, z, 2.92, 2.92, false, a.angle)
-    } else
-      area(
-        a.originX + 9 * a.dx,
-        a.originZ + 9 * a.dz,
-        i === 1 ? 3.15 : 2.42,
-        i === 1 ? 3.15 : 6.74,
-        i === 2,
-        a.angle,
-      )
+  if (id === 'ballet') {
+    // A pair of skaters cross, then return over the same grooves in reverse
+    // order. The final cut catches a player who camped between the two.
+    function stroke(angle, bend, hand, width) {
+      area(x, z, width, 10.4, true, angle)
+      Object.assign(a.spots.at(-1), { bend, hand })
+    }
+    const bias = a.serial % 2 ? 1 : -1
+    if (i === 0) stroke(a.yaw + 1.14 * bias, 0.055 * bias, 0, 1.83)
+    if (i === 1) {
+      // An arc tangent to a running player's path counters constant circling.
+      const turnIn = sin(atan2(-x, -z) - dir) >= 0 ? 1 : -1
+      const hook = turnIn * min(0.12, 0.68 / max(4, hypot(x, z)))
+      stroke(speed > 1 ? dir : a.yaw - 1.13 * bias, speed > 1 ? hook : -0.06 * bias, 1, 1.88)
+    }
+    if (i === 2 || i === 5) {
+      const aim = (speed > 0.2 ? dir : yaw) + 0.38 * bias
+      stroke(aim, 0.063, 0, i === 2 ? 1.78 : 2.14)
+      stroke(aim + 1.52, -0.062, 1, i === 2 ? 1.78 : 2.14)
+      if (i === 5) stroke(aim - 0.74, 0.036, 2, 1.97)
+    }
+    if (i === 3 || i === 4) {
+      const p = a.spots[6 - i]
+      a.spots.push({ ...p, i, start: a.tells[i], time: a.beats[i], reverse: true })
+      stroke((speed > 0.2 ? dir : yaw) + 0.34 * bias, -p.bend, 1 - p.hand, 1.57)
+    }
   }
-  if (id === 'sun') {
-    if (!i) {
-      const k = min(1, 8.6 / (hypot(x, z) || 1))
-      a.cx = x * k
-      a.cz = z * k
-      for (const side of [-1, 1])
-        area(a.cx + side * 4.24 * a.c, a.cz - side * 4.24 * a.s, 2.94, 3.7, false, a.yaw)
-    } else if (i === 1) {
+  if (id === 'midnight') {
+    if (i === 2) {
+      // Two clock hands pin the current position. The gap between them
+      // opens outwards. Both hands share the same damage event.
       for (let j = 0; j < 2; j++) {
-        const p = a.spots[j]
-        area(p.x, p.z, 2.17, 2.61, false, p.yaw)
-        a.spots.at(-1).safe = true
+        area(x, z, 1.8, 8.73, true, a.yaw + (j ? -0.69 : 0.69))
+        a.spots.at(-1).hand = j
       }
-    } else area(a.cx, a.cz, 7.45, 7.45, false, a.yaw)
+      return
+    }
+    if (i === 5) {
+      // The last refuge is the thirteenth bell's anvil.
+      const last = a.spots.at(-1)
+      area(last.x, last.z, 3.68, 3.68, true, last.yaw)
+      return
+    }
+    // Take one step from the previous square. Pick an inward turn at the
+    // rim, always keeping the destination and its four corners on the lake.
+    const prev = i === 3 ? a.spots[1] : a.spots.at(-1)
+    const X = prev?.x ?? a.anchorX,
+      Z = prev?.z ?? a.anchorZ
+    const direction =
+      a.yaw + Math.PI * 0.25 + (a.serial % 2 ? 1 : -1) * [1, 2, 1, 0, 3][i] * Math.PI * 0.5
+    let best = -Infinity,
+      tx,
+      tz
+    for (let k = 0; k < 4; k++) {
+      const angle = direction + k * Math.PI * 0.5
+      const x0 = X + sin(angle) * 4.8,
+        z0 = Z + cos(angle) * 4.8
+      const r = hypot(x0, z0)
+      const val =
+        (k === 0 ? 8 : k === 2 ? 0 : 3) -
+        max(0, r - 9.45) * 16 -
+        max(0, 3.3 - hypot(x0 - a.x, z0 - a.z)) * 4 -
+        (i === 3
+          ? 11 * max(0, hypot(x - x0, z - z0) - 5.1) + 3 * max(0, 3.7 - hypot(x - x0, z - z0))
+          : 0) -
+        (i === 4 && hypot(x0 - a.spots[1].x, z0 - a.spots[1].z) < 2 ? 12 : 0)
+      if (val > best) {
+        best = val
+        tx = x0
+        tz = z0
+      }
+    }
+    const k = min(1, 10.35 / (hypot(tx, tz) || 1))
+    const w = 2.17 - 0.105 * i
+    area(tx * k, tz * k, w, w, true, a.yaw + Math.PI * 0.25)
+    Object.assign(a.spots.at(-1), { safe: true, fromX: X, fromZ: Z })
   }
-}
-// Extra ice breaks get their own delayed, fixed tell within the ultimate.
-function fracture(f, g, a, i) {
-  const start = a.t,
-    x = f.x,
-    z = f.z
-  const whale = a.id === 'whale'
-  const originX = whale ? a.originX + 9 * a.dx : a.cx
-  const originZ = whale ? a.originZ + 9 * a.dz : a.cz
-  const yaw = atan2(x - originX, z - originZ),
-    c = cos(yaw),
-    s = sin(yaw)
-  const spike = whale && i === 1
-  const reach = spike ? 0 : Math.max(7.7, hypot(x - originX, z - originZ) * 0.5 + 2.4)
-  a.spots.push({
-    i,
-    x: spike ? x : originX + reach * s,
-    z: spike ? z : originZ + reach * c,
-    w: spike ? 2.64 : 2.18,
-    h: spike ? 2.64 : reach,
-    box: !spike,
-    yaw,
-    s,
-    c,
-    start,
-    time: a.beats[i],
-    crack: true,
-  })
-  cue(g, 'needles', 0.55, spike ? 0.78 : 1.29)
 }
 export class IceQueen extends BossRift {
   constructor(emit, kit) {
@@ -254,15 +296,21 @@ export class IceCourt extends Theatre {
   introScore = [
     [0.47, 'iq_bloom', 0.58],
     [2.92, 'iq_needles', 0.56, 0.77],
-    [4.37, 'iq_call', 0.48, 1.17],
+    [4.37, 'iq_porcelain', 0.48, 1.17],
     [6.88, 'iq_dust', 0.48],
   ]
   get cueing() {
-    return !!this.cast?.ultimate && this.cast.t < 1.26
+    return !!this.cast?.ultimate && this.cast.t < this.cast.tells[0]
   }
   get shelter() {
     const a = this.cast
-    return a?.id === 'sun' && a.fired === 1 && !threatened(a, 1, this.x, this.z)
+    return (
+      a?.id === 'midnight' &&
+      a.fired !== 2 &&
+      a.fired < 5 &&
+      a.marked > a.fired &&
+      !threatened(a, a.fired, this.x, this.z)
+    )
   }
   get hint() {
     const a = this.cast
@@ -272,14 +320,23 @@ export class IceCourt extends Theatre {
     if (a.id === 'maw' && a.fired) return 'Turn away from the second jaw'
     if (a.id === 'calve' && a.fired) return 'Escape the crossing'
     if (a.id === 'bloom' && a.fired === 2) return 'All flowers burst together'
-    if (a.id === 'whale')
-      return ['Leave the breach', 'Watch the second vent', 'Sidestep the tail fracture'][a.fired]
-    if (a.id === 'sun')
+    if (a.id === 'ballet')
       return [
-        'Avoid the palms',
-        this.shelter ? 'Stay on the blue ice' : 'Get inside a blue handprint',
-        a.t < 7 ? 'Escape the sun' : 'Sidestep the last fracture',
+        'Leave the curved cut',
+        'Watch the opposite blade',
+        'Slip between both skaters',
+        'They retrace the ice',
+        'Watch the return cut',
+        'Escape the triple cut',
       ][a.fired]
+    if (a.id === 'midnight')
+      return a.fired === 2
+        ? 'Slip between the clock hands'
+        : a.fired === 5
+          ? 'Get off the last tile!'
+          : this.shelter
+            ? 'Hold until the bell'
+            : 'Cross to the blue tile'
   }
   conduct(g, id) {
     const yaw = atan2(g.x, g.z)
@@ -297,8 +354,13 @@ export class IceCourt extends Theatre {
       fired: 0,
       marked: 0,
     })
+    if (id === 'midnight') {
+      const k = min(1, 12.94 / (hypot(this.x, this.z) || 1))
+      a.anchorX = this.x * k
+      a.anchorZ = this.z * k
+    }
     if (a.ultimate) {
-      this.phase = max(this.phase, id === 'whale' ? 2 : 3)
+      this.phase = max(this.phase, id === 'ballet' ? 2 : 3)
       this.index = 0
       this.hpGate = false
       this.poise = 10300
@@ -348,9 +410,9 @@ export class IceCourt extends Theatre {
       if (this.idle > 0 && !this.hpGate) return
       const id = this.hpGate
         ? this.phase === 1
-          ? 'whale'
-          : 'sun'
-        : this.repeatUlt(g, 'whale', 'sun') || decks[this.phase - 1][this.index % 4]
+          ? 'ballet'
+          : 'midnight'
+        : this.repeatUlt(g, 'ballet', 'midnight') || decks[this.phase - 1][this.index % 4]
       this.index++
       const ult = iceMoves[id].ultimate
       if (ult || this.index % 3 === 0) {
@@ -374,10 +436,8 @@ export class IceCourt extends Theatre {
     }
     const before = a.t
     a.t += dt
-    if (a.id === 'whale' && before < 4.62 && a.t >= 4.62) fracture(this, g, a, 1)
-    const extraAt = a.id === 'whale' ? 6.59 : 7.12
-    if (a.ultimate && before < extraAt && a.t >= extraAt) fracture(this, g, a, 2)
-    if (a.sounds) for (const c of a.sounds) if (before < c[0] && a.t >= c[0]) cue(g, c[1], c[2], c[3])
+    if (a.sounds)
+      for (const c of a.sounds) if (before < c[0] && a.t >= c[0]) cue(g, c[1], c[2], c[3], c[4])
     for (let i = 0; i < a.beats.length; i++) {
       if (i === a.marked && a.t >= a.tells[i]) {
         mark(g, a, i)
@@ -386,9 +446,13 @@ export class IceCourt extends Theatre {
       }
       if (before < a.beats[i] && a.t >= a.beats[i]) {
         a.fired++
-        const sound =
-          a.id === 'sun' && i < 2 ? (i ? 'snap' : 'calve') : a.id === 'whale' && !i ? 'calve' : a.hit
-        cue(g, sound, a.ultimate ? 0.74 : 0.58, 1 + (a.ultimate ? -0.07 : 0.08) * (i - 1))
+        const sound = a.ultimate ? a.hit[i] : a.hit
+        cue(
+          g,
+          sound,
+          a.ultimate ? 0.73 : 0.58,
+          a.ultimate ? (i === 5 ? 0.93 : 0.91 + i * 0.072) : 1 + 0.08 * (i - 1),
+        )
         g.emit('accent', { a, i })
         if (threatened(a, i, this.x, this.z)) this.wound(g, a.power[i])
         if (!this.life) return

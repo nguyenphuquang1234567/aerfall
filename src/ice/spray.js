@@ -1,6 +1,6 @@
 import * as T from 'three'
 // Projected billboards for only the soft elements. Facets, splinters, talons,
-// petals, fins and fingers are depth-writing volumes in the opaque pass.
+// petals, pinions and towers are depth-writing volumes in the opaque pass.
 export function spray(root, pipe, u) {
   const max = pipe.touch ? 630 : 1840
   const geom = new T.InstancedBufferGeometry().copy(new T.PlaneGeometry(2, 2))

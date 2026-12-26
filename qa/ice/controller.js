@@ -8,7 +8,8 @@ export function evade(g) {
     const safe = markers[0]?.safe
     const margin = safe ? -0.42 : 0.43
     const hit = markers.some((m) => {
-      const u = ((x - m.x) * m.c - (z - m.z) * m.s) / (m.w + margin)
+      const y = (x - m.x) * m.s + (z - m.z) * m.c
+      const u = ((x - m.x) * m.c - (z - m.z) * m.s - (m.bend || 0) * y * y) / (m.w + margin)
       const v = ((x - m.x) * m.s + (z - m.z) * m.c) / (m.h + margin)
       return m.box ? Math.max(Math.abs(u), Math.abs(v)) <= 1 : u * u + v * v <= 1
     })
@@ -27,8 +28,15 @@ export function evade(g) {
       const range = Math.hypot(x - f.ox, z - f.oz)
       if (range < 1.34 || Math.hypot(x, z) > 13.28) continue
       if (danger(x, z)) continue
+      // Don't plan a straight walk through the boss collider. Sliding around
+      // her instead can strand the controller inside the crossing.
+      const along = Math.min(d, Math.max(0, -g.x * s - g.z * c))
+      const clearance = Math.hypot(g.x + s * along, g.z + c * along)
+      const blocked = clearance < 1.256 ? 6 : 0
       const cost =
-        d +
+        blocked +
+        d -
+        0.058 * (s * g.vx + c * g.vz) +
         0.23 * Math.hypot(x, z) +
         0.23 * Math.abs(range - 4.1) +
         0.055 * Math.abs(x) -

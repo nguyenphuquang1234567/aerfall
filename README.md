@@ -34,6 +34,12 @@ Liora can select the weapon from the picker, cycle with **V** while training or 
 
 For local development, run `npm run dev -- --port 5286` and open [Training](http://127.0.0.1:5286/?style=lunarch), [Expeditions](http://127.0.0.1:5286/?style=lunarch&mode=expeditions) or [Vesperport](http://127.0.0.1:5286/?style=lunarch&mode=sandbox). Keep each offline shortcut beside its main HTML file and matching asset scripts.
 
+## Boss Rift · Ice Queen
+
+[Play offline](Aerfall-Ice-Queen.html) · [Both ultimates with sound](Aerfall-Ice-Queen-Ultimates.mp4) · [All six attacks](Aerfall-Ice-Queen-Six.mp4) · [Timings and checks](qa/ice/README.md)
+
+On **Normal**, watch the direction of the second Ivory Quiver volley. The queen leads your escape. At 68% HP, two reflections carve the lake in **Mirrorblade Ballet**. Watch for their return cuts. At 34%, **The Thirteenth Hour** begins. Step onto blue, evade the clock hands and leave the last tile when it turns red.
+
 ## Boss Rift · Athanasia — The Princess Who Defied Fate
 
 [Play offline](Aerfall-Athanasia.html) · [Open the local dev server](http://127.0.0.1:5189/?mode=athanasia) · [Full duel with sound](Aerfall-Athanasia.mp4) · [Footwork close-up](Aerfall-Athanasia-Footwork.mp4) · [A Queen’s Gambit](Aerfall-Athanasia-Gambit.mp4) · [The Inverted Palace](Aerfall-Athanasia-Palace.mp4) · [The Execution That Never Was](Aerfall-Athanasia-Execution.mp4) · [Story and spell timings](qa/athy/design.md) · [Build and test notes](qa/athy/notes.md)
@@ -218,7 +224,7 @@ npm test
 npm run offline
 ```
 
-The dev server defaults to [localhost on port 5177](http://127.0.0.1:5177/). The offline command builds the static site under `dist/` and embeds the same local assets and fonts into `Aerfall.html` and its `Aerfall.assets-*.js` files. Keep all eleven numbered files beside the game and its shortcuts. Serve the contents of `dist/` over HTTP for a conventional web build. Library and font notices are in `public/LICENSES.txt`.
+The dev server defaults to [localhost on port 5177](http://127.0.0.1:5177/). The offline command builds the static site under `dist/` and embeds the same local assets and fonts into `Aerfall.html` and its `Aerfall.assets-*.js` files. Keep all twelve numbered files beside the game and its shortcuts. Serve the contents of `dist/` over HTTP for a conventional web build. Library and font notices are in `public/LICENSES.txt`.
 
 ## Combat and rendering
 

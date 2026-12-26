@@ -31,7 +31,7 @@ for (const mobile of [false, true]) {
       muted: qa.sfx.muted,
       bed: qa.sfx.ambience.loop,
     }))
-    assert.deepEqual(data.sound, { clips: 15, context: 'running', muted: false, bed: true })
+    assert.deepEqual(data.sound, { clips: 27, context: 'running', muted: false, bed: true })
     data.actor = await p.evaluate(() => {
       const { g, frame, scene, pipe } = qa,
         f = g.field,
@@ -53,14 +53,14 @@ for (const mobile of [false, true]) {
       const moves = {}
       f.idle = 100
       f.yaw = 0
-      for (const id of ['needles', 'maw', 'bloom', 'calve', 'whale', 'sun']) {
+      for (const id of ['needles', 'maw', 'bloom', 'calve', 'ballet', 'midnight']) {
         f.life = 18640
         f.conduct(g, id)
         let error = 0,
           delta = 0,
           frames = 0,
           fastest = ''
-        while (f.cast && frames < 690) {
+        while (f.cast && frames < 760) {
           frame(1 / 60, false)
           frames++
           for (const [i, b] of bones.entries()) {
@@ -79,6 +79,8 @@ for (const mobile of [false, true]) {
       return { bones: bones.length, moves }
     })
     assert.equal(data.actor.bones, 14)
+    for (const name of ['ballet', 'midnight'])
+      assert.ok(Math.abs(data.actor.moves[name].frames - 720) <= 1)
     for (const m of Object.values(data.actor.moves)) {
       assert.ok(m.maxDriftMM < 0.1, JSON.stringify(m))
       assert.ok(m.maxDegreesPerFrame < 6, JSON.stringify(m))
@@ -91,10 +93,13 @@ for (const mobile of [false, true]) {
       ['maw', 1.1],
       ['bloom', 1.09],
       ['calve', 2.65],
-      ['whale', 5.1],
-      ['whale', 7.29],
-      ['sun', 4.71],
-      ['sun', 8.43],
+      ['ballet', 1.31],
+      ['ballet', 5.93],
+      ['ballet', 10.91],
+      ['midnight', 1.75],
+      ['midnight', 4.18],
+      ['midnight', 6.78],
+      ['midnight', 10.92],
     ]) {
       const key = id + time
       const m = await p.evaluate(
@@ -145,7 +150,7 @@ for (const mobile of [false, true]) {
         whitePixels: white / count,
       }
       assert.ok(data.metrics[key].sigma > 15 && white / count < 0.1)
-      if (id === 'whale' || id === 'sun') {
+      if (id === 'ballet' || id === 'midnight') {
         await p.evaluate(() => {
           qa.pipe.bloom.value = 0
           qa.frame(0)
@@ -161,7 +166,7 @@ for (const mobile of [false, true]) {
       pipe.bloom.value = 1
       f.cast = null
       f.life = 18640
-      f.conduct(g, 'whale')
+      f.conduct(g, 'ballet')
       for (let i = 0; i < 230; i++) frame(1 / 60, false)
       frame(0)
       return [cam.reduced, pipe.reduced, f.cast.id]

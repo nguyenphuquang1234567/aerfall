@@ -6,7 +6,7 @@ import sharp from 'sharp'
 const dir = 'work/record/ice/'
 const offset = Number(fs.readFileSync(dir + 'offset.txt', 'utf8'))
 const r = JSON.parse(fs.readFileSync(dir + 'report.json', 'utf8'))
-const keys = ['needles', 'maw', 'bloom', 'calve', 'whale', 'sun']
+const keys = ['needles', 'maw', 'bloom', 'calve', 'ballet', 'midnight']
 const takes = keys.map((name) => {
   const i = r.log.findIndex((row) => row[1] === name)
   if (i === -1 || !r.log[i + 1]) throw Error('Missing ' + name)
@@ -47,7 +47,7 @@ for (const dt of frames) {
 }
 for (const { name, start, length } of takes) {
   const shots = []
-  const n = name === 'whale' || name === 'sun' ? 30 : 15
+  const n = name === 'ballet' || name === 'midnight' ? 30 : 15
   for (let j = 0; j < n; j++) {
     const frame = times.findIndex((t) => t >= start + ((j + 0.25) * length) / n)
     shots.push({
@@ -62,7 +62,7 @@ for (const { name, start, length } of takes) {
   await sharp({ create: { width: 1540, height: (n / 5) * 174, channels: 3, background: '#010827' } })
     .composite(shots)
     .jpeg({ quality: 90 })
-    .toFile(dir + name + '-motion.jpg')
+    .toFile('qa/ice/' + name + '-motion.jpg')
 }
 console.log({ gpu, life, state, metrics, takes })
 if (process.env.ONLY_SHEETS) process.exit()
@@ -117,4 +117,22 @@ execFileSync('ffmpeg', [
   '-movflags',
   '+faststart',
   'Aerfall-Ice-Queen-Six.mp4',
+])
+
+fs.writeFileSync(dir + 'duo.txt', parts.slice(-2).join('\n'))
+execFileSync('ffmpeg', [
+  '-loglevel',
+  'error',
+  '-y',
+  '-f',
+  'concat',
+  '-safe',
+  '0',
+  '-i',
+  dir + 'duo.txt',
+  '-c',
+  'copy',
+  '-movflags',
+  '+faststart',
+  'Aerfall-Ice-Queen-Ultimates.mp4',
 ])

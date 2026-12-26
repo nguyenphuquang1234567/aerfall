@@ -3,9 +3,10 @@ import numpy as np
 from scipy import signal
 from scipy.io.wavfile import read,write
 # offsets determined from the attacks in the original stereo takes
-lead={'strike':.085, 'collapse':.583, 'petal':.154, 'plunge':.506,'calve':.048,'bloom':.55,'call':.26,'grip':.24,'maw':.46,'surge':.18,'needles':.09}
+lead={'cutglass':.288,'scythe':.285,'pinion':.182,'ratchet':.065,'pillar':.039,'pirouette':.21,'strike':.085, 'collapse':.583, 'petal':.154, 'plunge':.506,'calve':.048,'bloom':.55,'call':.26,'grip':.24,'maw':.46,'surge':.18,'needles':.09}
 for f in (Path(__file__).resolve().parent/'source').glob('*.wav'):
  k=f.stem
+ if k in ('call','sun','plunge','collapse','surge'):continue
  sr,x=read(f)
  x=x[round(sr*lead.get(k,0)):].astype('d')/32768
  x=signal.sosfilt(signal.butter(2,32,'highpass',fs=sr,output='sos'),x,axis=0)

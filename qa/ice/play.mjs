@@ -226,7 +226,8 @@ try {
   }
   assert.deepEqual(errors, [])
   assert.equal(data.state, 'won')
-  for (const id of ['needles', 'maw', 'bloom', 'calve', 'whale', 'sun']) assert.ok(data.metrics[id], id)
+  for (const id of ['needles', 'maw', 'bloom', 'calve', 'ballet', 'midnight'])
+    assert.ok(data.metrics[id], id)
 } finally {
   await b.close()
 }

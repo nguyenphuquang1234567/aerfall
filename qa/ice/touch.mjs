@@ -9,7 +9,7 @@ try {
   const rows = await p.evaluate(async () => {
     const { pipe, cam, g } = qa,
       f = g.field,
-      names = ['needles', 'maw', 'bloom', 'calve', 'whale', 'sun'],
+      names = ['needles', 'maw', 'bloom', 'calve', 'ballet', 'midnight'],
       rows = {}
     cam.reduce(true)
     pipe.reduce(true)

@@ -1,6 +1,6 @@
-needles still=3 dash=3 strafe=2 circle=2 read=0 0.15s=1 0.25s=1 0.35s=1
+needles still=3 dash=3 strafe=2 circle=2 read=0 0.15s=0 0.25s=0 0.35s=0
 maw still=2 dash=0 strafe=1 circle=1 read=0 0.15s=0 0.25s=0 0.35s=0
 bloom still=3 dash=0 strafe=1 circle=1 read=0 0.15s=0 0.25s=0 0.35s=1
 calve still=2 dash=1 strafe=1 circle=0 read=0 0.15s=0 0.25s=0 0.35s=0
-whale still=3 dash=1 strafe=2 circle=0 read=0 0.15s=0 0.25s=0 0.35s=0
-sun still=2 dash=0 strafe=2 circle=1 read=0 0.15s=0 0.25s=0 0.35s=0
+ballet still=6 dash=1 strafe=6 circle=1 read=0 0.15s=0 0.25s=0 0.35s=0
+midnight still=5 dash=2 strafe=5 circle=5 read=0 0.15s=0 0.25s=0 0.35s=0

@@ -38,7 +38,7 @@ function fissures(touch) {
   return { value: t }
 }
 export const shared = `
-uniform float hour,night,flare,solar;
+uniform float hour,night,flare,gilded;
 uniform sampler2D frost;
 float h(vec2 p){vec3 q=fract(p.xyx*vec3(.1031,.103,.0973));q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float noise(vec2 p){
@@ -52,7 +52,7 @@ float cloud(vec2 p){
 float sq(float x){return x*x;}
 vec3 sky(vec3 d){
  float y=max(.001,d.y);
- vec3 hor=mix(vec3(.22,.52,.71),vec3(.11,.18,.41),night)+solar*vec3(.41,.108,.035);
+ vec3 hor=mix(vec3(.22,.52,.71),vec3(.11,.18,.41),night)+gilded*vec3(.41,.108,.035);
  vec3 col=mix(hor,vec3(.011,.034,.126),smoothstep(-.06,.32,y));
  col=mix(col,vec3(.002,.006,.03),smoothstep(.24,.8,y));
  float az=atan(d.x,-d.z);
@@ -66,7 +66,7 @@ vec3 sky(vec3 d){
   float v=y-.165-fold-j*.091;
   float ray=.44+.46*noise(vec2(x*72.,j))+.10*sin(x*176.);
   float a=smoothstep(-.008,.055,v)*exp(-max(0.,v)*8.)*ray*(.58+.41*sin(x*1.5));
-  col+=a*mix(vec3(.023,1.26,.91),vec3(.51,.13,.83),smoothstep(-.05,.17,v+j*.033))*(.98-.74*solar);
+  col+=a*mix(vec3(.023,1.26,.91),vec3(.51,.13,.83),smoothstep(-.05,.17,v+j*.033))*(.98-.74*gilded);
  }
  return col*(1.-.55*night)+flare*.095;
 }
@@ -83,13 +83,16 @@ export function lake(scene, touch) {
   const u = {
     hour: { value: 0 },
     night: { value: 0 },
-    solar: { value: 0 },
+    gilded: { value: 0 },
     flare: { value: 0 },
     frost: fissures(touch),
     contacts: { value: new T.Vector4() },
     offset: { value: new T.Vector2() },
     light: { value: new T.Vector4() },
     warn: { value: [new T.Vector4(), new T.Vector4(), new T.Vector4()] },
+    bend: { value: new T.Vector3() },
+    tiles: { value: new T.Vector4() },
+    scars: { value: Array.from({ length: 5 }, () => new T.Vector3()) },
     bounds: { value: [new T.Vector4(), new T.Vector4(), new T.Vector4()] },
   }
   function layer(geo, fs) {
@@ -115,7 +118,7 @@ export function lake(scene, touch) {
   float l=h(floor(star)),r=length(fract(star)-.5);
   c+=(.45+.55*sq(sin(hour+733.*l)))*smoothstep(.97,1.,l)*exp(-r*16.)*vec3(2.,3.,4.);
   float dis=length(d-m);
-  vec3 moon=mix(vec3(.51,.86,1.),vec3(1.,.45,.14),solar);
+  vec3 moon=mix(vec3(.51,.86,1.),vec3(1.,.45,.14),gilded);
   c+=moon*(.28*exp(-dis*4.)+1.48*exp(-11.*dis));
   c+=moon*(1.-smoothstep(.082,.083,dis))*(.59+cloud(d.xy*59.)*1.5);
   gl_FragColor=vec4(c,1.);
@@ -189,11 +192,11 @@ export function lake(scene, touch) {
  frost+=snow*vec3(.28,.43,.61)*(.44+b);
  frost+=vec3(.01,.24,.35)*col.x*col.y*col.y*exp(-abs(wp.y)*.57);
  frost*=.55+.43*strata+.26*ledge;
- frost+=vec3(.05,.13,.16)*(.19+.81*strata)*(.75*pow(max(0.,cut),5.)+.48*pow(1.-vein,4.));
+ frost+=vec3(.05,.13,.16)*(.19+.81*strata)*(.75*pow(max(.0001,cut),5.)+.48*pow(1.-vein,4.));
  frost+=vec3(.17,.45,.55)*pow(max(.0,1.-abs(n.y)),6.)*pow(strata,4.)*1.56;
  vec3 c=mix(frost,vec3(.246,.386,.66),smoothstep(13.,69.,d)*.81);
  c+=vec3(.08,.21,.32)*exp(-max(0.,wp.y)*.51)*(.79+strata*.46);
- gl_FragColor=vec4(c*(1.-.74*night)+vec3(.36,.078,.02)*solar*b+flare*.094,1.);
+ gl_FragColor=vec4(c*(1.-.74*night)+vec3(.36,.078,.02)*gilded*b+flare*.094,1.);
  }`,
   )
   mountains.material.vertexColors = true
@@ -202,10 +205,11 @@ export function lake(scene, touch) {
   layer(
     new T.CircleGeometry(79, 140).rotateX(-Math.PI / 2),
     `
- uniform vec4 contacts,light,warn[3],bounds[3];
+ uniform vec4 contacts,light,warn[3],bounds[3],tiles;
+ uniform vec3 bend,scars[5];
  void main(){
  vec2 p=local.xz;float r=length(p);
- vec3 V=normalize(cameraPosition-wp);
+ vec3 V=normalize(cameraPosition-wp+vec3(1.e-5));
  vec2 warp=p+vec2(.23*cloud(p*1.32),.23*cloud(p*1.51+.38))+vec2(.57,.32)*cloud(p*.36);
  vec4 tex=texture2D(frost,warp*.029),grain=texture2D(frost,warp*.15+.008*tex.g);
  float splinter=texture2D(frost,mat2(.032,.049,-.19,.08)*warp+grain.g*.012).r;
@@ -214,24 +218,53 @@ export function lake(scene, touch) {
  float seam=sq(1.-tex.r)*(.15+.85*grain.b)*(.17+fog);
  vec3 d=reflect(-V,normalize(vec3(.018*(fog-.5),1.,.012*(tex.b-.5))));
  vec3 base=mix(vec3(.008,.027,.088),vec3(.057,.176,.32),fog*fog);
- vec3 c=base*(1.-night*.78)+sky(d)*(.115+.47*pow(max(0.,1.-V.y),3.));
+ vec3 c=base*(1.-night*.78)+sky(d)*(.115+.47*pow(max(.0001,1.-V.y),3.));
  float dust=pow(grain.a,4.)*powder;
  c+=vec3(.09,.34,.53)*(.13*powder*fog+.5*dust+pow(1.-splinter,4.)*pow(tex.g,3.));
  c+=vec3(.12,.19,.33)*smoothstep(.4,.81,fog)*(.52*powder+.38*grain.a);
- float line=pow(max(0.,1.-grain.r),4.);
+ float line=pow(max(.0001,1.-grain.r),4.);
  c+=vec3(.058,.32,.51)*(.71*seam+line*.11)+vec3(.07,.16,.18)*sq(1.-fog);
  c+=vec3(.03,.22,.26)*smoothstep(10.,13.6,r)*(.18+fog+.26*tex.b);
  c+=vec3(.41,.97,1.1)*exp(-abs(r-${rim.toFixed(1)})*28.);
  c+=vec3(.16,.26,.35)*smoothstep(14.,22.,r);
  c*=1.-.65*exp(-dot(p-contacts.xy,p-contacts.xy)*3.)-.32*exp(-dot(p-contacts.zw,p-contacts.zw)*4.);
- c+=mix(vec3(.08,.75,1.),vec3(1.,.29,.09),solar)*light.z*exp(-length(p-light.xy)*.51)*(.2+tex.b);
+ c+=mix(vec3(.08,.75,1.),vec3(1.,.29,.09),gilded)*light.z*exp(-length(p-light.xy)*.51)*(.2+tex.b);
+ if(gilded>.001 && r<13.5){
+   vec2 grid=mat2(tiles.z,tiles.w,-tiles.w,tiles.z)*(p-tiles.xy)/4.8+.5;
+   vec2 cell=abs(fract(grid)-.5);
+   float edge=max(cell.x,cell.y), filigree=abs(cell.x-cell.y);
+   float trim=exp(-abs(edge-.436)*163.)+.52*exp(-abs(edge-.407)*265.);
+   float line=exp(-filigree*110.)*.3+exp(-abs(cell.x+cell.y-.424)*116.);
+   float pane=smoothstep(.03,.43,edge);
+   float shade=h(floor(grid));
+   float chasm=smoothstep(.445,.5,edge);
+   vec3 glass=mix(vec3(.035,.012,.093),vec3(.084,.16,.37),shade)*(.44+pane+fog*.75);
+   glass+=vec3(.9,.47,.21)*(.18*line+.24*trim+.081*powder);
+   glass+=vec3(.17,.25,.85)*(seam+line*.047);
+   c=mix(c,mix(.24*c+glass,vec3(.005,.001,.018),chasm),gilded);
+   for(int j=0;j<5;j++){
+     vec3 scar=scars[j];
+     if(scar.z<=0.)continue;
+     vec2 at=mat2(tiles.z,tiles.w,-tiles.w,tiles.z)*(p-scar.xy);
+     float edge=max(abs(at.x),abs(at.y));
+     float age=scar.z;
+     float cut=(1.-smoothstep(2.1,2.42,edge+.13*tex.a)) * smoothstep(.0,.26,age);
+     vec2 uv=(p-scar.xy)*(.26-.13*smoothstep(.0,1.34,age));
+     float fracture=texture2D(frost,uv).r;
+     vec3 voidIce=vec3(.006,.003,.023)+pow(max(.0001,1.-fracture),4.)*vec3(.16,.45,.76)*(.36+tex.g);
+     voidIce+=vec3(.38,.15,.57)*exp(-age*4.)*smoothstep(.31,1.,grain.a);
+     c=mix(c,voidIce,cut*gilded);
+   }
+ }
  bool shelter=bounds[0].w<-.5 && bounds[0].z>.0;
- if(shelter && r<13.56)c=mix(c,vec3(.43,.016,.069)*(.62+.5*tex.g+seam+.27*powder),.62+.23*bounds[0].z);
+ if(shelter && r<13.5)c=c*.57+vec3(.43,.016,.069)*(.62+.5*tex.g+seam+.27*powder)*(.41+.36*bounds[0].z);
  for(int i=0;i<3;i++){
    vec4 b=bounds[i],w=warn[i];
-   if(b.z<=0.)continue;
-   vec2 q=mat2(w.z,w.w,-w.w,w.z)*(p-w.xy)/b.xy;
-   float dist=b.w>.5?max(abs(q.x),abs(q.y)):length(q);
+   if(b.z<=0.||r>13.5)continue;
+   vec2 q=mat2(w.z,w.w,-w.w,w.z)*(p-w.xy);
+   q.x-=bend[i]*q.y*q.y;
+   q/=b.xy;
+   float dist=abs(b.w)>.5?max(abs(q.x),abs(q.y)):length(q);
    float aa=max(.003,fwidth(dist));
    float mask=1.-smoothstep(1.-aa,1.+aa,dist);
    float fill=smoothstep(.04,.25,b.z-fog*.26-(1.-dist)*.57);
@@ -240,6 +273,8 @@ export function lake(scene, touch) {
    vec3 coral=mix(vec3(.39,.012,.07),vec3(1.21,.116,.064),fill*.76);
    if(shelter){
       c=mix(c,vec3(.007,.41,.81)*(.79+frostTip)+vec3(.19,.94,1.18)*(frostTip+rim),mask);
+      float marquetry=abs(abs(q.x)-abs(q.y));
+      c+=mask*vec3(.34,.84,.85)*(.87*exp(-marquetry*37.)+.71*exp(-abs(dist-.81)*75.));
       c+=rim*vec3(.17,1.4,1.5);
       continue;
    }
@@ -253,24 +288,32 @@ export function lake(scene, touch) {
     key = new T.DirectionalLight(0xddeeff, 1.7)
   key.position.set(5, 10, 6)
   root.add(hemi, key)
-  function update(f, c, night, flash, solar, cutaway) {
+  function update(f, c, night, flash, gilded, cutaway) {
     root.position.set(-f.ox, 0, -f.oz)
     dome.position.copy(c.position).sub(root.position)
     u.hour.value = f.clock
     u.night.value = night
     u.flare.value = flash
-    u.solar.value = solar
+    u.gilded.value = gilded
     key.intensity = 1.7 + flash * 1.35
-    key.color.setRGB(0.78 + solar * 0.68, 0.84 - solar * 0.27, 1 - solar * 0.52)
+    key.color.setRGB(0.78 + gilded * 0.68, 0.84 - gilded * 0.27, 1 - gilded * 0.52)
     u.contacts.value.set(f.ox, f.oz, f.state === 'duel' ? f.x : 50, f.z)
     u.offset.value.set(f.ox, f.oz)
     u.light.value.set(f.ox, f.oz, 0.12 + flash, 0)
     let j = 0
     for (const b of u.bounds.value) b.z = 0
     const a = f.cast
+    if (a?.id === 'midnight') {
+      for (const scar of u.scars.value) scar.z = 0
+      let broken = 0
+      for (const m of a.spots) if (m.safe) u.scars.value[broken++].set(m.fromX, m.fromZ, a.t - m.time)
+      const angle = a.yaw + Math.PI * 0.25
+      u.tiles.value.set(a.anchorX, a.anchorZ, cos(angle), sin(angle))
+    } else u.tiles.value.set(0, 0, 1, 0)
     if (a && !cutaway)
       for (const m of a.spots) {
         if (a.t >= m.time || j >= 3) continue
+        u.bend.value.setComponent(j, m.bend || 0)
         u.warn.value[j].set(m.x, m.z, m.c, m.s)
         u.bounds.value[j++].set(
           m.w,

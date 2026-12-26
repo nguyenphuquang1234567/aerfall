@@ -17,7 +17,7 @@ export function iceLake(scene, assets, effects, pipe) {
       small = c.aspect < 1.12,
       reduced = cam.reduced
     const night = a?.ultimate ? gate(t, 0.16, 1.89, a.length - 2.07, a.length - 0.3) : 0
-    const solar = a?.id === 'sun' ? gate(t, 1.08, 4.45, 8.19, 9.56) : 0
+    const gilded = a?.id === 'midnight' ? gate(t, 0.86, 2.27, 10.88, 11.86) : 0
     // Boss time stops in the weapon cutaway. Clear spent peaks and suppress
     // re-lighting the same frozen impact when returning to the duel.
     const cutaway = g.action?.id === 'r'
@@ -64,32 +64,36 @@ export function iceLake(scene, assets, effects, pipe) {
       const wide = a.ultimate
       const k = gate(t, 0, wide ? 1.81 : 0.66, a.length - (wide ? 1.59 : 0.74), a.length)
       const d = 2.4 * k
-      const subject = a.id === 'whale' && a.marked
-      const cx = subject ? a.originX - f.ox + 4.5 * a.dx : a?.cx !== undefined ? a.cx - f.ox : g.x
-      const cz = subject ? a.originZ - f.oz + 4.5 * a.dz : a?.cz !== undefined ? a.cz - f.oz : g.z
       if (wide) {
-        const follow = (a.id === 'whale' ? 0.71 : 0.77) * s(a.tells[0], a.tells[0] + 0.82, t)
-        const X = lerp(g.x, cx, follow),
-          Z = lerp(g.z, cz, follow)
-        const distance = small
-          ? min(31, 14 / c.aspect)
-          : (a.id === 'whale' ? 14.82 : 15.4) + max(0, g.distance - 7) * 0.29
-        const y = (a.id === 'sun' ? 9.55 : 7.44) + 0.23 * max(0, g.distance - 7)
-        shot(X + sin(cam.yaw) * distance, y, Z + cos(cam.yaw) * distance, X, 2.51, Z, small ? 62 : 53, k)
-        if (!reduced && t < 1.24) {
+        const court = a.id === 'midnight',
+          intro = a.tells[0]
+        const pulse = gate(t, 9.54, 10.36, 10.93, 11.89)
+        const land = court && a.marked === a.beats.length ? a.spots.at(-1) : null
+        const frame = land ? 0.36 * gate(t, 9.6, 10.38, 10.94, 11.74) : 0
+        const X = g.x * 0.78 + frame * ((land?.x ?? f.ox) - f.ox - g.x),
+          Z = g.z * 0.78 + frame * ((land?.z ?? f.oz) - f.oz - g.z)
+        const distance =
+          (small ? min(31, 14 / c.aspect) : court ? 15.28 : 14.1) +
+          max(0, g.distance - 7) * 0.37 +
+          1.3 * pulse
+        const y = (court ? 8.45 : 7.96) + 0.24 * max(0, g.distance - 7) + 1.13 * pulse
+        shot(X + sin(cam.yaw) * distance, y, Z + cos(cam.yaw) * distance, X, 2.41, Z, small ? 62 : 53, k)
+        if (!reduced && t < intro) {
           const h = boss.face,
             hand = boss.left
-          const drift = a.id === 'sun' ? -0.25 + 0.18 * t : 0.63 - 0.25 * t
-          const reach = a.id === 'sun' ? 1.24 : 1.53
+          const drift = court ? -0.88 + 0.61 * t : 0.49 - 0.28 * t
+          const reveal = s(0.62, intro - 0.36, t)
+          const reach = lerp(court ? 1.44 : 1.43, court ? 10.27 : 9.57, reveal)
+          const swing = a.yaw + drift * (1 - reveal)
           shot(
-            h.x + reach * sin(a.yaw + drift),
-            h.y - 0.18,
-            h.z + reach * cos(a.yaw + drift),
-            lerp(h.x, hand.x, 0.37),
-            lerp(h.y, hand.y, 0.29),
-            lerp(h.z, hand.z, 0.37),
-            44,
-            1 - s(0.77, 1.24, t),
+            h.x * (1 - reveal) + reach * sin(swing),
+            lerp(h.y + (court ? -0.34 + 0.34 * t : -0.15), court ? 0.88 : 1.53, reveal),
+            h.z * (1 - reveal) + reach * cos(swing),
+            lerp(h.x, hand.x, 0.31) * (1 - reveal),
+            lerp(lerp(h.y, hand.y, 0.31), court ? 5.11 : 3.06, reveal),
+            lerp(h.z, hand.z, 0.31) * (1 - reveal),
+            lerp(42, court ? 62 : 49, reveal),
+            1 - s(intro - 0.56, intro, t),
           )
         }
       } else {
@@ -101,7 +105,7 @@ export function iceLake(scene, assets, effects, pipe) {
     c.updateProjectionMatrix()
     c.updateMatrixWorld()
     if (cam.reverseAngle) boss.root.visible = false
-    stage.update(f, c, night, flash, solar, cutaway)
+    stage.update(f, c, night, flash, gilded, cutaway)
     pipe.resetPulse()
     fx.update(f, reduced, cutaway)
   }

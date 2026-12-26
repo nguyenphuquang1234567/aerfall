@@ -5,7 +5,7 @@
       720
     ],
     "sound": {
-      "clips": 15,
+      "clips": 27,
       "context": "running",
       "muted": false,
       "bed": true
@@ -15,39 +15,39 @@
       "moves": {
         "needles": {
           "frames": 199,
-          "maxDriftMM": 0.0002270241071800072,
-          "maxDegreesPerFrame": 2.488819184372423,
+          "maxDriftMM": 0.0002550875844997691,
+          "maxDegreesPerFrame": 2.488843766767157,
           "fastest": "mixamorigLeftArm"
         },
         "maw": {
           "frames": 185,
-          "maxDriftMM": 0.00020622335605846587,
-          "maxDegreesPerFrame": 2.669073796504397,
+          "maxDriftMM": 0.0002541301932224016,
+          "maxDegreesPerFrame": 2.671143752268696,
           "fastest": "mixamorigLeftForeArm"
         },
         "bloom": {
           "frames": 245,
-          "maxDriftMM": 0.0002270241071800072,
-          "maxDegreesPerFrame": 1.8946969011136632,
+          "maxDriftMM": 0.0002550875844997691,
+          "maxDegreesPerFrame": 1.8964725759468357,
           "fastest": "mixamorigLeftArm"
         },
         "calve": {
           "frames": 209,
-          "maxDriftMM": 0.00020622335605846587,
-          "maxDegreesPerFrame": 2.057422874495126,
+          "maxDriftMM": 0.00022663114851440014,
+          "maxDegreesPerFrame": 2.057864736230708,
           "fastest": "mixamorigLeftArm"
         },
-        "whale": {
-          "frames": 573,
-          "maxDriftMM": 0.0002270241070689849,
-          "maxDegreesPerFrame": 2.0063260963919456,
-          "fastest": "mixamorigLeftArm"
+        "ballet": {
+          "frames": 720,
+          "maxDriftMM": 0.00011657073573090315,
+          "maxDegreesPerFrame": 2.7935731440402445,
+          "fastest": "mixamorigRightArm"
         },
-        "sun": {
-          "frames": 627,
-          "maxDriftMM": 0.0002270241071800072,
-          "maxDegreesPerFrame": 1.7096048951921434,
-          "fastest": "mixamorigLeftArm"
+        "midnight": {
+          "frames": 720,
+          "maxDriftMM": 0.0002550875844997691,
+          "maxDegreesPerFrame": 3.0518698479763575,
+          "fastest": "mixamorigRightArm"
         }
       }
     },
@@ -60,8 +60,8 @@
         "geo": 113,
         "textures": 22,
         "hdr": true,
-        "luma": 142.9303086419739,
-        "sigma": 28.31102170004907,
+        "luma": 142.96293209876515,
+        "sigma": 28.472090775574838,
         "whitePixels": 0.000462962962962963
       },
       "needles0.86": {
@@ -72,21 +72,21 @@
         "geo": 114,
         "textures": 22,
         "hdr": true,
-        "luma": 132.41635802469207,
-        "sigma": 30.808701092454694,
+        "luma": 129.89147119341618,
+        "sigma": 30.191660881639827,
         "whitePixels": 0.0012962962962962963
       },
       "needles1.53": {
         "calls": 19,
-        "tris": 190160,
+        "tris": 190960,
         "fx": 1,
         "depth": true,
         "geo": 114,
         "textures": 22,
         "hdr": true,
-        "luma": 136.1532407407407,
-        "sigma": 32.870864129707044,
-        "whitePixels": 0.0017283950617283952
+        "luma": 131.69830246913654,
+        "sigma": 31.714294330502334,
+        "whitePixels": 0.0012345679012345679
       },
       "maw1.1": {
         "calls": 18,
@@ -96,9 +96,9 @@
         "geo": 115,
         "textures": 22,
         "hdr": true,
-        "luma": 133.29039094650287,
-        "sigma": 33.06051442602169,
-        "whitePixels": 0.0017901234567901235
+        "luma": 132.9948148148152,
+        "sigma": 33.19928324461464,
+        "whitePixels": 0.0018209876543209876
       },
       "bloom1.09": {
         "calls": 19,
@@ -108,9 +108,9 @@
         "geo": 116,
         "textures": 22,
         "hdr": true,
-        "luma": 141.4531172839518,
-        "sigma": 36.53155536335713,
-        "whitePixels": 0.007253086419753086
+        "luma": 141.4386419753089,
+        "sigma": 36.621693621390875,
+        "whitePixels": 0.0070987654320987656
       },
       "calve2.65": {
         "calls": 19,
@@ -120,63 +120,99 @@
         "geo": 117,
         "textures": 22,
         "hdr": true,
-        "luma": 156.71694444444546,
-        "sigma": 37.30177236813824,
-        "whitePixels": 0.003487654320987654
+        "luma": 156.4931069958855,
+        "sigma": 37.2479594153784,
+        "whitePixels": 0.003425925925925926
       },
-      "whale5.1": {
-        "calls": 20,
-        "tris": 230646,
+      "ballet1.31": {
+        "calls": 19,
+        "tris": 502867,
         "fx": 1,
         "depth": true,
         "geo": 118,
-        "textures": 22,
+        "textures": 28,
         "hdr": true,
-        "luma": 89.94494855967005,
-        "sigma": 39.92143962543155,
-        "whitePixels": 0.000462962962962963
+        "luma": 104.9318724279835,
+        "sigma": 46.35074762957037,
+        "whitePixels": 0.0006481481481481481
       },
-      "whale7.29": {
-        "calls": 21,
-        "tris": 227894,
+      "ballet5.93": {
+        "calls": 25,
+        "tris": 588120,
         "fx": 1,
         "depth": true,
-        "geo": 118,
-        "textures": 22,
+        "geo": 119,
+        "textures": 28,
         "hdr": true,
-        "luma": 86.61862139917658,
-        "sigma": 34.26973107654497,
+        "luma": 96.20658436214028,
+        "sigma": 41.49493702724821,
+        "whitePixels": 0.0004938271604938272
+      },
+      "ballet10.91": {
+        "calls": 25,
+        "tris": 633766,
+        "fx": 1,
+        "depth": true,
+        "geo": 119,
+        "textures": 28,
+        "hdr": true,
+        "luma": 120.85028806584327,
+        "sigma": 32.8469144362336,
+        "whitePixels": 0.0014814814814814814
+      },
+      "midnight1.75": {
+        "calls": 19,
+        "tris": 330889,
+        "fx": 1,
+        "depth": true,
+        "geo": 122,
+        "textures": 28,
+        "hdr": true,
+        "luma": 91.0062757201646,
+        "sigma": 43.0297376401842,
         "whitePixels": 0.00040123456790123454
       },
-      "sun4.71": {
-        "calls": 21,
-        "tris": 197728,
+      "midnight4.18": {
+        "calls": 25,
+        "tris": 384080,
         "fx": 1,
         "depth": true,
-        "geo": 120,
-        "textures": 22,
+        "geo": 122,
+        "textures": 28,
         "hdr": true,
-        "luma": 99.23629629629603,
-        "sigma": 34.32646372601367,
+        "luma": 109.28899176954714,
+        "sigma": 34.85813295346491,
+        "whitePixels": 0.00040123456790123454
+      },
+      "midnight6.78": {
+        "calls": 23,
+        "tris": 377752,
+        "fx": 1,
+        "depth": true,
+        "geo": 122,
+        "textures": 28,
+        "hdr": true,
+        "luma": 112.34309670781789,
+        "sigma": 35.41645810654529,
         "whitePixels": 0.000462962962962963
       },
-      "sun8.43": {
-        "calls": 21,
-        "tris": 208940,
+      "midnight10.92": {
+        "calls": 25,
+        "tris": 400390,
         "fx": 1,
         "depth": true,
-        "geo": 120,
-        "textures": 22,
+        "geo": 122,
+        "textures": 28,
         "hdr": true,
-        "luma": 114.58938271604893,
-        "sigma": 46.4298221240479,
-        "whitePixels": 0.007962962962962963
+        "luma": 127.6774897119343,
+        "sigma": 41.35858414298638,
+        "whitePixels": 0.000925925925925926
       }
     },
     "reduced": [
       true,
       true,
-      "whale"
+      "ballet"
     ],
     "reset": {
       "state": "duel",
@@ -193,7 +229,7 @@
       390
     ],
     "sound": {
-      "clips": 15,
+      "clips": 27,
       "context": "running",
       "muted": false,
       "bed": true
@@ -203,39 +239,39 @@
       "moves": {
         "needles": {
           "frames": 199,
-          "maxDriftMM": 0.0002541901824582027,
-          "maxDegreesPerFrame": 2.488819027340369,
+          "maxDriftMM": 0.00019378378190992862,
+          "maxDegreesPerFrame": 2.488843378624242,
           "fastest": "mixamorigLeftArm"
         },
         "maw": {
           "frames": 185,
-          "maxDriftMM": 0.0002535052522345538,
-          "maxDegreesPerFrame": 2.6690861076063377,
+          "maxDriftMM": 0.00019859507716102343,
+          "maxDegreesPerFrame": 2.6711375580685863,
           "fastest": "mixamorigLeftForeArm"
         },
         "bloom": {
           "frames": 245,
-          "maxDriftMM": 0.0002541901826802473,
-          "maxDegreesPerFrame": 1.8947093862221787,
+          "maxDriftMM": 0.00019378378190992862,
+          "maxDegreesPerFrame": 1.8964655218026942,
           "fastest": "mixamorigLeftArm"
         },
         "calve": {
           "frames": 209,
-          "maxDriftMM": 0.0002535052522345538,
-          "maxDegreesPerFrame": 2.057420246806626,
+          "maxDriftMM": 0.00019859507727204573,
+          "maxDegreesPerFrame": 2.0578643666171654,
           "fastest": "mixamorigLeftArm"
         },
-        "whale": {
-          "frames": 573,
-          "maxDriftMM": 0.0002541901826802473,
-          "maxDegreesPerFrame": 2.006327202985222,
-          "fastest": "mixamorigLeftArm"
+        "ballet": {
+          "frames": 720,
+          "maxDriftMM": 0.00011681220180026486,
+          "maxDegreesPerFrame": 2.7935644015750385,
+          "fastest": "mixamorigRightArm"
         },
-        "sun": {
-          "frames": 627,
-          "maxDriftMM": 0.0002541901826802473,
-          "maxDegreesPerFrame": 1.7096035810245056,
-          "fastest": "mixamorigLeftArm"
+        "midnight": {
+          "frames": 720,
+          "maxDriftMM": 0.00019859507738306803,
+          "maxDegreesPerFrame": 3.0518683006087275,
+          "fastest": "mixamorigRightArm"
         }
       }
     },
@@ -248,8 +284,8 @@
         "geo": 113,
         "textures": 22,
         "hdr": true,
-        "luma": 141.97251028806477,
-        "sigma": 29.539112642903,
+        "luma": 142.18174897119215,
+        "sigma": 29.715450345922697,
         "whitePixels": 0.0007098765432098765
       },
       "needles0.86": {
@@ -260,21 +296,21 @@
         "geo": 114,
         "textures": 22,
         "hdr": true,
-        "luma": 131.96585390946515,
-        "sigma": 31.537814903481713,
-        "whitePixels": 0.0012654320987654322
+        "luma": 129.38775720164713,
+        "sigma": 31.044814740412804,
+        "whitePixels": 0.0013580246913580246
       },
       "needles1.53": {
         "calls": 18,
-        "tris": 179018,
+        "tris": 179818,
         "fx": 1,
         "depth": true,
         "geo": 114,
         "textures": 22,
         "hdr": true,
-        "luma": 135.22397119341477,
-        "sigma": 33.41785264366664,
-        "whitePixels": 0.0016666666666666668
+        "luma": 130.8082921810691,
+        "sigma": 32.26304678351674,
+        "whitePixels": 0.0012962962962962963
       },
       "maw1.1": {
         "calls": 18,
@@ -284,9 +320,9 @@
         "geo": 115,
         "textures": 22,
         "hdr": true,
-        "luma": 132.22602880658488,
-        "sigma": 33.29887253872415,
-        "whitePixels": 0.001851851851851852
+        "luma": 132.0390843621409,
+        "sigma": 33.43109776114554,
+        "whitePixels": 0.0016975308641975309
       },
       "bloom1.09": {
         "calls": 18,
@@ -296,8 +332,8 @@
         "geo": 116,
         "textures": 22,
         "hdr": true,
-        "luma": 140.07305555555607,
-        "sigma": 37.46201261577717,
+        "luma": 139.97395061728466,
+        "sigma": 37.62105454794517,
         "whitePixels": 0.006111111111111111
       },
       "calve2.65": {
@@ -308,63 +344,99 @@
         "geo": 117,
         "textures": 22,
         "hdr": true,
-        "luma": 155.4138683127586,
-        "sigma": 37.992245107792975,
-        "whitePixels": 0.0016666666666666668
+        "luma": 155.07507201646186,
+        "sigma": 38.054705568556585,
+        "whitePixels": 0.001574074074074074
       },
-      "whale5.1": {
-        "calls": 18,
-        "tris": 199230,
+      "ballet1.31": {
+        "calls": 19,
+        "tris": 426141,
         "fx": 1,
         "depth": true,
         "geo": 118,
-        "textures": 22,
+        "textures": 28,
         "hdr": true,
-        "luma": 88.57915637859986,
-        "sigma": 38.89987229873244,
+        "luma": 103.46054526749015,
+        "sigma": 44.14763360658996,
+        "whitePixels": 0.00037037037037037035
+      },
+      "ballet5.93": {
+        "calls": 25,
+        "tris": 505720,
+        "fx": 1,
+        "depth": true,
+        "geo": 119,
+        "textures": 28,
+        "hdr": true,
+        "luma": 94.37951646090528,
+        "sigma": 40.74836347255884,
+        "whitePixels": 0.0008024691358024691
+      },
+      "ballet10.91": {
+        "calls": 25,
+        "tris": 533776,
+        "fx": 1,
+        "depth": true,
+        "geo": 119,
+        "textures": 28,
+        "hdr": true,
+        "luma": 114.62987654321078,
+        "sigma": 32.54004714859669,
+        "whitePixels": 0.0018209876543209876
+      },
+      "midnight1.75": {
+        "calls": 16,
+        "tris": 227943,
+        "fx": 1,
+        "depth": true,
+        "geo": 122,
+        "textures": 28,
+        "hdr": true,
+        "luma": 90.23505144032917,
+        "sigma": 43.17216420889537,
+        "whitePixels": 0.0002469135802469136
+      },
+      "midnight4.18": {
+        "calls": 21,
+        "tris": 275036,
+        "fx": 1,
+        "depth": true,
+        "geo": 122,
+        "textures": 28,
+        "hdr": true,
+        "luma": 107.56833333333364,
+        "sigma": 35.29816550905471,
         "whitePixels": 0.0007098765432098765
       },
-      "whale7.29": {
-        "calls": 19,
-        "tris": 198126,
+      "midnight6.78": {
+        "calls": 20,
+        "tris": 272806,
         "fx": 1,
         "depth": true,
-        "geo": 118,
-        "textures": 22,
+        "geo": 122,
+        "textures": 28,
         "hdr": true,
-        "luma": 86.57566872427992,
-        "sigma": 34.887892981858705,
-        "whitePixels": 0.0006790123456790123
+        "luma": 111.28117283950532,
+        "sigma": 36.36385561696274,
+        "whitePixels": 0.0007407407407407407
       },
-      "sun4.71": {
-        "calls": 19,
-        "tris": 182800,
+      "midnight10.92": {
+        "calls": 21,
+        "tris": 283130,
         "fx": 1,
         "depth": true,
-        "geo": 120,
-        "textures": 22,
+        "geo": 122,
+        "textures": 28,
         "hdr": true,
-        "luma": 98.13028806584353,
-        "sigma": 34.033048374663835,
-        "whitePixels": 0.0007098765432098765
-      },
-      "sun8.43": {
-        "calls": 19,
-        "tris": 188688,
-        "fx": 1,
-        "depth": true,
-        "geo": 120,
-        "textures": 22,
-        "hdr": true,
-        "luma": 114.8523148148149,
-        "sigma": 46.565616746922665,
-        "whitePixels": 0.007006172839506173
+        "luma": 124.76255144032874,
+        "sigma": 41.85570799432332,
+        "whitePixels": 0.0009567901234567902
       }
     },
     "reduced": [
       true,
       true,
-      "whale"
+      "ballet"
     ],
     "reset": {
       "state": "duel",

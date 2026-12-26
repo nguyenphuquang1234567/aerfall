@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { IceQueen, inside, iceMoves, iceClips, threatened } from '../src/ice/duel.js'
 import { vitality, rim } from '../src/rift/duel.js'
+import { lance } from '../src/ice/quiver.js'
 import { kits } from '../src/combat.js'
 import { evade } from './ice/controller.js'
 function fight(kit = 'nightbloom', emit = () => {}) {
@@ -36,8 +37,8 @@ test('Every mark is locked, has a unique hit, and uses the advertised orientatio
       assert.ok(!inside(p, p.x + p.c * p.w * 1.01, p.z - p.s * p.w * 1.01))
       assert.ok(!inside(p, p.x + p.s * p.h * 1.01, p.z + p.c * p.h * 1.01))
       const snapshot = { ...p }
-      g.x = (p.safe ? a.cx : p.x) - f.ox
-      g.z = (p.safe ? a.cz : p.z) - f.oz
+      g.x = (p.safe ? p.fromX : p.x) - f.ox
+      g.z = (p.safe ? p.fromZ : p.z) - f.oz
       while (a.t < a.beats[i]) g.tick(1 / 60)
       assert.deepEqual(snapshot, p)
       life -= a.power[i]
@@ -55,7 +56,7 @@ test('All 12 weapon kits can avoid all six attacks with ordinary movement', () =
       const g = fight(kit),
         f = g.field
       f.conduct(g, id)
-      for (let i = 0; i < 720 && f.cast; i++) {
+      for (let i = 0; i < 750 && f.cast; i++) {
         const { x, z, stop } = evade(g)
         const d = Math.hypot(x, z)
         g.tick(1 / 60, d > stop ? x / d : 0, d > stop ? z / d : 0)
@@ -87,33 +88,57 @@ test('Normal phase gates, R lockout, final win and break recovery', () => {
   f.poise = 0
   g.tick(0.01)
   assert.ok(f.open)
-  for (const id of ['whale', 'sun']) {
+  for (const id of ['ballet', 'midnight']) {
     g.damage(999999)
     for (let j = 0; j < 190 && !f.cast; j++) g.tick(1 / 60)
     assert.equal(f.cast.id, id)
     for (let j = 0; j < 96; j++) g.tick(1 / 60)
     g.press('r')
     assert.equal(g.action, null)
-    while (f.cast) g.tick(1 / 60)
+    while (f.cast) {
+      const { x, z, stop } = evade(g)
+      const d = Math.hypot(x, z)
+      g.tick(1 / 60, d > stop ? x / d : 0, d > stop ? z / d : 0)
+    }
   }
   g.damage(999999)
   g.tick(0.02)
   assert.equal(f.state, 'won')
 })
-test('Even a breach baited at the arena edge lands on the lake', () => {
-  for (const d of [1.3, 4, 6.1, 10, 13.49])
-    for (let i = 0; i < 12; i++) {
-      const g = fight(),
-        f = g.field
-      f.move(g, 0, 0)
-      g.x = d * Math.cos(i)
-      g.z = d * Math.sin(i)
-      f.resolve(g)
-      f.conduct(g, 'whale')
-      for (let j = 0; j < 200; j++) g.tick(1 / 60)
-      const m = f.cast.spots[1]
-      assert.ok(Math.hypot(m.x, m.z) <= rim)
-    }
+test('Ivory Quiver banks, stops at its finite warning and plants every dart inside the rim', () => {
+  const dart = {}
+  for (const ox of [0, 4.5, 8])
+    for (const r of [2.12, 9, 13.4999])
+      for (let j = 0; j < 20; j++) {
+        const g = fight(),
+          f = g.field
+        f.move(g, ox, 0)
+        g.x = r * Math.cos(j * 0.314) - ox
+        g.z = r * Math.sin(j * 0.314)
+        f.resolve(g)
+        f.conduct(g, 'needles')
+        const a = f.cast
+        for (let n = 0; n < 125; n++) g.tick(1 / 60, Math.cos(j + 0.3), Math.sin(j + 0.3))
+        assert.equal(a.spots.length, 5)
+        for (const m of a.spots) {
+          const ex = a.x + m.range * m.s,
+            ez = a.z + m.range * m.c
+          assert.ok(Math.hypot(ex, ez) <= rim + 1e-6)
+          assert.ok(!inside(m, ex + 0.015 * m.s, ez + 0.015 * m.c))
+          for (let k = -2; k <= 2; k++)
+            for (let n = -60; n < 19; n++) {
+              const b = lance(dart, a, m, m.time + n / 60, k)
+              if (!b.size) continue
+              assert.ok(
+                Math.max(Math.hypot(b.x, b.z), Math.hypot(b.tx, b.tz)) + 0.46 * b.size <= rim + 0.00001,
+              )
+              if (n === 0) {
+                assert.ok(Math.abs(b.ty) < 0.05)
+                assert.ok(inside(m, b.tx, b.tz), JSON.stringify([m, b]))
+              }
+            }
+        }
+      }
 })
 test('The second volley predicts escape once, then stops tracking', () => {
   for (const sign of [-1, 1]) {
@@ -129,42 +154,52 @@ test('The second volley predicts escape once, then stops tracking', () => {
     assert.equal(m.yaw, course)
   }
 })
-test('The last grip inverts the two palm marks exactly once', () => {
+test('Mirrorblade replays both cuts backwards before one triple hit', () => {
   const g = fight(),
     f = g.field
-  f.conduct(g, 'sun')
+  f.conduct(g, 'ballet')
   const a = f.cast
-  while (a.fired < 1) g.tick(1 / 60)
-  for (const p of a.spots.filter((p) => p.i === 0)) {
-    assert.ok(threatened(a, 0, p.x, p.z))
-    assert.equal(threatened(a, 1, p.x, p.z), false)
+  assert.equal(a.length, 12)
+  while (a.marked < 6) g.tick(1 / 60)
+  for (const i of [3, 4]) {
+    const copy = a.spots.find((m) => m.i === i && m.reverse),
+      p = a.spots[6 - i]
+    for (const k of ['x', 'z', 'yaw', 'bend', 'hand']) assert.equal(p[k], copy[k])
+    for (const off of [-6, 6]) {
+      const u = p.bend * off * off
+      assert.ok(inside(copy, p.x + p.c * u + p.s * off, p.z - p.s * u + p.c * off))
+    }
   }
-  assert.ok(threatened(a, 1, a.cx, a.cz))
-  const safe = a.spots.at(-1)
-  g.x = safe.x - f.ox
-  g.z = safe.z - f.oz
-  while (a.fired < 2) g.tick(1 / 60)
-  assert.equal(f.life, vitality)
-  assert.equal(threatened(a, 2, f.x, f.z), true)
+  assert.equal(a.spots.filter((m) => m.i === 5).length, 3)
 })
-test('The whale strikes the landing and the new vent on the same beat, then locks its fracture', () => {
-  const g = fight(),
-    f = g.field
-  f.conduct(g, 'whale')
-  const a = f.cast
-  while (a.t < 4.7) g.tick(1 / 60)
-  assert.ok(a.spots.at(-1).crack && !a.spots.at(-1).box)
-  assert.equal(threatened(a, 1, f.x, f.z), true)
-  while (a.t < 6.64) g.tick(1 / 60)
-  assert.ok(a.spots.at(-1).crack && a.spots.at(-1).box)
-  assert.equal(threatened(a, 2, f.x, f.z), true)
+test('The last blue square flips to danger on the final toll', () => {
+  for (const r of [1.31, 6, 10, 13.48])
+    for (let j = 0; j < 16; j++) {
+      const g = fight(),
+        f = g.field
+      g.x = r * Math.sin(j)
+      g.z = r * Math.cos(j)
+      f.resolve(g)
+      f.conduct(g, 'midnight')
+      const a = f.cast
+      assert.equal(a.length, 12)
+      while (a.marked < 6) g.tick(1 / 60)
+      for (const m of a.spots.filter((p) => p.safe)) {
+        assert.ok(Math.hypot(m.x, m.z) + m.w * Math.SQRT2 <= rim)
+        assert.equal(threatened(a, m.i, m.x, m.z), false)
+        assert.equal(threatened(a, m.i, m.fromX, m.fromZ), true)
+      }
+      assert.equal(a.spots.filter((m) => m.i === 2 && !m.safe).length, 2)
+      const last = a.spots.at(-2)
+      assert.ok(threatened(a, 5, last.x, last.z))
+    }
 })
 test('Holding one direction takes punishment in every pattern without changing vitality', () => {
   for (const id in iceMoves) {
     const g = fight('skyweaver'),
       f = g.field
     f.conduct(g, id)
-    for (let i = 0; i < 720 && f.cast; i++) g.tick(1 / 60, 1, 0)
+    for (let i = 0; i < 750 && f.cast; i++) g.tick(1 / 60, 1, 0)
     assert.ok(f.life < vitality, id)
     assert.ok(f.life > 0)
   }

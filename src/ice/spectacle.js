@@ -1,10 +1,13 @@
 import * as T from 'three'
 import { rng, TAU } from '../mesh'
-import { smooth as s, lerp } from '../combat'
+import { smooth as s } from '../combat'
 import { gate } from './actor'
-import { leviathan, titan, blade, petal, fang, monolith, iceMaterial, reflection } from './sculpture'
+import { blade, petal, fang, monolith, iceMaterial, reflection } from './sculpture'
+import { lance } from './quiver'
+import { royalActs } from './royal'
+import { rim } from '../rift/duel'
 import { spray } from './spray'
-const { cos, sin, PI, sqrt, max, min, abs, exp, pow } = Math
+const { cos, sin, PI, sqrt, max, min, abs, exp } = Math
 const blue = 0x2589e4,
   deep = 0x273cb3,
   pearl = 0xd9fcff,
@@ -17,9 +20,6 @@ export function spectacle(stage, effects, pipe, boss) {
   effects.add(root)
   const u = {
     ...stage.u,
-    swim: { value: -30 },
-    heat: { value: 0 },
-    grip: { value: 0 },
     player: { value: new T.Vector3() },
   }
   const rand = rng(16028),
@@ -63,9 +63,6 @@ export function spectacle(stage, effects, pipe, boss) {
   const gem = pool(new T.OctahedronGeometry(1), small ? 330 : 990)
   const flower = pool(petal(), 160),
     spear = pool(blade(), 20, 'spear')
-  const whale = pool(leviathan(), 1, 'whale'),
-    hand = pool(titan(), 2, 'hand')
-  const sun = pool(new T.IcosahedronGeometry(1, 5), 1, 'sun')
   const snow = spray(root, pipe, u),
     spark = snow.put
   let budget = 1,
@@ -74,7 +71,7 @@ export function spectacle(stage, effects, pipe, boss) {
     u.light.value.set(x, z, power, 0)
     spark(x, y, z, 2.74 * sqrt(power), 2, hot, power * 0.45 * brightness)
   }
-  function shatter(x, y, z, t, scale, hot = 0, seed = 0) {
+  function shatter(x, y, z, t, scale, hot = 0, seed = 0, clipped = false) {
     if (t < 0 || t > 1.87) return
     const power = 1 - s(0, 1.61, t),
       first = exp(-10.4 * t)
@@ -91,6 +88,7 @@ export function spectacle(stage, effects, pipe, boss) {
       const dist = g * (0.26 + (1 - exp(-3 * age)) * (1 + r * 2.85))
       const X = x + cos(a) * dist,
         Z = z + sin(a) * dist
+      if (clipped && Math.hypot(X, Z) > rim - 0.56) continue
       const speed = (0.79 + noise[i + 4] * 1.72) * sqrt(scale) * 2.64
       const Y = y + speed * age - 7.95 * age * age
       if (j % 6 === 0) {
@@ -133,46 +131,24 @@ export function spectacle(stage, effects, pipe, boss) {
       )
     }
   }
+  const dart = {}
   function quiver(a, m, t) {
-    const age = t - m.start,
-      delta = t - m.time
-    const aim = s(0, 0.47, age),
-      flight = s(-0.18, 0.12, delta)
-    const visible = s(0, 0.31, age) * (1 - s(0.08, 0.24, delta))
-    if (delta > 0.36) return
-    // Five individually fletched darts bank, straighten, then pass down the
-    // centre of the locked lane. An ice splinter train carries the eye through.
+    const delta = t - m.time
+    if (delta > 0.33) return
     for (let j = -2; j <= 2; j++) {
-      const v = j * 0.48,
-        l = s(-0.29 + 0.009 * abs(j), 0, delta)
-      const over = s(0, 0.32, delta)
-      const b = sin(v) * (3.71 - 2.93 * l) + (m.fork ? 1.22 * (1 - l) : 0)
-      const y = (2.04 + 1.61 * cos(v) + (m.fork ? 0.86 : 0)) * (1 - l) + l * (1.33 - 0.62 * over)
-      const d = -1.36 + (m.range - 1.47) * l + over * 11
-      const x = a.x + m.c * b + m.s * d,
-        z = a.z - m.s * b + m.c * d
-      const pitch = aim * (0.56 + 0.24 * (1 - abs(j) / 2)) + 0.93 * l
-      spear(
-        x,
-        y,
-        z,
-        visible,
-        visible * (1 - 0.08 * abs(j)),
-        visible,
-        pitch,
-        m.yaw - 0.14 * j * (1 - l),
-        -v * (1 - l),
-      )
-      spark(x, y, z, 0.89, 2, 0, visible * 0.44)
-      spark(x, y, z, 0.62, 1, 0.24, visible * 0.95, v + age)
-      if (flight > 0 && delta < 0.22)
+      const { x, y, z, size, length, pitch, yaw, roll } = lance(dart, a, m, t, j)
+      spear(x, y, z, size, length, size, pitch, yaw, roll)
+      spark(x, y, z, 0.62, 2, 0, size * 0.27)
+      spark(x, y, z, 0.48, 1, 0.24, size * 0.72, roll + t)
+      if (delta > -0.26 && delta < 0.13)
         for (let k = 0; k < 10; k++) {
-          const r = 0.038 + 0.06 * noise[k + 45],
-            D = k * 0.37
-          gem(x - D * m.s, y + r * k, z - D * m.c, r, r * 5, r, 1.72, m.yaw, v, k % 2 ? mint : blue)
+          const r = (0.025 + 0.045 * noise[k + 45]) * size * (1 - s(-0.013, 0.081, delta))
+          const d = (k + 1) * 0.008
+          lance(dart, a, m, t - d, j)
+          gem(dart.x, dart.y, dart.z, r, 4 * r, r, dart.pitch, dart.yaw, dart.roll, k % 2 ? mint : blue)
         }
     }
-    wake(a.x, 2.94, a.z, 0.49 * visible)
+    wake(a.x, 2.94, a.z, 0.49 * dart.size)
   }
   function trap(m, t) {
     const age = t - m.start,
@@ -312,169 +288,20 @@ export function spectacle(stage, effects, pipe, boss) {
       if (j % 3 === 0 && d > 0 && d < 0.68) spark(x, 0.41 + size, z, 1.11, 1, 0, 0.68 * rise, h)
     }
   }
-  function breach(a, t) {
-    const x = a.originX,
-      z = a.originZ
-    const b = t - a.beats[0]
-    const X = x + 9 * a.dx,
-      Z = z + 9 * a.dz
-    if (b > -0.25 && b < 4.88) {
-      u.swim.value = b
-      whale(x, 0, z, 1, 1, 1, 0, a.angle, 0)
-      for (let j = 0; j < 144 * budget; j++) {
-        const i = 8 * j + 1004,
-          v = noise[i] * 2.53
-        const dt = b - v - noise[i + 1] * 0.86
-        if (dt <= 0 || dt >= 1.6) continue
-        const angle = (PI * v) / 2.53,
-          dy = 5.63 * sin(angle),
-          r = 4.5 - 4.5 * cos(angle) + dt * 0.45
-        const front = (noise[i + 2] - 0.5) * (3.58 + dt * 2)
-        const y = dy + noise[i + 3] * 1.42 - 4 * dt * dt
-        const px = x + a.dx * r - a.dz * front,
-          pz = z + a.dz * r + a.dx * front
-        spark(px, y, pz, 0.13 + noise[i + 4] * 0.38, 1, j % 5 ? 0 : 1, 1.15 * (1 - dt / 1.6), dt)
-        if (j % 6 === 0) spark(px, y, pz, 1.31 + dt, 0, 0, 0.23 * (1 - dt / 1.6), v)
-      }
-    }
-    for (let j = 0; j < 2; j++) {
-      const at = j ? X : x,
-        zt = j ? Z : z,
-        d = t - a.beats[j]
-      const power = gate(d, -1.42, -0.36, 0.54, 1.72)
-      breath(at, zt, 3.64, t, power)
-      for (let k = 0; k < 38; k++) {
-        const angle = (TAU * k) / 38 + 0.14 * noise[k + 182]
-        const v = noise[k + 82],
-          r = 2.09 + v * 1.64
-        const h =
-          power * (0.4 + 0.84 * v + gate(d, -0.153, 0.17, 0.21, 1.16) * (1.61 + 1.6 * noise[k + 47]))
-        slab(
-          at + r * cos(angle),
-          -0.34,
-          zt + r * sin(angle),
-          0.38 + v * 0.37,
-          h,
-          0.63,
-          0.47 + 0.38 * v,
-          PI / 2 - angle,
-          -0.32 * noise[k + 164],
-          k % 2 ? blue : mint,
-        )
-        if (d > -0.1 && d < 1.18) {
-          const travel = d + 0.13,
-            spread = r + travel * (1.32 + 3.12 * v),
-            burst = pow(1 - s(0.13, 1.15, travel), 2)
-          const D = (5.33 + 5 * noise[k]) * travel - 6.13 * travel * travel
-          const w = 0.055 + noise[k + 34] * 0.09
-          if (D > 0) {
-            gem(
-              at + spread * cos(angle),
-              D,
-              zt + spread * sin(angle),
-              w,
-              0.57 * burst,
-              w,
-              travel * 6,
-              PI / 2 - angle,
-              0.12,
-              mint,
-            )
-            spark(
-              at + spread * cos(angle),
-              D,
-              zt + spread * sin(angle),
-              0.37 + travel * 0.58,
-              0,
-              0,
-              0.62 * burst,
-              angle,
-            )
-          }
-        }
-      }
-    }
-    if (b > 4.43)
-      for (let j = -3; j <= 3; j++)
-        if (j)
-          shatter(
-            X + j * 1.69 * sin(a.angle),
-            0.05,
-            Z + j * 1.69 * cos(a.angle),
-            b - 4.43,
-            0.99,
-            0,
-            155 * j + 2600,
-          )
-  }
-  function sunrise(a, t) {
-    const x = a.cx,
-      z = a.cz
-    const emerge = s(2.84, 3.89, t),
-      grip = s(4.84, 5.86, t)
-    const crush = s(7.14, 8.14, t),
-      fall = s(8.12, 9.2, t)
-    const glow = gate(t, 1.52, 3.43, 8.02, 8.21)
-    const y = 4.46 + sin(t * 2.87) * 0.16 - 0.78 * crush
-    const size = glow * (1.8 - 0.39 * grip - 0.92 * crush)
-    u.heat.value = 0.13 * glow + 0.46 * grip + 0.62 * crush
-    u.grip.value = 0.16 * emerge + 0.84 * grip
-    sun(x, y, z, size, size, size, 0.17 * t, 0.46 * t, 0.19 * t, deep)
-    for (const side of [-1, 1]) {
-      const b = side * (4.24 - 2.12 * grip - 0.94 * crush + 3.3 * fall)
-      const X = x + a.c * b,
-        Z = z - a.s * b
-      hand(
-        X,
-        -4.98 + 7.96 * emerge - 6.93 * fall,
-        Z,
-        1.12,
-        1.19,
-        1.12,
-        -0.47 + 0.53 * grip + 0.93 * fall,
-        a.yaw - side * 1.36,
-        -0.16 * side,
-      )
-      breath(X, Z, 2, t, gate(t, 1.48, 2.81, 8.34, 9.6))
-    }
-    for (let j = 0; j < 116 * budget; j++) {
-      const v = noise[j],
-        h = noise[225 + j]
-      const phi = j * 2.39996 + t * (0.4 + 0.51 * h),
-        theta = 1.57 - 3.14 * v
-      const r = size * (1.28 + 0.57 * h + 0.2 * sin(t * 2 + j))
-      const w = (0.048 + 0.1 * v) * glow
-      const X = x + r * cos(phi) * cos(theta),
-        Y = y + r * sin(theta),
-        Z = z + r * sin(phi) * cos(theta)
-      gem(X, Y, Z, w, w * (1.4 + 3 * h), w * 0.82, phi, theta, t * 2 + j, j % 3 ? gold : deep)
-      spark(X, Y, Z, 0.19 + 0.12 * h, 1, 1, glow * 0.79, phi)
-    }
-    wake(x, y, z, 2.37 * glow, 1)
-    const d = t - 8.12
-    if (d > -0.1) {
-      for (let j = 0; j < 47; j++) {
-        const phi = j * 2.39996,
-          r = (j / 47) ** 0.67 * 5.61
-        const ht = gate(d, -0.09 + 0.028 * r, 0.24 + 0.06 * r, 0.52 + 0.025 * r, 1.41 + 0.05 * r)
-        const h = ht * (8.37 - r * 1.21) * (0.64 + 0.68 * noise[j + 337])
-        slab(
-          x + r * sin(phi),
-          -0.42,
-          z + r * cos(phi),
-          0.93,
-          h,
-          1.26,
-          0.15 + 0.079 * r,
-          phi,
-          0,
-          j % 5 ? palette[j % 4] : gold,
-        )
-        spark(x + r * sin(phi), h, z + r * cos(phi), 1.37, 2, 1, ht * 0.59)
-      }
-      shatter(x, y, z, d, 3.6, 1, 1166)
-    }
-  }
+  const acts = royalActs({
+    pool,
+    gem,
+    slab,
+    spark,
+    breath,
+    shatter,
+    wake,
+    pipe,
+    boss,
+    stage,
+    noise,
+    hero: u.player,
+  })
   function update(f, reduced, cutaway) {
     const a = cutaway ? null : f.cast,
       t = a?.t || 0
@@ -483,40 +310,16 @@ export function spectacle(stage, effects, pipe, boss) {
     brightness = reduced ? 0.54 : 1
     for (const pool of pools) pool.count = 0
     u.player.value.set(f.x - f.ox, f.state === 'duel' && !f.cueing ? 1 : -80, f.z - f.oz)
-    u.heat.value = 0
+    acts(f, a, reduced, budget)
     if (a) {
-      const weight = gate(t, 0, 0.49, a.beats.at(-1), a.length - 0.22)
+      const weight =
+        gate(t, 0, 0.49, a.beats.at(-1), a.length - 0.22) * (a.ultimate ? 1 - 0.84 * s(0.64, 1.23, t) : 1)
       const palm = a.id === 'calve' ? boss.right : boss.left
       const X = palm.x + f.ox,
         Y = palm.y,
         Z = palm.z + f.oz
-      spark(X, Y, Z, 0.54, 2, a.id === 'sun' ? 1 : 0.1, weight * 0.88)
+      spark(X, Y, Z, 0.54, 2, a.id === 'midnight' ? 1 : 0.1, weight * 0.88)
       spark(X, Y, Z, 0.38, 1, 0.19, weight * 0.89, t * 0.52)
-      if (a.ultimate && t < 1.52) {
-        const scale = gate(t, 0, 0.41, 1.09, 1.51)
-        for (let j = 0; j < 9; j++) {
-          const phi = (TAU * j) / 9 + t * 1.92,
-            r = 0.16 * scale
-          const x = X + cos(phi) * r,
-            y = Y + 0.18 + sin(phi) * r
-          gem(
-            x,
-            y,
-            Z,
-            0.014 * scale,
-            0.055 * scale,
-            0.016 * scale,
-            0.2,
-            a.yaw,
-            phi - 1.57,
-            a.id === 'sun' ? gold : mint,
-          )
-        }
-        const size = 0.078 * scale
-        if (a.id === 'sun') sun(X, Y + 0.18, Z, size, size, size, t, t, 0, gold)
-        else gem(X, Y + 0.18, Z, size * 0.79, size * 1.62, size * 0.79, 0.37, t * 3, 0, blue)
-        spark(X, Y + 0.18, Z, size * 3, 2, a.id === 'sun' ? 1 : 0, scale * 0.71)
-      }
       for (let i = 0; i < 48 * budget; i++) {
         const b = (noise[i + 39] + t * 0.94) % 1,
           angle = TAU * noise[i] + t * 2.8
@@ -532,70 +335,27 @@ export function spectacle(stage, effects, pipe, boss) {
           angle,
         )
       }
-      if (a.id === 'whale' && a.marked) breach(a, t)
-      if (a.id === 'sun' && a.marked) sunrise(a, t)
-      for (const m of a.spots) {
-        const d = t - m.time
-        if (d > 1.93 || m.i < a.clearedBeats) continue
-        if (m.safe) {
+      if (!a.ultimate)
+        for (const m of a.spots) {
+          const d = t - m.time
+          if (d > 1.93 || m.i < a.clearedBeats) continue
+          if (a.id === 'needles') quiver(a, m, t)
+          if (a.id === 'maw') trap(m, t)
+          if (a.id === 'bloom') rose(m, t)
+          if (a.id === 'calve' && d < 1.18) divide(m, t)
+          const x = a.id === 'needles' ? a.x + m.s * (m.range - 0.4) : m.x
+          const z = a.id === 'needles' ? a.z + m.c * (m.range - 0.4) : m.z
+          const power = a.forces[m.i]
           if (d < 0) {
-            for (let j = 0; j < 14; j++) {
-              const phase = j * 2.399 + t * 0.29
-              const y = (t * 0.68 + j * 0.482) % 1
-              spark(
-                m.x + 1.72 * sin(phase),
-                0.29 + y,
-                m.z + 1.97 * cos(phase),
-                0.22,
-                1,
-                0,
-                sin(y * PI),
-                phase,
-              )
-            }
-          } else if (m === a.spots[2]) shatter(a.cx, 1.45, a.cz, d, 1.83, 1, 408)
-          continue
-        }
-        if (m.crack) {
-          if (m.box) divide(m, t)
-          else {
-            const h = gate(d, -0.92, -0.33, 0.18, 0.73)
-            breath(m.x, m.z, 2.54, t, h)
-            for (let j = 0; j < 16; j++) {
-              const b = (j * TAU) / 16
-              const y = h * (0.67 + 2.69 * s(-0.065, 0.19, d)) * (0.31 + 0.84 * noise[j + 748])
-              slab(
-                m.x + 2.24 * cos(b),
-                -0.13,
-                m.z + 2.24 * sin(b),
-                0.39,
-                y,
-                0.44,
-                0.39,
-                PI / 2 - b,
-                0.08,
-                pearl,
-              )
-            }
+            if (!reduced && d > -0.096) pipe.focusImpact(x - f.ox, 0.51, z - f.oz, d, power, false)
+            continue
+          }
+          shatter(x, 0.21, z, d, 0.51 + power * 2.61, 0, m.i * 504, !!m.range)
+          if (d < 0.62) {
+            if (!reduced) pipe.focusImpact(x - f.ox, 0.51, z - f.oz, d, power * exp(-6 * d), false)
+            u.light.value.set(x, z, power * 2.1 * exp(-5 * d), 0)
           }
         }
-        if (a.id === 'needles') quiver(a, m, t)
-        if (a.id === 'maw') trap(m, t)
-        if (a.id === 'bloom') rose(m, t)
-        if (a.id === 'calve' && d < 1.18) divide(m, t)
-        const x = a.id === 'needles' ? a.x + m.s * m.range : m.x
-        const z = a.id === 'needles' ? a.z + m.c * m.range : m.z
-        const power = a.forces[m.i] * (m.crack ? 0.52 : 1)
-        if (d < 0) {
-          if (!reduced && d > -0.096) pipe.focusImpact(x - f.ox, 0.51, z - f.oz, d, power, false)
-          continue
-        }
-        shatter(x, 0.21, z, d, 0.51 + power * 2.61, a.id === 'sun' ? 1 : 0, m.i * 504)
-        if (d < 0.62) {
-          if (!reduced) pipe.focusImpact(x - f.ox, 0.51, z - f.oz, d, power * exp(-6 * d), false)
-          u.light.value.set(x, z, power * 2.1 * exp(-5 * d), 0)
-        }
-      }
     }
     if (f.state === 'won') shatter(f.ox, 1.2, f.oz, f.result - 1.38, 1.54, 0.24)
     const clock = f.clock
