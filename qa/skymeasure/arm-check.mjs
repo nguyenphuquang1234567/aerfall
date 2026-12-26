@@ -56,14 +56,43 @@ try {
         if (!Number.isFinite(x)) throw new Error(id + ' ' + key + ' ' + f)
         if (stat[key] === undefined || stat[key] < x) stat[key] = x
       }
+      // +Z in the animated rib cage. World forward changes throughout
+      // every flip, including when the character is facing away.
+      const forward = vec().set(0, 0, 1).transformDirection(nodes.Spine.matrixWorld)
       for (const [i, side] of sides.entries()) {
         const wrist = nodes[side + 'Hand']
         const [shoulder, elbow, palm, middle] = ['Arm', 'ForeArm', 'Hand', 'HandMiddle1'].map((n) =>
           nodes[side + n].getWorldPosition(vec()),
         )
+        const upper = elbow.clone().sub(shoulder)
         const forearm = palm.clone().sub(elbow)
+        const rear = Math.max(0, upper.angleTo(forward) * deg - 90)
+        const depth = palm.clone().sub(shoulder).dot(forward)
+        sample(side + 'UpperBack', rear)
+        if (i) stat.leftWristFrontMm = Math.min(stat.leftWristFrontMm ?? Infinity, depth * 1000)
+        else sample('rightWristBackMm', Math.max(0, -depth) * 1000)
+        if (side === 'Left' && spear.hand < 0.001) {
+          const length = spear.tip.distanceTo(spear.butt)
+          const v = vec()
+          const end = nodes.LeftHandMiddle3.getWorldPosition(vec())
+          for (const [a, b] of [
+            [shoulder, elbow],
+            [elbow, palm],
+            [palm, end],
+          ]) {
+            for (let j = 0; j <= 10; j++) {
+              v.lerpVectors(a, b, j / 10).sub(spear.butt)
+              v.addScaledVector(spear.axis, -Math.max(0, Math.min(length, v.dot(spear.axis))))
+              const mm = v.length() * 1000
+              if (mm < (stat.freeArmGapMm ?? Infinity)) {
+                stat.freeArmGapMm = mm
+                stat.closestFrame = f
+              }
+            }
+          }
+        }
         sample(side + 'Wrist', forearm.angleTo(middle.sub(palm)) * deg)
-        sample('elbow', forearm.angleTo(elbow.sub(shoulder)) * deg)
+        sample('elbow', forearm.angleTo(upper) * deg)
         const { first, last, span } = plates[i]
         // The bind positions are in metres. The character's skinned
         // coordinates are in centimetres until its root scale is applied.
@@ -129,6 +158,11 @@ try {
       const check = (key, cap) => assert.ok(m[key] < cap, group + ' ' + name + ' ' + key + ' ' + m[key])
       check('RightWrist', 24.2)
       check('LeftWrist', 24.2)
+      check('LeftUpperBack', 12)
+      check('RightUpperBack', 31)
+      assert.ok(m.leftWristFrontMm > 35, group + ' ' + name + ' left wrist crossed shoulder')
+      assert.ok(m.freeArmGapMm > 63, group + ' ' + name + ' spear too close to arm at ' + m.closestFrame)
+      check('rightWristBackMm', 105)
       check('elbow', 124)
       check('ArmStep', 18)
       check('ForeArmStep', 18)

@@ -98,7 +98,7 @@ export const spearMoves = {
       [85, 'reed', 0.35, 0.73],
       [94, 'hand', 0.46, 0.92],
     ],
-    { name: 'Wayward Needle', cool: 8, area: 2.21 },
+    { name: 'Wayward Needle', cool: 7, area: 2.21 },
   ),
   r: entry(
     318,

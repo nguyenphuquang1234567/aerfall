@@ -160,6 +160,8 @@ export function makeSpear(model, buffer, ctrl, nodes, palm, skin) {
     length = 0,
     oldNear = 0,
     oldSpan = 0,
+    leftGrip = 0,
+    oldLeftGrip = 0,
     active = false,
     priorYaw = 0,
     fade = 0
@@ -175,7 +177,7 @@ export function makeSpear(model, buffer, ctrl, nodes, palm, skin) {
       return scalar(8)
     },
     get hand() {
-      return scalar(9)
+      return leftGrip
     },
     pose(g, dt, run, amount) {
       const a = g.action
@@ -197,6 +199,7 @@ export function makeSpear(model, buffer, ctrl, nodes, palm, skin) {
         old.multiplyQuaternions(q, blade.quaternion)
         oldNear = near
         oldSpan = length
+        oldLeftGrip = leftGrip
       }
       if (!ready) weight = 0
       last = a
@@ -204,6 +207,8 @@ export function makeSpear(model, buffer, ctrl, nodes, palm, skin) {
       priorYaw = g.yaw
       weight = Math.max(0, weight - dt)
       const w = weight ? smooth(0, fade, weight) : 0
+      // On a cancel out of F, the guiding fingers open with the arm.
+      leftGrip = scalar(9) * (1 - w) + oldLeftGrip * w
       for (let k = 0; k < joints.length; k++) rotation(joints[k].quaternion, k + 1)
       nodes.Hips.position.set(scalar(0), scalar(1), scalar(2)).multiplyScalar(100)
       if (amount > 0 && !a) {

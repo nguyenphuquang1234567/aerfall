@@ -108,7 +108,19 @@ def smooth_step(x, residual, jac, damping, speed, curve):
 
 
 def fit(
-    name, side, bind, socket, rod, targets, axis, grab, pins, stakes, reference, torso
+    name,
+    side,
+    bind,
+    socket,
+    rod,
+    targets,
+    axis,
+    grab,
+    pins,
+    stakes,
+    reference,
+    torso,
+    guide,
 ):
     count = len(targets)
     # Keep the authored line through the attack beats. During a flourish
@@ -135,6 +147,10 @@ def fit(
 
     base = np.array(bind)
     neutral = [basis(v) for v in base]
+    if guide is not None and not np.any(grab):
+        # Exact forward kinematics while unarmed. No pole-vector branch
+        # change when the hand crosses the shoulder line.
+        return [R @ B.T for R, B in zip(forward(guide), neutral)], guide[0].copy()
     a, b = np.linalg.norm(base[:2], axis=1)
     palm = neutral[2].T @ socket
     through = neutral[2].T @ rod
@@ -145,7 +161,7 @@ def fit(
     force = (30 + 9 * peak)[:, None]
     if side == 1:
         force += grab[:, None] ** 4 * 25
-    x = np.tile(rest, (count, 1))
+    x = np.tile(rest, (count, 1)) if guide is None else guide.copy()
     if reference is not None:
         x[[0, -1]] = reference
 
@@ -165,7 +181,10 @@ def fit(
         along = H @ through
         direction = (along - desired) * (align * (0.37 + 1.53 * peak) * grab)[:, None]
         if side:
-            clearance = np.zeros((count, 1))
+            # Ease in/out of the guided pose at the brace. When the
+            # fingers close the second hand has to sit on the shaft.
+            target_error *= grab[:, None]
+            clearance = (q - guide) * (1 - grab[:, None]) ** 2 * 19
         else:
             to = torso - centre[:, None, :]
             theta = np.arccos(
@@ -179,7 +198,17 @@ def fit(
             )
             distance = np.linalg.norm(np.cross(to, rod_axis[:, None, :]), axis=-1)
             clearance = np.maximum(0, radii - distance) * grab[:, None] * 57
-        # The elbow can sweep behind the hip. Keep it outside the ribs.
+        # Bound the upper arm relative to the rib cage. Retraction
+        # tapers off as the elbow rises. A dangling arm is allowed
+        # further back than one extended at shoulder height.
+        down = np.clip(-U[:, 1, 0], 0, 1)
+        free_hand = 1 - grab
+        limit = rad(13 + 16 * down - 5 * free_hand)
+        shoulder_back = np.maximum(0, -U[:, 2, 0] - sin(limit)) * 46
+        wrist_back = (
+            np.maximum(0, -0.042 - 0.057 * down - elbow[:, 2] - b * F[:, 2, 0]) * 160
+        )
+        # Keep the elbow outside the ribs.
         clear = (
             np.maximum(0, 0.012 - elbow[:, 0] - np.maximum(0, elbow[:, 2] - 0.04)) * 38
         )
@@ -192,6 +221,8 @@ def fit(
                 target_error,
                 direction,
                 clearance,
+                shoulder_back * retract,
+                wrist_back * retract,
                 clear,
                 over * 29,
                 (q - rest) * scale,
@@ -214,6 +245,7 @@ def fit(
         (14.0, 8.0, 27.0, 12, 260),
         (17.0, 9.0, 30.0, 10, 840),
     ]:
+        retract = np.clip((align - 8) / 6, 0, 1)
         lam = 1.0
         for _ in range(iters):
             residual = loss(x, align)
@@ -234,6 +266,10 @@ def fit(
                 lam *= 4
             if abs(delta).max() < 1.0e-5:
                 break
+    if guide is not None:
+        # Preserve the authored free motion outside the contact window.
+        blend = np.convolve(grab > 0, np.ones(13), mode="same")[:, None]
+        x = guide + (x - guide) * np.clip(blend / 6, 0, 1)
     x = np.clip(x, low, high)
     x[:, 5:] /= np.maximum(
         1.0, np.linalg.norm(x[:, 5:], axis=1, keepdims=True) / rad(24)

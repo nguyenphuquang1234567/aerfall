@@ -19,7 +19,7 @@ from mathutils import Quaternion as Q
 from mathutils import Vector as V
 
 sys.path.insert(0, str(Path(__file__).parent))
-from arms import fit
+from arms import fit, forward
 from forge import build
 from score import pieces
 
@@ -352,16 +352,23 @@ def clip(name, end, channels):
         mirror = M.Diagonal((s, 1, 1))
         world_to_body, torso = [], []
         targets, axes, holds, pins, stakes = [], [], [], [], []
-        for row in samples:
+        guide = None
+        if j:
+            guide = np.deg2rad([row["values"]["free"] for row in samples])
+            # Carry the clavicle with the elbow when reaching up or
+            # across. The hand can open sideways without pulling it back.
+            arm, fore, _ = forward(guide)
+            free = arm[:, :, 0] * (pos[lower] - pos[upper]).length + fore[:, :, 0] * (
+                (pos[hand] - pos[lower]).length + socket[j][1].length
+            )
+        for f, row in enumerate(samples):
             D, loc, put, chest = (row[k] for k in ("D", "loc", "put", "chest"))
             put(shoulder)
             put(upper)
-            free = loc["Spine"] + chest @ V(row["values"]["free"])
-            target = (
-                row["g"]
-                if not j
-                else free.lerp(row["g"] + row["axis"] * row["reach"], row["left"])
-            )
+            target = row["g"]
+            if j:
+                opened = loc[upper] + chest @ V(free[f])
+                target = opened.lerp(target + row["axis"] * row["reach"], row["left"])
             d = target - loc[upper]
             lead = ease(0.365, 0.567, d.length)
             vec = norm(D[shoulder] @ Y + norm(d, Z) * (0.58 * lead), X * s)
@@ -406,6 +413,7 @@ def clip(name, end, channels):
             np.array(stakes),
             guard_pose[j],
             torso,
+            guide,
         )
         for f, row in enumerate(samples):
             D, loc, put = (row[k] for k in ("D", "loc", "put"))

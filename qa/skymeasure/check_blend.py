@@ -2,6 +2,7 @@
 
 import bpy
 from math import degrees
+from mathutils import Vector
 
 rig = bpy.data.objects["Liora • Thiên Xích"]
 scene = bpy.context.scene
@@ -41,9 +42,12 @@ for frame in range(119, 165):
 for key in ("idle", "a", "b", "c", "dash", "q", "e", "f", "r"):
     take = action(key)
     worst = 0
+    rear = {"Right": 0, "Left": 0}
     for f in range(int(take.frame_range[1]) + 1):
         scene.frame_set(f)
+        forward = rig.pose.bones["Spine"].matrix.to_3x3() @ Vector((0, 0, 1))
         for side in ("Right", "Left"):
+            shoulder = rig.pose.bones[side + "Arm"].head
             elbow, wrist, middle = (
                 rig.pose.bones[side + n].head
                 for n in ("ForeArm", "Hand", "HandMiddle1")
@@ -51,5 +55,14 @@ for key in ("idle", "a", "b", "c", "dash", "q", "e", "f", "r"):
             angle = degrees((wrist - elbow).angle(middle - wrist))
             assert angle < 24.1, (key, side, f, angle)
             worst = max(worst, angle)
-    print(key, "maximum wrist deflection", round(worst, 3))
+            behind = degrees((elbow - shoulder).angle(forward)) - 90
+            rear[side] = max(rear[side], round(behind, 2))
+            assert behind < (12 if side == "Left" else 31), (key, side, f, behind)
+            # This rig is in centimetres. Check the wrist, independently
+            # of how the collarbone is rotated or the fingers are curled.
+            depth = (wrist - shoulder).dot(forward.normalized())
+            assert depth > (3.5 if side == "Left" else -10.5), (key, side, f, depth)
+    print(
+        key, "maximum wrist deflection", round(worst, 3), "upper arm behind torso", rear
+    )
 print("Saved action preview verified")
