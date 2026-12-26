@@ -1,7 +1,7 @@
 import * as T from 'three'
-import { clamp, smooth as S } from '../combat.js'
+import { clamp } from '../combat.js'
 
-const { min, max, sin, PI } = Math
+const { min, max } = Math
 const V = T.Vector3
 
 // Effects are drawn after the opaque pass. Depth is in metres, including
@@ -21,8 +21,9 @@ float line(float d,float width){
 void paint(vec3 color,float alpha,float feather){
   float d=room();
   float edge=1.-smoothstep(.0,feather*2.,d);
-  gl_FragColor=vec4(clamp(color+vec3(.57,.045,.018)*edge,0.,5.),
-    clamp(alpha,0.,1.)*smoothstep(-.002,feather,d));
+  float coverage=clamp(alpha,0.,1.)*smoothstep(-.002,feather,d);
+  if(coverage<.003)discard;
+  gl_FragColor=vec4(clamp(color+vec3(.57,.045,.018)*edge,0.,5.),coverage);
 }
 `
 const vertex = /* glsl */ `
@@ -33,7 +34,18 @@ void main(){
  posVS=(modelViewMatrix*vec4(position,1.)).xyz;
  gl_Position=projectionMatrix*vec4(posVS,1.);
 }`
-export function wash(parent, pipe, atlas, name, order, geo, fragment, uniforms, vert = vertex) {
+export function wash(
+  parent,
+  pipe,
+  atlas,
+  name,
+  order,
+  geo,
+  fragment,
+  uniforms,
+  vert = vertex,
+  instances = 0,
+) {
   const mat = new T.ShaderMaterial({
     transparent: true,
     depthWrite: false,
@@ -49,7 +61,8 @@ export function wash(parent, pipe, atlas, name, order, geo, fragment, uniforms, 
     vertexShader: vert,
     fragmentShader: surface + fragment,
   })
-  const mesh = new T.Mesh(geo, mat)
+  const mesh = instances ? new T.InstancedMesh(geo, mat, instances) : new T.Mesh(geo, mat)
+  if (instances) mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
   mesh.frustumCulled = false
   mesh.visible = false
   mesh.name = name
@@ -57,59 +70,6 @@ export function wash(parent, pipe, atlas, name, order, geo, fragment, uniforms, 
   parent.add(mesh)
   return mesh
 }
-
-// A dragged brush separates into clumps of hair as it runs dry. The
-// longitudinal strata move with the swing, only the wet margin advances.
-// The hot stroke ends early, leaving pigment and gaps at the tail.
-const brush = /* glsl */ `
-uniform float weight, phase;
-uniform vec3 heroView;
-varying vec3 posVS;
-void main(){
-  float u=st.x, v=st.y;
-  float belly=sin(u*3.14159);
-  float q=v+.037*sin(5.6*u-1.2*v)+.028*sin(8.*u+v*3.);
-  vec2 grain=texture2D(atlas,vec2(u*1.74-phase,q*.94)).rg-.5;
-  vec2 hair=texture2D(atlas,vec2(u*3.3-phase,q*3.4+grain.y*.15)).rg-.5;
-  float split=texture2D(atlas,vec2(u*.56-phase,q*6.71)).g-.5;
-  float drag=.48*grain.y+.36*hair.y+.16*split;
-  float dry=u*u+.44*(1.-weight);
-  float ink=q+.095*grain.x+.04*hair.x+(.55+.76*dry)*drag;
-  float pool=.25+.12*u-.08*belly;
-  float tooth=1.-smoothstep(.78,.88,v+.035*grain.x+.061*drag);
-  float print=smoothstep(pool-.04,pool+.06,ink)*tooth;
-  float streak=.5+drag+.12*hair.x;
-  float seam=abs(q-.54-.08*sin(u*7.21)+drag*.35);
-  float refill=smoothstep(.24,.48,u);
-  float skip=smoothstep(.388,.55,streak+.045*(1.-dry)+.09*(v-.38)-.22*dry);
-  skip*=smoothstep(.008,.084,seam+.069*(1.-refill));
-  float body=print*skip;
-  float bite=smoothstep(.16,.37,hair.x+.64*grain.x);
-  body*=1.-bite*smoothstep(.08,.72,u);
-  float fringe=smoothstep(.55,.66,streak)*smoothstep(.015,.16,v)*tooth;
-  float mark=v-.735-.057*belly+.022*grain.x;
-  float wash=1.-smoothstep(.04,.53,abs(mark));
-  float dye=smoothstep(.51,.74,ink+.052*sin(4.*u)+hair.y*.39);
-  vec3 black=vec3(.005,.002,.011);
-  vec3 oxblood=vec3(.235,.002,.014);
-  vec3 vermilion=vec3(.82,.003,.027);
-  vec3 c=mix(black,oxblood,smoothstep(.34,.55,ink+.15*hair.y));
-  c=mix(c,vermilion,dye*(.78+.22*wash));
-  c=mix(c,black,.94*smoothstep(.54,.67,streak)*smoothstep(.08,.71,u));
-  float vein=line(mark+.135*belly+.19*drag,.012+.03*belly);
-  c=mix(c,vec3(1.37,.055,.029),vein);
-  float fleck=smoothstep(.63,.74,streak+.3*grain.x)*tooth;
-  float edge=line(mark,.038*(1.-u)+.008);
-  float flash=(1.-smoothstep(.03,.63,u+.56*hair.y))*weight;
-  float gold=max(fleck*.51,edge*flash);
-  c=mix(c,vec3(3.42,2.01,1.13),gold);
-  float taper=(1.-smoothstep(.74,1.,u+.13*drag))*smoothstep(0.,.05,u);
-  float alpha=max(max(body,fringe),max(fleck*.88,edge*flash));
-  vec2 sep=posVS.xy*(-heroView.z/max(.001,-posVS.z))-heroView.xy;
-  float overlap=1.-smoothstep(.18,.78,length(sep*vec2(1.,.66)));
-  float clear=1.-.81*overlap*smoothstep(-.25,.19,posVS.z-heroView.z);
-  paint(c,weight*taper*alpha*clear,.057);
-}`
 
 // Nodes are ordered from newest to oldest during evaluation. Use cubic
 // Hermite interpolation in seconds, limiting derivatives where a fast
@@ -188,99 +148,112 @@ export function grid(n, rows) {
   return { geo, pos }
 }
 
-// One continuous sheet per edge. Positions belong to the simulation, UVs
-// stay attached to the rails even when a stroke reverses in camera space.
-export function strip(group, pipe, atlas, name, shader = brush) {
-  const n = pipe.touch ? 44 : 80
-  // Split across the width too. One diagonal across a wide, tapering
-  // quad produces a sawtooth in the fine brush marks.
-  const rows = pipe.touch ? 3 : 6
-  const { geo, pos } = grid(n, rows)
-  const weight = { value: 0 },
-    phase = { value: 0 }
-  const mesh = wash(group, pipe, atlas, name, 5, geo, shader, {
-    weight,
-    phase,
-  })
-  const dir = new V()
-  return {
-    mesh,
-    n,
-    rails(i, center, normal, width) {
-      dir.copy(center).addScaledVector(normal, -width * 0.5)
-      for (let j = 0; j <= rows; j++) {
-        pos.setXYZ(i * (rows + 1) + j, dir.x, dir.y, dir.z)
-        dir.addScaledVector(normal, width / rows)
-      }
-    },
-    draw(intensity, scroll) {
-      mesh.visible = intensity > 0.006
-      if (!mesh.visible) return
-      weight.value = intensity
-      phase.value = scroll
-      pos.needsUpdate = true
-    },
-  }
-}
+// A bevelled splinter of steel. Each instance has a root, a tip and
+// a transverse half-width vector. The ridge can turn independently of the
+// span, so even an edge-on fragment shows a thin bevel during a barrel roll.
+const steelVertex = /* glsl */ `
+attribute vec4 originHeat, endAlpha, axisBend;
+varying vec2 st;
+varying vec3 posVS;
+varying vec2 state;
+void main(){
+  st=uv;
+  state=vec2(originHeat.w,endAlpha.w);
+  vec3 across=axisBend.xyz;
+  vec3 keel=cross(endAlpha.xyz-originHeat.xyz,across);
+  keel*=length(across)/max(.00001,length(keel));
+  vec3 p=mix(originHeat.xyz,endAlpha.xyz,position.x);
+  p+=across*(position.y+axisBend.w*position.x*(1.-position.x))+keel*position.z;
+  posVS=(modelViewMatrix*vec4(p,1.)).xyz;
+  gl_Position=projectionMatrix*vec4(posVS,1.);
+}`
 
-export function bladeTrail(group, pipe, atlas, side) {
-  const path = history(96),
-    normals = history(96)
-  const stroke = strip(group, pipe, atlas, 'Xích Nguyệt • brush ' + side)
-  const head = new V(),
-    origin = new V(),
-    radial = new V(),
-    center = new V(),
-    across = new V()
-  let last
-  function reset() {
-    path.reset()
-    normals.reset()
-    stroke.mesh.visible = false
-    last = undefined
+const lacquer = /* glsl */ `
+varying vec2 state;
+varying vec3 posVS;
+uniform vec3 heroView;
+void main(){
+  float u=st.x, v=st.y, heat=state.x;
+  float w=abs(v);
+  float grind=smoothstep(.63,.74,w);
+  float facet=step(0.,v);
+  vec3 n=cross(dFdx(posVS),dFdy(posVS));
+  n/=max(length(n),.0000001);
+  float tilt=abs(dot(n,vec3(.49,.78,.38)));
+  float polish=smoothstep(.61,.93,tilt);
+  float inlay=line(v+.04,.047)*smoothstep(.32,.73,u);
+  float slot=abs(v)-.58+abs(u-.35)*1.5;
+  float barb=line(slot,.04)*smoothstep(.09,.31,u)*(1.-smoothstep(.49,.65,u));
+  float tip=smoothstep(.72,.99,u+.11*v);
+  float root=smoothstep(.06,.49,u);
+  float edge=line(w-.82,.083);
+  vec3 steel=vec3(.012,.006,.024)+vec3(.061,.048,.092)*polish;
+  vec3 red=mix(vec3(.17,.002,.019),vec3(1.08,.008,.038),.24*facet+.4*tip+.36*root);
+  vec3 body=mix(steel,red,clamp(.09+root*(.27+.58*facet)+.35*heat,0.,1.));
+  body=mix(body,steel,grind*(1.-.64*tip));
+  body+=vec3(1.15,.012,.022)*(heat*(.35+.65*root)+.21*polish*facet);
+  float gold=max(inlay*.79,max(.78*barb,edge*(.31+.59*facet)));
+  vec3 foil=mix(vec3(.78,.26,.072),vec3(2.36,1.63,.97),min(1.,polish+.55*tip+heat));
+  body=mix(body,foil,gold*clamp(.43+heat,0.,1.));
+  body=mix(body,vec3(3.73,2.64,1.82),smoothstep(.96,1.96,heat)*(.31+.69*facet));
+  body+=vec3(2.24,1.47,.8)*tip*tip*max(0.,.21+heat);
+  vec2 delta=posVS.xy*(-heroView.z/max(.001,-posVS.z))-heroView.xy;
+  float occlude=(1.-smoothstep(.24,.71,length(delta*vec2(1.,.63))))*smoothstep(.0,.45,posVS.z-heroView.z);
+  paint(body,state.y*(1.-.86*occlude),.057);
+}`
+
+export function splinters(group, pipe, atlas, name, capacity) {
+  const geo = new T.InstancedBufferGeometry()
+  const positions = [],
+    uv = [],
+    indices = []
+  // Two bevels meet at a raised spine. A notch is cut into the
+  // trailing edge, so the silhouette holds up against both sky and stone.
+  for (const [u, left, right, cut = u] of [
+    [0, 0, 0],
+    [0.21, 0.66, 0.18, 0.13],
+    [0.31, 0.91, 0.32, 0.29],
+    [0.42, 0.43, 0.46, 0.49],
+    [0.47, 0.84, 0.52, 0.39],
+    [0.74, 0.54, 1, 0.72],
+    [0.87, 0.36, 0.81, 0.79],
+    [1, 0, 0],
+  ]) {
+    const i = positions.length / 3
+    positions.push(cut, -left, 0, u, 0, 0.39 * right, u, right, 0)
+    uv.push(u, -1, u, 0, u, 1)
+    if (i) for (let k = i; k < i + 2; k++) indices.push(k - 3, k - 2, k, k, k - 2, k + 1)
   }
+  geo.setIndex(indices)
+  geo.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
+  geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+  function buffer(name) {
+    const attr = new T.InstancedBufferAttribute(new Float32Array(capacity * 4), 4).setUsage(
+      T.DynamicDrawUsage,
+    )
+    geo.setAttribute(name, attr)
+    return attr
+  }
+  const roots = buffer('originHeat'),
+    ends = buffer('endAlpha'),
+    widths = buffer('axisBend')
+  const mesh = wash(group, pipe, atlas, name, 6, geo, lacquer, {}, steelVertex)
+  geo.instanceCount = 0
   return {
-    reset,
-    draw(g, blade, intensity, life, width, detached, token) {
-      if (last !== token || intensity <= 0.006) reset()
-      if (intensity <= 0.006) return
-      last = token
-      const f = g.field,
-        a = g.action,
-        id = a?.id
-      const j = side ^ (a?.swapFrom ?? g.moon.swapped),
-        sign = j ? 1 : -1
-      origin.set(f?.ox || 0, f?.oy || 0, f?.oz || 0)
-      head.copy(blade.edge).lerp(blade.mesh.position, detached)
-      // Physical radius of this swing at sample time. The outer edge travels
-      // farther than the heel. Bank it slightly through a level waist cut.
-      radial.set(head.x - g.x, head.y - (f?.elevation || 0) - g.loft - 1.17, head.z - g.z)
-      radial.y += id === 'a' ? 0.17 : id === 'rise' ? 0.46 : id === 'b' ? -1.07 : -0.49
-      radial.normalize()
-      const yaw = a?.dir ?? g.yaw
-      across.set(sign * Math.cos(yaw), 0.28, -sign * Math.sin(yaw)).normalize()
-      if (id === 'r') {
-        across.set(-sign * Math.cos(a.stage), 0.26, sign * Math.sin(a.stage)).normalize()
-        radial.copy(across)
-      } else if (id === 'dive' || g.moon.disc || id === 'pursuit') radial.copy(across)
-      else if (blade.free > 0) radial.lerp(across, S(0.02, 0.56, blade.free)).normalize()
-      const span = min(life, path.push(g.time, head.add(origin)), normals.push(g.time, radial))
-      if (!span) {
-        stroke.mesh.visible = false
-        return
-      }
-      const gain = width * S(0.002, 0.055, span)
-      const fan = id === 'r' ? 0 : id === 'b' ? 0.39 : 0.12
-      for (let i = 0; i <= stroke.n; i++) {
-        const u = i / stroke.n,
-          t = g.time - span * u
-        path.at(t, center).sub(origin)
-        normals.at(t, radial).normalize()
-        const pressure = max(0, sin(PI * u ** 0.76)) ** 0.78
-        center.addScaledVector(radial, fan * gain * pressure)
-        stroke.rails(i, center, radial, gain * pressure)
-      }
-      stroke.draw(intensity, side * 0.41)
+    clear() {
+      geo.instanceCount = 0
+      mesh.visible = false
+    },
+    add(start, end, axis, bend, heat, alpha) {
+      if (alpha <= 0.005) return
+      const i = geo.instanceCount++
+      roots.setXYZW(i, start.x, start.y, start.z, heat)
+      ends.setXYZW(i, end.x, end.y, end.z, alpha)
+      widths.setXYZW(i, axis.x, axis.y, axis.z, bend)
+    },
+    draw() {
+      mesh.visible = geo.instanceCount > 0
+      if (mesh.visible) roots.needsUpdate = ends.needsUpdate = widths.needsUpdate = true
     },
   }
 }

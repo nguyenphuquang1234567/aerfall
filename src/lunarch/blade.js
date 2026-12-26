@@ -277,11 +277,15 @@ export function steel() {
   return new T.ShaderMaterial({
     side: T.DoubleSide,
     vertexColors: true,
-    uniforms: { heat: { value: 0 }, light: { value: new T.Vector3() } },
-    vertexShader: `varying vec3 tint,N,V,blade;void main(){
+    uniforms: {
+      glint: { value: new T.Vector3() },
+      heat: { value: 0 },
+      light: { value: new T.Vector3() },
+    },
+    vertexShader: `varying vec3 tint,N,V,blade;varying float altitude;void main(){
  vec4 p=modelViewMatrix*vec4(position,1.);
- blade=position;tint=color;N=normalMatrix*normal;V=-p.xyz;gl_Position=projectionMatrix*p;}`,
-    fragmentShader: `varying vec3 tint,N,V,blade;uniform float heat;uniform vec3 light;
+ altitude=(modelMatrix*vec4(position,1.)).y;blade=position;tint=color;N=normalMatrix*normal;V=-p.xyz;gl_Position=projectionMatrix*p;}`,
+    fragmentShader: `varying vec3 tint,N,V,blade;varying float altitude;uniform float heat;uniform vec3 light,glint;
  void main(){
  vec3 n=normalize(N+1.e-5),v=normalize(V+1.e-5);
  vec3 r=reflect(-v,n);
@@ -308,7 +312,24 @@ export function steel() {
    sky+=vec3(1.98,.88,.35)*flare*(.04+.74*bronze+.39*red);
    sky+=vec3(.87,.035,.023)*smoothstep(.64,.666,radius)*light.x*(1.-light.y)*.35;
    base=mix(base,sky,light.x);
-   base+=vec3(.69,.027,.018)*light.z*(.81*red+.66*bronze);
+   // The two halves share the same material. A reflection runs down the
+   // forged bevel of each half from latch to latch as the board banks.
+   if(light.z>0.){
+     float sweep=dot(blade.xy,vec2(cos(light.y),sin(light.y)));
+     float glimmer=smoothstep(.89,.993,sweep/max(.001,radius));
+     base+=light.z*(vec3(.74,.013,.017)*(.86*red+.39*bronze)
+          +vec3(2.76,1.65,.63)*glimmer*bronze*silver);
+   }
+ }
+ if(glint.y>0.){
+   float band=abs(blade.x-.63+glint.x*1.26);
+   float margin=smoothstep(.52,.64,length(blade.xy));
+   float streak=exp(-band*9.)+1.47*exp(-band*49.);
+   base+=glint.y*margin*(vec3(.78,.004,.021)+vec3(2.68,1.42,.71)*streak);
+ }
+ if(glint.z>0.){
+   float cut=smoothstep(.48,.67,length(blade.xy));
+   base+=glint.z*exp(-.62*abs(altitude)) * (vec3(1.47,.017,.015)*cut+vec3(2.19,.89,.36)*silver*cut*cut);
  }
  gl_FragColor=vec4(base,1.);}`,
   })

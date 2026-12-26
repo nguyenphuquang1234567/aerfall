@@ -312,10 +312,21 @@ export function moonRig(scene, hands, carrier) {
                 : 0
     }
     mat.uniforms.heat.value = 0.61 * hot + (0.09 * l.momentum) / 100
+    // The edge heats just before the nearest contact on the action clock.
+    let delta = 1
+    if (a && !board && id !== 'dive' && !(id === 'r' && t > 5.3)) {
+      const hits = g.moves?.[id]?.hit
+      if (hits) for (const hit of hits) if (Math.abs(t - hit) < Math.abs(delta)) delta = t - hit
+    }
+    mat.uniforms.glint.value.set(
+      S(-0.128, 0.084, delta),
+      span(delta, -0.142, -0.028, 0.011, 0.16),
+      id === 'r' ? span(t, impact - 0.26, impact, impact + 0.047, impact + 0.57) : 0,
+    )
     // Reflected moonlight travels from the two latches towards the saddle.
     mat.uniforms.light.value.set(
       id === 'r' ? span(t, 5.14, 6.34, 10.6, 11.77) : 0,
-      id === 'r' ? 1 - S(6.65, 8.12, t) : 0,
+      id === 'r' ? 1 - S(6.65, 8.12, t) : board ? (5 - l.flight) * 7.1 : 0,
       board ? S(0.25, 0.41, 5 - l.flight) : 0,
     )
     const lead = id === 'd' || (id === 'e' && t > 1.225) ? 1 : 0

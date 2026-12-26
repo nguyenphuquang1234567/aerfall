@@ -2,7 +2,7 @@
 
 ## Xích Nguyệt · split crescent blades
 
-[Play as Liora offline](Aerfall-Xich-Nguyet.html) · [Play as Veyra offline](Vesperport-Xich-Nguyet.html) · [Training with sound](Aerfall-Xich-Nguyet-Thuy-Mac.mp4) · [Before and after at half speed](Aerfall-Xich-Nguyet-So-Sanh-0.5x.mp4) · [Two views of the combo](Aerfall-Xich-Nguyet-Combo-2-goc.mp4) · [Night Watch](Vesperport-Xich-Nguyet.mp4) · [Timing and test notes](qa/lunarch/README.md)
+[Play as Liora offline](Aerfall-Xich-Nguyet.html) · [Play as Veyra offline](Vesperport-Xich-Nguyet.html) · [Training with sound](Aerfall-Xich-Nguyet-VFX.mp4) · [Combo, F and R at half speed](Aerfall-Xich-Nguyet-VFX-0.5x.mp4) · [Two views of the combo](Aerfall-Xich-Nguyet-Combo-2-goc.mp4) · [Night Watch](Vesperport-Xich-Nguyet.mp4) · [Timing and test notes](qa/lunarch/README.md)
 
 Hold **J** for five ground attacks. The last cut lifts you into a separate four-hit air combo. Try **E** after the handoff, then **F** to keep flying. Steer with **WASD**. The camera keeps the horizon level through each pass and roll. Turn on reduced camera motion in the pause menu for a continuous wide shot during the eclipse.
 

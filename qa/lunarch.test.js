@@ -12,6 +12,9 @@ import { flightHeight } from '../src/lunarch/state.js'
 import { lunarShot } from '../src/lunarch/camera.js'
 import { lunarFX } from '../src/lunarch/fx.js'
 import { history } from '../src/lunarch/sumi.js'
+import { bladeTrail } from '../src/lunarch/trail.js'
+import { crust } from '../src/lunarch/fracture.js'
+import { waltz } from '../src/lunarch/waltz.js'
 import { Group, Vector3 } from 'three'
 
 function setup(Mode = Combat) {
@@ -499,6 +502,107 @@ test('Liora drives the sharpened rim into the floor on the R damage frame', () =
   rig.dispose()
 })
 
+test('Cutting edges shed separate steel facets, hold on hitstop and break at discontinuities', () => {
+  for (const hz of [30, 60, 120]) {
+    const group = new Group()
+    const trail = bladeTrail(group, { touch: hz === 30 }, null, 0)
+    const blade = { edge: new Vector3(), tip: new Vector3(), tail: new Vector3(), mesh: new Group() }
+    const g = { time: 0, action: { id: 'a' } }
+    const draw = (x) => {
+      blade.edge.set(x, 1, 0)
+      blade.tip.set(x, 1.5, 0)
+      blade.tail.set(x, 0.5, 0)
+      trail.draw(g, blade, 1, 0.103, 1, 0, g.action)
+    }
+    for (let i = 0; i <= hz / 5; i++) {
+      g.time = i / hz
+      draw(g.time * 20)
+    }
+    const visible = () => group.children.filter((o) => o.visible)
+    assert.deepEqual(
+      visible().map((o) => o.name),
+      ['Lunar • spall 0'],
+    )
+    const { geometry } = visible()[0]
+    const ends = geometry.attributes.endAlpha
+    assert.ok(geometry.instanceCount > 3 && geometry.instanceCount <= ends.count)
+    assert.equal(ends.getX(0), 4)
+    const before = ends.array.slice()
+    draw(4)
+    assert.deepEqual(ends.array, before)
+    g.time += 1 / hz
+    draw(54)
+    assert.deepEqual(visible(), [])
+    g.time += 1 / hz
+    draw(55)
+    assert.ok(visible().length)
+    g.action = { id: 'b' }
+    draw(56)
+    assert.deepEqual(visible(), [])
+  }
+})
+
+test('Gravity Waltz shoots the original three tapered facets along the flight vector', () => {
+  const group = new Group()
+  const flight = waltz(group, {}, null)
+  const shot = group.getObjectByName('Gravity Waltz • bolts')
+  const { g } = setup()
+  g.moon.bolts.push({ x: 2, y: 3, z: -1, vx: 3, vy: 4, vz: 0 })
+  flight.update(g)
+  assert.equal(shot.geometry.type, 'OctahedronGeometry')
+  assert.equal(shot.count, 3)
+  for (let j = 0; j < 3; j++) {
+    const column = (i) => new Vector3().fromArray(shot.instanceMatrix.array, 16 * j + 4 * i)
+    assert.ok(column(3).distanceTo(new Vector3(2 - 0.6 * j, 3 - 0.8 * j, -1)) < 1e-6)
+    assert.ok(column(1).distanceTo(new Vector3(0.6, 0.8, 0).multiplyScalar(1.07)) < 1e-6)
+    assert.ok(Math.abs(column(0).length() - (0.106 - 0.038 * j)) < 1e-6)
+    assert.ok(Math.abs(column(2).length() - (0.083 - 0.024 * j)) < 1e-6)
+    const color = new Vector3().fromBufferAttribute(shot.instanceColor, j)
+    const expected = j ? new Vector3(2.1, 0.028, 0.057) : new Vector3(2.95, 2.27, 1.61)
+    assert.ok(color.distanceTo(expected) < 1e-6)
+  }
+  g.moon.bolts.length = 0
+  flight.update(g)
+  assert.equal(shot.count, 0)
+  assert.equal(shot.visible, false)
+})
+
+test('Both halves of the moon meet along the cut and release closed fragments', () => {
+  for (const touch of [false, true]) {
+    const seams = [1, -1].map((side) => {
+      const shell = crust(side, touch)
+      const { position, pivot, uv } = shell.attributes
+      const seam = new Set()
+      const edges = new Map()
+      // Match vertices across triangle boundaries within Float32 rounding.
+      const key = (i) =>
+        new Vector3()
+          .fromBufferAttribute(position, i)
+          .toArray()
+          .map((x) => Math.round(x * 1e5))
+          .join(',')
+      for (let i = 0; i < position.count; i += 3) {
+        const vertices = [key(i), key(i + 1), key(i + 2)]
+        if (uv.getY(i) === -1) {
+          for (const point of vertices) seam.add(point)
+          continue
+        }
+        // Each edge belongs to two faces on the same shard, including
+        // the back and side walls revealed when the fragments rotate.
+        for (let j = 0; j < 3; j++) {
+          const edge = pivot.getW(i) + '/' + [vertices[j], vertices[(j + 1) % 3]].sort().join('/')
+          edges.set(edge, (edges.get(edge) || 0) + 1)
+        }
+      }
+      assert.ok(edges.size && seam.size > 3)
+      for (const count of edges.values()) assert.equal(count, 2)
+      shell.dispose()
+      return seam
+    })
+    assert.deepEqual(seams[0], seams[1])
+  }
+})
+
 test('Switching out of a ride or a split moon cannot leave a stroke on the next weapon', () => {
   for (const touch of [false, true]) {
     const fxScene = new Group()
@@ -508,7 +612,14 @@ test('Switching out of a ride or a split moon cannot leave a stroke on the next 
       const names = []
       fxScene.traverseVisible((o) => {
         if (!o.isMesh) return
-        assert.ok(o.geometry.attributes.position.array.every(Number.isFinite), o.name)
+        for (const attr of Object.values(o.geometry.attributes)) {
+          assert.ok(attr.array.every(Number.isFinite), o.name)
+          if (attr.isInstancedBufferAttribute) assert.ok(o.geometry.instanceCount <= attr.count)
+        }
+        if (o.isInstancedMesh) {
+          assert.ok(o.instanceMatrix.array.every(Number.isFinite), o.name)
+          assert.ok(o.count > 0 && o.count <= o.instanceMatrix.count)
+        }
         names.push(o.name)
       })
       return names
@@ -527,12 +638,20 @@ test('Switching out of a ride or a split moon cannot leave a stroke on the next 
         return active()
       }
       if (id === 'f') {
-        assert.ok(advance(0.8).includes('Gravity Waltz • bow wave'))
+        assert.deepEqual(advance(0.8), [])
+        assert.equal(rig.halves[0].mesh.material.uniforms.light.value.z, 1)
         g.press('dash')
-        assert.ok(advance(1.036).includes('Gravity Waltz • bow wave'))
+        assert.deepEqual(advance(1.036), touch ? [] : ['Gravity Waltz • filings'])
+        advance(1.37)
+        g.press('f')
+        assert.ok(advance(1.74).some((name) => name.startsWith('Gravity Waltz • dive edge ')))
+        assert.equal(advance(1.99).filter((name) => name.startsWith('Gravity Waltz • cut ')).length, 2)
       } else {
         assert.equal(advance(9.4).filter((name) => name.startsWith('Lunar • umbra ')).length, 2)
-        assert.ok(advance(10.68).includes('Lunar • cleft'))
+        const fracture = advance(10.68)
+        for (const part of ['cleft', 'crushed stone', 'sheared metal'])
+          assert.ok(fracture.includes('Lunar • ' + part), part)
+        assert.ok(fxScene.getObjectByName('Lunar • umbra 1').material.uniforms.broken.value > 0)
       }
       fx.reset()
       assert.deepEqual(active(), [])

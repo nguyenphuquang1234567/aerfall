@@ -1,249 +1,229 @@
-import { Vector3 as V } from 'three'
+import { Vector3 as V, OctahedronGeometry, Color, Object3D } from 'three'
 import { clamp, smooth as S } from '../combat.js'
-import { grid, history, strip, wash } from './sumi.js'
+import { grid, splinters, wash } from './sumi.js'
+import { lunarMoves } from './moves.js'
 
-const { sin, cos, PI, min, max, abs, sqrt } = Math
+const { sin, cos, PI, max } = Math
+const contact = lunarMoves.dive.hit[0]
 
-// One continuous wake. Gravity pools the ink in the trough. The pale
-// crest breaks into isolated curls which run from the bow to the stern.
-const breaker = /* glsl */ `
-uniform vec3 current;
-void main(){
-  float u=st.x,x=2.*st.y-1.,v=abs(x);
-  float time=current.x;
-  float landing=current.z;
-  vec2 p=vec2(u-time,.54*x+.04*sin(8.*u+2.*x-time*3.));
-  vec2 curl=texture2D(atlas,p*.6).ba-.5;
-  vec2 q=p+curl*vec2(.09,.063);
-  vec2 n=texture2D(atlas,q*.97).rg-.5;
-  vec2 fine=texture2D(atlas,q*vec2(2.91,2.24)).rg-.5;
-  float brine=.57*n.r+.33*fine.r+.1*fine.g;
-  float tide=sin(8.4*u+2.3*x-time*4.);
-  float ridge=.8+.06*tide+.14*brine;
-  float swell=v-ridge+.09*n.g;
-  float bank=mix(-.24,.6,smoothstep(.1,.91,u))-.21*landing;
-  float foam=line(swell+.18*brine,.01+.015*(1.-u));
-  float lip=smoothstep(.39,.64,.46+n.r+.58*fine.g)*foam;
-  float wash=1.-smoothstep(.06,.14,swell+.073*fine.r);
-  float wake=smoothstep(bank-.17,bank+.14,v+.54*n.g+.21*fine.g);
-  float dry=smoothstep(.03,.24,.23+.51*n.g+.35*fine.g+.13*v-.21*u*u);
-  float shadow=smoothstep(.018,.12,swell+.205+brine*.44);
-  float falloff=smoothstep(.22,.86,u);
-  float tears=sin(27.*u-13.*time+6.*n.r+abs(x)*13.);
-  float tideLine=smoothstep(-.72,.64,tears+.19*fine.r);
-  float leaf=smoothstep(.08,.18,n.r-.32*fine.r)*line(swell-.089,.008);
-  float surface=(.88+.12*tideLine)*wash*wake*dry;
-  float eddy=smoothstep(.69,.84,.44+.66*n.r+.51*fine.r+.31*fine.g);
-  float broken=1.-smoothstep(.71,1.,u-.29*brine-.096*n.g);
-  float spray=max(lip,leaf)+eddy*wash*wake;
-  vec3 black=vec3(.004,.003,.016);
-  vec3 wine=vec3(.13,.001,.015);
-  vec3 red=vec3(.91,.008,.017);
-  vec3 c=mix(black,wine,smoothstep(.03,.19,brine)+.11*shadow);
-  c=mix(c,red,shadow*(.63+.36*tideLine));
-  c=mix(c,black,smoothstep(.49,.79,.39+fine.g+.34*n.g)*.87);
-  c+=vec3(.52,.045,.017)*tideLine*shadow;
-  float under=abs(swell+.33+.08*tide+.16*n.r);
-  c+=vec3(.83,.008,.028)*line(under,.012+.043*fine.r)*dry;
-  float ripple=sin(63.*v+10.*n.r+9.*n.g+17.*brine-4.*time);
-  c+=vec3(.23,.003,.008)*smoothstep(.38,.83,ripple)*tideLine;
-  surface*=1.-.75*smoothstep(.51,.97,u)*smoothstep(.28,.78,ripple);
-  c=mix(c,vec3(1.84,.99,.51),clamp(spray,0.,1.));
-  float fade=smoothstep(0.,.082,u)*(1.-smoothstep(.95,1.,v));
-  paint(c, max(spray,surface)*broken*fade*current.y*(1.-.23*falloff),.083);
-}`
-
-function wave(group, pipe, atlas) {
-  const n = pipe.touch ? 36 : 60,
-    rows = pipe.touch ? 16 : 28
+// Both cuts are stationary in world space. The small branches and gold
+// slivers are brightest where steel first touches the stone.
+function gouge(group, pipe, atlas, sign) {
+  const n = pipe.touch ? 30 : 58,
+    rows = 4
   const { geo, pos } = grid(n, rows)
-  const current = { value: new V() }
-  const mesh = wash(group, pipe, atlas, 'Gravity Waltz • bow wave', 4, geo, breaker, { current })
-  const path = history(96),
-    lateral = history(96),
-    lift = history(96)
+  const age = { value: 0 }
+  const mesh = wash(
+    group,
+    pipe,
+    atlas,
+    'Gravity Waltz • cut ' + sign,
+    3,
+    geo,
+    /* glsl */ `
+  uniform float age;
+  void main(){
+    float u=st.x,x=2.*st.y-1.;
+    vec2 grit=texture2D(atlas,vec2(u*2.71,.51*x)).rg-.5;
+    float ragged=texture2D(atlas,vec2(5.*u,.83*x)).r-.5;
+    float taper=4.*u*(1.-u);
+    float d=abs(x-.08*grit.y-.043*ragged);
+    float heat=1.-smoothstep(.01,.29,age+.069*u);
+    float teeth=1.-smoothstep(.13,.27,d-.41*grit.x-.23*ragged);
+    float charred=1.-smoothstep(.0,.73,d-.16*ragged);
+    float split=line(d-.21-.47*grit.y,.05)*smoothstep(.011,.27,ragged);
+    float light=exp(-7.*d)*heat;
+    float scar=line(d,.025+.047*heat);
+    vec3 color=vec3(.008,.002,.016)+vec3(1.33,.023,.017)*(light+split);
+    color+=vec3(3.21,1.95,.79)*heat*scar;
+    float fade=(1.-smoothstep(.17,.39,age+.072*grit.x))*smoothstep(.0,.32,taper);
+    paint(color,fade*max(scar,.59*charred+.69*teeth+split+light),.022);
+  }`,
+    { age },
+  )
+  let last
   const origin = new V(),
-    center = new V(),
-    across = new V(),
-    up = new V(),
-    aft = new V(),
-    p = new V()
+    forward = new V(),
+    lateral = new V()
   function reset() {
-    path.reset()
-    lateral.reset()
-    lift.reset()
     mesh.visible = false
+    last = null
   }
-  function paint(time, opacity, landing) {
-    mesh.visible = opacity > 0.004
-    current.value.set(time * (pipe.reduced ? 0.32 : 1), opacity, landing)
-    pos.needsUpdate = true
-  }
-  // Each row remembers the orientation at emission. A barrel roll leaves
-  // a curved wake in space without sweeping last frame's crest at the lens.
-  function ride(g, board, amount, dive) {
-    const l = g.moon,
-      f = g.field,
-      q = board.quaternion
-    const speed = clamp(l.thrust)
-    const launch = l.flight ? 1 - S(0.35, 0.82, 5 - l.flight) : 0
-    origin.set(f?.ox || 0, f?.oy || 0, f?.oz || 0)
-    center.copy(board.position).add(origin)
-    across.set(1, 0, 0).applyQuaternion(q)
-    up.set(0, 0, 1).applyQuaternion(q)
-    const span = min(
-      0.115 + 0.152 * speed,
-      path.push(g.time, center),
-      lateral.push(g.time, across),
-      lift.push(g.time, up),
-      l.flight ? max(0, 5 - l.flight - 0.328) : 1,
-    )
-    for (let i = 0; i <= n; i++) {
-      const u = i / n,
-        t = g.time - span * u * u
-      path.at(t, center).sub(origin)
-      lateral.at(t, across).normalize()
-      lift.at(t, up).normalize()
-      aft.crossVectors(up, across).normalize()
-      const nose = sqrt(max(0, u * (2 - u)))
-      const neck = sin(PI * u)
-      const radius = nose * (1.42 + 0.56 * neck + 0.61 * launch + 0.51 * speed * u)
-      const run = (2.95 + 0.63 * speed) * u - 1.27
-      const pressure = (0.32 + 0.54 * launch + 0.32 * speed) * neck
-      center
-        .addScaledVector(aft, run * amount)
-        .addScaledVector(up, -0.08 - 0.39 * neck + 0.91 * u * u * dive)
-      for (let j = 0; j <= rows; j++) {
-        const v = (2 * j) / rows - 1
-        const broken = sin(9.8 * u - 5.64 * g.time + v * 2.6)
-        const crest = v * v * (0.24 + pressure * (0.68 + 0.32 * broken))
-        const lip = crest * max(0, abs(v) - 0.68) * 3
-        p.copy(center)
-          .addScaledVector(across, v * (radius - 0.41 * lip) * amount)
-          .addScaledVector(up, (crest + 0.23 * lip * lip) * amount)
-          .addScaledVector(aft, v * v * (0.78 * u + 0.14 * broken))
-        pos.setXYZ(i * (rows + 1) + j, p.x, p.y, p.z)
+  function draw(g, a, t) {
+    const f = g.field
+    if (last !== a) {
+      last = a
+      const dir = a.dir + sign * 0.82
+      forward.set(sin(dir), 0, cos(dir))
+      lateral.set(cos(dir), 0, -sin(dir))
+      origin.set(g.x + (f?.ox || 0) + sin(a.dir) * 0.98, 0, g.z + (f?.oz || 0) + cos(a.dir) * 0.98)
+      for (let i = 0; i <= n; i++) {
+        const u = i / n,
+          along = (u - 0.5) * (sign > 0 ? 7.47 : 6.28)
+        for (let j = 0; j <= rows; j++) {
+          const side = (j / rows - 0.5) * 1.23 * sin(PI * u)
+          const x = forward.x * along + lateral.x * side,
+            z = forward.z * along + lateral.z * side
+          const h = f?.groundAt?.(origin.x + x, origin.z + z) ?? (f?.elevation || 0) + (f?.oy || 0)
+          pos.setXYZ(i * (rows + 1) + j, x, h + 0.043, z)
+        }
       }
+      pos.needsUpdate = true
     }
-    paint(g.time * 0.63, amount, 0)
+    mesh.position.set(origin.x - (f?.ox || 0), -(f?.oy || 0), origin.z - (f?.oz || 0))
+    age.value = t
+    mesh.visible = true
   }
-  // On landing the fold hits the floor heel-first and breaks ahead of
-  // the two cutting edges. The dry ends fall back into the terrain.
-  function land(g, a, t) {
-    const f = g.field,
-      c = cos(a.dir),
-      s = sin(a.dir)
-    const rush = 1 - (1 - clamp((t + 0.012) / 0.29)) ** 3
-    const fall = 1 - S(0.068, 0.39, t)
-    const follow = S(0.063, 0.42, t)
-    for (let i = 0; i <= n; i++) {
-      const u = i / n
-      const k = follow + (rush - follow) * u
-      for (let j = 0; j <= rows; j++) {
-        const v = (2 * j) / rows - 1
-        const r = abs(v),
-          lip = r * r * r
-        const out = v * (0.3 + 4.37 * sin(k * 1.74)) - 0.67 * v * lip * fall
-        const run = 3.76 * k * (1 - 0.66 * r * r) - 0.46
-        const x = g.x + c * out + s * run,
-          z = g.z - s * out + c * run
-        const h = f?.groundAt?.(x + (f.ox || 0), z + (f.oz || 0)) || 0
-        const swell = sin(PI * u) * rush * fall
-        pos.setXYZ(
-          i * (rows + 1) + j,
-          x,
-          h - (f?.oy || 0) + 0.039 + swell * (0.22 + lip * (3.45 + 0.31 * cos(6 * k - 17 * t + v))),
-          z,
-        )
-      }
-    }
-    paint(0.6 * t, 1 - S(0.19, 0.4, t), 1)
-  }
-  return { ride, land, reset }
+  return { mesh, forward, lateral, reset, draw }
 }
 
-// The travelling blades have two pointed tips and carry their own
-// silver leading face so a shot stays legible across the darker wake.
-const dartFace = /* glsl */ `
-uniform float weight;
-void main(){
-  float u=2.*st.x-1.,v=st.y;
-  vec2 n=texture2D(atlas,vec2(st.x*.84,v*.71)).rg-.5;
-  float edge=.86-.09*u*u;
-  float shine=line(v-edge,.049+.038*(1.-u*u));
-  float dry=smoothstep(.05,.37,v+n.g*.37+.11*n.r);
-  float k=smoothstep(.32,.67,v+n.g*.53);
-  vec3 pigment=mix(vec3(.01,.001,.014),vec3(1.67,.005,.032),k);
-  float tip=1.-smoothstep(.84,1.,abs(u));
-  float bevel=1.-smoothstep(edge,edge+.089,v);
-  vec3 c=mix(pigment,vec3(3.73,2.83,2.15),shine);
-  paint(c,max(shine,bevel*dry)*tip*weight,.083);
-}`
-
-export function waltz(group, pipe, atlas) {
-  const surf = wave(group, pipe, atlas)
-  // At most three shots in the air (610 ms lifetime, 304 ms cancel / haste).
-  const darts = [0, 1, 2].map((i) => strip(group, pipe, atlas, 'Waltz • dart ' + i, dartFace))
-  const position = new V(),
-    forward = new V(),
-    side = new V(),
-    vertical = new V(),
-    normal = new V(),
-    center = new V()
+// Original Xích Nguyệt shot (53c8eac). One ivory point and two thinner
+// ruby facets, a metre apart along the velocity. Nine instances cover
+// three simultaneous shots at full momentum.
+function projectiles(group, pipe, atlas) {
+  const mesh = wash(
+    group,
+    pipe,
+    atlas,
+    'Gravity Waltz • bolts',
+    6,
+    new OctahedronGeometry(),
+    /* glsl */ `
+    varying vec3 pigment;
+    void main(){
+      if(room()<-.029)discard;
+      gl_FragColor=vec4(pigment,1.);
+    }`,
+    {},
+    /* glsl */ `
+    varying vec2 st;
+    varying vec3 pigment;
+    void main(){
+      st=uv;
+      vec3 n=normalize(mat3(modelViewMatrix*instanceMatrix)*normal+1e-5);
+      pigment=instanceColor*(.97+.53*abs(n.z));
+      gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
+    }`,
+    9,
+  )
+  const obj = new Object3D(),
+    fwd = new V(0, 1, 0),
+    dir = new V()
+  const light = new Color(2.95, 2.27, 1.61),
+    ruby = new Color(2.1, 0.028, 0.057)
+  for (let i = 0; i < 9; i++) mesh.setColorAt(i, i % 3 ? ruby : light)
   function reset() {
-    surf.reset()
-    for (const d of darts) d.mesh.visible = false
+    mesh.count = 0
+    mesh.visible = false
   }
-  function update(g, rig) {
-    const l = g.moon,
-      f = g.field,
-      a = g.action,
-      id = a?.id
-    const dive = id === 'dive',
-      time = a?.t || 0
-    const power = l.flight
-      ? (id === 'f' ? S(0.267, 0.366, time) : 1) * S(0, 0.19, l.flight)
-      : dive
-        ? 1 - S(0.066, 0.247, time)
-        : 0
-    if (power > 0) {
-      const board = rig.halves[l.swapped].mesh
-      surf.ride(g, board, power, dive ? S(0, 0.2, time) : 0)
-    } else if (dive && time >= 0.56) {
-      const t = time - 0.56
-      surf.land(g, a, t)
-    } else surf.reset()
-
-    for (let j = 0; j < darts.length; j++) {
-      const p = l.bolts[j],
-        dart = darts[j]
-      if (!p) {
-        dart.mesh.visible = false
-        continue
+  function update(g) {
+    reset()
+    const f = g.field
+    for (const p of g.moon.bolts) {
+      dir.set(p.vx, p.vy, p.vz).normalize()
+      obj.quaternion.setFromUnitVectors(fwd, dir)
+      for (let j = 0; j < 3; j++) {
+        obj.position
+          .set(p.x - (f?.ox || 0), p.y - (f?.oy || 0), p.z - (f?.oz || 0))
+          .addScaledVector(dir, -j)
+        obj.scale.set(0.106 - j * 0.038, 1.07, 0.083 - j * 0.024)
+        obj.updateMatrix()
+        mesh.setMatrixAt(mesh.count++, obj.matrix)
       }
-      const age = g.time - p.at
-      forward.set(p.vx, p.vy, p.vz).normalize()
-      side.set(cos(p.a.dir), 0, -sin(p.a.dir))
-      vertical.crossVectors(forward, side)
-      side.addScaledVector(vertical, p.a.hand * (0.72 + age)).normalize()
-      position.set(p.x - (f?.ox || 0), p.y - (f?.oy || 0), p.z - (f?.oz || 0))
-      const k = 0.56 + 0.44 * S(0, 0.068, age)
-      for (let i = 0; i <= dart.n; i++) {
-        const u = (i / dart.n - 0.5) * 2
-        center
-          .copy(position)
-          .addScaledVector(side, u * 1.26 * k)
-          .addScaledVector(forward, -k * (1.88 * u * u + 0.18 * u))
-        normal
-          .copy(forward)
-          .addScaledVector(side, 1.23 * u)
-          .addScaledVector(vertical, 0.48)
-          .normalize()
-        center.addScaledVector(normal, -0.425 * k * (1 - u * u))
-        dart.rails(i, center, normal, 1.34 * k * (1 - u * u))
-      }
-      dart.draw(1 - S(0.47, 0.61, age), 0)
     }
+    mesh.visible = mesh.count > 0
+    if (mesh.visible) mesh.instanceMatrix.needsUpdate = true
   }
   return { reset, update }
+}
+
+export function waltz(group, pipe, atlas) {
+  const cuts = [gouge(group, pipe, atlas, -1), gouge(group, pipe, atlas, 1)]
+  const count = pipe.touch ? 11 : 18
+  const steel = splinters(group, pipe, atlas, 'Gravity Waltz • filings', count * 2)
+  const bolts = projectiles(group, pipe, atlas)
+  const root = new V(),
+    tip = new V(),
+    axis = new V()
+
+  function ride(g, board) {
+    const l = g.moon,
+      t = 5 - l.flight
+    const roll = g.action?.id === 'dash'
+    const thrust = clamp(l.thrust)
+    const launch = S(0.205, 0.34, t) * (1 - S(0.36, 0.62, t))
+    const amount = S(0, 0.18, l.flight) * max(launch, roll ? 0.89 : S(0.22, 0.98, thrust))
+    if (!amount || pipe.reduced) return
+    // Tiny swarf comes off the actual rear grind. It travels below the
+    // rider and lasts less than a tenth of a second at full throttle.
+    for (let i = 0; i < count; i++) {
+      const u = (g.time * 10.5 + i / count) % 1,
+        k = i * 2.39996
+      const a = 1.58 + 0.9 * cos(k)
+      const r = 0.666 * board.scale.x
+      root.set(
+        r * cos(a) + u * 0.18 * cos(2 * k),
+        r * sin(a) + u * (0.28 + 0.8 * thrust),
+        -0.013 - u * (0.19 + 0.17 * sin(k)),
+      )
+      tip.copy(root)
+      tip.y += 0.076 + 0.18 * (1 - u)
+      tip.z -= 0.033
+      axis.set(0.017 * cos(k), 0, 0.018)
+      root.applyQuaternion(board.quaternion).add(board.position)
+      tip.applyQuaternion(board.quaternion).add(board.position)
+      axis.applyQuaternion(board.quaternion)
+      steel.add(root, tip, axis, 0, 1.38 - u, amount * sin(PI * u))
+    }
+  }
+
+  function plunge(g, a, t) {
+    const f = g.field
+    for (let j = 0; j < 2; j++) {
+      const cut = cuts[j],
+        age = t - 0.018 * j
+      if (age < 0) continue
+      cut.draw(g, a, age)
+      if (pipe.reduced) continue
+      for (let i = 0; i < count; i++) {
+        const k = i * 2.39996 + j * 1.18,
+          side = cos(k * 4.1)
+        const u = clamp(age / (0.18 + 0.136 * (0.5 + 0.5 * sin(k * 3))))
+        const power = sin(PI * u)
+        if (power <= 0) continue
+        const dist = side * (0.44 + 2.36 * u)
+        root
+          .copy(cut.mesh.position)
+          .addScaledVector(cut.forward, dist)
+          .addScaledVector(cut.lateral, 0.68 * cos(k) * u)
+        const h =
+          f?.groundAt?.(root.x + (f.ox || 0), root.z + (f.oz || 0)) ?? (f?.elevation || 0) + (f?.oy || 0)
+        root.y += h + 0.06 + power * (0.53 + 0.43 * sin(k))
+        tip.copy(root).addScaledVector(cut.forward, side * (0.66 - 0.47 * u))
+        tip.y += (0.68 - u) * (0.39 + 0.33 * sin(k))
+        axis.copy(cut.lateral).multiplyScalar(0.027 + 0.021 * cos(3 * k))
+        axis.y = 0.023
+        steel.add(root, tip, axis, 0, 1.16 * (1 - u), 1 - S(0.46, 0.99, u))
+      }
+    }
+  }
+
+  function reset() {
+    steel.clear()
+    bolts.reset()
+    for (const cut of cuts) cut.reset()
+  }
+  return {
+    reset,
+    update(g, rig) {
+      steel.clear()
+      const l = g.moon,
+        a = g.action
+      if (l.flight) ride(g, rig.halves[l.swapped].mesh)
+      if (a?.id === 'dive' && a.t >= contact) plunge(g, a, a.t - contact)
+      else for (const cut of cuts) cut.reset()
+      bolts.update(g)
+      steel.draw()
+    },
+  }
 }

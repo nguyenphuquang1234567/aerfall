@@ -2,7 +2,9 @@ import * as T from 'three'
 import { smooth as S } from '../combat.js'
 import { radius } from './blade.js'
 import { impact } from './moves.js'
-import { grid, wash, strip } from './sumi.js'
+import { grid, wash } from './sumi.js'
+import { crust, lunarVert } from './fracture.js'
+import { debris } from './impact.js'
 
 const { PI, sin, cos } = Math
 const V = T.Vector3
@@ -10,7 +12,7 @@ const V = T.Vector3
 // Two closed hemispheres. Their local equators are the cut faces, so the
 // seam keeps its thickness as the player steers the fall or moves the lens.
 const lunarFace = /* glsl */ `
-varying vec3 local, normalVS, view;
+varying vec3 local, normalVS, view, facet;
 uniform float age, openCut, lit;
 float basin(vec2 p,vec2 center,float r){
   float d=length(p-center)/r;
@@ -19,6 +21,21 @@ float basin(vec2 p,vec2 center,float r){
   return .24*lip-.51*bowl;
 }
 void main(){
+  float release=facet.z;
+  if(st.x<.002 || (facet.y<-.5 && (openCut<.001 || release>0.)))discard;
+  if(facet.y>.5){
+    if(release<=0.)discard;
+    vec2 rock=local.xy*3.7+local.z*.61;
+    float strata=texture2D(atlas,rock).r;
+    float vein=texture2D(atlas,rock*vec2(2.61,5.61)).g;
+    float cleave=smoothstep(.88,.996,length(local)+.088*(vein-.59));
+    float cooling=1.-smoothstep(.082,.63,release);
+    vec3 basalt=mix(vec3(.008,.002,.011),vec3(.16,.003,.019),strata);
+    vec3 fire=mix(vec3(.084,.001,.012),vec3(2.71,.27,.046),cleave*cleave);
+    fire+=vec3(1.89,1.34,.65)*smoothstep(.77,.94,vein)*cleave;
+    paint(basalt+cooling*fire*(.11+.89*strata),st.x,.086);
+    return;
+  }
   vec3 n=normalize(local+vec3(.00001));
   float limb=1.-clamp(dot(normalize(normalVS+vec3(.00001)),normalize(view+vec3(.00001))),0.,1.);
   vec2 p=n.xy;
@@ -62,47 +79,25 @@ void main(){
   color=mix(color,charcoal,(1.-smoothstep(.005,.041,split))*heat);
   color+=vec3(2.61,.36,.066)*exp(-seam*21.)*heat*mineral;
   color+=vec3(3.54,2.35,1.68)*heat*line(seam,.004+.005*openCut);
-  if(seam<.00001 && openCut<.001)discard;
-  if(seam<.00001) color=mix(vec3(.066,.001,.01),vec3(1.74,.18,.054),dot(local,local))*heat;
+  // The gold seams are the actual boundaries of the pieces that break
+  // free. The first hairlines creep up the underside before impact.
+  float fracture=release-.175*(p.y+.98)+.14*(relief-.5);
+  float strain=smoothstep(-.48,-.024,fracture);
+  float strike=1.-smoothstep(.03,.37,release);
+  float cut=abs(facet.x+.018*(grain-.5)+.004*(relief-.5));
+  float brokenEdge=smoothstep(.27,.56,grain*.57+relief*.43+.065*strike);
+  float border=exp(-174.*cut)*strain*(.21+.79*brokenEdge);
+  color*=1.-.62*strain*(1.-smoothstep(.001,.019,cut));
+  color+=vec3(1.87,.121,.041)*border;
+  color+=vec3(2.21,1.36,.83)*line(cut,.001+.0014*strike)*strain*strike*brokenEdge;
+  color*=1.-smoothstep(.04,.31,release)*.56;
+  if(facet.y<-.5) color=mix(vec3(.066,.001,.01),vec3(1.74,.18,.054),dot(local,local))*heat;
   paint(color,st.x,.075);
 }`
-const lunarVert = /* glsl */ `
-varying vec2 st;
-varying vec3 local, normalVS, view;
-uniform float alpha;
-void main(){
-  local=position;
-  normalVS=normalMatrix*normal;
-  vec4 p=modelViewMatrix*vec4(position,1.);
-  view=-p.xyz;st=vec2(alpha,0.);
-  gl_Position=projectionMatrix*p;
-}`
-
-function hemisphere(side, small) {
-  const geo = new T.SphereGeometry(
-    1,
-    small ? 56 : 96,
-    small ? 22 : 38,
-    0,
-    2 * PI,
-    side > 0 ? 0 : PI / 2,
-    PI / 2,
-  )
-  // Close the equator with a fan so the bright cross-section is visible
-  // from above as well as from the broadside camera.
-  const row = small ? 57 : 97
-  const first = side > 0 ? geo.attributes.position.count - row : 0
-  const idx = Array.from(geo.index.array)
-  for (let i = 1; i < row - 2; i++) {
-    if (side > 0) idx.push(first, first + i + 1, first + i)
-    else idx.push(first, first + i, first + i + 1)
-  }
-  geo.setIndex(idx)
-  return geo
-}
-
 function bloodMoon(group, pipe, atlas) {
-  const alpha = { value: 0 },
+  const broken = { value: -1 },
+    quiet = { value: 0 },
+    alpha = { value: 0 },
     age = { value: 0 },
     lit = { value: 0 },
     openCut = { value: 0 }
@@ -113,12 +108,13 @@ function bloodMoon(group, pipe, atlas) {
       atlas,
       'Lunar • umbra ' + sign,
       2,
-      hemisphere(sign, pipe.touch),
+      crust(sign, pipe.touch),
       lunarFace,
-      { alpha, age, lit, openCut },
+      { alpha, age, lit, openCut, broken, quiet },
       lunarVert,
     )
     m.material.side = T.FrontSide
+    m.material.depthWrite = true
     return m
   })
   // Dry brush at the silhouette. Light leaks down the fracture only
@@ -155,24 +151,31 @@ function bloodMoon(group, pipe, atlas) {
     }`,
     { alpha: { value: 0 }, age, openCut },
   )
-  const offset = new V()
+  const offset = new V(),
+    center = new V()
   const turn = new T.Quaternion(),
-    axis = new V(0, 0, 1)
+    axis = new V(0, 0, 1),
+    axisY = new V(0, 1, 0)
   return (g, rig, t) => {
     const launch = S(0.236, 0.45, t) * (1 - S(1.78, 2.01, t))
-    const grow = S(5.06, 6.12, t) * (1 - S(10.38, 10.93, t))
+    const elapsed = t - impact
+    const grow = S(5.06, 6.12, t) * (1 - S(11.39, 11.63, t))
+    broken.value = grow ? elapsed : -1
+    quiet.value = pipe.reduced ? 1 : 0
     const catchLight = S(11.63, 11.97, t) * (1 - S(12.24, 12.52, t))
     const k = launch + grow + catchLight
     aura.visible = bodies[0].visible = bodies[1].visible = k > 0.002
     if (!aura.visible) return
     const a = g.action,
       ring = rig.halves[0].mesh
-    const r = radius * ring.scale.x
-    const split = S(8.86, 9.91, t) * (1 - S(10.37, 10.98, t))
+    const r = grow && elapsed > 0 ? 15 : radius * ring.scale.x
+    const split = S(8.86, 9.91, t) * (1 - S(11.31, 11.62, t))
     // Only the matched cut to Liora's boots needs a clear background.
     // The reduced-motion camera holds on the full moon throughout.
     const close = !pipe.reduced && t >= 7.09 && t < 8.405
-    aura.material.uniforms.alpha.value = close ? k * 0.08 : k
+    const shadow = k * (grow ? 1 - S(0.0, 0.31, elapsed) : 1)
+    aura.visible = shadow > 0.002
+    aura.material.uniforms.alpha.value = close ? shadow * 0.08 : shadow
     alpha.value = k
     age.value = t
     lit.value = grow * S(6.83, 8.74, t) + 0.54 * launch
@@ -181,14 +184,22 @@ function bloodMoon(group, pipe, atlas) {
       turn.setFromAxisAngle(offset.set(0, 1, 0), a.stage)
       turn.multiply(aura.quaternion.setFromAxisAngle(axis, 0.46 - 0.18 * S(8.9, 10.37, t)))
     } else turn.copy(ring.quaternion)
-    aura.position.copy(ring.position)
+    center.copy(ring.position)
+    if (grow && elapsed > 0) {
+      // Once the wheel cuts through, leave the pieces in the impact frame
+      // instead of dragging them along with the retracting weapon.
+      const fall = S(0, 0.34, elapsed)
+      offset.set(0, 14.84 - 1.64 * fall, 0.7).applyAxisAngle(axisY, a.stage)
+      center.lerp(offset, S(0, 0.18, elapsed))
+    }
+    aura.position.copy(center)
     aura.quaternion.copy(turn)
     aura.scale.setScalar(r)
     for (let i = 0; i < 2; i++) {
       const m = bodies[i],
         s = i ? -1 : 1
       m.quaternion.copy(turn)
-      m.position.copy(ring.position).add(
+      m.position.copy(center).add(
         offset
           .set(0.171 * s * split, 0.105 * s * split, 0.026 * s * split)
           .applyQuaternion(turn)
@@ -199,44 +210,14 @@ function bloodMoon(group, pipe, atlas) {
   }
 }
 
-// The incision fans upward as one broken splash on each side. Flow
-// is radial from the contact and erodes first at the top of the spray.
-const rupture = /* glsl */ `
-uniform float phase,weight;
-void main(){
-  float u=1.-st.x, v=st.y;
-  float slope=(v-.37)/(u+.33);
-  vec2 q=vec2(u*1.33-phase, slope*2.73+.27*u);
-  vec2 swirl=texture2D(atlas,q*.49).ba-.5;
-  float grain=texture2D(atlas,q*vec2(2.1,1.96)+swirl*.12).r-.5;
-  vec2 n=texture2D(atlas,q+swirl*.059).rg-.5;
-  float mist=.5+.62*n.r+.38*grain;
-  float strand=n.g+.27*grain;
-  float crest=.56+.12*u+.83*strand+.42*n.r;
-  float red=smoothstep(.1,.53,u+strand*1.35-.49*v);
-  float rake=exp(-abs(v-.37+.12*u+.12*strand)*37.);
-  float fringe=abs(v-crest);
-  float leaf=line(fringe,.014)*smoothstep(.41,.86,mist);
-  float ink=smoothstep(.37,.57,mist+.95*n.g);
-  float erode=1.-smoothstep(crest-.036,crest+.14,v+.7*(1.-weight));
-  float body=ink*erode;
-  float glow=exp(-34.*abs(v-.39-.079*grain))*max(0.,.75-u)*ink;
-  vec3 c=mix(vec3(.003,.001,.011),vec3(.38,.002,.013),red*mist);
-  c+=vec3(1.14,.008,.012)*smoothstep(.46,.62,v+strand)*red;
-  c+=vec3(2.2,.19,.032)*rake*red;
-  c+=vec3(3.72,1.81,.81)*(glow+leaf);
-  float feather=smoothstep(.0,.21,u)*(1.-smoothstep(.79,1.,u+.16*grain));
-  float edge=smoothstep(.12,.32,v)*(1.-smoothstep(.82,1.,v));
-  paint(c,max(max(body,rake*ink),max(glow,leaf))*edge*feather*weight,.12);
-}`
-
 // The blade travels along the local X axis. Sample the actual ground under
-// a continuous, tapering incision. Two lips lift, split and retract into it.
+// a tapering incision. The guide splinters into a network of cooling cracks.
 function fault(group, pipe, atlas) {
   const n = pipe.touch ? 72 : 136,
     rows = pipe.touch ? 7 : 12
   const { geo, pos } = grid(n, rows)
   const clock = { value: 0 }
+  const ejecta = debris(group, pipe, atlas)
   const scar = wash(
     group,
     pipe,
@@ -258,34 +239,34 @@ function fault(group, pipe, atlas) {
       float split=smoothstep(-.04,.13,clock-.146*abs(x));
       float enter=smoothstep(-.83,-.08,clock+.29*abs(x));
       float bevel=.86*taper+.14;
-      float spine=abs(z+.017*dirt);
+      float fault=z+(.022+.59*split)*(dirt+.46*crack+.22*rock);
+      float spine=abs(fault);
       float branch=abs(z+.25*dirt+.26*crack+.13*rock);
       float ink=1.-smoothstep(.16,.34,branch-.18*dirt);
       float inner=1.-smoothstep(.037,.097,spine+.055*rock);
       float edge=line(branch-.236,.024)*max(0.,.57+crack);
       float light=exp(-spine*6.);
       float splinter=smoothstep(.14,.29,crack+.5*rock)*line(branch-.44,.071);
-      float ray=line(spine,.012+.016*split);
+      float ray=line(spine,.013+.021*split);
+      float twig=abs(fract(11.3*x+.22*z+.31*crack+.13*rock)-.5);
+      float forks=line(twig,.024)*split*(1.-smoothstep(.3,.84,abs(z)+.32*rock));
       float fade=smoothstep(.0,.28,taper)*cool;
       vec3 color=vec3(.003,.001,.01)+vec3(.11,.002,.006)*ink*(dirt+.51);
       color+=vec3(.94,.006,.022)*(edge+inner+splinter)*(.3+.7*hot);
-      color+=vec3(1.03,.034,.012)*light*hot*split;
+      color+=vec3(1.03,.034,.012)*(light+forks)*hot*split;
       color+=vec3(3.46,1.53,.49)*ray*hot*(.31+.69*split);
       float stain=(.79*ink+splinter+edge+.36*light)*split;
       float glow=.4*hot*split*(1.-smoothstep(.23,.99,abs(z)));
-      float opacity=max(stain,enter*(.89*ray+.57*inner+glow));
+      float opacity=max(stain+forks,enter*(.89*ray+.57*inner+glow));
       paint(color,opacity*fade*bevel,.024);
     }`,
     { clock },
   )
-  const edges = [0, 1].map((j) => strip(group, pipe, atlas, 'Lunar • split ' + j, rupture))
-  const p = new V(),
-    width = new V()
   let last = null
   function reset() {
     last = null
+    ejecta.reset()
     scar.visible = false
-    for (const edge of edges) edge.mesh.visible = false
   }
   function draw(g, t) {
     const f = g.field,
@@ -294,7 +275,6 @@ function fault(group, pipe, atlas) {
     const time = point ? g.time - point.at : t - impact
     clock.value = time
     scar.visible = time > -0.94 && time < 4.69
-    for (const edge of edges) edge.mesh.visible = false
     if (!scar.visible) return reset()
     const x = point?.x ?? (f?.ox || 0),
       z = point?.z ?? (f?.oz || 0),
@@ -319,33 +299,11 @@ function fault(group, pipe, atlas) {
       }
       pos.needsUpdate = true
     }
+    ejecta.draw(g, scar.position, c, s, time)
     if (time < -0.1 || time > 0.98) return
     const h = f?.groundAt?.(x, z) || 0
     const o = scar.position
     if (time < 0.42) pipe.focusImpact?.(o.x, h + o.y + 0.61, o.z, time, 1.09, false)
-    if (time < 0) return
-    for (let j = 0; j < 2; j++) {
-      const edge = edges[j],
-        sign = j ? -1 : 1
-      const open = 1 - (1 - Math.min(1, (time + 0.022) / 0.42)) ** 3,
-        collapse = S(0.079, 0.83, time)
-      const release = 1 - S(0.12, 0.67, time)
-      for (let i = 0; i <= edge.n; i++) {
-        const u = i / edge.n
-        const k = (1 - u) * open + u * collapse * 0.93
-        const along = sign * (0.32 + 11.91 * k)
-        const across = -0.86 - 1.46 * sin(k * PI) + sign * 0.51 * k
-        const dx = c * along + s * across,
-          dz = -s * along + c * across
-        const y = (f?.groundAt?.(x + dx, z + dz) || 0) + o.y + 0.031
-        const curl = sin(PI * u)
-        const crest = 0.65 * curl + (j ? 5.06 : 6.6) * k * k + 0.06
-        p.set(dx + o.x, y + crest * release * (j ? 0.89 : 1), dz + o.z)
-        width.set(-c * sign * k * 0.47, 1, s * sign * k * 0.47).normalize()
-        edge.rails(i, p, width, (2.75 + 8.71 * open) * (0.16 + 0.84 * curl) * release)
-      }
-      edge.draw(release, time * 0.41 + j * 0.37)
-    }
   }
   return { draw, reset }
 }

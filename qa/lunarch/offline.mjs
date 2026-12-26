@@ -2,12 +2,13 @@ import { chromium } from 'playwright'
 import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-const dir = 'work/record/lunarch/offline/'
+const dir = 'work/record/lunarch/' + (process.env.TAKE || 'offline') + '/'
 fs.mkdirSync(dir, { recursive: true })
 const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal'] })
 const errors = []
 try {
-  for (const game of ['Aerfall', 'Vesperport']) {
+  const games = process.env.AERFALL_ONLY ? ['Aerfall'] : ['Aerfall', 'Vesperport']
+  for (const game of games) {
     const city = game === 'Vesperport'
     const page = await browser.newPage({ viewport: { width: 1280, height: 720 } })
     page.on('pageerror', (e) => errors.push(e.message))
@@ -41,7 +42,9 @@ try {
     await page.keyboard.press('r')
     await page.waitForTimeout(6870)
     await page.screenshot({ path: dir + game + '-eclipse.jpg', quality: 91 })
-    await page.waitForTimeout(7150)
+    await page.waitForTimeout(3560)
+    await page.screenshot({ path: dir + game + '-rupture.jpg', quality: 91 })
+    await page.waitForTimeout(4850)
     assert.match(await meter.textContent(), /R\s*0%/)
     await page.screenshot({ path: dir + game + '-returned.jpg', quality: 91 })
     console.log(game, await meter.textContent(), await page.title())

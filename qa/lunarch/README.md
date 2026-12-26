@@ -1,8 +1,8 @@
 # Xích Nguyệt
 
-[Play offline](../../Aerfall-Xich-Nguyet.html) · [Training with sound](../../Aerfall-Xich-Nguyet-Thuy-Mac.mp4) · [Gravity Waltz close-up](../../Aerfall-Xich-Nguyet-F-Can-Canh.mp4) · [Before and after](../../Aerfall-Xich-Nguyet-So-Sanh-0.5x.mp4) · [Two-angle animation](../../Aerfall-Xich-Nguyet-Combo-2-goc.mp4)
+[Play offline](../../Aerfall-Xich-Nguyet.html) · [Training with sound](../../Aerfall-Xich-Nguyet-VFX.mp4) · [Combo, F and R at half speed](../../Aerfall-Xich-Nguyet-VFX-0.5x.mp4) · [Two-angle animation](../../Aerfall-Xich-Nguyet-Combo-2-goc.mp4)
 
-The local recordings capture the live canvas and game audio. The HTML HUD sits outside the video. The two silent exports play at half speed. The comparison shows the earlier build above the current build. The two-angle view isolates the nine strikes without effects. Videos stay local under this repository’s MP4 ignore rule.
+The 25.7 s training recording captures the live canvas and game audio. F starts at 5.5 s, R at 10.2 s and the final impact lands around 20.7 s. The silent half-speed edit crops in on the nine-hit combo, then shows the full flight and the end of R. The HUD sits outside the canvas. Videos stay local under the repository’s MP4 ignore rule.
 
 ## Play
 
@@ -34,17 +34,15 @@ The default camera holds its horizontal heading during the crossover, flight, ro
 
 The rider's hips stayed in frame throughout E and F. The default R cuts to the edge hitting the ground for about one second, cropping the rider. The wide view kept the rider in frame during all three tests. Free aim, terrain, boss sequences and manually turning the camera can produce other angles.
 
-## Liora · ink and vermilion
+## Xích Nguyệt effects
 
-The [trail](../../src/lunarch/sumi.js) samples the two cutting edges in world coordinates. It keeps 122–177 ms of the normal swing before haste, interpolates between samples and narrows at both ends. A short flash travels over broken red, black and gold brush marks. Pauses hold the stroke. Teleports and action changes start a new one.
+- A glint crosses the bevel of each **[blade](../../src/lunarch/trail.js)** just before contact. The tip, belly and heel each trace a separate path in world coordinates. The main marks follow 84–115 ms of motion before haste. Dark red steel facets tumble off the edge, leaving fine gold and silver glints between them. The fragments hold still during hitstop. A teleport or new move clears the history.
+- **[Gravity Waltz](../../src/lunarch/waltz.js)** locks the two blades into a wingless disc. A narrow trail follows takeoff and plunge. Light runs along the forged rim while the rider accelerates. Each shot matches the original three tapered octahedra from `53c8eac`, with one ivory point and two ruby sections aligned with velocity. The plunge cuts the ground at 0.56 s and again 18 ms later. Both marks cool within 0.4 s.
+- In **[The Sky Has Fallen](../../src/lunarch/eclipse.js)** the moon forms at 5.06 s. The first cut crosses at 8.40 s and opens at 8.86 s. Hairline cracks trace the boundaries of [solid fragments](../../src/lunarch/fracture.js). At 10.38 s the lower rim strikes the ground and the pieces break away to both sides. [Stone flakes and hot metal](../../src/lunarch/impact.js) lift from the fault. The terrain scar cools for up to 4.69 s.
 
-The [F wake](../../src/lunarch/waltz.js) opens beneath the joined blades at 0.267 s. Each cross-section remembers its position and bank through a roll. The silver shots follow their simulated projectiles. The wake collapses into the plunge and breaks across the ground at the 0.56 s dive contact.
+The effects reuse Aerfall’s opaque depth texture, half-float HDR target, selective bloom (threshold 1.05, strength 0.34), local impact distortion and shared noise atlas. They add no lights or render passes. Desktop draws 290 moon fragments and 106 ground flakes. Touch draws 132 fragments and 49 flakes with a single sample per pixel. Reduced motion keeps the wide camera, skips the flash of contrast and limits flying fragments. The near gate stays hidden until that camera clears it at 11.88 s.
 
-During [R](../../src/lunarch/eclipse.js), five alternating cuts leave red strokes against the [ink landscape](../../src/lunarch/sky.js). The moon forms at 5.06 s, shows the cut from 8.40 s and separates at 8.86 s. The lower edge strikes at 10.38 s. The two ink splashes clear within 0.67 s and the cut cools over the next four seconds. Reduced motion holds the wide view and skips the contrast pulse.
-
-All effects reuse the existing HDR pass, scene depth, local impact distortion and noise atlas. They need no additional lights or particle emitters. The smaller meshes use fewer subdivisions on touch devices.
-
-### Measurement
+### Earlier motion measurements
 
 Run `node qa/lunarch/weight.mjs` with Vite listening on port 5286. In training, Liora starts 1.5 m from the dummy and holds J. Samples use the first simulation step crossing each damage marker at 120 Hz. Hip travel excludes launch height. These are motion measurements. Damage, combo windows and cooldowns are unchanged.
 
@@ -55,13 +53,15 @@ Run `node qa/lunarch/weight.mjs` with Vite listening on port 5286. In training, 
 
 The full rig suite checked 2,038 frames at 30 Hz, 4,064 at 60 Hz and 8,118 at 120 Hz. A separate test transforms the forged vertices into world space at impact to check the steel reaches the floor.
 
+### Playback after the effects update
+
 | Unpaused Chrome playback | FPS | 95th percentile | Draw calls at rest → peak | Peak effects calls |
 | --- | ---: | ---: | ---: | ---: |
-| Training, 1440 × 810 | 60.00 | 16.8 ms | 46 → 52 | 6 |
-| Training, bloom off | 60.00 | 16.7 ms | 46 → 49 | 6 |
-| Touch emulation, reduced motion, bloom off, 844 × 390 | 59.96 | 16.8 ms | 46 → 50 | 6 |
+| Training, 1440 × 810 | 60.00 | 16.7 ms | 46 → 52 | 8 |
+| Training, bloom off | 60.00 | 16.7 ms | 46 → 49 | 8 |
+| Touch emulation, reduced motion, bloom off, 844 × 390 | 60.00 | 16.7 ms | 46 → 50 | 6 |
 
-The desktop take recorded 26 contacts and 88 sound cues. The last hit and fracture cue both fired at 10.383 s. The 186 settled grip samples stayed within 0.1 mm of the palm sockets. Mobile figures come from Chrome emulation on a Mac. Browser frame intervals do not measure GPU time or phone performance.
+The desktop runs with and without bloom matched the earlier take at 26 contacts, 26,605 damage and 88 sound cues. The last hit and fracture cue fired together at 10.383 s on the move clock. The 186 grip samples stayed within 0.1 mm of the palm sockets. All three runs returned to zero effects calls once the cut cooled. Across four more casts in one session, each recharge ended with 118 geometries, 25 textures, 165 scene nodes and zero effects calls. Frame intervals measure Chrome on a Mac. The touch run uses emulation and does not measure phone performance.
 
 ## Earlier build · [playback measurements](results.json)
 
@@ -81,7 +81,7 @@ Chrome 159 on an Apple M4 Pro using ANGLE Metal. Each run captured 20–25 s of 
 
 ## Sources and reruns
 
-[The pose tracks](../../src/lunarch/pose.js), [blade geometry](../../src/lunarch/blade.js) and [rig](../../src/lunarch/rig.js) animate two persistent halves. [Effects](../../src/lunarch/fx.js) sample their edges and reuse preallocated geometry for strokes, the wake and the split moon. [Move timings](../../src/lunarch/moves.js) control damage and sound. [Generation](../../work/sound/lunarch/generate.py) used Stable Audio 3 Medium locally with MLX, same-l, eight steps and seeds 741682–741696. [Editing](../../work/sound/lunarch/mix.py) produced 15 stereo 32 kHz PCM samples in `public/sfx/ln_*.wav`.
+[The pose tracks](../../src/lunarch/pose.js), [blade geometry](../../src/lunarch/blade.js) and [rig](../../src/lunarch/rig.js) animate two persistent halves. [Effects](../../src/lunarch/fx.js) sample their edges and reuse preallocated geometry for steel facets, projectiles and the fractured moon. [Move timings](../../src/lunarch/moves.js) control damage and sound. [Generation](../../work/sound/lunarch/generate.py) used Stable Audio 3 Medium locally with MLX, same-l, eight steps and seeds 741682–741696. [Editing](../../work/sound/lunarch/mix.py) produced 15 stereo 32 kHz PCM samples in `public/sfx/ln_*.wav`.
 
 From the project root, start Vite with `npm run dev -- --port 5286 --strictPort`. In a second terminal run the following commands. Output goes to `work/record/lunarch`.
 
@@ -89,14 +89,14 @@ From the project root, start Vite with `npm run dev -- --port 5286 --strictPort`
 npm test
 node qa/lunarch/camera.mjs
 TAKE=training node qa/lunarch/live.mjs
+TAKE=no-bloom NOBLOOM=1 node qa/lunarch/live.mjs
 TAKE=touch TOUCH=1 QUIET=1 NOBLOOM=1 node qa/lunarch/live.mjs
 TAKE=rift MODE=rift node qa/lunarch/live.mjs
 TAKE=expeditions MODE=expeditions node qa/lunarch/live.mjs
 node qa/lunarch/venues.mjs
 node qa/lunarch/repeat.mjs
 npm run offline
-node work/standalone.mjs --sandbox
-node qa/lunarch/offline.mjs
+AERFALL_ONLY=1 node qa/lunarch/offline.mjs
 mkdir -p work/record/lunarch/checkbuild
 CAPTURES=work/record/lunarch/checkbuild/ npm run checkbuild
 ```

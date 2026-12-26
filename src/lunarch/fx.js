@@ -2,7 +2,8 @@ import * as T from 'three'
 import { smooth as S, clamp } from '../combat.js'
 import { makeAtlas } from '../aporia/ink.js'
 import { ground, aerial, breaks, hunt } from './moves.js'
-import { bladeTrail, wash } from './sumi.js'
+import { wash } from './sumi.js'
+import { bladeTrail } from './trail.js'
 import { waltz } from './waltz.js'
 import { eclipse } from './eclipse.js'
 
@@ -38,13 +39,14 @@ function glint(group, pipe, atlas) {
   uniform vec3 params;
   void main(){
     vec2 p=2.*st-1.;
-    float x=p.x, y=p.y+.27*x*x;
+    float x=p.x, y=p.y;
     float tip=max(0.,1.-abs(x));
-    float d=abs(y);
-    float w=tip*tip*(.075+.08*params.z);
+    float w=tip*tip*(.041+.069*params.z);
     float blade=line(y,w);
     float silver=line(y-.17*w,.19*w);
-    float crossCut=line(x+.16*p.y,.019)*max(0.,1.-abs(p.y)*1.5);
+    float crossCut=line(x+.16*y,.046*max(.0,1.-abs(y)*1.56))*max(0.,1.-abs(y)*1.5);
+    float flake=line(y-.42*x,.019*tip)*smoothstep(.04,.22,abs(x))*(1.-smoothstep(.28,.57,abs(x)));
+    crossCut=max(crossCut,flake);
     float shine=exp(-7.*length(vec2(x*1.9,y)))*params.z;
     float hot=max(crossCut*params.z,silver);
     vec3 c=mix(vec3(1.15,.002,.042),vec3(3.61,2.41,1.81),hot);
@@ -116,8 +118,8 @@ function sweep(g, trail, b, j) {
     t = a?.t || 0
   const hand = j ^ (a?.swapFrom ?? l.swapped)
   let weight = 0,
-    life = 0.148,
-    width = 0.61,
+    life = 0.096,
+    width = 0.9,
     detach = 0,
     token = a
   if (l.disc) {
@@ -125,7 +127,7 @@ function sweep(g, trail, b, j) {
     const u = g.time - (l.disc.back || l.disc.at)
     weight = (hand ? 0.46 : 1) * (1 - S(0.55, 0.93, u))
     detach = 0.62
-    width = 0.59
+    width = 1.12
   } else if (ground.includes(id) || aerial.includes(id)) {
     const hit = g.moves[id].hit[0]
     const lead = hand === leadHand[id]
@@ -141,17 +143,17 @@ function sweep(g, trail, b, j) {
     )
     if (id === 'd' && lead) weight *= 0.4
     else if (!lead && !spin) weight *= exchange ? 0.29 : 0.12
-    life = (spin ? 0.122 : exchange ? 0.177 : 0.154) / a.haste
+    life = (spin ? 0.084 : exchange ? 0.115 : 0.103) / a.haste
     width = (heavy ? 1.38 : id === 'b' ? 1.33 : 1.07) * (lead || id === 'd' ? 1 : spin ? 0.59 : 0.46)
-    detach = exchange ? 0.92 * b.free : -0.085
+    detach = exchange ? 0.68 * b.free : 0
   } else if (id === 'e') {
     for (let k = 0; k < breaks.length; k++) {
       const u = t - breaks[k]
       const cut = windowAt(u, -0.155, -0.058, 0.043, 0.159)
       weight = max(weight, cut * (k === 4 || hand === k % 2 ? 1 : 0.31))
     }
-    detach = 0.81 * b.free
-    width = 0.72
+    detach = 0.65 * b.free
+    width = 1.18
   } else if (id === 'r') {
     const cast = windowAt(t, 0.29, 0.53, 1.87, 2.18)
     const chase = windowAt(t, 1.88, 2.18, 4.89, 5.29)
@@ -161,12 +163,12 @@ function sweep(g, trail, b, j) {
       stroke = max(stroke, 1 - S(0.094, 0.309, abs(t - hunt[k])))
     }
     weight = cast * (hand ? 0.47 : 0.88) + chase * (0.19 + 0.81 * stroke) + gather
-    width = 0.69 + chase * (0.23 + 2.61 * stroke)
-    life = 0.144 + 0.158 * chase
-    detach = 0.75 + 0.205 * chase
+    width = 0.97 + chase * (0.25 + 1.67 * stroke)
+    life = 0.095 + 0.088 * chase
+    detach = 0.58 + 0.2 * chase
   } else if (id === 'dive') {
     weight = windowAt(t, 0.135, 0.32, 0.578, 0.751) * (hand ? 0.54 : 1)
-    life = 0.24
+    life = 0.098
     width = 1.12
     detach = 0.6
   } else if (id === 'q' || id === 'pursuit' || id === 'f') {
@@ -184,7 +186,7 @@ function sweep(g, trail, b, j) {
 
 export function lunarFX(scene, pipe, rig) {
   const group = new T.Group()
-  group.name = 'Xích Nguyệt • wake'
+  group.name = 'Xích Nguyệt • silver and carmine'
   group.visible = false
   scene.add(group)
   const atlas = pipe.staffAtlas || makeAtlas(192)
@@ -211,6 +213,7 @@ export function lunarFX(scene, pipe, rig) {
         if (o.isMesh) {
           o.geometry.dispose()
           o.material.dispose()
+          if (o.isInstancedMesh) o.dispose()
         }
       })
       if (!pipe.staffAtlas) atlas.dispose()

@@ -307,7 +307,8 @@ try {
   await until('r', 10.73)
   await snap('rupture')
   await until(null)
-  await wait(1014)
+  // The fissure cools for 4.69 s after the hit at 10.38 s. Let it clear.
+  await wait(2350)
   const report = await page.evaluate(async (city) => {
     cancelAnimationFrame(raf)
     const g = city ? port.luna.g : qa.g
@@ -345,6 +346,13 @@ try {
   assert.ok(report.gripError < 0.0001)
   assert.ok(report.starts.find((e) => e[0] === 'r'))
   assert.ok(report.cues.some((e) => e[0] === 'ln_silver'))
+  if (MODE === 'training') {
+    const hit = report.hits.find(([id, i]) => id === 'r' && i === 5)
+    const cue = report.cues.find(([name]) => name === 'ln_rift')
+    assert.ok(hit && cue && Math.abs(hit[2] - cue[1]) < 0.001)
+    assert.equal(report.final.fx, report.idle.fx)
+    assert.ok(Math.max(...Object.values(report.phases).map((p) => p.fx)) <= (TOUCH ? 20 : 45))
+  }
   if (MODE === 'training' && !TOUCH) assert.ok(report.hits.filter((h) => h[0] === 'shot').length >= 2)
   assert.equal(report.bad, 0)
   assert.equal(errors.length, 0)
