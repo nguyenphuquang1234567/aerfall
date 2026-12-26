@@ -1,0 +1,126 @@
+00:00.392  blend            | Read blend: "/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/Pose Test.blend"
+live before 1 {'legL-skirt': 42, 'legR-skirt': 42}
+live before 2 {'legL-skirt': 42, 'legR-skirt': 42}
+live before 3 {'legL-skirt': 42, 'legR-skirt': 42}
+live before 4 {'legL-skirt': 42, 'legR-skirt': 42}
+live before 5 {'legL-skirt': 42, 'legR-skirt': 42}
+live before 6 {'legL-skirt': 42, 'legR-skirt': 42}
+live before 7 {'legL-skirt': 42, 'legR-skirt': 42}
+live before 8 {'legL-skirt': 42, 'legR-skirt': 42}
+live before 9 {'legL-skirt': 42, 'legR-skirt': 42}
+live before 10 {'legL-skirt': 42, 'legR-skirt': 42}
+live before 11 {'legL-skirt': 42, 'legR-skirt': 42}
+live before 12 {'legL-skirt': 42, 'legR-skirt': 42}
+live before 13 {'skirt-sleeveL': 19, 'legL-skirt': 42, 'legR-skirt': 42, 'skirt-sleeveR': 11}
+live before 14 {'skirt-sleeveL': 30, 'legL-skirt': 42, 'legR-skirt': 42, 'skirt-sleeveR': 29}
+live before 15 {'skirt-sleeveL': 20, 'legL-skirt': 42, 'legR-skirt': 42, 'skirt-sleeveR': 31}
+live before 16 {'skirt-sleeveL': 63, 'legL-skirt': 42, 'skirt-sleeveR': 98, 'legR-skirt': 42}
+live before 17 {'skirt-sleeveR': 153, 'skirt-sleeveL': 87, 'legL-skirt': 42, 'legR-skirt': 42}
+live before 18 {'skirt-sleeveL': 85, 'skirt-sleeveR': 195, 'legL-skirt': 42, 'legR-skirt': 42}
+live before 19 {'skirt-sleeveL': 135, 'skirt-sleeveR': 242, 'legL-skirt': 42, 'legR-skirt': 42}
+live before 20 {'skirt-sleeveL': 265, 'skirt-sleeveR': 381, 'legL-skirt': 42, 'legR-skirt': 42, 'Hair-padR': 4}
+live before 21 {'skirt-sleeveL': 321, 'legL-sleeveL': 48, 'belts-sleeveR': 21, 'skirt-sleeveR': 407, 'legR-sleeveR': 50, 'legL-skirt': 42, 'legR-skirt': 42, 'Hair-padR': 7}
+live before 22 {'skirt-sleeveL': 344, 'legL-sleeveL': 65, 'belts-sleeveR': 31, 'skirt-sleeveR': 443, 'legR-sleeveR': 65, 'legL-skirt': 42, 'sleeveL-sleeveR': 53, 'legR-skirt': 42, 'Hair-padR': 10}
+live before 23 {'skirt-sleeveL': 356, 'legL-sleeveL': 79, 'belts-sleeveR': 45, 'skirt-sleeveR': 476, 'legR-sleeveR': 77, 'legL-skirt': 42, 'legR-skirt': 42, 'garterL-sleeveL': 2, 'sleeveL-sleeveR': 46, 'Hair-padR': 9}
+live before 24 {'skirt-sleeveL': 395, 'legL-sleeveL': 99, 'bag-sleeveL': 22, 'belts-sleeveR': 41, 'skirt-sleeveR': 550, 'legR-sleeveR': 99, 'legL-skirt': 42, 'legR-skirt': 42, 'sleeveL-sleeveR': 67, 'Hair-padR': 12}
+live before 25 {'skirt-sleeveL': 385, 'legL-sleeveL': 84, 'bag-sleeveL': 27, 'belts-sleeveR': 41, 'skirt-sleeveR': 546, 'legR-sleeveR': 83, 'legL-skirt': 42, 'legR-skirt': 42, 'sleeveL-sleeveR': 54, 'Hair-padR': 18}
+live before 26 {'skirt-sleeveL': 408, 'bag-sleeveL': 36, 'legL-sleeveL': 78, 'belts-sleeveR': 41, 'skirt-sleeveR': 567, 'legR-sleeveR': 79, 'legL-skirt': 42, 'legR-skirt': 42, 'sleeveL-sleeveR': 105, 'Hair-padR': 23}
+live before 27 {'skirt-sleeveL': 402, 'bag-sleeveL': 53, 'legL-sleeveL': 85, 'belts-sleeveR': 44, 'skirt-sleeveR': 533, 'legR-sleeveR': 87, 'legL-skirt': 42, 'legR-sleeveL': 2, 'legR-skirt': 42, 'sleeveL-sleeveR': 301, 'Hair-padR': 22}
+live before 28 {'bag-sleeveL': 65, 'skirt-sleeveL': 433, 'legL-sleeveL': 90, 'skirt-sleeveR': 551, 'belts-sleeveR': 49, 'legR-sleeveR': 95, 'legL-skirt': 42, 'sleeveL-sleeveR': 150, 'legR-sleeveL': 8, 'legR-skirt': 42, 'Hair-padR': 27}
+live before 29 {'skirt-sleeveL': 418, 'bag-sleeveL': 86, 'legL-sleeveL': 92, 'skirt-sleeveR': 534, 'belts-sleeveR': 50, 'legR-sleeveR': 103, 'legL-skirt': 42, 'legR-sleeveL': 11, 'sleeveL-sleeveR': 105, 'legL-sleeveR': 2, 'legR-skirt': 42, 'Hair-padR': 25}
+live before 30 {'skirt-sleeveL': 388, 'bag-sleeveL': 92, 'legL-sleeveL': 104, 'skirt-sleeveR': 528, 'belts-sleeveR': 54, 'legR-sleeveR': 116, 'legL-skirt': 42, 'legR-sleeveL': 18, 'legL-sleeveR': 5, 'sleeveL-sleeveR': 90, 'legR-skirt': 42, 'Hair-padR': 27}
+live before 31 {'belts-sleeveR': 57, 'skirt-sleeveL': 400, 'bag-sleeveL': 96, 'legL-sleeveL': 100, 'sleeveL-sleeveR': 88, 'skirt-sleeveR': 547, 'legR-sleeveR': 112, 'legL-skirt': 42, 'legR-sleeveL': 17, 'legL-sleeveR': 9, 'legR-skirt': 42, 'Hair-padR': 27}
+live before 32 {'belts-sleeveR': 57, 'bag-sleeveL': 99, 'skirt-sleeveL': 413, 'legL-sleeveL': 102, 'skirt-sleeveR': 560, 'legR-sleeveR': 109, 'legL-skirt': 42, 'legR-sleeveL': 14, 'sleeveL-sleeveR': 93, 'legL-sleeveR': 8, 'legR-skirt': 42, 'Hair-padR': 27}
+live before 33 {'belts-sleeveR': 57, 'bag-sleeveL': 94, 'skirt-sleeveL': 404, 'legL-sleeveL': 109, 'skirt-sleeveR': 528, 'legR-sleeveR': 110, 'legL-skirt': 46, 'legR-sleeveL': 7, 'sleeveL-sleeveR': 92, 'legL-sleeveR': 8, 'legR-skirt': 42, 'garterR-sleeveL': 12, 'Hair-padR': 26}
+live before 34 {'bag-sleeveL': 80, 'skirt-sleeveL': 405, 'legL-sleeveL': 112, 'skirt-sleeveR': 510, 'belts-sleeveR': 56, 'legR-sleeveR': 110, 'legL-skirt': 47, 'sleeveL-sleeveR': 141, 'legL-sleeveR': 9, 'legR-sleeveL': 2, 'legR-skirt': 44, 'garterR-sleeveL': 10, 'Hair-padR': 20}
+live before 35 {'skirt-sleeveL': 403, 'legL-sleeveL': 113, 'bag-sleeveL': 66, 'skirt-sleeveR': 510, 'belts-sleeveR': 54, 'legR-sleeveR': 105, 'legL-skirt': 43, 'legL-sleeveR': 10, 'legR-skirt': 41, 'sleeveL-sleeveR': 169, 'garterL-sleeveL': 6, 'Hair-padR': 8}
+live before 36 {'skirt-sleeveL': 415, 'legL-sleeveL': 102, 'bag-sleeveL': 59, 'skirt-sleeveR': 506, 'belts-sleeveR': 51, 'legR-sleeveR': 113, 'legL-skirt': 36, 'legL-sleeveR': 8, 'legR-skirt': 41, 'garterL-sleeveL': 13, 'sleeveL-sleeveR': 86, 'Hair-padR': 9}
+live before 37 {'skirt-sleeveL': 385, 'legL-sleeveL': 85, 'bag-sleeveL': 20, 'skirt-sleeveR': 511, 'belts-sleeveR': 49, 'legR-sleeveR': 125, 'legL-skirt': 34, 'legL-sleeveR': 4, 'legR-skirt': 38, 'garterL-sleeveL': 14, 'sleeveL-sleeveR': 60}
+live before 38 {'skirt-sleeveL': 325, 'legL-sleeveL': 75, 'bag-sleeveL': 14, 'skirt-sleeveR': 524, 'belts-sleeveR': 51, 'legR-sleeveR': 137, 'legL-skirt': 22, 'legL-sleeveR': 1, 'legR-skirt': 38, 'garterL-sleeveL': 13, 'sleeveL-sleeveR': 37}
+live before 39 {'skirt-sleeveL': 252, 'bag-sleeveL': 22, 'skirt-sleeveR': 541, 'belts-sleeveR': 44, 'legR-sleeveR': 132, 'legL-sleeveL': 50, 'legL-skirt': 19, 'legR-skirt': 25, 'sleeveL-sleeveR': 23}
+live before 40 {'skirt-sleeveL': 144, 'belts-sleeveR': 45, 'skirt-sleeveR': 544, 'legR-sleeveR': 130, 'legL-skirt': 19, 'legR-skirt': 20}
+live before 41 {'skirt-sleeveL': 76, 'belts-sleeveR': 46, 'skirt-sleeveR': 537, 'legR-sleeveR': 135, 'legL-skirt': 17, 'legR-skirt': 17}
+live before 42 {'belts-sleeveR': 48, 'skirt-sleeveR': 530, 'legR-sleeveR': 157, 'skirt-sleeveL': 56, 'legL-skirt': 16, 'legR-skirt': 17}
+live before 43 {'bag-skirt': 14, 'belts-sleeveR': 45, 'skirt-sleeveR': 544, 'legR-sleeveR': 143, 'legL-skirt': 16, 'legR-skirt': 15, 'skirt-sleeveL': 22, 'garterR-sleeveR': 16}
+live before 44 {'bag-skirt': 18, 'belts-sleeveR': 43, 'skirt-sleeveR': 519, 'legR-sleeveR': 132, 'legL-skirt': 18, 'legR-skirt': 8, 'skirt-sleeveL': 12, 'garterR-sleeveR': 20}
+live before 45 {'bag-skirt': 20, 'belts-sleeveR': 42, 'skirt-sleeveR': 526, 'legR-sleeveR': 132, 'legL-skirt': 20, 'legR-skirt': 8, 'garterR-sleeveR': 21}
+live before 46 {'bag-skirt': 25, 'belts-sleeveR': 43, 'skirt-sleeveR': 511, 'legR-sleeveR': 117, 'legL-skirt': 22, 'legR-skirt': 8, 'garterR-sleeveR': 22}
+live before 47 {'bag-skirt': 28, 'belts-sleeveR': 42, 'skirt-sleeveR': 516, 'legR-sleeveR': 111, 'legL-skirt': 23, 'legR-skirt': 8, 'garterR-sleeveR': 31}
+live before 48 {'bag-skirt': 27, 'belts-sleeveR': 41, 'skirt-sleeveR': 522, 'legR-sleeveR': 115, 'legL-skirt': 23, 'garterR-sleeveR': 31, 'legR-skirt': 8}
+live before 49 {'bag-skirt': 30, 'belts-sleeveR': 39, 'skirt-sleeveR': 522, 'legR-sleeveR': 112, 'legL-skirt': 22, 'garterR-sleeveR': 20, 'legR-skirt': 8, 'Hair-padL': 36}
+live before 50 {'bag-skirt': 37, 'belts-sleeveR': 34, 'skirt-sleeveR': 515, 'legR-sleeveR': 117, 'legL-skirt': 20, 'legR-skirt': 10, 'garterR-sleeveR': 12, 'Hair-padL': 94}
+live before 51 {'bag-skirt': 33, 'skirt-sleeveR': 503, 'belts-sleeveR': 33, 'legR-sleeveR': 151, 'legL-skirt': 20, 'legR-skirt': 10, 'garterR-sleeveR': 8, 'Hair-padL': 35, 'Hair-sleeveL': 36}
+live before 52 {'Hair-padL': 74, 'bag-skirt': 38, 'skirt-sleeveR': 494, 'belts-sleeveR': 29, 'legR-sleeveR': 155, 'legL-skirt': 20, 'garterL-skirt': 8, 'legR-skirt': 9, 'Hair-sleeveL': 107}
+live before 53 {'Hair-sleeveL': 97, 'Hair-padL': 83, 'bag-skirt': 59, 'belts-sleeveR': 29, 'skirt-sleeveR': 502, 'legR-sleeveR': 172, 'legL-skirt': 20, 'garterL-skirt': 8, 'legR-skirt': 9}
+live before 54 {'Hair-padL': 147, 'Hair-sleeveL': 118, 'bag-skirt': 77, 'belts-sleeveR': 33, 'skirt-sleeveR': 510, 'legR-sleeveR': 185, 'legL-skirt': 20, 'garterL-skirt': 10, 'legR-skirt': 9}
+live before 55 {'Hair-chest': 15, 'bag-skirt': 82, 'belts-sleeveR': 33, 'skirt-sleeveR': 512, 'legR-sleeveR': 172, 'legL-skirt': 21, 'garterL-skirt': 16, 'legR-skirt': 9, 'Hair-padL': 151, 'Hair-sleeveL': 152}
+live before 56 {'Hair-chest': 15, 'bag-skirt': 84, 'belts-sleeveR': 33, 'skirt-sleeveR': 507, 'legR-sleeveR': 156, 'Hair-skirt': 26, 'legL-skirt': 20, 'legR-skirt': 9, 'garterL-skirt': 16, 'Hair-sleeveL': 159, 'Hair-padL': 144}
+live before 57 {'Hair-sleeveL': 196, 'Hair-chest': 16, 'bag-skirt': 97, 'belts-sleeveR': 29, 'skirt-sleeveR': 510, 'legR-sleeveR': 134, 'Hair-skirt': 25, 'legL-skirt': 30, 'legR-skirt': 9, 'garterL-skirt': 16, 'Hair-padL': 132}
+live before 58 {'Hair-sleeveL': 226, 'Hair-chest': 19, 'Hair-padR': 8, 'bag-skirt': 97, 'belts-sleeveR': 30, 'skirt-sleeveR': 531, 'legR-sleeveR': 118, 'Hair-skirt': 28, 'legL-skirt': 28, 'legR-skirt': 9, 'garterL-skirt': 18, 'Hair-padL': 145}
+live before 59 {'Hair-sleeveL': 232, 'Hair-chest': 17, 'Hair-padR': 13, 'bag-skirt': 93, 'belts-sleeveR': 33, 'skirt-sleeveR': 525, 'legR-sleeveR': 116, 'Hair-skirt': 28, 'legL-skirt': 28, 'legR-skirt': 9, 'garterL-skirt': 26, 'Hair-padL': 128}
+live before 60 {'Hair-sleeveL': 224, 'Hair-padR': 16, 'Hair-chest': 16, 'bag-skirt': 95, 'belts-sleeveR': 33, 'skirt-sleeveR': 516, 'legR-sleeveR': 118, 'Hair-skirt': 22, 'legL-skirt': 30, 'legR-skirt': 9, 'garterL-skirt': 28, 'Hair-padL': 128}
+live before 61 {'Hair-sleeveL': 223, 'Hair-padR': 18, 'Hair-chest': 18, 'bag-skirt': 87, 'belts-sleeveR': 37, 'skirt-sleeveR': 518, 'legR-sleeveR': 115, 'Hair-skirt': 22, 'legR-skirt': 9, 'legL-skirt': 34, 'garterL-skirt': 36, 'Hair-padL': 133}
+live before 62 {'Hair-sleeveL': 226, 'Hair-padR': 16, 'Hair-chest': 16, 'bag-skirt': 92, 'belts-sleeveR': 36, 'skirt-sleeveR': 513, 'legR-sleeveR': 111, 'Hair-skirt': 22, 'legR-skirt': 9, 'legL-skirt': 38, 'garterL-skirt': 39, 'Hair-padL': 128}
+live before 63 {'Hair-skirt': 26, 'Hair-sleeveL': 229, 'belts-sleeveR': 33, 'skirt-sleeveR': 507, 'legR-sleeveR': 109, 'legR-skirt': 9, 'Hair-chest': 18, 'Hair-padR': 12, 'bag-skirt': 93, 'legL-skirt': 44, 'garterL-skirt': 41, 'Hair-padL': 130}
+live before 64 {'Hair-skirt': 25, 'Hair-sleeveL': 216, 'belts-sleeveR': 29, 'skirt-sleeveR': 509, 'legR-sleeveR': 111, 'legR-skirt': 9, 'Hair-chest': 18, 'Hair-padR': 6, 'bag-skirt': 108, 'legL-skirt': 65, 'garterL-skirt': 41, 'Hair-padL': 146}
+live before 65 {'belts-sleeveR': 27, 'skirt-sleeveR': 526, 'legR-sleeveR': 116, 'legR-skirt': 9, 'Hair-chest': 15, 'bag-skirt': 111, 'legL-skirt': 78, 'garterL-skirt': 42, 'Hair-sleeveL': 181, 'Hair-padL': 136}
+live before 66 {'belts-sleeveR': 30, 'skirt-sleeveR': 549, 'legR-sleeveR': 117, 'legR-skirt': 9, 'Hair-chest': 15, 'bag-skirt': 112, 'legL-skirt': 83, 'garterL-skirt': 44, 'Hair-padL': 141, 'Hair-sleeveL': 149}
+live before 67 {'Hair-padL': 158, 'belts-sleeveR': 32, 'skirt-sleeveR': 578, 'legR-sleeveR': 120, 'legR-skirt': 8, 'bag-skirt': 111, 'legL-skirt': 84, 'garterL-skirt': 45, 'Hair-sleeveL': 118}
+live before 68 {'Hair-padL': 96, 'legR-sleeveR': 135, 'skirt-sleeveR': 573, 'belts-sleeveR': 29, 'legR-skirt': 8, 'bag-skirt': 111, 'legL-skirt': 93, 'garterL-skirt': 48, 'Hair-sleeveL': 92}
+live before 69 {'belts-sleeveR': 28, 'skirt-sleeveR': 579, 'legR-sleeveR': 136, 'bag-skirt': 111, 'legL-skirt': 106, 'garterL-skirt': 55, 'legR-skirt': 8, 'Hair-sleeveL': 104, 'Hair-padL': 51}
+live before 70 {'belts-sleeveR': 33, 'skirt-sleeveR': 598, 'legR-sleeveR': 137, 'bag-skirt': 118, 'legL-skirt': 120, 'garterL-skirt': 50, 'legR-skirt': 17, 'Hair-padL': 103}
+live before 71 {'belts-sleeveR': 37, 'skirt-sleeveR': 586, 'legR-sleeveR': 137, 'bag-skirt': 123, 'legL-skirt': 128, 'garterL-skirt': 53, 'legR-skirt': 38, 'Hair-padL': 79}
+live before 72 {'belts-sleeveR': 40, 'skirt-sleeveR': 580, 'legR-sleeveR': 130, 'bag-skirt': 124, 'legL-skirt': 138, 'garterL-skirt': 60, 'legL-sleeveR': 1, 'legR-skirt': 46}
+live before 73 {'bag-skirt': 123, 'legL-skirt': 138, 'legR-sleeveR': 127, 'belts-sleeveR': 39, 'skirt-sleeveR': 566, 'legR-skirt': 25, 'garterL-skirt': 64, 'legL-sleeveR': 2}
+live before 74 {'bag-skirt': 126, 'legL-skirt': 144, 'garterL-skirt': 75, 'legR-sleeveR': 126, 'belts-sleeveR': 43, 'skirt-sleeveR': 550, 'legL-sleeveR': 4, 'legR-skirt': 19}
+live before 75 {'bag-skirt': 126, 'legL-skirt': 150, 'garterL-skirt': 71, 'legR-sleeveR': 111, 'belts-sleeveR': 48, 'skirt-sleeveR': 530, 'legL-sleeveR': 14, 'legR-skirt': 16}
+live before 76 {'bag-skirt': 126, 'legL-skirt': 151, 'garterL-skirt': 73, 'legR-sleeveR': 100, 'belts-sleeveR': 49, 'skirt-sleeveR': 517, 'legL-sleeveR': 15, 'legR-skirt': 18}
+live before 77 {'bag-skirt': 125, 'legL-skirt': 159, 'garterL-skirt': 73, 'legR-sleeveR': 89, 'belts-sleeveR': 56, 'skirt-sleeveR': 527, 'legL-sleeveR': 31, 'legR-skirt': 22}
+live before 78 {'bag-skirt': 125, 'legL-skirt': 159, 'garterL-skirt': 74, 'legR-sleeveR': 86, 'legL-sleeveR': 43, 'skirt-sleeveR': 527, 'belts-sleeveR': 61, 'legR-skirt': 23}
+live before 79 {'bag-skirt': 123, 'legL-skirt': 161, 'garterL-skirt': 74, 'legR-sleeveR': 80, 'legL-sleeveR': 40, 'belts-sleeveR': 68, 'skirt-sleeveR': 514, 'legR-skirt': 22}
+live before 80 {'bag-skirt': 123, 'legL-skirt': 169, 'garterL-skirt': 80, 'legR-sleeveR': 73, 'legL-sleeveR': 39, 'belts-sleeveR': 83, 'skirt-sleeveR': 513, 'legR-skirt': 18, 'Hair-padR': 9}
+live before 81 {'bag-skirt': 123, 'legL-skirt': 171, 'garterL-skirt': 81, 'legR-sleeveR': 75, 'legL-sleeveR': 38, 'belts-sleeveR': 90, 'skirt-sleeveR': 516, 'legR-skirt': 20, 'Hair-padR': 27}
+live before 82 {'Hair-chest': 45, 'bag-skirt': 123, 'legL-skirt': 164, 'garterL-skirt': 85, 'legL-sleeveR': 50, 'legR-sleeveR': 70, 'belts-sleeveR': 107, 'skirt-sleeveR': 516, 'legR-skirt': 20, 'Hair-sleeveR': 9, 'Hair-padR': 34}
+live before 83 {'Hair-chest': 54, 'bag-skirt': 123, 'legL-skirt': 164, 'garterL-skirt': 87, 'legL-sleeveR': 45, 'legR-sleeveR': 65, 'belts-sleeveR': 110, 'skirt-sleeveR': 509, 'skirt-sleeveL': 16, 'legR-skirt': 20, 'Hair-sleeveR': 29, 'Hair-padR': 55}
+live before 84 {'Hair-chest': 61, 'bag-skirt': 125, 'legL-skirt': 170, 'garterL-skirt': 88, 'skirt-sleeveR': 499, 'legL-sleeveR': 53, 'legR-sleeveR': 63, 'belts-sleeveR': 107, 'skirt-sleeveL': 25, 'legR-skirt': 21, 'Hair-sleeveR': 38, 'Hair-padR': 48}
+live before 85 {'Hair-chest': 60, 'bag-skirt': 123, 'legL-skirt': 169, 'garterL-skirt': 88, 'skirt-sleeveR': 509, 'legL-sleeveR': 52, 'legR-sleeveR': 67, 'belts-sleeveR': 117, 'skirt-sleeveL': 42, 'legR-skirt': 20, 'Hair-padL': 8, 'Hair-sleeveR': 41, 'Hair-padR': 44}
+live before 86 {'bag-skirt': 123, 'legL-skirt': 167, 'garterL-skirt': 88, 'skirt-sleeveR': 521, 'legL-sleeveR': 57, 'legR-sleeveR': 61, 'belts-sleeveR': 119, 'skirt-sleeveL': 70, 'legR-skirt': 30, 'Hair-padL': 18, 'Hair-chest': 53, 'Hair-padR': 44, 'Hair-sleeveR': 48}
+live before 87 {'belts-sleeveR': 124, 'bag-sleeveL': 14, 'bag-skirt': 123, 'legL-skirt': 166, 'garterL-skirt': 88, 'skirt-sleeveR': 532, 'legL-sleeveR': 53, 'legR-sleeveR': 52, 'skirt-sleeveL': 75, 'legR-skirt': 28, 'Hair-padL': 16, 'Hair-sleeveL': 8, 'Hair-chest': 51, 'Hair-sleeveR': 44, 'Hair-padR': 46}
+live before 88 {'belts-sleeveR': 125, 'bag-skirt': 123, 'bag-sleeveL': 9, 'legL-skirt': 167, 'garterL-skirt': 91, 'skirt-sleeveR': 551, 'legL-sleeveR': 54, 'legR-sleeveR': 51, 'skirt-sleeveL': 56, 'legR-skirt': 28, 'Hair-padL': 30, 'Hair-sleeveL': 12, 'Hair-chest': 43, 'Hair-sleeveR': 38, 'Hair-padR': 54}
+live before 89 {'belts-sleeveR': 123, 'bag-skirt': 123, 'bag-sleeveL': 11, 'legL-skirt': 168, 'garterL-skirt': 95, 'skirt-sleeveR': 557, 'legL-sleeveR': 50, 'legR-sleeveR': 52, 'skirt-sleeveL': 70, 'legR-skirt': 28, 'Hair-sleeveL': 16, 'Hair-padL': 32, 'Hair-chest': 42, 'Hair-sleeveR': 40, 'Hair-padR': 64}
+live before 90 {'belts-sleeveR': 133, 'bag-skirt': 123, 'bag-sleeveL': 22, 'legL-skirt': 170, 'garterL-skirt': 95, 'skirt-sleeveR': 558, 'legL-sleeveR': 45, 'legR-sleeveR': 50, 'skirt-sleeveL': 86, 'legR-skirt': 28, 'Hair-sleeveL': 18, 'Hair-padL': 41, 'Hair-chest': 42, 'Hair-padR': 67, 'Hair-sleeveR': 42}
+live before 91 {'belts-sleeveR': 133, 'bag-skirt': 123, 'bag-sleeveL': 24, 'legL-skirt': 170, 'garterL-skirt': 95, 'skirt-sleeveR': 567, 'legL-sleeveR': 47, 'legR-sleeveR': 50, 'skirt-sleeveL': 87, 'legR-skirt': 28, 'Hair-sleeveL': 18, 'Hair-padL': 51, 'Hair-chest': 42, 'Hair-sleeveR': 41, 'Hair-padR': 66}
+live before 92 {'belts-sleeveR': 123, 'bag-skirt': 123, 'bag-sleeveL': 22, 'legL-skirt': 166, 'garterL-skirt': 90, 'skirt-sleeveR': 559, 'legL-sleeveR': 50, 'legR-sleeveR': 52, 'skirt-sleeveL': 86, 'legR-skirt': 28, 'Hair-sleeveL': 18, 'Hair-padL': 41, 'Hair-chest': 42, 'Hair-padR': 68, 'Hair-sleeveR': 43}
+live before 93 {'belts-sleeveR': 120, 'bag-skirt': 125, 'bag-sleeveL': 12, 'legL-skirt': 169, 'garterL-skirt': 88, 'skirt-sleeveR': 514, 'legL-sleeveR': 52, 'legR-sleeveR': 64, 'skirt-sleeveL': 71, 'legR-skirt': 28, 'Hair-sleeveL': 19, 'Hair-padL': 37, 'Hair-chest': 42, 'Hair-padR': 66, 'Hair-sleeveR': 42}
+live before 94 {'belts-sleeveR': 112, 'bag-skirt': 123, 'bag-sleeveL': 13, 'legL-skirt': 166, 'garterL-skirt': 85, 'skirt-sleeveR': 504, 'legL-sleeveR': 49, 'legR-sleeveR': 70, 'skirt-sleeveL': 63, 'legR-skirt': 28, 'Hair-padL': 30, 'Hair-sleeveL': 16, 'Hair-chest': 47, 'Hair-sleeveR': 40, 'Hair-padR': 62}
+live before 95 {'bag-skirt': 123, 'bag-sleeveL': 9, 'legL-skirt': 160, 'garterL-skirt': 74, 'skirt-sleeveR': 513, 'legL-sleeveR': 43, 'legR-sleeveR': 73, 'belts-sleeveR': 88, 'skirt-sleeveL': 64, 'legR-skirt': 28, 'Hair-padL': 30, 'Hair-sleeveL': 12, 'Hair-chest': 44, 'Hair-sleeveR': 43, 'Hair-padR': 61}
+live before 96 {'bag-skirt': 126, 'bag-sleeveL': 11, 'legL-skirt': 152, 'garterL-skirt': 73, 'legR-sleeveR': 75, 'legL-sleeveR': 33, 'belts-sleeveR': 83, 'skirt-sleeveR': 512, 'skirt-sleeveL': 66, 'legR-skirt': 28, 'Hair-padL': 19, 'Hair-sleeveL': 10, 'Hair-chest': 49, 'Hair-sleeveR': 54, 'Hair-padR': 55}
+live before 97 {'Hair-padR': 84, 'bag-skirt': 123, 'legL-skirt': 142, 'garterL-skirt': 68, 'legR-sleeveR': 87, 'belts-sleeveR': 62, 'skirt-sleeveR': 497, 'skirt-sleeveL': 94, 'legL-sleeveR': 32, 'legR-skirt': 30, 'Hair-padL': 14, 'Hair-chest': 51, 'Hair-sleeveR': 55}
+live before 98 {'Hair-padR': 101, 'bag-skirt': 123, 'legL-skirt': 128, 'legR-sleeveR': 108, 'garterL-skirt': 53, 'belts-sleeveR': 49, 'skirt-sleeveR': 489, 'skirt-sleeveL': 47, 'legL-sleeveR': 10, 'legR-skirt': 24, 'Hair-padL': 14, 'Hair-chest': 53, 'Hair-sleeveR': 51}
+live before 99 {'Hair-chest': 66, 'Hair-padR': 105, 'legL-skirt': 102, 'bag-skirt': 110, 'belts-sleeveR': 39, 'skirt-sleeveR': 467, 'legR-sleeveR': 139, 'skirt-sleeveL': 42, 'legR-skirt': 20, 'garterL-skirt': 51, 'Hair-padL': 9, 'Hair-sleeveR': 51}
+live before 100 {'Hair-chest': 58, 'Hair-padR': 134, 'legL-skirt': 87, 'bag-skirt': 112, 'belts-sleeveR': 31, 'skirt-sleeveR': 516, 'legR-sleeveR': 92, 'garterL-skirt': 44, 'skirt-sleeveL': 39, 'legR-skirt': 22, 'Hair-sleeveR': 54}
+live before 101 {'Hair-chest': 58, 'Hair-padR': 136, 'bag-skirt': 108, 'legL-skirt': 65, 'belts-sleeveR': 37, 'skirt-sleeveR': 448, 'legR-sleeveR': 80, 'garterL-skirt': 41, 'legR-skirt': 20, 'skirt-sleeveL': 22, 'Hair-sleeveR': 57}
+live before 102 {'Hair-chest': 55, 'Hair-padR': 147, 'Hair-sleeveR': 54, 'bag-skirt': 92, 'legL-skirt': 38, 'belts-sleeveR': 15, 'skirt-sleeveR': 422, 'legR-sleeveR': 75, 'garterL-skirt': 39, 'legR-skirt': 20, 'skirt-sleeveL': 18}
+live before 103 {'Hair-chest': 53, 'Hair-padR': 118, 'Hair-sleeveR': 125, 'bag-skirt': 95, 'skirt-sleeveR': 344, 'legR-sleeveR': 51, 'legL-skirt': 30, 'garterL-skirt': 28, 'legR-skirt': 20, 'skirt-sleeveL': 16}
+live before 104 {'Hair-sleeveR': 48, 'bag-skirt': 98, 'skirt-sleeveR': 307, 'legL-skirt': 28, 'garterL-skirt': 18, 'legR-skirt': 18, 'legR-sleeveR': 10, 'Hair-chest': 19, 'Hair-padR': 130}
+live before 105 {'bag-skirt': 93, 'skirt-sleeveR': 178, 'legL-skirt': 24, 'garterL-skirt': 16, 'legR-skirt': 20, 'Hair-padR': 147}
+live before 106 {'bag-skirt': 75, 'skirt-sleeveR': 111, 'legL-skirt': 20, 'garterL-skirt': 12, 'legR-skirt': 21, 'Hair-padR': 97}
+live before 107 {'bag-skirt': 53, 'skirt-sleeveR': 74, 'legL-skirt': 20, 'garterL-skirt': 8, 'legR-skirt': 23, 'Hair-padR': 75}
+live before 108 {'bag-skirt': 34, 'skirt-sleeveR': 34, 'legL-skirt': 20, 'garterL-skirt': 8, 'legR-skirt': 22, 'Hair-padR': 26}
+live before 109 {'bag-skirt': 32, 'legL-skirt': 20, 'legR-skirt': 19, 'skirt-sleeveR': 30, 'Hair-padR': 5}
+live before 110 {'bag-skirt': 27, 'legL-skirt': 23, 'legR-skirt': 18, 'skirt-sleeveR': 25}
+live before 111 {'bag-skirt': 26, 'legL-skirt': 24, 'legR-skirt': 16}
+live before 112 {'bag-skirt': 18, 'legL-skirt': 18, 'legR-skirt': 16}
+live before 113 {'bag-skirt': 18, 'legL-skirt': 16, 'legR-skirt': 17}
+live before 114 {'legL-skirt': 16, 'legR-skirt': 19}
+live before 115 {'legL-skirt': 19, 'legR-skirt': 22}
+live before 116 {'legL-skirt': 19, 'legR-skirt': 34}
+live before 117 {'legL-skirt': 34, 'legR-skirt': 40}
+live before 118 {'legL-skirt': 42, 'legR-skirt': 44}
+live before 119 {'legL-skirt': 47, 'legR-skirt': 47}
+live before 120 {'legL-skirt': 42, 'legR-skirt': 42}
+live before 121 {'legL-skirt': 42, 'legR-skirt': 42}
+Done before 121 frames failed. 0.0
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:21)
+
+Blender quit

@@ -1,0 +1,16 @@
+#!/bin/zsh
+set -e
+B=/Applications/Blender.app/Contents/MacOS/Blender
+ffm=/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg
+"$B" -b -t 6 --factory-startup --python-exit-code 1 'Pose Test.blend' -P src/proof.py -- all render >qa/proof.log 2>&1 || { tail -15 qa/proof.log;exit 1; }
+grep 'action detail' qa/proof.log
+parts=(main mirror stride reach)
+legends=('01    Gập gối và xoay đầu' '02    Đổi bên' '03    Bước chân' '04    Vươn tay và hạ người')
+: >qa/clips.txt
+for i in {1..4}; do
+ tag=$parts[$i]
+ echo "file '$tag.mp4'" >>qa/clips.txt
+ "$ffm" -y -loglevel error -framerate 24 -start_number 1 -i "frames/$tag/view0/%04d.png" -framerate 24 -start_number 1 -i "frames/$tag/view1/%04d.png" -filter_complex "[0:v][1:v]hstack,drawbox=x=959:y=38:w=1:h=1004:color=0xc3d6ef@0.24:t=fill,drawtext=fontfile='/System/Library/Fonts/Supplemental/Arial Bold.ttf':text='$legends[$i]':x=38:y=35:fontsize=26:fontcolor=0xe3eeff,drawtext=fontfile='/System/Library/Fonts/Supplemental/Arial.ttf':text='ICE QUEEN    /    v2':x=w-text_w-38:y=37:fontsize=22:fontcolor=0xbdd2ef,format=yuv420p" -c:v libx264 -crf 15 -preset fast -threads 5 -an -movflags +faststart "qa/$tag.mp4"
+done
+"$ffm" -y -loglevel error -f concat -safe 0 -i qa/clips.txt -c copy -movflags +faststart 'Rig Test.mp4'
+ffprobe -hide_banner -loglevel error -show_entries stream=width,height,duration,nb_frames 'Rig Test.mp4'

@@ -1,0 +1,40 @@
+FBX version: 7700
+Armature ARMATURE (1.389139175415039, 1.878086805343628, 0.3285072445869446) 0
+mixamorig:Hips - [ 0.    -0.023  1.125]
+mixamorig:Spine mixamorig:Hips [ 0.    -0.019  1.18 ]
+mixamorig:Spine1 mixamorig:Spine [ 0.    -0.014  1.243]
+mixamorig:Spine2 mixamorig:Spine1 [ 0.    -0.008  1.316]
+mixamorig:Neck mixamorig:Spine2 [ 0.    -0.002  1.398]
+mixamorig:Head mixamorig:Neck [ 0.    -0.008  1.45 ]
+mixamorig:HeadTop_End mixamorig:Head [ 0.    -0.036  1.665]
+mixamorig:LeftShoulder mixamorig:Spine2 [ 3.500e-02 -1.000e-03  1.383e+00]
+mixamorig:LeftArm mixamorig:LeftShoulder [ 0.104 -0.     1.351]
+mixamorig:LeftForeArm mixamorig:LeftArm [0.311 0.008 1.304]
+mixamorig:LeftHand mixamorig:LeftForeArm [0.594 0.003 1.253]
+mixamorig:LeftHandIndex1 mixamorig:LeftHand [ 0.699 -0.012  1.298]
+mixamorig:LeftHandIndex2 mixamorig:LeftHandIndex1 [ 0.717 -0.012  1.295]
+mixamorig:LeftHandIndex3 mixamorig:LeftHandIndex2 [ 0.743 -0.013  1.291]
+mixamorig:LeftHandIndex4 mixamorig:LeftHandIndex3 [ 0.77  -0.014  1.292]
+mixamorig:RightShoulder mixamorig:Spine2 [-0.035 -0.002  1.383]
+mixamorig:RightArm mixamorig:RightShoulder [-0.104 -0.003  1.351]
+mixamorig:RightForeArm mixamorig:RightArm [-0.311  0.005  1.304]
+mixamorig:RightHand mixamorig:RightForeArm [-0.594 -0.003  1.253]
+mixamorig:RightHandIndex1 mixamorig:RightHand [-0.483  0.112  1.117]
+mixamorig:RightHandIndex2 mixamorig:RightHandIndex1 [-0.511  0.117  1.05 ]
+mixamorig:RightHandIndex3 mixamorig:RightHandIndex2 [-0.508  0.114  0.95 ]
+mixamorig:RightHandIndex4 mixamorig:RightHandIndex3 [-0.507  0.108  0.85 ]
+mixamorig:LeftUpLeg mixamorig:Hips [ 0.079 -0.025  1.095]
+mixamorig:LeftLeg mixamorig:LeftUpLeg [ 0.063 -0.019  0.62 ]
+mixamorig:LeftFoot mixamorig:LeftLeg [ 0.069 -0.014  0.073]
+mixamorig:LeftToeBase mixamorig:LeftFoot [ 0.055 -0.107  0.005]
+mixamorig:LeftToe_End mixamorig:LeftToeBase [ 0.05  -0.155  0.005]
+mixamorig:RightUpLeg mixamorig:Hips [-0.079 -0.027  1.095]
+mixamorig:RightLeg mixamorig:RightUpLeg [-0.063 -0.023  0.62 ]
+mixamorig:RightFoot mixamorig:RightLeg [-0.069 -0.02   0.073]
+mixamorig:RightToeBase mixamorig:RightFoot [-0.055 -0.109  0.005]
+mixamorig:RightToe_End mixamorig:RightToeBase [-0.05  -0.157  0.005]
+Head MESH (0.1839781105518341, 0.2328585386276245, 0.2005842924118042) 3
+Body MESH (1.5379527807235718, 1.4493345022201538, 0.5815590620040894) 28
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:21)
+
+Blender quit

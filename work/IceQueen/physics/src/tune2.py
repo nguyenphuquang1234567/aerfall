@@ -1,0 +1,12 @@
+from pathlib import Path
+s=Path('src/dyn-e.py').read_text()
+s=s.replace("'Hair':1.0,'Skirt':.32,'Sleeve':.83","'Hair':.82,'Skirt':.94,'Sleeve':1.05")
+s=s.replace("[1,1,.30,.185,tip*.34]","[1,1,.27,.166,.107+tip*.06]").replace("[0,0,.28,.63,.89]","[0,0,.33,.65,.775]")
+s=s.replace("14,.12,3.6,.42,.119,.005","14,.14,3.6,.41,.135,.005")
+s=s.replace("21,.22,5.,.68,.21,.007","11,.12,4.,.55,.17,.008")
+s=s.replace("[1,1,.47,.29,.16]","[1,1,.37,.232,.128]").replace("[0,0,.14,.43,.67]","[0,0,.13,.41,.62]")
+s=s.replace("dress.grid(cols+[cols[0]])","""for j in [2,5,8]: dress.grid(cols[j:j+3])
+for j in [0,1,4,7,10,11]:dress.grid([cols[j][:3],cols[(j+1)%12][:3]])""")
+s=s.replace("st.quality=9","st.quality=12").replace("st.air_damping=1.15","st.air_damping=1.35")
+s=s.replace("16.+85*sin(u-.5)+29*sin(2*u+.2)+13*sin(3*u+.05)","9.+72*sin(u-.5)+31*sin(2*u+.2)+14*sin(3*u+.05)")
+Path('src/dynamics.py').write_text(s)

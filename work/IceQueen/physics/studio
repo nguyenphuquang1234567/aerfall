@@ -1,0 +1,3 @@
+set -e
+B=/Applications/Blender.app/Contents/MacOS/Blender
+"$B" -b -t 6 --factory-startup --python-exit-code 1 'Ice Queen - Gentle.blend' -P src/studio.py -- "$@" >qa/studio-$1.log 2>&1 || { tail -12 qa/studio-$1.log;exit 1; }

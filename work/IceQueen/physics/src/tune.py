@@ -1,0 +1,13 @@
+from pathlib import Path
+s=Path('src/dyn-d.py').read_text()
+s=s.replace("bpy.ops.object.effector_add","bpy.ops.rigidbody.world_add();sc.rigidbody_world.enabled=False\nbpy.ops.object.effector_add")
+s=s.replace('air_damping=.85','air_damping=1.15').replace('st.pin_stiffness=.5','st.pin_stiffness=pin')
+s=s.replace("st.effector_weights.gravity=gravity","st.effector_weights.gravity=gravity;st.effector_weights.wind={'Hair':1.0,'Skirt':.32,'Sleeve':.83}[self.tag]")
+s=s.replace("[1,1,.44,.25,.11]","[1,1,.30,.185,tip*.34]").replace("[0,0,.24,.48,.74],.015+(.002*j)%0.004,X","[0,0,.28,.63,.89],.024+(.002*j)%0.006,(Y+X*(j-3)*.07).normalized()")
+s=s.replace("[1,1,.24],[0,0,.31],.012,X","[1,1,.10],[0,0,.46],.021,Y")
+s=s.replace("18,.21,4.,2.,.18,.005","14,.12,3.6,.42,.119,.005")
+s=s.replace("21,.18,5.,2.,.21,.007","21,.22,5.,.68,.21,.007")
+s=s.replace("19,.16,4.,2,.17,.01","16,.13,4.,.44,.135,.01")
+s=s.replace('[1,1,.43,.14]','[1,1,.34,.1]').replace(".045,X",".048,(X+Y*.30).normalized()")
+s=s.replace("25.+115*sin(u-.72)+56*sin(2*u+.52)+17*sin(3*u+.3)","16.+85*sin(u-.5)+29*sin(2*u+.2)+13*sin(3*u+.05)")
+Path('src/dynamics.py').write_text(s)

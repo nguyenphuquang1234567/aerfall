@@ -1,0 +1,21 @@
+00:00.289  blend            | Read blend: "/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig-fit/Pose Test.blend"
+live livestride 1 {}
+live livestride 16 {}
+live livestride 22 {'skirt-sleeveR': 9}
+live livestride 23 {'skirt-sleeveR': 4}
+live livestride 31 {}
+live livestride 46 {}
+live livestride 61 {}
+live livestride 76 {}
+live livestride 78 {'skirt-sleeveR': 13}
+live livestride 79 {'skirt-sleeveR': 10}
+live livestride 80 {'skirt-sleeveR': 7}
+live livestride 91 {}
+live livestride 99 {'skirt-sleeveR': 4}
+live livestride 100 {'skirt-sleeveR': 11}
+live livestride 106 {}
+live livestride 121 {}
+Done livestride 7 frames failed. 0.0
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:21)
+
+Blender quit

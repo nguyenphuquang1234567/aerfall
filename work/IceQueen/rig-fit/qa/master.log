@@ -1,0 +1,19 @@
+00:00.262  blend            | Read blend: "/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig-fit/Ice Queen Fit.blend"
+STATUS None fps 24 groups [('Body', True), ('Fingers', False), ('Sleeves', False), ('Hair', False), ('Skirt', False)]
+RIG 170 167 True textures [('IceQueen_Body.png', True), ('IceQueen_Hair.png', True), ('IceQueen_Head.png', True)]
+hierarchy [('mixamorig:LeftShoulder', 'LeftLift'), ('mixamorig:LeftArm', 'LeftClearance'), ('mixamorig:RightArm', 'RightClearance'), ('RightSleeve1', 'RightDrape1')]
+skirt ['Skirt00.1', 'Skirt00.2', 'Skirt00.3', 'Skirt01.1', 'Skirt01.2', 'Skirt01.3', 'Skirt02.1', 'Skirt02.2', 'Skirt02.3', 'Skirt02.4', 'Skirt03.1', 'Skirt03.2', 'Skirt03.3', 'Skirt03.4', 'Skirt04.1', 'Skirt04.2', 'Skirt04.3', 'Skirt04.4', 'Skirt04.5', 'Skirt05.1', 'Skirt05.2', 'Skirt05.3', 'Skirt05.4', 'Skirt05.5', 'Skirt06.1', 'Skirt06.2', 'Skirt06.3', 'Skirt06.4', 'Skirt06.5', 'Skirt07.1', 'Skirt07.2', 'Skirt07.3', 'Skirt07.4', 'Skirt07.5', 'Skirt08.1', 'Skirt08.2', 'Skirt08.3', 'Skirt08.4', 'Skirt08.5', 'Skirt09.1', 'Skirt09.2', 'Skirt09.3', 'Skirt09.4', 'Skirt10.1', 'Skirt10.2', 'Skirt10.3', 'Skirt10.4', 'Skirt11.1', 'Skirt11.2', 'Skirt11.3', 'mixamorig:Hips'] unrelated []
+bag ['Pouch'] unrelated []
+sleeveR ['RightDrape0', 'RightDrape1', 'RightSleeve1', 'RightSleeve2', 'RightSleeve3', 'RightSleeve4', 'mixamorig:RightArm', 'mixamorig:RightForeArm', 'mixamorig:RightHand', 'mixamorig:RightShoulder', 'mixamorig:Spine2'] unrelated []
+sleeveL ['LeftDrape0', 'LeftDrape1', 'LeftSleeve1', 'LeftSleeve2', 'LeftSleeve3', 'LeftSleeve4', 'mixamorig:LeftArm', 'mixamorig:LeftForeArm', 'mixamorig:LeftHand', 'mixamorig:LeftShoulder', 'mixamorig:Spine2'] unrelated []
+legL ['mixamorig:Hips', 'mixamorig:LeftLeg', 'mixamorig:LeftUpLeg', 'mixamorig:RightUpLeg'] unrelated []
+legR ['mixamorig:Hips', 'mixamorig:LeftUpLeg', 'mixamorig:RightLeg', 'mixamorig:RightUpLeg'] unrelated []
+garterL ['mixamorig:LeftLeg', 'mixamorig:LeftUpLeg'] unrelated []
+garterR ['mixamorig:RightUpLeg'] unrelated []
+belts ['Pouch', 'Skirt04.1', 'Skirt05.1', 'Skirt06.1', 'Skirt07.1', 'Skirt08.1', 'Skirt09.1', 'Skirt10.1', 'mixamorig:Hips', 'mixamorig:Spine', 'mixamorig:Spine1'] unrelated []
+bootR ['mixamorig:RightFoot', 'mixamorig:RightLeg', 'mixamorig:RightToeBase'] unrelated []
+bootL ['mixamorig:LeftFoot', 'mixamorig:LeftLeg', 'mixamorig:LeftToeBase'] unrelated []
+Master rest and driver check OK
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:21)
+
+Blender quit

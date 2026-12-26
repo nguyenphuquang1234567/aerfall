@@ -1,0 +1,5 @@
+set -e
+B=/Applications/Blender.app/Contents/MacOS/Blender
+"$B" -b --factory-startup --python-exit-code 1 '../rig-fit/Ice Queen Fit.blend' -P src/pose.py -- base >qa/base.log 2>&1 || { tail -12 qa/base.log;exit 1; }
+"$B" -b --factory-startup --python-exit-code 1 -P src/audit.py -- base {0..240..8} >qa/base-audit.log
+/tmp/iceq-01a2b334-color/bin/python src/analyze.py base

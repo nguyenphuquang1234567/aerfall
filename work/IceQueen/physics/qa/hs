@@ -1,0 +1,14 @@
+frame 301 constraint err 0.0001 max mm 27.2
+frame 361 constraint err 0.0001 max mm 28.400000000000002
+frame 421 constraint err 0.0001 max mm 7.8
+frame 481 constraint err 0.0001 max mm 34.2
+frame 541 constraint err 0.0001 max mm 27.2
+frame 601 constraint err 0.0001 max mm 28.400000000000002
+frame 661 constraint err 0.0001 max mm 7.8
+frame 721 constraint err 0.0001 max mm 34.2
+Hair0.5 mm ranges [-32.1   -4.94 -10.  ] [24.69  8.1  16.47] loop offset [ 0.01  0.   -0.  ]
+Hair3.5 mm ranges [-37.1   -1.39  -0.21] [28.62  3.48  2.95] loop offset [ 0.01 -0.   -0.  ]
+Skirt05.5 mm ranges [ -1.64 -16.07 -10.34] [0.52 8.74 6.48] loop offset [ 0. -0. -0.]
+RightSleeve4 mm ranges [ -1.85  -5.2  -10.58] [9.12 1.03 2.51] loop offset [-0.  0.  0.]
+LeftSleeve4 mm ranges [ -3.91 -10.71  -9.7 ] [2.32 8.82 5.89] loop offset [-0.   -0.01 -0.01]
+LeftLock3 mm ranges [-3.85 -0.46 -0.51] [4.71 0.55 1.18] loop offset [-0.05  0.   -0.  ]

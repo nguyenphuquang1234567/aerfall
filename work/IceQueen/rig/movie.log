@@ -1,0 +1,610 @@
+00:00.243  blend            | Read blend: "/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/Pose Test.blend"
+00:00.281  render           | Rendering animation (frames 1..121)
+00:00.281  render           | Rendering frame 1
+00:00.281  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:00.281  render           | Engine: Workbench
+00:00.839  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0001.png'
+00:00.839  render           | Time: 00:00.55 (Saving: 00:00.01)
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:21)
+00:00.839  render           | Rendering frame 2
+00:00.840  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:00.840  render           | Engine: Workbench
+00:00.871  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0002.png'
+00:00.871  render           | Time: 00:00.03 (Saving: 00:00.01)
+00:00.871  render           | Rendering frame 3
+00:00.871  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:00.871  render           | Engine: Workbench
+00:00.904  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0003.png'
+00:00.904  render           | Time: 00:00.03 (Saving: 00:00.01)
+00:00.904  render           | Rendering frame 4
+00:00.904  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:00.904  render           | Engine: Workbench
+00:00.934  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0004.png'
+00:00.934  render           | Time: 00:00.03 (Saving: 00:00.01)
+00:00.934  render           | Rendering frame 5
+00:00.934  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:00.935  render           | Engine: Workbench
+00:00.964  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0005.png'
+00:00.964  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:00.964  render           | Rendering frame 6
+00:00.964  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:00.964  render           | Engine: Workbench
+00:00.993  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0006.png'
+00:00.993  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:00.993  render           | Rendering frame 7
+00:00.993  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:00.993  render           | Engine: Workbench
+00:01.021  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0007.png'
+00:01.021  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:01.021  render           | Rendering frame 8
+00:01.022  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:01.022  render           | Engine: Workbench
+00:01.049  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0008.png'
+00:01.049  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:01.049  render           | Rendering frame 9
+00:01.049  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:01.049  render           | Engine: Workbench
+00:01.078  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0009.png'
+00:01.078  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:01.078  render           | Rendering frame 10
+00:01.078  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:01.078  render           | Engine: Workbench
+00:01.105  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0010.png'
+00:01.105  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:01.105  render           | Rendering frame 11
+00:01.106  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:01.106  render           | Engine: Workbench
+00:01.133  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0011.png'
+00:01.133  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:01.133  render           | Rendering frame 12
+00:01.133  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:01.133  render           | Engine: Workbench
+00:01.161  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0012.png'
+00:01.162  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:01.162  render           | Rendering frame 13
+00:01.162  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:01.162  render           | Engine: Workbench
+00:01.189  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0013.png'
+00:01.189  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:01.189  render           | Rendering frame 14
+00:01.189  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:01.189  render           | Engine: Workbench
+00:01.217  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0014.png'
+00:01.217  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:01.217  render           | Rendering frame 15
+00:01.217  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:01.217  render           | Engine: Workbench
+00:01.245  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0015.png'
+00:01.245  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:01.245  render           | Rendering frame 16
+00:01.246  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:01.246  render           | Engine: Workbench
+00:01.272  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0016.png'
+00:01.272  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:01.272  render           | Rendering frame 17
+00:01.273  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:01.273  render           | Engine: Workbench
+00:01.299  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0017.png'
+00:01.300  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:01.300  render           | Rendering frame 18
+00:01.300  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:01.300  render           | Engine: Workbench
+00:01.327  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0018.png'
+00:01.327  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:01.327  render           | Rendering frame 19
+00:01.328  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:01.328  render           | Engine: Workbench
+00:01.354  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0019.png'
+00:01.354  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:01.354  render           | Rendering frame 20
+00:01.355  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:01.355  render           | Engine: Workbench
+00:01.391  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0020.png'
+00:01.392  render           | Time: 00:00.03 (Saving: 00:00.02)
+00:01.392  render           | Rendering frame 21
+00:01.392  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:01.392  render           | Engine: Workbench
+00:01.430  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0021.png'
+00:01.431  render           | Time: 00:00.03 (Saving: 00:00.02)
+00:01.431  render           | Rendering frame 22
+00:01.431  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:01.431  render           | Engine: Workbench
+00:01.462  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0022.png'
+00:01.462  render           | Time: 00:00.03 (Saving: 00:00.01)
+00:01.462  render           | Rendering frame 23
+00:01.462  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:01.462  render           | Engine: Workbench
+00:01.488  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0023.png'
+00:01.488  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:01.488  render           | Rendering frame 24
+00:01.488  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:01.488  render           | Engine: Workbench
+00:01.514  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0024.png'
+00:01.514  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:01.514  render           | Rendering frame 25
+00:01.514  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:01.514  render           | Engine: Workbench
+00:01.540  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0025.png'
+00:01.540  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:01.540  render           | Rendering frame 26
+00:01.541  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:01.541  render           | Engine: Workbench
+00:01.566  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0026.png'
+00:01.566  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:01.566  render           | Rendering frame 27
+00:01.566  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:01.566  render           | Engine: Workbench
+00:01.592  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0027.png'
+00:01.592  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:01.592  render           | Rendering frame 28
+00:01.593  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:01.593  render           | Engine: Workbench
+00:01.619  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0028.png'
+00:01.619  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:01.619  render           | Rendering frame 29
+00:01.619  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:01.619  render           | Engine: Workbench
+00:01.644  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0029.png'
+00:01.644  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:01.644  render           | Rendering frame 30
+00:01.644  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:01.644  render           | Engine: Workbench
+00:01.669  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0030.png'
+00:01.670  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:01.670  render           | Rendering frame 31
+00:01.670  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:01.670  render           | Engine: Workbench
+00:01.694  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0031.png'
+00:01.694  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:01.694  render           | Rendering frame 32
+00:01.694  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:01.694  render           | Engine: Workbench
+00:01.719  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0032.png'
+00:01.719  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:01.719  render           | Rendering frame 33
+00:01.719  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:01.719  render           | Engine: Workbench
+00:01.744  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0033.png'
+00:01.744  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:01.744  render           | Rendering frame 34
+00:01.744  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:01.744  render           | Engine: Workbench
+00:01.770  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0034.png'
+00:01.770  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:01.770  render           | Rendering frame 35
+00:01.770  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:01.770  render           | Engine: Workbench
+00:01.797  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0035.png'
+00:01.797  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:01.797  render           | Rendering frame 36
+00:01.797  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:01.797  render           | Engine: Workbench
+00:01.823  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0036.png'
+00:01.823  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:01.823  render           | Rendering frame 37
+00:01.823  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:01.823  render           | Engine: Workbench
+00:01.850  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0037.png'
+00:01.850  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:01.850  render           | Rendering frame 38
+00:01.850  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:01.850  render           | Engine: Workbench
+00:01.878  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0038.png'
+00:01.878  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:01.878  render           | Rendering frame 39
+00:01.878  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:01.878  render           | Engine: Workbench
+00:01.904  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0039.png'
+00:01.904  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:01.904  render           | Rendering frame 40
+00:01.905  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:01.905  render           | Engine: Workbench
+00:01.930  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0040.png'
+00:01.930  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:01.930  render           | Rendering frame 41
+00:01.930  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:01.930  render           | Engine: Workbench
+00:01.958  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0041.png'
+00:01.958  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:01.958  render           | Rendering frame 42
+00:01.958  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:01.958  render           | Engine: Workbench
+00:01.985  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0042.png'
+00:01.985  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:01.985  render           | Rendering frame 43
+00:01.985  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:01.985  render           | Engine: Workbench
+00:02.012  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0043.png'
+00:02.012  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:02.012  render           | Rendering frame 44
+00:02.012  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:02.012  render           | Engine: Workbench
+00:02.040  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0044.png'
+00:02.040  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:02.040  render           | Rendering frame 45
+00:02.040  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:02.040  render           | Engine: Workbench
+00:02.069  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0045.png'
+00:02.069  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:02.069  render           | Rendering frame 46
+00:02.070  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:02.070  render           | Engine: Workbench
+00:02.099  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0046.png'
+00:02.099  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:02.099  render           | Rendering frame 47
+00:02.100  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:02.100  render           | Engine: Workbench
+00:02.129  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0047.png'
+00:02.129  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:02.129  render           | Rendering frame 48
+00:02.129  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:02.129  render           | Engine: Workbench
+00:02.157  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0048.png'
+00:02.157  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:02.157  render           | Rendering frame 49
+00:02.158  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:02.158  render           | Engine: Workbench
+00:02.190  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0049.png'
+00:02.190  render           | Time: 00:00.03 (Saving: 00:00.02)
+00:02.190  render           | Rendering frame 50
+00:02.190  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:02.190  render           | Engine: Workbench
+00:02.226  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0050.png'
+00:02.226  render           | Time: 00:00.03 (Saving: 00:00.01)
+00:02.226  render           | Rendering frame 51
+00:02.226  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:02.226  render           | Engine: Workbench
+00:02.260  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0051.png'
+00:02.260  render           | Time: 00:00.03 (Saving: 00:00.02)
+00:02.260  render           | Rendering frame 52
+00:02.260  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:02.260  render           | Engine: Workbench
+00:02.289  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0052.png'
+00:02.289  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:02.289  render           | Rendering frame 53
+00:02.289  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:02.289  render           | Engine: Workbench
+00:02.319  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0053.png'
+00:02.319  render           | Time: 00:00.03 (Saving: 00:00.01)
+00:02.319  render           | Rendering frame 54
+00:02.320  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:02.320  render           | Engine: Workbench
+00:02.348  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0054.png'
+00:02.348  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:02.348  render           | Rendering frame 55
+00:02.349  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:02.349  render           | Engine: Workbench
+00:02.377  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0055.png'
+00:02.377  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:02.377  render           | Rendering frame 56
+00:02.377  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:02.377  render           | Engine: Workbench
+00:02.404  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0056.png'
+00:02.404  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:02.404  render           | Rendering frame 57
+00:02.404  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:02.404  render           | Engine: Workbench
+00:02.431  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0057.png'
+00:02.431  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:02.431  render           | Rendering frame 58
+00:02.431  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:02.431  render           | Engine: Workbench
+00:02.459  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0058.png'
+00:02.459  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:02.459  render           | Rendering frame 59
+00:02.459  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:02.459  render           | Engine: Workbench
+00:02.488  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0059.png'
+00:02.488  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:02.488  render           | Rendering frame 60
+00:02.488  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:02.488  render           | Engine: Workbench
+00:02.517  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0060.png'
+00:02.517  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:02.517  render           | Rendering frame 61
+00:02.517  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:02.517  render           | Engine: Workbench
+00:02.547  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0061.png'
+00:02.547  render           | Time: 00:00.03 (Saving: 00:00.01)
+00:02.547  render           | Rendering frame 62
+00:02.548  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:02.548  render           | Engine: Workbench
+00:02.579  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0062.png'
+00:02.579  render           | Time: 00:00.03 (Saving: 00:00.01)
+00:02.579  render           | Rendering frame 63
+00:02.579  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:02.579  render           | Engine: Workbench
+00:02.608  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0063.png'
+00:02.608  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:02.608  render           | Rendering frame 64
+00:02.608  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:02.608  render           | Engine: Workbench
+00:02.637  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0064.png'
+00:02.637  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:02.637  render           | Rendering frame 65
+00:02.637  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:02.637  render           | Engine: Workbench
+00:02.665  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0065.png'
+00:02.665  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:02.665  render           | Rendering frame 66
+00:02.665  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:02.665  render           | Engine: Workbench
+00:02.693  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0066.png'
+00:02.693  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:02.693  render           | Rendering frame 67
+00:02.693  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:02.693  render           | Engine: Workbench
+00:02.719  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0067.png'
+00:02.719  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:02.720  render           | Rendering frame 68
+00:02.720  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:02.720  render           | Engine: Workbench
+00:02.745  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0068.png'
+00:02.745  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:02.745  render           | Rendering frame 69
+00:02.746  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:02.746  render           | Engine: Workbench
+00:02.771  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0069.png'
+00:02.771  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:02.771  render           | Rendering frame 70
+00:02.771  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:02.771  render           | Engine: Workbench
+00:02.797  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0070.png'
+00:02.798  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:02.798  render           | Rendering frame 71
+00:02.798  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:02.798  render           | Engine: Workbench
+00:02.824  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0071.png'
+00:02.824  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:02.824  render           | Rendering frame 72
+00:02.824  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:02.824  render           | Engine: Workbench
+00:02.850  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0072.png'
+00:02.850  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:02.850  render           | Rendering frame 73
+00:02.850  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:02.850  render           | Engine: Workbench
+00:02.878  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0073.png'
+00:02.878  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:02.879  render           | Rendering frame 74
+00:02.879  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:02.879  render           | Engine: Workbench
+00:02.906  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0074.png'
+00:02.906  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:02.906  render           | Rendering frame 75
+00:02.906  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:02.906  render           | Engine: Workbench
+00:02.932  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0075.png'
+00:02.932  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:02.932  render           | Rendering frame 76
+00:02.932  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:02.932  render           | Engine: Workbench
+00:02.960  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0076.png'
+00:02.960  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:02.960  render           | Rendering frame 77
+00:02.960  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:02.960  render           | Engine: Workbench
+00:02.987  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0077.png'
+00:02.987  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:02.987  render           | Rendering frame 78
+00:02.987  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:02.987  render           | Engine: Workbench
+00:03.015  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0078.png'
+00:03.015  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:03.015  render           | Rendering frame 79
+00:03.016  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:03.016  render           | Engine: Workbench
+00:03.045  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0079.png'
+00:03.045  render           | Time: 00:00.03 (Saving: 00:00.01)
+00:03.045  render           | Rendering frame 80
+00:03.046  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:03.046  render           | Engine: Workbench
+00:03.075  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0080.png'
+00:03.075  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:03.075  render           | Rendering frame 81
+00:03.075  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:03.075  render           | Engine: Workbench
+00:03.104  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0081.png'
+00:03.104  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:03.104  render           | Rendering frame 82
+00:03.105  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:03.105  render           | Engine: Workbench
+00:03.133  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0082.png'
+00:03.133  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:03.133  render           | Rendering frame 83
+00:03.133  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:03.133  render           | Engine: Workbench
+00:03.162  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0083.png'
+00:03.163  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:03.163  render           | Rendering frame 84
+00:03.163  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:03.163  render           | Engine: Workbench
+00:03.191  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0084.png'
+00:03.191  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:03.191  render           | Rendering frame 85
+00:03.192  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:03.192  render           | Engine: Workbench
+00:03.222  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0085.png'
+00:03.222  render           | Time: 00:00.03 (Saving: 00:00.01)
+00:03.222  render           | Rendering frame 86
+00:03.223  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:03.223  render           | Engine: Workbench
+00:03.264  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0086.png'
+00:03.264  render           | Time: 00:00.04 (Saving: 00:00.02)
+00:03.264  render           | Rendering frame 87
+00:03.264  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:03.264  render           | Engine: Workbench
+00:03.299  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0087.png'
+00:03.299  render           | Time: 00:00.03 (Saving: 00:00.02)
+00:03.299  render           | Rendering frame 88
+00:03.300  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:03.300  render           | Engine: Workbench
+00:03.334  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0088.png'
+00:03.334  render           | Time: 00:00.03 (Saving: 00:00.01)
+00:03.334  render           | Rendering frame 89
+00:03.334  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:03.334  render           | Engine: Workbench
+00:03.364  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0089.png'
+00:03.364  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:03.364  render           | Rendering frame 90
+00:03.364  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:03.364  render           | Engine: Workbench
+00:03.391  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0090.png'
+00:03.391  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:03.391  render           | Rendering frame 91
+00:03.391  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:03.391  render           | Engine: Workbench
+00:03.419  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0091.png'
+00:03.420  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:03.420  render           | Rendering frame 92
+00:03.420  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:03.420  render           | Engine: Workbench
+00:03.446  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0092.png'
+00:03.446  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:03.446  render           | Rendering frame 93
+00:03.446  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:03.446  render           | Engine: Workbench
+00:03.472  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0093.png'
+00:03.472  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:03.472  render           | Rendering frame 94
+00:03.473  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:03.473  render           | Engine: Workbench
+00:03.499  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0094.png'
+00:03.499  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:03.499  render           | Rendering frame 95
+00:03.500  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:03.500  render           | Engine: Workbench
+00:03.530  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0095.png'
+00:03.530  render           | Time: 00:00.03 (Saving: 00:00.01)
+00:03.530  render           | Rendering frame 96
+00:03.530  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:03.530  render           | Engine: Workbench
+00:03.563  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0096.png'
+00:03.563  render           | Time: 00:00.03 (Saving: 00:00.02)
+00:03.563  render           | Rendering frame 97
+00:03.563  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:03.563  render           | Engine: Workbench
+00:03.593  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0097.png'
+00:03.593  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:03.593  render           | Rendering frame 98
+00:03.593  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:03.593  render           | Engine: Workbench
+00:03.626  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0098.png'
+00:03.626  render           | Time: 00:00.03 (Saving: 00:00.01)
+00:03.626  render           | Rendering frame 99
+00:03.626  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:03.626  render           | Engine: Workbench
+00:03.655  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0099.png'
+00:03.655  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:03.655  render           | Rendering frame 100
+00:03.655  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:03.655  render           | Engine: Workbench
+00:03.683  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0100.png'
+00:03.683  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:03.683  render           | Rendering frame 101
+00:03.683  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:03.683  render           | Engine: Workbench
+00:03.712  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0101.png'
+00:03.712  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:03.712  render           | Rendering frame 102
+00:03.712  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:03.712  render           | Engine: Workbench
+00:03.738  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0102.png'
+00:03.738  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:03.738  render           | Rendering frame 103
+00:03.738  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:03.738  render           | Engine: Workbench
+00:03.764  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0103.png'
+00:03.764  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:03.764  render           | Rendering frame 104
+00:03.764  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:03.764  render           | Engine: Workbench
+00:03.791  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0104.png'
+00:03.791  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:03.791  render           | Rendering frame 105
+00:03.791  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:03.791  render           | Engine: Workbench
+00:03.818  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0105.png'
+00:03.818  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:03.818  render           | Rendering frame 106
+00:03.819  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:03.819  render           | Engine: Workbench
+00:03.844  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0106.png'
+00:03.845  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:03.845  render           | Rendering frame 107
+00:03.845  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:03.845  render           | Engine: Workbench
+00:03.870  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0107.png'
+00:03.870  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:03.870  render           | Rendering frame 108
+00:03.870  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:03.870  render           | Engine: Workbench
+00:03.896  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0108.png'
+00:03.896  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:03.896  render           | Rendering frame 109
+00:03.896  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:03.896  render           | Engine: Workbench
+00:03.924  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0109.png'
+00:03.924  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:03.924  render           | Rendering frame 110
+00:03.924  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:03.924  render           | Engine: Workbench
+00:03.951  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0110.png'
+00:03.951  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:03.951  render           | Rendering frame 111
+00:03.951  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:03.951  render           | Engine: Workbench
+00:03.978  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0111.png'
+00:03.979  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:03.979  render           | Rendering frame 112
+00:03.979  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:03.979  render           | Engine: Workbench
+00:04.005  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0112.png'
+00:04.005  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:04.005  render           | Rendering frame 113
+00:04.005  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:04.005  render           | Engine: Workbench
+00:04.032  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0113.png'
+00:04.032  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:04.032  render           | Rendering frame 114
+00:04.032  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:04.032  render           | Engine: Workbench
+00:04.060  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0114.png'
+00:04.060  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:04.060  render           | Rendering frame 115
+00:04.060  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:04.060  render           | Engine: Workbench
+00:04.088  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0115.png'
+00:04.088  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:04.088  render           | Rendering frame 116
+00:04.088  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:04.088  render           | Engine: Workbench
+00:04.116  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0116.png'
+00:04.116  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:04.116  render           | Rendering frame 117
+00:04.116  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:04.116  render           | Engine: Workbench
+00:04.146  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0117.png'
+00:04.146  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:04.146  render           | Rendering frame 118
+00:04.146  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:04.146  render           | Engine: Workbench
+00:04.174  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0118.png'
+00:04.174  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:04.174  render           | Rendering frame 119
+00:04.174  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:04.174  render           | Engine: Workbench
+00:04.204  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0119.png'
+00:04.204  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:04.204  render           | Rendering frame 120
+00:04.204  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:04.204  render           | Engine: Workbench
+00:04.232  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0120.png'
+00:04.232  render           | Time: 00:00.02 (Saving: 00:00.01)
+00:04.232  render           | Rendering frame 121
+00:04.233  render           | Start rendering: Ice Queen v2 • Color, ViewLayer
+00:04.233  render           | Engine: Workbench
+00:04.261  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/frames/0121.png'
+00:04.261  render           | Time: 00:00.02 (Saving: 00:00.01)
+
+Blender quit

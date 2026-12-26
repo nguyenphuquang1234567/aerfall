@@ -1,0 +1,17 @@
+00:00.289  blend            | Read blend: "/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig-fit/Pose Test.blend"
+live goodmain 1 {}
+live goodmain 16 {}
+live goodmain 31 {}
+live goodmain 46 {}
+live goodmain 60 {'Hair-padL': 6}
+live goodmain 61 {'Hair-padL': 10}
+live goodmain 62 {'Hair-padL': 6}
+live goodmain 63 {'Hair-padL': 4}
+live goodmain 76 {}
+live goodmain 91 {}
+live goodmain 106 {}
+live goodmain 121 {}
+Done goodmain 4 frames failed. 0.0
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:21)
+
+Blender quit

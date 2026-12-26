@@ -1,0 +1,6 @@
+#!/bin/zsh
+set -e
+B=/Applications/Blender.app/Contents/MacOS/Blender
+zsh release
+"$B" -b -t 4 --factory-startup --python-exit-code 1 -P src/roundtrip.py >qa/roundtrip.log 2>&1 || tail -8 qa/roundtrip.log
+grep '^roundtrip' qa/roundtrip.log

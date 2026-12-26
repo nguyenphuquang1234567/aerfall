@@ -1,0 +1,1 @@
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 '../v2-color/Ice Queen v2 Color.blend' -P src/snap.py -- "$@" >qa/snap.log 2>&1 || tail -12 qa/snap.log

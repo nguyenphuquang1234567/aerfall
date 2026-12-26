@@ -1,0 +1,26 @@
+00:00.260  blend            | Read blend: "/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/physics/cache/base.blend"
+find_node_operation: Failed for (RIGIDBODY_REBUILD, '')
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:21)
+--------------------------------------------------------------------
+Failed to add relation "Animation -> Rigid Body"
+Could not find op_to: OperationKey(type: TRANSFORM, component name: '', operation code: RIGIDBODY_REBUILD)
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   Breeze
+
+frame 1 constraint err 0.0002 max mm 0.0
+frame 61 constraint err 1.4842 max mm 0.0
+frame 121 constraint err 1.511 max mm 0.0
+frame 181 constraint err 1.4867 max mm 0.0
+frame 241 constraint err 1.5095 max mm 0.0
+Hair0.5 mm ranges [0. 0. 0.] [0. 0. 0.] loop offset [0. 0. 0.]
+Hair3.5 mm ranges [0. 0. 0.] [0. 0. 0.] loop offset [0. 0. 0.]
+Skirt05.5 mm ranges [0. 0. 0.] [0. 0. 0.] loop offset [0. 0. 0.]
+RightSleeve4 mm ranges [0. 0. 0.] [0. 0. 0.] loop offset [0. 0. 0.]
+LeftSleeve4 mm ranges [0. 0. 0.] [0. 0. 0.] loop offset [0. 0. 0.]
+LeftLock3 mm ranges [0. 0. 0.] [0. 0. 0.] loop offset [0. 0. 0.]
+
+Blender quit

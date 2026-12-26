@@ -1,0 +1,4 @@
+set -e
+B=/Applications/Blender.app/Contents/MacOS/Blender
+"$B" -b -t 6 --factory-startup --python-exit-code 1 cache/base.blend -P src/bake.py -- tune >qa/bake.log 2>&1 || { tail -10 qa/bake.log; exit 1; }
+zsh verify 'Ice Queen - Gentle.blend' final 1 241

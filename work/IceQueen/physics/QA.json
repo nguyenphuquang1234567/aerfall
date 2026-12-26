@@ -1,0 +1,241 @@
+{
+  "frames": 240,
+  "fps": 30,
+  "duration_s": 8,
+  "end_key_inclusive": 241,
+  "motion": "Armature-animated pinned Cloth guides with wind, 7 back and 2 front ribbons. No full-body cloth collision solver or self-collision. Dynamics is editable, Gentle is baked.",
+  "checks": "BVH intersections between triangulated evaluated surfaces that do not share a vertex, neck duplicates counted as joined. Cross counts exclude same-region contacts and attachment pairs such as pouch and belt, belt and skirt, chest and shoulder, leg and leg straps. Other and internal report peak counts of newly overlapping triangle pairs by underlying quads since the first frame. Integer frame samples only.",
+  "active": {
+    "frames": 241,
+    "frame_start": 1,
+    "cross": {},
+    "frames_with_cross": [],
+    "max_neck_gap_mm": 0.0,
+    "max_other": {
+      "chest-neck": 15,
+      "bag-belts": 14,
+      "belts-skirt": 4
+    },
+    "max_internal": {
+      "sleeveR-sleeveR": 4,
+      "Head-Head": 5,
+      "chest-chest": 4,
+      "belts-belts": 25,
+      "Hair-Hair": 28,
+      "handR-handR": 2,
+      "sleeveL-sleeveL": 22,
+      "handL-handL": 11,
+      "skirt-skirt": 2
+    },
+    "first_frame_nonadjacent_contacts": 5924,
+    "max_ankle_drift_mm": 0.0881885028846617,
+    "max_loop_error_mm": 0.0,
+    "max_boundary_speed_delta_mm_per_frame": 0.054532941430807114
+  },
+  "baked": {
+    "frames": 241,
+    "frame_start": 1,
+    "cross": {},
+    "frames_with_cross": [],
+    "max_neck_gap_mm": 0.0,
+    "max_other": {
+      "chest-neck": 15,
+      "bag-belts": 14,
+      "belts-skirt": 4
+    },
+    "max_internal": {
+      "sleeveR-sleeveR": 4,
+      "Head-Head": 5,
+      "chest-chest": 4,
+      "belts-belts": 25,
+      "Hair-Hair": 28,
+      "handR-handR": 2,
+      "sleeveL-sleeveL": 22,
+      "handL-handL": 11,
+      "skirt-skirt": 2
+    },
+    "first_frame_nonadjacent_contacts": 5924,
+    "max_ankle_drift_mm": 0.0881662540110189,
+    "max_loop_error_mm": 0.0,
+    "max_boundary_speed_delta_mm_per_frame": 0.054475463926792145
+  },
+  "reimport": {
+    "IceQueen-Gentle.fbx": {
+      "bones": 170,
+      "frames": 241,
+      "objects": {
+        "Body": {
+          "vertices": 16488,
+          "faces": 15000,
+          "textures": [
+            [
+              4096,
+              4096
+            ]
+          ],
+          "matched_unique": 16488,
+          "peak_frame": 213,
+          "p99_at_peak_mm": 0.001589,
+          "max_error_mm": 0.001977
+        },
+        "Hair": {
+          "vertices": 15373,
+          "faces": 15000,
+          "textures": [
+            [
+              4096,
+              4096
+            ]
+          ],
+          "matched_unique": 15373,
+          "peak_frame": 4,
+          "p99_at_peak_mm": 0.001232,
+          "max_error_mm": 0.001618
+        },
+        "Head": {
+          "vertices": 15359,
+          "faces": 15000,
+          "textures": [
+            [
+              4096,
+              4096
+            ]
+          ],
+          "matched_unique": 15359,
+          "peak_frame": 149,
+          "p99_at_peak_mm": 0.001166,
+          "max_error_mm": 0.00137
+        }
+      },
+      "actions": [
+        [
+          1.0,
+          241.0
+        ]
+      ]
+    },
+    "IceQueen-Gentle.glb": {
+      "bones": 170,
+      "frames": 241,
+      "objects": {
+        "Body": {
+          "vertices": 25061,
+          "faces": 30000,
+          "textures": [
+            [
+              4096,
+              4096
+            ]
+          ],
+          "matched_unique": 16488,
+          "peak_frame": 30,
+          "p99_at_peak_mm": 0.000695,
+          "max_error_mm": 0.020437
+        },
+        "Hair": {
+          "vertices": 24072,
+          "faces": 30000,
+          "textures": [
+            [
+              4096,
+              4096
+            ]
+          ],
+          "matched_unique": 15373,
+          "peak_frame": 135,
+          "p99_at_peak_mm": 0.00091,
+          "max_error_mm": 0.001236
+        },
+        "Head": {
+          "vertices": 19324,
+          "faces": 30000,
+          "textures": [
+            [
+              4096,
+              4096
+            ]
+          ],
+          "matched_unique": 15359,
+          "peak_frame": 56,
+          "p99_at_peak_mm": 0.000974,
+          "max_error_mm": 0.000993
+        }
+      },
+      "actions": [
+        [
+          0.0,
+          240.0
+        ]
+      ]
+    }
+  },
+  "surface_after_import": {
+    "glb": {
+      "frames": 241,
+      "cross": {}
+    },
+    "fbx": {
+      "frames": 241,
+      "cross": {}
+    }
+  },
+  "guides_and_slider_test_at_79_mm": {
+    "cloth": {
+      "01  Hair  |  9 ribbons": {
+        "vertices": 123,
+        "faces": 64,
+        "steps": 12,
+        "pin": "Anchors",
+        "cache": [
+          1,
+          721
+        ],
+        "baked": false
+      },
+      "02  Cloth  |  skirt": {
+        "vertices": 54,
+        "faces": 36,
+        "steps": 12,
+        "pin": "Anchors",
+        "cache": [
+          1,
+          721
+        ],
+        "baked": false
+      },
+      "03  Cloth  |  sleeves": {
+        "vertices": 24,
+        "faces": 12,
+        "steps": 12,
+        "pin": "Anchors",
+        "cache": [
+          1,
+          721
+        ],
+        "baked": false
+      }
+    },
+    "controls": {
+      "Hair motion": {
+        "Hair": 25.6187
+      },
+      "Skirt motion": {
+        "skirt": 10.5865
+      },
+      "Sleeve motion": {
+        "sleeveL": 17.6256,
+        "sleeveR": 22.7975
+      }
+    }
+  },
+  "max_live_to_bake_mm": 0.0009583195787854493,
+  "max_secondary_displacement_mm": {
+    "Hair": 36.4977,
+    "sleeveL": 34.382,
+    "sleeveR": 31.2229,
+    "skirt": 25.266,
+    "Head": 0.0005,
+    "bootR": 0.0004,
+    "bootL": 0.0003
+  }
+}

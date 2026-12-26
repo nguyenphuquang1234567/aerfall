@@ -1,0 +1,6 @@
+set -e
+B=/Applications/Blender.app/Contents/MacOS/Blender
+tag=$1
+cp src/dynamics.py src/dyn-$tag.py
+"$B" -b -t 5 --factory-startup --python-exit-code 1 cache/base.blend -P src/dynamics.py -- "$@" >qa/$tag.log 2>&1 || { tail -13 qa/$tag.log;exit 1; }
+grep -E 'frame |mm ranges|err|WARN' qa/$tag.log |tail -14

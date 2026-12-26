@@ -1,0 +1,8 @@
+#!/bin/zsh
+set -e
+B=/Applications/Blender.app/Contents/MacOS/Blender
+ffm=/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg
+"$B" -b -t 5 --factory-startup --python-exit-code 1 '../rig/Pose Test.blend' -P src/before.py >qa/comp.log 2>&1 || { tail -10 qa/comp.log;exit 1; }
+"$ffm" -y -loglevel error -framerate 24 -start_number 1 -i 'frames/before/%04d.png' -framerate 24 -start_number 1 -i 'frames/main/view0/%04d.png' -filter_complex "[0:v][1:v]hstack,drawbox=x=959:y=38:w=1:h=1004:color=0xc3d6ef@0.24:t=fill,drawtext=fontfile='/System/Library/Fonts/Supplemental/Arial Bold.ttf':text='Trước':x=38:y=35:fontsize=28:fontcolor=0xd6dfef,drawtext=fontfile='/System/Library/Fonts/Supplemental/Arial Bold.ttf':text='Sau khi sửa':x=998:y=35:fontsize=28:fontcolor=0x9cf2ff,format=yuv420p" -c:v libx264 -crf 14 -preset fast -threads 5 -an -movflags +faststart "Compare.mp4"
+"$ffm" -y -loglevel error -ss 1.25 -i Compare.mp4 -frames:v 1 "preview/Compare.png"
+"$ffm" -y -loglevel error -ss 3.75 -i Compare.mp4 -frames:v 1 "preview/Knee.png"

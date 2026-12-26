@@ -1,0 +1,7 @@
+#!/bin/zsh
+set -e
+B=/Applications/Blender.app/Contents/MacOS/Blender
+tag=$1; shift
+$B -b --factory-startup --python-exit-code 1 '../rig/Pose Test.blend' -P src/refine.py -- $tag >qa/$tag.log 2>&1 || { tail -16 qa/$tag.log;exit 1; }
+$B -b --factory-startup --python-exit-code 1 -P src/audit.py -- $tag "$@" >qa/$tag-audit.log
+tail -4 qa/$tag.log

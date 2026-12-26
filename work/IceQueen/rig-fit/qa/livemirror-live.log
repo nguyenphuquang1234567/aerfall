@@ -1,0 +1,14 @@
+00:00.264  blend            | Read blend: "/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig-fit/Pose Test.blend"
+live livemirror 1 {}
+live livemirror 16 {}
+live livemirror 31 {}
+live livemirror 46 {}
+live livemirror 61 {}
+live livemirror 76 {}
+live livemirror 91 {}
+live livemirror 106 {}
+live livemirror 121 {}
+Done livemirror 0 frames failed. 0.0
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:21)
+
+Blender quit

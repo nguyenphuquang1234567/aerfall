@@ -1,0 +1,49 @@
+{
+  "cloth": {
+    "01  Hair  |  9 ribbons": {
+      "vertices": 123,
+      "faces": 64,
+      "steps": 12,
+      "pin": "Anchors",
+      "cache": [
+        1,
+        721
+      ],
+      "baked": false
+    },
+    "02  Cloth  |  skirt": {
+      "vertices": 54,
+      "faces": 36,
+      "steps": 12,
+      "pin": "Anchors",
+      "cache": [
+        1,
+        721
+      ],
+      "baked": false
+    },
+    "03  Cloth  |  sleeves": {
+      "vertices": 24,
+      "faces": 12,
+      "steps": 12,
+      "pin": "Anchors",
+      "cache": [
+        1,
+        721
+      ],
+      "baked": false
+    }
+  },
+  "controls": {
+    "Hair motion": {
+      "Hair": 25.6187
+    },
+    "Skirt motion": {
+      "skirt": 10.5865
+    },
+    "Sleeve motion": {
+      "sleeveL": 17.6256,
+      "sleeveR": 22.7975
+    }
+  }
+}

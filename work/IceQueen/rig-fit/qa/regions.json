@@ -1,0 +1,170 @@
+{
+  "skirt": {
+    "vertex_count": 5902,
+    "bones": [
+      "Skirt00.1",
+      "Skirt00.2",
+      "Skirt00.3",
+      "Skirt01.1",
+      "Skirt01.2",
+      "Skirt01.3",
+      "Skirt02.1",
+      "Skirt02.2",
+      "Skirt02.3",
+      "Skirt02.4",
+      "Skirt03.1",
+      "Skirt03.2",
+      "Skirt03.3",
+      "Skirt03.4",
+      "Skirt04.1",
+      "Skirt04.2",
+      "Skirt04.3",
+      "Skirt04.4",
+      "Skirt04.5",
+      "Skirt05.1",
+      "Skirt05.2",
+      "Skirt05.3",
+      "Skirt05.4",
+      "Skirt05.5",
+      "Skirt06.1",
+      "Skirt06.2",
+      "Skirt06.3",
+      "Skirt06.4",
+      "Skirt06.5",
+      "Skirt07.1",
+      "Skirt07.2",
+      "Skirt07.3",
+      "Skirt07.4",
+      "Skirt07.5",
+      "Skirt08.1",
+      "Skirt08.2",
+      "Skirt08.3",
+      "Skirt08.4",
+      "Skirt08.5",
+      "Skirt09.1",
+      "Skirt09.2",
+      "Skirt09.3",
+      "Skirt09.4",
+      "Skirt10.1",
+      "Skirt10.2",
+      "Skirt10.3",
+      "Skirt10.4",
+      "Skirt11.1",
+      "Skirt11.2",
+      "Skirt11.3",
+      "mixamorig:Hips"
+    ],
+    "unrelated": []
+  },
+  "bag": {
+    "vertex_count": 329,
+    "bones": [
+      "Pouch"
+    ],
+    "unrelated": []
+  },
+  "sleeveR": {
+    "vertex_count": 1447,
+    "bones": [
+      "RightDrape0",
+      "RightDrape1",
+      "RightSleeve1",
+      "RightSleeve2",
+      "RightSleeve3",
+      "RightSleeve4",
+      "mixamorig:RightArm",
+      "mixamorig:RightForeArm",
+      "mixamorig:RightHand",
+      "mixamorig:RightShoulder",
+      "mixamorig:Spine2"
+    ],
+    "unrelated": []
+  },
+  "sleeveL": {
+    "vertex_count": 1474,
+    "bones": [
+      "LeftDrape0",
+      "LeftDrape1",
+      "LeftSleeve1",
+      "LeftSleeve2",
+      "LeftSleeve3",
+      "LeftSleeve4",
+      "mixamorig:LeftArm",
+      "mixamorig:LeftForeArm",
+      "mixamorig:LeftHand",
+      "mixamorig:LeftShoulder",
+      "mixamorig:Spine2"
+    ],
+    "unrelated": []
+  },
+  "legL": {
+    "vertex_count": 397,
+    "bones": [
+      "mixamorig:Hips",
+      "mixamorig:LeftLeg",
+      "mixamorig:LeftUpLeg",
+      "mixamorig:RightUpLeg"
+    ],
+    "unrelated": []
+  },
+  "legR": {
+    "vertex_count": 412,
+    "bones": [
+      "mixamorig:Hips",
+      "mixamorig:LeftUpLeg",
+      "mixamorig:RightLeg",
+      "mixamorig:RightUpLeg"
+    ],
+    "unrelated": []
+  },
+  "garterL": {
+    "vertex_count": 347,
+    "bones": [
+      "mixamorig:LeftLeg",
+      "mixamorig:LeftUpLeg"
+    ],
+    "unrelated": []
+  },
+  "garterR": {
+    "vertex_count": 199,
+    "bones": [
+      "mixamorig:RightUpLeg"
+    ],
+    "unrelated": []
+  },
+  "belts": {
+    "vertex_count": 1347,
+    "bones": [
+      "Pouch",
+      "Skirt04.1",
+      "Skirt05.1",
+      "Skirt06.1",
+      "Skirt07.1",
+      "Skirt08.1",
+      "Skirt09.1",
+      "Skirt10.1",
+      "mixamorig:Hips",
+      "mixamorig:Spine",
+      "mixamorig:Spine1"
+    ],
+    "unrelated": []
+  },
+  "bootR": {
+    "vertex_count": 790,
+    "bones": [
+      "mixamorig:RightFoot",
+      "mixamorig:RightLeg",
+      "mixamorig:RightToeBase"
+    ],
+    "unrelated": []
+  },
+  "bootL": {
+    "vertex_count": 804,
+    "bones": [
+      "mixamorig:LeftFoot",
+      "mixamorig:LeftLeg",
+      "mixamorig:LeftToeBase"
+    ],
+    "unrelated": []
+  }
+}

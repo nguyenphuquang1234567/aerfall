@@ -1,0 +1,21 @@
+FBX version: 7400
+roundtrip IceQueen-Fit-NoHair.fbx [] {'Body': 0.0008102399297058582, 'Head': 0.0005537791876122355}
+FBX version: 7400
+roundtrip IceQueen-Fit-Test.fbx [[1.0, 121.0]] {'Body': 0.0014569838531315327, 'Hair': 0.0014539327239617705, 'Head': 0.0006010343204252422}
+15:55:30 | INFO: Data are loaded, start creating Blender stuff
+15:55:30 | INFO: Blender create Mesh node Body
+15:55:30 | INFO: Blender create Mesh node Hair
+15:55:30 | INFO: Blender create Mesh node Head
+15:55:30 | INFO: glTF import finished in 0.26s
+roundtrip IceQueen-Fit-Test.glb [[1.0, 121.0]] {'Body': 0.016889821738004684, 'Hair': 0.0008560065180063248, 'Head': 0.00018055172404274344}
+FBX version: 7400
+roundtrip IceQueen-Fit.fbx [] {'Body': 0.0008102399297058582, 'Hair': 0.0009605471277609468, 'Head': 0.0005537791876122355}
+15:55:32 | INFO: Data are loaded, start creating Blender stuff
+15:55:32 | INFO: Blender create Mesh node Body
+15:55:32 | INFO: Blender create Mesh node Hair
+15:55:32 | INFO: Blender create Mesh node Head
+15:55:32 | INFO: glTF import finished in 0.22s
+roundtrip IceQueen-Fit.glb [] {'Body': 0.0008486124570481479, 'Hair': 0.0008559092530049384, 'Head': 0.0001273155794478953}
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:21)
+
+Blender quit

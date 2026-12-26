@@ -1,0 +1,2345 @@
+{
+  "method": {
+    "geometry": "Blender 5.3.0 dependency graph evaluated per integer frame, world coordinates, triangulated live meshes. BVH overlap between triangles with no shared vertex. All 48 matching neck boundary vertices treated as welded.",
+    "regions": "Hair, Head, neck, chest, belts, pouch, skirt, and left and right sleeves, shoulder pads, hands, legs, boot parts and leg straps. Regions assigned by island and position, triangle by vertex majority.",
+    "cross": "Tracks intersections between distinct regions except adjacent attachment layers. One intersecting pair is enough to mark a frame. Same-region and attachment changes reported separately. No test of continuous time between frames, arbitrary clips, or engine runtime.",
+    "attachments": "Leg with strap or boot on same side, shoulder pad with sleeve on same side, chest with pads, sleeves or neck, pouch with belts, belts with skirt. Measured separately, not included in frame pass count.",
+    "contacts": "Internal and attachment stats count new triangle pairs whose source quad pair was absent at rest. Centroid distances are measured in rest pose and do not represent penetration depth.",
+    "stretch": "95th, 99th and maximum edge stretch per region. Per-edge maximum over all frames divided by original edge length, 1 mm minimum reference. Region uses lower vertex index.",
+    "comparison": "Same input keys for body, automatic shoulder clearance changes the resulting arm path. Static geometry is also adjusted under the skirt."
+  },
+  "rig": {
+    "ok": true,
+    "pass": true,
+    "errors": [],
+    "warnings": [
+      "2 deform bones have constraints - bake animation before export"
+    ],
+    "bones": 170,
+    "deform_bones": 163,
+    "profile": {},
+    "skin": {
+      "Body": {
+        "verts": 16488,
+        "unweighted": 0,
+        "over_4": 0,
+        "not_normalized": 0,
+        "weights_on_root": 0,
+        "weights_on_nondeform": 0,
+        "groups_without_bone": [],
+        "asymmetric_verts_sampled": 0,
+        "deform_bones_without_group": 46
+      },
+      "Hair": {
+        "verts": 15373,
+        "unweighted": 0,
+        "over_4": 0,
+        "not_normalized": 0,
+        "weights_on_root": 0,
+        "weights_on_nondeform": 0,
+        "groups_without_bone": [],
+        "asymmetric_verts_sampled": 0,
+        "deform_bones_without_group": 120
+      },
+      "Head": {
+        "verts": 15359,
+        "unweighted": 0,
+        "over_4": 0,
+        "not_normalized": 0,
+        "weights_on_root": 0,
+        "weights_on_nondeform": 0,
+        "groups_without_bone": [],
+        "asymmetric_verts_sampled": 0,
+        "deform_bones_without_group": 162
+      }
+    },
+    "fixed": false
+  },
+  "regions": {
+    "skirt": {
+      "vertex_count": 5902,
+      "bones": [
+        "Skirt00.1",
+        "Skirt00.2",
+        "Skirt00.3",
+        "Skirt01.1",
+        "Skirt01.2",
+        "Skirt01.3",
+        "Skirt02.1",
+        "Skirt02.2",
+        "Skirt02.3",
+        "Skirt02.4",
+        "Skirt03.1",
+        "Skirt03.2",
+        "Skirt03.3",
+        "Skirt03.4",
+        "Skirt04.1",
+        "Skirt04.2",
+        "Skirt04.3",
+        "Skirt04.4",
+        "Skirt04.5",
+        "Skirt05.1",
+        "Skirt05.2",
+        "Skirt05.3",
+        "Skirt05.4",
+        "Skirt05.5",
+        "Skirt06.1",
+        "Skirt06.2",
+        "Skirt06.3",
+        "Skirt06.4",
+        "Skirt06.5",
+        "Skirt07.1",
+        "Skirt07.2",
+        "Skirt07.3",
+        "Skirt07.4",
+        "Skirt07.5",
+        "Skirt08.1",
+        "Skirt08.2",
+        "Skirt08.3",
+        "Skirt08.4",
+        "Skirt08.5",
+        "Skirt09.1",
+        "Skirt09.2",
+        "Skirt09.3",
+        "Skirt09.4",
+        "Skirt10.1",
+        "Skirt10.2",
+        "Skirt10.3",
+        "Skirt10.4",
+        "Skirt11.1",
+        "Skirt11.2",
+        "Skirt11.3",
+        "mixamorig:Hips"
+      ],
+      "unrelated": []
+    },
+    "bag": {
+      "vertex_count": 329,
+      "bones": [
+        "Pouch"
+      ],
+      "unrelated": []
+    },
+    "sleeveR": {
+      "vertex_count": 1447,
+      "bones": [
+        "RightDrape0",
+        "RightDrape1",
+        "RightSleeve1",
+        "RightSleeve2",
+        "RightSleeve3",
+        "RightSleeve4",
+        "mixamorig:RightArm",
+        "mixamorig:RightForeArm",
+        "mixamorig:RightHand",
+        "mixamorig:RightShoulder",
+        "mixamorig:Spine2"
+      ],
+      "unrelated": []
+    },
+    "sleeveL": {
+      "vertex_count": 1474,
+      "bones": [
+        "LeftDrape0",
+        "LeftDrape1",
+        "LeftSleeve1",
+        "LeftSleeve2",
+        "LeftSleeve3",
+        "LeftSleeve4",
+        "mixamorig:LeftArm",
+        "mixamorig:LeftForeArm",
+        "mixamorig:LeftHand",
+        "mixamorig:LeftShoulder",
+        "mixamorig:Spine2"
+      ],
+      "unrelated": []
+    },
+    "legL": {
+      "vertex_count": 397,
+      "bones": [
+        "mixamorig:Hips",
+        "mixamorig:LeftLeg",
+        "mixamorig:LeftUpLeg",
+        "mixamorig:RightUpLeg"
+      ],
+      "unrelated": []
+    },
+    "legR": {
+      "vertex_count": 412,
+      "bones": [
+        "mixamorig:Hips",
+        "mixamorig:LeftUpLeg",
+        "mixamorig:RightLeg",
+        "mixamorig:RightUpLeg"
+      ],
+      "unrelated": []
+    },
+    "garterL": {
+      "vertex_count": 347,
+      "bones": [
+        "mixamorig:LeftLeg",
+        "mixamorig:LeftUpLeg"
+      ],
+      "unrelated": []
+    },
+    "garterR": {
+      "vertex_count": 199,
+      "bones": [
+        "mixamorig:RightUpLeg"
+      ],
+      "unrelated": []
+    },
+    "belts": {
+      "vertex_count": 1347,
+      "bones": [
+        "Pouch",
+        "Skirt04.1",
+        "Skirt05.1",
+        "Skirt06.1",
+        "Skirt07.1",
+        "Skirt08.1",
+        "Skirt09.1",
+        "Skirt10.1",
+        "mixamorig:Hips",
+        "mixamorig:Spine",
+        "mixamorig:Spine1"
+      ],
+      "unrelated": []
+    },
+    "bootR": {
+      "vertex_count": 790,
+      "bones": [
+        "mixamorig:RightFoot",
+        "mixamorig:RightLeg",
+        "mixamorig:RightToeBase"
+      ],
+      "unrelated": []
+    },
+    "bootL": {
+      "vertex_count": 804,
+      "bones": [
+        "mixamorig:LeftFoot",
+        "mixamorig:LeftLeg",
+        "mixamorig:LeftToeBase"
+      ],
+      "unrelated": []
+    }
+  },
+  "baseline": {
+    "frames": 121,
+    "bones": 159,
+    "drivers": 19,
+    "mesh": {
+      "Body": {
+        "quads": 15000,
+        "vertices": 16488,
+        "max_influences": 4,
+        "packed": true
+      },
+      "Hair": {
+        "quads": 15000,
+        "vertices": 15373,
+        "max_influences": 4,
+        "packed": true
+      },
+      "Head": {
+        "quads": 15000,
+        "vertices": 15359,
+        "max_influences": 1,
+        "packed": true
+      }
+    },
+    "neck_gap_mm": 0.0,
+    "cross": {
+      "legL-skirt": {
+        "1": 42,
+        "2": 42,
+        "3": 42,
+        "4": 42,
+        "5": 42,
+        "6": 42,
+        "7": 42,
+        "8": 42,
+        "9": 42,
+        "10": 42,
+        "11": 42,
+        "12": 42,
+        "13": 42,
+        "14": 42,
+        "15": 42,
+        "16": 42,
+        "17": 42,
+        "18": 42,
+        "19": 42,
+        "20": 42,
+        "21": 42,
+        "22": 42,
+        "23": 42,
+        "24": 42,
+        "25": 42,
+        "26": 42,
+        "27": 42,
+        "28": 42,
+        "29": 42,
+        "30": 42,
+        "31": 42,
+        "32": 42,
+        "33": 46,
+        "34": 47,
+        "35": 43,
+        "36": 36,
+        "37": 34,
+        "38": 22,
+        "39": 19,
+        "40": 19,
+        "41": 17,
+        "42": 16,
+        "43": 16,
+        "44": 18,
+        "45": 20,
+        "46": 22,
+        "47": 23,
+        "48": 23,
+        "49": 22,
+        "50": 20,
+        "51": 20,
+        "52": 20,
+        "53": 20,
+        "54": 20,
+        "55": 21,
+        "56": 20,
+        "57": 30,
+        "58": 28,
+        "59": 28,
+        "60": 30,
+        "61": 34,
+        "62": 38,
+        "63": 44,
+        "64": 65,
+        "65": 78,
+        "66": 83,
+        "67": 84,
+        "68": 93,
+        "69": 106,
+        "70": 120,
+        "71": 128,
+        "72": 138,
+        "73": 138,
+        "74": 144,
+        "75": 150,
+        "76": 151,
+        "77": 159,
+        "78": 159,
+        "79": 161,
+        "80": 169,
+        "81": 171,
+        "82": 164,
+        "83": 164,
+        "84": 170,
+        "85": 169,
+        "86": 167,
+        "87": 166,
+        "88": 167,
+        "89": 168,
+        "90": 170,
+        "91": 170,
+        "92": 166,
+        "93": 169,
+        "94": 166,
+        "95": 160,
+        "96": 152,
+        "97": 142,
+        "98": 128,
+        "99": 102,
+        "100": 87,
+        "101": 65,
+        "102": 38,
+        "103": 30,
+        "104": 28,
+        "105": 24,
+        "106": 20,
+        "107": 20,
+        "108": 20,
+        "109": 20,
+        "110": 23,
+        "111": 24,
+        "112": 18,
+        "113": 16,
+        "114": 16,
+        "115": 19,
+        "116": 19,
+        "117": 34,
+        "118": 42,
+        "119": 47,
+        "120": 42,
+        "121": 42
+      },
+      "legR-skirt": {
+        "1": 42,
+        "2": 42,
+        "3": 42,
+        "4": 42,
+        "5": 42,
+        "6": 42,
+        "7": 42,
+        "8": 42,
+        "9": 42,
+        "10": 42,
+        "11": 42,
+        "12": 42,
+        "13": 42,
+        "14": 42,
+        "15": 42,
+        "16": 42,
+        "17": 42,
+        "18": 42,
+        "19": 42,
+        "20": 42,
+        "21": 42,
+        "22": 42,
+        "23": 42,
+        "24": 42,
+        "25": 42,
+        "26": 42,
+        "27": 42,
+        "28": 42,
+        "29": 42,
+        "30": 42,
+        "31": 42,
+        "32": 42,
+        "33": 42,
+        "34": 44,
+        "35": 41,
+        "36": 41,
+        "37": 38,
+        "38": 38,
+        "39": 25,
+        "40": 20,
+        "41": 17,
+        "42": 17,
+        "43": 15,
+        "44": 8,
+        "45": 8,
+        "46": 8,
+        "47": 8,
+        "48": 8,
+        "49": 8,
+        "50": 10,
+        "51": 10,
+        "52": 9,
+        "53": 9,
+        "54": 9,
+        "55": 9,
+        "56": 9,
+        "57": 9,
+        "58": 9,
+        "59": 9,
+        "60": 9,
+        "61": 9,
+        "62": 9,
+        "63": 9,
+        "64": 9,
+        "65": 9,
+        "66": 9,
+        "67": 8,
+        "68": 8,
+        "69": 8,
+        "70": 17,
+        "71": 38,
+        "72": 46,
+        "73": 25,
+        "74": 19,
+        "75": 16,
+        "76": 18,
+        "77": 22,
+        "78": 23,
+        "79": 22,
+        "80": 18,
+        "81": 20,
+        "82": 20,
+        "83": 20,
+        "84": 21,
+        "85": 20,
+        "86": 30,
+        "87": 28,
+        "88": 28,
+        "89": 28,
+        "90": 28,
+        "91": 28,
+        "92": 28,
+        "93": 28,
+        "94": 28,
+        "95": 28,
+        "96": 28,
+        "97": 30,
+        "98": 24,
+        "99": 20,
+        "100": 22,
+        "101": 20,
+        "102": 20,
+        "103": 20,
+        "104": 18,
+        "105": 20,
+        "106": 21,
+        "107": 23,
+        "108": 22,
+        "109": 19,
+        "110": 18,
+        "111": 16,
+        "112": 16,
+        "113": 17,
+        "114": 19,
+        "115": 22,
+        "116": 34,
+        "117": 40,
+        "118": 44,
+        "119": 47,
+        "120": 42,
+        "121": 42
+      },
+      "skirt-sleeveL": {
+        "13": 19,
+        "14": 30,
+        "15": 20,
+        "16": 63,
+        "17": 87,
+        "18": 85,
+        "19": 135,
+        "20": 265,
+        "21": 321,
+        "22": 344,
+        "23": 356,
+        "24": 395,
+        "25": 385,
+        "26": 408,
+        "27": 402,
+        "28": 433,
+        "29": 418,
+        "30": 388,
+        "31": 400,
+        "32": 413,
+        "33": 404,
+        "34": 405,
+        "35": 403,
+        "36": 415,
+        "37": 385,
+        "38": 325,
+        "39": 252,
+        "40": 144,
+        "41": 76,
+        "42": 56,
+        "43": 22,
+        "44": 12,
+        "83": 16,
+        "84": 25,
+        "85": 42,
+        "86": 70,
+        "87": 75,
+        "88": 56,
+        "89": 70,
+        "90": 86,
+        "91": 87,
+        "92": 86,
+        "93": 71,
+        "94": 63,
+        "95": 64,
+        "96": 66,
+        "97": 94,
+        "98": 47,
+        "99": 42,
+        "100": 39,
+        "101": 22,
+        "102": 18,
+        "103": 16
+      },
+      "skirt-sleeveR": {
+        "13": 11,
+        "14": 29,
+        "15": 31,
+        "16": 98,
+        "17": 153,
+        "18": 195,
+        "19": 242,
+        "20": 381,
+        "21": 407,
+        "22": 443,
+        "23": 476,
+        "24": 550,
+        "25": 546,
+        "26": 567,
+        "27": 533,
+        "28": 551,
+        "29": 534,
+        "30": 528,
+        "31": 547,
+        "32": 560,
+        "33": 528,
+        "34": 510,
+        "35": 510,
+        "36": 506,
+        "37": 511,
+        "38": 524,
+        "39": 541,
+        "40": 544,
+        "41": 537,
+        "42": 530,
+        "43": 544,
+        "44": 519,
+        "45": 526,
+        "46": 511,
+        "47": 516,
+        "48": 522,
+        "49": 522,
+        "50": 515,
+        "51": 503,
+        "52": 494,
+        "53": 502,
+        "54": 510,
+        "55": 512,
+        "56": 507,
+        "57": 510,
+        "58": 531,
+        "59": 525,
+        "60": 516,
+        "61": 518,
+        "62": 513,
+        "63": 507,
+        "64": 509,
+        "65": 526,
+        "66": 549,
+        "67": 578,
+        "68": 573,
+        "69": 579,
+        "70": 598,
+        "71": 586,
+        "72": 580,
+        "73": 566,
+        "74": 550,
+        "75": 530,
+        "76": 517,
+        "77": 527,
+        "78": 527,
+        "79": 514,
+        "80": 513,
+        "81": 516,
+        "82": 516,
+        "83": 509,
+        "84": 499,
+        "85": 509,
+        "86": 521,
+        "87": 532,
+        "88": 551,
+        "89": 557,
+        "90": 558,
+        "91": 567,
+        "92": 559,
+        "93": 514,
+        "94": 504,
+        "95": 513,
+        "96": 512,
+        "97": 497,
+        "98": 489,
+        "99": 467,
+        "100": 516,
+        "101": 448,
+        "102": 422,
+        "103": 344,
+        "104": 307,
+        "105": 178,
+        "106": 111,
+        "107": 74,
+        "108": 34,
+        "109": 30,
+        "110": 25
+      },
+      "Hair-padR": {
+        "20": 4,
+        "21": 7,
+        "22": 10,
+        "23": 9,
+        "24": 12,
+        "25": 18,
+        "26": 23,
+        "27": 22,
+        "28": 27,
+        "29": 25,
+        "30": 27,
+        "31": 27,
+        "32": 27,
+        "33": 26,
+        "34": 20,
+        "35": 8,
+        "36": 9,
+        "58": 8,
+        "59": 13,
+        "60": 16,
+        "61": 18,
+        "62": 16,
+        "63": 12,
+        "64": 6,
+        "80": 9,
+        "81": 27,
+        "82": 34,
+        "83": 55,
+        "84": 48,
+        "85": 44,
+        "86": 44,
+        "87": 46,
+        "88": 54,
+        "89": 64,
+        "90": 67,
+        "91": 66,
+        "92": 68,
+        "93": 66,
+        "94": 62,
+        "95": 61,
+        "96": 55,
+        "97": 84,
+        "98": 101,
+        "99": 105,
+        "100": 134,
+        "101": 136,
+        "102": 147,
+        "103": 118,
+        "104": 130,
+        "105": 147,
+        "106": 97,
+        "107": 75,
+        "108": 26,
+        "109": 5
+      },
+      "legL-sleeveL": {
+        "21": 48,
+        "22": 65,
+        "23": 79,
+        "24": 99,
+        "25": 84,
+        "26": 78,
+        "27": 85,
+        "28": 90,
+        "29": 92,
+        "30": 104,
+        "31": 100,
+        "32": 102,
+        "33": 109,
+        "34": 112,
+        "35": 113,
+        "36": 102,
+        "37": 85,
+        "38": 75,
+        "39": 50
+      },
+      "belts-sleeveR": {
+        "21": 21,
+        "22": 31,
+        "23": 45,
+        "24": 41,
+        "25": 41,
+        "26": 41,
+        "27": 44,
+        "28": 49,
+        "29": 50,
+        "30": 54,
+        "31": 57,
+        "32": 57,
+        "33": 57,
+        "34": 56,
+        "35": 54,
+        "36": 51,
+        "37": 49,
+        "38": 51,
+        "39": 44,
+        "40": 45,
+        "41": 46,
+        "42": 48,
+        "43": 45,
+        "44": 43,
+        "45": 42,
+        "46": 43,
+        "47": 42,
+        "48": 41,
+        "49": 39,
+        "50": 34,
+        "51": 33,
+        "52": 29,
+        "53": 29,
+        "54": 33,
+        "55": 33,
+        "56": 33,
+        "57": 29,
+        "58": 30,
+        "59": 33,
+        "60": 33,
+        "61": 37,
+        "62": 36,
+        "63": 33,
+        "64": 29,
+        "65": 27,
+        "66": 30,
+        "67": 32,
+        "68": 29,
+        "69": 28,
+        "70": 33,
+        "71": 37,
+        "72": 40,
+        "73": 39,
+        "74": 43,
+        "75": 48,
+        "76": 49,
+        "77": 56,
+        "78": 61,
+        "79": 68,
+        "80": 83,
+        "81": 90,
+        "82": 107,
+        "83": 110,
+        "84": 107,
+        "85": 117,
+        "86": 119,
+        "87": 124,
+        "88": 125,
+        "89": 123,
+        "90": 133,
+        "91": 133,
+        "92": 123,
+        "93": 120,
+        "94": 112,
+        "95": 88,
+        "96": 83,
+        "97": 62,
+        "98": 49,
+        "99": 39,
+        "100": 31,
+        "101": 37,
+        "102": 15
+      },
+      "legR-sleeveR": {
+        "21": 50,
+        "22": 65,
+        "23": 77,
+        "24": 99,
+        "25": 83,
+        "26": 79,
+        "27": 87,
+        "28": 95,
+        "29": 103,
+        "30": 116,
+        "31": 112,
+        "32": 109,
+        "33": 110,
+        "34": 110,
+        "35": 105,
+        "36": 113,
+        "37": 125,
+        "38": 137,
+        "39": 132,
+        "40": 130,
+        "41": 135,
+        "42": 157,
+        "43": 143,
+        "44": 132,
+        "45": 132,
+        "46": 117,
+        "47": 111,
+        "48": 115,
+        "49": 112,
+        "50": 117,
+        "51": 151,
+        "52": 155,
+        "53": 172,
+        "54": 185,
+        "55": 172,
+        "56": 156,
+        "57": 134,
+        "58": 118,
+        "59": 116,
+        "60": 118,
+        "61": 115,
+        "62": 111,
+        "63": 109,
+        "64": 111,
+        "65": 116,
+        "66": 117,
+        "67": 120,
+        "68": 135,
+        "69": 136,
+        "70": 137,
+        "71": 137,
+        "72": 130,
+        "73": 127,
+        "74": 126,
+        "75": 111,
+        "76": 100,
+        "77": 89,
+        "78": 86,
+        "79": 80,
+        "80": 73,
+        "81": 75,
+        "82": 70,
+        "83": 65,
+        "84": 63,
+        "85": 67,
+        "86": 61,
+        "87": 52,
+        "88": 51,
+        "89": 52,
+        "90": 50,
+        "91": 50,
+        "92": 52,
+        "93": 64,
+        "94": 70,
+        "95": 73,
+        "96": 75,
+        "97": 87,
+        "98": 108,
+        "99": 139,
+        "100": 92,
+        "101": 80,
+        "102": 75,
+        "103": 51,
+        "104": 10
+      },
+      "sleeveL-sleeveR": {
+        "22": 53,
+        "23": 46,
+        "24": 67,
+        "25": 54,
+        "26": 105,
+        "27": 301,
+        "28": 150,
+        "29": 105,
+        "30": 90,
+        "31": 88,
+        "32": 93,
+        "33": 92,
+        "34": 141,
+        "35": 169,
+        "36": 86,
+        "37": 60,
+        "38": 37,
+        "39": 23
+      },
+      "garterL-sleeveL": {
+        "23": 2,
+        "35": 6,
+        "36": 13,
+        "37": 14,
+        "38": 13
+      },
+      "bag-sleeveL": {
+        "24": 22,
+        "25": 27,
+        "26": 36,
+        "27": 53,
+        "28": 65,
+        "29": 86,
+        "30": 92,
+        "31": 96,
+        "32": 99,
+        "33": 94,
+        "34": 80,
+        "35": 66,
+        "36": 59,
+        "37": 20,
+        "38": 14,
+        "39": 22,
+        "87": 14,
+        "88": 9,
+        "89": 11,
+        "90": 22,
+        "91": 24,
+        "92": 22,
+        "93": 12,
+        "94": 13,
+        "95": 9,
+        "96": 11
+      },
+      "legR-sleeveL": {
+        "27": 2,
+        "28": 8,
+        "29": 11,
+        "30": 18,
+        "31": 17,
+        "32": 14,
+        "33": 7,
+        "34": 2
+      },
+      "legL-sleeveR": {
+        "29": 2,
+        "30": 5,
+        "31": 9,
+        "32": 8,
+        "33": 8,
+        "34": 9,
+        "35": 10,
+        "36": 8,
+        "37": 4,
+        "38": 1,
+        "72": 1,
+        "73": 2,
+        "74": 4,
+        "75": 14,
+        "76": 15,
+        "77": 31,
+        "78": 43,
+        "79": 40,
+        "80": 39,
+        "81": 38,
+        "82": 50,
+        "83": 45,
+        "84": 53,
+        "85": 52,
+        "86": 57,
+        "87": 53,
+        "88": 54,
+        "89": 50,
+        "90": 45,
+        "91": 47,
+        "92": 50,
+        "93": 52,
+        "94": 49,
+        "95": 43,
+        "96": 33,
+        "97": 32,
+        "98": 10
+      },
+      "garterR-sleeveL": {
+        "33": 12,
+        "34": 10
+      },
+      "bag-skirt": {
+        "43": 14,
+        "44": 18,
+        "45": 20,
+        "46": 25,
+        "47": 28,
+        "48": 27,
+        "49": 30,
+        "50": 37,
+        "51": 33,
+        "52": 38,
+        "53": 59,
+        "54": 77,
+        "55": 82,
+        "56": 84,
+        "57": 97,
+        "58": 97,
+        "59": 93,
+        "60": 95,
+        "61": 87,
+        "62": 92,
+        "63": 93,
+        "64": 108,
+        "65": 111,
+        "66": 112,
+        "67": 111,
+        "68": 111,
+        "69": 111,
+        "70": 118,
+        "71": 123,
+        "72": 124,
+        "73": 123,
+        "74": 126,
+        "75": 126,
+        "76": 126,
+        "77": 125,
+        "78": 125,
+        "79": 123,
+        "80": 123,
+        "81": 123,
+        "82": 123,
+        "83": 123,
+        "84": 125,
+        "85": 123,
+        "86": 123,
+        "87": 123,
+        "88": 123,
+        "89": 123,
+        "90": 123,
+        "91": 123,
+        "92": 123,
+        "93": 125,
+        "94": 123,
+        "95": 123,
+        "96": 126,
+        "97": 123,
+        "98": 123,
+        "99": 110,
+        "100": 112,
+        "101": 108,
+        "102": 92,
+        "103": 95,
+        "104": 98,
+        "105": 93,
+        "106": 75,
+        "107": 53,
+        "108": 34,
+        "109": 32,
+        "110": 27,
+        "111": 26,
+        "112": 18,
+        "113": 18
+      },
+      "garterR-sleeveR": {
+        "43": 16,
+        "44": 20,
+        "45": 21,
+        "46": 22,
+        "47": 31,
+        "48": 31,
+        "49": 20,
+        "50": 12,
+        "51": 8
+      },
+      "Hair-padL": {
+        "49": 36,
+        "50": 94,
+        "51": 35,
+        "52": 74,
+        "53": 83,
+        "54": 147,
+        "55": 151,
+        "56": 144,
+        "57": 132,
+        "58": 145,
+        "59": 128,
+        "60": 128,
+        "61": 133,
+        "62": 128,
+        "63": 130,
+        "64": 146,
+        "65": 136,
+        "66": 141,
+        "67": 158,
+        "68": 96,
+        "69": 51,
+        "70": 103,
+        "71": 79,
+        "85": 8,
+        "86": 18,
+        "87": 16,
+        "88": 30,
+        "89": 32,
+        "90": 41,
+        "91": 51,
+        "92": 41,
+        "93": 37,
+        "94": 30,
+        "95": 30,
+        "96": 19,
+        "97": 14,
+        "98": 14,
+        "99": 9
+      },
+      "Hair-sleeveL": {
+        "51": 36,
+        "52": 107,
+        "53": 97,
+        "54": 118,
+        "55": 152,
+        "56": 159,
+        "57": 196,
+        "58": 226,
+        "59": 232,
+        "60": 224,
+        "61": 223,
+        "62": 226,
+        "63": 229,
+        "64": 216,
+        "65": 181,
+        "66": 149,
+        "67": 118,
+        "68": 92,
+        "69": 104,
+        "87": 8,
+        "88": 12,
+        "89": 16,
+        "90": 18,
+        "91": 18,
+        "92": 18,
+        "93": 19,
+        "94": 16,
+        "95": 12,
+        "96": 10
+      },
+      "garterL-skirt": {
+        "52": 8,
+        "53": 8,
+        "54": 10,
+        "55": 16,
+        "56": 16,
+        "57": 16,
+        "58": 18,
+        "59": 26,
+        "60": 28,
+        "61": 36,
+        "62": 39,
+        "63": 41,
+        "64": 41,
+        "65": 42,
+        "66": 44,
+        "67": 45,
+        "68": 48,
+        "69": 55,
+        "70": 50,
+        "71": 53,
+        "72": 60,
+        "73": 64,
+        "74": 75,
+        "75": 71,
+        "76": 73,
+        "77": 73,
+        "78": 74,
+        "79": 74,
+        "80": 80,
+        "81": 81,
+        "82": 85,
+        "83": 87,
+        "84": 88,
+        "85": 88,
+        "86": 88,
+        "87": 88,
+        "88": 91,
+        "89": 95,
+        "90": 95,
+        "91": 95,
+        "92": 90,
+        "93": 88,
+        "94": 85,
+        "95": 74,
+        "96": 73,
+        "97": 68,
+        "98": 53,
+        "99": 51,
+        "100": 44,
+        "101": 41,
+        "102": 39,
+        "103": 28,
+        "104": 18,
+        "105": 16,
+        "106": 12,
+        "107": 8,
+        "108": 8
+      },
+      "Hair-chest": {
+        "55": 15,
+        "56": 15,
+        "57": 16,
+        "58": 19,
+        "59": 17,
+        "60": 16,
+        "61": 18,
+        "62": 16,
+        "63": 18,
+        "64": 18,
+        "65": 15,
+        "66": 15,
+        "82": 45,
+        "83": 54,
+        "84": 61,
+        "85": 60,
+        "86": 53,
+        "87": 51,
+        "88": 43,
+        "89": 42,
+        "90": 42,
+        "91": 42,
+        "92": 42,
+        "93": 42,
+        "94": 47,
+        "95": 44,
+        "96": 49,
+        "97": 51,
+        "98": 53,
+        "99": 66,
+        "100": 58,
+        "101": 58,
+        "102": 55,
+        "103": 53,
+        "104": 19
+      },
+      "Hair-skirt": {
+        "56": 26,
+        "57": 25,
+        "58": 28,
+        "59": 28,
+        "60": 22,
+        "61": 22,
+        "62": 22,
+        "63": 26,
+        "64": 25
+      },
+      "Hair-sleeveR": {
+        "82": 9,
+        "83": 29,
+        "84": 38,
+        "85": 41,
+        "86": 48,
+        "87": 44,
+        "88": 38,
+        "89": 40,
+        "90": 42,
+        "91": 41,
+        "92": 43,
+        "93": 42,
+        "94": 40,
+        "95": 43,
+        "96": 54,
+        "97": 55,
+        "98": 51,
+        "99": 51,
+        "100": 54,
+        "101": 57,
+        "102": 54,
+        "103": 125,
+        "104": 48
+      }
+    },
+    "attachments": {
+      "padL-sleeveL": {
+        "max_rest_centroid_mm": 28.206,
+        "peak_new_tri_pairs": 16,
+        "frame": 27
+      },
+      "padR-sleeveR": {
+        "max_rest_centroid_mm": 28.253,
+        "peak_new_tri_pairs": 18,
+        "frame": 97
+      },
+      "chest-neck": {
+        "max_rest_centroid_mm": 7.062,
+        "peak_new_tri_pairs": 2,
+        "frame": 108
+      },
+      "chest-sleeveL": {
+        "max_rest_centroid_mm": 24.898,
+        "peak_new_tri_pairs": 3,
+        "frame": 31
+      },
+      "chest-sleeveR": {
+        "max_rest_centroid_mm": 38.779,
+        "peak_new_tri_pairs": 11,
+        "frame": 93
+      },
+      "belts-skirt": {
+        "max_rest_centroid_mm": 52.976,
+        "peak_new_tri_pairs": 81,
+        "frame": 96
+      },
+      "garterL-legL": {
+        "max_rest_centroid_mm": 14.746,
+        "peak_new_tri_pairs": 4,
+        "frame": 52
+      }
+    },
+    "internal": {
+      "Hair-Hair": {
+        "max_rest_centroid_mm": 20.638,
+        "peak_new_tri_pairs": 11,
+        "frame": 20
+      },
+      "sleeveL-sleeveL": {
+        "max_rest_centroid_mm": 27.146,
+        "peak_new_tri_pairs": 34,
+        "frame": 110
+      },
+      "chest-chest": {
+        "max_rest_centroid_mm": 14.776,
+        "peak_new_tri_pairs": 6,
+        "frame": 18
+      },
+      "skirt-skirt": {
+        "max_rest_centroid_mm": 20.764,
+        "peak_new_tri_pairs": 18,
+        "frame": 68
+      },
+      "sleeveR-sleeveR": {
+        "max_rest_centroid_mm": 30.149,
+        "peak_new_tri_pairs": 40,
+        "frame": 101
+      },
+      "legL-legL": {
+        "max_rest_centroid_mm": 80.482,
+        "peak_new_tri_pairs": 11,
+        "frame": 89
+      },
+      "legR-legR": {
+        "max_rest_centroid_mm": 80.477,
+        "peak_new_tri_pairs": 10,
+        "frame": 89
+      }
+    },
+    "unmatched": {},
+    "frames_with_cross": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65,
+      66,
+      67,
+      68,
+      69,
+      70,
+      71,
+      72,
+      73,
+      74,
+      75,
+      76,
+      77,
+      78,
+      79,
+      80,
+      81,
+      82,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90,
+      91,
+      92,
+      93,
+      94,
+      95,
+      96,
+      97,
+      98,
+      99,
+      100,
+      101,
+      102,
+      103,
+      104,
+      105,
+      106,
+      107,
+      108,
+      109,
+      110,
+      111,
+      112,
+      113,
+      114,
+      115,
+      116,
+      117,
+      118,
+      119,
+      120,
+      121
+    ],
+    "rest_intersections": 6026,
+    "rest_topology_differences": 0
+  },
+  "tests": {
+    "main": {
+      "frames": 121,
+      "bones": 170,
+      "drivers": 167,
+      "mesh": {
+        "Body": {
+          "quads": 15000,
+          "vertices": 16488,
+          "max_influences": 4,
+          "packed": true
+        },
+        "Hair": {
+          "quads": 15000,
+          "vertices": 15373,
+          "max_influences": 4,
+          "packed": true
+        },
+        "Head": {
+          "quads": 15000,
+          "vertices": 15359,
+          "max_influences": 1,
+          "packed": true
+        }
+      },
+      "neck_gap_mm": 0.0,
+      "cross": {},
+      "attachments": {
+        "padL-sleeveL": {
+          "max_rest_centroid_mm": 10.436,
+          "peak_new_tri_pairs": 1,
+          "frame": 4
+        },
+        "padR-sleeveR": {
+          "max_rest_centroid_mm": 10.436,
+          "peak_new_tri_pairs": 1,
+          "frame": 4
+        },
+        "chest-neck": {
+          "max_rest_centroid_mm": 7.062,
+          "peak_new_tri_pairs": 2,
+          "frame": 108
+        },
+        "bag-belts": {
+          "max_rest_centroid_mm": 25.395,
+          "peak_new_tri_pairs": 95,
+          "frame": 59
+        },
+        "belts-skirt": {
+          "max_rest_centroid_mm": 16.814,
+          "peak_new_tri_pairs": 2,
+          "frame": 116
+        },
+        "garterL-legL": {
+          "max_rest_centroid_mm": 39.489,
+          "peak_new_tri_pairs": 3,
+          "frame": 84
+        }
+      },
+      "internal": {
+        "Hair-Hair": {
+          "max_rest_centroid_mm": 27.603,
+          "peak_new_tri_pairs": 47,
+          "frame": 11
+        },
+        "sleeveL-sleeveL": {
+          "max_rest_centroid_mm": 27.147,
+          "peak_new_tri_pairs": 48,
+          "frame": 46
+        },
+        "sleeveR-sleeveR": {
+          "max_rest_centroid_mm": 26.82,
+          "peak_new_tri_pairs": 20,
+          "frame": 106
+        },
+        "chest-chest": {
+          "max_rest_centroid_mm": 14.776,
+          "peak_new_tri_pairs": 4,
+          "frame": 106
+        },
+        "handR-handR": {
+          "max_rest_centroid_mm": 5.362,
+          "peak_new_tri_pairs": 5,
+          "frame": 111
+        },
+        "skirt-skirt": {
+          "max_rest_centroid_mm": 13.944,
+          "peak_new_tri_pairs": 22,
+          "frame": 100
+        },
+        "handL-handL": {
+          "max_rest_centroid_mm": 3.451,
+          "peak_new_tri_pairs": 3,
+          "frame": 102
+        }
+      },
+      "unmatched": {},
+      "frames_with_cross": [],
+      "rest_intersections": 5942,
+      "rest_topology_differences": 0
+    },
+    "mirror": {
+      "frames": 121,
+      "bones": 170,
+      "drivers": 167,
+      "mesh": {
+        "Body": {
+          "quads": 15000,
+          "vertices": 16488,
+          "max_influences": 4,
+          "packed": true
+        },
+        "Hair": {
+          "quads": 15000,
+          "vertices": 15373,
+          "max_influences": 4,
+          "packed": true
+        },
+        "Head": {
+          "quads": 15000,
+          "vertices": 15359,
+          "max_influences": 1,
+          "packed": true
+        }
+      },
+      "neck_gap_mm": 0.0,
+      "cross": {},
+      "attachments": {
+        "padL-sleeveL": {
+          "max_rest_centroid_mm": 10.436,
+          "peak_new_tri_pairs": 1,
+          "frame": 4
+        },
+        "padR-sleeveR": {
+          "max_rest_centroid_mm": 10.436,
+          "peak_new_tri_pairs": 1,
+          "frame": 4
+        },
+        "bag-belts": {
+          "max_rest_centroid_mm": 25.395,
+          "peak_new_tri_pairs": 97,
+          "frame": 88
+        },
+        "belts-skirt": {
+          "max_rest_centroid_mm": 20.473,
+          "peak_new_tri_pairs": 3,
+          "frame": 40
+        },
+        "chest-neck": {
+          "max_rest_centroid_mm": 7.062,
+          "peak_new_tri_pairs": 2,
+          "frame": 70
+        },
+        "garterL-legL": {
+          "max_rest_centroid_mm": 39.489,
+          "peak_new_tri_pairs": 1,
+          "frame": 84
+        }
+      },
+      "internal": {
+        "sleeveL-sleeveL": {
+          "max_rest_centroid_mm": 26.961,
+          "peak_new_tri_pairs": 41,
+          "frame": 16
+        },
+        "sleeveR-sleeveR": {
+          "max_rest_centroid_mm": 26.82,
+          "peak_new_tri_pairs": 33,
+          "frame": 93
+        },
+        "Hair-Hair": {
+          "max_rest_centroid_mm": 27.603,
+          "peak_new_tri_pairs": 119,
+          "frame": 43
+        },
+        "chest-chest": {
+          "max_rest_centroid_mm": 14.776,
+          "peak_new_tri_pairs": 4,
+          "frame": 95
+        },
+        "handR-handR": {
+          "max_rest_centroid_mm": 5.883,
+          "peak_new_tri_pairs": 5,
+          "frame": 81
+        },
+        "skirt-skirt": {
+          "max_rest_centroid_mm": 15.765,
+          "peak_new_tri_pairs": 15,
+          "frame": 69
+        },
+        "handL-handL": {
+          "max_rest_centroid_mm": 3.451,
+          "peak_new_tri_pairs": 3,
+          "frame": 105
+        }
+      },
+      "unmatched": {},
+      "frames_with_cross": [],
+      "rest_intersections": 5942,
+      "rest_topology_differences": 0
+    },
+    "stride": {
+      "frames": 121,
+      "bones": 170,
+      "drivers": 167,
+      "mesh": {
+        "Body": {
+          "quads": 15000,
+          "vertices": 16488,
+          "max_influences": 4,
+          "packed": true
+        },
+        "Hair": {
+          "quads": 15000,
+          "vertices": 15373,
+          "max_influences": 4,
+          "packed": true
+        },
+        "Head": {
+          "quads": 15000,
+          "vertices": 15359,
+          "max_influences": 1,
+          "packed": true
+        }
+      },
+      "neck_gap_mm": 0.0,
+      "cross": {},
+      "attachments": {
+        "padL-sleeveL": {
+          "max_rest_centroid_mm": 10.436,
+          "peak_new_tri_pairs": 1,
+          "frame": 3
+        },
+        "padR-sleeveR": {
+          "max_rest_centroid_mm": 10.436,
+          "peak_new_tri_pairs": 1,
+          "frame": 3
+        },
+        "bag-belts": {
+          "max_rest_centroid_mm": 25.395,
+          "peak_new_tri_pairs": 96,
+          "frame": 75
+        },
+        "belts-skirt": {
+          "max_rest_centroid_mm": 16.814,
+          "peak_new_tri_pairs": 3,
+          "frame": 102
+        },
+        "chest-neck": {
+          "max_rest_centroid_mm": 5.076,
+          "peak_new_tri_pairs": 1,
+          "frame": 96
+        },
+        "garterL-legL": {
+          "max_rest_centroid_mm": 17.64,
+          "peak_new_tri_pairs": 1,
+          "frame": 87
+        }
+      },
+      "internal": {
+        "sleeveL-sleeveL": {
+          "max_rest_centroid_mm": 26.961,
+          "peak_new_tri_pairs": 29,
+          "frame": 8
+        },
+        "sleeveR-sleeveR": {
+          "max_rest_centroid_mm": 26.82,
+          "peak_new_tri_pairs": 22,
+          "frame": 114
+        },
+        "Hair-Hair": {
+          "max_rest_centroid_mm": 27.603,
+          "peak_new_tri_pairs": 38,
+          "frame": 18
+        },
+        "chest-chest": {
+          "max_rest_centroid_mm": 14.776,
+          "peak_new_tri_pairs": 9,
+          "frame": 114
+        },
+        "handR-handR": {
+          "max_rest_centroid_mm": 5.362,
+          "peak_new_tri_pairs": 5,
+          "frame": 104
+        },
+        "skirt-skirt": {
+          "max_rest_centroid_mm": 21.495,
+          "peak_new_tri_pairs": 14,
+          "frame": 93
+        },
+        "handL-handL": {
+          "max_rest_centroid_mm": 3.451,
+          "peak_new_tri_pairs": 3,
+          "frame": 68
+        }
+      },
+      "unmatched": {},
+      "frames_with_cross": [],
+      "rest_intersections": 5942,
+      "rest_topology_differences": 0
+    },
+    "reach": {
+      "frames": 121,
+      "bones": 170,
+      "drivers": 167,
+      "mesh": {
+        "Body": {
+          "quads": 15000,
+          "vertices": 16488,
+          "max_influences": 4,
+          "packed": true
+        },
+        "Hair": {
+          "quads": 15000,
+          "vertices": 15373,
+          "max_influences": 4,
+          "packed": true
+        },
+        "Head": {
+          "quads": 15000,
+          "vertices": 15359,
+          "max_influences": 1,
+          "packed": true
+        }
+      },
+      "neck_gap_mm": 0.0,
+      "cross": {},
+      "attachments": {
+        "bag-belts": {
+          "max_rest_centroid_mm": 25.395,
+          "peak_new_tri_pairs": 95,
+          "frame": 34
+        },
+        "padR-sleeveR": {
+          "max_rest_centroid_mm": 10.436,
+          "peak_new_tri_pairs": 1,
+          "frame": 4
+        },
+        "belts-skirt": {
+          "max_rest_centroid_mm": 16.814,
+          "peak_new_tri_pairs": 3,
+          "frame": 113
+        },
+        "chest-neck": {
+          "max_rest_centroid_mm": 7.062,
+          "peak_new_tri_pairs": 2,
+          "frame": 51
+        },
+        "padL-sleeveL": {
+          "max_rest_centroid_mm": 10.436,
+          "peak_new_tri_pairs": 1,
+          "frame": 53
+        }
+      },
+      "internal": {
+        "Hair-Hair": {
+          "max_rest_centroid_mm": 32.634,
+          "peak_new_tri_pairs": 107,
+          "frame": 95
+        },
+        "sleeveR-sleeveR": {
+          "max_rest_centroid_mm": 26.82,
+          "peak_new_tri_pairs": 19,
+          "frame": 62
+        },
+        "chest-chest": {
+          "max_rest_centroid_mm": 27.117,
+          "peak_new_tri_pairs": 22,
+          "frame": 35
+        },
+        "sleeveL-sleeveL": {
+          "max_rest_centroid_mm": 27.147,
+          "peak_new_tri_pairs": 29,
+          "frame": 31
+        },
+        "skirt-skirt": {
+          "max_rest_centroid_mm": 11.928,
+          "peak_new_tri_pairs": 12,
+          "frame": 33
+        },
+        "handR-handR": {
+          "max_rest_centroid_mm": 5.883,
+          "peak_new_tri_pairs": 5,
+          "frame": 109
+        },
+        "handL-handL": {
+          "max_rest_centroid_mm": 3.451,
+          "peak_new_tri_pairs": 3,
+          "frame": 78
+        }
+      },
+      "unmatched": {},
+      "frames_with_cross": [],
+      "rest_intersections": 5942,
+      "rest_topology_differences": 0
+    }
+  },
+  "passed_frames": 484,
+  "exports": {
+    "IceQueen-Fit-NoHair.fbx": {
+      "bones": 170,
+      "frames": 1,
+      "objects": {
+        "Body": {
+          "vertices": 16488,
+          "faces": 15000,
+          "textures": [
+            [
+              4096,
+              4096
+            ]
+          ],
+          "matched_unique": 16488,
+          "peak_frame": 1,
+          "p99_at_peak_mm": 0.000644,
+          "max_error_mm": 0.00081
+        },
+        "Head": {
+          "vertices": 15359,
+          "faces": 15000,
+          "textures": [
+            [
+              4096,
+              4096
+            ]
+          ],
+          "matched_unique": 15359,
+          "peak_frame": 1,
+          "p99_at_peak_mm": 0.00055,
+          "max_error_mm": 0.000554
+        }
+      },
+      "actions": []
+    },
+    "IceQueen-Fit-Test.fbx": {
+      "bones": 170,
+      "frames": 121,
+      "objects": {
+        "Body": {
+          "vertices": 16488,
+          "faces": 15000,
+          "textures": [
+            [
+              4096,
+              4096
+            ]
+          ],
+          "matched_unique": 16488,
+          "peak_frame": 67,
+          "p99_at_peak_mm": 0.001196,
+          "max_error_mm": 0.001457
+        },
+        "Hair": {
+          "vertices": 15373,
+          "faces": 15000,
+          "textures": [
+            [
+              4096,
+              4096
+            ]
+          ],
+          "matched_unique": 15373,
+          "peak_frame": 53,
+          "p99_at_peak_mm": 0.001121,
+          "max_error_mm": 0.001454
+        },
+        "Head": {
+          "vertices": 15359,
+          "faces": 15000,
+          "textures": [
+            [
+              4096,
+              4096
+            ]
+          ],
+          "matched_unique": 15359,
+          "peak_frame": 66,
+          "p99_at_peak_mm": 0.000582,
+          "max_error_mm": 0.000601
+        }
+      },
+      "actions": [
+        [
+          1.0,
+          121.0
+        ]
+      ]
+    },
+    "IceQueen-Fit-Test.glb": {
+      "bones": 170,
+      "frames": 121,
+      "objects": {
+        "Body": {
+          "vertices": 25061,
+          "faces": 30000,
+          "textures": [
+            [
+              4096,
+              4096
+            ]
+          ],
+          "matched_unique": 16488,
+          "peak_frame": 119,
+          "p99_at_peak_mm": 0.007677,
+          "max_error_mm": 0.01689
+        },
+        "Hair": {
+          "vertices": 24072,
+          "faces": 30000,
+          "textures": [
+            [
+              4096,
+              4096
+            ]
+          ],
+          "matched_unique": 15373,
+          "peak_frame": 59,
+          "p99_at_peak_mm": 0.000606,
+          "max_error_mm": 0.000856
+        },
+        "Head": {
+          "vertices": 19324,
+          "faces": 30000,
+          "textures": [
+            [
+              4096,
+              4096
+            ]
+          ],
+          "matched_unique": 15359,
+          "peak_frame": 91,
+          "p99_at_peak_mm": 0.000173,
+          "max_error_mm": 0.000181
+        }
+      },
+      "actions": [
+        [
+          1.0,
+          121.0
+        ]
+      ]
+    },
+    "IceQueen-Fit.fbx": {
+      "bones": 170,
+      "frames": 1,
+      "objects": {
+        "Body": {
+          "vertices": 16488,
+          "faces": 15000,
+          "textures": [
+            [
+              4096,
+              4096
+            ]
+          ],
+          "matched_unique": 16488,
+          "peak_frame": 1,
+          "p99_at_peak_mm": 0.000644,
+          "max_error_mm": 0.00081
+        },
+        "Hair": {
+          "vertices": 15373,
+          "faces": 15000,
+          "textures": [
+            [
+              4096,
+              4096
+            ]
+          ],
+          "matched_unique": 15373,
+          "peak_frame": 1,
+          "p99_at_peak_mm": 0.000813,
+          "max_error_mm": 0.000961
+        },
+        "Head": {
+          "vertices": 15359,
+          "faces": 15000,
+          "textures": [
+            [
+              4096,
+              4096
+            ]
+          ],
+          "matched_unique": 15359,
+          "peak_frame": 1,
+          "p99_at_peak_mm": 0.00055,
+          "max_error_mm": 0.000554
+        }
+      },
+      "actions": []
+    },
+    "IceQueen-Fit.glb": {
+      "bones": 170,
+      "frames": 1,
+      "objects": {
+        "Body": {
+          "vertices": 25061,
+          "faces": 30000,
+          "textures": [
+            [
+              4096,
+              4096
+            ]
+          ],
+          "matched_unique": 16488,
+          "peak_frame": 1,
+          "p99_at_peak_mm": 0.000505,
+          "max_error_mm": 0.000849
+        },
+        "Hair": {
+          "vertices": 24072,
+          "faces": 30000,
+          "textures": [
+            [
+              4096,
+              4096
+            ]
+          ],
+          "matched_unique": 15373,
+          "peak_frame": 1,
+          "p99_at_peak_mm": 0.000613,
+          "max_error_mm": 0.000856
+        },
+        "Head": {
+          "vertices": 19324,
+          "faces": 30000,
+          "textures": [
+            [
+              4096,
+              4096
+            ]
+          ],
+          "matched_unique": 15359,
+          "peak_frame": 1,
+          "p99_at_peak_mm": 0.000127,
+          "max_error_mm": 0.000127
+        }
+      },
+      "actions": []
+    }
+  },
+  "reimport_intersections": {
+    "fbx": {
+      "frames": 121,
+      "cross": {}
+    },
+    "glb": {
+      "frames": 121,
+      "cross": {}
+    }
+  },
+  "stretch": {
+    "before": {
+      "sleeve": [
+        1.179,
+        1.362,
+        1.796
+      ],
+      "skirt": [
+        1.854,
+        3.1,
+        3.995
+      ],
+      "belts": [
+        1.0,
+        1.0,
+        1.03
+      ],
+      "leg": [
+        1.422,
+        2.128,
+        3.453
+      ],
+      "hand": [
+        1.176,
+        1.445,
+        1.931
+      ],
+      "neck": [
+        1.387,
+        1.611,
+        1.674
+      ],
+      "Hair": [
+        1.067,
+        1.109,
+        1.247
+      ]
+    },
+    "nmain": {
+      "sleeve": [
+        1.481,
+        1.682,
+        2.196
+      ],
+      "skirt": [
+        1.679,
+        2.043,
+        2.519
+      ],
+      "belts": [
+        1.225,
+        1.697,
+        2.082
+      ],
+      "leg": [
+        1.481,
+        1.756,
+        1.984
+      ],
+      "hand": [
+        1.207,
+        1.471,
+        1.931
+      ],
+      "neck": [
+        1.387,
+        1.611,
+        1.674
+      ],
+      "Hair": [
+        1.244,
+        1.478,
+        2.0
+      ]
+    },
+    "nmirror": {
+      "sleeve": [
+        1.483,
+        1.682,
+        2.196
+      ],
+      "skirt": [
+        1.689,
+        2.032,
+        2.519
+      ],
+      "belts": [
+        1.158,
+        1.391,
+        1.608
+      ],
+      "leg": [
+        1.474,
+        1.768,
+        1.984
+      ],
+      "hand": [
+        1.206,
+        1.47,
+        1.931
+      ],
+      "neck": [
+        1.387,
+        1.611,
+        1.676
+      ],
+      "Hair": [
+        1.248,
+        1.496,
+        2.007
+      ]
+    },
+    "nstride": {
+      "sleeve": [
+        1.377,
+        1.705,
+        2.296
+      ],
+      "skirt": [
+        1.497,
+        1.779,
+        2.13
+      ],
+      "belts": [
+        1.161,
+        1.397,
+        1.573
+      ],
+      "leg": [
+        1.406,
+        1.633,
+        1.718
+      ],
+      "hand": [
+        1.126,
+        1.274,
+        1.533
+      ],
+      "neck": [
+        1.199,
+        1.334,
+        1.416
+      ],
+      "Hair": [
+        1.268,
+        1.421,
+        1.872
+      ]
+    },
+    "nreach": {
+      "sleeve": [
+        1.41,
+        1.733,
+        2.759
+      ],
+      "skirt": [
+        1.659,
+        1.916,
+        2.179
+      ],
+      "belts": [
+        1.34,
+        1.833,
+        2.149
+      ],
+      "leg": [
+        1.339,
+        1.617,
+        1.798
+      ],
+      "hand": [
+        1.168,
+        1.361,
+        1.743
+      ],
+      "neck": [
+        1.506,
+        2.034,
+        2.191
+      ],
+      "Hair": [
+        1.342,
+        1.593,
+        2.126
+      ]
+    }
+  },
+  "rest_edit": {
+    "vertices_over_0_01mm": 291,
+    "max_mm": 19.556093215942383,
+    "regions": [
+      "legL",
+      "legR"
+    ]
+  }
+}

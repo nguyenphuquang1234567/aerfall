@@ -1,0 +1,3 @@
+set -e
+: >edges
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 '../v2-color/Ice Queen v2 Color.blend' -P rig.py >build.log 2>&1

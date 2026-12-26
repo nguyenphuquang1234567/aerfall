@@ -1,0 +1,22 @@
+i frames 121 rest delta 0.019385219
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:21)
+
+Blender quit
+i 0 of 25
+other [('Hair-Hair', 23, 59), ('bag-belts', 17, 85), ('belts-skirt', 17, 109), ('garterL-legL', 17, 22), ('padL-sleeveL', 23, 15), ('padR-sleeveR', 23, 16), ('skirt-skirt', 15, 28), ('sleeveL-sleeveL', 23, 53), ('sleeveR-sleeveR', 23, 28)]
+skirt 28 [ 3  4 10 12] [[99, -45, 550], [101, -49, 562]]
+Hair 59 [ 4  5 11 20] [[-98, 49, 252], [-104, 56, 270]]
+sleeveR 28 [ 9 12 18 20] [[-410, 19, 315], [-393, 13, 308]]
+i sleeve [1.484, 1.693, 2.179] f 28 xyh [[241, 31, 391], [245, 31, 405]]
+i skirt [1.678, 2.042, 2.518] f 88 xyh [[118, -11, 656], [119, -15, 656]]
+i belts [1.224, 1.696, 2.081] f 88 xyh [[90, -39, 459], [92, -40, 463]]
+i leg [1.48, 1.781, 1.978] f 64 xyh [[27, 47, 596], [47, 43, 608]]
+i hand [1.207, 1.478, 1.93] f 88 xyh [[533, 13, 328], [536, 13, 330]]
+i neck [1.381, 1.599, 1.661] f 92 xyh [[0, 23, 236], [0, 23, 227]]
+i Hair [1.239, 1.443, 1.985] f 92 xyh [[53, -69, 226], [57, -65, 217]]
+imirror 0 of 25
+other [('Hair-Hair', 23, 124), ('bag-belts', 17, 109), ('belts-skirt', 17, 23), ('garterL-legL', 17, 19), ('handR-handR', 15, 7), ('padL-sleeveL', 23, 15), ('padR-sleeveR', 23, 16), ('skirt-skirt', 15, 21), ('sleeveL-sleeveL', 23, 54), ('sleeveR-sleeveR', 23, 40)]
+istride 0 of 25
+other [('Hair-Hair', 23, 54), ('bag-belts', 17, 89), ('belts-skirt', 17, 136), ('chest-chest', 21, 7), ('garterL-legL', 17, 17), ('padL-sleeveL', 23, 15), ('padR-sleeveR', 23, 16), ('skirt-skirt', 17, 18), ('sleeveL-sleeveL', 23, 37), ('sleeveR-sleeveR', 23, 27)]
+ireach 0 of 25
+other [('Hair-Hair', 22, 125), ('bag-belts', 23, 102), ('belts-skirt', 23, 117), ('chest-chest', 21, 20), ('chest-padL', 6, 25), ('chest-padR', 4, 24), ('garterL-legL', 23, 16), ('padL-sleeveL', 23, 15), ('padR-sleeveR', 23, 16), ('skirt-skirt', 17, 19), ('sleeveL-sleeveL', 22, 33), ('sleeveR-sleeveR', 22, 24)]

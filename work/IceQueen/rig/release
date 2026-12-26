@@ -1,0 +1,7 @@
+set -e
+B=/Applications/Blender.app/Contents/MacOS/Blender
+zsh build
+for action in test export;do
+$B -b --factory-startup --python-exit-code 1 'Ice Queen Rig.blend' -P $action.py >$action.log 2>&1
+done
+$B -b --factory-startup --python-exit-code 1 -P check.py >check.log 2>&1

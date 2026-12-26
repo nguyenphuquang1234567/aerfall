@@ -1,0 +1,9 @@
+#!/bin/zsh
+set -e
+B=/Applications/Blender.app/Contents/MacOS/Blender
+tag=$1
+shift
+for case in "$@";do
+ "$B" -b -t 4 --factory-startup --python-exit-code 1 'Pose Test.blend' -P src/live.py -- $tag$case $case >qa/$tag$case-live.log 2>&1 || { tail -12 qa/$tag$case-live.log;exit 1; }
+ grep "Done" qa/$tag$case-live.log
+done

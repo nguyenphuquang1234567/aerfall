@@ -1,0 +1,243 @@
+{
+  "IceQueen-Fit-NoHair.fbx": {
+    "bones": 170,
+    "frames": 1,
+    "objects": {
+      "Body": {
+        "vertices": 16488,
+        "faces": 15000,
+        "textures": [
+          [
+            4096,
+            4096
+          ]
+        ],
+        "matched_unique": 16488,
+        "peak_frame": 1,
+        "p99_at_peak_mm": 0.000644,
+        "max_error_mm": 0.00081
+      },
+      "Head": {
+        "vertices": 15359,
+        "faces": 15000,
+        "textures": [
+          [
+            4096,
+            4096
+          ]
+        ],
+        "matched_unique": 15359,
+        "peak_frame": 1,
+        "p99_at_peak_mm": 0.00055,
+        "max_error_mm": 0.000554
+      }
+    },
+    "actions": []
+  },
+  "IceQueen-Fit-Test.fbx": {
+    "bones": 170,
+    "frames": 121,
+    "objects": {
+      "Body": {
+        "vertices": 16488,
+        "faces": 15000,
+        "textures": [
+          [
+            4096,
+            4096
+          ]
+        ],
+        "matched_unique": 16488,
+        "peak_frame": 67,
+        "p99_at_peak_mm": 0.001196,
+        "max_error_mm": 0.001457
+      },
+      "Hair": {
+        "vertices": 15373,
+        "faces": 15000,
+        "textures": [
+          [
+            4096,
+            4096
+          ]
+        ],
+        "matched_unique": 15373,
+        "peak_frame": 53,
+        "p99_at_peak_mm": 0.001121,
+        "max_error_mm": 0.001454
+      },
+      "Head": {
+        "vertices": 15359,
+        "faces": 15000,
+        "textures": [
+          [
+            4096,
+            4096
+          ]
+        ],
+        "matched_unique": 15359,
+        "peak_frame": 66,
+        "p99_at_peak_mm": 0.000582,
+        "max_error_mm": 0.000601
+      }
+    },
+    "actions": [
+      [
+        1.0,
+        121.0
+      ]
+    ]
+  },
+  "IceQueen-Fit-Test.glb": {
+    "bones": 170,
+    "frames": 121,
+    "objects": {
+      "Body": {
+        "vertices": 25061,
+        "faces": 30000,
+        "textures": [
+          [
+            4096,
+            4096
+          ]
+        ],
+        "matched_unique": 16488,
+        "peak_frame": 119,
+        "p99_at_peak_mm": 0.007677,
+        "max_error_mm": 0.01689
+      },
+      "Hair": {
+        "vertices": 24072,
+        "faces": 30000,
+        "textures": [
+          [
+            4096,
+            4096
+          ]
+        ],
+        "matched_unique": 15373,
+        "peak_frame": 59,
+        "p99_at_peak_mm": 0.000606,
+        "max_error_mm": 0.000856
+      },
+      "Head": {
+        "vertices": 19324,
+        "faces": 30000,
+        "textures": [
+          [
+            4096,
+            4096
+          ]
+        ],
+        "matched_unique": 15359,
+        "peak_frame": 91,
+        "p99_at_peak_mm": 0.000173,
+        "max_error_mm": 0.000181
+      }
+    },
+    "actions": [
+      [
+        1.0,
+        121.0
+      ]
+    ]
+  },
+  "IceQueen-Fit.fbx": {
+    "bones": 170,
+    "frames": 1,
+    "objects": {
+      "Body": {
+        "vertices": 16488,
+        "faces": 15000,
+        "textures": [
+          [
+            4096,
+            4096
+          ]
+        ],
+        "matched_unique": 16488,
+        "peak_frame": 1,
+        "p99_at_peak_mm": 0.000644,
+        "max_error_mm": 0.00081
+      },
+      "Hair": {
+        "vertices": 15373,
+        "faces": 15000,
+        "textures": [
+          [
+            4096,
+            4096
+          ]
+        ],
+        "matched_unique": 15373,
+        "peak_frame": 1,
+        "p99_at_peak_mm": 0.000813,
+        "max_error_mm": 0.000961
+      },
+      "Head": {
+        "vertices": 15359,
+        "faces": 15000,
+        "textures": [
+          [
+            4096,
+            4096
+          ]
+        ],
+        "matched_unique": 15359,
+        "peak_frame": 1,
+        "p99_at_peak_mm": 0.00055,
+        "max_error_mm": 0.000554
+      }
+    },
+    "actions": []
+  },
+  "IceQueen-Fit.glb": {
+    "bones": 170,
+    "frames": 1,
+    "objects": {
+      "Body": {
+        "vertices": 25061,
+        "faces": 30000,
+        "textures": [
+          [
+            4096,
+            4096
+          ]
+        ],
+        "matched_unique": 16488,
+        "peak_frame": 1,
+        "p99_at_peak_mm": 0.000505,
+        "max_error_mm": 0.000849
+      },
+      "Hair": {
+        "vertices": 24072,
+        "faces": 30000,
+        "textures": [
+          [
+            4096,
+            4096
+          ]
+        ],
+        "matched_unique": 15373,
+        "peak_frame": 1,
+        "p99_at_peak_mm": 0.000613,
+        "max_error_mm": 0.000856
+      },
+      "Head": {
+        "vertices": 19324,
+        "faces": 30000,
+        "textures": [
+          [
+            4096,
+            4096
+          ]
+        ],
+        "matched_unique": 15359,
+        "peak_frame": 1,
+        "p99_at_peak_mm": 0.000127,
+        "max_error_mm": 0.000127
+      }
+    },
+    "actions": []
+  }
+}

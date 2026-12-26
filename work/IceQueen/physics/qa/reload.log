@@ -1,0 +1,11 @@
+FBX version: 7400
+roundtrip IceQueen-Gentle.fbx [[1.0, 241.0]] {'Body': 0.0019768625497817993, 'Hair': 0.0016176429344341159, 'Head': 0.0013697928516194224}
+16:13:37 | INFO: Data are loaded, start creating Blender stuff
+16:13:37 | INFO: Blender create Mesh node Body
+16:13:37 | INFO: Blender create Mesh node Hair
+16:13:37 | INFO: Blender create Mesh node Head
+16:13:38 | INFO: glTF import finished in 0.26s
+roundtrip IceQueen-Gentle.glb [[0.0, 240.0]] {'Body': 0.02043689787387848, 'Hair': 0.0012359882239252329, 'Head': 0.0009930537780746818}
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:21)
+
+Blender quit

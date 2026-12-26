@@ -1,0 +1,4 @@
+#!/bin/zsh
+set -e
+B=/Applications/Blender.app/Contents/MacOS/Blender
+"$B" -b --factory-startup --python-exit-code 1 '../rig/Pose Test.blend' -P src/refine.py -- save >qa/save.log 2>&1 || { tail -16 qa/save.log;exit 1; }

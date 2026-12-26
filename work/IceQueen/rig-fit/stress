@@ -1,0 +1,12 @@
+#!/bin/zsh
+set -e
+B=/Applications/Blender.app/Contents/MacOS/Blender
+py=/tmp/iceq-01a2b334-color/bin/python
+stem=$1
+shift
+for k in "$@";do
+ tag=$stem$k
+ "$B" -b --factory-startup --python-exit-code 1 'Pose Test.blend' -P src/stress.py -- $tag $k >qa/$tag.log 2>&1 || { tail -16 qa/$tag.log;exit 1; }
+ "$B" -b --factory-startup --python-exit-code 1 -P src/audit.py -- $tag {0..120..5} >qa/$tag-audit.log
+ $py src/analyze.py $tag
+done

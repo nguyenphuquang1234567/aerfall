@@ -1,0 +1,5 @@
+set -e
+B=/Applications/Blender.app/Contents/MacOS/Blender
+"$B" -b -t 5 --factory-startup --python-exit-code 1 'Ice Queen - Gentle.blend' -P src/exports.py -- bake >qa/export.log 2>&1 || { tail -18 qa/export.log;exit 1; }
+"$B" -b -t 5 --factory-startup --python-exit-code 1 -P src/reload.py >qa/reload.log 2>&1 || { tail -16 qa/reload.log;exit 1; }
+grep roundtrip qa/reload.log

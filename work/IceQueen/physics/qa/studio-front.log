@@ -1,0 +1,12 @@
+00:00.310  blend            | Read blend: "/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/physics/Ice Queen - Gentle.blend"
+/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/physics/src/studio.py:49: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  mat=bpy.data.materials.new('Blue hour');mat.use_nodes=True
+00:01.309  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/physics/preview/front1.png'
+00:01.376  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/physics/preview/front79.png'
+00:01.439  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/physics/preview/front152.png'
+00:01.578  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/physics/preview/side1.png'
+00:01.639  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/physics/preview/side79.png'
+00:01.701  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/physics/preview/side152.png'
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:21)
+
+Blender quit

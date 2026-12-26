@@ -1,0 +1,27 @@
+00:00.245  blend            | Read blend: "/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/physics/cache/base.blend"
+Info: Saved as "Ice Queen - Dynamics.blend"
+frame 1 constraint err 0.0001 max mm 0.0
+PROPS 1.0 1.0 1.0 True True
+CHECK pose.bones["Hair0.3"].constraints["Hair inertia"].influence min(1.0,amount*0.33000) ["Hair motion"] IceQueen_Rig 0.33000001311302185
+TEST (-0.0009151175618171692, 0.36008599400520325, 0.9238885641098022) [0.00597575 0.3610591  0.92438412] [('Authored pose', 1.0, True, 0.0), ('Hair inertia', 0.7749999761581421, True, 0.0)] False [True, True, True, True, True]
+frame 61 constraint err 0.0001 max mm 29.0
+frame 121 constraint err 0.0001 max mm 27.400000000000002
+frame 181 constraint err 0.0001 max mm 8.3
+frame 241 constraint err 0.0001 max mm 32.800000000000004
+frame 301 constraint err 0.0001 max mm 26.4
+frame 361 constraint err 0.0001 max mm 27.0
+frame 421 constraint err 0.0001 max mm 8.3
+frame 481 constraint err 0.0001 max mm 32.7
+frame 541 constraint err 0.0001 max mm 26.4
+frame 601 constraint err 0.0001 max mm 27.0
+frame 661 constraint err 0.0001 max mm 8.3
+frame 721 constraint err 0.0001 max mm 32.7
+Hair0.5 mm ranges [-32.57  -5.02 -10.08] [24.9   8.19 16.75] loop offset [ 0.  0. -0.]
+Hair3.5 mm ranges [-36.85  -1.36  -0.21] [28.52  3.45  2.91] loop offset [-0.  0. -0.]
+Skirt05.5 mm ranges [-1.09 -9.89 -6.64] [0.35 5.65 4.12] loop offset [-0. -0. -0.]
+RightSleeve4 mm ranges [ -1.85  -5.2  -10.58] [9.12 1.03 2.51] loop offset [-0.  0.  0.]
+LeftSleeve4 mm ranges [ -3.91 -10.71  -9.7 ] [2.32 8.82 5.89] loop offset [-0.   -0.01 -0.01]
+LeftLock3 mm ranges [-3.85 -0.46 -0.51] [4.71 0.55 1.18] loop offset [-0.05  0.   -0.  ]
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:21)
+
+Blender quit

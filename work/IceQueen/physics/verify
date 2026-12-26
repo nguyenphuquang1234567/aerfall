@@ -1,0 +1,6 @@
+set -e
+B=/Applications/Blender.app/Contents/MacOS/Blender
+file=$1; shift
+tag=$1
+"$B" -b -t 5 --factory-startup --python-exit-code 1 "$file" -P src/verify.py -- "$@" >qa/$tag-verify.log 2>&1 || { tail -12 qa/$tag-verify.log;exit 1; }
+grep -E 'Result|Counter\(\{' qa/$tag-verify.log|tail -6

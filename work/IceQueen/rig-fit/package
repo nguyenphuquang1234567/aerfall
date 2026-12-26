@@ -1,0 +1,5 @@
+#!/bin/zsh
+set -e
+zip -q -5 'IceQueen-Rig-Fit.zip' 'Ice Queen Fit.blend' 'Pose Test.blend' IceQueen-Fit*.fbx IceQueen-Fit*.glb 'Rig Test.mp4' Compare.mp4 README.md QA.json preview/Compare.png preview/Knee.png
+unzip -t 'IceQueen-Rig-Fit.zip' |tail -2
+ls -lh 'IceQueen-Rig-Fit.zip'

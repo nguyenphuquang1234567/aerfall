@@ -1,0 +1,95 @@
+{
+  "frames": 121,
+  "bones": 170,
+  "drivers": 158,
+  "mesh": {
+    "Body": {
+      "quads": 15000,
+      "vertices": 16488,
+      "max_influences": 4,
+      "packed": true
+    },
+    "Hair": {
+      "quads": 15000,
+      "vertices": 15373,
+      "max_influences": 4,
+      "packed": true
+    },
+    "Head": {
+      "quads": 15000,
+      "vertices": 15359,
+      "max_influences": 1,
+      "packed": true
+    }
+  },
+  "neck_gap_mm": 0.0,
+  "cross": {},
+  "attachments": {
+    "bag-belts": {
+      "max_rest_centroid_mm": 25.395,
+      "peak_new_tri_pairs": 95,
+      "frame": 34
+    },
+    "padR-sleeveR": {
+      "max_rest_centroid_mm": 10.436,
+      "peak_new_tri_pairs": 1,
+      "frame": 4
+    },
+    "belts-skirt": {
+      "max_rest_centroid_mm": 16.814,
+      "peak_new_tri_pairs": 3,
+      "frame": 113
+    },
+    "chest-neck": {
+      "max_rest_centroid_mm": 7.062,
+      "peak_new_tri_pairs": 2,
+      "frame": 51
+    },
+    "padL-sleeveL": {
+      "max_rest_centroid_mm": 10.436,
+      "peak_new_tri_pairs": 1,
+      "frame": 53
+    }
+  },
+  "internal": {
+    "Hair-Hair": {
+      "max_rest_centroid_mm": 32.634,
+      "peak_new_tri_pairs": 107,
+      "frame": 95
+    },
+    "sleeveR-sleeveR": {
+      "max_rest_centroid_mm": 26.82,
+      "peak_new_tri_pairs": 19,
+      "frame": 62
+    },
+    "chest-chest": {
+      "max_rest_centroid_mm": 27.117,
+      "peak_new_tri_pairs": 22,
+      "frame": 35
+    },
+    "sleeveL-sleeveL": {
+      "max_rest_centroid_mm": 27.147,
+      "peak_new_tri_pairs": 29,
+      "frame": 31
+    },
+    "skirt-skirt": {
+      "max_rest_centroid_mm": 11.928,
+      "peak_new_tri_pairs": 12,
+      "frame": 33
+    },
+    "handR-handR": {
+      "max_rest_centroid_mm": 5.883,
+      "peak_new_tri_pairs": 5,
+      "frame": 109
+    },
+    "handL-handL": {
+      "max_rest_centroid_mm": 3.451,
+      "peak_new_tri_pairs": 3,
+      "frame": 78
+    }
+  },
+  "unmatched": {},
+  "frames_with_cross": [],
+  "rest_intersections": 5942,
+  "rest_topology_differences": 0
+}

@@ -1,0 +1,100 @@
+{
+  "frames": 121,
+  "bones": 170,
+  "drivers": 167,
+  "mesh": {
+    "Body": {
+      "quads": 15000,
+      "vertices": 16488,
+      "max_influences": 4,
+      "packed": true
+    },
+    "Hair": {
+      "quads": 15000,
+      "vertices": 15373,
+      "max_influences": 4,
+      "packed": true
+    },
+    "Head": {
+      "quads": 15000,
+      "vertices": 15359,
+      "max_influences": 1,
+      "packed": true
+    }
+  },
+  "neck_gap_mm": 0.0,
+  "cross": {},
+  "attachments": {
+    "padL-sleeveL": {
+      "max_rest_centroid_mm": 10.436,
+      "peak_new_tri_pairs": 1,
+      "frame": 3
+    },
+    "padR-sleeveR": {
+      "max_rest_centroid_mm": 10.436,
+      "peak_new_tri_pairs": 1,
+      "frame": 3
+    },
+    "bag-belts": {
+      "max_rest_centroid_mm": 25.395,
+      "peak_new_tri_pairs": 96,
+      "frame": 75
+    },
+    "belts-skirt": {
+      "max_rest_centroid_mm": 16.814,
+      "peak_new_tri_pairs": 3,
+      "frame": 102
+    },
+    "chest-neck": {
+      "max_rest_centroid_mm": 5.076,
+      "peak_new_tri_pairs": 1,
+      "frame": 96
+    },
+    "garterL-legL": {
+      "max_rest_centroid_mm": 17.64,
+      "peak_new_tri_pairs": 1,
+      "frame": 87
+    }
+  },
+  "internal": {
+    "sleeveL-sleeveL": {
+      "max_rest_centroid_mm": 26.961,
+      "peak_new_tri_pairs": 29,
+      "frame": 8
+    },
+    "sleeveR-sleeveR": {
+      "max_rest_centroid_mm": 26.82,
+      "peak_new_tri_pairs": 22,
+      "frame": 114
+    },
+    "Hair-Hair": {
+      "max_rest_centroid_mm": 27.603,
+      "peak_new_tri_pairs": 38,
+      "frame": 18
+    },
+    "chest-chest": {
+      "max_rest_centroid_mm": 14.776,
+      "peak_new_tri_pairs": 9,
+      "frame": 114
+    },
+    "handR-handR": {
+      "max_rest_centroid_mm": 5.362,
+      "peak_new_tri_pairs": 5,
+      "frame": 104
+    },
+    "skirt-skirt": {
+      "max_rest_centroid_mm": 21.495,
+      "peak_new_tri_pairs": 14,
+      "frame": 93
+    },
+    "handL-handL": {
+      "max_rest_centroid_mm": 3.451,
+      "peak_new_tri_pairs": 3,
+      "frame": 68
+    }
+  },
+  "unmatched": {},
+  "frames_with_cross": [],
+  "rest_intersections": 5942,
+  "rest_topology_differences": 0
+}

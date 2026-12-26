@@ -1,0 +1,14 @@
+00:00.302  blend            | Read blend: "/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig-fit/Pose Test.blend"
+live nstride 1 {}
+live nstride 16 {}
+live nstride 31 {}
+live nstride 46 {}
+live nstride 61 {}
+live nstride 76 {}
+live nstride 91 {}
+live nstride 106 {}
+live nstride 121 {}
+Done nstride 0 frames failed. 0.0
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:21)
+
+Blender quit

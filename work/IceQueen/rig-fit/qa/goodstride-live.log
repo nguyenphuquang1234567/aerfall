@@ -1,0 +1,14 @@
+00:00.289  blend            | Read blend: "/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig-fit/Pose Test.blend"
+live goodstride 1 {}
+live goodstride 16 {}
+live goodstride 31 {}
+live goodstride 46 {}
+live goodstride 61 {}
+live goodstride 76 {}
+live goodstride 91 {}
+live goodstride 106 {}
+live goodstride 121 {}
+Done goodstride 0 frames failed. 0.0
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:21)
+
+Blender quit

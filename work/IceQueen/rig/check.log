@@ -1,0 +1,22 @@
+FBX version: 7400
+IceQueen-Rig-NoHair.fbx 159
+Body 16488 15000 113 True [('IceQueen_Body.png', (4096, 4096))]
+Head 15359 15000 1 True [('IceQueen_Head.png', (4096, 4096))]
+FBX version: 7400
+IceQueen-Rig.fbx 159
+Head 15359 15000 1 True [('IceQueen_Head.png', (4096, 4096))]
+Hair 15373 15000 42 True [('IceQueen_Hair.png', (4096, 4096))]
+Body 16488 15000 113 True [('IceQueen_Body.png', (4096, 4096))]
+15:28:45 | INFO: Data are loaded, start creating Blender stuff
+15:28:45 | INFO: Blender create Mesh node Body
+15:28:45 | INFO: Blender create Mesh node Hair
+15:28:45 | INFO: Blender create Mesh node Head
+15:28:45 | INFO: glTF import finished in 0.21s
+IceQueen-Rig.glb 159
+Body 25061 30000 159 True [('IceQueen_Body', (4096, 4096))]
+Hair 24072 30000 159 True [('IceQueen_Hair', (4096, 4096))]
+Head 19324 30000 159 True [('IceQueen_Head', (4096, 4096))]
+other Icosphere 80
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:21)
+
+Blender quit

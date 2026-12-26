@@ -1,0 +1,28 @@
+00:00.221  blend            | Read blend: "/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/physics/cache/base.blend"
+find_node_operation: Failed for (RIGIDBODY_REBUILD, '')
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:21)
+--------------------------------------------------------------------
+Failed to add relation "Animation -> Rigid Body"
+Could not find op_to: OperationKey(type: TRANSFORM, component name: '', operation code: RIGIDBODY_REBUILD)
+
+Trace:
+
+Depth    Type                     Name
+-----    ----                     ----
+1        Object                   Breeze
+
+frame 1 constraint err 0.0002 max mm 0.0
+CHECK pose.bones["Hair0.3"].constraints["Hair inertia"].influence min(1.0,amount*0.24000) ["Hair motion"] IceQueen_Rig 0.0
+TEST (-0.02465031109750271, 0.35673412680625916, 0.9221818447113037) [-0.02509352  0.35721153  0.92230844] [('Authored pose', 1.0, True, 0.0), ('Hair inertia', 0.0, True, 0.0)] False [False, False, False, False, False]
+frame 61 constraint err 57.2516 max mm 0.0
+frame 121 constraint err 115.6379 max mm 0.0
+frame 181 constraint err 11.1892 max mm 0.0
+frame 241 constraint err 40.82 max mm 0.0
+Hair0.5 mm ranges [0. 0. 0.] [0. 0. 0.] loop offset [0. 0. 0.]
+Hair3.5 mm ranges [0. 0. 0.] [0. 0. 0.] loop offset [0. 0. 0.]
+Skirt05.5 mm ranges [0. 0. 0.] [0. 0. 0.] loop offset [0. 0. 0.]
+RightSleeve4 mm ranges [0. 0. 0.] [0. 0. 0.] loop offset [0. 0. 0.]
+LeftSleeve4 mm ranges [0. 0. 0.] [0. 0. 0.] loop offset [0. 0. 0.]
+LeftLock3 mm ranges [0. 0. 0.] [0. 0. 0.] loop offset [0. 0. 0.]
+
+Blender quit

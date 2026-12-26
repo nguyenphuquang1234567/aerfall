@@ -1,0 +1,27 @@
+{
+  "frames": 241,
+  "frame_start": 481,
+  "cross": {},
+  "frames_with_cross": [],
+  "max_neck_gap_mm": 0.0,
+  "max_other": {
+    "bag-belts": 14,
+    "chest-neck": 15,
+    "belts-skirt": 4
+  },
+  "max_internal": {
+    "belts-belts": 25,
+    "Hair-Hair": 28,
+    "chest-chest": 4,
+    "handR-handR": 2,
+    "Head-Head": 5,
+    "sleeveL-sleeveL": 21,
+    "handL-handL": 11,
+    "sleeveR-sleeveR": 4,
+    "skirt-skirt": 2
+  },
+  "first_frame_nonadjacent_contacts": 5922,
+  "max_ankle_drift_mm": 0.0881885028846617,
+  "max_loop_error_mm": 0.047468822449445724,
+  "max_boundary_speed_delta_mm_per_frame": 0.06428921967744827
+}

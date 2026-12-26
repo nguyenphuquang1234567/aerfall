@@ -1,0 +1,14 @@
+00:00.241  blend            | Read blend: "/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/physics/Ice Queen - Dynamics.blend"
+surface 1 Counter()
+surface 31 Counter()
+surface 61 Counter()
+surface 91 Counter()
+surface 121 Counter()
+surface 151 Counter()
+surface 181 Counter()
+surface 211 Counter()
+surface 241 Counter()
+Result hsim 0 loop error mm 0.047468822449445724 feet 0.0881885028846617
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:21)
+
+Blender quit

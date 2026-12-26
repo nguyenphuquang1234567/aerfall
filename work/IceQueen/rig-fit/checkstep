@@ -1,0 +1,8 @@
+#!/bin/zsh
+set -e
+tag=$1
+py=/tmp/iceq-01a2b334-color/bin/python
+cp src/refine.py src/$tag.py
+zsh save
+zsh stress $tag reach
+zsh snap ${tag}reach 90-frontR 90-underR 90-all 90-backR >qa/snap.log

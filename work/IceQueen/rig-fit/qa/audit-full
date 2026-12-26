@@ -1,0 +1,3 @@
+B=/Applications/Blender.app/Contents/MacOS/Blender
+py=/tmp/iceq-01a2b334-color/bin/python
+"$B" -b --factory-startup --python-exit-code 1 -P src/audit.py -- $1 >qa/$1-audit.log && $py src/analyze.py $1

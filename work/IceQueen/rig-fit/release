@@ -1,0 +1,7 @@
+#!/bin/zsh
+set -e
+B=/Applications/Blender.app/Contents/MacOS/Blender
+"$B" -b --factory-startup --python-exit-code 1 'Ice Queen Fit.blend' -P ../rig/localcheck.py -- --armature IceQueen_Rig --profile game >qa/rigcheck.log 2>&1
+"$B" -b --factory-startup --python-exit-code 1 "Ice Queen Fit.blend" -P src/outputs.py -- static >qa/export.log 2>&1 || { tail -16 qa/export.log;exit 1; }
+"$B" -b --factory-startup --python-exit-code 1 "Pose Test.blend" -P src/outputs.py -- bake >qa/bake.log 2>&1 || { tail -16 qa/bake.log;exit 1; }
+"$B" -b --factory-startup --python-exit-code 1 "Pose Test.blend" -P src/outputs.py -- actions >qa/actions.log 2>&1 || { tail -16 qa/actions.log;exit 1; }

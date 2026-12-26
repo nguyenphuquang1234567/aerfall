@@ -1,0 +1,8 @@
+#!/bin/zsh
+set -e
+tag=$1
+cp src/refine.py src/$tag.py
+zsh run $tag {0..120..5}
+py=/tmp/iceq-01a2b334-color/bin/python
+$py src/analyze.py $tag
+$py src/detail.py $tag 90

@@ -1,0 +1,20 @@
+00:00.243  blend            | Read blend: "/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/Ice Queen Rig.blend"
+00:01.069  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/pose1_0.png'
+00:01.124  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/pose1_65.png'
+00:01.239  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/pose2_0.png'
+00:01.287  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/pose2_65.png'
+00:01.405  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/pose3_0.png'
+00:01.454  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/rig/pose3_65.png'
+follow -3.6507845635469494e-09
+1 Body [1.   1.11 1.97] [[-0.14, -0.015, 1.384], [0.14, -0.015, 1.384], [-0.132, 0.009, 1.395]]
+1 Hair [1.03 1.05 1.13] [[0.069, 0.007, 1.461], [0.118, 0.038, 1.421], [0.109, 0.027, 1.447]]
+follow -0.7866738438606262
+2 Body [1.18 1.95 3.3 ] [[-0.027, -0.142, 0.861], [-0.059, -0.124, 0.888], [0.017, 0.015, 0.901]]
+2 Hair [1.04 1.08 1.2 ] [[-0.053, 0.009, 1.452], [-0.134, 0.07, 1.386], [-0.058, 0.012, 1.456]]
+follow -1.1630035638809204
+3 Body [1.26 2.34 3.91] [[0.16, -0.015, 0.848], [0.159, -0.026, 0.848], [0.197, -0.122, 0.71]]
+3 Hair [1.05 1.1  1.25] [[0.069, 0.007, 1.461], [0.118, 0.038, 1.421], [0.109, 0.027, 1.447]]
+Info: Saved as "Pose Test.blend"
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:21)
+
+Blender quit

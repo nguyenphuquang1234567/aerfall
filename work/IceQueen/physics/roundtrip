@@ -1,0 +1,6 @@
+set -e
+B=/Applications/Blender.app/Contents/MacOS/Blender
+for ext in fbx glb;do
+ "$B" -b -t 4 --factory-startup --python-exit-code 1 -P src/importcheck.py -- "$PWD/IceQueen-Gentle.$ext" >qa/check-$ext.log 2>&1 || { tail -14 qa/check-$ext.log;exit 1; }
+ grep Reimported qa/check-$ext.log
+done

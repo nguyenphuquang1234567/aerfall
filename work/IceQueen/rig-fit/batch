@@ -1,0 +1,8 @@
+#!/bin/zsh
+set -e
+tag=$1
+py=/tmp/iceq-01a2b334-color/bin/python
+zsh try $tag
+$py src/stretch.py $tag
+zsh save
+zsh stress $tag mirror stride reach
