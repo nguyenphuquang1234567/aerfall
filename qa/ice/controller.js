@@ -5,15 +5,21 @@ export function evade(g) {
   if (!a || f.cueing) return { x: 0, z: 0, stop: 0.24 }
   const markers = a.spots.filter((m) => m.i === a.fired)
   function danger(x, z) {
-    const safe = markers[0]?.safe
-    const margin = safe ? -0.42 : 0.43
-    const hit = markers.some((m) => {
+    const margin = 0.43
+    return markers.some((m) => {
+      if (m.count) {
+        const r = Math.hypot(x - m.x, z - m.z)
+        const phase = (Math.atan2(x - m.x, z - m.z) - m.yaw - m.twist * r) * m.count
+        return (
+          (Math.abs(Math.atan2(Math.sin(phase), Math.cos(phase))) / m.count - m.half) * r <
+          Math.min(0.45, 0.18 * r)
+        )
+      }
       const y = (x - m.x) * m.s + (z - m.z) * m.c
-      const u = ((x - m.x) * m.c - (z - m.z) * m.s - (m.bend || 0) * y * y) / (m.w + margin)
-      const v = ((x - m.x) * m.s + (z - m.z) * m.c) / (m.h + margin)
+      const u = ((x - m.x) * m.c - (z - m.z) * m.s) / (m.w + margin)
+      const v = y / (m.h + margin)
       return m.box ? Math.max(Math.abs(u), Math.abs(v)) <= 1 : u * u + v * v <= 1
     })
-    return safe ? !hit : hit
   }
   if (!danger(f.x, f.z)) return { x: 0, z: 0, stop: 0.19 }
   let best = Infinity,

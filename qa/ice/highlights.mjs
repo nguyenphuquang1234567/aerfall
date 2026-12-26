@@ -101,38 +101,29 @@ for (const { name, start, length } of takes) {
   ])
   parts.push("file '" + name + ".mp4'")
 }
-fs.writeFileSync(dir + 'takes.txt', parts.join('\n'))
-execFileSync('ffmpeg', [
-  '-loglevel',
-  'error',
-  '-y',
-  '-f',
-  'concat',
-  '-safe',
-  '0',
-  '-i',
-  dir + 'takes.txt',
-  '-c',
-  'copy',
-  '-movflags',
-  '+faststart',
-  'Aerfall-Ice-Queen-Six.mp4',
-])
-
-fs.writeFileSync(dir + 'duo.txt', parts.slice(-2).join('\n'))
-execFileSync('ffmpeg', [
-  '-loglevel',
-  'error',
-  '-y',
-  '-f',
-  'concat',
-  '-safe',
-  '0',
-  '-i',
-  dir + 'duo.txt',
-  '-c',
-  'copy',
-  '-movflags',
-  '+faststart',
-  'Aerfall-Ice-Queen-Ultimates.mp4',
-])
+function assemble(list, destination, sources) {
+  fs.writeFileSync(dir + list, sources.join('\n'))
+  execFileSync('ffmpeg', [
+    '-loglevel',
+    'error',
+    '-y',
+    '-f',
+    'concat',
+    '-safe',
+    '0',
+    '-i',
+    dir + list,
+    '-c',
+    'copy',
+    '-movflags',
+    '+faststart',
+    'Aerfall-Ice-Queen-' + destination + '.mp4',
+  ])
+}
+assemble('takes.txt', 'Six', parts)
+assemble('duo.txt', 'Ultimates', parts.slice(-2))
+assemble(
+  'winter.txt',
+  'Winter',
+  ['ballet', 'midnight', 'calve'].map((name) => parts[keys.indexOf(name)]),
+)

@@ -52,7 +52,7 @@ float cloud(vec2 p){
 float sq(float x){return x*x;}
 vec3 sky(vec3 d){
  float y=max(.001,d.y);
- vec3 hor=mix(vec3(.22,.52,.71),vec3(.11,.18,.41),night)+gilded*vec3(.41,.108,.035);
+ vec3 hor=mix(vec3(.22,.52,.71),vec3(.11,.18,.41),night)+gilded*vec3(.31,.066,.284);
  vec3 col=mix(hor,vec3(.011,.034,.126),smoothstep(-.06,.32,y));
  col=mix(col,vec3(.002,.006,.03),smoothstep(.24,.8,y));
  float az=atan(d.x,-d.z);
@@ -90,9 +90,9 @@ export function lake(scene, touch) {
     offset: { value: new T.Vector2() },
     light: { value: new T.Vector4() },
     warn: { value: [new T.Vector4(), new T.Vector4(), new T.Vector4()] },
-    bend: { value: new T.Vector3() },
-    tiles: { value: new T.Vector4() },
-    scars: { value: Array.from({ length: 5 }, () => new T.Vector3()) },
+    fan: { value: new T.Vector4() },
+    mode: { value: 0 },
+    scars: { value: Array.from({ length: 6 }, () => new T.Vector4()) },
     bounds: { value: [new T.Vector4(), new T.Vector4(), new T.Vector4()] },
   }
   function layer(geo, fs) {
@@ -118,7 +118,7 @@ export function lake(scene, touch) {
   float l=h(floor(star)),r=length(fract(star)-.5);
   c+=(.45+.55*sq(sin(hour+733.*l)))*smoothstep(.97,1.,l)*exp(-r*16.)*vec3(2.,3.,4.);
   float dis=length(d-m);
-  vec3 moon=mix(vec3(.51,.86,1.),vec3(1.,.45,.14),gilded);
+  vec3 moon=mix(vec3(.51,.86,1.),vec3(1.,.53,.85),gilded);
   c+=moon*(.28*exp(-dis*4.)+1.48*exp(-11.*dis));
   c+=moon*(1.-smoothstep(.082,.083,dis))*(.59+cloud(d.xy*59.)*1.5);
   gl_FragColor=vec4(c,1.);
@@ -196,7 +196,7 @@ export function lake(scene, touch) {
  frost+=vec3(.17,.45,.55)*pow(max(.0,1.-abs(n.y)),6.)*pow(strata,4.)*1.56;
  vec3 c=mix(frost,vec3(.246,.386,.66),smoothstep(13.,69.,d)*.81);
  c+=vec3(.08,.21,.32)*exp(-max(0.,wp.y)*.51)*(.79+strata*.46);
- gl_FragColor=vec4(c*(1.-.74*night)+vec3(.36,.078,.02)*gilded*b+flare*.094,1.);
+ gl_FragColor=vec4(c*(1.-.74*night)+vec3(.18,.054,.19)*gilded*b+flare*.094,1.);
  }`,
   )
   mountains.material.vertexColors = true
@@ -205,8 +205,8 @@ export function lake(scene, touch) {
   layer(
     new T.CircleGeometry(79, 140).rotateX(-Math.PI / 2),
     `
- uniform vec4 contacts,light,warn[3],bounds[3],tiles;
- uniform vec3 bend,scars[5];
+ uniform vec4 contacts,light,warn[3],bounds[3],fan,scars[6];
+ uniform float mode;
  void main(){
  vec2 p=local.xz;float r=length(p);
  vec3 V=normalize(cameraPosition-wp+vec3(1.e-5));
@@ -229,55 +229,86 @@ export function lake(scene, touch) {
  c+=vec3(.16,.26,.35)*smoothstep(14.,22.,r);
  c*=1.-.65*exp(-dot(p-contacts.xy,p-contacts.xy)*3.)-.32*exp(-dot(p-contacts.zw,p-contacts.zw)*4.);
  c+=mix(vec3(.08,.75,1.),vec3(1.,.29,.09),gilded)*light.z*exp(-length(p-light.xy)*.51)*(.2+tex.b);
- if(gilded>.001 && r<13.5){
-   vec2 grid=mat2(tiles.z,tiles.w,-tiles.w,tiles.z)*(p-tiles.xy)/4.8+.5;
-   vec2 cell=abs(fract(grid)-.5);
-   float edge=max(cell.x,cell.y), filigree=abs(cell.x-cell.y);
-   float trim=exp(-abs(edge-.436)*163.)+.52*exp(-abs(edge-.407)*265.);
-   float line=exp(-filigree*110.)*.3+exp(-abs(cell.x+cell.y-.424)*116.);
-   float pane=smoothstep(.03,.43,edge);
-   float shade=h(floor(grid));
-   float chasm=smoothstep(.445,.5,edge);
-   vec3 glass=mix(vec3(.035,.012,.093),vec3(.084,.16,.37),shade)*(.44+pane+fog*.75);
-   glass+=vec3(.9,.47,.21)*(.18*line+.24*trim+.081*powder);
-   glass+=vec3(.17,.25,.85)*(seam+line*.047);
-   c=mix(c,mix(.24*c+glass,vec3(.005,.001,.018),chasm),gilded);
-   for(int j=0;j<5;j++){
-     vec3 scar=scars[j];
-     if(scar.z<=0.)continue;
-     vec2 at=mat2(tiles.z,tiles.w,-tiles.w,tiles.z)*(p-scar.xy);
-     float edge=max(abs(at.x),abs(at.y));
-     float age=scar.z;
-     float cut=(1.-smoothstep(2.1,2.42,edge+.13*tex.a)) * smoothstep(.0,.26,age);
-     vec2 uv=(p-scar.xy)*(.26-.13*smoothstep(.0,1.34,age));
-     float fracture=texture2D(frost,uv).r;
-     vec3 voidIce=vec3(.006,.003,.023)+pow(max(.0001,1.-fracture),4.)*vec3(.16,.45,.76)*(.36+tex.g);
-     voidIce+=vec3(.38,.15,.57)*exp(-age*4.)*smoothstep(.31,1.,grain.a);
-     c=mix(c,voidIce,cut*gilded);
-   }
+ if(gilded>.001){
+    // A night reflection with mottled petals trapped beneath the surface.
+    vec3 dusk=vec3(.012,.005,.047)+vec3(.135,.026,.13)*fog*fog+vec3(.043,.054,.15)*powder;
+    float speckle=pow(max(.0001,grain.a),8.)*smoothstep(.55,.96,grain.b);
+    dusk+=vec3(1.,.46,.73)*speckle;
+    c=mix(c,c*.51+dusk,gilded);
  }
- bool shelter=bounds[0].w<-.5 && bounds[0].z>.0;
- if(shelter && r<13.5)c=c*.57+vec3(.43,.016,.069)*(.62+.5*tex.g+seam+.27*powder)*(.41+.36*bounds[0].z);
+ if(mode>1.5 && mode<2.5 && r<13.5){
+    for(int j=0;j<6;j++){
+      vec4 scar=scars[j];
+      if(scar.z<=0.)continue;
+      vec2 w=(p-scar.xy)/scar.w;
+      float k=length(w)+.21*grain.b+.14*tex.g;
+      float age=scar.z;
+      float cover=smoothstep(.0,.14,age)*(1.-smoothstep(.83,1.03,k))*(1.-smoothstep(.79,2.54,age));
+      vec3 crack=vec3(.001,.013,.033)+vec3(.07,.69,.98)*(sq(k)*.29+seam+.56*line);
+      c=mix(c,crack,cover);
+    }
+ }
+ if(mode>2.5 && r<13.5 && fan.x>0.){
+    // The hot edge is the very same polar half-angle as petalDistance.
+    vec2 rel=p-contacts.xy;
+    float l=length(rel);
+    float phase=(atan(rel.x+.00001,rel.y)-fan.y-fan.z*l)*fan.x;
+    float arc=abs(atan(sin(phase),cos(phase)))/fan.w;
+    float edge=(arc-1.)*l*fan.w/fan.x;
+    float t=bounds[0].z;
+    float strike=fan.x>7.5?1.:.0;
+    float aa=max(fwidth(edge),.021);
+    float fill=1.-smoothstep(-aa,aa,edge);
+    float growth=smoothstep(-.22,.09,t-.67*l/13.);
+    float spine=exp(-arc*34.);
+    float vein=abs(fract(l*1.14-arc*.92+sin(arc*2.)*.23+.16*tex.g)-.5);
+    float curls=exp(-vein*33.)*sin(clamp(arc,0.,1.)*3.14159);
+    float blade=exp(-abs(edge+.19+.12*sin(l*1.34))*25.);
+    float stress=smoothstep(.69,.97,t);
+    vec3 silk=mix(vec3(.16,.004,.048),vec3(.59,.044,.14),growth*(.29+.58*tex.g+.16*stress));
+    silk+=vec3(.64,.22,.34)*(.49*curls+.36*spine+.27*blade+seam*.53+powder*.061)*growth;
+    silk+=vec3(.29,.044,.051)*stress*sq(arc)*fill;
+    float force=1.-smoothstep(1.01,1.35,t);
+    c=mix(c,silk+vec3(.23,.061,.18)*fog,.86*fill*force);
+    c+=vec3(1.46,.42,.26)*exp(-abs(edge)*19.)*(.51+.32*growth+.11*strike)*force;
+    c+=vec3(.85,.46,.65)*smoothstep(.97,1.02,t)*force*fill*(line+.54*spine+.24*grain.b);
+ }
  for(int i=0;i<3;i++){
    vec4 b=bounds[i],w=warn[i];
-   if(b.z<=0.||r>13.5)continue;
-   vec2 q=mat2(w.z,w.w,-w.w,w.z)*(p-w.xy);
-   q.x-=bend[i]*q.y*q.y;
-   q/=b.xy;
+   if(b.z<=0.||r>13.5||mode>2.5)continue;
+   vec2 q=mat2(w.z,w.w,-w.w,w.z)*(p-w.xy)/b.xy;
    float dist=abs(b.w)>.5?max(abs(q.x),abs(q.y)):length(q);
    float aa=max(.003,fwidth(dist));
    float mask=1.-smoothstep(1.-aa,1.+aa,dist);
    float fill=smoothstep(.04,.25,b.z-fog*.26-(1.-dist)*.57);
    float rim=exp(-abs(dist-1.)*34.);
+   if(mode>1.5){
+     // Translucent underside of the jaws, closing teeth and jagged sea ice.
+     float angle=atan(q.x+.00001,q.y);
+     float bite=smoothstep(.07,.95,b.z);
+     float d=dist+.042*(grain.g-.5)+.04*(tex.b-.5);
+     float f=abs(fract(4.*angle+.017*float(i))-.5);
+     float enamel=(1.-smoothstep(.015,.048,abs(f-.23)))*smoothstep(.61,.84,d);
+     float teeth=smoothstep(.0,.045,d-.97+(.51-f)*bite*.61);
+     float fissure=pow(max(.0001,1.-splinter),6.)+.5*seam;
+     vec3 pool=mix(vec3(.077,.002,.045),vec3(.41,.004,.042),.45*fog+.35*bite);
+     pool+=vec3(.52,.077,.028)*(fissure+.34*teeth+.22*sq(d)+.19*enamel);
+     pool+=vec3(.83,.26,.098)*smoothstep(.8,1.,bite)*teeth;
+     c=mix(c,pool,mask*.89);
+     c+=vec3(1.49,.47,.16)*rim*(.6+.38*bite);
+     continue;
+   }
+   if(mode>.5){
+     float crack=abs(q.x+.15*(tex.g-.45)+.09*sin(q.y*21.));
+     float ice=.62*seam+.61*line+.27*sq(1.-splinter);
+     vec3 rock=vec3(.19,.008,.039)+vec3(.68,.095,.048)*(ice+.31*fill+.26*abs(q.x));
+     rock+=vec3(1.83,.44,.076)*exp(-crack*28.)*fill;
+     c=mix(c,rock,.81*mask);
+     c+=vec3(1.53,.53,.19)*rim*.74;
+     continue;
+   }
    float frostTip=pow(max(1.-splinter,0.),4.)*.81+seam*.52;
    vec3 coral=mix(vec3(.39,.012,.07),vec3(1.21,.116,.064),fill*.76);
-   if(shelter){
-      c=mix(c,vec3(.007,.41,.81)*(.79+frostTip)+vec3(.19,.94,1.18)*(frostTip+rim),mask);
-      float marquetry=abs(abs(q.x)-abs(q.y));
-      c+=mask*vec3(.34,.84,.85)*(.87*exp(-marquetry*37.)+.71*exp(-abs(dist-.81)*75.));
-      c+=rim*vec3(.17,1.4,1.5);
-      continue;
-   }
    c=mix(c,coral*(.47+.58*tex.b+.15*powder)+vec3(1.7,.36,.17)*(frostTip+rim+fill*.22),mask*.88);
    c+=rim*vec3(1.8,.77,.26)*(.66+.51*fill);
  }
@@ -303,24 +334,31 @@ export function lake(scene, touch) {
     let j = 0
     for (const b of u.bounds.value) b.z = 0
     const a = f.cast
-    if (a?.id === 'midnight') {
-      for (const scar of u.scars.value) scar.z = 0
-      let broken = 0
-      for (const m of a.spots) if (m.safe) u.scars.value[broken++].set(m.fromX, m.fromZ, a.t - m.time)
-      const angle = a.yaw + Math.PI * 0.25
-      u.tiles.value.set(a.anchorX, a.anchorZ, cos(angle), sin(angle))
-    } else u.tiles.value.set(0, 0, 1, 0)
+    u.mode.value = cutaway
+      ? 0
+      : a?.id === 'calve'
+        ? 1
+        : a?.id === 'ballet'
+          ? 2
+          : a?.id === 'midnight'
+            ? 3
+            : 0
+    u.fan.value.x = 0
+    for (const scar of u.scars.value) scar.z = 0
     if (a && !cutaway)
       for (const m of a.spots) {
+        if (m.bite) u.scars.value[m.i].set(m.x, m.z, a.t - m.time, m.w)
+        const age = (a.t - m.start) / (m.time - m.start)
+        if (m.count) {
+          if (age < 1.36) {
+            u.fan.value.set(m.count, m.yaw, m.twist, m.half * m.count)
+            u.bounds.value[0].z = age
+          }
+          continue
+        }
         if (a.t >= m.time || j >= 3) continue
-        u.bend.value.setComponent(j, m.bend || 0)
         u.warn.value[j].set(m.x, m.z, m.c, m.s)
-        u.bounds.value[j++].set(
-          m.w,
-          m.h,
-          0.005 + (a.t - m.start) / (m.time - m.start),
-          m.safe ? -1 : m.box ? 1 : 0,
-        )
+        u.bounds.value[j++].set(m.w, m.h, 0.005 + age, m.box ? 1 : 0)
       }
   }
   return { root, u, update }

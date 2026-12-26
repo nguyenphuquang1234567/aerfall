@@ -1,6 +1,6 @@
 import * as T from 'three'
-// Projected billboards for only the soft elements. Facets, splinters, talons,
-// petals, pinions and towers are depth-writing volumes in the opaque pass.
+// Projected billboards are reserved for the soft spray, mist and highlights.
+// The sculpted summons write depth and sample the opaque scene separately.
 export function spray(root, pipe, u) {
   const max = pipe.touch ? 630 : 1840
   const geom = new T.InstancedBufferGeometry().copy(new T.PlaneGeometry(2, 2))

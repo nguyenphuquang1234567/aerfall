@@ -150,7 +150,7 @@ for (const mobile of [false, true]) {
         whitePixels: white / count,
       }
       assert.ok(data.metrics[key].sigma > 15 && white / count < 0.1)
-      if (id === 'ballet' || id === 'midnight') {
+      if (id === 'calve' || id === 'ballet' || id === 'midnight') {
         await p.evaluate(() => {
           qa.pipe.bloom.value = 0
           qa.frame(0)

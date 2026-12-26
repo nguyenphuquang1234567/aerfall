@@ -158,7 +158,10 @@ export function director(camera) {
       // Settle on the cast's bearing before the first warning. Preserve manual look.
       const printing =
         (field?.cast?.id === 'alibi' && field.cast.t < execution) ||
-        ((field?.athy || field?.ice) && field.cast?.ultimate && field.cast.t < field.cast.length - 1.5)
+        (field?.athy && field.cast?.ultimate && field.cast.t < field.cast.length - 1.5) ||
+        // Keep lock-on from swinging through a summon during its last impact.
+        // Manual look still goes through. Return control as the summon dissolves.
+        (field?.ice && field.cast?.ultimate && field.cast.t < field.cast.length - 0.54)
       if (field?.cueing && (printing || (!reduced && !locked)) && clock >= manualUntil)
         yaw = turn(yaw, field.cast.yaw, 1 - Math.exp(-dt * 6))
       if (field?.curtainCall && manualUntil - clock > 1.02) field.cast.skipBow = true

@@ -68,31 +68,43 @@ export function iceLake(scene, assets, effects, pipe) {
         const court = a.id === 'midnight',
           intro = a.tells[0]
         const pulse = gate(t, 9.54, 10.36, 10.93, 11.89)
-        const land = court && a.marked === a.beats.length ? a.spots.at(-1) : null
-        const frame = land ? 0.36 * gate(t, 9.6, 10.38, 10.94, 11.74) : 0
-        const X = g.x * 0.78 + frame * ((land?.x ?? f.ox) - f.ox - g.x),
-          Z = g.z * 0.78 + frame * ((land?.z ?? f.oz) - f.oz - g.z)
+        const X = g.x * 0.72,
+          Z = g.z * 0.72
         const distance =
-          (small ? min(31, 14 / c.aspect) : court ? 15.28 : 14.1) +
-          max(0, g.distance - 7) * 0.37 +
-          1.3 * pulse
-        const y = (court ? 8.45 : 7.96) + 0.24 * max(0, g.distance - 7) + 1.13 * pulse
-        shot(X + sin(cam.yaw) * distance, y, Z + cos(cam.yaw) * distance, X, 2.41, Z, small ? 62 : 53, k)
+          (small ? min(31, 15 / c.aspect) : court ? 15.3 : 15.58) +
+          max(0, g.distance - 7) * 0.39 +
+          1.03 * pulse
+        const y = (court ? 8.23 : 8.32) + 0.24 * max(0, g.distance - 7) + 0.94 * pulse
+        shot(
+          X + sin(cam.yaw) * distance,
+          y,
+          Z + cos(cam.yaw) * distance,
+          X,
+          court ? 3.37 : 2.85 + 0.67 * pulse,
+          Z,
+          small ? 64 : 55,
+          k,
+        )
         if (!reduced && t < intro) {
           const h = boss.face,
             hand = boss.left
           const drift = court ? -0.88 + 0.61 * t : 0.49 - 0.28 * t
-          const reveal = s(0.62, intro - 0.36, t)
-          const reach = lerp(court ? 1.44 : 1.43, court ? 10.27 : 9.57, reveal)
+          const reveal = s(court ? 0.62 : 0.39, intro - 0.36, t)
+          const reach = lerp(court ? 1.44 : 1.58, court ? 12.34 : 13.91, reveal)
           const swing = a.yaw + drift * (1 - reveal)
           shot(
             h.x * (1 - reveal) + reach * sin(swing),
-            lerp(h.y + (court ? -0.34 + 0.34 * t : -0.15), court ? 0.88 : 1.53, reveal),
+            lerp(
+              h.y + (court ? -0.34 + 0.34 * t : -0.15 + 0.61 * s(0.39, 0.94, t)),
+              court ? 1.24 : 2.83,
+              reveal,
+            ),
             h.z * (1 - reveal) + reach * cos(swing),
             lerp(h.x, hand.x, 0.31) * (1 - reveal),
-            lerp(lerp(h.y, hand.y, 0.31), court ? 5.11 : 3.06, reveal),
+            lerp(lerp(h.y, hand.y, 0.31), court ? 4.51 : 3.48, reveal) +
+              (court ? 0 : 0.56 * gate(t, 0.42, 0.82, 0.91, 1.34)),
             lerp(h.z, hand.z, 0.31) * (1 - reveal),
-            lerp(42, court ? 62 : 49, reveal),
+            lerp(42, court ? 59 : 51, reveal),
             1 - s(intro - 0.56, intro, t),
           )
         }

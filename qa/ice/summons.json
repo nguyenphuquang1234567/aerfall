@@ -1,0 +1,83 @@
+[
+  {
+    "id": "calve",
+    "ox": 0,
+    "oz": 0,
+    "bearing": 0,
+    "r": 6,
+    "matched": 3,
+    "maxError": 0
+  },
+  {
+    "id": "ballet",
+    "ox": 0,
+    "oz": 0,
+    "bearing": 0,
+    "r": 6,
+    "matched": 13,
+    "maxError": 4.275802857080419e-8
+  },
+  {
+    "id": "midnight",
+    "ox": 0,
+    "oz": 0,
+    "bearing": 0,
+    "r": 6,
+    "matched": 30,
+    "maxError": 2.2962610698087875e-7
+  },
+  {
+    "id": "calve",
+    "ox": 1.45,
+    "oz": -0.78,
+    "bearing": 1.42,
+    "r": 10.71,
+    "matched": 3,
+    "maxError": 0
+  },
+  {
+    "id": "ballet",
+    "ox": 1.45,
+    "oz": -0.78,
+    "bearing": 1.42,
+    "r": 10.71,
+    "matched": 13,
+    "maxError": 4.163624417138776e-7
+  },
+  {
+    "id": "midnight",
+    "ox": 1.45,
+    "oz": -0.78,
+    "bearing": 1.42,
+    "r": 10.71,
+    "matched": 30,
+    "maxError": 4.360724560660053e-7
+  },
+  {
+    "id": "calve",
+    "ox": -0.34,
+    "oz": 0.42,
+    "bearing": -1.2,
+    "r": 3.08,
+    "matched": 3,
+    "maxError": 0
+  },
+  {
+    "id": "ballet",
+    "ox": -0.34,
+    "oz": 0.42,
+    "bearing": -1.2,
+    "r": 3.08,
+    "matched": 13,
+    "maxError": 9.999599635613539e-8
+  },
+  {
+    "id": "midnight",
+    "ox": -0.34,
+    "oz": 0.42,
+    "bearing": -1.2,
+    "r": 3.08,
+    "matched": 30,
+    "maxError": 2.3788368574574658e-7
+  }
+]

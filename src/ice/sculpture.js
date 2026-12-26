@@ -80,13 +80,6 @@ export function fang() {
     return [0.24 * r * cos(v * TAU), u, 0.2 * r * sin(v * TAU) + 0.29 * u * u]
   })
 }
-export function monolith() {
-  return surface(5, 6, (u, v, i, j) => {
-    const r = [0.71, 0.96, 1, 0.87, 0.63, 0.018][i],
-      a = TAU * v
-    return [cos(a) * r, u + 0.048 * sin(6 * a + u) + 0.11 * r * cos(a), sin(a) * r + 0.27 * u * u]
-  })
-}
 // Directional two-tone transmission + facet and polished edge lobes. The
 // internal fracture texture travels with the ice as the silhouette rotates.
 export function iceMaterial(u, kind) {
@@ -140,28 +133,7 @@ export function iceMaterial(u, kind) {
  c+=vec3(.49,1.44,1.78)*(rim*.88+2.35*spec+.096*strip);
  if(albedo.r>albedo.b*1.5)c+=vec3(1.1,.39,.07);
  c+=flare*vec3(.26,.62,1.13)*(.32+rim);
- ${
-   kind === 'spear'
-     ? 'c=c*.64+albedo*.16;'
-     : kind === 'feather'
-       ? `
-    float spine=pow(max(.0001,1.-abs(local.x*14.)),4.);
-    c=c*.78+albedo*(.2+rim*.28)+vec3(.08,.25,.44)*spine;
-    c+=vec3(.78,.85,1.5)*smoothstep(.68,.98,local.y)*(.67+.33*sin(local.y*28.+hour*5.));
- `
-       : kind === 'bladeIce'
-         ? `
-    c=c*.39+albedo*vec3(.016,.084,.19)+vec3(.16,.091,.27)*rim;
-    c+=vec3(.28,.48,.67)*smoothstep(.77,.99,local.y);
- `
-         : kind === 'palace'
-           ? `
-    float lit=step(albedo.b*1.32,albedo.r);
-    c=mix(c*.47+albedo*.19, vec3(2.04,.7,.13)*(.7+.3*r.b),lit);
-    c+=albedo*pow(max(.0001,albedo.g),3.)*.52;
- `
-           : ''
- }
+ ${kind === 'spear' ? 'c=c*.64+albedo*.16;' : ''}
  gl_FragColor=vec4(c,1.);
  }`,
   })

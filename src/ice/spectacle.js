@@ -2,9 +2,10 @@ import * as T from 'three'
 import { rng, TAU } from '../mesh'
 import { smooth as s } from '../combat'
 import { gate } from './actor'
-import { blade, petal, fang, monolith, iceMaterial, reflection } from './sculpture'
+import { blade, petal, fang, iceMaterial, reflection } from './sculpture'
 import { lance } from './quiver'
 import { royalActs } from './royal'
+import { tectonics } from './fault'
 import { rim } from '../rift/duel'
 import { spray } from './spray'
 const { cos, sin, PI, sqrt, max, min, abs, exp } = Math
@@ -21,6 +22,7 @@ export function spectacle(stage, effects, pipe, boss) {
   const u = {
     ...stage.u,
     player: { value: new T.Vector3() },
+    play: { value: 0 },
   }
   const rand = rng(16028),
     noise = new Float32Array(8192)
@@ -58,8 +60,7 @@ export function spectacle(stage, effects, pipe, boss) {
       mesh.setMatrixAt(mesh.count++, temp.matrix)
     }
   }
-  const fangAt = pool(fang(), 256),
-    slab = pool(monolith(), 164)
+  const fangAt = pool(fang(), 256)
   const gem = pool(new T.OctahedronGeometry(1), small ? 330 : 990)
   const flower = pool(petal(), 160),
     spear = pool(blade(), 20, 'spear')
@@ -243,65 +244,9 @@ export function spectacle(stage, effects, pipe, boss) {
     }
     wake(m.x, 1.22, m.z, 1.35 * fade * s(0.41, 1.3, age), 0.42)
   }
-  function divide(m, t) {
-    const d = t - m.time
-    for (let j = 0; j < 29; j++) {
-      const b = ((j - 14) * m.h) / 14,
-        h = noise[355 + j],
-        v = (noise[683 + j] - 0.5) * 1.21
-      const x = m.x + b * m.s + v * m.c,
-        z = m.z + b * m.c - v * m.s
-      const rise = gate(d, -0.125 + 0.006 * abs(j - 14), 0.18 + 0.12 * h, 0.33, 0.63 + 0.16 * h)
-      const grow = s(0, 0.74, t - m.start) * (1 - s(0.36, 0.89, d))
-      const size = (1.89 + 3.42 * h) * rise
-      slab(
-        x,
-        -0.37,
-        z,
-        0.76 + 0.52 * h,
-        0.35 + size,
-        0.79,
-        0.31 * (h - 0.5),
-        m.yaw,
-        0.18 + 0.36 * v,
-        j % 3 ? blue : deep,
-      )
-      for (const dir of [-1, 1]) {
-        const w = dir * (1.3 + noise[j + 97] * 0.42)
-        const X = x + m.c * w,
-          Z = z - m.s * w
-        const r = 0.28 * grow
-        gem(
-          X,
-          -0.12,
-          Z,
-          r,
-          0.21 + grow * noise[j + 26] * 0.73 + rise * 1.03,
-          r,
-          0.31,
-          m.yaw,
-          -dir * 0.48,
-          mint,
-        )
-        if (j % 2) spark(X, 0.23, Z, 0.88 + rise, 0, 0, 0.26 * grow + 0.21 * rise, h)
-      }
-      if (j % 3 === 0 && d > 0 && d < 0.68) spark(x, 0.41 + size, z, 1.11, 1, 0, 0.68 * rise, h)
-    }
-  }
-  const acts = royalActs({
-    pool,
-    gem,
-    slab,
-    spark,
-    breath,
-    shatter,
-    wake,
-    pipe,
-    boss,
-    stage,
-    noise,
-    hero: u.player,
-  })
+  const ctx = { root, stage, u, pipe, boss, spark, noise, wake, breath, shatter }
+  const divide = tectonics(ctx)
+  const acts = royalActs(ctx)
   function update(f, reduced, cutaway) {
     const a = cutaway ? null : f.cast,
       t = a?.t || 0
@@ -310,15 +255,18 @@ export function spectacle(stage, effects, pipe, boss) {
     brightness = reduced ? 0.54 : 1
     for (const pool of pools) pool.count = 0
     u.player.value.set(f.x - f.ox, f.state === 'duel' && !f.cueing ? 1 : -80, f.z - f.oz)
+    u.play.value = t
+    divide(a, budget)
     acts(f, a, reduced, budget)
     if (a) {
       const weight =
-        gate(t, 0, 0.49, a.beats.at(-1), a.length - 0.22) * (a.ultimate ? 1 - 0.84 * s(0.64, 1.23, t) : 1)
+        gate(t, 0, 0.49, a.beats.at(-1), a.length - 0.22) *
+        (a.ultimate ? 0.79 - 0.69 * s(0.41, 0.85, t) : 1)
       const palm = a.id === 'calve' ? boss.right : boss.left
       const X = palm.x + f.ox,
         Y = palm.y,
         Z = palm.z + f.oz
-      spark(X, Y, Z, 0.54, 2, a.id === 'midnight' ? 1 : 0.1, weight * 0.88)
+      spark(X, Y, Z, 0.54, 2, a.id === 'midnight' ? 1 : 0.1, weight * 0.62)
       spark(X, Y, Z, 0.38, 1, 0.19, weight * 0.89, t * 0.52)
       for (let i = 0; i < 48 * budget; i++) {
         const b = (noise[i + 39] + t * 0.94) % 1,
@@ -331,7 +279,7 @@ export function spectacle(stage, effects, pipe, boss) {
           0.08,
           1,
           0.16,
-          0.76 * weight * sin(PI * b),
+          (a.ultimate ? 0.43 : 0.76) * weight * sin(PI * b),
           angle,
         )
       }
@@ -342,7 +290,6 @@ export function spectacle(stage, effects, pipe, boss) {
           if (a.id === 'needles') quiver(a, m, t)
           if (a.id === 'maw') trap(m, t)
           if (a.id === 'bloom') rose(m, t)
-          if (a.id === 'calve' && d < 1.18) divide(m, t)
           const x = a.id === 'needles' ? a.x + m.s * (m.range - 0.4) : m.x
           const z = a.id === 'needles' ? a.z + m.c * (m.range - 0.4) : m.z
           const power = a.forces[m.i]
@@ -350,7 +297,7 @@ export function spectacle(stage, effects, pipe, boss) {
             if (!reduced && d > -0.096) pipe.focusImpact(x - f.ox, 0.51, z - f.oz, d, power, false)
             continue
           }
-          shatter(x, 0.21, z, d, 0.51 + power * 2.61, 0, m.i * 504, !!m.range)
+          shatter(x, 0.21, z, d, a.id === 'calve' ? 0.64 : 0.51 + power * 2.61, 0, m.i * 504, !!m.range)
           if (d < 0.62) {
             if (!reduced) pipe.focusImpact(x - f.ox, 0.51, z - f.oz, d, power * exp(-6 * d), false)
             u.light.value.set(x, z, power * 2.1 * exp(-5 * d), 0)

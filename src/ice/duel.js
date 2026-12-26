@@ -3,7 +3,7 @@ import { smooth, turn } from '../combat.js'
 
 const { sin, cos, atan2, abs, hypot, max, min } = Math
 export const iceClips =
-  'field needles strike snap maw bloom petal calve grip dust porcelain pinion skate scythe pirouette mirror chime ratchet vault pillar abyss midnight glide flurry cutglass pendulum ruin'
+  'field needles strike snap maw bloom petal calve grip dust porcelain mirror abyss flurry cutglass ruin wyrm breach dive undertow riven root bough unsheathe verdict petalfall requiem'
     .split(' ')
     .map((k) => 'iq_' + k)
 const cue = (g, k, volume, rate = 1, pan = 0) => g.emit('cue', ['iq_' + k, volume, rate, pan])
@@ -51,65 +51,69 @@ export const iceMoves = {
     forces: [0.49, 0.71],
     hit: 'calve',
     cast: 'grip',
-  },
-  ballet: {
-    name: 'Mirrorblade Ballet',
-    ultimate: true,
-    cue: 'Dodge the skate cuts',
-    tells: [2.06, 3.51, 5.24, 6.48, 8.25, 9.37],
-    beats: [3.48, 5.21, 6.45, 8.22, 9.34, 10.78],
-    length: 12,
-    power: [1630, 1590, 1980, 1810, 1880, 2860],
-    forces: [0.43, 0.5, 0.68, 0.52, 0.64, 0.98],
-    cast: 'porcelain',
-    hit: ['scythe', 'cutglass', 'mirror', 'scythe', 'cutglass', 'mirror'],
     sounds: [
-      [0.61, 'pinion', 0.77],
-      [1.42, 'porcelain', 0.52, 1.42],
-      [2.18, 'glide', 0.52, 0.9, -0.65],
-      [2.73, 'flurry', 0.44, 0.86, -0.26],
-      [3.75, 'glide', 0.56, 1.03, 0.65],
-      [4.53, 'skate', 0.4, 1.24, 0.45],
-      [5.18, 'pirouette', 0.34, 1.02],
-      [6.08, 'skate', 0.57, 1.29],
-      [6.71, 'glide', 0.49, 1.1, 0.53],
-      [7.27, 'flurry', 0.41, 1.17, 0.28],
-      [8.4, 'glide', 0.56, 1.36, -0.53],
-      [8.84, 'skate', 0.36, 1.41, -0.2],
-      [9.43, 'pinion', 0.63, 1.42],
-      [9.52, 'pirouette', 0.35, 1.22],
-      [10.18, 'flurry', 0.5, 0.78],
-      [10.81, 'calve', 0.49, 1.32],
-      [11.13, 'porcelain', 0.58, 0.89],
+      [0.84, 'riven', 0.32, 1.36],
+      [1.24, 'riven', 0.54, 1.08],
+      [2.39, 'riven', 0.7, 0.88],
+    ],
+  },
+  // Slot keys are stable for saved practice links and the animation viewer.
+  ballet: {
+    name: 'The Wyrm Below',
+    ultimate: true,
+    cue: 'Escape the jaws',
+    tells: [2.08, 3.56, 5.01, 6.39, 7.84, 9.24],
+    beats: [3.53, 4.98, 6.36, 7.81, 9.21, 10.79],
+    length: 12,
+    power: [1720, 1790, 2010, 2070, 2140, 3110],
+    forces: [0.54, 0.59, 0.64, 0.7, 0.77, 1.04],
+    cast: 'porcelain',
+    hit: ['breach', 'riven', 'breach', 'riven', 'breach', 'ruin'],
+    sounds: [
+      [0.34, 'undertow', 0.64, 1.19],
+      [0.76, 'wyrm', 0.82, 1.12],
+      [2.92, 'dive', 0.67, 1.23, -0.43],
+      [4.42, 'dive', 0.63, 1.28, 0.43],
+      [5.16, 'undertow', 0.59, 1.14],
+      [5.78, 'dive', 0.53, 1.07, -0.41],
+      [6.36, 'mirror', 0.43, 1.3],
+      [7.2, 'dive', 0.6, 1.05, 0.45],
+      [8.24, 'wyrm', 0.75, 0.87],
+      [8.64, 'dive', 0.58, 1.05, -0.3],
+      [10.12, 'dive', 0.82, 0.97],
+      [10.79, 'breach', 0.72, 0.81],
+      [11.04, 'dust', 0.53, 1.28],
     ],
   },
   midnight: {
-    name: 'The Thirteenth Hour',
+    name: 'Winter’s Last Orchard',
     ultimate: true,
-    cue: 'Cross to the blue tile',
-    tells: [2.32, 4.08, 5.58, 7, 8.34, 9.6],
-    beats: [4.05, 5.55, 6.97, 8.31, 9.57, 10.86],
+    cue: 'Stand between the petals',
+    tells: [2.31, 4.09, 5.55, 6.98, 8.28, 9.58],
+    beats: [4.06, 5.52, 6.95, 8.25, 9.55, 10.89],
     length: 12,
-    power: [2020, 1840, 1870, 1930, 2020, 3270],
-    forces: [0.58, 0.51, 0.56, 0.65, 0.74, 1.02],
-    cast: 'chime',
-    hit: ['pillar', 'pillar', 'cutglass', 'pillar', 'pillar', 'midnight'],
+    power: [1920, 1890, 1960, 1990, 2110, 3390],
+    forces: [0.52, 0.54, 0.63, 0.64, 0.76, 1.03],
+    cast: 'bough',
+    hit: ['verdict', 'verdict', 'verdict', 'verdict', 'verdict', 'requiem'],
     sounds: [
-      [0.76, 'ratchet', 0.62, 0.87],
-      [1.07, 'vault', 0.67, 1.06],
-      [2.32, 'ratchet', 0.54, 1.2, -0.36],
-      [3.84, 'chime', 0.46, 1.4],
-      [4.25, 'ratchet', 0.55, 1.27, 0.32],
-      [5.77, 'ratchet', 0.47, 1.55, -0.26],
-      [6.35, 'pendulum', 0.61, 1.08],
-      [6.99, 'snap', 0.64, 0.82],
-      [7.15, 'ratchet', 0.55, 1.42, 0.34],
-      [8.33, 'chime', 0.43, 1.12],
-      [8.45, 'abyss', 0.58, 1.09],
-      [9.66, 'ratchet', 0.64, 0.73],
-      [10.86, 'ruin', 0.86, 1.12],
-      [11.07, 'chime', 0.39, 0.78],
-      [11.07, 'dust', 0.61, 1.06],
+      [0.26, 'unsheathe', 0.46, 0.92],
+      [0.68, 'root', 0.76, 1.22],
+      [1.38, 'petalfall', 0.61, 1.06],
+      [2.31, 'unsheathe', 0.57, 1.16],
+      [3.66, 'flurry', 0.43, 1.42, -0.34],
+      [4.24, 'bough', 0.49, 1.37],
+      [5.21, 'cutglass', 0.55, 0.85, 0.29],
+      [5.9, 'unsheathe', 0.48, 1.19, -0.36],
+      [6.95, 'mirror', 0.41, 1.18],
+      [7.17, 'petalfall', 0.61, 1.19],
+      [7.92, 'cutglass', 0.49, 1.12, -0.43],
+      [8.43, 'unsheathe', 0.54, 0.93, 0.32],
+      [9.62, 'abyss', 0.61, 1.48],
+      [10.14, 'unsheathe', 0.61, 0.86],
+      [10.88, 'ruin', 0.68, 1.24],
+      [11.04, 'petalfall', 0.52, 0.91],
+      [11.33, 'porcelain', 0.5, 1.4],
     ],
   },
 }
@@ -118,25 +122,27 @@ const decks = [
   ['bloom', 'calve', 'needles', 'maw'],
   ['calve', 'maw', 'needles', 'bloom'],
 ]
-// Coordinates in the warning shader and hit test share a frame. Skate cuts bend in local metres.
-// Each tell takes a snapshot. No homing after the floor changes colour.
+// Rotate into one petal. The angle and taper are identical in the lake shader.
+export function petalDistance(p, x, z) {
+  const dx = x - p.x,
+    dz = z - p.z,
+    r = hypot(dx, dz)
+  const phase = (atan2(dx, dz) - p.yaw - p.twist * r) * p.count
+  const theta = abs(atan2(sin(phase), cos(phase))) / p.count
+  return (theta - p.half) * r
+}
 export function inside(p, x, z) {
+  if (p.count) return hypot(x, z) <= rim + 1e-6 && petalDistance(p, x, z) <= 0
   const dx = x - p.x,
     dz = z - p.z
   const along = dx * p.s + dz * p.c
-  const u = (dx * p.c - dz * p.s - (p.bend || 0) * along * along) / p.w,
+  const u = (dx * p.c - dz * p.s) / p.w,
     v = along / p.h
-  if ((p.range || p.bend) && hypot(x, z) > rim + 1e-6) return false
+  if ((p.range || p.bite) && hypot(x, z) > rim + 1e-6) return false
   return p.box ? max(abs(u), abs(v)) <= 1 : u * u + v * v <= 1
 }
 export function threatened(a, i, x, z) {
-  let shelter = false
-  for (const p of a.spots) {
-    if (p.i !== i) continue
-    if (p.safe) shelter = true
-    if (inside(p, x, z)) return !p.safe
-  }
-  return shelter
+  return a.spots.some((p) => p.i === i && inside(p, x, z))
 }
 // Only the last visible step and the player's movement at lock time inform the fork.
 // Twin lanes are one beat. Overlap can never multiply damage.
@@ -205,81 +211,57 @@ function mark(g, a, i) {
     if (i) area(x, z, 1.88, 10.4, true, bearing + Math.PI * 0.5)
   }
   if (id === 'ballet') {
-    // A pair of skaters cross, then return over the same grooves in reverse
-    // order. The final cut catches a player who camped between the two.
-    function stroke(angle, bend, hand, width) {
-      area(x, z, width, 10.4, true, angle)
-      Object.assign(a.spots.at(-1), { bend, hand })
+    // The mouth leads a moving target. On later beats the pressure under
+    // the previous punctures erupts again, closing off the way back.
+    const side = (i + a.serial) % 2 ? 1 : -1
+    const lead = speed > 1 ? (i === 5 ? 1.63 : 1.17) : 0
+    const X = x + lead * sin(dir),
+      Z = z + lead * cos(dir)
+    const k = min(1, 12.48 / max(0.01, hypot(X, Z)))
+    const angle = speed > 1 ? dir + side * 0.28 : yaw + side * 0.6
+    area(
+      X * k,
+      Z * k,
+      i === 5 ? 3.52 : 2.6 + i * 0.093,
+      i === 5 ? 5.1 : i === 1 || i === 4 ? 5.55 : 4.1,
+      false,
+      angle,
+    )
+    Object.assign(a.spots.at(-1), { bite: true, side })
+    if (i === 2 || i === 4) {
+      const r = hypot(x - a.x, z - a.z)
+      const arc = yaw + (sin(dir - yaw) > 0 ? 1 : -1) * min(1.65, 7.9 / max(1, r))
+      const ex = a.x + sin(arc) * r,
+        ez = a.z + cos(arc) * r
+      const k = min(1, 12.55 / max(1, hypot(ex, ez)))
+      area(ex * k, ez * k, 2.37, 3.48, false, arc + Math.PI / 2)
+      Object.assign(a.spots.at(-1), { echo: true, flank: true })
     }
-    const bias = a.serial % 2 ? 1 : -1
-    if (i === 0) stroke(a.yaw + 1.14 * bias, 0.055 * bias, 0, 1.83)
-    if (i === 1) {
-      // An arc tangent to a running player's path counters constant circling.
-      const turnIn = sin(atan2(-x, -z) - dir) >= 0 ? 1 : -1
-      const hook = turnIn * min(0.12, 0.68 / max(4, hypot(x, z)))
-      stroke(speed > 1 ? dir : a.yaw - 1.13 * bias, speed > 1 ? hook : -0.06 * bias, 1, 1.88)
-    }
-    if (i === 2 || i === 5) {
-      const aim = (speed > 0.2 ? dir : yaw) + 0.38 * bias
-      stroke(aim, 0.063, 0, i === 2 ? 1.78 : 2.14)
-      stroke(aim + 1.52, -0.062, 1, i === 2 ? 1.78 : 2.14)
-      if (i === 5) stroke(aim - 0.74, 0.036, 2, 1.97)
-    }
-    if (i === 3 || i === 4) {
-      const p = a.spots[6 - i]
-      a.spots.push({ ...p, i, start: a.tells[i], time: a.beats[i], reverse: true })
-      stroke((speed > 0.2 ? dir : yaw) + 0.34 * bias, -p.bend, 1 - p.hand, 1.57)
+    if (i >= 2) {
+      for (let j = 1; j <= (i === 5 ? 2 : 1); j++) {
+        const old = a.spots.find((m) => m.i === i - j)
+        area(old.x, old.z, 2.45, 2.9, false, old.yaw)
+        a.spots.at(-1).echo = true
+      }
     }
   }
   if (id === 'midnight') {
-    if (i === 2) {
-      // Two clock hands pin the current position. The gap between them
-      // opens outwards. Both hands share the same damage event.
-      for (let j = 0; j < 2; j++) {
-        area(x, z, 1.8, 8.73, true, a.yaw + (j ? -0.69 : 0.69))
-        a.spots.at(-1).hand = j
-      }
-      return
-    }
-    if (i === 5) {
-      // The last refuge is the thirteenth bell's anvil.
-      const last = a.spots.at(-1)
-      area(last.x, last.z, 3.68, 3.68, true, last.yaw)
-      return
-    }
-    // Take one step from the previous square. Pick an inward turn at the
-    // rim, always keeping the destination and its four corners on the lake.
-    const prev = i === 3 ? a.spots[1] : a.spots.at(-1)
-    const X = prev?.x ?? a.anchorX,
-      Z = prev?.z ?? a.anchorZ
-    const direction =
-      a.yaw + Math.PI * 0.25 + (a.serial % 2 ? 1 : -1) * [1, 2, 1, 0, 3][i] * Math.PI * 0.5
-    let best = -Infinity,
-      tx,
-      tz
-    for (let k = 0; k < 4; k++) {
-      const angle = direction + k * Math.PI * 0.5
-      const x0 = X + sin(angle) * 4.8,
-        z0 = Z + cos(angle) * 4.8
-      const r = hypot(x0, z0)
-      const val =
-        (k === 0 ? 8 : k === 2 ? 0 : 3) -
-        max(0, r - 9.45) * 16 -
-        max(0, 3.3 - hypot(x0 - a.x, z0 - a.z)) * 4 -
-        (i === 3
-          ? 11 * max(0, hypot(x - x0, z - z0) - 5.1) + 3 * max(0, 3.7 - hypot(x - x0, z - z0))
-          : 0) -
-        (i === 4 && hypot(x0 - a.spots[1].x, z0 - a.spots[1].z) < 2 ? 12 : 0)
-      if (val > best) {
-        best = val
-        tx = x0
-        tz = z0
-      }
-    }
-    const k = min(1, 10.35 / (hypot(tx, tz) || 1))
-    const w = 2.17 - 0.105 * i
-    area(tx * k, tz * k, w, w, true, a.yaw + Math.PI * 0.25)
-    Object.assign(a.spots.at(-1), { safe: true, fromX: X, fromZ: Z })
+    // Curved fans start at the queen. A fixed gap angle gives a player
+    // close to her less ground to cover, but less room for overshoot.
+    const count = [5, 6, 2, 3, 6, 8][i]
+    const sign = (a.serial + i) % 2 ? 1 : -1
+    const twist = sign * [0.023, 0.052, 0.129, 0.108, 0.042, 0.014][i]
+    const r = hypot(x - a.x, z - a.z)
+    const half = [0.292, 0.276, 0.486, 0.392, 0.298, 0.238][i]
+    const anticipate = speed > 1 ? min(0.15, 1.2 / max(r, 2)) * sin(dir - yaw) : 0
+    const angle = yaw - twist * r + (i === 1 || i === 4 ? -anticipate : anticipate)
+    area(a.x, a.z, 0, 0, false, angle)
+    Object.assign(a.spots.at(-1), {
+      count,
+      twist,
+      half,
+      radius: max(i === 5 ? 6.4 : count <= 3 ? 4.3 : 5.2, min(10.3, r)),
+    })
   }
 }
 export class IceQueen extends BossRift {
@@ -304,13 +286,7 @@ export class IceCourt extends Theatre {
   }
   get shelter() {
     const a = this.cast
-    return (
-      a?.id === 'midnight' &&
-      a.fired !== 2 &&
-      a.fired < 5 &&
-      a.marked > a.fired &&
-      !threatened(a, a.fired, this.x, this.z)
-    )
+    return a?.id === 'midnight' && a.marked > a.fired && !threatened(a, a.fired, this.x, this.z)
   }
   get hint() {
     const a = this.cast
@@ -321,22 +297,19 @@ export class IceCourt extends Theatre {
     if (a.id === 'calve' && a.fired) return 'Escape the crossing'
     if (a.id === 'bloom' && a.fired === 2) return 'All flowers burst together'
     if (a.id === 'ballet')
-      return [
-        'Leave the curved cut',
-        'Watch the opposite blade',
-        'Slip between both skaters',
-        'They retrace the ice',
-        'Watch the return cut',
-        'Escape the triple cut',
-      ][a.fired]
+      return a.fired === 5
+        ? 'Clear all three fractures'
+        : a.fired >= 2
+          ? 'Avoid the old breach too'
+          : 'Sidestep the bite'
     if (a.id === 'midnight')
-      return a.fired === 2
-        ? 'Slip between the clock hands'
+      return this.shelter
+        ? 'Hold on clear ice'
         : a.fired === 5
-          ? 'Get off the last tile!'
-          : this.shelter
-            ? 'Hold until the bell'
-            : 'Cross to the blue tile'
+          ? 'Escape the last eight blades'
+          : a.fired === 2 || a.fired === 3
+            ? 'Cross the hooked blades'
+            : 'Slip between the pink petals'
   }
   conduct(g, id) {
     const yaw = atan2(g.x, g.z)
@@ -354,11 +327,6 @@ export class IceCourt extends Theatre {
       fired: 0,
       marked: 0,
     })
-    if (id === 'midnight') {
-      const k = min(1, 12.94 / (hypot(this.x, this.z) || 1))
-      a.anchorX = this.x * k
-      a.anchorZ = this.z * k
-    }
     if (a.ultimate) {
       this.phase = max(this.phase, id === 'ballet' ? 2 : 3)
       this.index = 0

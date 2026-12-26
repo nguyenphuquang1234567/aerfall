@@ -18,9 +18,10 @@ try {
     frame(0)
     window.peaks = () => {
       let count = 0
-      scene.traverse((o) => {
-        if (o.name.startsWith('Polar night') && o.visible) count += o.count
-      })
+      for (const group of [scene, qa.effects])
+        group.traverse((o) => {
+          if (o.name.startsWith('Polar night') && o.visible) count += o.count ?? 1
+        })
       return count
     }
     window.initial = { cast: f.cast.t, count: peaks(), fired: f.cast.fired }
