@@ -1,4 +1,5 @@
 import { V } from '../mesh.js'
+import { mantle } from './mantle.js'
 import { smooth, lerp } from '../combat.js'
 import { ink, indigo, blue, ice, white, bronze, gold, sun } from './materials.js'
 const { sin, cos, PI, max, min } = Math
@@ -8,8 +9,6 @@ const { sin, cos, PI, max, min } = Math
 export function raptor(plume, armor, shine, touch) {
   const p = new V(),
     q = new V(),
-    r = new V(),
-    s = new V(),
     lo = new V(),
     hi = new V()
   const root = new V(),
@@ -34,7 +33,7 @@ export function raptor(plume, armor, shine, touch) {
     place(hi, X, Y, Z)
     armor.point(lo, hi, w * scale, body, light, alpha)
   }
-  function feather(x, y, z, X, Y, Z, w, angle, bow, col, tipColor) {
+  function feather(x, y, z, X, Y, Z, w, angle, bow, col, tipColor, count = touch ? 5 : 8) {
     place(root, x, y, z)
     place(tip, X, Y, Z)
     const dc = cos(angle),
@@ -43,7 +42,6 @@ export function raptor(plume, armor, shine, touch) {
     side.sub(root)
     place(ridge, x, y + 0.016, z + w * 0.51)
     ridge.sub(root)
-    const count = touch ? 5 : 8
     for (let j = 0; j <= count; j++) {
       const v = j / count
       const width = max(0.001, sin(PI * (v * 0.87 + 0.13))) * (0.93 + 0.14 * cos(9 * v))
@@ -118,44 +116,61 @@ export function raptor(plume, armor, shine, touch) {
       )
     }
   }
-  // Faceted elliptical sections give the breast, neck, head and hooked bill
-  // solid volume. A central crest and two swept horns echo the hammer faces.
-  function hull(profile, shade, rim) {
-    for (let i = 1; i < profile.length; i++) {
-      const a = profile[i - 1],
-        d = profile[i]
-      for (let j = 0; j < 18; j++) {
-        const az = (j * PI) / 9,
-          az1 = ((j + 1) * PI) / 9
-        place(p, a[0] * cos(az), a[1] + a[2] * sin(az), a[3])
-        place(q, a[0] * cos(az1), a[1] + a[2] * sin(az1), a[3])
-        place(r, d[0] * cos(az), d[1] + d[2] * sin(az), d[3])
-        place(s, d[0] * cos(az1), d[1] + d[2] * sin(az1), d[3])
-        armor.quad(p, q, r, s, sin(az) > 0.22 ? rim : shade, sin(az1) > 0.51 ? rim : shade, alpha, alpha)
-      }
+  const drawMantle = mantle(armor, place, touch)
+  // Shorter vanes need fewer folds than the long flight feathers.
+  function ruff(sign) {
+    const n = touch ? 3 : 4
+    // Swept crown and eyebrow. Let the tips separate from the wing spar.
+    feather(
+      sign * 0.11,
+      1.16,
+      1.14,
+      sign * 0.67,
+      1.97,
+      -0.66,
+      0.172,
+      sign * -0.5,
+      0.42 * sign,
+      ink,
+      blue,
+      3,
+    )
+    feather(
+      sign * 0.23,
+      1.02,
+      1,
+      sign * 1.15,
+      2.11,
+      -0.91,
+      0.182,
+      sign * -0.55,
+      0.64 * sign,
+      bronze,
+      gold,
+      n,
+    )
+    feather(sign * 0.39, 0.94, 1.31, sign * 1.35, 1.72, 0.14, 0.159, 1.57, -0.18, indigo, ice, n)
+    feather(sign * 0.38, 0.878, 1.49, sign * 1.19, 1.316, 0.71, 0.122, 1.57, -0.48, bronze, sun, 3)
+    // Cheek feathers sweep back into the mantle, above the breast plates.
+    feather(sign * 0.34, 0.315, 1.56, sign * 1.23, 0.586, 0.77, 0.143, 1.57, -0.75, blue, ice, n)
+    feather(sign * 0.26, 0.244, 1.53, sign * 1.12, -0.065, 0.746, 0.173, 1.57, -0.67, ink, blue, n)
+    for (let i = 0; i < 3; i++) {
+      feather(
+        sign * (0.22 + i * 0.08),
+        0.19 - i * 0.283,
+        1.195 - 0.15 * i,
+        sign * (1.32 - 0.18 * i),
+        -0.33 - i * 0.506,
+        0.45 - i * 0.129,
+        0.222,
+        1.57 - sign * 0.392,
+        -0.66,
+        ink,
+        i === 1 ? gold : ice,
+        n,
+      )
     }
   }
-  const body = [
-    [0.02, -0.21, 0.05, -2.1],
-    [0.69, -0.06, 0.67, -1.17],
-    [1.04, 0.01, 1.23, -0.15],
-    [0.78, -0.06, 1.12, 0.64],
-    [0.39, 0.12, 0.69, 1.01],
-    [0.07, 0.53, 0.13, 1.32],
-  ]
-  const skull = [
-    [0.08, 0.61, 0.09, 0.16],
-    [0.63, 0.68, 0.62, 0.68],
-    [0.69, 0.66, 0.58, 1.12],
-    [0.46, 0.6, 0.41, 1.52],
-    [0.09, 0.52, 0.09, 1.71],
-  ]
-  const bill = [
-    [0.34, 0.53, 0.25, 1.32],
-    [0.28, 0.45, 0.23, 1.73],
-    [0.15, 0.29, 0.18, 2.03],
-    [0.007, -0.065, 0.01, 2.09],
-  ]
   function falcon() {
     for (let i = -4; i <= 4; i++)
       feather(
@@ -173,40 +188,28 @@ export function raptor(plume, armor, shine, touch) {
       )
     wing(-1)
     wing(1)
-    hull(body, ink, blue)
-    hull(skull, ink, blue)
-    hull(bill, bronze, gold)
+    drawMantle(alpha)
+    feather(0, 1.19, 1.26, 0, 2.193 + 0.052 * beat, -0.56 - 0.37 * plunge, 0.192, 0, 0, indigo, ice, 5)
     for (let sign = -1; sign <= 1; sign += 2) {
-      plate(0.42 * sign, 0.81, 0.79, 1.34 * sign, 2.25, -0.72, 0.251, bronze, sun)
-      plate(0.24 * sign, 0.67, 1.57, 1.23 * sign, 1.26, 0.68, 0.21, bronze, sun)
-      plate(0.178 * sign, 0.561, 1.619, 0.81 * sign, 0.859, 1.213, 0.141, ink, ice)
-      plate(0.234 * sign, 0.582, 1.65, 0.657 * sign, 0.767, 1.39, 0.071, white, ice)
-      for (let i = 0; i < 5; i++) {
-        feather(
-          0.359 * sign,
-          0.39 - i * 0.149,
-          1.19 - i * 0.05,
-          sign * (1.52 - 0.154 * i),
-          0.25 - i * 0.46,
-          0.72 - i * 0.062,
-          0.235,
-          1.52,
-          -0.36,
-          indigo,
-          i % 2 ? blue : ice,
-        )
-      }
-      plate(0.08 * sign, -0.99, 0.94, 1.15 * sign, 0.24, 0.98, 0.165, bronze, sun)
-      plate(0.64 * sign, -0.48, 0.11, 0.97 * sign, -1.51, 0.47, 0.226, bronze, gold)
+      ruff(sign)
+      plate(0.638 * sign, -0.62, 0.26, 0.944 * sign, -1.402, 0.577, 0.185, bronze, gold)
       for (let i = -1; i <= 1; i++)
-        plate(0.92 * sign, -1.2, 0.38, (1.09 + 0.21 * i) * sign, -1.78, 0.88, 0.083, bronze, sun)
+        plate(
+          0.879 * sign,
+          -1.228,
+          0.501,
+          (0.976 + 0.207 * i) * sign,
+          -1.696 + 0.077 * i * i,
+          0.94,
+          0.078,
+          bronze,
+          sun,
+        )
     }
-    plate(0, 0.83, 1.25, 0, 1.96, 0.28, 0.218, bronze, gold)
-    plate(0, -1.36, 1.05, 0, 0.166, 1.26, 0.36, bronze, sun)
-    plate(0, -1.132, 1.34, 0, -0.019, 1.41, 0.219, ice, white)
-    place(p, 0, -0.754, 1.55)
-    place(q, 0, -0.311, 1.59)
-    shine.point(p, q, 0.079, white, sun, alpha)
+    // A small glint rides the inset keel stone without washing out its border.
+    place(p, 0, -0.692, 0.951)
+    place(q, 0, -0.423, 1.12)
+    shine.point(p, q, 0.041 * scale, ice, white, alpha)
   }
   return function soar(a) {
     t = a.t

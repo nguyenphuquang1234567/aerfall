@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
+import { exchange } from '../../src/lunarch/moves.js'
 
 // Fixed initial spacing, full Liora rig and nine consecutive strikes.
 // Compare the last two live samples around the first contact marker.
@@ -9,8 +10,8 @@ try {
   const page = await browser.newPage({ viewport: { width: 1100, height: 620 } })
   await page.goto((process.env.BASE || 'http://127.0.0.1:5286/') + '?style=lunarch&mode=training&qa')
   await page.waitForFunction(() => window.qa && !document.querySelector('#load'))
-  const result = await page.evaluate(() => {
-    const { frame, hero, input, state } = qa
+  const result = await page.evaluate((exchange) => {
+    const { frame, hero, input, state, camera } = qa
     qa.freeze()
     input.release()
     state.reset()
@@ -23,9 +24,12 @@ try {
     window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyJ' }))
     const rows = {},
       edge = moon.halves[0].edge.clone(),
+      normal = edge.clone(),
+      view = edge.clone(),
       hip = edge.clone()
+    const last = moon.halves.map((b) => b.mesh.quaternion.clone())
     let prior = g.time
-    for (let i = 0; i < 478; i++) {
+    for (let i = 0; i < 600 && rows.shear?.speed === undefined; i++) {
       frame(1 / 120, false)
       if (!g.action || g.time === prior) continue
       const { id, t, swapFrom } = g.action
@@ -33,9 +37,27 @@ try {
       const blade = moon.halves[hand ^ swapFrom].edge
       const height = nodes.Hips.getWorldPosition(hip).y - g.loft
       const row = (rows[id] ??= { low: height, high: height })
+      for (const [j, half] of moon.halves.entries()) {
+        const delta = last[j].angleTo(half.mesh.quaternion) * (180 / Math.PI)
+        if (half.free > 0) row.turn = Math.max(row.turn || 0, delta)
+        last[j].copy(half.mesh.quaternion)
+        if (id === 'c' && t >= exchange.low.catch && t < exchange.ready) {
+          // A disc seen edge-on projects to a line. Check the narrower
+          // of the two silhouettes throughout the grounded catch.
+          normal.set(0, 0, 1).applyQuaternion(half.mesh.quaternion)
+          view.copy(camera.position).sub(half.mesh.position).normalize()
+          row.facing = Math.min(row.facing ?? 1, Math.abs(normal.dot(view)))
+        }
+      }
       row.low = Math.min(row.low, height)
       row.high = Math.max(row.high, height)
-      if (t >= g.moves[id].hit[0]) row.speed ??= blade.distanceTo(edge) / (g.time - prior)
+      if (t >= g.moves[id].hit[0] && row.speed === undefined) {
+        row.speed = blade.distanceTo(edge) / (g.time - prior)
+        if (id === 'c' || id === 'relay') {
+          const rim = hip.set(0, 0.612, 0).applyMatrix4(moon.halves[hand ^ swapFrom].mesh.matrix)
+          row.gap = Math.hypot(rim.x, rim.z, Math.max(0, rim.y - 2, -rim.y))
+        }
+      }
       edge.copy(blade)
       prior = g.time
     }
@@ -43,10 +65,19 @@ try {
       id,
       hipTravelMm: Math.round((row.high - row.low) * 1000),
       edgeSpeedMps: Math.round(row.speed * 1000) / 1000,
+      exchangeGapM: row.gap,
+      freeBladeDegreesPerFrame: Math.round((row.turn || 0) * 10) / 10,
+      catchFacing: row.facing,
     }))
-  })
+  }, exchange)
   console.table(result)
   assert.equal(result.length, 9)
+  assert.ok(result[2].catchFacing > 0.25, 'both crescents visible after ground exchange')
+  for (const i of [2, 7]) {
+    const turn = result[i].freeBladeDegreesPerFrame
+    assert.ok(result[i].exchangeGapM < 0.11, result[i].id + ' edge contact')
+    assert.ok(turn > 0 && turn < 25, result[i].id + ' blade rotation at 120 Hz')
+  }
   for (const cut of result.slice(0, 2)) {
     assert.ok(cut.hipTravelMm > 145, cut.id + ' load')
     assert.ok(cut.edgeSpeedMps > 20, cut.id + ' edge speed at contact')

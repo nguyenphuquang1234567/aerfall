@@ -1,10 +1,44 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
+import { Group, Matrix4 } from 'three'
 import { Combat } from '../src/combat.js'
 import { Expedition } from '../src/expedition/field.js'
 import { BossRift } from '../src/rift/duel.js'
 import { canCatch, fulmenCues, hammerPower } from '../src/fulmen/moves.js'
+import { layer } from '../src/fulmen/materials.js'
+import { raptor } from '../src/fulmen/raptor.js'
+
+test('The thunderbird fits the original triangle budget through reveal, dive and return', () => {
+  for (const touch of [false, true]) {
+    const root = new Group()
+    const pipe = { staffAxes: new Matrix4() }
+    const layers = [
+      layer(root, pipe, 'Flight feathers', 'PLUME', 7, touch ? 6500 : 12200, true),
+      layer(root, pipe, 'Pinions', 'METAL', 8, touch ? 8500 : 12000, true),
+      layer(root, pipe, 'Filigree', 'LIGHT', 11, touch ? 11000 : 16500),
+    ]
+    const draw = raptor(...layers, touch)
+    for (const t of [2.4, 2.73, 3.12, 3.8, 4.27, 4.82]) {
+      for (const layer of layers) layer.begin(t)
+      draw({ t, bearing: 1.25, caught: t > 3 })
+      let triangles = 0
+      for (const layer of layers) {
+        layer.end()
+        if (!layer.mesh.visible) continue
+        const { attributes, drawRange } = layer.mesh.geometry
+        assert.ok(drawRange.count <= attributes.position.count)
+        for (const attr of Object.values(attributes))
+          assert.ok(attr.array.subarray(0, drawRange.count * attr.itemSize).every(Number.isFinite))
+        triangles += drawRange.count / 3
+      }
+      assert.equal(triangles > 0, t > 2.52 && t < 4.719)
+      assert.ok(triangles <= (touch ? 2316 : 4080))
+    }
+    assert.equal(root.children.length, layers.length)
+    for (const layer of layers) layer.dispose()
+  }
+})
 
 function run(Type = Combat, hz = 60) {
   const hits = [],

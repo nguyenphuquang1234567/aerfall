@@ -34,6 +34,12 @@ The palette moves from indigo enamel through cyan to white. Gold identifies a re
 
 The shell has three curved courses per sector, engraved enamel, a tilting crown and separate fragment trajectories. The thunderbird has a solid breast, head, bill, talons and articulated feather rows. The wings lag the shoulder, fold into the dive and reopen at dawn. A separate painted horizon sits behind the stage. Geometry and animation run in [belfry.js](../../src/fulmen/belfry.js) and [raptor.js](../../src/fulmen/raptor.js).
 
+### Thunderbird
+
+[Watch the full cast](../../Aerfall-Fulmen-Thunderbird.mp4) · [Front and three-quarter views, original on the left](thunderbird-detail.jpg)
+
+The head, hooked bill and breast share the existing Pinions draw. [The surface shader](../../src/fulmen/mantle.js) follows the bird through the dive, shading the eyes, cheek markings and breast feathers. Short vanes use fewer segments to leave room for the curved profile and layered crest. [The triangle check](../fulmen.test.js) counts the bird in isolation across all three batches. The desktop version went from 4,080 to 4,066 triangles and the touch version from 2,316 to 2,248.
+
 ### Final strike
 
 ![The two return strokes at the hammer faces](impact.jpg)

@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { smooth as S, clamp } from '../combat.js'
 import { makeAtlas } from '../aporia/ink.js'
-import { ground, aerial, breaks, orbit, hunt } from './moves.js'
+import { ground, aerial, breaks, orbit, hunt, exchange } from './moves.js'
 import { wash } from './sumi.js'
 import { orbitHit } from './pinions.js'
 import { bladeTrail } from './trail.js'
@@ -132,21 +132,21 @@ function sweep(g, trail, b, j) {
   } else if (ground.includes(id) || aerial.includes(id)) {
     const hit = g.moves[id].hit[0]
     const lead = hand === leadHand[id]
-    const exchange = id === 'c' || id === 'relay'
+    const swap = id === 'c' || id === 'relay'
     const spin = id === 'd' || id === 'helix'
     const heavy = spin || id === 'rise' || id === 'shear'
     weight = windowAt(
       t,
-      exchange ? 0.132 : hit - (spin ? 0.14 : 0.115),
+      swap ? exchange.low.release : hit - (spin ? 0.14 : 0.115),
       hit - 0.024,
       hit + 0.052,
-      hit + (exchange ? 0.182 : 0.154),
+      hit + (swap ? 0.131 : 0.154),
     )
     if (id === 'd' && lead) weight *= 0.4
-    else if (!lead && !spin) weight *= exchange ? 0.29 : 0.12
-    life = (spin ? 0.084 : exchange ? 0.115 : 0.103) / a.haste
+    else if (!lead && !spin) weight *= swap ? 0 : 0.12
+    life = (spin ? 0.084 : swap ? 0.076 : 0.103) / a.haste
     width = (heavy ? 1.38 : id === 'b' ? 1.33 : 1.07) * (lead || id === 'd' ? 1 : spin ? 0.59 : 0.46)
-    detach = exchange ? 0.68 * b.free : 0
+    detach = swap ? 0.68 * b.free : 0
   } else if (id === 'e') {
     // Only the flying half leaves a wake. Fold it at the outer turn and
     // let the assembled wheel start from clean history after the latch.

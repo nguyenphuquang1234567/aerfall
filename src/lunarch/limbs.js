@@ -133,7 +133,7 @@ export function moonBody(nodes) {
           : id === 'c'
             ? step(t, 0.059, 0.224)
             : id === 'd'
-              ? step(t, 0.09, 0.304)
+              ? step(t, 0.137, move.hit[0] - 0.01)
               : id === 'rise'
                 ? step(t, 0.12, 0.249)
                 : id === 'q'

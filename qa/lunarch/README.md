@@ -20,6 +20,14 @@ Hold **J** through five ground hits and four air hits. Steer **E** with A or D, 
 | 8–11 | A diagonal cut separates the moon into two halves. Damage, the terrain scar and the first impact sound share the 10.38 s marker. |
 | 11–13 | Land, catch the shrinking ring and resume control. The last 0.35 s accepts a buffered action. |
 
+## Normal attacks
+
+[Hold J at game speed with sound](../../Aerfall-Xich-Nguyet-J.mp4) · [Two angles at half speed, without effects](../../Aerfall-Xich-Nguyet-J-2-goc-0.5x.mp4)
+
+On hits three and eight, the high crescent leaves first. The low one cuts across the target. Both are free at 0.318 s when they change hands. The catches land at 0.545 and 0.685 s on the move clock, about 122 ms apart at full Momentum. Tap J at contact to queue the next attack. On hit four, the wheel stays closed through contact at 0.411 s. These three moves add a combined 0.805 s to the nine-hit string before haste.
+
+From 1.5 m in training, the largest single-frame turn of either crescent at 60 Hz dropped from 119° to 40° on the ground exchange and from 134° to 34° in the air. [The 120 Hz check](weight.mjs) tracks rotation, edge contact and how much of each crescent faces the camera after the ground catch. [Anatomy](anatomy.mjs) checks the full string for blade crossings and body contact.
+
 ## Orbit Breaker
 
 The normal-speed video opens with E on the ground, then shows J into an aerial E and a cancel into F. The silent comparison lines up the two recordings at the E input. The old move is on the left.

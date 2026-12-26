@@ -1,4 +1,4 @@
-import { ground, aerial, breaks, orbit, hunt, lunarMoves as moves } from './moves.js'
+import { ground, aerial, exchange, breaks, orbit, hunt, lunarMoves as moves } from './moves.js'
 import { clamp, smooth, turn, lerp } from '../combat.js'
 
 const { sin, cos, hypot, min, max, PI, atan2, exp, abs } = Math
@@ -47,7 +47,13 @@ export function lunarPress(g, key) {
   if ((g.cd[key] > 0 && !recast && !dive && g.action?.id !== key) || (key === 'r' && l.energy < 100))
     return
   if (!lunarLink(g, key)) {
-    if (g.action.id !== 'r' || g.action.t > 12.65) g.next = { key, expires: g.time + 0.34 }
+    if (g.action.id !== 'r' || g.action.t > 12.65) {
+      const a = g.action
+      const chain = key === 'attack' && (a.id === 'c' || a.id === 'relay' || a.id === 'd')
+      // A tap on contact still queues the next normal through the longer catch.
+      const wait = chain && a.t >= moves[a.id].hit[0] - 0.06 ? (moves[a.id].cancel - a.t) / a.haste : 0
+      g.next = { key, expires: g.time + max(0.34, wait + 0.05) }
+    }
     return
   }
   g.next = null
@@ -558,7 +564,8 @@ export function lunarTick(g, dt, dx, dz) {
   if (a) {
     for (const [at, ...cue] of m.cues) if ((prev < at || prev === 0) && a.t >= at) g.emit('cue', cue)
     if (a.id === 'q' && prev < 0.232 && a.t >= 0.232) release(g, a, true)
-    if ((a.id === 'c' || a.id === 'relay') && prev < 0.302 && a.t >= 0.302) l.swapped = 1 - a.swapFrom
+    if ((a.id === 'c' || a.id === 'relay') && prev < exchange.swap && a.t >= exchange.swap)
+      l.swapped = 1 - a.swapFrom
     if (a.id === 'shot' && prev < 0.131 && a.t >= 0.131) release(g, a, false)
     if (a.recall && prev < 0.14 && a.t >= 0.14) build(g, 5)
     m.hit.forEach((at, i) => {

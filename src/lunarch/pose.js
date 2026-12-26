@@ -1,6 +1,6 @@
 import { prepareCurves, sampleCurve } from '../curves.js'
 import { clamp, smooth } from '../combat.js'
-import { breaks, orbit, hunt, lunarMoves } from './moves.js'
+import { breaks, orbit, hunt, lunarMoves, exchange, wheel } from './moves.js'
 const { sin, cos, PI, max } = Math
 // Local elbow and wrist vectors, followed by azimuth, elevation and forearm roll.
 const carry = [-0.62, -0.88, -0.24, -0.64, -0.69, 0.48, -83, -31, 12]
@@ -18,6 +18,10 @@ const cut = [-0.27, -0.24, 1, 0.55, -0.12, 1, 38, -4, 113]
 const cross = [-0.12, -0.23, 1, 0.9, -0.27, 0.61, 78, -16, 63]
 const push = [-0.71, -0.43, 0.37, -0.52, -0.15, 1, -23, 0, 67]
 const flight = [-0.89, -0.36, -0.51, -0.91, -0.34, -0.19, -110, -33, 59]
+// Keep the legacy grips. On Liora, turn both forearms out on the ground
+// catch so the two crescents stay visible from behind the shoulder.
+const highCatch = [...cock]
+const lowCatch = [...scoop]
 // Shoulder sweep, elevation, swivel, elbow hinge, forearm roll, wrist bias.
 // Keep the legacy direction channels for the other skeleton. Liora interpolates
 // these angles instead of solving two unrelated directions and a palm target.
@@ -27,6 +31,8 @@ const joints = new Map([
   [reach, [57, -10, 19, 25, 8, 13]],
   [high, [4, 54, 16, 22, -20, 12]],
   [cock, [-27, 11, 37, 51, -5, 13]],
+  [highCatch, [-27, 11, 37, 51, 30, 13]],
+  [lowCatch, [-14, -39, 6, 26, 44, 12]],
   [open, [-14, -6, 11, 17, 0, 10]],
   [stream, [-39, -22, 5, 17, 13, 9]],
   [scoop, [-14, -39, 6, 26, 18, 12]],
@@ -95,18 +101,21 @@ const tracks = {
     key(0.119, -0.336, 35, -68, 14, 0.34, 0.283, 0.11, scoop, fold),
     key(0.209, -0.129, 18, 26, -13, -0.345, 0.299, -0.08, reach, open),
     key(0.306, -0.285, 39, 61, -23, -0.36, 0.299, -0.125, cross, stream),
-    key(0.371, -0.277, 33, 52, -19, -0.36, 0.299, -0.114, cross, stream),
-    key(0.467, -0.173, 16, -14, 9, 0.19, 0.22, 0.064, open, guard),
-    rest(0.64),
+    key(0.407, -0.227, 24, 42, -13, -0.321, 0.29, -0.092, lift, stream),
+    key(exchange.high.catch, -0.142, 9, 4, -7, -0.08, 0.253, 0.002, highCatch, open),
+    key(exchange.low.catch, -0.204, 20, -22, 8, 0.19, 0.24, 0.064, highCatch, lowCatch),
+    key(exchange.ready, -0.192, 18, -18, 6, 0.18, 0.24, 0.059, highCatch, lowCatch),
+    rest(lunarMoves.c.length),
   ],
   d: [
-    rest(0),
-    key(0.112, -0.332, 38, 57, -22, -0.317, 0.303, -0.087, guard, cock, -26),
-    key(0.208, 0.076, 23, 27, 15, 0.11, 0.155, 0.04, open, open, -152, 0.94),
-    key(0.293, -0.061, 25, -9, 24, 0.312, 0.29, 0.08, stream, low, -304, 0.18, stream, reach),
-    key(0.352, -0.351, 46, -47, 19, 0.375, 0.307, 0.123, stream, low, -366, 0, stream, cut),
-    key(0.431, -0.331, 41, -41, 12, 0.356, 0.3, 0.104, scoop, fold, -360, 0, open, guard),
-    rest(0.63, -360),
+    key(0, -0.192, 18, -18, 6, 0.18, 0.24, 0.059, highCatch, lowCatch),
+    key(0.159, -0.332, 38, 57, -22, -0.317, 0.303, -0.087, guard, cock, -26),
+    key(0.286, 0.076, 23, 27, 15, 0.11, 0.155, 0.04, open, open, -152, 0.94),
+    key(wheel.hit - 0.024, -0.061, 25, -9, 24, 0.312, 0.29, 0.08, stream, low, -304, 0.18, stream, reach),
+    key(0.465, -0.351, 46, -47, 19, 0.375, 0.307, 0.123, stream, low, -366, 0, stream, cut),
+    key(0.562, -0.331, 41, -41, 12, 0.356, 0.3, 0.104, scoop, fold, -360, 0, open, guard),
+    key(wheel.catch, -0.239, 31, -35, 10, 0.31, 0.29, 0.09, open, guard, -360),
+    rest(lunarMoves.d.length, -360),
   ],
   rise: [
     key(0, -0.29, 35, -39, 10, 0.32, 0.3, 0.09, open, guard),
@@ -134,12 +143,15 @@ const tracks = {
     spread(0.56, 360),
   ],
   relay: [
-    spread(0),
+    key(0, -0.092, -10, 42, 7, 0.2, 0.2, 0.041, lift, stream, 0, 1.14),
     key(0.118, -0.206, 21, 64, 22, 0.17, 0.21, 0.092, open, cock, 0, 1.11),
     key(0.206, 0.054, 24, -29, -6, -0.16, 0.18, -0.074, stream, reach, 0, 0.6),
     key(0.306, -0.15, 43, -53, 19, -0.19, 0.2, -0.107, open, cross, 0, 0.38),
-    key(0.454, -0.135, 4, 9, -16, 0.2, 0.19, 0.06, guard, open, 0, 1),
-    spread(0.61),
+    key(0.407, -0.1, 15, -37, 13, -0.146, 0.193, -0.083, stream, lift, 0, 0.64),
+    key(exchange.high.catch, -0.042, -7, 2, 4, 0.05, 0.18, 0.018, open, cock, 0, 0.91),
+    key(exchange.low.catch, -0.135, 4, 16, -16, 0.2, 0.19, 0.06, scoop, cock, 0, 1),
+    key(exchange.ready, -0.126, 9, 13, -11, 0.17, 0.19, 0.043, scoop, cock, 0, 0.94),
+    spread(lunarMoves.relay.length),
   ],
   shear: [
     spread(0),

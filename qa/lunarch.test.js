@@ -4,7 +4,7 @@ import { Combat } from '../src/combat.js'
 import { Expedition } from '../src/expedition/field.js'
 import { BossRift } from '../src/rift/duel.js'
 import { Athanasia } from '../src/athy/duel.js'
-import { ground, aerial, breaks, orbit, impact } from '../src/lunarch/moves.js'
+import { ground, aerial, breaks, orbit, impact, exchange, wheel } from '../src/lunarch/moves.js'
 import { moonPose, boardRoll } from '../src/lunarch/pose.js'
 import { moonRig, fingerWeight } from '../src/lunarch/rig.js'
 import { grip, radius } from '../src/lunarch/blade.js'
@@ -45,7 +45,8 @@ function until(g, end, hz = 120, x = 0, z = 0, auto = false) {
 for (const hz of [30, 60, 120]) {
   test('Hold launches into a distinct aerial string at ' + hz + ' Hz', () => {
     const { g, signals } = setup()
-    until(g, 3.85, hz, 0, 0, true)
+    // Stop on the ninth hit so a faster step rate cannot start another air loop.
+    while (g.hits < 9 && g.time < 4.6) g.tick(1 / hz, 0, 0, true)
     assert.deepEqual(
       signals('start')
         .slice(0, 9)
@@ -121,10 +122,77 @@ for (const hz of [30, 60, 120]) {
     g.press('r')
     assert.equal(g.action, null)
     assert.equal(g.moon.energy, 7)
-    until(g, 28, hz, 0, 0, true)
+    // Seven energy per normal including the first buffered hit. The two
+    // exchanges now have separate catches on every pass through the air string.
+    while (g.moon.energy < 100 && g.time < 29.3) g.tick(1 / hz, 0, 0, true)
+    assert.equal(signals('hit').filter((h) => h.a.id !== 'r').length, 15)
     assert.equal(g.moon.energy, 100)
   })
 }
+test('The high crescent settles before the low one, including at full Momentum', () => {
+  const hands = [new Group(), new Group()]
+  hands[0].position.set(-0.55, 1.2, 0)
+  hands[1].position.set(0.55, 1.2, 0)
+  const rig = moonRig(new Group(), hands, new Group())
+  const handle = new Vector3()
+  for (const air of [false, true]) {
+    for (const swapped of [0, 1]) {
+      const { g } = setup()
+      g.moon.momentum = 100
+      g.moon.swapped = swapped
+      g.chainUntil = 1
+      g.chain = 2
+      g.airChain = air
+      g.loft = air ? 1 : 0
+      g.press('attack')
+      const { id, haste } = g.action
+      const first = air ? 1 : 0
+      const high = rig.halves[(1 - first) ^ swapped]
+      const low = rig.halves[first ^ swapped]
+      const check = (at) => {
+        until(g, at / haste, 240)
+        rig.place(g)
+      }
+      check(g.moves[id].hit[0])
+      g.press('attack')
+      check(exchange.swap)
+      assert.equal(g.moon.swapped, 1 - swapped)
+      assert.equal(high.free, 1)
+      assert.equal(low.free, 1)
+      assert.ok(high.mesh.position.y > low.mesh.position.y + 0.9)
+      assert.ok((exchange.low.catch - exchange.high.catch) / haste >= 0.12)
+      check(exchange.high.catch + 0.025)
+      assert.equal(high.free, 0)
+      assert.ok(low.free > 0.2)
+      assert.equal(fingerWeight(g, first, true), 1)
+      assert.equal(fingerWeight(g, 1 - first, true), 0)
+      check(exchange.low.catch + 0.025)
+      assert.equal(g.action.id, id)
+      for (const [j, half] of rig.halves.entries()) {
+        handle.set(0, grip, 0).applyMatrix4(half.mesh.matrix)
+        assert.ok(handle.distanceTo(hands[j ^ g.moon.swapped].position) < 1e-6)
+      }
+      check(exchange.ready + 0.014)
+      assert.equal(g.action.id, air ? 'shear' : 'd')
+    }
+  }
+  rig.dispose()
+})
+test('The fourth cut holds the wheel through contact and returns both grips before chaining', () => {
+  const { g } = setup()
+  g.chainUntil = 1
+  g.chain = 3
+  g.airChain = false
+  g.press('attack')
+  until(g, wheel.hit)
+  assert.equal(g.hits, 1)
+  assert.equal(fingerWeight(g, 0, true), 0)
+  assert.equal(fingerWeight(g, 1, true), 1)
+  until(g, wheel.catch + 0.03)
+  assert.equal(fingerWeight(g, 0, true), 1)
+  assert.equal(fingerWeight(g, 1, true), 1)
+  assert.ok(g.action.t < g.moves.d.cancel)
+})
 test('A vertical Q remembers its aim after the key lifts, and recast reaches the moving disc', () => {
   const { g } = setup()
   g.climb = 1

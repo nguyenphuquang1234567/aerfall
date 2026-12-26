@@ -1,4 +1,5 @@
 import { batch } from '../vela/cloth.js'
+import { mantleShader } from './mantle.js'
 export const ink = [0.004, 0.008, 0.045],
   indigo = [0.022, 0.035, 0.22],
   blue = [0.035, 0.21, 0.87],
@@ -22,6 +23,9 @@ varying vec2 st;
 varying float z;
 varying vec3 viewPoint;
 float fine(float v,float w) {return 1.-smoothstep(w,w+max(.0001,fwidth(v)),abs(v));}
+#ifdef METAL
+${mantleShader}
+#endif
 void main(){
  float z0=texture2D(sceneZ,gl_FragCoord.xy/max(vec2(1.),size)).r;
  float d=10.8/max(.0001,180.-179.94*z0)-z;
@@ -136,7 +140,7 @@ void main(){
   vec3 rimCol=mix(vec3(.06,.42,.95),vec3(1.65,1.02,.28),warm);
   shade+=rimCol*(rim*(.18+.62*metalness)+spec*(.24+.96*metalness));
   shade+=vec3(.04,.24,.55)*metalness*(1.-smoothstep(0.,.14,d));
-  c=shade;
+  c=st.x>4. ? falconSurface(c,eye) : shade;
   a*=smoothstep(0.,.022,d);
  #elif defined(PLUME)
   // Each feather has a folded vane, midnight inset, gilt spine and cut tips.

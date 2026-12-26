@@ -1,20 +1,25 @@
 import * as T from 'three'
 import { forge, steel, grip, radius, footplate } from './blade.js'
 import { boardRoll } from './pose.js'
-import { breaks, orbit, impact } from './moves.js'
+import { breaks, orbit, impact, exchange, wheel, lunarMoves } from './moves.js'
 import { clamp, lerp, smooth as S } from '../combat.js'
 const { sin, cos, PI, max, min } = Math
 const V = T.Vector3,
   Q = T.Quaternion
 const tau = 2 * PI
 const span = (t, a, b, c, d) => S(a, b, t) * (1 - S(c, d, t))
+// Hand indices refer to the start of the throw, even after the swap.
+const flightPath = (id, j) => (j === (id === 'c' ? 1 : 0) ? exchange.high : exchange.low)
 function freed(a, j) {
   const t = a.t
   if (a.id === 'e') {
     if (j) return span(t, orbit.release[1], breaks[0] - 0.014, breaks[1] + 0.01, orbit.catch)
     return t < orbit.lock ? S(orbit.release[0], breaks[2] - 0.014, t) : 0
   }
-  if (a.id === 'c' || a.id === 'relay') return span(t, 0.126, 0.295, 0.319, 0.467)
+  if (a.id === 'c' || a.id === 'relay') {
+    const path = flightPath(a.id, j)
+    return span(t, path.release, path.out, path.back, path.catch)
+  }
   return 0
 }
 export function fingerWeight(g, j, hinge = false) {
@@ -26,7 +31,6 @@ export function fingerWeight(g, j, hinge = false) {
     if (j && g.time - l.returning < 0.235) return S(0.171, 0.235, g.time - l.returning)
     if (a?.id === 'f') return 1 - (j ? S(0.01, 0.06, a.t) : S(0.098, 0.154, a.t))
     if (a?.id === 'dive') return j ? S(0.739, 0.862, a.t) : S(0.393, 0.475, a.t)
-    if (a?.id === 'd' && !j) return 1 - span(a.t, 0.023, 0.079, 0.402, 0.462)
   }
   if (!a) return l.flight ? 0.1 : 1
   if (a.id === 'r') {
@@ -38,14 +42,18 @@ export function fingerWeight(g, j, hinge = false) {
   if (a.id === 'f') return 1 - S(0.075, 0.205, a.t)
   if (a.id === 'dive') return S(0.245, 0.38, a.t)
   if (a.ride && (a.id === 'shot' || a.id === 'dash')) return 0.12
-  if (a.id === 'd' && !j) return 1 - span(a.t, 0.035, 0.16, 0.4, 0.57)
+  if (a.id === 'c' || a.id === 'relay' || (a.id === 'd' && !j)) {
+    const start = a.id === 'd' ? wheel.release : flightPath(a.id, j).release
+    const end = a.id === 'd' ? wheel.catch : flightPath(a.id, 1 - j).catch
+    return 1 - span(a.t, start - 0.022, start + 0.035, end - 0.041, end + 0.022)
+  }
   if (a.id === 'q') return 1 - S(j ? 0.04 : 0.168, j ? 0.14 : 0.24, a.t)
   if (a.id === 'e') {
     const start = orbit.release[j]
     const end = j ? orbit.catch : orbit.recover
     return 1 - span(a.t, start - 0.023, start + 0.022, end - 0.044, end + 0.012)
   }
-  return 1 - (hinge ? S(0.008, 0.125, freed(a, j)) : S(0.035, 0.38, freed(a, j)))
+  return 1
 }
 // Keep the same arc as the hand turns through 180 degrees. Recomputing
 // the shortest arc every frame can reverse a moving blade halfway through.
@@ -333,7 +341,7 @@ export function moonRig(scene, hands, carrier) {
             : id === 'e'
               ? span(t, breaks[3] + 0.014, orbit.lock, orbit.split, orbit.recover)
               : id === 'd'
-                ? span(t, 0.02, 0.174, carrier ? 0.315 : 0.38, carrier ? 0.456 : 0.584)
+                ? span(t, wheel.release, wheel.lock, wheel.split, wheel.catch)
                 : 0
     }
     primary.uniforms.heat.value = 0.61 * hot + (0.09 * l.momentum) / 100
@@ -350,7 +358,17 @@ export function moonRig(scene, hands, carrier) {
       id === 'r' ? span(t, impact - 0.26, impact, impact + 0.047, impact + 0.57) : 0,
     )
     secondary.uniforms.glint.value.copy(glint)
-    if (id === 'e') {
+    if (id === 'c' || id === 'relay') {
+      // Only the cutting blade flashes on contact. Pick up the returning
+      // edge at each catch, in the order the hands receive them.
+      for (let i = 0; i < 2; i++) {
+        const path = flightPath(id, i)
+        const reflection = halves[i ^ (a.swapFrom ?? l.swapped)].mesh.material.uniforms.glint.value
+        const dt = t - path.catch
+        if (path === exchange.high || dt > -0.1)
+          reflection.set(S(-0.089, 0.037, dt), 0.69 * span(dt, -0.089, -0.01, 0.008, 0.054), 0)
+      }
+    } else if (id === 'e') {
       for (let i = 0; i < 2; i++) {
         const reflection = halves[i ^ l.swapped].mesh.material.uniforms.glint.value
         const start = orbit.release[i]
@@ -451,40 +469,43 @@ export function moonRig(scene, hands, carrier) {
         mesh.position.y += 0.36 * lift
         b.pass(mesh.quaternion, swing, free, a)
       } else if (free) {
-        // The other hilt arcs over the shoulder while the cutting edge travels
-        // out and back. At the apex both blades are fully free of the sockets.
-        const lob = original === (id === 'c' ? 1 : 0)
-        const u = lob ? -0.52 : min(id === 'c' ? 6.29 : 7, g.distance)
-        const dir = a.dir,
-          side = sign * sin(PI * free) * (t > 0.302 ? -1 : 1) * (lob ? 0.65 : 1.49)
+        // Keep the two silhouettes on separate arcs. The high crescent
+        // crosses behind the shoulders while the striking edge sweeps the
+        // target. Bank through the turn instead of spinning on each leg.
+        const path = flightPath(id, original)
+        const high = path === exchange.high
+        const mid = high ? exchange.swap + 0.037 : lunarMoves[id].hit[0]
+        // Match lateral velocity through contact despite the longer return.
+        const leg = t < mid ? mid - path.release : path.catch - mid
+        const u = (t - mid) / leg
+        const speed = leg * (high ? 5.8 : 7.2)
+        const sweep = u * (speed + (3 - 2 * speed) * Math.abs(u) + (speed - 2) * u * u)
+        const arc = sin(PI * free)
+        const side = sign * sweep * (high ? 1.26 : 1.46)
+        // Align the bevel with the target at contact.
+        const pitch = sign * (high ? -0.36 : 0.76)
+        const depth = high ? -0.16 : min(id === 'c' ? 6.29 : 7, g.distance) - sin(pitch) * 0.612 * free
+        const dir = a.dir
         target.set(
-          g.x + sin(dir) * u + cos(dir) * side,
-          h + (lob ? 2.34 : 1.04 - g.loft * 0.65) + sin(PI * free) * 0.69,
-          g.z + cos(dir) * u - sin(dir) * side,
+          g.x + sin(dir) * depth + cos(dir) * side,
+          h + (high ? 2.03 : 1.04 - g.loft * 0.65),
+          g.z + cos(dir) * depth - sin(dir) * side,
         )
-        const travel = carrier ? S(0.105, 0.94, free) : free
+        // Slide the grip out along the forearm before sending it sideways.
+        const travel = free * S(0, 0.28, free)
+        mesh.position.lerp(target, travel)
         if (carrier) {
-          if (lob) target.y = h + 2.88
-          const flight = sin(PI * travel)
-          const s = index ? 1 : -1
-          target.x = g.x + sin(dir) * u + cos(dir) * s * flight * 0.65
-          target.z = g.z + cos(dir) * u - sin(dir) * s * flight * 0.65
-          mesh.position
-            .lerp(target, travel)
-            .addScaledVector(out, sin(PI * free) * 0.93)
-            .addScaledVector(across, s * flight * 0.54)
-            .addScaledVector(advance, flight * 0.63)
-          mesh.position.y += 0.88 * flight
-        } else mesh.position.lerp(target, free)
-        angle(swing, dir, sign * 0.9, 0)
-        if (carrier) b.pass(mesh.quaternion, swing, travel, a)
-        else mesh.quaternion.slerp(swing, free)
-        mesh.quaternion.multiply(
-          swing.setFromAxisAngle(axis, sign * tau * (carrier ? S(0.04, 0.99, free) : free)),
-        )
+          const peel = 1 - S(0.094, 0.59, free)
+          mesh.position.addScaledVector(out, arc * 0.89 * peel)
+          mesh.position.addScaledVector(across, (index ? 1 : -1) * arc * (0.57 - 0.4 * peel))
+        }
+        mesh.position.y += arc * (high ? 0.27 : 0.18)
+        angle(swing, dir, pitch, sign * sweep * (high ? 1.15 : 1.47 * sweep * sweep))
+        b.pass(mesh.quaternion, swing, free, a)
       }
       if (merge) {
-        const dock = carrier && index !== lead && id !== 'e' ? S(0.152, 0.873, merge) : merge
+        const dock =
+          carrier && index !== lead && id !== 'e' && id !== 'd' ? S(0.152, 0.873, merge) : merge
         mesh.position.lerp(center, dock)
         if (carrier && index !== lead && merge < 1) {
           const arc = sin(PI * merge)
@@ -497,7 +518,7 @@ export function moonRig(scene, hands, carrier) {
             split = S(0.16, 0.5, merge)
             clearance = t < breaks[4] ? 1.21 : 0.95
           } else {
-            const around = sin(PI * S(0.163, 0.737, merge))
+            const around = id === 'd' ? arc : sin(PI * S(0.163, 0.737, merge))
             mesh.position
               .addScaledVector(out, arc * (1 - dock) * 1.24)
               .addScaledVector(leading, arc * dock * 1.23)
@@ -517,7 +538,7 @@ export function moonRig(scene, hands, carrier) {
           b.dock(
             mesh.quaternion,
             swing,
-            index === lead || id === 'e' ? dock : S(0.143, 0.748, merge),
+            index === lead || id === 'e' || id === 'd' ? dock : S(0.143, 0.748, merge),
             a || l,
           )
         else mesh.quaternion.slerp(swing, dock)

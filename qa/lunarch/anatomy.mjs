@@ -275,7 +275,7 @@ try {
           }
           const duration = timeline.length
             ? timeline.at(-1)[1] + 1.18
-            : { idle: 0.41, chain: 4.3, run: 1.4, ride: 1.25, q: 4.82 }[id] ||
+            : { idle: 0.41, chain: 4.76, run: 1.4, ride: 1.25, q: 4.82 }[id] ||
               g.moves[g.action.id].length + 0.19
           let n = 0
           const clashes = []
@@ -444,7 +444,7 @@ try {
     const result = once(encoder, 'exit')
     const moves = [
       ['idle', 0.6],
-      ['chain', 4.18],
+      ['chain', 4.76],
       ['dash', 0.54],
       ['q', 0.63],
       ['pursuit', 0.94],
@@ -466,6 +466,7 @@ try {
           const data = await page.evaluate(
             ([id, t]) => {
               go(id, t)
+              if (id === 'chain') return window.image(-26, 7.15, 1.27, 0, 0.106)
               return window.image(-26, id === 'roll' ? 4.53 : 4.25, 0.935, 0, 0.106)
             },
             [id, i / 60],

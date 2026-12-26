@@ -1,6 +1,15 @@
 // Author time in seconds. Action time advances with haste, world timers do not.
 export const ground = ['a', 'b', 'c', 'd', 'rise']
 export const aerial = ['talon', 'helix', 'relay', 'shear']
+// The off hand tosses over the shoulder and is caught first. Transfer
+// ownership only while both crescents are clear of the hand sockets.
+export const exchange = {
+  high: { release: 0.046, out: 0.282, back: 0.344, catch: 0.545 },
+  low: { release: 0.11, out: 0.288, back: 0.367, catch: 0.685 },
+  swap: 0.318,
+  ready: 0.755,
+}
+export const wheel = { release: 0.024, lock: 0.254, hit: 0.411, split: 0.437, catch: 0.653 }
 export const breaks = [0.26, 0.55, 0.84, 1.13, 1.54]
 // Left blade cuts twice and returns. Right blade cuts twice and seats in the left grip.
 export const orbit = {
@@ -33,12 +42,12 @@ function cut(length, cancel, at, power, reach, chase, sound, pitch, pan) {
 export const lunarMoves = {
   a: cut(0.47, 0.307, 0.184, 302, 2.35, 3.1, 'silk', 1.02, 0.28),
   b: cut(0.51, 0.342, 0.212, 366, 2.48, 2.1, 'edge', 1.19, -0.41),
-  c: cut(0.64, 0.49, 0.311, 435, 6.6, 1.4, 'throw', 1.17, 0.42),
-  d: cut(0.63, 0.458, 0.314, 517, 2.91, 4.3, 'edge', 0.84, -0.34),
+  c: cut(0.91, exchange.ready, 0.311, 435, 6.6, 1.4, 'throw', 1.17, 0.42),
+  d: cut(0.86, wheel.catch + 0.06, wheel.hit, 517, 2.91, 4.3, 'edge', 0.84, -0.34),
   rise: cut(0.77, 0.516, 0.327, 691, 3.28, 3.6, 'launch', 1.1, 0.15),
   talon: cut(0.49, 0.317, 0.193, 356, 2.83, 3.4, 'silk', 1.24, -0.28),
   helix: cut(0.56, 0.38, 0.246, 399, 3.27, 2.75, 'edge', 0.99, 0.26),
-  relay: cut(0.61, 0.47, 0.288, 475, 7.4, 1.72, 'throw', 1.31, -0.4),
+  relay: cut(0.91, exchange.ready, 0.288, 475, 7.4, 1.72, 'throw', 1.31, -0.4),
   shear: cut(0.71, 0.513, 0.351, 598, 3.44, 3.8, 'edge', 0.78, 0.33),
   dash: {
     length: 0.49,
