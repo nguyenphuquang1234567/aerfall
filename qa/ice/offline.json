@@ -1,0 +1,16 @@
+[
+  {
+    "mode": "?mode=icequeen&style=nightbloom",
+    "spell": "Ivory Quiver",
+    "gl": 0,
+    "touch": false,
+    "errors": []
+  },
+  {
+    "mode": "?mode=icequeen&style=nightbloom",
+    "spell": "Ivory Quiver",
+    "gl": 0,
+    "touch": true,
+    "errors": []
+  }
+]

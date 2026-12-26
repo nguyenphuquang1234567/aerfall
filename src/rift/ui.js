@@ -12,7 +12,7 @@ const $ = (s) => document.querySelector(s)
 function travel(state, mode) {
   const url = new URL(location.href)
   url.searchParams.delete('opening')
-  if (mode === 'expeditions') url.searchParams.delete('difficulty')
+  if (mode === 'expeditions' || mode === 'icequeen') url.searchParams.delete('difficulty')
   url.searchParams.set('mode', mode)
   url.searchParams.set('style', state.g.kit)
   location.assign(url.href)
@@ -57,7 +57,8 @@ export function riftUI(state, input, cam) {
   const veil = !!state.g.field.veil
   const ferry = !!state.g.field.kurome
   const athy = !!state.g.field.athy
-  const title = athy ? 'Athanasia' : ferry
+  const ice = !!state.g.field.ice
+  const title = ice ? 'Ice Queen' : athy ? 'Athanasia' : ferry
     ? 'Kurome'
     : veil
       ? 'Veyra'
@@ -69,7 +70,7 @@ export function riftUI(state, input, cam) {
             ? 'Mirelle'
             : 'Ilyra'
   const alternate = night ? 'Ilyra' : garden ? 'Ilyra' : 'Mirelle'
-  const emblem = athy ? `<svg viewBox="0 0 106 64" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15L33 34 53 3 73 34 94 15 85 48 Q53 41 21 48Z M22 54 Q53 47 84 54 M53 20 L60 32 53 42 46 32Z"/><path fill="currentColor" d="M6 10l5 -8 5 8 -5 7Z M90 10l5 -8 5 8 -5 7Z M48 55l5 -6 5 6 -5 7Z"/></svg>` : ferry
+  const emblem = ice ? `<svg viewBox="0 0 120 72" fill="none" stroke="currentColor" stroke-width="1.8"><defs><path id="ice-ray" d="M60 36L54 20L60 2L66 20Z M48 14L60 23L72 14"/></defs>${Array.from({length:6},(_,i)=>'<use href="#ice-ray" transform="rotate('+60*i+' 60 36)"/>').join('')}<path d="M2 36L19 33L24 36L19 39Z M118 36L101 33L96 36L101 39Z" fill="currentColor"/></svg>` : athy ? `<svg viewBox="0 0 106 64" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15L33 34 53 3 73 34 94 15 85 48 Q53 41 21 48Z M22 54 Q53 47 84 54 M53 20 L60 32 53 42 46 32Z"/><path fill="currentColor" d="M6 10l5 -8 5 8 -5 7Z M90 10l5 -8 5 8 -5 7Z M48 55l5 -6 5 6 -5 7Z"/></svg>` : ferry
     ? `<svg viewBox="0 0 100 65" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 54 Q46 40 95 4 Q71 37 4 54 M10 5 L91 55 M18 24L30 4 M68 43L80 60 M50 8L59 21 50 34 41 21Z"/></svg>`
     : veil
       ? `<svg viewBox="0 0 100 65" stroke="currentColor" fill="none" stroke-width="2"><path d="M2 32Q50 -6 98 32Q50 70 2 32ZM50 2L73 32 50 63 27 32Z"/><path d="M50 13Q34 32 50 51Q66 32 50 13Z" fill="currentColor"/></svg>`
@@ -85,12 +86,13 @@ export function riftUI(state, input, cam) {
   hud.classList.toggle('sayo', night)
   hud.classList.add('theatre')
   hud.classList.toggle('athy', athy)
+  hud.classList.toggle('ice', ice)
   hud.classList.toggle('ferry', ferry)
   hud.classList.toggle('veil', veil)
   $('#reset').textContent = 'Leave duel'
   $('.reference').insertAdjacentHTML(
     'beforeend',
-    athy ? '<br>Evade crimson. Lure falling towers. Hide in their blue shadows.<br>In Hard, dodge the feathers, then retrace them in blue.<br>Stand on a gold clasp until the blade locks, then dash out.<br>Sever two chains. Tap attack once at the flash.' : ferry
+    ice ? '<br>Leave the coral frost before it breaks. Watch the tail after the dive.<br>Dodge the palms. Take cover on blue, then flee and sidestep.' : athy ? '<br>Evade crimson. Lure falling towers. Hide in their blue shadows.<br>In Hard, dodge the feathers, then retrace them in blue.<br>Stand on a gold clasp until the blade locks, then dash out.<br>Sever two chains. Tap attack once at the flash.' : ferry
       ? '<br>Requiem · Step across red. Parry on contact.<br>Centipede · Cross red spines. Watch the fork.<br>Room for One · Take three ivory aisles, then get out.<br>Read the strings and follow the ivory dancer.<br>Hard · Slip into ivory, then leave as it turns red.<br>Escape the moth or attack on landing to parry.<br>Lead Akame’s blade through the rose, then<br>sidestep on the click. Each cut widens the white petals.'
       : veil
         ? '<br>Sever the Seam reads your escape. Turn out of the second cut<br>or cross the silver scar to reflect it and damage her guard.<span id="veil-guide" hidden><br>Vespers of Ruin · Avoid glass lanes and all echo pillars.<br>Run in as the walls fall, then out before the bell drops.<br>Funeral for Two · Leave all five red lilies. Hide in either silver lily.</span>'
@@ -111,14 +113,14 @@ export function riftUI(state, input, cam) {
     `
  <section id="playbill">
  <button id="return">‹ &nbsp; Expeditions</button>
- <div class="rivals"><button id="athy-rift">${athy ? 'Ilyra' : 'Athanasia'} &nbsp; ›</button><button id="ferry-rift">${ferry ? 'Ilyra' : 'Kurome'} &nbsp; ›</button><button id="veil-rift">${veil ? 'Ilyra' : 'Veyra'} &nbsp; ›</button><button id="folio-rift">${folio ? 'Ilyra' : 'Nemi'} &nbsp; ›</button><button id="other-rift">${night ? 'Mirelle' : 'Sayo'} &nbsp; ›</button><button id="change-rift">${alternate} &nbsp; ›</button></div>
+ <div class="rivals"><button id="ice-rift">${ice ? 'Ilyra' : 'Ice Queen'} &nbsp; ›</button><button id="athy-rift">${athy ? 'Ilyra' : 'Athanasia'} &nbsp; ›</button><button id="ferry-rift">${ferry ? 'Ilyra' : 'Kurome'} &nbsp; ›</button><button id="veil-rift">${veil ? 'Ilyra' : 'Veyra'} &nbsp; ›</button><button id="folio-rift">${folio ? 'Ilyra' : 'Nemi'} &nbsp; ›</button><button id="other-rift">${night ? 'Mirelle' : 'Sayo'} &nbsp; ›</button><button id="change-rift">${alternate} &nbsp; ›</button></div>
  <article>
  <div class="bill-sign"><i></i>${emblem}<i></i></div>
  <div class="bill-over">Boss Rift</div>
  <h1>${title}</h1>
- <div class="bill-sub">${athy ? 'The Princess Who Defied Fate' : ferry ? 'Daughter of the Last Thread' : veil ? 'Keeper of the Black Mirror' : folio ? 'Witch of the Unwritten' : night ? 'The Last Nightjar' : garden ? 'Keeper of the Last Wish' : 'Conductor of the Sunken Opera'}</div>
+ <div class="bill-sub">${ice ? 'Sovereign of the Polar Night' : athy ? 'The Princess Who Defied Fate' : ferry ? 'Daughter of the Last Thread' : veil ? 'Keeper of the Black Mirror' : folio ? 'Witch of the Unwritten' : night ? 'The Last Nightjar' : garden ? 'Keeper of the Last Wish' : 'Conductor of the Sunken Opera'}</div>
  <div class="bill-rule"><i></i>✦<i></i></div>
- <p>${athy ? 'The last page bears a death sentence.<br>She has torn it from the book.' : ferry ? 'Eight souls sleep inside her sword.<br>Tonight, someone pulls her strings.' : veil ? 'She hid the moon behind a looking glass.<br>Something on the other side blinked.' : folio ? 'She drew a sea across the sky.<br>Now something stirs beneath the ink.' : night ? 'The rain stopped for a single breath.<br>Only her shadow crossed the roof.' : garden ? 'She stole a minute from midnight.<br>Every rose has bloomed in it ever since.' : 'The tide has taken the orchestra.<br>She still conducts the final movement.'}</p>
+ <p>${ice ? 'A whale sings under the ice.<br>In her hands, the last sunrise.' : athy ? 'The last page bears a death sentence.<br>She has torn it from the book.' : ferry ? 'Eight souls sleep inside her sword.<br>Tonight, someone pulls her strings.' : veil ? 'She hid the moon behind a looking glass.<br>Something on the other side blinked.' : folio ? 'She drew a sea across the sky.<br>Now something stirs beneath the ink.' : night ? 'The rain stopped for a single breath.<br>Only her shadow crossed the roof.' : garden ? 'She stole a minute from midnight.<br>Every rose has bloomed in it ever since.' : 'The tide has taken the orchestra.<br>She still conducts the final movement.'}</p>
  <p class="signature"></p>
  <div class="weapons" role="group" aria-label="Choose weapon">${kits.map((id) => { const [label, glyph] = weaponNames[id] || [id, 'r']; return `<button data-weapon="${id}" aria-pressed="${state.g.kit === id}">${icon(glyph)}<span>${label}</span></button>` }).join('')}</div>
  <div class="difficulty" role="group" aria-label="Rift difficulty">
@@ -128,7 +130,7 @@ export function riftUI(state, input, cam) {
  <div id="risk" aria-live="polite"></div>
  <button id="enter-rift"><span>Enter Rift</span> <span>›</span></button>
  </article></section>
- <div id="overture"><div class="title-shot"><small>${athy ? 'THE WINTER COURT' : ferry ? 'THE VELVET WAKE' : veil ? 'THE MIRROR COURT' : folio ? 'THE FLOATING LIBRARY' : night ? 'THE SILENT EAVES' : garden ? 'THE CLOCKROSE GARDEN' : 'THE SUNKEN OPERA'}</small><b>${title}</b></div><button id="skip-rift">Skip &nbsp; »</button></div>
+ <div id="overture"><div class="title-shot"><small>${ice ? 'THE MIRROR SEA' : athy ? 'THE WINTER COURT' : ferry ? 'THE VELVET WAKE' : veil ? 'THE MIRROR COURT' : folio ? 'THE FLOATING LIBRARY' : night ? 'THE SILENT EAVES' : garden ? 'THE CLOCKROSE GARDEN' : 'THE SUNKEN OPERA'}</small><b>${title}</b></div><button id="skip-rift">Skip &nbsp; »</button></div>
  <div id="movement"><small></small><b>${title}</b>
  <div class="boss-life"><i></i></div><div class="resolve"><i></i></div><em></em></div>
  <div id="instruction"><b></b><span></span><i></i></div>
@@ -137,7 +139,7 @@ export function riftUI(state, input, cam) {
  <div id="applause"><strong></strong></div>
  <div id="endscreen"><div class="bill-sign"><i></i>${emblem}<i></i></div><div class="bill-over">Boss Rift</div><b></b><p></p><button id="retry">Fight again</button><button id="leave-rift">Return to Expeditions</button></div>`,
   )
-  const names = athy ? courtMoves.waltz.name + '  ·  ' + courtMoves.swan.name : ferry
+  const names = ice ? '' : athy ? courtMoves.waltz.name + '  ·  ' + courtMoves.swan.name : ferry
     ? 'Death’s-Head Silk  ·  Eternal Sisterhood'
     : (veil ? Object.values(hardSpells) : repertoire(state.g.field).map((id) => hardMoves[id]))
         .map((move) => move.name)
@@ -166,7 +168,7 @@ export function riftUI(state, input, cam) {
     $('#endscreen .bill-over').textContent = hard ? 'Boss Rift · Hard' : 'Boss Rift'
   }
   function choose(hard) {
-    if (state.g.field.state !== 'ready' || state.g.hard === hard) return
+    if (ice || state.g.field.state !== 'ready' || state.g.hard === hard) return
     const url = new URL(location.href)
     if (hard) url.searchParams.set('difficulty', 'hard')
     else url.searchParams.delete('difficulty')
@@ -205,6 +207,7 @@ export function riftUI(state, input, cam) {
     .forEach((b) => (b.onclick = () => chooseWeapon(b.dataset.weapon)))
   syncWeapons()
   syncDifficulty()
+  $('#ice-rift').onclick = () => travel(state, ice ? 'rift' : 'icequeen')
   $('#athy-rift').onclick = () => travel(state, athy ? 'rift' : 'athanasia')
   $('#ferry-rift').onclick = () => travel(state, ferry ? 'rift' : 'kurome')
   $('#veil-rift').onclick = () => travel(state, veil ? 'rift' : 'veyra')
@@ -254,7 +257,7 @@ export function riftUI(state, input, cam) {
       hud.classList.toggle('salute', !!f.curtainCall && !cam.reduced)
       hud.classList.toggle(
         'rift-aria',
-        (athy && !!a) || !!a?.ultimate ||
+        ((ice || athy) && !!a) || !!a?.ultimate ||
           (ferry &&
             (a?.funeral || a?.id === 'moth' || a?.id === 'phantom' || a?.id === 'heir')) ||
           (night && (a?.id === 'dive' || a?.id === 'wire')),
@@ -317,7 +320,7 @@ export function riftUI(state, input, cam) {
       show(
         '#movement small',
         (g.hard ? 'HARD  ·  ' : '') +
-          (athy ? 'ACT  ' : ferry
+          (ice ? 'TIDE  ' : athy ? 'ACT  ' : ferry
             ? 'PASSAGE  '
             : veil
               ? 'VEIL  '
@@ -367,7 +370,7 @@ export function riftUI(state, input, cam) {
         (!athy && a?.broken) ||
         beat >= 0 ||
         (a?.id === 'surge' && a.t < 3.2)
-      const opening = (athy && a && a.fired === a.beats.length) ||
+      const opening = ((ice || athy) && a && a.fired === a.beats.length) ||
         ferry &&
         (a?.funeral || a?.id === 'moth' || a?.id === 'phantom' || a?.id === 'heir') &&
         a.fired === a.beats.length
@@ -390,7 +393,7 @@ export function riftUI(state, input, cam) {
                 : a?.cue || 'Next movement',
       )
       const prev = a?.tells?.[beat] ?? (beat > 0 ? a.beats[beat - 1] : 0)
-      const fraction = opening && athy ? 1 : beat >= 0 ? (a.t - prev) / (a.beats[beat] - prev) : 0
+      const fraction = opening && (ice || athy) ? 1 : beat >= 0 ? Math.max(0, a.t - prev) / (a.beats[beat] - prev) : 0
       $('#instruction i').style.transform = 'scaleX(' + fraction + ')'
       const parry = ferry && f.clock - f.parry < 0.57
       $('#applause').classList.toggle('active', parry || f.clock - f.dodge < 0.73)

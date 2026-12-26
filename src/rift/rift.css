@@ -837,3 +837,25 @@ nav .rift-entry {
 #athy-clash::before,#athy-clash::after{content:"";position:absolute;left:calc(0% - var(--gap));top:20%;width:.8em;height:.8em;transform:rotate(45deg);border-left:3px solid;border-bottom:3px solid;box-shadow:-3px 3px 6px #ff913c}
 #athy-clash::after{left:calc(100% - .8em + var(--gap));transform:rotate(225deg)}
 #athy-clash.now{color:#e2ffff;background:linear-gradient(90deg,transparent,#006875 27% 73%,transparent);text-shadow:0 0 .5em #05e5fc}
+
+.ice #playbill{background:linear-gradient(90deg,#050e20f0,#07192fa1 31%,transparent 65%);color:#f2fcff}
+.ice #playbill h1{font-size:5.68em;color:#f3fcff;text-shadow:0 1px 16px #64d9f84d}
+.ice .bill-sign,.ice .bill-sub,.ice #overture small,.ice #playbill .bill-over{color:#9ff9ec}
+.ice .bill-rule i,.ice .bill-sign i{background:linear-gradient(90deg,transparent,#b4fff6)}
+.ice #enter-rift{background:linear-gradient(110deg,#a4faee,#96caff);color:#0b243f;box-shadow:0 .2em 2em #4ed9ff33}
+.ice #enter-rift:hover{filter:brightness(1.15)}
+.ice #hard{display:none}
+.ice #normal{color:#bafffd;background:#153454b0;border:1px solid #63ccdc9c;border-radius:2em}
+.ice #instruction{color:#ffe4c8;background:linear-gradient(90deg,transparent,#491229dd 25% 75%,transparent)}
+.ice #instruction.jade{color:#baffef;background:linear-gradient(90deg,transparent,#04293ce6 25% 75%,transparent)}
+.ice .resolve i{background:linear-gradient(90deg,#358ada,#69fffc)}
+.ice #playbill .rivals button,#playbill #ice-rift{background:#09203acc;color:#adeffa}
+@media(max-aspect-ratio:1/1){
+.ice #playbill{background:linear-gradient(0deg,#061329fc 12%,#061329a8 44%,transparent 72%)}
+.ice #playbill h1{font-size:min(14vw,4.4em)}
+}
+@media(max-height:540px){.ice #playbill h1{font-size:4em}}
+@media(min-aspect-ratio:11/10){.ice .title-shot{left:6%;right:auto;top:44%}}
+.ice .weapons {grid-template-columns:1.25fr 1.28fr 1.13fr 1fr 1.22fr 1fr}
+.ice #playbill .weapons button {font-size:min(.83em,1.21vw)}
+@media(max-aspect-ratio:1/1){.ice #playbill .weapons button{font-size:min(.82em,2.72vw)}}

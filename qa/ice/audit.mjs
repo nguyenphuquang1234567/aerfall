@@ -1,0 +1,200 @@
+import { create, out, url } from './setup.mjs'
+import { writeFileSync } from 'node:fs'
+import assert from 'node:assert/strict'
+import sharp from 'sharp'
+const audit = {}
+for (const mobile of [false, true]) {
+  const { b, p, errors, capture } = await create(mobile, 1280, 720, url + '&difficulty=hard')
+  const kind = mobile ? 'touch' : 'desktop'
+  try {
+    const data = (audit[kind] = {})
+    data.viewport = await p.evaluate(() => [innerWidth, innerHeight])
+    assert.equal(await p.locator('#hard').isVisible(), false)
+    assert.equal(await p.locator('[data-weapon]').count(), 12)
+    await capture(kind + '-lobby')
+    await p.click('[data-weapon=nightbloom]')
+    await p.click('#enter-rift')
+    await p.evaluate(() => {
+      qa.frame(1 / 60)
+    })
+    await p.click('#skip-rift')
+    await p.evaluate(() => {
+      qa.frame(1 / 60)
+    })
+    assert.equal(await p.evaluate(() => qa.g.field.state), 'duel')
+    await p.click('#audio')
+    assert.equal(await p.evaluate(() => qa.sfx.muted), true)
+    await p.click('#audio')
+    data.sound = await p.evaluate(() => ({
+      clips: Object.keys(qa.sfx.buffers).filter((k) => k.startsWith('iq_')).length,
+      context: qa.sfx.ctx.state,
+      muted: qa.sfx.muted,
+      bed: qa.sfx.ambience.loop,
+    }))
+    assert.deepEqual(data.sound, { clips: 15, context: 'running', muted: false, bed: true })
+    data.actor = await p.evaluate(() => {
+      const { g, frame, scene, pipe } = qa,
+        f = g.field,
+        root = scene.getObjectByName('Ice Queen')
+      const bones = [],
+        previous = []
+      root.traverse((o) => {
+        if (o.isBone && /mixamorig(Left|Right)(Arm|ForeArm|Hand|UpLeg|Leg|Foot|ToeBase)$/.test(o.name)) {
+          bones.push(o)
+          previous.push(o.quaternion.clone())
+        }
+      })
+      const len = (b) => {
+        const a = b.matrixWorld.elements,
+          p = b.parent.matrixWorld.elements
+        return Math.hypot(a[12] - p[12], a[13] - p[13], a[14] - p[14])
+      }
+      const lengths = bones.map(len)
+      const moves = {}
+      f.idle = 100
+      f.yaw = 0
+      for (const id of ['needles', 'maw', 'bloom', 'calve', 'whale', 'sun']) {
+        f.life = 18640
+        f.conduct(g, id)
+        let error = 0,
+          delta = 0,
+          frames = 0,
+          fastest = ''
+        while (f.cast && frames < 690) {
+          frame(1 / 60, false)
+          frames++
+          for (const [i, b] of bones.entries()) {
+            const diff = Math.abs(len(b) - lengths[i])
+            error = Math.max(error, diff)
+            const turn = (b.quaternion.angleTo(previous[i]) * 180) / Math.PI
+            if (turn > delta) {
+              delta = turn
+              fastest = b.name
+            }
+            previous[i].copy(b.quaternion)
+          }
+        }
+        moves[id] = { frames, maxDriftMM: error * 1000, maxDegreesPerFrame: delta, fastest }
+      }
+      return { bones: bones.length, moves }
+    })
+    assert.equal(data.actor.bones, 14)
+    for (const m of Object.values(data.actor.moves)) {
+      assert.ok(m.maxDriftMM < 0.1, JSON.stringify(m))
+      assert.ok(m.maxDegreesPerFrame < 6, JSON.stringify(m))
+    }
+    data.metrics = {}
+    for (const [id, time] of [
+      ['idle', 0],
+      ['needles', 0.86],
+      ['needles', 1.53],
+      ['maw', 1.1],
+      ['bloom', 1.09],
+      ['calve', 2.65],
+      ['whale', 5.1],
+      ['whale', 7.29],
+      ['sun', 4.71],
+      ['sun', 8.43],
+    ]) {
+      const key = id + time
+      const m = await p.evaluate(
+        ({ id, time }) => {
+          const { g, frame, cam, pipe } = qa,
+            f = g.field
+          f.cast = null
+          f.life = 18640
+          f.idle = 99
+          f.move(g, 0, 0)
+          g.x = 0
+          g.z = 5
+          g.yaw = Math.PI
+          f.yaw = 0
+          f.resolve(g)
+          cam.reset()
+          pipe.bloom.value = 1
+          frame(1 / 60)
+          if (id !== 'idle') f.conduct(g, id)
+          for (let i = 0; i < time * 60; i++) frame(1 / 60, false)
+          frame(0)
+          return { ...pipe.stats }
+        },
+        { id, time },
+      )
+      const name = kind + '-' + key
+      await p.waitForTimeout(215)
+      await capture(name)
+      const im = await sharp(out + name + '.jpg')
+        .removeAlpha()
+        .resize(240, 135)
+        .raw()
+        .toBuffer()
+      let l = 0,
+        r = 0,
+        white = 0
+      for (let i = 0; i < im.length; i += 3) {
+        const v = (im[i] + im[i + 1] + im[i + 2]) / 3
+        l += v
+        r += v * v
+        white += v > 249
+      }
+      const count = im.length / 3
+      data.metrics[key] = {
+        ...m,
+        luma: l / count,
+        sigma: Math.sqrt(r / count - (l / count) ** 2),
+        whitePixels: white / count,
+      }
+      assert.ok(data.metrics[key].sigma > 15 && white / count < 0.1)
+      if (id === 'whale' || id === 'sun') {
+        await p.evaluate(() => {
+          qa.pipe.bloom.value = 0
+          qa.frame(0)
+        })
+        await capture(name + '-nobloom')
+      }
+    }
+    data.reduced = await p.evaluate(() => {
+      const { g, frame, cam, pipe } = qa,
+        f = g.field
+      cam.reduce(true)
+      pipe.reduce(true)
+      pipe.bloom.value = 1
+      f.cast = null
+      f.life = 18640
+      f.conduct(g, 'whale')
+      for (let i = 0; i < 230; i++) frame(1 / 60, false)
+      frame(0)
+      return [cam.reduced, pipe.reduced, f.cast.id]
+    })
+    await capture(kind + '-reduced')
+    await p.evaluate(() => {
+      const { g, frame } = qa,
+        f = g.field
+      f.cast = null
+      f.life = 1
+      f.conduct(g, 'maw')
+      for (let i = 0; i < 226; i++) frame(1 / 60, false)
+      frame(0)
+    })
+    assert.equal(await p.evaluate(() => qa.g.field.state), 'lost')
+    await p.click('#retry')
+    data.reset = await p.evaluate(() => {
+      qa.frame(1 / 60)
+      const f = qa.g.field
+      return {
+        state: f.state,
+        life: f.life,
+        boss: qa.g.hp,
+        active: f.cast,
+        gl: document.querySelector('#game').getContext('webgl2').getError(),
+      }
+    })
+    assert.deepEqual(data.reset, { state: 'duel', life: 18640, boss: 110000, active: null, gl: 0 })
+    data.errors = errors
+    console.log(kind, JSON.stringify(data.actor), data.reset, data.errors)
+    assert.deepEqual(errors, [])
+  } finally {
+    writeFileSync(out + 'checks.json', JSON.stringify(audit, null, 2))
+    await b.close()
+  }
+}

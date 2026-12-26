@@ -158,7 +158,7 @@ export function director(camera) {
       // Settle on the cast's bearing before the first warning. Preserve manual look.
       const printing =
         (field?.cast?.id === 'alibi' && field.cast.t < execution) ||
-        (field?.athy && field.cast?.ultimate && field.cast.t < field.cast.length - 1.5)
+        ((field?.athy || field?.ice) && field.cast?.ultimate && field.cast.t < field.cast.length - 1.5)
       if (field?.cueing && (printing || (!reduced && !locked)) && clock >= manualUntil)
         yaw = turn(yaw, field.cast.yaw, 1 - Math.exp(-dt * 6))
       if (field?.curtainCall && manualUntil - clock > 1.02) field.cast.skipBow = true

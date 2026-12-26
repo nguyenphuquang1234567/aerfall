@@ -1,0 +1,17 @@
+{
+  "initial": {
+    "cast": 1.4333333333333331,
+    "count": 347,
+    "fired": 1
+  },
+  "peak": 0,
+  "held": 1.4333333333333331,
+  "action": "r",
+  "returned": {
+    "cast": "calve",
+    "spent": 1,
+    "fired": 1,
+    "left": 0.8266666666666675,
+    "peaks": 174
+  }
+}

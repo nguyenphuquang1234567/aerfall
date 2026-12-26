@@ -1,3 +1,5 @@
+import { IceQueen } from './ice/duel'
+import { iceLake } from './ice/stage'
 import { Athanasia } from './athy/duel'
 import { winterCourt } from './athy/stage'
 import { Kurome } from './kurome/duel'
@@ -47,9 +49,10 @@ const rooftop = params.get('mode') === 'sayo'
 const folio = params.get('mode') === 'nemi'
 const veil = params.get('mode') === 'veyra'
 const ferry = params.get('mode') === 'kurome'
+const ice = params.get('mode') === 'icequeen'
 const athy = params.get('mode') === 'athanasia'
 const rift =
-  athy || ferry || veil || folio || rooftop || garden || ['rift', 'boss-rift'].includes(params.get('mode'))
+  ice || athy || ferry || veil || folio || rooftop || garden || ['rift', 'boss-rift'].includes(params.get('mode'))
 const modeTitle = rift ? 'Boss Rift' : expedition ? 'Expeditions' : 'Cloudspire Terrace'
 document.title = 'Aerfall • ' + modeTitle
 const load = document.querySelector('#load')
@@ -65,12 +68,12 @@ const pipe = pipeline(renderer, scene, effects, camera),
   cam = director(camera)
 const loader = new GLTFLoader(),
   texture = new T.TextureLoader(),
-  sfx = new Sound(expedition, rift, garden, rooftop, folio, veil, ferry, athy)
+  sfx = new Sound(expedition, rift, garden, rooftop, folio, veil, ferry, athy, ice)
 const glbs = ['rig', 'skymeasure', 'fulmen', 'vela', 'vela-cetus', 'kasane', 'nightbloom', 'tideglass', 'vesper', 'viridia', 'cindermaw']
 if (kits.includes('yozora')) glbs.push('yozora')
 if (rift)
   glbs.push(
-    athy ? 'athanasia' : ferry ? 'kurome' : veil ? 'veyra' : folio ? 'nemi' : rooftop ? 'sayo' : garden ? 'mirelle' : 'ilyra',
+    ice ? 'icequeen' : athy ? 'athanasia' : ferry ? 'kurome' : veil ? 'veyra' : folio ? 'nemi' : rooftop ? 'sayo' : garden ? 'mirelle' : 'ilyra',
   )
 else glbs.push('island', 'gate')
 if (ferry) glbs.push('akame-ritual')
@@ -81,7 +84,7 @@ await Promise.all(
   [
     ...glbs,
     'skymeasure.bin',
-    ...(athy || ferry || veil
+    ...(ice || athy || ferry || veil
       ? []
       : [folio ? 'folio' : rooftop ? 'eaves' : garden ? 'clockrose' : rift ? 'nocturne' : 'sky']),
     'kasane-dawn',
@@ -112,7 +115,7 @@ if (athy) {
   const { farIndex } = model.parser.json.meshes[0].extras
   model.farIndex = await model.parser.getDependency('accessor', farIndex)
 }
-const world = athy ? winterCourt(scene, assets, effects, pipe) : ferry
+const world = ice ? iceLake(scene, assets, effects, pipe) : athy ? winterCourt(scene, assets, effects, pipe) : ferry
   ? lastFerry(scene, assets, effects, pipe)
   : veil
     ? mirrorCourt(scene, assets, effects, pipe)
@@ -127,7 +130,7 @@ const world = athy ? winterCourt(scene, assets, effects, pipe) : ferry
             : expedition
               ? makeLandscape(scene, assets, effects, pipe)
               : makeWorld(scene, assets)
-const castLayer = athy || world.oneLastBow || rooftop ? new T.Group() : scene
+const castLayer = ice || athy || world.oneLastBow || rooftop ? new T.Group() : scene
 if (castLayer !== scene) scene.add(castLayer)
 const hero = makeHero(
   assets.rig,
@@ -158,7 +161,7 @@ if (!expedition && !rift) {
 }
 const dye = paint(dummy, 1.14)
 const sightline = trainingSightline(dummy)
-const playerEffects = athy || world.oneLastBow || rooftop ? new T.Group() : effects
+const playerEffects = ice || athy || world.oneLastBow || rooftop ? new T.Group() : effects
 if (playerEffects !== effects) effects.add(playerEffects)
 const fx = makeFX(playerEffects, scene, hero, pipe, rift && matchMedia('(pointer: coarse)').matches)
 const hud = makeHUD()
@@ -194,7 +197,7 @@ function dispatch(event, data) {
       fx.reset()
       sfx.focus(false)
     }
-    if (athy && event === 'wound') {
+    if ((ice || athy) && event === 'wound') {
       sfx.thud(0.57)
       return
     }
@@ -237,7 +240,7 @@ function dispatch(event, data) {
       if ((data.a.id === 'heir' || data.a.funeral || data.a.moth) && !data.a.marks[data.i].landed) return
       const force = data.a.forces?.[data.i] ?? (data.a.ultimate ? 1.02 : 0.32)
       cam.impact(force)
-      if (athy) {
+      if (ice || athy) {
         pipe.impact(force, false, false)
         return
       }
@@ -381,7 +384,7 @@ function dispatch(event, data) {
 }
 const style = new URLSearchParams(location.search).get('style')
 function start(kit) {
-  const game = athy ? new Athanasia(dispatch, kit) : ferry
+  const game = ice ? new IceQueen(dispatch, kit) : athy ? new Athanasia(dispatch, kit) : ferry
     ? new Kurome(dispatch, kit)
     : veil
       ? new Veil(dispatch, kit)
@@ -495,7 +498,7 @@ const frame = (dt, draw = true) => {
     sfx.biome(regions[g.field.zone].sound)
   }
   if (castLayer !== scene) {
-    const showPlayer = athy ? g.field.state === 'lost' || (g.field.state === 'duel' && (!g.field.cueing || cam.reduced)) : cam.reduced || !(g.field.cueing || g.field.curtainCall)
+    const showPlayer = ice || athy ? g.field.state === 'lost' || (g.field.state === 'duel' && (!g.field.cueing || cam.reduced)) : cam.reduced || !(g.field.cueing || g.field.curtainCall)
     castLayer.visible = playerEffects.visible = showPlayer
   }
   dummy.visible = !cam.reverseAngle
@@ -627,7 +630,7 @@ async function prepareField() {
     tiny.dispose()
   }
 }
-if (athy) pipe.primeEffects()
+if (ice || athy) pipe.primeEffects()
 if (rift) {
   // Precompile the instanced materials behind the loading veil.
   effects.traverse((o) => {

@@ -1,3 +1,4 @@
+import { iceClips } from './ice/duel.js'
 import { spearCues } from './skymeasure/moves.js'
 import { lunarCues } from './lunarch/moves.js'
 import { lastNote } from './athy/keepsake.js'
@@ -38,9 +39,10 @@ export class Sound {
     veil = false,
     ferry = false,
     athy = false,
+    ice = false,
   ) {
     this.rift = rift
-    this.bedName = athy ? 'at_court' : ferry
+    this.bedName = ice ? 'iq_field' : athy ? 'at_court' : ferry
       ? 'k_bank'
       : veil
         ? 'v_palace'
@@ -72,7 +74,7 @@ export class Sound {
     this.output = limiter
     this.mix.connect(limiter).connect(this.ctx.destination)
     const extra =
-      rift && !veil && !ferry && !athy
+      rift && !veil && !ferry && !athy && !ice
         ? repertoire({ folio, sayo: rooftop, clockrose: garden }).flatMap((id) => [
             'h_' + id + '_rise',
             'h_' + id + '_hit',
@@ -83,7 +85,7 @@ export class Sound {
         'cut arc strike burst fall air chime charge step stepR plume peal wind draw silk clang gale bloom eclipse sunder crash rill pearl foam surge carp current oracle undertow deluge harp lyre prism strum flutter whisper snap timpani halo reverse coda glint dew sap thorn briar fume molt coil sigil wyrm eclipseRise ruin nectar c_puff c_punch c_drum c_sizzle c_rush c_draw c_lion c_sun c_charm c_clasp c_fault y_suzu y_swish y_flit y_snap y_seal y_bolt y_sprint y_fox y_howl y_summon y_heaven y_rain y_arc y_discharge y_spark' +
         (field
           ? ' ' + fieldCues
-          : athy ? ' ' + courtClips.join(' ') : ferry
+          : ice ? ' ' + iceClips.join(' ') : athy ? ' ' + courtClips.join(' ') : ferry
             ? ' k_bank ' + puppetSounds.join(' ')
             : veil
               ? ' v_bite v_bone v_cave v_crash v_doom v_draw v_dust v_flutter v_gaze v_mirror v_palace v_sever v_shard v_shriek v_thread v_toll v_veil v_wings v_mercury v_freeze v_thorn v_nave v_knell v_panes v_descend v_pillar v_vault v_ruin v_finalbell v_vigil v_double v_kindle v_lilies v_votive v_inferno v_ashes'

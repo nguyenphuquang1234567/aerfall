@@ -1,0 +1,284 @@
+import * as T from 'three'
+import { rng, TAU } from '../mesh'
+import { rim } from '../rift/duel'
+const { sin, cos, pow } = Math
+// One tile of periodic, cellular pressure cracks. Red measures the distance to a
+// grain boundary, green and blue hold ice depth and the local crystal orientation.
+function fissures(touch) {
+  const n = touch ? 256 : 384,
+    a = new Uint8Array(n * n * 4),
+    r = rng(12791)
+  const cells = Array.from({ length: 100 }, () => [0.13 + r() * 0.74, 0.13 + r() * 0.74, r()])
+  for (let k = 0; k < n * n; k++) {
+    const x = ((k % n) * 10) / n,
+      y = (Math.floor(k / n) * 10) / n
+    let d = 9,
+      e = 9,
+      id = 0
+    for (let i = Math.floor(x) - 1; i <= x + 1; i++)
+      for (let j = Math.floor(y) - 1; j <= y + 1; j++) {
+        const p = cells[((i + 10) % 10) + ((j + 10) % 10) * 10],
+          ds = (x - i - p[0]) ** 2 + (y - j - p[1]) ** 2
+        if (ds < d) {
+          e = d
+          d = ds
+          id = p[2]
+        } else if (ds < e) e = ds
+      }
+    a[k * 4] = 255 * Math.min(1, 3 * (Math.sqrt(e) - Math.sqrt(d)))
+    a[k * 4 + 1] = 255 * Math.min(1, Math.sqrt(d))
+    a[k * 4 + 2] = 255 * id
+    a[k * 4 + 3] = r() * 255
+  }
+  const t = new T.DataTexture(a, n, n)
+  t.wrapS = t.wrapT = T.RepeatWrapping
+  t.generateMipmaps = t.needsUpdate = true
+  t.magFilter = T.LinearFilter
+  t.minFilter = T.LinearMipmapLinearFilter
+  return { value: t }
+}
+export const shared = `
+uniform float hour,night,flare,solar;
+uniform sampler2D frost;
+float h(vec2 p){vec3 q=fract(p.xyx*vec3(.1031,.103,.0973));q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+float noise(vec2 p){
+ vec2 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);
+ return mix(mix(h(i),h(i+vec2(1,0)),u.x),mix(h(i+vec2(0,1)),h(i+1.),u.x),u.y);
+}
+float cloud(vec2 p){
+ mat2 m=mat2(1.61,1.17,-1.17,1.61);
+ return .55*noise(p)+.28*noise(m*p)+.12*noise(m*m*p)+.05*noise(m*m*m*p);
+}
+float sq(float x){return x*x;}
+vec3 sky(vec3 d){
+ float y=max(.001,d.y);
+ vec3 hor=mix(vec3(.22,.52,.71),vec3(.11,.18,.41),night)+solar*vec3(.41,.108,.035);
+ vec3 col=mix(hor,vec3(.011,.034,.126),smoothstep(-.06,.32,y));
+ col=mix(col,vec3(.002,.006,.03),smoothstep(.24,.8,y));
+ float az=atan(d.x,-d.z);
+ vec2 p=d.xz/(.26+y);
+ float mist=cloud(p*3.+.032*hour);
+ col+=vec3(.27,.27,.42)*sq(mist)*(1.-smoothstep(.05,.44,y));
+ // Three pleated curtains anchored in different strata of the polar sky.
+ for(int i=0;i<3;i++){
+  float j=float(i),x=az*4.+.084*hour+j*2.77;
+  float fold=.13*sin(x)+.068*sin(2.*x+2.3)+.022*sin(x*8.+hour*.084);
+  float v=y-.165-fold-j*.091;
+  float ray=.44+.46*noise(vec2(x*72.,j))+.10*sin(x*176.);
+  float a=smoothstep(-.008,.055,v)*exp(-max(0.,v)*8.)*ray*(.58+.41*sin(x*1.5));
+  col+=a*mix(vec3(.023,1.26,.91),vec3(.51,.13,.83),smoothstep(-.05,.17,v+j*.033))*(.98-.74*solar);
+ }
+ return col*(1.-.55*night)+flare*.095;
+}
+`
+const vertexShader = `varying vec3 wp,local;void main(){
+ local=position;
+ vec4 p=modelMatrix*vec4(position,1.);
+ wp=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;
+}`
+export function lake(scene, touch) {
+  const root = new T.Group()
+  root.name = 'Mirror Sea'
+  scene.add(root)
+  const u = {
+    hour: { value: 0 },
+    night: { value: 0 },
+    solar: { value: 0 },
+    flare: { value: 0 },
+    frost: fissures(touch),
+    contacts: { value: new T.Vector4() },
+    offset: { value: new T.Vector2() },
+    light: { value: new T.Vector4() },
+    warn: { value: [new T.Vector4(), new T.Vector4(), new T.Vector4()] },
+    bounds: { value: [new T.Vector4(), new T.Vector4(), new T.Vector4()] },
+  }
+  function layer(geo, fs) {
+    const m = new T.Mesh(
+      geo,
+      new T.ShaderMaterial({
+        uniforms: u,
+        vertexShader,
+        side: T.DoubleSide,
+        fragmentShader: shared + 'varying vec3 wp,local;' + fs,
+      }),
+    )
+    root.add(m)
+    return m
+  }
+  const dome = layer(
+    new T.SphereGeometry(137, 40, 22),
+    `
+ void main(){
+  vec3 d=normalize(local),m=normalize(vec3(.48,.29,-1.));
+  vec3 c=sky(d);
+  vec2 star=d.xy/(.35+abs(d.z))*174.;
+  float l=h(floor(star)),r=length(fract(star)-.5);
+  c+=(.45+.55*sq(sin(hour+733.*l)))*smoothstep(.97,1.,l)*exp(-r*16.)*vec3(2.,3.,4.);
+  float dis=length(d-m);
+  vec3 moon=mix(vec3(.51,.86,1.),vec3(1.,.45,.14),solar);
+  c+=moon*(.28*exp(-dis*4.)+1.48*exp(-11.*dis));
+  c+=moon*(1.-smoothstep(.082,.083,dis))*(.59+cloud(d.xy*59.)*1.5);
+  gl_FragColor=vec4(c,1.);
+ }`,
+  )
+  dome.material.depthWrite = false
+  dome.renderOrder = -100
+  // A glacier with fluted buttresses, calved ledges and much taller broken pinnacles.
+  const rand = rng(752),
+    p = [],
+    idx = [],
+    colors = []
+  function crag(x, z, rad, height, y, slant, lit) {
+    let st = p.length / 3,
+      phase = rand() * TAU
+    for (let i = 0; i < 5; i++) {
+      const u = [0, 0.28, 0.77, 0.91, 1][i],
+        rr = [1, 0.83, 0.56, 0.31, 0.045][i]
+      for (let j = 0; j < 8; j++) {
+        const a = (j * TAU) / 8 + phase,
+          r = rad * rr * (0.84 + 0.32 * rand())
+        p.push(x + cos(a) * r + u * slant, y + height * (u + 0.11 * (1 - u) * rand()), z + sin(a) * r)
+        const snow = i >= 3 ? 1 : 0.05 + rand() * 0.08
+        colors.push(lit, rand(), snow)
+        if (i) {
+          const k = st + i * 8 + j,
+            l = st + i * 8 + ((j + 1) % 8)
+          idx.push(k - 8, k, l, l, l - 8, k - 8)
+        }
+      }
+    }
+  }
+  for (let i = 0; i < 172; i++) {
+    const a = (i / 172) * TAU,
+      dist = 31 + rand() * 39
+    const ht = 3 + pow(rand(), 2.7) * 18 + 4 * (1 + cos(a * 7))
+    crag(sin(a) * dist, cos(a) * dist, 5 + rand() * 10, ht, -4, 12 * rand() - 6, rand())
+  }
+  for (let j = 0; j < 14; j++) {
+    const a = ((j + 0.5) * TAU) / 14,
+      x = sin(a) * 27,
+      z = cos(a) * 27
+    for (let i = -4; i <= 4; i++) {
+      const dy = 12 - Math.abs(i) * 2.48
+      crag(x + i * cos(a) * 0.72, z - i * sin(a) * 0.72, 1.02, dy + 0.94 * rand(), -1, i * 0.14, 1)
+    }
+  }
+  for (let j = 0; j < 220; j++) {
+    const a = (TAU * j) / 220,
+      d = 16 + rand() * 6
+    crag(sin(a) * d, cos(a) * d, 0.46 + rand() * 1.97, 0.6 + rand() ** 3 * 2.37, -0.74, rand() - 0.5, 0.7)
+  }
+  const g = new T.BufferGeometry()
+  g.setIndex(idx)
+  g.setAttribute('position', new T.Float32BufferAttribute(p, 3))
+  g.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+  const mountains = layer(
+    g,
+    `
+ varying vec3 col;
+ void main(){
+ vec3 n=normalize(cross(dFdx(wp),dFdy(wp)));
+ float d=length(cameraPosition-wp);
+ float strata=cloud(wp.xz*.36+wp.y*.046);
+ float vein=texture2D(frost,(wp.xz+wp.y*vec2(.15,.28))*.11).r;
+ float ledge=noise(wp.xz*1.8+wp.y*.47);
+ float cut=sin(wp.y*6.2+strata*7.+ledge*.81);
+ float snow=smoothstep(.48,.78,col.z+.28*noise(wp.xy*3.)+.19*abs(n.y));
+ float b=sq(.54+.46*dot(n,normalize(vec3(.7,.7,.5))));
+ vec3 frost=mix(vec3(.018,.056,.17),vec3(.09,.44,.62),b*col.x);
+ frost+=snow*vec3(.28,.43,.61)*(.44+b);
+ frost+=vec3(.01,.24,.35)*col.x*col.y*col.y*exp(-abs(wp.y)*.57);
+ frost*=.55+.43*strata+.26*ledge;
+ frost+=vec3(.05,.13,.16)*(.19+.81*strata)*(.75*pow(max(0.,cut),5.)+.48*pow(1.-vein,4.));
+ frost+=vec3(.17,.45,.55)*pow(max(.0,1.-abs(n.y)),6.)*pow(strata,4.)*1.56;
+ vec3 c=mix(frost,vec3(.246,.386,.66),smoothstep(13.,69.,d)*.81);
+ c+=vec3(.08,.21,.32)*exp(-max(0.,wp.y)*.51)*(.79+strata*.46);
+ gl_FragColor=vec4(c*(1.-.74*night)+vec3(.36,.078,.02)*solar*b+flare*.094,1.);
+ }`,
+  )
+  mountains.material.vertexColors = true
+  mountains.material.vertexShader =
+    'varying vec3 col;' + vertexShader.replace('local=position;', 'local=position;col=color;')
+  layer(
+    new T.CircleGeometry(79, 140).rotateX(-Math.PI / 2),
+    `
+ uniform vec4 contacts,light,warn[3],bounds[3];
+ void main(){
+ vec2 p=local.xz;float r=length(p);
+ vec3 V=normalize(cameraPosition-wp);
+ vec2 warp=p+vec2(.23*cloud(p*1.32),.23*cloud(p*1.51+.38))+vec2(.57,.32)*cloud(p*.36);
+ vec4 tex=texture2D(frost,warp*.029),grain=texture2D(frost,warp*.15+.008*tex.g);
+ float splinter=texture2D(frost,mat2(.032,.049,-.19,.08)*warp+grain.g*.012).r;
+ float powder=noise(p*55.2);
+ float fog=cloud(p*.24+.056*tex.g);
+ float seam=sq(1.-tex.r)*(.15+.85*grain.b)*(.17+fog);
+ vec3 d=reflect(-V,normalize(vec3(.018*(fog-.5),1.,.012*(tex.b-.5))));
+ vec3 base=mix(vec3(.008,.027,.088),vec3(.057,.176,.32),fog*fog);
+ vec3 c=base*(1.-night*.78)+sky(d)*(.115+.47*pow(max(0.,1.-V.y),3.));
+ float dust=pow(grain.a,4.)*powder;
+ c+=vec3(.09,.34,.53)*(.13*powder*fog+.5*dust+pow(1.-splinter,4.)*pow(tex.g,3.));
+ c+=vec3(.12,.19,.33)*smoothstep(.4,.81,fog)*(.52*powder+.38*grain.a);
+ float line=pow(max(0.,1.-grain.r),4.);
+ c+=vec3(.058,.32,.51)*(.71*seam+line*.11)+vec3(.07,.16,.18)*sq(1.-fog);
+ c+=vec3(.03,.22,.26)*smoothstep(10.,13.6,r)*(.18+fog+.26*tex.b);
+ c+=vec3(.41,.97,1.1)*exp(-abs(r-${rim.toFixed(1)})*28.);
+ c+=vec3(.16,.26,.35)*smoothstep(14.,22.,r);
+ c*=1.-.65*exp(-dot(p-contacts.xy,p-contacts.xy)*3.)-.32*exp(-dot(p-contacts.zw,p-contacts.zw)*4.);
+ c+=mix(vec3(.08,.75,1.),vec3(1.,.29,.09),solar)*light.z*exp(-length(p-light.xy)*.51)*(.2+tex.b);
+ bool shelter=bounds[0].w<-.5 && bounds[0].z>.0;
+ if(shelter && r<13.56)c=mix(c,vec3(.43,.016,.069)*(.62+.5*tex.g+seam+.27*powder),.62+.23*bounds[0].z);
+ for(int i=0;i<3;i++){
+   vec4 b=bounds[i],w=warn[i];
+   if(b.z<=0.)continue;
+   vec2 q=mat2(w.z,w.w,-w.w,w.z)*(p-w.xy)/b.xy;
+   float dist=b.w>.5?max(abs(q.x),abs(q.y)):length(q);
+   float aa=max(.003,fwidth(dist));
+   float mask=1.-smoothstep(1.-aa,1.+aa,dist);
+   float fill=smoothstep(.04,.25,b.z-fog*.26-(1.-dist)*.57);
+   float rim=exp(-abs(dist-1.)*34.);
+   float frostTip=pow(max(1.-splinter,0.),4.)*.81+seam*.52;
+   vec3 coral=mix(vec3(.39,.012,.07),vec3(1.21,.116,.064),fill*.76);
+   if(shelter){
+      c=mix(c,vec3(.007,.41,.81)*(.79+frostTip)+vec3(.19,.94,1.18)*(frostTip+rim),mask);
+      c+=rim*vec3(.17,1.4,1.5);
+      continue;
+   }
+   c=mix(c,coral*(.47+.58*tex.b+.15*powder)+vec3(1.7,.36,.17)*(frostTip+rim+fill*.22),mask*.88);
+   c+=rim*vec3(1.8,.77,.26)*(.66+.51*fill);
+ }
+ gl_FragColor=vec4(c,1.);
+ }`,
+  )
+  const hemi = new T.HemisphereLight(0xffefff, 0xadcbff, 1.57),
+    key = new T.DirectionalLight(0xddeeff, 1.7)
+  key.position.set(5, 10, 6)
+  root.add(hemi, key)
+  function update(f, c, night, flash, solar, cutaway) {
+    root.position.set(-f.ox, 0, -f.oz)
+    dome.position.copy(c.position).sub(root.position)
+    u.hour.value = f.clock
+    u.night.value = night
+    u.flare.value = flash
+    u.solar.value = solar
+    key.intensity = 1.7 + flash * 1.35
+    key.color.setRGB(0.78 + solar * 0.68, 0.84 - solar * 0.27, 1 - solar * 0.52)
+    u.contacts.value.set(f.ox, f.oz, f.state === 'duel' ? f.x : 50, f.z)
+    u.offset.value.set(f.ox, f.oz)
+    u.light.value.set(f.ox, f.oz, 0.12 + flash, 0)
+    let j = 0
+    for (const b of u.bounds.value) b.z = 0
+    const a = f.cast
+    if (a && !cutaway)
+      for (const m of a.spots) {
+        if (a.t >= m.time || j >= 3) continue
+        u.warn.value[j].set(m.x, m.z, m.c, m.s)
+        u.bounds.value[j++].set(
+          m.w,
+          m.h,
+          0.005 + (a.t - m.start) / (m.time - m.start),
+          m.safe ? -1 : m.box ? 1 : 0,
+        )
+      }
+  }
+  return { root, u, update }
+}
