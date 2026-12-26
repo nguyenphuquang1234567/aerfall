@@ -1,6 +1,7 @@
 """Verify the saved Blender actions from a fresh file load, independently of the web player."""
 
 import bpy
+from math import degrees
 
 rig = bpy.data.objects["Liora • Thiên Xích"]
 scene = bpy.context.scene
@@ -34,4 +35,21 @@ for frame in range(119, 165):
     cap = point("CloudCap", frame)
     assert abs(cap.z - 6.252) < 0.00001
     assert (cap.xy - base.xy).length < 0.00001
+
+# This check deliberately uses evaluated bone positions, independently
+# of the solver's limits and the direction of the spear.
+for key in ("idle", "a", "b", "c", "dash", "q", "e", "f", "r"):
+    take = action(key)
+    worst = 0
+    for f in range(int(take.frame_range[1]) + 1):
+        scene.frame_set(f)
+        for side in ("Right", "Left"):
+            elbow, wrist, middle = (
+                rig.pose.bones[side + n].head
+                for n in ("ForeArm", "Hand", "HandMiddle1")
+            )
+            angle = degrees((wrist - elbow).angle(middle - wrist))
+            assert angle < 24.1, (key, side, f, angle)
+            worst = max(worst, angle)
+    print(key, "maximum wrist deflection", round(worst, 3))
 print("Saved action preview verified")

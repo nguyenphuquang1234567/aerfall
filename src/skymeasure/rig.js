@@ -6,7 +6,7 @@ import { surface, V } from '../mesh.js'
 // the contact weights. Remaining channels are normalized int16 quaternions.
 export function readActions(buffer) {
   const bytes = new DataView(buffer).getUint32(0, true)
-  const { bones, clips } = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, bytes)))
+  const { bones, clips, plates } = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, bytes)))
   const stride = 11 + 2 * (bones.length + 1)
   const floats = new Float32Array(buffer, 4 + bytes),
     rotations = new Int16Array(buffer, 4 + bytes)
@@ -31,7 +31,61 @@ export function readActions(buffer) {
       .normalize()
       .slerp(sample.fromArray(rotations, 2 * j + base).normalize(), mix)
   }
-  return { bones, clips, select, scalar, rotation }
+  return { bones, clips, plates, select, scalar, rotation }
+}
+
+// Use the same rigid shoulder shells as the Blender action. Keep the shared
+// character's geometry and skeleton intact for every other weapon.
+function fitPlates(skin, nodes, plates) {
+  const { geometry, skeleton } = skin
+  const guards = []
+  const bones = skeleton.bones.slice()
+  const inverses = skeleton.boneInverses.slice()
+  let mesh, rig
+  for (const key of Object.keys(plates)) {
+    const arm = nodes[key.replace('Guard', 'Arm')]
+    const bone = new T.Bone()
+    bone.name = key
+    bone.position.copy(arm.basePos)
+    bone.quaternion.copy(arm.base)
+    bone.basePos = arm.basePos.clone()
+    bone.base = arm.base.clone()
+    bone.rest = arm.rest.clone()
+    bone.axis = arm.axis.clone()
+    arm.parent.add(bone)
+    nodes[key] = bone
+    guards.push(bone)
+    inverses.push(skeleton.boneInverses[bones.indexOf(arm)].clone())
+    bones.push(bone)
+  }
+  function equip(on) {
+    if (on && !mesh) {
+      mesh = geometry.clone()
+      rig = new T.Skeleton(bones, inverses)
+      const { skinIndex, skinWeight } = mesh.attributes
+      for (const bone of guards) {
+        const index = bones.indexOf(bone)
+        for (const i of plates[bone.name]) {
+          skinIndex.setXYZW(i, index, 0, 0, 0)
+          skinWeight.setXYZW(i, 1, 0, 0, 0)
+        }
+      }
+    }
+    if (on || skin.geometry === mesh) {
+      skin.geometry = on ? mesh : geometry
+      skin.skeleton = on ? rig : skeleton
+    }
+  }
+  function dispose() {
+    equip(false)
+    mesh?.dispose()
+    rig?.dispose()
+    for (const bone of guards) {
+      bone.removeFromParent()
+      delete nodes[bone.name]
+    }
+  }
+  return { equip, dispose }
 }
 
 export function makeSpear(model, buffer, ctrl, nodes, palm, skin) {
@@ -72,6 +126,7 @@ export function makeSpear(model, buffer, ctrl, nodes, palm, skin) {
     plumes.push(m)
   }
   const actions = readActions(buffer)
+  const guards = fitPlates(skin, nodes, actions.plates)
   const { scalar, rotation } = actions
   const joints = actions.bones.map((key) => nodes[key]),
     previous = joints.map((n) => n.quaternion.clone())
@@ -92,6 +147,12 @@ export function makeSpear(model, buffer, ctrl, nodes, palm, skin) {
     prevPose = new V(),
     saved = new T.Quaternion()
   const restPalm = palm.position.clone()
+  // Thumb-side axis of the closed glove, in right-hand bone coordinates.
+  const curlAngle = T.MathUtils.degToRad(16.43)
+  const winding = new V(-Math.sin(curlAngle), 0, Math.cos(curlAngle)).applyQuaternion(
+    nodes.RightHand.rest.clone().invert(),
+  )
+  const identity = new T.Quaternion()
   let last,
     weight = 0,
     ready = false,
@@ -119,6 +180,7 @@ export function makeSpear(model, buffer, ctrl, nodes, palm, skin) {
     pose(g, dt, run, amount) {
       const a = g.action
       root.visible = g.spear && !g.field?.down && !g.field?.lift
+      guards.equip(root.visible)
       if (!root.visible) {
         ready = active = false
         return
@@ -191,7 +253,21 @@ export function makeSpear(model, buffer, ctrl, nodes, palm, skin) {
           blade.quaternion.premultiply(q.setFromUnitVectors(p, v))
           p.copy(v)
         }
-      } else blade.position.lerp(grip.addScaledVector(p, near), scalar(8))
+      } else {
+        if (w && scalar(8) > 0.999) {
+          // Blending each joint independently can turn the hand on a
+          // different arc from the prop, especially at the Q to E reversal.
+          v.copy(winding).transformDirection(nodes.RightHand.matrixWorld)
+          const turn = p.angleTo(v)
+          const slack = T.MathUtils.degToRad(9)
+          if (turn > slack) {
+            q.setFromUnitVectors(p, v).slerp(identity, slack / turn)
+            blade.quaternion.premultiply(q)
+            p.applyQuaternion(q)
+          }
+        }
+        blade.position.lerp(grip.addScaledVector(p, near), scalar(8))
+      }
       shaft.position.copy(blade.position)
       shaft.quaternion.copy(blade.quaternion)
       shaft.scale.y = length
@@ -247,6 +323,7 @@ export function makeSpear(model, buffer, ctrl, nodes, palm, skin) {
       }
     },
     dispose() {
+      guards.dispose()
       root.traverse((m) => m.geometry?.dispose())
       lacquer.dispose()
       silk.dispose()

@@ -12,12 +12,14 @@ from math import cos, pi, radians, sin, sqrt
 from pathlib import Path
 
 import bpy
+import numpy as np
 from bpy_extras.anim_utils import action_ensure_channelbag_for_slot
 from mathutils import Matrix as M
 from mathutils import Quaternion as Q
 from mathutils import Vector as V
 
 sys.path.insert(0, str(Path(__file__).parent))
+from arms import fit
 from forge import build
 from score import pieces
 
@@ -84,6 +86,60 @@ for b in rig.data.bones:
     inv = world[p].inverted() if p else Q()
     rest[n] = inv @ world[n]
     offset[n] = inv @ (pos[n] - pos[p]) if p else pos[n]
+
+# The metal pauldrons are disconnected shells. Weld the UV seams for
+# selection only. The glTF importer preserves the original vertex order.
+skin = bpy.data.objects["char1"]
+sides = ["Right", "Left"]
+
+
+def plate_vertices():
+    verts = skin.data.vertices
+    points = [tuple(round(c * 0.01, 5) for c in v.co) for v in verts]
+    adjacent = {p: set() for p in points}
+    for edge in skin.data.edges:
+        i, j = edge.vertices
+        a, b = points[i], points[j]
+        adjacent[a].add(b)
+        adjacent[b].add(a)
+    result = {}
+    for side, sign in zip(sides, (-1, 1)):
+        seed = max(
+            (
+                p
+                for p in points
+                if 0.20 < sign * p[0] < 0.25 and abs(p[1]) < 0.08 and p[2] < 1.5
+            ),
+            key=lambda p: p[2],
+        )
+        seen, queue = {seed}, [seed]
+        while queue:
+            p = queue.pop()
+            for near in adjacent[p] - seen:
+                seen.add(near)
+                queue.append(near)
+        indices = [i for i, p in enumerate(points) if p in seen]
+        assert len(indices) == (764 if sign < 0 else 800), (side, seed, len(indices))
+        for group in skin.vertex_groups:
+            group.remove(indices)
+        skin.vertex_groups.new(name=side + "Guard").add(indices, 1.0, "REPLACE")
+        result[side + "Guard"] = indices
+    return result
+
+
+plates = plate_vertices()
+bpy.context.view_layer.objects.active = rig
+bpy.ops.object.mode_set(mode="EDIT")
+for side in sides:
+    arm = rig.data.edit_bones[side + "Arm"]
+    guard = rig.data.edit_bones.new(side + "Guard")
+    guard.head, guard.tail, guard.roll = arm.head.copy(), arm.tail.copy(), arm.roll
+    guard.parent = arm.parent
+bpy.ops.object.mode_set(mode="OBJECT")
+for side in sides:
+    n = side + "Guard"
+    src = side + "Arm"
+    parent[n], offset[n], rest[n] = parent[src], offset[src], rest[src]
 parts = build()
 for name in ("LacqueredPole", "JadePoint", "CloudCap"):
     obj = bpy.data.objects[name]
@@ -110,7 +166,6 @@ for b in rig.data.bones:
     b.hide = True
 rig.animation_data_create()
 # Grip centres and curl axes measured on the same two gloves as Kasane.
-sides = ["Right", "Left"]
 socket = []
 for side, s in zip(sides, (-1, 1)):
     theta = radians(16.43)
@@ -133,13 +188,15 @@ def two(start, end, bias, a, b):
 
 
 soles = [[], []]
-skin = bpy.data.objects["char1"]
 for vert in skin.data.vertices:
     v = conv.inverted() @ vert.co * 0.01
     if v.y < 0.21:
         j = int(v.x > 0)
         soles[j].append(v - pos[sides[j] + "Foot"])
 print("Boot samples", len(soles[0]), len(soles[1]))
+
+
+guard_pose = [None, None]
 
 
 def clip(name, end, channels):
@@ -191,7 +248,7 @@ def clip(name, end, channels):
         grip = loc["Spine"] + chest @ V(values["arm"][:3])
         return values, root, hip, chest, D, loc, put, grip
 
-    def go(f):
+    def blocking(f):
         values, root, hip, chest, D, loc, put, g = solve(f)
         _, _, _, az, el, near, reach, roll = values["arm"]
         pole = rot(Y, az) @ rot(X, 90 - el) @ rot(Y, roll)
@@ -221,9 +278,16 @@ def clip(name, end, channels):
             if (w or a) and f < 168:
                 pin = V((-0.11, 0.007, -0.051))
                 on = g.lerp(V((pin.x, 6.13, pin.z)), a)
-                near = (pin - on).length
+                if f < 43:
+                    direction = axis.slerp((pin - on).normalized(), w)
+                    # Slide the fist towards the blade as the pole rolls
+                    # under the hand. Leave clearance for the downward arc.
+                    near = mix(near, (pin - on).length, w) - 0.32 * sin(pi * w)
+                    tip = on + direction * near
+                else:
+                    near = (pin - on).length
+                    tip = pin
                 length = max(2.63, near + mix(0.44, 0.122, a))
-                tip = tip.lerp(pin, max(w, a, 1.0 if f >= 43 else 0))
                 pole = follow(tip - on, Y, pole)
             if 168 <= f <= 208:
                 u = (f - 168) / 40
@@ -237,7 +301,8 @@ def clip(name, end, channels):
             right = 1 - ease(94, 99, f) + ease(204, 208, f)
         # Prevent the heel and blade crossing the stone, including during flourishes.
         axis = pole @ Y
-        if right >= 0.999:
+        stake = (name == "q" and 14 <= f <= 36) or (name == "r" and 43 <= f <= 94)
+        if right >= 0.999 and not stake:
             angle = axis.y
             h = max(0.002, g.y - 0.007)
             rise = min(0.999, h / max(0.01, length - near))
@@ -249,85 +314,163 @@ def clip(name, end, channels):
                 )
                 axis = pole @ Y
             tip = g + axis * near
-        seed = g
-        for j, (s, side) in enumerate(zip((-1, 1), sides)):
-            # Follow the load on the collar bone. Upper arm twist follows the chest.
-            upper, lower, hand = [side + n for n in ("Arm", "ForeArm", "Hand")]
-            shoulder = side + "Shoulder"
+        if stake:
+            # Contact wins over the preliminary floor limit, which uses
+            # the blocked hand height. The arm solve recomputes the length.
+            tip = anchor if name == "q" else pin
+            pole = follow(tip - g, Y, pole)
+            axis = pole @ Y
+        if name == "r" and 95 <= f < 168:
+            tip = pin
+        return dict(
+            values=values,
+            root=root,
+            hip=hip,
+            chest=chest,
+            D=D,
+            loc=loc,
+            put=put,
+            g=g,
+            tip=tip,
+            pole=pole,
+            axis=axis,
+            near=near,
+            length=length,
+            reach=reach,
+            right=right,
+            left=left,
+            stake=stake,
+            grip=[1, 1],
+        )
+
+    samples = [blocking(f) for f in range(end + 1)]
+    # Fit the loaded arm first. Its solved grip becomes the second hand's
+    # target on F, and the grounded tip remains fixed during Q and R.
+    for j, (s, side) in enumerate(zip((-1, 1), sides)):
+        upper, lower, hand = [side + n for n in ("Arm", "ForeArm", "Hand")]
+        shoulder = side + "Shoulder"
+        mirror = M.Diagonal((s, 1, 1))
+        world_to_body, torso = [], []
+        targets, axes, holds, pins, stakes = [], [], [], [], []
+        for row in samples:
+            D, loc, put, chest = (row[k] for k in ("D", "loc", "put", "chest"))
             put(shoulder)
             put(upper)
-            free = loc["Spine"] + chest @ V(values["free"])
-            target = g if not j else free.lerp(g + axis * reach, left)
-            grab = left if j else right
+            free = loc["Spine"] + chest @ V(row["values"]["free"])
+            target = (
+                row["g"]
+                if not j
+                else free.lerp(row["g"] + row["axis"] * row["reach"], row["left"])
+            )
             d = target - loc[upper]
             lead = ease(0.365, 0.567, d.length)
             vec = norm(D[shoulder] @ Y + norm(d, Z) * (0.58 * lead), X * s)
             put(shoulder, follow(vec, Y, D[shoulder]))
             put(upper)
-            a, b = offset[lower].length, offset[hand].length
-            A = loc[upper]
-            bias = chest @ V((s * 0.74, -0.95, -0.78))
-            inv, vec = socket[j]
-            arm = norm(target - A, Z)
-
-            # Project the knuckles across the shaft. Keep parallel transport
-            # near the axial singularity of a fully extended thrust.
-            def hand_rot(arm, axis=axis, s=s, j=j, inv=inv, grab=grab):
-                across = norm(plane(arm, axis), chest @ X * s)
-                if previous[j] is not None:
-                    old = norm(plane(previous[j], axis), across)
-                    turn = old.rotation_difference(across)
-                    across = (
-                        Q().slerp(turn, min(1, 0.39 / max(0.001, turn.angle))) @ old
+            frame = mirror @ chest.inverted().to_matrix()
+            world_to_body.append(frame)
+            torso.append(
+                [
+                    frame @ (loc[n] - loc[upper])
+                    for n in (
+                        "Head",
+                        "neck",
+                        "Spine",
+                        "Spine01",
+                        "Spine02",
+                        "Hips",
+                        "Spine",
                     )
-                wrist = basis(across, axis) @ inv
-                return follow(arm, s * X, chest).slerp(wrist, grab), across
-
-            for _ in range(9):
-                handQ, across = hand_rot(arm)
-                mid, w = two(A, target - handQ @ vec, bias, a, b)
-                arm = norm(w - mid, Y)
-            if grab > 0.85:
-                previous[j] = across
-            else:
-                previous[j] = None
-
-            # Prevent a roll singularity in the elbow pulling the glove inside
-            # out. Transport twist in chest space, preserve the solved reach.
-            def transport(n, q, limit):
-                local = chest.inverted() @ q
-                if n in lastTurns:
-                    base = follow(local @ Y, Y, lastTurns[n])
-                    angle = base.rotation_difference(local).angle
-                    local = base.slerp(
-                        local, min(1, limit / max(0.001, min(angle, 2 * pi - angle)))
-                    )
-                lastTurns[n] = local.copy()
-                return chest @ local
-
-            put(
-                upper,
-                transport(
-                    upper, follow(mid - A, world[upper] @ Y, chest) @ world[upper], 0.25
-                ),
+                ]
             )
-            neutral = follow(arm, world[lower] @ Y, chest) @ world[lower]
-            load = follow(arm, world[lower] @ Y, handQ) @ world[lower]
-            put(lower, transport(lower, neutral.slerp(load, grab), 0.41))
-            freeQ = D[lower] @ rest[hand] @ rot(X, 8)
-            put(hand, freeQ.slerp(handQ @ world[hand], grab))
-            handQ = D[hand] @ world[hand].inverted()
-            actual = loc[hand] + handQ @ vec
-            if j == 0:
-                tip += (actual - seed) * right
-                g = actual
-                if name == "q" and 14 <= f <= 36 or name == "r" and 43 <= f <= 94:
-                    pin = anchor if name == "q" else pin
-                    pole = follow(pin - g, Y, pole)
-                    axis = pole @ Y
-                    near = (pin - g).length
-                    tip = pin
+            targets.append(frame @ (target - loc[upper]))
+            axes.append(frame @ row["axis"])
+            holds.append(row["left" if j else "right"])
+            pins.append(frame @ (row["tip"] - loc[upper]))
+            stakes.append(bool(not j and row["stake"]))
+        bind = [
+            mirror @ (pos[v] - pos[u])
+            for u, v in ((upper, lower), (lower, hand), (hand, hand + "Middle1"))
+        ]
+        inv, vec = socket[j]
+        results, guard_pose[j] = fit(
+            name,
+            j,
+            bind,
+            np.array(mirror @ vec),
+            np.array(mirror @ (inv.inverted() @ Y)),
+            np.array(targets),
+            np.array(axes),
+            np.array(holds),
+            np.array(pins),
+            np.array(stakes),
+            guard_pose[j],
+            torso,
+        )
+        for f, row in enumerate(samples):
+            D, loc, put = (row[k] for k in ("D", "loc", "put"))
+            for n, track in zip((upper, lower, hand), results):
+                delta = world_to_body[f].transposed() @ M(track[f]) @ mirror
+                put(n, delta.to_quaternion() @ world[n])
+            actual = loc[hand] + (D[hand] @ world[hand].inverted()) @ vec
+            if j:
+                continue
+            pole, axis, near, tip = (row[k] for k in ("pole", "axis", "near", "tip"))
+            if row["stake"]:
+                pole = follow(tip - actual, Y, pole)
+                near = (tip - actual).length
+                if name == "r":
+                    row["length"] = max(2.63, near + 0.44)
+            elif name == "r" and 95 <= f < 104:
+                a = row["values"]["perch"][0]
+                origin = actual.lerp(V((tip.x, 6.13, tip.z)), a)
+                pole = follow(tip - origin, Y, pole)
+                near = (tip - origin).length
+                row["length"] = near + mix(0.44, 0.122, a)
+            elif row["right"] >= 0.999:
+                through = (D[hand] @ world[hand].inverted()) @ (inv.inverted() @ Y)
+                error = through.angle(axis)
+                shift = min(0.47, radians(8) / max(0.001, error))
+                pole = follow(through.slerp(axis, shift), Y, pole)
+                axis = pole @ Y
+                h = max(0.002, actual.y - 0.007)
+                vy = min(
+                    h / max(0.01, row["length"] - near),
+                    max(-h / max(0.01, near), axis.y),
+                )
+                if abs(vy - axis.y) > 0.00001:
+                    pole = follow(
+                        norm(plane(axis, Y), Z) * sqrt(1 - vy * vy) + Y * vy, Y, pole
+                    )
+                tip = actual + (pole @ Y) * near
+            elif name != "r" or f >= 168:
+                tip += (actual - row["g"]) * row["right"]
+            row.update(g=actual, tip=tip, axis=pole @ Y, pole=pole, near=near)
+
+    def go(f):
+        row = samples[f]
+        values, root, hip, chest, D, loc, put = (
+            row[k] for k in ("values", "root", "hip", "chest", "D", "loc", "put")
+        )
+        tip, pole, length, near, right, left = (
+            row[k] for k in ("tip", "pole", "length", "near", "right", "left")
+        )
+        for j, (s, side) in enumerate(zip((-1, 1), sides)):
+            # The armour follows elevation but does not wind up with
+            # the upper arm during pronation.
+            guard = side + "Guard"
+            neutral = D[side + "Shoulder"] @ rest[guard]
+            lifted = follow(D[side + "Arm"] @ Y, Y, neutral)
+            put(guard, neutral.slerp(lifted, 0.54))
+            grab = left if j else right
+            # An extended counterbalancing hand fans out. Soften the
+            # fingers back towards the palm as the elbow folds again.
+            span = (loc[side + "Hand"] - loc[side + "Arm"]).length
+            relaxed = 1 - ease(0.232, 0.396, span)
             for k, digit in enumerate(("Index", "Middle", "Ring", "Pinky", "Thumb")):
+                open_curl = (0.09, 0.13, 0.17, 0.21, 0.24)[k] + relaxed * (
+                    0.12 if k == 4 else 0.20
+                )
                 for i in range(3):
                     n = side + "Hand" + digit + str(i + 1)
                     phi = radians([17.3, 39.94, 98][i] if k == 4 else 0)
@@ -336,7 +479,7 @@ def clip(name, end, channels):
                         n,
                         D[parent[n]]
                         @ rest[n]
-                        @ rot(bend, curl[j][k][i] * mix(0.12 + 0.04 * k, 1, grab)),
+                        @ rot(bend, curl[j][k][i] * mix(open_curl, 1, grab)),
                     )
             up, knee, foot = [side + n for n in ("UpLeg", "Leg", "Foot")]
             put(up)
@@ -380,8 +523,6 @@ def clip(name, end, channels):
             put(up, q1)
             put(knee, q2)
             put(foot, q3 @ world[foot])
-        if name == "r" and 95 <= f < 168:
-            tip = pin
         return (
             hip,
             D,
@@ -394,8 +535,6 @@ def clip(name, end, channels):
             values.get("travel", [0])[0],
         )
 
-    previous = [None, None]
-    lastTurns = {}
     action = bpy.data.actions.new("Skymeasure | " + name)
     action.use_fake_user = True
     slot = action.slots.new(id_type="OBJECT", name=rig.name)
@@ -481,7 +620,7 @@ for name, (end, channels) in pieces.items():
     frames, names = clip(name, end, channels)
     clips[name] = [len(data), end]
     data.extend(frames)
-header = json.dumps({"bones": names, "clips": clips}).encode()
+header = json.dumps({"bones": names, "clips": clips, "plates": plates}).encode()
 header += b" " * (-len(header) % 4)
 Path("public/assets/skymeasure.bin").write_bytes(
     struct.pack("<I", len(header)) + header + data

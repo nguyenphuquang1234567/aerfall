@@ -84,6 +84,7 @@ assert.ok(Math.abs(Number(video.duration) - study.frames / 60) < 0.001)
 const results = {
   capture,
   study: { ...study, video },
+  arms: read('arms/check'),
   motion: [30, 60, 120].map((hz) => read('bounds-' + hz)),
   camera: read('camera').map(({ shots, ...overview }) => ({
     ...overview,

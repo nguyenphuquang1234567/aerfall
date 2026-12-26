@@ -27,9 +27,16 @@ function until(g, at, hz = 60, x = 0) {
 test('Blender take lengths, point constraint, authored holds and stereo files agree with the score', () => {
   const buffer = readFileSync('public/assets/skymeasure.bin')
   const offset = 4 + buffer.readUInt32LE()
-  const { clips, bones } = JSON.parse(buffer.subarray(4, offset))
+  const { clips, bones, plates } = JSON.parse(buffer.subarray(4, offset))
   const stride = 44 + (bones.length + 1) * 8
-  assert.equal(bones.length, 50)
+  assert.equal(bones.filter((n) => !n.endsWith('Guard')).length, 50)
+  assert.deepEqual(
+    bones.filter((n) => n.endsWith('Guard')),
+    ['RightGuard', 'LeftGuard'],
+  )
+  assert.equal(plates.RightGuard.length, 764)
+  assert.equal(plates.LeftGuard.length, 800)
+  assert.equal(new Set([...plates.RightGuard, ...plates.LeftGuard]).size, 1564)
   assert.equal(Object.keys(clips).length, 9)
   const channel = (id, f, k) => buffer.readFloatLE(offset + clips[id][0] + stride * f + 4 * k)
   for (const [id, m] of Object.entries(spearMoves)) {
