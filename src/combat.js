@@ -1,3 +1,4 @@
+import { beginSpear, moveSpear, spearGuard, spearLink, spearMoves } from './skymeasure/moves.js'
 import { moonState, lunarTick, lunarLink, lunarPress } from './lunarch/state.js'
 import { lunarMoves } from './lunarch/moves.js'
 import {
@@ -163,6 +164,7 @@ export const kits = [
   'viridia',
   'vela',
   'fulmen',
+  'skymeasure',
   'lunarch',
   'kasane',
 ]
@@ -176,6 +178,7 @@ const moveSets = [
   viridiaMoves,
   bowMoves,
   fulmenMoves,
+  spearMoves,
   lunarMoves,
   twinMoves,
 ]
@@ -203,6 +206,9 @@ export class Combat {
     this.lockWeapon = false
     this.moon = moonState()
   }
+  get spear() {
+    return this.kit === 'skymeasure'
+  }
   get lunar() {
     return this.kit === 'lunarch'
   }
@@ -229,6 +235,7 @@ export class Combat {
     return !!a?.aligned && a.id === 'e' && !a.captured && a.t < staffMoves.e.hit[1]
   }
   catchWound(power) {
+    if (this.spear) return spearGuard(this, power)
     // The closing latch can turn away a single evadable strike.
     const a = this.action
     if (this.lunar && power > 0 && a?.id === 'pursuit' && a.t >= 0.348 && a.t < 0.472 && !a.parried) {
@@ -320,6 +327,7 @@ export class Combat {
   // A hold plays the whole string. Deliberate inputs can trade remaining
   // skill hits for a different move. Basic-to-basic keeps its natural tempo.
   canLink(key) {
+    if (this.spear) return spearLink(this.action, key)
     if (this.lunar) return lunarLink(this, key)
     const a = this.action
     if (!a || a.t >= (a.hammer ? a.move : this.moves[a.id]).cancel) return true
@@ -346,7 +354,7 @@ export class Combat {
     if (this.cd[key] > 0) return
     if (!this.canLink(key)) {
       const a = this.action
-      if (a.id !== 'r' || ((a.twin || a.bow || a.hammer) && a.t >= this.moves.r.length - 0.35))
+      if (a.id !== 'r' || ((a.twin || a.bow || a.hammer || a.spear) && a.t >= this.moves.r.length - 0.35))
         this.next = { key, expires: this.time + 0.36 }
       return
     }
@@ -357,20 +365,23 @@ export class Combat {
     this.field?.aim(this, id, this.hammer && this.post && key === 'attack' ? this.moves.q : move)
     if (move.cool) this.cd[id] = move.cool
     if (id === 'dash') for (const kit of this.kits) kit.dash = move.cool
+    // A linked exit must inherit the back-facing hips of Cloud Vault.
+    const prior = this.action
+    if (prior?.spear && prior.id === 'q') this.yaw = prior.dir + Math.PI
     let dir = id === 'dash' ? (this.moveDir ?? this.yaw) : Math.atan2(-this.x, -this.z)
     if (key === 'attack') {
       this.chain = ('abc'.indexOf(id) + 1) % 3
       this.chainUntil = this.time + move.length + 0.42
-    } else if ((this.twin || this.bow || this.hammer) && id !== 'r' && this.chainUntil > this.time) {
+    } else if ((this.spear || this.twin || this.bow || this.hammer) && id !== 'r' && this.chainUntil > this.time) {
       this.chainUntil = this.time + move.length + 0.42
     } else this.chain = 0
     if (this.viridia && id === 'r' && this.venom.stacks) this.venom.until = this.time + venomLife
-    const prior = this.action
     // A buffered exit from the bell skips the normal end-of-animation event.
     // Restore the ambient mix before the next attack begins.
     if (prior?.hammer && prior.id === 'r') this.emit('end', prior)
     this.action = {
       id,
+      spear: this.spear,
       hammer: this.hammer,
       bow: this.bow,
       twin: this.twin,
@@ -399,6 +410,7 @@ export class Combat {
                   Math.max(0, this.distance - (id === 'r' ? 2.68 : this.cinder ? 1.3 : 1.46)),
                 ),
     }
+    if (this.spear) beginSpear(this, this.action)
     if (this.hammer) beginHammer(this, this.action, prior)
     if (this.bow) beginBow(this, this.action, prior)
     if (this.twin) beginTwin(this, this.action)
@@ -448,7 +460,7 @@ export class Combat {
       return dt
     }
     const a = this.action
-    const resolveFirst = this.field?.enemies && (a?.twin || a?.bow || a?.hammer) && a.id !== 'dash'
+    const resolveFirst = this.field?.enemies && (a?.spear || a?.twin || a?.bow || a?.hammer) && a.id !== 'dash'
     const startX = this.x,
       startZ = this.z
     if (a) {
@@ -458,7 +470,8 @@ export class Combat {
       if (m.align && before < m.align[0] && a.t >= m.align[0]) this.emit('cue', ['ap_key', 0.46, 1.12])
       this.vx = this.vz = 0
       if (a.hammer) moveHammer(this, a, m, before, dt)
-      if (a.bow && a.id !== 'dash') moveBow(this, a, m, before, dt)
+      if (a.spear && a.id !== 'dash') moveSpear(this, a)
+      else if (a.bow && a.id !== 'dash') moveBow(this, a, m, before, dt)
       else if (a.twin && a.id !== 'dash') moveTwin(this, a, m, before, dt)
       else if (!a.hammer || a.id === 'dash')
         this.yaw = turn(a.from, a.dir, smooth(0, a.id === 'dash' ? 0.055 : 0.125, a.t))
@@ -490,6 +503,7 @@ export class Combat {
         const big =
             a.id === 'r' &&
             (!(
+              a.spear ||
               a.hammer ||
               a.bow ||
               a.twin ||
@@ -503,7 +517,7 @@ export class Combat {
             ) ||
               i === m.hit.length - 1),
           rapid =
-            a.bow || a.twin || a.hammer
+            a.spear || a.bow || a.twin || a.hammer
               ? i < m.hit.length - 1
               : a.staff || a.vesper || a.viridia || a.yozora || a.cinder
                 ? i < (m.rapidUntil ?? 0)
@@ -520,6 +534,7 @@ export class Combat {
           (i === 1 ? (a.captured ?? 0) : 0) +
           Math.round(
             m.power *
+              (a.spear && a.parried && a.id === 'f' ? 1.5 : 1) *
               (a.hammer ? hammerPower(a, i) : 1) *
               (a.bow ? bowPower(this, a) : 1) *
               (a.aligned
@@ -589,9 +604,11 @@ export class Combat {
                   : a.id === 'a' || a.id === 'b'
                     ? 0.043
                     : 0.063
+        if (a.spear) this.stop = big ? 0.078 : rapid ? 0.018 : a.id === 'f' ? 0.061 : 0.031
         this.emit('hit', { a, i, power: dealt, rapid, big, spent })
       })
       if (a.t >= m.length) {
+        if (a.spear && a.id === 'q') this.yaw = a.dir + Math.PI
         if (a.staff && a.id === 'r' && a.confirmed & (1 << (m.hit.length - 1))) this.foresight = true
         this.action = null
         this.emit('end', a)

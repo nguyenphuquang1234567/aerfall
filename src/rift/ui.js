@@ -36,6 +36,7 @@ export function riftEntry(state) {
 const fan = `<svg viewBox="0 0 102 58" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M1 33 Q10 4 51 1 Q92 4 101 33 L51 53 Z M7 32 Q51 -18 95 32 L51 51Z"/>${Array.from({ length: 11 }, (_, i) => `<path transform="rotate(${12 * i - 60} 51 53)" d="M51 53L47 20L51 9L55 20Z" />`).join('')}<path d="M40 53L51 47L62 53L51 57Z" fill="currentColor"/></svg>`
 const fmt = new Intl.NumberFormat('en-US').format
 const weaponNames = {
+  skymeasure: ['Thiên Xích', 'spear'],
   skyweaver: ['Skyweaver', 'r'],
   nightbloom: ['Nightbloom', 'blade'],
   tideglass: ['Tideglass', 'compass'],

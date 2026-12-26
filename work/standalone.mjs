@@ -7,6 +7,7 @@ const port = process.argv.includes('--sandbox')
 const crowdFiles = new Set(citizenModels.map(([file]) => file))
 const output = port ? 'Vesperport.html' : 'Aerfall.html'
 const mime = {
+  '.bin': 'application/octet-stream',
   '.glb': 'model/gltf-binary',
   '.wav': 'audio/wav',
   '.jpg': 'image/jpeg',
@@ -35,7 +36,7 @@ for (const dir of ['assets', 'sfx'])
     if (name === 'akame.glb' || name === 'akame-mixamo.glb') continue
     if (/^kn_(vow|apse|embrace|requiem|riven|parting|edict|vespers)\.wav$/.test(name)) continue
     const type = mime[extname(name)]
-    if (!['model/gltf-binary', 'audio/wav', 'image/jpeg'].includes(type)) continue
+    if (!['model/gltf-binary', 'audio/wav', 'image/jpeg', 'application/octet-stream'].includes(type)) continue
     const path = './' + dir + '/' + name
     files[path] = { type, base64: readFileSync('dist/' + path, 'base64') }
   }
@@ -48,6 +49,7 @@ let current = [],
 // stay byte-identical when the last style is rebuilt.
 const twinFile = (path) => /^\.\/(assets\/kasane[.-]|sfx\/ks_)/.test(path)
 const packOrder = (path) =>
+  /^\.\/(assets\/skymeasure\.|sfx\/tx_)/.test(path) ? 9 :
   /^\.\/sfx\/ln_/.test(path) ? 8 :
   /^\.\/sfx\/kn_mh_/.test(path) ? 7 :
   /^\.\/sfx\/kn_fw_/.test(path) ? 6 :

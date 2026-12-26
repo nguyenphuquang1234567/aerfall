@@ -1,3 +1,4 @@
+import { spearCues } from './skymeasure/moves.js'
 import { lunarCues } from './lunarch/moves.js'
 import { lastNote } from './athy/keepsake.js'
 import { clips as courtClips } from './athy/duel.js'
@@ -100,6 +101,7 @@ export class Sound {
         .filter((k) => !k.startsWith('y_') || kits.includes('yozora'))
         .concat(
           extra,
+          spearCues,
           twinCues,
           lunarCues,
           bowCues,
@@ -170,6 +172,7 @@ export class Sound {
     if (loop) src.level = gain.gain
     gain.gain.value = vol
     const dry =
+      k.startsWith('tx_') ||
       k.startsWith('ln_') ||
       k === 'kn_mh_pin' ||
       k === 's_lock' ||

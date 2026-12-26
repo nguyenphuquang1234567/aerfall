@@ -75,7 +75,7 @@ button:focus-visible {
   opacity: 0;
   pointer-events: none;
 }
-.cinematic button,
+.cinematic > :not(.menu) button,
 .paused > :not(.menu) button {
   pointer-events: none;
 }

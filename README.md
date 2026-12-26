@@ -1,5 +1,22 @@
 # Aerfall
 
+## Thiên Xích · the sky-measuring spear
+
+[Play offline](Aerfall-Thien-Xich.html) · [Play without attack effects](Aerfall-Thien-Xich-NoFX.html) · [Gameplay with sound](Aerfall-Thien-Xich.mp4) · [Same combo without effects](Aerfall-Thien-Xich-NoFX.mp4) · [Silent half-speed study](Aerfall-Thien-Xich-0.5x.mp4) · [Blender source](work/skymeasure/Thien-Xich.blend) · [Timing and test notes](qa/skymeasure/README.md)
+
+Hold **J** or left click for a thrust, a strike with the butt of the spear and a spinning kick into a diagonal stab. Try **Q** as the point comes down, **E** after the back thrust, **F** as the third dash lands and **R** as the spear retracts. **WASD** steers, **Space** dodges and **Tab** toggles tracking.
+
+| Input | Ability | Cooldown | How it works |
+| --- | --- | --- | --- |
+| Q | Cloud Vault | 4 s | Plant the point and somersault over the target. Slip one incoming blow while inverted, then turn and stab back. |
+| E | Three Roads | 6 s | Choose a flank, cross with the butt of the spear, then twist into a low rising thrust. Steer again before the last leap. Each of the first two low stances lets you break into a skill or dodge. |
+| F | Wayward Needle | 8 s | Toss the spear, cartwheel back, catch it and drive both hands forward. Parrying one attack during the flip restores Q and makes the thrust hit 50% harder. |
+| R | Burglary of Heaven | 19 s | Ride the extending shaft, balance on its cap, kick the weapon up and catch it in a backflip. Bring the sun down with the point. |
+
+Choose **Thiên Xích** in Training, Expeditions or the Boss Rift weapon picker. Training opens in profile. Attacks keep your viewing angle even as you vault past a locked target. R follows the climb and plunge in one shot. Turn on **Reduce camera motion** in the pause menu for a wider view of R with less vertical travel. The two offline shortcuts need `Aerfall.html` and its numbered asset scripts in this folder. The MP4s are local review files.
+
+Run `npm run dev -- --port 5297` for [Training](http://127.0.0.1:5297/?style=skymeasure), [No FX](http://127.0.0.1:5297/?style=skymeasure&noFX), [Boss Rift](http://127.0.0.1:5297/?style=skymeasure&mode=rift) or [Expeditions](http://127.0.0.1:5297/?style=skymeasure&mode=expeditions).
+
 ## Xích Nguyệt · split crescent blades
 
 [Play as Liora offline](Aerfall-Xich-Nguyet.html) · [Play as Veyra offline](Vesperport-Xich-Nguyet.html) · [Training with sound](Aerfall-Xich-Nguyet-VFX.mp4) · [Combo, F and R at half speed](Aerfall-Xich-Nguyet-VFX-0.5x.mp4) · [Two views of the combo](Aerfall-Xich-Nguyet-Combo-2-goc.mp4) · [Night Watch](Vesperport-Xich-Nguyet.mp4) · [Timing and test notes](qa/lunarch/README.md)

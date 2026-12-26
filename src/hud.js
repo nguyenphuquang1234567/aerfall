@@ -1,3 +1,5 @@
+import { spearEntries } from './skymeasure/moves.js'
+import './skymeasure/hud.css'
 import { lunarEntries } from './lunarch/moves.js'
 import './lunarch/hud.css'
 import { fulmenEntries, canCatch } from './fulmen/moves.js'
@@ -68,6 +70,7 @@ const yozoraEntries = [
   ['r', 'Night of Nine Tails', 'Summon the nine-tailed guardian for three strikes and a diving finish.'],
 ]
 const styles = {
+  skymeasure: ['Thiên Xích', 'spear', 'tx', spearEntries],
   fulmen: ['Fulmen', 'hammer', 'fu', fulmenEntries],
   vela: ['Vela', 'bow', 'vl', bowEntries],
   lunarch: ['Xích Nguyệt', 'lunar', 'ln', lunarEntries],
@@ -146,6 +149,7 @@ export function makeHUD() {
   function style(g) {
     if (kit === g.kit) return
     kit = g.kit
+    $('#hud').classList.toggle('skymeasure', g.spear)
     $('#hud').classList.toggle('fulmen', g.hammer)
     $('#hud').classList.toggle('vela', g.bow)
     $('#hud').classList.toggle('kasane', g.twin)
@@ -301,12 +305,20 @@ export function makeHUD() {
       const bell = g.action
       const flashing = g.hammer && bell?.id !== 'r' && canCatch(bell)
       const ringing = g.chimes > 0 && g.time - g.rangAt < 0.61
+      const counter = g.spear && bell?.id === 'f' && bell.t >= 17 / 60 &&
+        (bell.t <= 55 / 60 || (bell.parried && bell.t < 1.5))
       fold.hidden =
+        !counter &&
         !mark &&
         !(g.bow && g.pin) &&
         !(g.hammer && bell?.id !== 'r' && (g.chimes || g.post || flashing || bell?.caught))
       $('.skill.q').classList.toggle('returning', g.hammer && !!g.post)
-      if (g.hammer && !fold.hidden) {
+      if (counter) {
+        const text = bell.parried ? 'Q ready  ·  +50%' : 'Parry'
+        if (label.textContent !== text) label.textContent = text
+        fold.classList.toggle('open', !!bell.parried)
+        life.style.transform = 'scaleX(' + (bell.parried ? 1 : clamp((55 - bell.t * 60) / 38)) + ')'
+      } else if (g.hammer && !fold.hidden) {
         const text = flashing
           ? catchLabel
           : ringing && bell?.stolen
@@ -372,7 +384,7 @@ export function makeHUD() {
         'cinematic',
         t > 0.02 &&
           t <
-            (g.lunar
+            (g.spear ? 4.91 : g.lunar
               ? 12.63
               : g.hammer
                 ? 4.82

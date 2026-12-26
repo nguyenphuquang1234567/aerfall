@@ -102,6 +102,7 @@ export class Expedition extends Combat {
       key === 'dash' &&
       !this.hammer &&
       !this.lunar &&
+      !this.spear &&
       this.action &&
       this.action.id !== 'r' &&
       !this.cd.dash &&
@@ -580,7 +581,7 @@ export class Field {
     const e = this.target
     return (
       !!e?.hp &&
-      (!(g.twin || g.bow || g.hammer) || this.clearStrike(e)) &&
+      (!(g.twin || g.bow || g.hammer || g.spear) || this.clearStrike(e)) &&
       dist(g.x + this.ox, g.z + this.oz, e) <= m.reach + (e.boss ? 1.5 : 0.52)
     )
   }
@@ -647,7 +648,7 @@ export class Field {
       g.moves[a.id].area ?? { a: 1.35, b: 1.7, c: 2.55, q: 3.12, e: 4.68, f: 5.4, r: 9.8 }[a.id]
     for (const e of this.enemies) {
       if (e === this.target || !e.hp || dist(this.ox, this.oz, e) > area) continue
-      if ((a.twin || a.bow || a.hammer) && !this.clearStrike(e)) continue
+      if ((a.twin || a.bow || a.hammer || a.spear) && !this.clearStrike(e)) continue
       const spent = a.viridia ? e.venom.apply(a, i, g.time) : 0
       const value = this.injure(
         g,

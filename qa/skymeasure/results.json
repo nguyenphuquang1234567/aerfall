@@ -1,0 +1,395 @@
+{
+  "capture": {
+    "release": {
+      "touch": false,
+      "reduced": false,
+      "bloom": 1,
+      "attackEffects": true,
+      "actionOrder": "a b c q e f r",
+      "hits": "a1 b1 c1 c2 q1 q2 e1 e2 e3 f1 r1 r2 r3",
+      "damage": 23414,
+      "cues": 74,
+      "elapsedMs": 12585.3,
+      "fps": 60.0022,
+      "p95Ms": 16.7,
+      "idleCalls": 33,
+      "peakCalls": 39,
+      "peakEffects": 6,
+      "finalEffects": 0,
+      "maxBodyNDC": 0.7332,
+      "rightHandErrorM": 2.809215289030219e-15,
+      "latestHitDelayMs": 16.7333,
+      "errors": [],
+      "clip": {
+        "file": "Aerfall-Thien-Xich.mp4",
+        "video": {
+          "codec_name": "h264",
+          "width": 1920,
+          "height": 1080,
+          "duration": "12.579233",
+          "nb_frames": "734"
+        },
+        "audio": {
+          "codec_name": "aac",
+          "sample_rate": "48000",
+          "channels": 2,
+          "duration": "12.565333",
+          "nb_frames": "589"
+        },
+        "lufs": -13.5,
+        "truePeakDb": -1.2
+      }
+    },
+    "clean": {
+      "touch": false,
+      "reduced": false,
+      "bloom": 1,
+      "attackEffects": false,
+      "actionOrder": "a b c q e f r",
+      "hits": "a1 b1 c1 c2 q1 q2 e1 e2 e3 f1 r1 r2 r3",
+      "damage": 23414,
+      "cues": 74,
+      "elapsedMs": 12575.4,
+      "fps": 59.9226,
+      "p95Ms": 16.7,
+      "idleCalls": 33,
+      "peakCalls": 34,
+      "peakEffects": 0,
+      "finalEffects": 0,
+      "maxBodyNDC": 0.7332,
+      "rightHandErrorM": 6.3876745684951e-7,
+      "latestHitDelayMs": 16.6,
+      "errors": [],
+      "clip": {
+        "file": "Aerfall-Thien-Xich-NoFX.mp4",
+        "video": {
+          "codec_name": "h264",
+          "width": 1920,
+          "height": 1080,
+          "duration": "12.566667",
+          "nb_frames": "713"
+        },
+        "audio": {
+          "codec_name": "aac",
+          "sample_rate": "48000",
+          "channels": 2,
+          "duration": "12.565333",
+          "nb_frames": "589"
+        },
+        "lufs": -13.6,
+        "truePeakDb": -1.3
+      }
+    },
+    "phone": {
+      "touch": true,
+      "reduced": true,
+      "bloom": 0,
+      "attackEffects": true,
+      "actionOrder": "q e f r",
+      "hits": "q1 q2 e1 e2 e3 f1 r1 r2 r3",
+      "damage": 21111,
+      "cues": 61,
+      "elapsedMs": 12688.1,
+      "fps": 58.9759,
+      "p95Ms": 16.7,
+      "idleCalls": 31,
+      "peakCalls": 37,
+      "peakEffects": 6,
+      "finalEffects": 0,
+      "maxBodyNDC": 0.7632,
+      "rightHandErrorM": 9.18243384840268e-8,
+      "latestHitDelayMs": 16.6667,
+      "errors": [],
+      "clip": {
+        "file": "work/record/skymeasure/phone/live.mp4",
+        "video": {
+          "codec_name": "h264",
+          "width": 844,
+          "height": 390,
+          "duration": "12.683333",
+          "nb_frames": "729"
+        },
+        "audio": {
+          "codec_name": "aac",
+          "sample_rate": "48000",
+          "channels": 2,
+          "duration": "12.682333",
+          "nb_frames": "592"
+        },
+        "lufs": -13.9,
+        "truePeakDb": -1.1
+      }
+    },
+    "duel-rift": {
+      "touch": false,
+      "reduced": false,
+      "bloom": 1,
+      "attackEffects": true,
+      "actionOrder": "a b c q e f r",
+      "hits": "c1 q1 q2 e1 e2 e3 f1 r1 r2 r3",
+      "damage": 21538,
+      "cues": 68,
+      "elapsedMs": 12642.2,
+      "fps": 58.8151,
+      "p95Ms": 16.7,
+      "idleCalls": 45,
+      "peakCalls": 58,
+      "peakEffects": 16,
+      "finalEffects": 2,
+      "maxBodyNDC": 0.533,
+      "rightHandErrorM": 9.182433815749863e-8,
+      "latestHitDelayMs": 16.6667,
+      "errors": []
+    },
+    "duel-expeditions": {
+      "touch": false,
+      "reduced": false,
+      "bloom": 1,
+      "attackEffects": true,
+      "actionOrder": "a b c q e f r",
+      "hits": "q1 q2 e1 e2 e3 f1 r1 r2 r3",
+      "damage": 11220,
+      "cues": 67,
+      "elapsedMs": 12519.6,
+      "fps": 60.0024,
+      "p95Ms": 16.7,
+      "idleCalls": 94,
+      "peakCalls": 121,
+      "peakEffects": 15,
+      "finalEffects": 0,
+      "maxBodyNDC": 0.5967,
+      "rightHandErrorM": 6.387674575038457e-7,
+      "latestHitDelayMs": 16.6667,
+      "errors": []
+    },
+    "rift": {
+      "touch": false,
+      "reduced": false,
+      "bloom": 1,
+      "attackEffects": true,
+      "actionOrder": "r",
+      "hits": "r1 r2 r3",
+      "damage": 12522,
+      "cues": 27,
+      "elapsedMs": 7042.9,
+      "fps": 60.0028,
+      "p95Ms": 16.8,
+      "idleCalls": 45,
+      "peakCalls": 50,
+      "peakEffects": 6,
+      "finalEffects": 5,
+      "maxBodyNDC": 0.5327,
+      "rightHandErrorM": 1.9984014443252818e-15,
+      "latestHitDelayMs": 16.6667,
+      "errors": []
+    },
+    "field": {
+      "touch": false,
+      "reduced": false,
+      "bloom": 1,
+      "attackEffects": true,
+      "actionOrder": "r",
+      "hits": "r1 r2 r3",
+      "damage": 11220,
+      "cues": 27,
+      "elapsedMs": 7054.1,
+      "fps": 60.0028,
+      "p95Ms": 16.7,
+      "idleCalls": 94,
+      "peakCalls": 111,
+      "peakEffects": 6,
+      "finalEffects": 0,
+      "maxBodyNDC": 0.5532,
+      "rightHandErrorM": 5.618430578060438e-15,
+      "latestHitDelayMs": 15.3333,
+      "errors": []
+    }
+  },
+  "study": {
+    "cuts": {
+      "attack": 0,
+      "q": 234,
+      "e": 446,
+      "f": 695,
+      "r": 953
+    },
+    "frames": 1664,
+    "errors": [],
+    "video": {
+      "codec_name": "h264",
+      "width": 1600,
+      "height": 900,
+      "duration": "27.733333",
+      "nb_frames": "1664",
+      "side_data_list": [
+        {}
+      ]
+    }
+  },
+  "motion": [
+    {
+      "hz": 30,
+      "samples": 364,
+      "rightGrip": 2.434909185329438e-15,
+      "leftGrip": 0.0014350242672684311,
+      "body": 0.736749365208019,
+      "ends": 0.9239824476274074,
+      "floorPenetration": 1.1796119636642288e-16,
+      "perchGap": 0.003458893268622809,
+      "maxLocalStepDeg": 125.94462455866979,
+      "stakeDrift": {
+        "q": 1.6557769812355952e-7,
+        "r": 0
+      }
+    },
+    {
+      "hz": 60,
+      "samples": 732,
+      "rightGrip": 2.2956730385273146e-15,
+      "leftGrip": 0.0019445118811308552,
+      "body": 0.7381524422823338,
+      "ends": 0.948303816841499,
+      "floorPenetration": 1.3530843112619095e-16,
+      "perchGap": 0.0034588932686236973,
+      "maxLocalStepDeg": 73.79914627681728,
+      "stakeDrift": {
+        "q": 1.655776985565023e-7,
+        "r": 0
+      }
+    },
+    {
+      "hz": 120,
+      "samples": 1465,
+      "rightGrip": 2.710399819191012e-15,
+      "leftGrip": 0.005820507942300917,
+      "body": 0.7381524624259734,
+      "ends": 0.9526199076934354,
+      "floorPenetration": 2.2497151391332505e-10,
+      "perchGap": 0.0034588932686236973,
+      "maxLocalStepDeg": 36.89957313841143,
+      "stakeDrift": {
+        "q": 1.6557769785554728e-7,
+        "r": 2.220446049250313e-16
+      }
+    }
+  ],
+  "camera": [
+    {
+      "reduced": false,
+      "lock": true,
+      "manual": 0,
+      "yaw": 0,
+      "pitch": 0,
+      "peak": 0,
+      "body": 0.7332,
+      "damage": 23414,
+      "maxStepM": 0.2255,
+      "maxFovChange": 0
+    },
+    {
+      "reduced": true,
+      "lock": true,
+      "manual": 0,
+      "yaw": 0,
+      "pitch": 0,
+      "peak": 0,
+      "body": 0.7632,
+      "damage": 23414,
+      "maxStepM": 0.2957,
+      "maxFovChange": 0
+    },
+    {
+      "reduced": false,
+      "lock": false,
+      "manual": 0,
+      "yaw": 0,
+      "pitch": 0,
+      "peak": 0,
+      "body": 0.7332,
+      "damage": 23414,
+      "maxStepM": 0.2255,
+      "maxFovChange": 0
+    },
+    {
+      "reduced": false,
+      "lock": true,
+      "manual": -145,
+      "yaw": 0,
+      "pitch": 0,
+      "peak": 0,
+      "body": 0.9076,
+      "damage": 23414,
+      "maxStepM": 0.2256,
+      "maxFovChange": 0
+    }
+  ],
+  "controls": {
+    "results": [
+      {
+        "touch": false,
+        "buttons": [
+          [
+            "q",
+            77.1875,
+            77.1875,
+            52.6875
+          ],
+          [
+            "e",
+            77.1875,
+            77.1875,
+            52.6875
+          ],
+          [
+            "f",
+            77.1875,
+            77.1875,
+            52.6875
+          ],
+          [
+            "r",
+            101.34375,
+            101.34375,
+            47.578125
+          ]
+        ]
+      },
+      {
+        "touch": true,
+        "buttons": [
+          [
+            "q",
+            55.03125,
+            55.03125,
+            29.75
+          ],
+          [
+            "e",
+            55.03125,
+            55.03125,
+            29.75
+          ],
+          [
+            "f",
+            55.03125,
+            55.03125,
+            29.75
+          ],
+          [
+            "r",
+            66.15625,
+            66.15625,
+            29.75
+          ]
+        ]
+      }
+    ],
+    "errors": [],
+    "caught": [
+      true,
+      true,
+      0
+    ],
+    "pausedAt": 2.1638999999999977
+  }
+}

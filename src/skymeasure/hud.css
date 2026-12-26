@@ -1,0 +1,35 @@
+.skymeasure #swap {
+  background: linear-gradient(116deg, #0a262d, #026864);
+}
+.skymeasure .skill.q {
+  background: radial-gradient(ellipse at 34% 95%, #ffe197, #a73419 55%, #351126);
+}
+.skymeasure .skill.e {
+  background: radial-gradient(ellipse at 33% 100%, #e6e98c, #00837a 51%, #122637);
+}
+.skymeasure .skill.f {
+  background: radial-gradient(ellipse at 40% 90%, #89ffe9, #086c81 46%, #15112c);
+}
+.skymeasure .skill.r {
+  background: radial-gradient(ellipse at 49% 95%, #fff7ad, #ec5f1a 42%, #881626 69%, #370d25);
+}
+.skymeasure .skill svg {
+  color: #fffadf;
+  filter: drop-shadow(0 0.09em 0.11em #260609);
+}
+.skymeasure .return-cut {
+  background: #05353cee;
+  color: #a4ffec;
+}
+.skymeasure .return-cut.open {
+  background: #922219f5;
+  color: #fff6bf;
+}
+@media (pointer: coarse), (max-width: 710px) {
+  /* Keep the counter timer to the left of the floating dodge button. */
+  .skymeasure .skill.f .return-cut {
+    right: 115%;
+    bottom: calc(100% + 0.88em);
+    font-size: 0.96em;
+  }
+}

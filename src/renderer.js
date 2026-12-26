@@ -1,3 +1,4 @@
+import { daybreak } from './skymeasure/daybreak.js'
 import { lunarSky } from './lunarch/sky.js'
 import { impact as lunarImpact } from './lunarch/moves.js'
 import { execution } from './sayo/alibi'
@@ -80,10 +81,12 @@ export function pipeline(renderer, scene, effects, camera) {
     vlOrigin = { value: new V() },
     vlLens = { value: new T.Vector2() }
   const sky = makeSky(touch)
+  const tx = { value: new T.Vector4() }, txPoint = { value: new V() }
   const lunation = { value: new T.Vector3() }
   const copy = screen(
     `uniform vec4 deck,split,passage; uniform float verdict; uniform vec3 overdrive; uniform float dawnEye,dawn,aria,night,eclipse,ocean,dusk,jungle,furnace,festival,time;uniform sampler2D depthMap; uniform vec2 size;
  ${skyGLSL}
+ ${daybreak}
  ${lunarSky}
  ${seaGLSL}
  ${skybellGLSL}
@@ -221,10 +224,11 @@ export function pipeline(renderer, scene, effects, camera) {
     col=mix(col,col*vec3(.11,.48,.63)+abyss*.83,ocean*farAway);
     col*=mix(vec3(1.),mix(vec3(2.91,2.02,1.38),vec3(.68,1.,1.),portrait),ocean);
   }
-  col=lunarGrade(col,z);
+  col=txHeaven(lunarGrade(col,z),z);
   gl_FragColor=vec4(skybell(invertSea(witnessSky(col,z,ink),z,ink),z,ink),1.);}`,
     {
       ...sky.uniforms,
+      tx, txPoint,
       lunation,
       vlSky,
       fuSky,
@@ -427,6 +431,8 @@ export function pipeline(renderer, scene, effects, camera) {
     vlSky,
     fuSky,
     touch,
+    spearCamera: camera,
+    spearPoint: new V(),
     staffAtlas: sky.atlas.value,
     staffAxes: camera.matrixWorld,
     sceneColor: { value: opaque.texture },
@@ -494,7 +500,18 @@ export function pipeline(renderer, scene, effects, camera) {
       renderer.info.reset()
       const t = g.action?.id === 'r' ? g.action.t : 0
       night.value = smooth(0.12, 0.85, t) * (1 - smooth(g.sword ? 2.97 : 2.45, g.sword ? 4.33 : 3.68, t))
-      if (g.staff || g.twin || g.bow || g.hammer || g.lunar) night.value = 0
+      if (g.staff || g.twin || g.bow || g.hammer || g.lunar || g.spear) night.value = 0
+      const spearFrame = g.spear && !g.bare ? t*60 : 0
+      tx.value.x = spearFrame
+      if (spearFrame) {
+        const action = g.action
+        const depth = -view.set(g.x, 0, g.z).applyMatrix4(camera.matrixWorldInverse).z
+        tx.value.y = Math.max(1.5,depth)
+        tx.value.z = !reduced && spearFrame >= 260 && spearFrame < 264 ? .82*(1-smooth(.009,.052,age)) : 0
+        tx.value.w = Math.sin(action.dir)
+        view.copy(pipe.spearPoint).project(camera)
+        txPoint.value.set(.5+.5*view.x,.5+.5*view.y,view.z<1 ? 1 : 0)
+      }
       const lunarTime = g.lunar ? t : 0
       lunation.value.set(
         lunarTime,
@@ -669,7 +686,7 @@ export function pipeline(renderer, scene, effects, camera) {
         (fulmenHit && !incoming ? 0 : 1 - smooth(0, 0.085, age)) *
         (reduced || cast?.funeral || cast?.moth
           ? 0.026
-          : (g.staff || g.hammer || (g.bow && t) || g.lunar) && !incoming
+          : (g.staff || g.hammer || (g.bow && t) || g.lunar || g.spear) && !incoming
             ? 0.055
             : cast
               ? 0.1

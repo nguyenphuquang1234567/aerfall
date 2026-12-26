@@ -162,6 +162,8 @@ test('Style request waits for ultimate, preserves cooldowns, can be withdrawn an
   g.press('swap')
   assert.ok(g.lunar && g.cd.r === 0)
   g.press('swap')
+  assert.ok(g.spear && g.cd.r === 0)
+  g.press('swap')
   assert.ok(g.hammer && g.cd.r === 0)
   g.press('swap')
   assert.ok(g.bow && g.cd.r === 0)
@@ -259,6 +261,8 @@ test('Tideglass ranged combo and style changes retain cooldowns and share dash',
   g.press('swap')
   assert(g.lunar && g.cd.dash > 0)
   g.press('swap')
+  assert(g.spear && g.cd.dash > 0)
+  g.press('swap')
   assert(g.hammer && g.cd.dash > 0)
   g.press('swap')
   assert(g.bow && g.cd.dash > 0)
@@ -326,7 +330,7 @@ test('Vesper combo, queue, separate cooldowns and common dash', () => {
   assert(!g.pendingSwap)
   g.press('swap')
   run(g, 5.04)
-  for (const kit of ['tideglass', 'nightbloom', 'skyweaver', 'kasane', 'lunarch', 'fulmen', 'vela', 'viridia', 'aporia', 'cindermaw']) {
+  for (const kit of ['tideglass', 'nightbloom', 'skyweaver', 'kasane', 'lunarch', 'skymeasure', 'fulmen', 'vela', 'viridia', 'aporia', 'cindermaw']) {
     assert.equal(g.kit, kit)
     assert.equal(g.cd.r, 0)
     g.press('swap')

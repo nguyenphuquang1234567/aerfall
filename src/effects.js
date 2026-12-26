@@ -1,3 +1,4 @@
+import { spearFX } from './skymeasure/fx.js'
 import { lunarFX } from './lunarch/fx.js'
 import { fulmenFX } from './fulmen/fx.js'
 import { velaFX } from './vela/fx.js'
@@ -787,6 +788,7 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
   })
   const hammerFX = fulmenFX(scene, pipe, hero, glow)
   const bowFX = velaFX(scene, pipe, hero, glow)
+  const poleFX = spearFX(scene, pipe, hero)
   const moonFX = lunarFX(scene, pipe, hero.moon)
   const twinFX = kasaneFX(scene, pipe, hero, glow)
   const staffFX = makeStaffFX(scene, pipe, hero, glow)
@@ -960,6 +962,7 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
     staffFX.update(g)
     twinFX.update(g, dt)
     moonFX.update(g)
+    poleFX.update(g)
     hammerFX.update(g, dt)
     bowFX.update(g, dt)
     impactAge += dt
@@ -972,6 +975,7 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
       bowFX.dispose()
       twinFX.dispose()
       moonFX.dispose()
+      poleFX.dispose()
       staffFX.dispose()
       for (const o of sfx) {
         o.geometry.dispose()
@@ -981,6 +985,7 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
     },
     async warmup(camera, renderer) {
       sfx.forEach((o) => (o.visible = true))
+      poleFX.warm()
       hammerFX.warm()
       bowFX.warm()
       twinFX.warm()
@@ -991,6 +996,7 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
         instances.forEach((o) => (o.count = 1))
         pipe.primeEffects()
       } finally {
+        poleFX.reset()
         hammerFX.reset()
         bowFX.reset()
         twinFX.reset()
@@ -1000,6 +1006,7 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
     },
     hit(data, g) {
       const { a, big, rapid, i } = data
+      if (a.spear) return poleFX.hit(data)
       if (a.lunar) return moonFX.hit(data, g)
       if (a.hammer || a.twin || a.bow || a.staff) return
       impactAge = 0
@@ -1032,6 +1039,7 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
       twinFX.reset()
       staffFX.reset()
       moonFX.reset()
+      poleFX.reset()
       old = null
       actions = []
       arcs.forEach((s) => (s.life = 9))

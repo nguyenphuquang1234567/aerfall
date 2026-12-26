@@ -17,6 +17,7 @@ import { resource } from './files'
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { makeWorld } from './world'
+import { trainingSightline } from './skymeasure/camera.js'
 import { makeHero } from './actor'
 import { fit, paint, V } from './mesh'
 import { pipeline } from './renderer'
@@ -65,7 +66,7 @@ const pipe = pipeline(renderer, scene, effects, camera),
 const loader = new GLTFLoader(),
   texture = new T.TextureLoader(),
   sfx = new Sound(expedition, rift, garden, rooftop, folio, veil, ferry, athy)
-const glbs = ['rig', 'fulmen', 'vela', 'vela-cetus', 'kasane', 'nightbloom', 'tideglass', 'vesper', 'viridia', 'cindermaw']
+const glbs = ['rig', 'skymeasure', 'fulmen', 'vela', 'vela-cetus', 'kasane', 'nightbloom', 'tideglass', 'vesper', 'viridia', 'cindermaw']
 if (kits.includes('yozora')) glbs.push('yozora')
 if (rift)
   glbs.push(
@@ -79,6 +80,7 @@ const assets = {}
 await Promise.all(
   [
     ...glbs,
+    'skymeasure.bin',
     ...(athy || ferry || veil
       ? []
       : [folio ? 'folio' : rooftop ? 'eaves' : garden ? 'clockrose' : rift ? 'nocturne' : 'sky']),
@@ -87,6 +89,11 @@ await Promise.all(
     'fulmen-sky',
     'stone',
   ].map(async (name) => {
+    if (name === 'skymeasure.bin') {
+      const response = await fetch(resource('./assets/' + name))
+      assets.spearClips = await response.arrayBuffer()
+      return
+    }
     const model = glbs.includes(name)
     const filename = ['nemi', 'veyra'].includes(name) ? name + '-4k' : name
     assets[name] = await (model ? loader : texture).loadAsync(
@@ -135,6 +142,8 @@ const hero = makeHero(
   assets.vela,
   assets['vela-cetus'],
   assets.fulmen,
+  assets.skymeasure,
+  assets.spearClips,
 )
 pipe.fuSky.value = assets['fulmen-sky']
 pipe.fuSky.value.colorSpace = T.SRGBColorSpace
@@ -148,6 +157,7 @@ if (!expedition && !rift) {
   scene.add(dummy)
 }
 const dye = paint(dummy, 1.14)
+const sightline = trainingSightline(dummy)
 const playerEffects = athy || world.oneLastBow || rooftop ? new T.Group() : effects
 if (playerEffects !== effects) effects.add(playerEffects)
 const fx = makeFX(playerEffects, scene, hero, pipe, rift && matchMedia('(pointer: coarse)').matches)
@@ -158,6 +168,7 @@ let kick = 0,
   hitAt = 0
 let explorer, lunarWind
 const swapCue = {
+  skymeasure: 'tx_clash',
   fulmen: 'fu_bell',
   vela: 'vl_taut',
   lunarch: 'ln_latch',
@@ -257,7 +268,7 @@ function dispatch(event, data) {
   }
   if (
     (event === 'start' || event === 'end') &&
-    (data.lunar || data.hammer || data.bow || data.twin || data.staff || data.sword || data.tide || data.vesper || data.viridia || data.cinder || data.yozora) &&
+    (data.spear || data.lunar || data.hammer || data.bow || data.twin || data.staff || data.sword || data.tide || data.vesper || data.viridia || data.cinder || data.yozora) &&
     data.id === 'r'
   )
     sfx.focus(event === 'start')
@@ -291,6 +302,18 @@ function dispatch(event, data) {
     angle = a.dir
     hitAt = g.time
     dye.flash.value = a.hammer ? (big ? 0.67 : 0.32) : a.twin ? (big ? 0.62 : 0.32) : 1
+    if (a.spear) {
+      dye.flash.value = g.bare ? 0 : big ? .47 : .32
+      if (!g.bare) {
+        cam.impact(big ? .42 : rapid ? .10 : .26)
+        pipe.impact(big ? .83 : rapid ? .15 : .34, false, false)
+      }
+      if (data.power > 0) {
+        sfx.play('tx_strike', big ? .84 : rapid ? .53 : .69, big ? .74 : rapid ? 1.18 : .98)
+        if (!rapid) sfx.play('tx_clash', big ? .37 : .27, a.id === 'f' ? .76 : 1.14)
+      }
+      return
+    }
     if (a.lunar) {
       if (!big) {
         cam.impact(rapid ? .085 : .22)
@@ -385,6 +408,7 @@ function start(kit) {
     game.lockWeapon = true
     game.setHard(new URLSearchParams(location.search).get('difficulty') === 'hard')
   }
+  game.bare = params.has('noFX')
   if (game.field) game.field.rebase = cam.rebase
   return game
 }
@@ -459,7 +483,7 @@ const frame = (dt, draw = true) => {
     const eclipse =
       g.lunar && g.action?.id === 'r' &&
       g.action.t >= 1.97 && g.action.t < (cam.reduced ? 11.88 : 11.38)
-    world(g.time, eclipse || toll || (t >= (cam.reduced ? 0.64 : 1.19) && t < 4.625))
+    world(g.time, (g.spear && g.action?.id === 'r' && g.action.t > .31 && g.action.t < 4.91) || eclipse || toll || (t >= (cam.reduced ? 0.64 : 1.19) && t < 4.625))
   }
   if (g.field) state.lock = !!g.field.locked
   cam.update(g, dt, input.lock, input.walking)
@@ -474,6 +498,7 @@ const frame = (dt, draw = true) => {
     castLayer.visible = playerEffects.visible = showPlayer
   }
   dummy.visible = !cam.reverseAngle
+  if (!g.field) sightline(g.spear, hero.nodes.Hips, camera)
   if (!held) fx.update(g, sim)
   pipe.advance(dt)
   if (draw) {
@@ -531,6 +556,7 @@ window.addEventListener('pagehide', (event) => {
   manual = true
   world.dispose?.()
   fx.dispose()
+  hero.spear.dispose()
   hero.hammer.dispose()
   pipe.fuSky.value.dispose()
   hero.bow.dispose()
