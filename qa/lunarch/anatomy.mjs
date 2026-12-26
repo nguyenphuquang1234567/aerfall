@@ -253,7 +253,20 @@ try {
       ]
       window.testRig = (list) => {
         const result = {}
-        for (const id of list ? list.split(',') : poses) {
+        const routes = list === 'interrupts' ? [] : list ? list.split(',') : poses
+        if (list === 'interrupts') {
+          for (const key of ['f', 'q', 'dash', 'r']) {
+            for (const [i, at] of qa.g.moves.e.hit.entries()) {
+              const id = key + i
+              scenarios[id] = [
+                ['e', 0],
+                [key, at + 0.01],
+              ]
+              routes.push(id)
+            }
+          }
+        }
+        for (const id of routes) {
           const g = start(id),
             stat = (result[id] = {}),
             trouble = []
@@ -270,7 +283,10 @@ try {
           const boardPlane = mat.clone()
           const localToWorld = obj.matrix.clone()
           for (; g.time - hold < duration && n < 25 * hz; n++) {
+            const before = nextEvent
             advance()
+            if (list === 'interrupts' && nextEvent > before && g.action?.id !== timeline[before][0])
+              throw Error('Missed action ' + id + ' at ' + (g.time - hold))
             for (const k of Object.keys(pts)) pts[k].setFromMatrixPosition(nodes[k].matrixWorld)
             for (const s of sides) {
               const arm = pts[s + 'Arm'],

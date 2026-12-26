@@ -1,4 +1,4 @@
-import { ground, aerial, breaks, hunt, lunarMoves as moves } from './moves.js'
+import { ground, aerial, breaks, orbit, hunt, lunarMoves as moves } from './moves.js'
 import { clamp, smooth, turn, lerp } from '../combat.js'
 
 const { sin, cos, hypot, min, max, PI, atan2, exp, abs } = Math
@@ -437,13 +437,21 @@ function motion(g, a, dt, before) {
   } else if (id === 'e') {
     const f = g.field
     if (f?.enemies && ((f.locked && f.locked !== f.target) || !f.target?.hp)) f.aim(g, id, m)
-    for (let i = 0; i < 5; i++) {
-      const k = step(i ? breaks[i - 1] + 0.02 : 0.046, breaks[i] + 0.042)
+    a.sweep = 0
+    for (let i = 0; i < breaks.length; i++) {
+      // Settle on the flank while the blade hooks back. Plant for the latch,
+      // then drive the closed edge through the last contact.
+      const start = i === 4 ? orbit.drive : i ? breaks[i - 1] + 0.02 : 0.046
+      const k = step(start, breaks[i] + 0.042)
       if (!k) continue
-      const steer = abs(g.steer || 0) > 0.16 ? g.steer : (i % 2 ? -1 : 1) * 0.86
+      // The blades now cover the orbit. Credit Momentum for the former
+      // 1.48 m orbit through 1.63 radians, including manual steering.
+      const manual = abs(g.steer || 0) > 0.16
+      const steer = manual ? g.steer : orbit.steer[i]
+      a.sweep += 1.48 * 1.63 * (manual ? abs(steer) : 0.86) * k
       if (f?.enemies && !f.target) {
         a.dir = turn(a.dir, g.moveDir ?? a.dir, 1 - exp(-dt * 15))
-        slide(g, a.dir, k * 3.8)
+        slide(g, a.dir, k * (i % 2 ? 0.48 : 2.45))
       } else {
         const yaw = atan2(g.x, g.z),
           dist = g.distance
@@ -453,7 +461,7 @@ function motion(g, a, dt, before) {
           a.pass = i
           a.victim = f?.target
           a.advance = min(i ? 4.3 : 7.5, max(0, dist - 1.48))
-          a.arc = min(1.63, 3.3 / max(dist, 1))
+          a.arc = min(i === 4 ? 0.59 : 0.91, 3.3 / max(dist, 1))
         }
         const angle = yaw + steer * k * a.arc
         const r =
@@ -465,7 +473,9 @@ function motion(g, a, dt, before) {
     }
     const fly = a.air ? max(1.06, min(a.h, 2.1)) : 0
     g.loft =
-      lerp(a.h, fly, smooth(0, 0.43, t)) + (a.air ? 0.43 : 0.24) * sin(PI * smooth(0.07, 1.55, t)) ** 2
+      lerp(a.h, fly, smooth(0, 0.43, t)) -
+      (a.air ? (fly - 0.68) * smooth(1.2, breaks[4], t) : 0) +
+      (a.air ? 0.43 : 0.24) * sin(PI * smooth(0.07, 1.55, t)) ** 2
   } else if (id === 'dive') {
     slide(g, a.dir, a.reach * step(0.08, 0.57))
     g.loft = (a.h + 0.75 * smooth(0, 0.14, t)) * (1 - smooth(0.15, 0.56, t))
@@ -538,7 +548,11 @@ export function lunarTick(g, dt, dx, dz) {
   l.speed = lerp(l.speed, distance / max(1e-6, dt), 1 - exp(-dt * 12))
   if (a?.id !== 'r') {
     if (!active(g) || (!a && distance < 0.01)) l.momentum = max(0, l.momentum - dt * (active(g) ? 6 : 14))
-    else if (g.moveDir != null || a) build(g, min(distance, dt * 16) * 1.23)
+    else if (g.moveDir != null || a) {
+      // Dropping to meet the target on E's last hit earns no extra Momentum.
+      const travel = a?.id === 'e' ? max(a.sweep, hypot(px(g) - ox, pz(g) - oz)) : distance
+      build(g, min(travel, dt * 16) * 1.23)
+    }
   }
   g.gait.advance(a || g.loft ? 0 : distance, dt, !a && !g.loft && g.moveDir != null, g.emit)
   if (a) {

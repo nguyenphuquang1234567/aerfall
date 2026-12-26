@@ -312,7 +312,7 @@ export function steel() {
    sky+=vec3(1.98,.88,.35)*flare*(.04+.74*bronze+.39*red);
    sky+=vec3(.87,.035,.023)*smoothstep(.64,.666,radius)*light.x*(1.-light.y)*.35;
    base=mix(base,sky,light.x);
-   // The two halves share the same material. A reflection runs down the
+   // Both halves share the board light. A reflection runs down the
    // forged bevel of each half from latch to latch as the board banks.
    if(light.z>0.){
      float sweep=dot(blade.xy,vec2(cos(light.y),sin(light.y)));

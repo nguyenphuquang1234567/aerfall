@@ -1,8 +1,8 @@
 # Xích Nguyệt
 
-[Play offline](../../Aerfall-Xich-Nguyet.html) · [Training with sound](../../Aerfall-Xich-Nguyet-VFX.mp4) · [Combo, F and R at half speed](../../Aerfall-Xich-Nguyet-VFX-0.5x.mp4) · [Two-angle animation](../../Aerfall-Xich-Nguyet-Combo-2-goc.mp4)
+[Play offline](../../Aerfall-Xich-Nguyet.html) · [E and J → E → F with sound](../../Aerfall-Xich-Nguyet-E.mp4) · [Old and new E, 0.5×](../../Aerfall-Xich-Nguyet-E-0.5x.mp4) · [Earlier training video](../../Aerfall-Xich-Nguyet-VFX.mp4) · [Combo, F and R at half speed](../../Aerfall-Xich-Nguyet-VFX-0.5x.mp4) · [Two-angle animation](../../Aerfall-Xich-Nguyet-Combo-2-goc.mp4)
 
-The 25.7 s training recording captures the live canvas and game audio. F starts at 5.5 s, R at 10.2 s and the final impact lands around 20.7 s. The silent half-speed edit crops in on the nine-hit combo, then shows the full flight and the end of R. The HUD sits outside the canvas. Videos stay local under the repository’s MP4 ignore rule.
+The earlier 25.7 s training recording captures the live canvas and game audio. F starts at 5.5 s, R at 10.2 s and the final impact lands around 20.7 s. The silent half-speed edit crops in on the nine-hit combo, then shows the full flight and the end of R. The HUD sits outside the canvas. Videos stay local under the repository’s MP4 ignore rule.
 
 ## Play
 
@@ -20,6 +20,31 @@ Hold **J** through five ground hits and four air hits. Steer **E** with A or D, 
 | 8–11 | A diagonal cut separates the moon into two halves. Damage, the terrain scar and the first impact sound share the 10.38 s marker. |
 | 11–13 | Land, catch the shrinking ring and resume control. The last 0.35 s accepts a buffered action. |
 
+## Orbit Breaker
+
+The normal-speed video opens with E on the ground, then shows J into an aerial E and a cancel into F. The silent comparison lines up the two recordings at the E input. The old move is on the left.
+
+| Move clock | Blade and contact |
+| --- | --- |
+| 0.085–0.716 s | The left blade loops high. Its rim crosses the target at 0.26 and 0.55 s. |
+| 0.665–1.334 s | The right blade scoops low. It crosses at 0.84 and 1.13 s and docks in the left grip. |
+| 1.334–1.408 s | The latch sounds and the blades hold together for 74 ms. Both trails fold away. |
+| 1.408–1.89 s | The left shoulder drives the closed wheel into the fifth hit at 1.54 s. The blades separate at 1.605 s. |
+
+Each hit opens a 103 ms window to switch to a skill or dodge. F can take the assembled wheel straight to the feet. Shorter steps keep the rider to one side of the dummy. Momentum credits the sweep and horizontal travel, excluding the extra descent into the final hit.
+
+At 120 Hz from 1.5 m with no steering, [the rig check](weight.mjs) samples the midpoint of each cutting edge over the whole move. Peak speed fell from 161.11 to 49.73 m/s and the 95th percentile fell from 102.35 to 27.44 m/s. At the five hit markers the nearest sampled point on the steel came within 0.005, 0.004, 0.005, 0.003 and 0.228 m of the training dummy’s vertical axis. The previous closing strike missed that axis by 1.51 m. These distances measure the mesh separately from the combat hit volume.
+
+| Unpaused Chrome playback of E | FPS | 95th percentile | Peak draw calls | Peak effects calls |
+| --- | ---: | ---: | ---: | ---: |
+| Desktop, 1440 × 810 | 60.00 | 16.7 ms | 48 | 2 |
+| Desktop, bloom off | 60.00 | 16.7 ms | 45 | 2 |
+| Touch emulation, reduced motion, bloom off, 844 × 390 | 60.00 | 16.8 ms | 45 | 2 |
+
+With bloom on, the desktop started at 46 draw calls and zero effects calls. The peak of 48 includes one draw for the trail and one for contact. All three takes recorded five hits for 2,808 damage and 13 sound cues. Each returned to zero effects calls with 119 geometries and 25 textures. The longer desktop run matched all 26 earlier damage values for a total of 26,605 with 88 sound cues. Browser frame intervals were measured on a Mac. Phone hardware and GPU times remain unmeasured.
+
+The [anatomy checks](anatomy.mjs) sampled E, transitions, pursuit and the airborne combo across 4,641 frames at 30, 60 and 120 Hz. At 60 Hz a separate run switched to F, Q, dodge and R after each of the five hits. All 20 cancels registered and the 2,530 samples passed the body and blade intersection checks.
+
 ## Camera checks
 
 The default camera holds its horizontal heading during the crossover, flight, roll, dive, pursuit and ultimate. Manual look stays available. While locked, it gently reacquires after a 0.62 s delay. The camera follows the board’s altitude with the roll arc removed. On **P → Reduce camera motion**, the eclipse uses a single wide view.
@@ -36,7 +61,7 @@ The rider's hips stayed in frame throughout E and F. The default R cuts to the e
 
 ## Xích Nguyệt effects
 
-- A glint crosses the bevel of each **[blade](../../src/lunarch/trail.js)** just before contact. The tip, belly and heel each trace a separate path in world coordinates. The main marks follow 84–115 ms of motion before haste. Dark red steel facets tumble off the edge, leaving fine gold and silver glints between them. The fragments hold still during hitstop. A teleport or new move clears the history.
+- The [blade trail](../../src/lunarch/trail.js) uses [folded steel plates](../../src/lunarch/pinions.js) with notched tips and crescent inlays. They spread along the recent blade path and retract as the edge slows. E lights only the casting blade and uses at most one fan at a time. Its history spans 123 ms on a throw and 140 ms on the closing strike, before haste. The fan holds up to seven plates on desktop, five on touch and three with reduced motion. On impact, a short spray of gold leaf leaves the contact point. Only the fifth hit triggers local distortion, which reduced motion disables. J, Q and the R pursuit share the smaller fan. A weapon change, teleport or new move clears the history.
 - **[Gravity Waltz](../../src/lunarch/waltz.js)** locks the two blades into a wingless disc. A narrow trail follows takeoff and plunge. Light runs along the forged rim while the rider accelerates. Each shot matches the original three tapered octahedra from `53c8eac`, with one ivory point and two ruby sections aligned with velocity. The plunge cuts the ground at 0.56 s and again 18 ms later. Both marks cool within 0.4 s.
 - In **[The Sky Has Fallen](../../src/lunarch/eclipse.js)** the moon forms at 5.06 s. The first cut crosses at 8.40 s and opens at 8.86 s. Hairline cracks trace the boundaries of [solid fragments](../../src/lunarch/fracture.js). At 10.38 s the lower rim strikes the ground and the pieces break away to both sides. [Stone flakes and hot metal](../../src/lunarch/impact.js) lift from the fault. The terrain scar cools for up to 4.69 s.
 
@@ -53,7 +78,7 @@ Run `node qa/lunarch/weight.mjs` with Vite listening on port 5286. In training, 
 
 The full rig suite checked 2,038 frames at 30 Hz, 4,064 at 60 Hz and 8,118 at 120 Hz. A separate test transforms the forged vertices into world space at impact to check the steel reaches the floor.
 
-### Playback after the effects update
+### Earlier playback before the Orbit Breaker update
 
 | Unpaused Chrome playback | FPS | 95th percentile | Draw calls at rest → peak | Peak effects calls |
 | --- | ---: | ---: | ---: | ---: |
@@ -88,6 +113,12 @@ From the project root, start Vite with `npm run dev -- --port 5286 --strictPort`
 ```sh
 npm test
 node qa/lunarch/camera.mjs
+node qa/lunarch/weight.mjs
+for HZ in 30 60 120; do HZ=$HZ SAMPLE=e,cancel,rideEnd,combo,chase TAKE=orbit-rig node qa/lunarch/anatomy.mjs; done
+HZ=60 SAMPLE=interrupts TAKE=orbit-cancels node qa/lunarch/anatomy.mjs
+ORBIT=1 TAKE=orbit node qa/lunarch/live.mjs
+ORBIT=1 NOBLOOM=1 TAKE=orbit-flat node qa/lunarch/live.mjs
+ORBIT=1 NOBLOOM=1 QUIET=1 TOUCH=1 TAKE=orbit-touch node qa/lunarch/live.mjs
 TAKE=training node qa/lunarch/live.mjs
 TAKE=no-bloom NOBLOOM=1 node qa/lunarch/live.mjs
 TAKE=touch TOUCH=1 QUIET=1 NOBLOOM=1 node qa/lunarch/live.mjs

@@ -2,6 +2,16 @@
 export const ground = ['a', 'b', 'c', 'd', 'rise']
 export const aerial = ['talon', 'helix', 'relay', 'shear']
 export const breaks = [0.26, 0.55, 0.84, 1.13, 1.54]
+// Left blade cuts twice and returns. Right blade cuts twice and seats in the left grip.
+export const orbit = {
+  release: [breaks[2] - 0.175, breaks[0] - 0.175],
+  catch: breaks[1] + 0.166,
+  lock: breaks[4] - 0.206,
+  drive: breaks[4] - 0.132,
+  split: breaks[4] + 0.065,
+  recover: 1.86,
+  steer: [-0.86, -0.14, 0.38, -0.14, -0.42],
+}
 export const hunt = [2.39, 2.96, 3.53, 4.1, 4.67]
 export const impact = 10.38
 export const lunarCues =
@@ -78,13 +88,13 @@ export const lunarMoves = {
     cues: [
       [0, 'ln_clutch', 0.7, 1.4],
       ...breaks.map((v, i) => [
-        v - (i % 2 ? 0.083 : 0.13),
+        v - [0.127, 0.084, 0.13, 0.076, 0.167][i],
         i % 2 ? 'ln_silk' : 'ln_edge',
         i === 4 ? 0.82 : 0.55,
         [1.11, 1.23, 1.08, 1.34, 0.84][i],
-        i % 2 ? -0.5 : 0.5,
+        [-0.33, -0.15, 0.33, 0.15, 0][i],
       ]),
-      [1.333, 'ln_latch', 0.79, 0.86],
+      [orbit.lock, 'ln_latch', 0.79, 0.86],
     ],
   },
   f: {
@@ -170,7 +180,11 @@ export const lunarEntries = [
     lunarMoves.q.name,
     'Aim with mouse or hold X / Z to throw up / down. Tap again within 4s to chase. The catch parries one hit.',
   ],
-  ['e', lunarMoves.e.name, 'Steer five passes with WASD. C changes targets. Cancel just after a cut.'],
+  [
+    'e',
+    lunarMoves.e.name,
+    'Steer two throws and a closing strike. C changes targets. Cancel after any hit.',
+  ],
   ['f', lunarMoves.f.name, 'Fly for 5s. X rises, Z dives, J fires, Space rolls. Tap F again to plunge.'],
   [
     'r',

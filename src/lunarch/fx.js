@@ -1,8 +1,9 @@
 import * as T from 'three'
 import { smooth as S, clamp } from '../combat.js'
 import { makeAtlas } from '../aporia/ink.js'
-import { ground, aerial, breaks, hunt } from './moves.js'
+import { ground, aerial, breaks, orbit, hunt } from './moves.js'
 import { wash } from './sumi.js'
+import { orbitHit } from './pinions.js'
 import { bladeTrail } from './trail.js'
 import { waltz } from './waltz.js'
 import { eclipse } from './eclipse.js'
@@ -147,13 +148,17 @@ function sweep(g, trail, b, j) {
     width = (heavy ? 1.38 : id === 'b' ? 1.33 : 1.07) * (lead || id === 'd' ? 1 : spin ? 0.59 : 0.46)
     detach = exchange ? 0.68 * b.free : 0
   } else if (id === 'e') {
-    for (let k = 0; k < breaks.length; k++) {
-      const u = t - breaks[k]
-      const cut = windowAt(u, -0.155, -0.058, 0.043, 0.159)
-      weight = max(weight, cut * (k === 4 || hand === k % 2 ? 1 : 0.31))
-    }
-    detach = 0.65 * b.free
-    width = 1.18
+    // Only the flying half leaves a wake. Fold it at the outer turn and
+    // let the assembled wheel start from clean history after the latch.
+    const first = hand ? breaks[0] : breaks[2]
+    const turn = first + (breaks[1] - breaks[0]) / 2
+    const back = hand ? orbit.catch : orbit.lock
+    const throwWeight = windowAt(t, orbit.release[hand], first - 0.058, back - 0.114, back - 0.028)
+    const close = hand ? 0 : windowAt(t, orbit.drive - 0.018, breaks[4] - 0.016, 1.57, 1.685)
+    weight = throwWeight * (0.21 + 0.79 * S(0.018, 0.085, abs(t - turn))) + close
+    life = (close ? 0.14 : 0.123) / a.haste
+    width = close ? 1.62 : 1.07
+    detach = 0.22 * b.free
   } else if (id === 'r') {
     const cast = windowAt(t, 0.29, 0.53, 1.87, 2.18)
     const chase = windowAt(t, 1.88, 2.18, 4.89, 5.29)
@@ -191,6 +196,7 @@ export function lunarFX(scene, pipe, rig) {
   scene.add(group)
   const atlas = pipe.staffAtlas || makeAtlas(192)
   const trails = rig.halves.map((_, i) => bladeTrail(group, pipe, atlas, i))
+  const contact = orbitHit(group, pipe, atlas, rig)
   const flight = waltz(group, pipe, atlas)
   const sky = eclipse(group, pipe, atlas)
   const cuts = [glint(group, pipe, atlas), glint(group, pipe, atlas)]
@@ -199,6 +205,7 @@ export function lunarFX(scene, pipe, rig) {
     group.visible = false
     for (const r of trails) r.reset()
     for (const cut of cuts) cut.reset()
+    contact.reset()
     flight.reset()
     sky.reset()
     cursor = 0
@@ -206,7 +213,8 @@ export function lunarFX(scene, pipe, rig) {
   return {
     reset,
     hit(data, g) {
-      if (!data.big) cuts[cursor++ % cuts.length].hit(g, data)
+      if (data.a.id === 'e') contact.hit(g, data)
+      else if (!data.big) cuts[cursor++ % cuts.length].hit(g, data)
     },
     dispose() {
       group.traverse((o) => {
@@ -227,6 +235,7 @@ export function lunarFX(scene, pipe, rig) {
       group.visible = true
       for (let i = 0; i < 2; i++) sweep(g, trails[i], rig.halves[i], i)
       for (const cut of cuts) cut.update(g)
+      contact.update(g)
       flight.update(g, rig)
       sky.update(g, rig)
     },

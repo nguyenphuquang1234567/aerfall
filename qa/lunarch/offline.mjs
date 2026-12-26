@@ -47,6 +47,13 @@ try {
     await page.waitForTimeout(4850)
     assert.match(await meter.textContent(), /R\s*0%/)
     await page.screenshot({ path: dir + game + '-returned.jpg', quality: 91 })
+    if (!city) {
+      await page.keyboard.press('e')
+      await page.waitForTimeout(332)
+      const orbit = page.locator('[aria-label="Orbit Breaker"]')
+      assert.match(await orbit.textContent(), /[56]/)
+      await page.screenshot({ path: dir + game + '-orbit.jpg', quality: 91 })
+    }
     console.log(game, await meter.textContent(), await page.title())
     await page.close()
   }

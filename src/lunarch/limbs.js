@@ -152,7 +152,9 @@ export function moonBody(nodes) {
         : 0
     const rim = id === 'r' ? smooth(6.13, 6.57, t) * (1 - smooth(9.34, 9.8, t)) : 0
     const air = (1 - board) * (1 - rim)
-    const tuck = track(19, clamp(p[19] + 0.16 * smooth(0.08, 0.5, g.loft)) * air, 7, 26) * air
+    // Extend the knees as the joined blade passes back across the leading leg.
+    const liftLegs = id === 'e' ? 1 - smooth(1.18, 1.4, t) : 1
+    const tuck = track(19, clamp(p[19] + liftLegs * 0.16 * smooth(0.08, 0.5, g.loft)) * air, 7, 26) * air
     const bend = track(1, lerp(p[1] * (striking ? 0.89 : 0.74), 14, gait), striking ? 612 : 388)
     const twist = track(
       2,

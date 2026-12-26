@@ -2,7 +2,7 @@ import { chromium } from 'playwright'
 import fs from 'node:fs'
 import { grip } from '../../src/lunarch/blade.js'
 import assert from 'node:assert/strict'
-const { TAKE = 'live', TOUCH, QUIET, NOBLOOM, MODE = 'training', NOFILM } = process.env
+const { TAKE = 'live', TOUCH, QUIET, NOBLOOM, MODE = 'training', NOFILM, ORBIT } = process.env
 const out = 'work/record/lunarch/' + TAKE
 fs.mkdirSync(out, { recursive: true })
 const browser = await chromium.launch({
@@ -192,7 +192,13 @@ try {
       { timeout: 22000 },
     )
   await snap('idle')
-  if (MODE === 'training' && !TOUCH) {
+  if (ORBIT) {
+    await wait(390)
+    await press('e')
+    await until('e', 0.15)
+    await until(null)
+    await wait(560)
+  } else if (MODE === 'training' && !TOUCH) {
     await page.keyboard.down('j')
     await until('shear', 0.385)
     await page.keyboard.up('j')
@@ -295,20 +301,22 @@ try {
     await press('f')
     await wait(935)
   }
-  await press('r')
-  await until('r', 2.07)
-  if (!TOUCH) {
-    await page.keyboard.down('d')
-    await wait(320)
-    await page.keyboard.up('d')
+  if (!ORBIT) {
+    await press('r')
+    await until('r', 2.07)
+    if (!TOUCH) {
+      await page.keyboard.down('d')
+      await wait(320)
+      await page.keyboard.up('d')
+    }
+    await until('r', 6.89)
+    await snap('eclipse')
+    await until('r', 10.73)
+    await snap('rupture')
+    await until(null)
+    // The fissure cools for 4.69 s after the hit at 10.38 s. Let it clear.
+    await wait(2350)
   }
-  await until('r', 6.89)
-  await snap('eclipse')
-  await until('r', 10.73)
-  await snap('rupture')
-  await until(null)
-  // The fissure cools for 4.69 s after the hit at 10.38 s. Let it clear.
-  await wait(2350)
   const report = await page.evaluate(async (city) => {
     cancelAnimationFrame(raf)
     const g = city ? port.luna.g : qa.g
@@ -344,16 +352,29 @@ try {
   )
   assert.equal(report.kit, 'lunarch')
   assert.ok(report.gripError < 0.0001)
-  assert.ok(report.starts.find((e) => e[0] === 'r'))
-  assert.ok(report.cues.some((e) => e[0] === 'ln_silver'))
-  if (MODE === 'training') {
-    const hit = report.hits.find(([id, i]) => id === 'r' && i === 5)
-    const cue = report.cues.find(([name]) => name === 'ln_rift')
-    assert.ok(hit && cue && Math.abs(hit[2] - cue[1]) < 0.001)
+  if (ORBIT) {
+    assert.equal(MODE, 'training')
+    assert.equal(report.final.damage, 2808)
+    assert.deepEqual(
+      report.hits.map(([id, i]) => [id, i]),
+      [0, 1, 2, 3, 4].map((i) => ['e', i]),
+    )
     assert.equal(report.final.fx, report.idle.fx)
-    assert.ok(Math.max(...Object.values(report.phases).map((p) => p.fx)) <= (TOUCH ? 20 : 45))
+    assert.equal(report.phases.e.fx, 2)
+    const latch = report.cues.find(([name]) => name === 'ln_latch')
+    assert.ok(latch && report.hits[3][2] < latch[1] && latch[1] < report.hits[4][2])
+  } else {
+    assert.ok(report.starts.find((e) => e[0] === 'r'))
+    assert.ok(report.cues.some((e) => e[0] === 'ln_silver'))
+    if (MODE === 'training') {
+      const hit = report.hits.find(([id, i]) => id === 'r' && i === 5)
+      const cue = report.cues.find(([name]) => name === 'ln_rift')
+      assert.ok(hit && cue && Math.abs(hit[2] - cue[1]) < 0.001)
+      assert.equal(report.final.fx, report.idle.fx)
+      assert.ok(Math.max(...Object.values(report.phases).map((p) => p.fx)) <= (TOUCH ? 20 : 45))
+    }
+    if (MODE === 'training' && !TOUCH) assert.ok(report.hits.filter((h) => h[0] === 'shot').length >= 2)
   }
-  if (MODE === 'training' && !TOUCH) assert.ok(report.hits.filter((h) => h[0] === 'shot').length >= 2)
   assert.equal(report.bad, 0)
   assert.equal(errors.length, 0)
 } finally {

@@ -315,6 +315,7 @@ function dispatch(event, data) {
       return
     }
     if (a.lunar) {
+      if (a.id === 'e') dye.flash.value = rapid ? 0.26 : 0.54
       if (!big) {
         cam.impact(rapid ? .085 : .22)
         pipe.impact(rapid ? .064 : .21, false, false)

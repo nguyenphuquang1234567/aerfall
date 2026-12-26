@@ -19,14 +19,14 @@ Run `npm run dev -- --port 5297` for [Training](http://127.0.0.1:5297/?style=sky
 
 ## Xích Nguyệt · split crescent blades
 
-[Play as Liora offline](Aerfall-Xich-Nguyet.html) · [Play as Veyra offline](Vesperport-Xich-Nguyet.html) · [Training with sound](Aerfall-Xich-Nguyet-VFX.mp4) · [Combo, F and R at half speed](Aerfall-Xich-Nguyet-VFX-0.5x.mp4) · [Two views of the combo](Aerfall-Xich-Nguyet-Combo-2-goc.mp4) · [Night Watch](Vesperport-Xich-Nguyet.mp4) · [Timing and test notes](qa/lunarch/README.md)
+[Play as Liora offline](Aerfall-Xich-Nguyet.html) · [Play as Veyra offline](Vesperport-Xich-Nguyet.html) · [E and J → E → F with sound](Aerfall-Xich-Nguyet-E.mp4) · [E before and after, 0.5×](Aerfall-Xich-Nguyet-E-0.5x.mp4) · [Earlier training video](Aerfall-Xich-Nguyet-VFX.mp4) · [Combo, F and R at half speed](Aerfall-Xich-Nguyet-VFX-0.5x.mp4) · [Two views of the combo](Aerfall-Xich-Nguyet-Combo-2-goc.mp4) · [Night Watch](Vesperport-Xich-Nguyet.mp4) · [Timing and test notes](qa/lunarch/README.md)
 
 Hold **J** for five ground attacks. The last cut lifts you into a separate four-hit air combo. Try **E** after the handoff, then **F** to keep flying. Steer with **WASD**. The camera keeps the horizon level through each pass and roll. Turn on reduced camera motion in the pause menu for a continuous wide shot during the eclipse.
 
 | Input | Ability | Cooldown | Follow-up |
 | --- | --- | --- | --- |
 | Q | Crescent Pursuit | 5 s | Aim with the mouse or hold X or Z to throw up or down. Press Q again within 4 s to chase, catch and spin. The catch can parry one hit. Otherwise the ring returns on its own. |
-| E | Orbit Breaker | 6 s | Steer five crossing attacks. Change target with C where available. Dash or use another skill just after a cut. |
+| E | Orbit Breaker | 6 s | Steer a high throw, a low throw and a closing strike. Each throw hits going out and coming back. C changes targets where available. Cancel after any hit with a dodge or skill. |
 | F | Gravity Waltz | 8 s | Ride for up to 5 s. X climbs, Z descends, J shoots and Space rolls. Press F to plunge or go straight into Q or E. |
 | R | The Sky Has Fallen | 22 s | Starts charged. Spend 100 energy and steer with A or D from 2 to 5 seconds. Land hits to charge the next cast. |
 

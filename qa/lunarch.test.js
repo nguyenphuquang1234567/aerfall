@@ -4,7 +4,7 @@ import { Combat } from '../src/combat.js'
 import { Expedition } from '../src/expedition/field.js'
 import { BossRift } from '../src/rift/duel.js'
 import { Athanasia } from '../src/athy/duel.js'
-import { ground, aerial, impact } from '../src/lunarch/moves.js'
+import { ground, aerial, breaks, orbit, impact } from '../src/lunarch/moves.js'
 import { moonPose, boardRoll } from '../src/lunarch/pose.js'
 import { moonRig, fingerWeight } from '../src/lunarch/rig.js'
 import { grip, radius } from '../src/lunarch/blade.js'
@@ -502,7 +502,7 @@ test('Liora drives the sharpened rim into the floor on the R damage frame', () =
   rig.dispose()
 })
 
-test('Cutting edges shed separate steel facets, hold on hitstop and break at discontinuities', () => {
+test('The folded pinions anchor to the rim, freeze on hitstop and break at discontinuities', () => {
   for (const hz of [30, 60, 120]) {
     const group = new Group()
     const trail = bladeTrail(group, { touch: hz === 30 }, null, 0)
@@ -521,15 +521,19 @@ test('Cutting edges shed separate steel facets, hold on hitstop and break at dis
     const visible = () => group.children.filter((o) => o.visible)
     assert.deepEqual(
       visible().map((o) => o.name),
-      ['Lunar • spall 0'],
+      ['Lunar • pinions 0'],
     )
     const { geometry } = visible()[0]
-    const ends = geometry.attributes.endAlpha
-    assert.ok(geometry.instanceCount > 3 && geometry.instanceCount <= ends.count)
-    assert.equal(ends.getX(0), 4)
-    const before = ends.array.slice()
+    const { socket, point, vane } = geometry.attributes
+    assert.equal(geometry.instanceCount, 5)
+    const middle = 2
+    assert.equal(socket.getX(middle), 4)
+    assert.ok(point.getX(middle) < point.getX(0))
+    assert.ok(point.getY(0) > 1 && point.getY(4) < 1)
+    assert.ok(vane.getY(middle) < 0)
+    const before = point.array.slice()
     draw(4)
-    assert.deepEqual(ends.array, before)
+    assert.deepEqual(point.array, before)
     g.time += 1 / hz
     draw(54)
     assert.deepEqual(visible(), [])
@@ -539,6 +543,90 @@ test('Cutting edges shed separate steel facets, hold on hitstop and break at dis
     g.action = { id: 'b' }
     draw(56)
     assert.deepEqual(visible(), [])
+  }
+})
+
+test('Orbit Breaker banks once per hand, closes before the finisher and clears its effects', () => {
+  for (const [swapped, touch, reduced, maxPlates] of [
+    [0, false, false, 7],
+    [1, true, false, 5],
+    [1, false, true, 3],
+  ]) {
+    const { g } = setup()
+    const scene = new Group()
+    const rig = moonRig(new Group(), [new Group(), new Group()], new Group())
+    let impulses = 0
+    const fx = lunarFX(
+      scene,
+      {
+        touch,
+        reduced,
+        focusImpact() {
+          impulses++
+        },
+      },
+      rig,
+    )
+    const fan = rig.halves.map((_, i) => scene.getObjectByName('Lunar • pinions ' + i))
+    const chips = scene.getObjectByName('Orbit Breaker • gold leaf')
+    const emit = g.emit
+    g.emit = (type, data) => {
+      if (type === 'hit') fx.hit(data, g)
+      emit(type, data)
+    }
+    g.moon.swapped = swapped
+    g.press('e')
+    assert.deepEqual(g.moves.e.hit, [0.26, 0.55, 0.84, 1.13, 1.54])
+    const seen = new Array(breaks.length)
+    let hit = 0,
+      peak = 0
+    const previous = [false, false]
+    const releases = [0, 0]
+    while (g.time < 2.1) {
+      g.tick(1 / 120, 0, 0)
+      rig.place(g)
+      fx.update(g)
+      const t = g.action?.t
+      assert.ok(fan.filter((o) => o.visible).length <= 1)
+      for (let i = 0; i < 2; i++) {
+        const loose = rig.halves[i].free > 0.5
+        if (loose && !previous[i]) releases[i]++
+        previous[i] = loose
+        if (fan[i].visible) {
+          // As the crescent brakes, the shorter reduced-motion trail may
+          // have already folded by the exact damage tick.
+          if (t >= breaks[hit] - 0.095) {
+            assert.equal(i ^ swapped, hit < 2 ? 1 : 0)
+            seen[hit] = i ^ swapped
+          }
+          peak = Math.max(peak, fan[i].geometry.instanceCount)
+          for (const attr of Object.values(fan[i].geometry.attributes))
+            assert.ok(attr.array.every(Number.isFinite))
+        }
+      }
+      if (t >= orbit.lock && t < orbit.drive) {
+        assert.ok(!fan.some((o) => o.visible))
+        assert.ok(rig.halves[0].mesh.position.distanceTo(rig.halves[1].mesh.position) < 1e-5)
+      }
+      if (t >= breaks[hit]) {
+        assert.ok(chips.visible)
+        assert.equal(impulses > 0, hit === 4 && !reduced)
+        if (hit < 4) {
+          const hand = hit < 2 ? 1 : 0
+          const edge = rig.halves[hand ^ swapped].edge
+          assert.ok(Math.hypot(edge.x, edge.z) < 0.3)
+          assert.equal(fingerWeight(g, hand, true), 0)
+        }
+        hit++
+      }
+    }
+    assert.equal(peak, maxPlates)
+    assert.deepEqual(releases, [1, 1])
+    assert.deepEqual(seen, [1, 1, 0, 0, 0])
+    assert.ok(!chips.visible && !fan.some((o) => o.visible))
+    fx.dispose()
+    rig.dispose()
+    assert.equal(scene.children.length, 0)
   }
 })
 

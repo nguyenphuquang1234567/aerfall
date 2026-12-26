@@ -1,5 +1,6 @@
 import { Vector3 as V, BufferAttribute, DynamicDrawUsage } from 'three'
 import { smooth as S, clamp } from '../combat.js'
+import { plumage } from './pinions.js'
 import { splinters, grid, history, wash } from './sumi.js'
 
 const { min, max, sin, cos } = Math
@@ -61,12 +62,9 @@ export function bladeTrail(group, pipe, atlas, side) {
     wireVertex,
   )
   const count = pipe.touch ? 7 : 11
-  const layers = pipe.touch ? 29 : 57
-  const chips = splinters(group, pipe, atlas, 'Lunar • spall ' + side, 2 * layers + 16)
-  const edge = history(96),
-    tip = history(96),
-    heel = history(96)
-  const tracks = [edge, tip, heel]
+  const chips = splinters(group, pipe, atlas, 'Gravity Waltz • slivers ' + side, count)
+  const fan = plumage(group, pipe, atlas, side)
+  const edge = history(96)
   const head = new V(),
     origin = new V(),
     p = new V(),
@@ -74,110 +72,10 @@ export function bladeTrail(group, pipe, atlas, side) {
     dir = new V(),
     axis = new V(),
     toss = new V()
-  const eye = new V(),
-    lateral = new V(),
-    flank = new V(),
-    end = new V()
-  // The leading tooth, belly and heel all move at different speeds.
-  // Give each its own short metallic reflection and leave air between
-  // them. All three follow the forging, including during a handoff.
-  function fracture(now, recorded, life, intensity, width) {
-    if (pipe.staffAxes) eye.setFromMatrixColumn(pipe.staffAxes, 2)
-    else eye.set(0, 0, 1)
-    for (let i = 0; i < 3; i++) {
-      const track = tracks[i]
-      track.at(now, p).sub(origin)
-      track.at(now - min(recorded, life * (i === 0 ? 0.35 : 0.19)), q).sub(origin)
-      dir.subVectors(p, q)
-      const force = S(0.044, 0.44, dir.length())
-      if (force <= 0) continue
-      dir.normalize()
-      lateral.crossVectors(eye, dir).normalize()
-      axis.copy(lateral).multiplyScalar((i === 0 ? 0.084 : 0.029) * width)
-      chips.add(q, p, axis, i === 1 ? -0.88 : 0.75, 1.23, force * intensity)
-      if (i) continue
-      // Separate chisel cuts, each with a dark back and one silver facet.
-      // Leave progressively larger breaks as they cool away from the edge.
-      for (let j = 0; j < 6; j++) {
-        const u = j / 6,
-          back = sin(j * 13.34 + side)
-        const start = life * (0.15 + 0.77 * u)
-        if (start >= recorded) break
-        edge.at(now - start, p).sub(origin)
-        edge.at(now - min(recorded, start + life * (0.22 - 0.13 * u)), q).sub(origin)
-        dir.subVectors(p, q)
-        const size = width * S(0.025, 0.34, dir.length()) * (1 - u * 0.69)
-        axis
-          .crossVectors(eye, dir)
-          .normalize()
-          .multiplyScalar(size * (0.093 + 0.043 * back))
-        p.addScaledVector(axis, 0.92 * back)
-        q.addScaledVector(axis, back * (1.61 + u))
-        chips.add(q, p, axis, -back, 0.42 - 0.81 * u, intensity * (1 - u * u))
-        axis.multiplyScalar(0.19)
-        p.addScaledVector(axis, -4.31)
-        q.addScaledVector(axis, -6.7)
-        chips.add(q, p, axis, 0.37, 1.01 - 0.74 * u, intensity * (1 - u))
-      }
-    }
-    // Fixed birth times keep a chip tied to the same place on the
-    // original path during hitstop, slow motion and different refresh rates.
-    const duration = life * (pipe.reduced ? 0.84 : 1.43)
-    const amount = pipe.reduced ? 12 : layers,
-      period = duration / amount
-    const tick = Math.floor(now / period)
-    for (let i = 0; i < amount; i++) {
-      const id = tick - i,
-        at = id * period,
-        age = now - at,
-        u = age / duration
-      if (age + 0.008 > recorded) break
-      const k = id * 2.399963 + side * 2.61
-      const track = id % 5 === 1 ? tip : id % 5 === 3 ? heel : edge
-      track.at(at, p)
-      track.at(at - 0.008, q)
-      dir.subVectors(p, q)
-      const speed = clamp(dir.length() / 0.158)
-      if (speed < 0.2) continue
-      dir.normalize()
-      lateral.crossVectors(eye, dir).normalize()
-      flank.crossVectors(dir, lateral)
-      const shard = 0.5 + 0.5 * sin(k * 3.07)
-      const drift = (0.031 + 0.37 * u) * width * speed
-      const roll = sin(k * 1.61)
-      p.sub(origin)
-        .addScaledVector(lateral, drift * roll)
-        .addScaledVector(flank, drift * cos(k))
-        .addScaledVector(dir, 0.53 * drift)
-      p.y += drift * (0.34 - 0.67 * u)
-      const size = width * speed * (0.29 + 0.41 * shard) * (1 - 0.72 * u)
-      const fade = S(0.0, 0.056, u) * (1 - S(0.39, 0.99, u)) * intensity
-      q.copy(p)
-        .addScaledVector(dir, -size * (0.31 + 0.44 * shard))
-        .addScaledVector(lateral, size * roll * (0.13 + 0.36 * u))
-      axis
-        .copy(lateral)
-        .applyAxisAngle(dir, roll * (0.67 + 4 * u))
-        .multiplyScalar(size * (0.017 + 0.038 * shard))
-      // Larger lacquer facets separate first. Their dark backs turn
-      // through the light while the smallest filings stay incandescent.
-      const heat = shard > 0.68 ? 0.14 - 0.74 * u : 1.68 - 1.23 * u
-      chips.add(q, p, axis, 1.02 * roll, heat, fade)
-      if (shard > 0.53 && !pipe.reduced) {
-        end
-          .copy(p)
-          .addScaledVector(lateral, drift * 1.09 * roll)
-          .addScaledVector(dir, 0.38 * size)
-        q.copy(end).addScaledVector(dir, -0.31 * size)
-        axis.copy(lateral).multiplyScalar(0.021 * size)
-        chips.add(q, end, axis, 0, 1.5 - u, fade)
-      }
-    }
-    chips.draw()
-  }
   let last
   function reset() {
-    for (const track of tracks) track.reset()
+    edge.reset()
+    fan.clear()
     line.visible = false
     chips.clear()
     last = undefined
@@ -192,16 +90,12 @@ export function bladeTrail(group, pipe, atlas, side) {
         now = g.time
       origin.set(f?.ox || 0, f?.oy || 0, f?.oz || 0)
       head.copy(blade.edge).lerp(blade.mesh.position, detached).add(origin)
+      fan.clear()
       chips.clear()
       line.visible = false
       const recorded = edge.push(now, head)
       if (g.action?.id !== 'f' && g.action?.id !== 'dive') {
-        const span = min(
-          recorded,
-          tip.push(now, p.copy(blade.tip).add(origin)),
-          heel.push(now, p.copy(blade.tail).add(origin)),
-        )
-        if (span > 0) fracture(now, span, life, intensity, width)
+        fan.sweep(edge, now, recorded, origin, life, intensity, width, g.action?.id === 'e')
         return
       }
       const span = min(recorded, life)
