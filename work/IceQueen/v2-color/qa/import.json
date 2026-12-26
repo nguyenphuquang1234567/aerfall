@@ -1,0 +1,24 @@
+{
+  "IceQueen-v2-Color-NoHair.glb": {
+    "meshes": [
+      "Body",
+      "Head"
+    ],
+    "png": [
+      "IceQueen_Body",
+      "IceQueen_Head"
+    ]
+  },
+  "IceQueen-v2-Color.glb": {
+    "meshes": [
+      "Body",
+      "Hair",
+      "Head"
+    ],
+    "png": [
+      "IceQueen_Body",
+      "IceQueen_Hair",
+      "IceQueen_Head"
+    ]
+  }
+}

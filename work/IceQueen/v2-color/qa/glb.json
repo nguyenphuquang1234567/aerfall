@@ -1,0 +1,46 @@
+{
+  "IceQueen-v2-Color-NoHair.glb": {
+    "Body": {
+      "triangles": 30000,
+      "mesh_matches_blend": true,
+      "uv_max_error": 2.9802322387695312e-08,
+      "png_sha256": "8713448ce7087ecf74cc93647ea8f5eea4562f2ea0f6a2fdfeb48f2f8a6d1544",
+      "unlit": true,
+      "two_sided": true
+    },
+    "Head": {
+      "triangles": 30000,
+      "mesh_matches_blend": true,
+      "uv_max_error": 2.9802322387695312e-08,
+      "png_sha256": "167f498b3487b95440b2b6223def625bb0f1c8f93fab42d0b2d4c9749ac747b3",
+      "unlit": true,
+      "two_sided": true
+    }
+  },
+  "IceQueen-v2-Color.glb": {
+    "Body": {
+      "triangles": 30000,
+      "mesh_matches_blend": true,
+      "uv_max_error": 2.9802322387695312e-08,
+      "png_sha256": "8713448ce7087ecf74cc93647ea8f5eea4562f2ea0f6a2fdfeb48f2f8a6d1544",
+      "unlit": true,
+      "two_sided": true
+    },
+    "Hair": {
+      "triangles": 30000,
+      "mesh_matches_blend": true,
+      "uv_max_error": 2.9802322387695312e-08,
+      "png_sha256": "1943eebc621b18c3700a863750d5c821a4dccf3375d0f7568825357099e9e1b0",
+      "unlit": true,
+      "two_sided": true
+    },
+    "Head": {
+      "triangles": 30000,
+      "mesh_matches_blend": true,
+      "uv_max_error": 2.9802322387695312e-08,
+      "png_sha256": "167f498b3487b95440b2b6223def625bb0f1c8f93fab42d0b2d4c9749ac747b3",
+      "unlit": true,
+      "two_sided": true
+    }
+  }
+}

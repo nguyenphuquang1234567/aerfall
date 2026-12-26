@@ -1,0 +1,26 @@
+Submitting side gemini-nano-banana-3 2K 1:1 2 references
+side image/jpeg 1701589 {
+  promptTokenCount: 2816,
+  candidatesTokenCount: 1680,
+  totalTokenCount: 6612,
+  promptTokensDetails: [
+    { modality: 'TEXT', tokenCount: 576 },
+    { modality: 'IMAGE', tokenCount: 2240 }
+  ],
+  candidatesTokensDetails: [ { modality: 'IMAGE', tokenCount: 1680 } ],
+  thoughtsTokenCount: 2116,
+  serviceTier: 'standard'
+}
+Submitting angles gemini-nano-banana-3 4K 1:1 2 references
+angles image/jpeg 6160626 {
+  promptTokenCount: 2791,
+  candidatesTokenCount: 3780,
+  totalTokenCount: 8541,
+  promptTokensDetails: [
+    { modality: 'TEXT', tokenCount: 551 },
+    { modality: 'IMAGE', tokenCount: 2240 }
+  ],
+  candidatesTokensDetails: [ { modality: 'IMAGE', tokenCount: 3780 } ],
+  thoughtsTokenCount: 1970,
+  serviceTier: 'standard'
+}

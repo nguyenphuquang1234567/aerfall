@@ -1,0 +1,13 @@
+Submitting key gemini-nano-banana-3 4K 16:9 3 references
+key image/jpeg 4238704 {
+  promptTokenCount: 4068,
+  candidatesTokenCount: 3780,
+  totalTokenCount: 9882,
+  promptTokensDetails: [
+    { modality: 'IMAGE', tokenCount: 3360 },
+    { modality: 'TEXT', tokenCount: 708 }
+  ],
+  candidatesTokensDetails: [ { modality: 'IMAGE', tokenCount: 3780 } ],
+  thoughtsTokenCount: 2034,
+  serviceTier: 'standard'
+}

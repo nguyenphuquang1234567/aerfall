@@ -1,0 +1,36 @@
+{
+  "model": "gemini-nano-banana-3",
+  "modelVersion": "gemini-nano-banana-3",
+  "responseId": "ZxQwa_LDGbbU-sAP6_uB0AM",
+  "usage": {
+    "promptTokenCount": 2791,
+    "candidatesTokenCount": 3780,
+    "totalTokenCount": 8541,
+    "promptTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 551
+      },
+      {
+        "modality": "IMAGE",
+        "tokenCount": 2240
+      }
+    ],
+    "candidatesTokensDetails": [
+      {
+        "modality": "IMAGE",
+        "tokenCount": 3780
+      }
+    ],
+    "thoughtsTokenCount": 1970,
+    "serviceTier": "standard"
+  },
+  "finish": "STOP",
+  "mime": "image/jpeg",
+  "identity": "a34c3d6d224ea02551b8f0d88666291f7909089a58f10c21dee7fac41c3ad020",
+  "hashes": [
+    "0b0cc385a175510d40427708b1580c994ff222fdf804e95c0a5e8d44d8402763",
+    "5ae00a04bc9670f2a17b040943cba5c25aa2f7d092d132c6b482ff9605874f36"
+  ],
+  "sha256": "7c3d9d90150deb6326205a1c6104cda9e42ca909929f6b2b7c928b129b715fe1"
+}

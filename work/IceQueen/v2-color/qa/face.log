@@ -1,0 +1,13 @@
+Submitting face gemini-nano-banana-3 2K 1:1 1 references
+face image/jpeg 1204405 {
+  promptTokenCount: 1482,
+  candidatesTokenCount: 1680,
+  totalTokenCount: 5732,
+  promptTokensDetails: [
+    { modality: 'TEXT', tokenCount: 362 },
+    { modality: 'IMAGE', tokenCount: 1120 }
+  ],
+  candidatesTokensDetails: [ { modality: 'IMAGE', tokenCount: 1680 } ],
+  thoughtsTokenCount: 2570,
+  serviceTier: 'standard'
+}

@@ -1,0 +1,26 @@
+Submitting sleeve gemini-nano-banana-3 4K 1:1 2 references
+sleeve image/jpeg 5283815 {
+  promptTokenCount: 2505,
+  candidatesTokenCount: 3780,
+  totalTokenCount: 7721,
+  promptTokensDetails: [
+    { modality: 'TEXT', tokenCount: 265 },
+    { modality: 'IMAGE', tokenCount: 2240 }
+  ],
+  candidatesTokensDetails: [ { modality: 'IMAGE', tokenCount: 3780 } ],
+  thoughtsTokenCount: 1436,
+  serviceTier: 'standard'
+}
+Submitting crown gemini-nano-banana-3 4K 1:1 2 references
+crown image/jpeg 6556826 {
+  promptTokenCount: 2551,
+  candidatesTokenCount: 3780,
+  totalTokenCount: 7981,
+  promptTokensDetails: [
+    { modality: 'TEXT', tokenCount: 311 },
+    { modality: 'IMAGE', tokenCount: 2240 }
+  ],
+  candidatesTokensDetails: [ { modality: 'IMAGE', tokenCount: 3780 } ],
+  thoughtsTokenCount: 1650,
+  serviceTier: 'standard'
+}

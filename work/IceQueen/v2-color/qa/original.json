@@ -1,0 +1,47 @@
+{
+  "Body": {
+    "geometry": "027e42a9b0bb8ee5e9177105be1bae70328f97926025dac371a0bf8e348766c3",
+    "verts": 16488,
+    "faces": 15000,
+    "tris": 30000,
+    "groups": [
+      "Sleeve crystals",
+      "Shoulder trim",
+      "Sleeve trim",
+      "Boots",
+      "Legs",
+      "Bow and choker gems",
+      "Pouch",
+      "Neck seam"
+    ]
+  },
+  "Head": {
+    "geometry": "1b1ea0cecd88a7cfcac2d6dfa819116d05584b2bc0590e24df56add5cedb6903",
+    "verts": 15359,
+    "faces": 15000,
+    "tris": 30000,
+    "groups": [
+      "Cranium and face",
+      "Irises",
+      "Brows",
+      "Lashes",
+      "Mouth",
+      "Neck seam"
+    ]
+  },
+  "Hair": {
+    "geometry": "54ac4da9d446f6270d0a9fe2d79e43f7c349523c5cf3d19b9ea0cc48f6906cda",
+    "verts": 15373,
+    "faces": 15000,
+    "tris": 30000,
+    "groups": [
+      "Fringe",
+      "Snow crystal",
+      "Ribbon",
+      "Main locks",
+      "Fine locks",
+      "Hairline"
+    ]
+  },
+  "source_sha256": "14661786c351f255be7ab1bc80a2e22aa608747ecc824e82b25830bfff63bccd"
+}

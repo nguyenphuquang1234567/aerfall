@@ -1,0 +1,8 @@
+00:00.300  blend            | Read blend: "/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/v2-color/Ice Queen v2 - Nose Fix.blend"
+/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/v2-color/src/finish.py:53: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  mat.use_nodes=True
+Info: Saved as "Ice Queen v2 Color.blend"
+PACKED [('//textures/IceQueen_Body.png', True), ('//textures/IceQueen_Hair.png', True), ('//textures/IceQueen_Head.png', True)]
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:21)
+
+Blender quit

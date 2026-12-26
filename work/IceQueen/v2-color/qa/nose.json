@@ -1,0 +1,12 @@
+{
+  "before": {
+    "patch_quads": 699,
+    "backfacing_triangles": 122,
+    "max_depth_mm": 114.73175138235092
+  },
+  "after": {
+    "patch_quads": 699,
+    "backfacing_triangles": 0,
+    "max_depth_mm": 111.41874641180038
+  }
+}

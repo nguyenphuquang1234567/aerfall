@@ -1,0 +1,9 @@
+00:00.411  blend            | Read blend: "/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/v2-color/Ice Queen v2 Color.blend"
+00:01.199  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/v2-color/qa/review/wire_front.png'
+00:01.340  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/v2-color/qa/review/wire_right.png'
+00:01.502  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/v2-color/qa/review/wire_back.png'
+00:01.639  render           | Saved: '/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/v2-color/qa/review/wire_three_quarter.png'
+@@JSON@@{"ok":true,"sheet":"/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/v2-color/qa/review/wire.png","views":["/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/v2-color/qa/review/wire_front.png","/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/v2-color/qa/review/wire_right.png","/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/v2-color/qa/review/wire_back.png","/Users/quangvictornguyen/Downloads/mihoyo/work/IceQueen/v2-color/qa/review/wire_three_quarter.png"],"layout":"2x2","order":["front","right","back","three_quarter"]}
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:31:21)
+
+Blender quit

@@ -1,0 +1,13 @@
+Submitting locks gemini-nano-banana-3 4K 1:1 3 references
+locks image/jpeg 6076835 {
+  promptTokenCount: 3855,
+  candidatesTokenCount: 3780,
+  totalTokenCount: 8863,
+  promptTokensDetails: [
+    { modality: 'IMAGE', tokenCount: 3360 },
+    { modality: 'TEXT', tokenCount: 495 }
+  ],
+  candidatesTokensDetails: [ { modality: 'IMAGE', tokenCount: 3780 } ],
+  thoughtsTokenCount: 1228,
+  serviceTier: 'standard'
+}

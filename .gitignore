@@ -3,6 +3,9 @@ dist/
 work/record/
 work/veyra-clay-2k/bake/
 work/veyra-mixamo/build/
+work/IceQueen/v2-color/cache/
+work/IceQueen/*.zip
+work/IceQueen/**/*.zip
 **/__pycache__/
 .DS_Store
 *.mp4
