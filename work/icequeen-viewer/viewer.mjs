@@ -26,7 +26,7 @@ const MOVES = [
     beats: iceMoves[id].beats,
     castDef: iceMoves[id],
   }))},
-  { group: '2 Ultimate', items: ['whale', 'sun'].map((id) => ({
+  { group: '2 Ultimate', items: Object.keys(iceMoves).filter((id) => iceMoves[id].ultimate).map((id) => ({
     id,
     label: iceMoves[id].name,
     meta: `${id} · ${iceMoves[id].length.toFixed(2)}s · ${iceMoves[id].beats.length} hits`,

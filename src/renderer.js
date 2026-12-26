@@ -49,6 +49,7 @@ export function pipeline(renderer, scene, effects, camera) {
     size = { value: new T.Vector2() },
     center = { value: new T.Vector2() },
     aria = { value: 0 },
+    icePaint = { value: false },
     verdict = { value: 0 },
     royal = { value: new V() },
     woodcut = { value: new T.Vector4() },
@@ -84,7 +85,7 @@ export function pipeline(renderer, scene, effects, camera) {
   const tx = { value: new T.Vector4() }, txPoint = { value: new V() }
   const lunation = { value: new T.Vector3() }
   const copy = screen(
-    `uniform vec4 deck,split,passage; uniform float verdict; uniform vec3 overdrive; uniform float dawnEye,dawn,aria,night,eclipse,ocean,dusk,jungle,furnace,festival,time;uniform sampler2D depthMap; uniform vec2 size;
+    `uniform bool icePaint; uniform vec4 deck,split,passage; uniform float verdict; uniform vec3 overdrive; uniform float dawnEye,dawn,aria,night,eclipse,ocean,dusk,jungle,furnace,festival,time;uniform sampler2D depthMap; uniform vec2 size;
  ${skyGLSL}
  ${daybreak}
  ${lunarSky}
@@ -92,7 +93,14 @@ export function pipeline(renderer, scene, effects, camera) {
  ${skybellGLSL}
  float zAt(vec2 uv){return 10.8/max(.001,180.-texture2D(depthMap,uv).r*179.94);}
  void main(){
-  vec3 col=safeColor(texture2D(base,v).rgb);
+  vec4 baseColor=texture2D(base,v);
+  // Ice Queen's painted unlit materials are tagged in the opaque pass.
+  // Preserve the original colour here, then composite spell effects normally.
+  if(icePaint && baseColor.a<.999){
+    gl_FragColor=vec4(baseColor.rgb,1.);
+    return;
+  }
+  vec3 col=safeColor(baseColor.rgb);
   float dark=night*smoothstep(.0,.57,distance(v,vec2(.5,.45)));
   vec2 px=1.06/size;
   float z=zAt(v);
@@ -242,6 +250,7 @@ export function pipeline(renderer, scene, effects, camera) {
       vlLens,
       base: { value: opaque.texture },
       aria,
+      icePaint,
       overdrive,
       passage,
       deck,
@@ -279,7 +288,7 @@ export function pipeline(renderer, scene, effects, camera) {
   const bx = blur(a.texture, 6, 0),
     by = blur(b.texture, 0, 6)
   const grade = screen(
-    `uniform vec3 lunation;uniform sampler2D soft;uniform vec3 royal,bowPrint; uniform vec4 woodcut;uniform float flash,wave,bloom,thermal,verdict;uniform vec4 pulse,split;uniform vec2 center,size;
+    `uniform bool icePaint; uniform sampler2D paintMask; uniform vec3 lunation;uniform sampler2D soft;uniform vec3 royal,bowPrint; uniform vec4 woodcut;uniform float flash,wave,bloom,thermal,verdict;uniform vec4 pulse,split;uniform vec2 center,size;
  void main(){
   vec2 diff=v-center;
   float d=length(diff*vec2(size.x/size.y,1.));
@@ -314,7 +323,8 @@ export function pipeline(renderer, scene, effects, camera) {
   if(woodcut.x>.0){
     p=clamp(p+sign(seam)*vec2(.026,.003)*woodcut.x,.001,.999);
   }
-  vec3 col=texture2D(base,p).rgb;
+  vec3 source=texture2D(base,p).rgb;
+  vec3 col=source;
   if(w>.001){col.r=texture2D(base,p-diff*w*.027).r;col.b=texture2D(base,p+diff*w*.023).b;}
   col=safeColor(col)+safeColor(texture2D(soft,p).rgb)*.34*bloom;
   col*=exposure*(1.035-.43*dot(v-.5,v-.5));
@@ -382,12 +392,15 @@ export function pipeline(renderer, scene, effects, camera) {
   col=max(vec3(0.),col);
   vec3 over=max(vec3(0.),col-.77);
   col=min(col,vec3(.77))+.23*(1.-exp(-over*4.34));
+  if(icePaint) col=mix(col,source,clamp(1.-texture2D(paintMask,p).a,0.,1.));
   gl_FragColor=vec4(col,1.);
   #include <colorspace_fragment>
  }`,
     {
       base: { value: combined.texture },
       soft: { value: c.texture },
+      icePaint,
+      paintMask: { value: opaque.texture },
       lunation,
       size,
       flash,
@@ -674,6 +687,7 @@ export function pipeline(renderer, scene, effects, camera) {
           }
         }
       }
+      icePaint.value = !!g.field?.ice
       aria.value =
         cast && !cast.funeral && !cast.moth
           ? (cast.id === 'lastBow' ? 0.07 : cast.ultimate ? 0.79 : 0.39) *

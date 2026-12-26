@@ -36,6 +36,8 @@ function reflection(stage, boss, hand, hero) {
   }
   body.traverse((o) => {
     if (o.isMesh) {
+      if (o.morphTargetInfluences)
+        o.morphTargetInfluences = boss.root.getObjectByName(o.name).morphTargetInfluences
       o.material = material
       o.frustumCulled = false
     }

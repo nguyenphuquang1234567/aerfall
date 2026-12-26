@@ -1,22 +1,16 @@
 import * as T from 'three'
-import { paint } from '../mesh'
+import { portrait } from './portrait'
 import { smooth as s } from '../combat'
 const { sin, exp, max, PI } = Math
 export const gate = (t, a, b, c, d) => s(a, b, t) - s(c, d, t)
-export function queen(scene, model) {
+export function queen(scene, model, mask = false) {
   const root = new T.Group(),
     body = model.scene
   root.name = 'Ice Queen'
   body.scale.setScalar(1.32)
   root.add(body)
   scene.add(root)
-  body.traverse((o) => {
-    if (o.isMesh) {
-      o.frustumCulled = false
-      o.material.dispose()
-    }
-  })
-  const dye = paint(body, 1.13)
+  const express = portrait(body, mask)
   // Resample the fitted skin and the baked sleeves and hair before *every* pose.
   // Never accumulate changes in a frozen frame or change the bind lengths to reach a target.
   const clip = model.animations[0]
@@ -168,9 +162,7 @@ export function queen(scene, model) {
     bones.RightHand.getWorldPosition(right)
     bones.Head.getWorldPosition(face)
     face.y += 0.095
-    dye.rim.value = 0.095 + flash * 0.44 + night * 0.2 + fallen * 1.6
-    dye.flash.value = 0.68 * exp(-15 * (f.clock - f.hitAt))
-    dye.shade.value = night * 0.11
+    express(f, twist, broken, fallen)
   }
   return { pose, root, left, right, face, back: bones.Spine2 }
 }

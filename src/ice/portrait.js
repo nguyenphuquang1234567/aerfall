@@ -1,0 +1,160 @@
+import * as T from 'three'
+import { smooth as s } from '../combat'
+
+const { sin, min, max, atan2 } = Math
+const beat = (t, a, b, c, d) => s(a, b, t) - s(c, d, t)
+const clamp = (v) => min(1, max(0, v))
+
+// The resting split in the original painted lips is only a few texels high.
+// Shade the cavity only when the lips part. Use the morphed head position
+// (before skinning) so it follows the cheeks and doesn't slide as she turns.
+const lips = `
+  if (mouthPose.x > .01 && localFace.z > 54. && abs(localFace.x)<19. && abs(localFace.y-1466.)<21.) {
+    float jaw=mouthPose.x, smile=localFace.x>0.?mouthPose.y:mouthPose.z, frown=mouthPose.w;
+    float x=localFace.x/(1.+.092*jaw+.25*smile-.12*frown);
+    float u=x/11.7;
+    float bend=pow(abs(x)/14.,1.55);
+    float y=localFace.y-1465.94-(4.8*bend-.1)*smile-(.55-3.9*bend)*frown+2.95*jaw;
+    float h=.49+5.08*jaw;
+    float r=length(vec2(u,y/h));
+    float aa=clamp(.64*fwidth(r),.042,.28);
+    float a=(1.-smoothstep(1.-aa,1.+aa,r))*smoothstep(.01,.15,jaw);
+    vec3 inside=mix(vec3(.109,.013,.037),vec3(.43,.065,.088),smoothstep(-.36,.79,-y/h));
+    inside=mix(inside,vec3(.88,.235,.246),smoothstep(.14,.71,-y/h-u*u*.57));
+    inside=mix(inside,vec3(1.,.87,.79),smoothstep(.26,.52,jaw)*smoothstep(.37,.6,y/h-u*u*.3));
+    inside=mix(inside,vec3(.25,.029,.065),smoothstep(.79,.99,r));
+    outgoingLight=mix(outgoingLight,inside,a);
+  }
+`
+
+export function portrait(body, mask) {
+  let head
+  const mouth = { value: new T.Vector4(0, 0, 0, 0) }
+  const hit = { value: 0 }
+  body.traverse((o) => {
+    if (!o.isMesh) return
+    const face = o.morphTargetDictionary?.jawOpen !== undefined
+    if (face) head = o
+    o.frustumCulled = false
+    // Gentle exports KHR_materials_unlit. Light, blush and fabric shadows
+    // are painted into those maps already. Keep GLTFLoader's sRGB materials.
+    const m = o.material
+    m.toneMapped = false
+    m.fog = false
+    m.map.anisotropy = 8
+    m.customProgramCacheKey = () => 'icePaint' + Number(face) + Number(mask)
+    m.onBeforeCompile = (shader) => {
+      shader.uniforms.iceHit = hit
+      if (face) {
+        shader.uniforms.mouthPose = mouth
+        shader.vertexShader =
+          'varying vec3 localFace;\n' +
+          shader.vertexShader.replace(
+            '#include <morphtarget_vertex>',
+            '#include <morphtarget_vertex>\nlocalFace=transformed*1000.;',
+          )
+        shader.fragmentShader =
+          'varying vec3 localFace; uniform vec4 mouthPose;\n' + shader.fragmentShader
+      }
+      // Opaque HDR pass only. Reserve alpha for the colour-grade mask, never
+      // change coverage on a canvas that renders the character directly.
+      shader.fragmentShader =
+        'uniform float iceHit;\n' +
+        shader.fragmentShader.replace(
+          '#include <opaque_fragment>',
+          (face ? lips : '') +
+            '\noutgoingLight+=iceHit*vec3(.32,.22,.19);\n#include <opaque_fragment>\n' +
+            (mask ? 'gl_FragColor.a=0.;' : ''),
+        )
+    }
+  })
+  const w = head.morphTargetInfluences,
+    k = head.morphTargetDictionary
+  head.onBeforeRender = () =>
+    mouth.value.set(w[k.jawOpen], w[k.mouthSmileLeft], w[k.mouthSmileRight], w[k.mouthFrown])
+
+  // All motion uses encounter time. A hit stop, replay or camera cut must
+  // freeze her face on exactly the same frame as the fitted skeleton.
+  return (f, twist, broken, fallen) => {
+    const a = f.cast,
+      time = f.clock,
+      intro = f.state === 'intro'
+    const age = time - f.hitAt
+    const hurt = age >= 0 ? beat(age, 0, 0.045, 0.084, 0.31) : 0
+    hit.value = age >= 0 ? 0.73 * (1 - s(0, 0.118, age)) : 0
+    const cycle = time % 12.73
+    let blink = max(
+      beat(cycle, 1.4, 1.49, 1.54, 1.68),
+      beat(cycle, 5.58, 5.66, 5.72, 5.86),
+      beat(cycle, 9.12, 9.2, 9.24, 9.37),
+    )
+    const yaw = atan2((f.x ?? 0) - (f.ox ?? 0), (f.z ?? 1) - (f.oz ?? 0)) - f.yaw
+    let gaze = 0.91 * sin(yaw - 0.38 * twist),
+      up = -0.12,
+      focus = 0,
+      raise = 0
+    let smile = 0.23 + 0.057 * sin(time * 2.1),
+      smirk = 0.09,
+      squint = 0,
+      jaw = 0,
+      frown = 0
+    if (intro) {
+      const i = f.intro
+      blink = beat(i, 0.51, 1.24, 2.49, 2.94) + beat(i, 3.54, 3.61, 3.63, 3.78)
+      gaze = -0.84 * beat(i, 2.1, 2.56, 2.93, 3.19)
+      up = 0.37 * beat(i, 2.52, 2.9, 3.16, 3.48)
+      raise = 0.56 * beat(i, 2.44, 2.89, 3.05, 3.42)
+      smile += 0.55 * beat(i, 2.92, 3.38, 4.33, 5.27)
+      smirk += 0.16 * beat(i, 2.83, 3.19, 3.97, 4.73)
+      squint = 0.17 * beat(i, 3.15, 3.6, 4.75, 5.6)
+    } else if (a) {
+      const { t, id, beats } = a
+      const last = beats.at(-1),
+        hold = beat(t, 0, 0.34, last + 0.11, a.length - 0.06)
+      const ballet = id === 'ballet',
+        midnight = id === 'midnight',
+        flower = id === 'bloom'
+      let release = 0
+      for (const h of beats) release = max(release, beat(t, h - 0.22, h - 0.03, h + 0.081, h + 0.4))
+      const finish = beat(t, last - 0.33, last - 0.06, last + 0.1, last + 0.53)
+      const lift = beat(t, 0, 0.23, 0.39, 0.72)
+      blink = (1 - hold) * blink
+      if (ballet)
+        blink +=
+          beat(t, 0.06, 0.21, 0.36, 0.57) +
+          beat(t, 4.92, 5.02, 5.08, 5.24) +
+          beat(t, 9.76, 9.87, 10, 10.24)
+      if (midnight) blink += beat(t, 3.35, 3.45, 3.54, 3.73) + beat(t, 8.72, 8.81, 8.87, 9.04)
+      gaze += lift * (ballet ? 0.87 : midnight ? -0.94 : 0.54) - twist * 0.81
+      up += lift * (midnight ? 0.37 : -0.41) + release * 0.19
+      smile += hold * ((ballet ? 0.51 : flower ? 0.36 : -0.28) - 0.49 * finish)
+      smirk += ballet ? 0.29 * lift : flower ? 0.18 * hold : -0.16 * hold
+      raise = (ballet || flower ? 0.59 : 0.14) * lift
+      focus = hold * (ballet || flower ? 0.12 : midnight ? 0.86 : 0.64) + 0.31 * release + 0.24 * finish
+      squint = hold * (id === 'needles' ? 0.25 : midnight ? 0.21 : 0.095) + 0.07 * release
+      frown = (ballet || flower ? 0 : 0.48) * hold + 0.17 * finish
+      jaw =
+        (id === 'maw' || id === 'calve' ? 0.57 : 0.27) * release +
+        0.43 * finish +
+        (midnight ? 0.47 : 0.13) * lift
+    } else {
+      gaze += 0.46 * beat(cycle, 3.35, 3.5, 3.98, 4.19) - 0.39 * beat(cycle, 8.6, 8.77, 9.37, 9.63)
+      raise = 0.23 * beat(cycle, 3.48, 3.91, 4.15, 4.72)
+    }
+    if (f.open > 0) broken *= s(0, 0.12, 2.75 - f.open)
+    const pain = max(hurt, broken, fallen)
+    const soft = max(broken, 0.86 * hurt, fallen)
+    const shut = max(blink, fallen, 0.58 * broken, 0.79 * hurt)
+    w[k.eyeBlinkLeft] = clamp(shut + (1 - shut) * squint)
+    w[k.eyeBlinkRight] = clamp(shut + (1 - shut) * (squint + 0.13 * hurt))
+    w[k.lookRight] = max(-1, min(1, gaze)) * (1 - shut)
+    w[k.lookUp] = max(-1, min(1, up - 0.52 * pain)) * (1 - shut)
+    w[k.browDown] = clamp(focus) * (1 - pain)
+    w[k.browRaise] = clamp(raise) * (1 - pain)
+    w[k.browSoft] = soft
+    w[k.mouthSmileLeft] = clamp(smile + smirk) * (1 - pain)
+    w[k.mouthSmileRight] = clamp(smile) * (1 - pain)
+    w[k.mouthFrown] = max(frown, 0.84 * pain)
+    w[k.jawOpen] = clamp(max(jaw, 0.44 * hurt, 0.27 * broken)) * (1 - fallen)
+  }
+}

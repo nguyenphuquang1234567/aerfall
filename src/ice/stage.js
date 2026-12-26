@@ -5,7 +5,7 @@ import { queen, gate } from './actor'
 import { spectacle } from './spectacle'
 const { sin, cos, max, min, exp } = Math
 export function iceLake(scene, assets, effects, pipe) {
-  const boss = queen(scene, assets.icequeen),
+  const boss = queen(scene, assets.icequeen, true),
     stage = lake(scene, pipe.touch)
   const fx = spectacle(stage, effects, pipe, boss)
   const old = new T.Vector3(),

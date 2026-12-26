@@ -23,6 +23,28 @@ Both moves last 12 seconds. The first tell restores movement and lasts at least 
 - **The Thirteenth Hour** opens on a miniature clock in her hand. At 0.84 seconds it rises and the towers turn upside down. At 2.32 the first safe diamond lights up against blue-black stained glass, amber windows and coral frost. The clock hands detach at 5.58. At 9.60 the refuge turns red. The dial strikes the ice at 10.86 and the spires sink below the surface.
 - [Stable Audio 3 Medium](../../work/sound/ice/reprise.py) generated 17 new stereo takes with seeds 271259–271275. The game also uses ten of the [earlier takes](../../work/sound/ice/generate.py). [Mix](../../work/sound/ice/mix.py) trims the attacks, filters low rumble and crossfades the ambience. Playback follows simulation time, with the final clock impact layered under a delayed bell.
 
+## Ice Queen portraits
+
+The game keeps the three sRGB PNGs from the Gentle export at 4096 × 4096. The packer checks all three against the source GLB, plus the triangle indices, vertex positions, normals, UVs, bones and weights. A separate greyscale vertex attribute approximates the original 18 mm Workbench cavity shading. The opaque pass tags the queen to preserve her painted colours through the scene grade. Hits and foreground effects can still briefly cover the character.
+
+The Blender copy has 11 relative shape keys. [Portrait playback](../../src/ice/portrait.js) drives blinks, gaze, brows, lips and jaw from encounter time. The game adds the inside of the open mouth in the head shader. The skeleton, sleeves and hair keep their baked motion. The original Gentle file remains unchanged.
+
+To regenerate the Blender copy and the game asset, run the following from the project root with Blender on the path. The first command writes a separate Expressions file and temporary attributes under `work/record/ice-face`.
+
+```sh
+blender --factory-startup -b "work/IceQueen/physics/Ice Queen - Gentle.blend" --python-exit-code 1 -P work/IceQueen/boss/face.py
+node work/IceQueen/boss/pack.mjs
+npm run offline
+```
+
+With the development server running on port 5197, compare Blender frame 1 to the Three.js pipeline at the same orthographic projection. This removes the scenery and effects, resets all expression sliders and excludes the two outermost pixels of the silhouette. The mean absolute sRGB channel difference was 3.85/255 for the head and 4.78/255 for the whole character at 960 × 960. [Motion checks](portrait.mjs) exercise the intro, six casts, damage, guard break and idle. Set `VIDEO=1` for every frame of the close-up reel. Intro and ultimate samples use the original cameras.
+
+```sh
+blender --factory-startup -b "work/IceQueen/physics/Ice Queen - Gentle.blend" --python-exit-code 1 -P qa/ice/viewport.py
+node qa/ice/color.mjs
+node qa/ice/portrait.mjs
+```
+
 ## Verification
 
 - [The live match](match.json) includes the selected takes, weapon input run, actual cue times, frame intervals, GPU, draw counts and health at each cast. [Both ultimates](../../Aerfall-Ice-Queen-Ultimates.mp4) come from the same continuous encounter. Contact sheets cover the full [ballet](ballet-motion.jpg) and [clock](midnight-motion.jpg).
