@@ -20,6 +20,7 @@ execFileSync(
 
 const js = fs.readFileSync(bundlePath, 'utf8').replace(/<\/script/gi, '<\\/script')
 const iqB64 = fs.readFileSync(path.join(root, 'public/assets/icequeen.glb')).toString('base64')
+const polarB64 = fs.readFileSync(path.join(root, 'public/assets/ice-polar.glb')).toString('base64')
 
 const html = `<!doctype html>
 <html lang="vi">
@@ -99,7 +100,7 @@ const html = `<!doctype html>
     <span style="margin-left:auto;color:var(--dim);font-size:11px;">Space: Play/Pause · ←/→: Step · Drag: Orbit</span>
   </div>
 </div>
-<script>window.__IQ_B64__ = "${iqB64}";</script>
+<script>window.__IQ_B64__ = "${iqB64}"; window.__POLAR_B64__ = "${polarB64}";</script>
 <script type="module">${js}</script>
 </body>
 </html>

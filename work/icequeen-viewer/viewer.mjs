@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { queen } from '../../src/ice/actor.js'
 import { iceMoves } from '../../src/ice/duel.js'
+import { hardIce } from '../../src/ice/polar.js'
 import { Facing } from '../../src/ice/facing.js'
 import { smooth } from '../../src/combat.js'
 
@@ -29,13 +30,21 @@ const MOVES = [
     beats: iceMoves[id].beats,
     castDef: iceMoves[id],
   }))},
-  { group: '2 Ultimate', items: Object.keys(iceMoves).filter((id) => iceMoves[id].ultimate).map((id) => ({
+  { group: '2 Ultimate (Normal)', items: Object.keys(iceMoves).filter((id) => iceMoves[id].ultimate).map((id) => ({
     id,
     label: iceMoves[id].name,
     meta: `${id} · ${iceMoves[id].length.toFixed(2)}s · ${iceMoves[id].beats.length} hits`,
     length: iceMoves[id].length,
     beats: iceMoves[id].beats,
     castDef: iceMoves[id],
+  }))},
+  { group: 'Chế độ Hard (+1 Đòn, +1 Ult)', items: Object.keys(hardIce).map((id) => ({
+    id,
+    label: hardIce[id].name,
+    meta: `${id}${hardIce[id].ultimate ? ' (Ult)' : ''} · ${hardIce[id].length.toFixed(2)}s · ${hardIce[id].beats.length} hits`,
+    length: hardIce[id].length,
+    beats: hardIce[id].beats,
+    castDef: hardIce[id],
   }))},
 ]
 
@@ -198,6 +207,7 @@ function stepFrame(dt) {
     castObj.length = active.castDef.length
     castObj.beats = active.castDef.beats
     castObj.ultimate = !!active.castDef.ultimate
+    castObj.hardOnly = !!active.castDef.hardOnly
     f.cast = castObj
   }
   actor.pose(f, { reverseAngle: false }, Math.max(dt, 1 / 120), active.castDef?.ultimate ? 0.35 : 0, active.castDef?.ultimate ? 0.45 : 0)
@@ -256,11 +266,8 @@ addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight)
 })
 
-loader.parse(
-  b64ToBuf(window.__IQ_B64__),
-  '',
-  (gltf) => {
-    actor = queen(scene, gltf)
+function startViewer(gltf, polarAnims) {
+    actor = queen(scene, gltf, false, polarAnims)
     document.getElementById('joint-count').textContent = actor.root.getObjectByName('Body').skeleton.bones.length
     skeletonHelper = new T.SkeletonHelper(actor.root)
     skeletonHelper.visible = showBones
@@ -285,6 +292,22 @@ loader.parse(
       renderer.render(scene, camera)
     }
     requestAnimationFrame(loop)
+}
+
+loader.parse(
+  b64ToBuf(window.__IQ_B64__),
+  '',
+  (gltf) => {
+    if (window.__POLAR_B64__) {
+      loader.parse(
+        b64ToBuf(window.__POLAR_B64__),
+        '',
+        (polarGltf) => startViewer(gltf, polarGltf.animations || []),
+        (err) => { console.error(err); startViewer(gltf, []) },
+      )
+    } else {
+      startViewer(gltf, [])
+    }
   },
   (err) => {
     titleEl.textContent = 'Load error'
