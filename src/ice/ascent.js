@@ -9,7 +9,7 @@ export const recovery = 16.55
 export const stepTimes = [1.62, 5.26, 6.84, 7.97, 8.97, 9.95]
 // Each landing is a turning point. Hermite tangents carry velocity
 // through the crests and ease into the contact frames without hard stops.
-function path(knots) {
+export function path(knots) {
   return (t) => {
     if (t <= knots[0][0]) return knots[0][1]
     for (let i = 1; i < knots.length; i++) {

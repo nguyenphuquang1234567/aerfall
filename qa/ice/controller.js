@@ -7,17 +7,28 @@ export function evade(g) {
   const markers = a.spots.filter((m) => m.i === beat)
   // The longer sweeps can make a path toward the boss attractive even
   // when that end of the mark is too far away to reach on foot.
-  const reach = ['wyrm', 'maw', 'bloom', 'ballet'].includes(a.id)
-    ? Math.max(0, (a.beats[beat] + (f.freezing ? a.finalHold : 0) - a.t) * 5.3)
-    : Infinity
+  const reach =
+    a.hardOnly || ['wyrm', 'maw', 'bloom', 'ballet'].includes(a.id)
+      ? Math.max(0, (a.beats[beat] + (f.freezing ? a.finalHold : 0) - a.t) * 5.3)
+      : Infinity
   function danger(x, z) {
     const margin = 0.43
     return markers.some((m) => {
       const y = (x - m.x) * m.s + (z - m.z) * m.c
-      const u = ((x - m.x) * m.c - (z - m.z) * m.s) / (m.w + margin)
+      const u = ((x - m.x) * m.c - (z - m.z) * m.s - (m.bend || 0) * y * y) / (m.w + margin)
       const v = y / (m.h + margin)
+      if (m.refuge)
+        return (Math.abs(u) * (m.w + margin)) / m.w + (Math.abs(v) * (m.h + margin)) / m.h > 0.44
       return m.box ? Math.max(Math.abs(u), Math.abs(v)) <= 1 : u * u + v * v <= 1
     })
+  }
+  if (markers[0]?.brand === 2 && danger(f.x, f.z)) {
+    const home = a.spots.find((m) => m.brand === 1)
+    return { x: home.x - f.x, z: home.z - f.z, stop: 0.21 }
+  }
+  if (markers[0]?.refuge) {
+    const m = markers[0]
+    return { x: m.x - f.x, z: m.z - f.z, stop: 0.26 }
   }
   if (!danger(f.x, f.z)) return { x: 0, z: 0, stop: 0.19 }
   let best = Infinity,
@@ -40,7 +51,7 @@ export function evade(g) {
       const cost =
         2 * Math.max(0, d - reach) +
         blocked +
-        d -
+        (a.hardOnly ? 2.8 : 1) * d -
         0.058 * (s * g.vx + c * g.vz) +
         0.23 * Math.hypot(x, z) +
         0.23 * Math.abs(range - 4.1) +

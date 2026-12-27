@@ -40,6 +40,10 @@ For local development, run `npm run dev -- --port 5286` and open [Training](http
 
 On **Normal**, step diagonally through the second **Continental Divide** warning. At 68% HP, **Cathedral of Rime** seals the lake in four narrowing aisles. Move between the six sword fractures, switch gaps when they rotate and hold the last aisle until the ice breaks. At 34%, **Crown of the Ice Dragon** begins. Draw the first three breaths to one side. Cross the two long sweeps along their short axes, then watch the previous two landing sites during the final blast.
 
+[Play Ice Queen Hard](Aerfall-Ice-Queen-Hard.html) · [Practice at 18%](Aerfall-Ice-Queen-Winter-Solstice.html) · [Gameplay with sound](Aerfall-Ice-Queen-Hard.mp4) · [Close camera](Aerfall-Ice-Queen-Hard-Cinematic.mp4) · [Hard guide and checks](qa/ice/hard/README.md)
+
+On **Hard**, the queen has 165,000 HP and deals 30% more damage. **Palace of Mirrors** opens the fight. Leave the red tracks and double back to each blue diamond. The ultimates trigger at 68%, 42% and 18%. During **Winter Solstice**, remember where the dragon strikes. Those two sites become your only shelter in the sword rain. Leave the second shelter before the six blades close.
+
 ## Boss Rift · Athanasia — The Princess Who Defied Fate
 
 [Play offline](Aerfall-Athanasia.html) · [Open the local dev server](http://127.0.0.1:5189/?mode=athanasia) · [Full duel with sound](Aerfall-Athanasia.mp4) · [Footwork close-up](Aerfall-Athanasia-Footwork.mp4) · [A Queen’s Gambit](Aerfall-Athanasia-Gambit.mp4) · [The Inverted Palace](Aerfall-Athanasia-Palace.mp4) · [The Execution That Never Was](Aerfall-Athanasia-Execution.mp4) · [Story and spell timings](qa/athy/design.md) · [Build and test notes](qa/athy/notes.md)

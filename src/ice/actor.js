@@ -4,7 +4,7 @@ import { portrait } from './portrait'
 import { smooth as s } from '../combat'
 const { sin, exp, max, PI } = Math
 export const gate = (t, a, b, c, d) => s(a, b, t) - s(c, d, t)
-export function queen(scene, model, mask = false) {
+export function queen(scene, model, mask = false, polar = []) {
   const root = new T.Group(),
     body = model.scene
   root.name = 'Ice Queen'
@@ -33,14 +33,17 @@ export function queen(scene, model, mask = false) {
   // cast time so a skipped frame or hit stop cannot reset their momentum.
   const rime = model.animations.find((a) => a.name.replaceAll('_', ' ') === rimeClip)
   if (!rime) throw new Error('Missing Ice Queen animation. Rebuild with work/IceQueen/boss/pack.mjs')
-  const dance = rime.tracks.map((track) => {
-    const [name, prop] = track.name.split('.')
-    return {
-      prop: body.getObjectByName(name)[prop],
-      rotate: prop === 'quaternion',
-      curve: track.createInterpolant(),
-    }
-  })
+  const bind = (animation) =>
+    animation.tracks.map((track) => {
+      const [name, prop] = track.name.split('.')
+      return {
+        prop: body.getObjectByName(name)[prop],
+        rotate: prop === 'quaternion',
+        curve: track.createInterpolant(),
+      }
+    })
+  const dances = { ballet: bind(rime) }
+  for (const animation of polar) dances[animation.name] = bind(animation)
   const parent = new T.Quaternion(),
     q = new T.Quaternion(),
     e = new T.Euler()
@@ -231,9 +234,11 @@ export function queen(scene, model, mask = false) {
         n++
       }
     for (const track of tracks) track.prop.fromArray(track.curve.evaluate(f.clock % clip.duration))
-    if (id === 'ballet') {
+    const dance = dances[id]
+    if (dance) {
       // Blend only the entrance and exit with the current idle phase.
-      const weight = gate(t, 0, 0.36, 16.04, recovery)
+      const end = a.length || recovery
+      const weight = a.hardOnly ? gate(t, 0, 0.21, end - 0.65, end) : gate(t, 0, 0.36, end - 0.51, end)
       for (const track of dance) {
         const sample = track.curve.evaluate(t)
         if (track.rotate) track.prop.slerp(q.fromArray(sample).normalize(), weight)
@@ -515,5 +520,14 @@ export function queen(scene, model, mask = false) {
     face.y += 0.095
     express(f, twist, broken, fallen, look)
   }
-  return { pose, root, left, right, face, back: bones.Spine2 }
+  return {
+    pose,
+    root,
+    left,
+    right,
+    face,
+    back: bones.Spine2,
+    finger: bones.RightHandIndex3,
+    toe: bones.LeftToeBase,
+  }
 }

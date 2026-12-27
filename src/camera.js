@@ -162,7 +162,7 @@ export function director(camera) {
         // Keep lock-on from swinging through a summon during its last impact.
         // Manual look still goes through. Return control as the summon dissolves.
         (field?.veil && field.cast?.id === 'dirge' && field.cast.t < 17.38) ||
-        (field?.ice && field.cast?.ultimate && field.cast.t < field.cast.length - 0.54)
+        (field?.ice && (field.cast?.ultimate || field.cast?.hardOnly) && field.cast.t < field.cast.length - 0.54)
       if (field?.cueing && (printing || (!reduced && !locked)) && clock >= manualUntil)
         yaw = turn(yaw, field.cast.yaw, 1 - Math.exp(-dt * 6))
       if (field?.curtainCall && manualUntil - clock > 1.02) field.cast.skipBow = true

@@ -24,7 +24,7 @@ function repel(x, a, b, r) {
   if (x.distanceToSquared(pivot) < r * r) x.copy(dir(pivot, x).setLength(r).add(pivot))
 }
 
-export function drape({ b, bones, frames, scene, fps, traverse, advance, elevation, polish }) {
+export function drape({ b, bones, frames, scene, fps, traverse, advance, elevation, polish, gust }) {
   const rods = [],
     hem = [],
     locks = [],
@@ -223,7 +223,7 @@ export function drape({ b, bones, frames, scene, fps, traverse, advance, elevati
     const facing = quat(b.Root)
     const spin = previous ? min(1, (previous.angleTo(facing) * fps) / 9) : 0
     previous = facing
-    const pulse = exp(-(((t - 11.93) * 5) ** 2)) + exp(-(((t - 14.16) * 5.4) ** 2))
+    const pulse = gust ? gust(t) : exp(-(((t - 11.93) * 5) ** 2)) + exp(-(((t - 14.16) * 5.4) ** 2))
     // During descent the outer locks and the train float up in the
     // airstream. They keep their velocity as she catches the next ledge.
     const fall = max(0, (elevation(t - dt) - elevation(t + dt)) / (2 * dt))

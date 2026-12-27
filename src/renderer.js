@@ -690,7 +690,7 @@ export function pipeline(renderer, scene, effects, camera, effectSamples = 0) {
       icePaint.value = !!g.field?.ice
       aria.value =
         cast && !cast.funeral && !cast.moth
-          ? (cast.id === 'lastBow' ? 0.07 : cast.ultimate ? 0.79 : 0.39) *
+          ? (cast.hardOnly ? 0.14 : cast.id === 'lastBow' ? 0.07 : cast.ultimate ? 0.79 : 0.39) *
             smooth(0, 0.43, cast.t) *
             (1 - smooth(cast.length - 0.61, cast.length, cast.t)) *
             (1 - night.value)

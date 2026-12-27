@@ -1,0 +1,67 @@
+# Ice Queen · Hard
+
+[Start the duel](../../../Aerfall-Ice-Queen-Hard.html) · [Start at 18%](../../../Aerfall-Ice-Queen-Winter-Solstice.html) · [Normal guide](../README.md)
+
+Keep the launchers alongside `Aerfall.html` and all 14 asset scripts. Pick a weapon and press **Enter**. Move with **WASD**, dash with **Space**, lock on with **Tab** and attack with **J** or left click.
+
+Hard gives the queen 165,000 HP and 30% more damage. Her three ultimates lock **R** at 68%, 42% and 18% HP. A queued hit cannot skip the last storm. Practice starts at 29,700 HP and the fight continues normally after the storm. Normal keeps 110,000 HP and the original 68% and 34% gates.
+
+## Reading the lake
+
+Times are seconds from the start of each cast. Leave red before impact. On a blue beat, the centre of your character must be inside the diamond. Dashing into it works. Dashing in place outside it still hurts. The red strips linger during both finishers and overlapping strips share one hit.
+
+| Palace of Mirrors · 15 s | Action |
+|---|---|
+| 0–2.38 | Twelve arched mirrors rise. The first floor mark returns control. Breaking her guard can interrupt this ordinary spell. |
+| 3.66 → 4.58 and 5.54 → 6.43 | As she rebounds, step across the first red track. Return to its original centre on blue. On a cross, step diagonally out of both strips. |
+| 7.34 → 8.20 and 9.13 → 10.00 | The mirrors fill with her image. Repeat twice. The blue diamonds get smaller, so stay close to the last crossing. |
+| 10.00–11.89 | The panes splinter on the hand cue. Leave the last diamond for a gap between two of the six rays. |
+| 11.89–15.00 | Hold the gap through 12.63. Counter while the crystal lotus opens. Moving or attacking releases the closing camera. |
+
+| Winter Solstice · 21 s | Action |
+|---|---|
+| 0–5.94 | Watch the fingertip crystal and skate windup. The heel plant at 5.74 precedes the first lock. |
+| 7.24 · 8.24 · 9.24 · 10.35 | Cross the curved tracks on their short axis. Change direction when a second track cuts across the first. |
+| 11.90 · 12.99 | The dragon coils around the queen and brands sites I and II. Avoid both breaths. The sites are 3.92 m apart. |
+| 14.07 · 15.16 · 16.13 | Step into I, then II during the sword rain. Leave II before the third beat. |
+| 17.32–21.00 | The last six blades aim one ray along your escape. Turn into the nearest gap and hold through 18.35. Punish the landing. |
+
+## Animation, sound and effects
+
+- The [shared timeline](../../../src/ice/polar.js) drives travel, footsteps, cues and marks. The [animation bake](../../../work/IceQueen/boss/polar.mjs) fits both clips to the existing skeleton at 60 Hz, corrects sole contact and simulates hair, skirt and sleeves. Sampling 14 limb joints in the game gave peak rotations of 5.739° and 5.742° per frame, with less than 0.001 mm bone length drift.
+- [Palace](../../../src/ice/palace.js) uses cobalt panes, pearl edges, raised filigree and individually separating triangular facets. The twelve portraits share a 192 × 384 live view of the actor during the echo. The renderer runs this view before the opaque pass. The mirrors share one perspective.
+- [Solstice](../../../src/ice/solstice.js) uses sapphire skate ribbons, a six-branch crystal, a new coiling motion for the existing dragon, jaw-directed icy mist, suspended swords and glacial blue prism petals. The [ribbons](../../../src/ice/iceSilk.js) follow the skate paths in world space. Both attacks share [instanced crystals and petals](../../../src/ice/frostwork.js).
+- The effects use the existing scene depth texture, HDR targets where supported, selective bloom and the shared impact post-process. Touch uses a 128 × 256 portrait, 42 samples per ribbon instead of 76, fewer petals and smaller spray and mist budgets. Reduced motion softens flashes and impact displacement and skips the close zoom. Floor warnings remain available without bloom.
+- [Stable Audio 3 Medium on MLX](../../../work/sound/ice/polar.py) supplied 19 retained stereo sources. The [mix script](../../../work/sound/ice/mix_polar.py) builds 13 stereo 32 kHz clips. Skate friction, fabric, glass, the dragon and the final fracture use separate cues. The game controls pitch, timing and stereo position.
+
+## Playback and checks
+
+The local [720p60 gameplay recording](../../../Aerfall-Ice-Queen-Hard.mp4) shows both casts with the HUD, scripted keyboard movement and live game audio. It jumps to the practice gate around 18 s. The [1080p60 close view](../../../Aerfall-Ice-Queen-Hard-Cinematic.mp4) starts Palace at 0 s and Solstice at 15 s. It uses an alternate in-engine camera, hides the player and warnings and renders the queen's game sound cues offline. Both MP4s are local outputs of the commands below.
+
+Chrome on Apple M4 Pro, ANGLE Metal, 1280 × 720. Counts are separate per-column peaks from the gameplay recording. Frame interval is the 95th percentile.
+
+| Segment | Mean FPS | Frame interval | Draw calls | FX calls | Triangles |
+|---|---:|---:|---:|---:|---:|
+| Idle | 59.47 | 16.7 ms | 16 | 1 | 168,822 |
+| Mirrors | 60.00 | 16.7 ms | 24 | 5 | 355,592 |
+| Solstice | 60.00 | 16.8 ms | 25 | 9 | 473,642 |
+
+The 844 × 390 touch emulation ran both attacks with reduced motion and bloom off at 59.66 and 59.49 FPS. These measurements are from the Mac. Both offline shortcuts and Normal loaded with networking disabled in desktop and touch emulation, with zero reported WebGL errors.
+
+All 477 tests passed. The movement controller cleared both spells with all 12 kits at 30, 60 and 120 Hz. A separate Nightbloom sweep cleared 192 starting configurations per spell. In the Skyweaver timing test, continuous dashing took five hits in Palace and two in Solstice. Reading the marks with 150 ms delay took zero. At 350 ms delay the same route took three and two. A separate uninterrupted scripted Nightbloom fight reached victory with 12,218 HP.
+
+Run from the repository root. The browser checks and recordings use Chrome and a dev server on port 5197. Start it in a separate shell with `npm run dev -- --host 127.0.0.1 --port 5197`. The two recording commands use FFmpeg.
+
+```sh
+npm test
+node qa/ice/positions.mjs
+node qa/ice/balance.mjs
+node qa/ice/hard/pose.mjs
+POLAR=1 ICE_OUT=work/record/ice-hard/keyboard/ node qa/ice/play.mjs
+POLAR=1 ICE_OUT=work/record/ice-hard/touch/ node qa/ice/touch.mjs
+npm run offline
+node qa/ice/hard/offline.mjs
+ICE_OUT=work/record/ice-hard/normal-offline/ node qa/ice/offline.mjs
+SHOWCASE=1 sh qa/ice/film.sh
+node qa/ice/hard/film.mjs
+```

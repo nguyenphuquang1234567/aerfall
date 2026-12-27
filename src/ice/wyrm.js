@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { smooth as s } from '../combat'
+import { undertow } from './solstice'
 import { flightPath } from './flight'
 import { breathJet } from './breath'
 import { gate } from './actor'
@@ -96,6 +97,7 @@ const material = `
   float edgeLight=smoothstep(.37,.94,dot(facet,vec3(.54,.57,-.61)));
   c+=moon*(.35*edgeLight+.093*shell)*(.27+.73*tip);
   c+=frostLight*flare*.066;
+  c*=mix(vec3(1.),vec3(.48,.69,.91),polar.w);
 `
 export function wyrm(ctx) {
   const { spark, pipe } = ctx
@@ -153,6 +155,7 @@ export function wyrm(ctx) {
   const spray = breathJet(ctx)
   const banks = iceField(ctx, 'bank', 6, 'frozen breath')
   const fan = iceField(ctx, 'crown', 1, 'breath finale')
+  const swim = undertow(ctx, mesh, spine, charge, spray, banks)
   const pts = Array.from({ length: 19 }, () => new T.Vector3())
   const path = new T.CatmullRomCurve3(pts, false, 'catmullrom', 0.5)
   const pose = flightPath(pts)
@@ -195,6 +198,7 @@ export function wyrm(ctx) {
     spray.reset()
     banks.reset()
     fan.reset()
+    if (a?.id === 'solstice') return swim(a, t, budget)
     if (a?.id !== 'wyrm') return
     if (t < 3.04 || t >= a.length - 0.04) return
     const appear = s(3.04, 3.84, t),

@@ -1,7 +1,9 @@
 import { chromium } from 'playwright'
 import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
-import { writeFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
+const out = process.env.ICE_OUT || 'qa/ice/'
+mkdirSync(out, { recursive: true })
 const b = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal'] })
 const results = []
 try {
@@ -29,7 +31,7 @@ try {
     await p.waitForSelector('#load', { state: 'detached', timeout: 18000 })
     assert.equal(await p.locator('#playbill h1').textContent(), 'Ice Queen')
     assert.equal(await p.evaluate(() => typeof window.qa), 'undefined')
-    assert.equal(await p.locator('#hard').isVisible(), false)
+    assert.equal(await p.locator('#hard').isVisible(), true)
     await p.click('[data-weapon=nightbloom]')
     await p.click('#enter-rift')
     await p.click('#skip-rift')
@@ -41,7 +43,7 @@ try {
       spell: document.querySelector('#instruction b').textContent,
       gl: document.querySelector('#game').getContext('webgl2').getError(),
     }))
-    await p.screenshot({ path: 'qa/ice/pack-' + (touch ? 'touch' : 'desktop') + '.jpg' })
+    await p.screenshot({ path: out + 'pack-' + (touch ? 'touch' : 'desktop') + '.jpg' })
     assert.equal(check.spell, 'Ivory Quiver')
     assert.equal(check.gl, 0)
     await p.waitForTimeout(385)
@@ -69,6 +71,6 @@ try {
     await p.close()
   }
 } finally {
-  writeFileSync('qa/ice/offline.json', JSON.stringify(results, null, 2))
+  writeFileSync(out + 'offline.json', JSON.stringify(results, null, 2))
   await b.close()
 }

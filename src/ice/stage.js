@@ -3,10 +3,11 @@ import { smooth as s, lerp } from '../combat'
 import { lake } from './lake'
 import { queen, gate } from './actor'
 import { spectacle } from './spectacle'
+import { polarShot } from './polarShot'
 import { elevation, release } from './ascent'
 const { sin, cos, max, min, exp } = Math
 export function iceLake(scene, assets, effects, pipe) {
-  const boss = queen(scene, assets.icequeen, true),
+  const boss = queen(scene, assets.icequeen, true, assets['ice-polar'].animations),
     stage = lake(scene, pipe.touch)
   const fx = spectacle(stage, effects, pipe, boss)
   const old = new T.Vector3(),
@@ -17,13 +18,14 @@ export function iceLake(scene, assets, effects, pipe) {
       t = a?.t || 0,
       small = c.aspect < 1.12,
       reduced = cam.reduced
-    const night = a?.ultimate
-      ? gate(t, 0.16, 1.89, a.length - 1.12, a.length - 0.08)
-      : a?.id === 'calve'
-        ? 0.84 * gate(t, 0.0, 0.81, 2.94, 3.47)
-        : a?.id === 'maw' || a?.id === 'bloom'
-          ? 0.74 * gate(t, 0, 0.63, a.length - 0.92, a.length)
-          : 0
+    const night =
+      a?.ultimate || a?.hardOnly
+        ? gate(t, 0.16, 1.89, a.length - 1.12, a.length - 0.08)
+        : a?.id === 'calve'
+          ? 0.84 * gate(t, 0.0, 0.81, 2.94, 3.47)
+          : a?.id === 'maw' || a?.id === 'bloom'
+            ? 0.74 * gate(t, 0, 0.63, a.length - 0.92, a.length)
+            : 0
     // Boss time stops in the weapon cutaway. Clear spent peaks and suppress
     // re-lighting the same frozen impact when returning to the duel.
     const cutaway = g.action?.id === 'r'
@@ -76,7 +78,8 @@ export function iceLake(scene, assets, effects, pipe) {
         a.length,
       )
       const d = (a.id === 'calve' ? 3.35 : 2.4) * k
-      if (a.id === 'ballet') {
+      if (a.hardOnly) polarShot(shot, a, g, boss, cam, c.aspect)
+      else if (a.id === 'ballet') {
         // Hold the camera axis through the crossovers. Track the centre
         // of the arena to smooth out the queen's lateral acceleration.
         const sword = a.spots.find((m) => m.sword)
@@ -226,6 +229,7 @@ export function iceLake(scene, assets, effects, pipe) {
     fx.update(f, reduced, cutaway)
   }
   update.dispose = () => {
+    fx.dispose?.()
     for (const root of [boss.root, stage.root, fx.root]) {
       root.traverse((o) => {
         o.geometry?.dispose()

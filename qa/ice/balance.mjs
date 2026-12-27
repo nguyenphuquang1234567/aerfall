@@ -1,8 +1,10 @@
+import { hardIce } from '../../src/ice/polar.js'
 import { IceQueen, iceMoves } from '../../src/ice/duel.js'
 import { evade } from './controller.js'
 const run = (id, tactic, lag = 0, initial = 9) => {
   const g = new IceQueen(() => {}, 'skyweaver'),
     f = g.field
+  g.setHard(!!hardIce[id])
   f.begin(g)
   g.z = initial
   f.resolve(g)
@@ -10,7 +12,7 @@ const run = (id, tactic, lag = 0, initial = 9) => {
   let steer = { x: 0, z: 0, stop: 0 },
     last = 0,
     hits = 0
-  for (let i = 0; i < Math.ceil(iceMoves[id].length * 60) + 4 && f.cast; i++) {
+  for (let i = 0; i < Math.ceil((iceMoves[id] || hardIce[id]).length * 60) + 4 && f.cast; i++) {
     const a = f.cast,
       p = a.spots.at(-1)
     if (p !== last) {
@@ -48,7 +50,7 @@ const run = (id, tactic, lag = 0, initial = 9) => {
   }
   return hits
 }
-for (const id in iceMoves) {
+for (const id in { ...iceMoves, ...hardIce }) {
   console.log(
     id,
     ...['still', 'dash', 'strafe', 'circle', 'read'].map((k) => k + '=' + run(id, k)),

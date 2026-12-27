@@ -6,8 +6,8 @@ import { smooth as s } from '../combat'
 const { sin, cos, PI } = Math
 // A cut six-armed crystal grown at the outstretched palm. The ribs lead
 // the lateral branches. The broken tips get drawn into the flight path.
-export function snowCrystal(ctx) {
-  const { plume, finish } = atelier(ctx.pipe.touch)
+export function crystalShape(small) {
+  const { plume, finish } = atelier(small)
   for (let i = 0; i < 6; i++) {
     const a = (i * TAU) / 6
     const arm = (x, y, X, Y, w) => {
@@ -46,6 +46,9 @@ export function snowCrystal(ctx) {
       arm(0.057 * side, 0.865, 0, 1, 0.014)
     }
   }
+  return finish()
+}
+export function snowCrystal(ctx) {
   const mat = enamel(
     ctx,
     {},
@@ -70,7 +73,7 @@ export function snowCrystal(ctx) {
   mat.transparent = true
   mat.depthWrite = false
   mat.forceSinglePass = true
-  const shape = exhibit(ctx, 'Ice dragon · hoarfrost crystal', finish(), mat)
+  const shape = exhibit(ctx, 'Ice dragon · hoarfrost crystal', crystalShape(ctx.pipe.touch), mat)
   const { boss, spark, gem, noise } = ctx
   const anchor = new T.Vector3()
   return (a, t, budget) => {

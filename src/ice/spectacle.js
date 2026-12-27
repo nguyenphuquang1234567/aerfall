@@ -1,3 +1,7 @@
+import { frostwork } from './frostwork'
+import { iceSilk } from './iceSilk'
+import { palace } from './palace'
+import { solstice } from './solstice'
 import * as T from 'three'
 import { rng, TAU } from '../mesh'
 import { smooth as s } from '../combat'
@@ -156,21 +160,36 @@ export function spectacle(stage, effects, pipe, boss) {
   const clap = glacierHands(ctx)
   const rain = bulletRain(ctx)
   const acts = royalActs(ctx)
+  const kit = frostwork(ctx)
+  const silk = iceSilk(ctx, kit)
+  const mirrorsAct = palace(ctx)
+  const winter = solstice(ctx, kit, silk)
   function update(f, reduced, cutaway) {
     const a = cutaway ? null : f.cast,
       t = a?.t || 0
     root.position.copy(stage.root.position)
     budget = (small ? 0.49 : 1) * (reduced ? 0.64 : 1)
     // Preserve the sharp seam at palm contact.
-    brightness = (reduced ? 0.54 : 1) * (a?.id === 'maw' ? 0.4 : 1)
+    brightness = (reduced ? 0.54 : 1) * (a?.hardOnly ? 0.34 : a?.id === 'maw' ? 0.4 : 1)
     for (const pool of pools) pool.count = 0
-    u.player.value.set(f.x - f.ox, f.state === 'duel' && !f.cueing ? 1 : -80, f.z - f.oz)
+    u.player.value.set(
+      f.x - f.ox,
+      f.state === 'duel' && (reduced || !(f.cueing || f.curtainCall)) ? 1 : -80,
+      f.z - f.oz,
+    )
     u.play.value = t
     clap(a, budget)
     rain(a, f, budget)
     divide(a, budget)
     acts(f, a, reduced, budget)
-    if (a) {
+    kit.reset()
+    silk.reset()
+    mirrorsAct(a, f, budget, kit, silk)
+    winter(a, f, budget, reduced)
+    kit.ridges(a)
+    kit.flush()
+    silk.flush()
+    if (a && !a.hardOnly) {
       const weight =
         gate(t, 0, 0.49, a.beats.at(-1), a.length - 0.22) *
         (a.ultimate ? 0.79 - 0.69 * s(0.41, 0.85, t) : 1)
@@ -253,5 +272,5 @@ export function spectacle(stage, effects, pipe, boss) {
     }
     snow.end()
   }
-  return { root, update }
+  return { root, update, dispose: mirrorsAct.dispose }
 }

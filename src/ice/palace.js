@@ -1,0 +1,362 @@
+import * as T from 'three'
+import { atelier, enamel, exhibit } from './enamel'
+import { smooth as s } from '../combat'
+import { gate } from './actor'
+import { TAU } from '../mesh'
+const { sin, cos, abs, max, sqrt } = Math
+
+// One arched piece of glass with a cut rim, ice lilies and sweeping barbs.
+// De-index the pane so each triangle can leave the frame independently.
+function pane(small) {
+  const { grid, plume, finish } = atelier(small)
+  const half = (y) => 0.43 * sqrt(max(0, 1 - y ** 8)) * (1 - 0.21 * y * y)
+  grid(
+    21,
+    9,
+    0x658eff,
+    5,
+    (t, a, c, b, u) => {
+      const y = t * 2 - 1,
+        x = 2 * u - 1
+      return [
+        x * half(y),
+        y + 0.024 * sin(53 * u + 93 * t) * (1 - x * x) * (1 - y * y),
+        0.011 * (1 - x * x),
+      ]
+    },
+    0,
+    false,
+  )
+  for (const sign of [-1, 1]) {
+    for (let j = 0; j < 3; j++)
+      grid(32, 6, 0xa0dcff, 6 + j, (t, a, c, b) => {
+        const y = t * 2 - 1,
+          w = (j === 1 ? 0.012 : 0.024) * (0.87 + 0.48 * y * y)
+        return [sign * half(y) * (1 + 0.082 * j) + w * c, y, b * w + 0.009 * j]
+      })
+    for (const tip of [-1, 1]) {
+      function quill(points, k = 6) {
+        plume(
+          points.map(([x, y, w]) => [sign * x, tip * y, 0.032, w, w * 0.57]),
+          0xc1eeff,
+          k,
+          11,
+          5,
+          0,
+          [0, 0, 1],
+        )
+      }
+      quill([
+        [0, 0.93, 0.03],
+        [0.165, 0.937, 0.026],
+        [0.303, 0.829, 0.046],
+        [0.385, 0.686, 0.031],
+        [0.372, 0.526, 0.001],
+      ])
+      quill([
+        [0.358, 0.655, 0.003],
+        [0.44, 0.824, 0.045],
+        [0.412, 1.013, 0.003],
+      ])
+      quill(
+        [
+          [0.44, 0.32, 0.001],
+          [0.487, 0.49, 0.04],
+          [0.584, 0.69, 0.002],
+        ],
+        8,
+      )
+      quill(
+        [
+          [0.158, 0.854, 0.005],
+          [0.135, 0.946, 0.042],
+          [0.035, 1.04, 0.031],
+          [0, 1.171, 0.001],
+        ],
+        8,
+      )
+      quill(
+        [
+          [0.07, 0.774, 0.001],
+          [0.177, 0.826, 0.01],
+          [0.278, 0.802, 0.009],
+          [0.427, 0.68, 0.001],
+        ],
+        7,
+      )
+      for (let j = 0; j < 3; j++) {
+        const y = 0.75 - j * 0.076
+        quill([
+          [0.323, y - 0.22, 0.003],
+          [0.439 + 0.041 * j, y - 0.033 * j, 0.026],
+          [0.533 + 0.018 * j, y + 0.14 - 0.031 * j, 0.001],
+        ])
+      }
+    }
+  }
+  const original = finish(),
+    g = original.toNonIndexed()
+  original.dispose()
+  const p = g.attributes.position
+  const shard = new Float32Array(4 * p.count)
+  for (let i = 0; i < p.count; i += 3) {
+    const x = (p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3,
+      y = (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3
+    const seed = (sin(i * 481.94) * 41413.003) % 1
+    for (let j = i; j < i + 3; j++) shard.set([x, y, abs(seed), sin(16.3 * i)], j * 4)
+  }
+  g.setAttribute('shard', new T.BufferAttribute(shard, 4))
+  return g
+}
+const fracture = `
+  albedo=instanceColor;
+  float crack=albedo.y;
+  if(crack>.001){
+    float phase=clamp((crack-.15*shard.z)*1.18,0.,1.);
+    vec2 d=p.xy-shard.xy;
+    float a=phase*(4.+shard.w*11.);
+    p.xy=shard.xy+mat2(cos(a),sin(a),-sin(a),cos(a))*d;
+    p.xy+=phase*vec2(shard.x*2.6+shard.w*.43,shard.y*.66+.54*shard.z);
+    p.z+=phase*(.77*shard.z+.32*shard.w);
+    p.y-=1.55*phase*phase;
+    p.xy-=d*smoothstep(.54,.97,phase);
+    if(band.x>5.5 && shard.z<.86) p=mix(p,vec3(shard.xy,0.),smoothstep(.015,.088,crack));
+    band.y=phase;
+  }`
+const lookingGlass = `
+  if(band.y>.97)discard;
+  float burst=albedo.y;
+  float age=-1.;
+  if(albedo.z>1.5)age=play-(albedo.z>2.5?(play<5.24?3.96:6.36):(play<4.06?2.99:5.24));
+  float seed=fract(albedo.z);
+  float face=albedo.x;
+  vec2 q=model.xy;
+  vec4 mist=texture2D(frost,q*.19+vec2(.01*play,seed));
+  float ice=pow(max(.0001,1.-mist.r),7.);
+  float angle=atan(q.x,q.y+.00001);
+  float spoke=abs(sin(3.*angle));
+  float r=length(q);
+  float arm=abs(sin(mod(angle+.523599,1.047198)-.523599))*r;
+  float twigs=abs(abs(fract((r-1.35*arm)*12.)-.5)-.15);
+  float star=exp(-arm*221.)*(1.-smoothstep(.29,.397,r));
+  star+=exp(-twigs*24.)*(1.-smoothstep(.03,.072,arm))*smoothstep(.095,.17,r)*(1.-smoothstep(.28,.375,r));
+  vec3 mirror=texture2D(sceneMap,clamp(vec2(1.-uv.x,uv.y)+.042*R.xy,.001,.999)).rgb;
+  float gloss=pow(max(.0001,1.-abs(q.x*.6+q.y-.82*sin(2.12*play+seed*6.))),13.);
+  if(band.x<5.5){
+    vec2 port=vec2(.5-model.x*1.17,.5+model.y*.56);
+    port+=vec2(.017*mist.g-.007,.006*mist.b)*(.15+burst);
+    vec3 body=texture2D(queenMap,clamp(port,.002,.998)).rgb;
+    float grain=.39*mist.g+.11*flake.b+.17*sq(q.y);
+    float inset=1.-smoothstep(.28,.424,abs(q.x));
+    c=mix(vec3(.009,.039,.162),vec3(.091,.44,.71),grain)+.13*mirror;
+    c+=vec3(.21,.51,.87)*(.22*ice+.09*strand+.19*gloss+.26*sq(q.y)+.17*(1.-inset));
+    c+=vec3(.51,1.08,1.42)*(.68*star*(1.-face)+.89*ice*burst);
+    c*=vec3(.31,.41,.54);
+    // The pane takes a star-shaped pressure fracture where she turns.
+    // Short radial cuts split into facets; the next pass erases them.
+    if(age>-.073 && age<1.03){
+      float edgeAge=age+.073-r*.39;
+      float phase=angle*2.39+.084*mist.b+.046*cos(41.*r);
+      float limb=abs(fract(phase)-.5)*r;
+      float scar=min(limb,.018+abs(fract(21.*r-9.1*limb)-.5)*.16);
+      float vein=exp(-136.*scar)+.66*exp(-abs(limb-.081*abs(fract(9.7*r)-.5))*267.);
+      c+=vec3(.39,.97,1.52)*smoothstep(.0,.06,edgeAge)*(1.-smoothstep(.34,.96,age))*(vein+ice*.67+.62*exp(-abs(edgeAge)*47.));
+    }
+    float presence=smoothstep(.009,.08,dot(body,vec3(.29,.54,.17)));
+    vec3 ghost=vec3(.018,.074,.22)+body*vec3(.71,.92,1.14);
+    c=mix(c,ghost+.041*gloss,inset*presence*face*.95);
+    c+=vec3(.27,.64,1.1)*(.11*ice*face+.13*gloss+.043*mist.g);
+  }else{
+    vec3 metal=band.x<6.5?vec3(.43,.89,1.26):band.x<7.5?vec3(.92,.78,.48):vec3(.32,.53,.88);
+    c=metal*(.17+.27*key+.51*sheen+.54*strand+.36*fres+1.07*spec+.52*gloss);
+    c+=vec3(.33,.71,1.23)*(.25*ice+.49*smoothstep(.19,.43,abs(model.y)));
+  }
+  if(band.x>5.5)c*=vec3(.61,.68,.79);
+  float breakLine=pow(max(.0001,1.-flake.r),7.);
+  c+=vec3(.48,1.22,1.73)*(breakLine+.11)*smoothstep(.002,.09,burst);
+  c+=vec3(.57,1.16,1.81)*exp(-abs(.052-burst)*43.);
+`
+const walls = [
+  [5.78, -2.25],
+  [2.04, -5.77],
+  [8.72, 1.45],
+  [10.79, 5.38],
+  [4.58, -7.83],
+  [1.63, -8.32],
+]
+export function palace(ctx) {
+  const { boss, pipe, spark, noise } = ctx
+  // Render only the skinned queen. No effects or scene-depth consumers
+  // participate in the mirror pass. All of the panes share the same view.
+  const w = pipe.touch ? 128 : 192
+  const target = new T.WebGLRenderTarget(w, 2 * w, { samples: pipe.touch ? 0 : 2 })
+  const camera = new T.OrthographicCamera(-0.84, 0.84, 1.68, -1.68, 0.03, 15)
+  const mat = enamel(
+    ctx,
+    { queenMap: { value: target.texture } },
+    'attribute vec4 shard;',
+    fracture,
+    lookingGlass,
+  )
+  mat.fragmentShader = 'uniform sampler2D queenMap;\n' + mat.fragmentShader
+  const mesh = exhibit(ctx, 'Palace · living mirrors', pane(pipe.touch), mat, 14)
+  const col = new T.Color(),
+    pose = new T.Object3D()
+  mesh.setColorAt(0, col)
+  mesh.instanceColor.setUsage(T.DynamicDrawUsage)
+  let active = false
+  pipe.beforeOpaque = (renderer) => {
+    if (!active) return
+    renderer.setRenderTarget(target)
+    renderer.clear()
+    renderer.render(boss.root, camera)
+  }
+  function gallery(a, f, budget, kit, stream) {
+    active = mesh.visible = false
+    if (a?.id !== 'palace') return
+    const t = a.t,
+      face = gate(t, 6.88, 8.24, 10.11, 10.73)
+    mesh.count = 0
+    if (t < 12.25) {
+      active = face > 0
+      camera.position.set(a.s * 4, boss.root.position.y + 1.18, a.c * 4)
+      camera.lookAt(0, camera.position.y, 0)
+      const lift = s(9.92, 11.27, t)
+      for (let j = 0; j < 12; j++) {
+        const side = j % 2 ? 1 : -1,
+          row = j >> 1
+        const start = 0.086 * row + 0.06 * (j % 2)
+        const rise = s(0.38 + start, 1.48 + start, t),
+          turn = s(0.68 + start, 1.78 + start, t)
+        const d = t - 10.61 - 0.105 * row - 0.064 * (j % 2)
+        if (d > 1.04 || rise < 0.002) continue
+        const shatter = s(0, 1.04, d)
+        const crush = s(0.19, 1.17, d)
+        const r = noise[42 + j]
+        const dx = side * walls[row][0]
+        const dz = walls[row][1]
+        const height = row >= 4 ? 2.1 : 2.94 + 0.41 * r
+        const x = a.x + dx * a.c + dz * a.s,
+          z = a.z - dx * a.s + dz * a.c
+        const last = a.spots.at(-1)
+        const X = x + ((last?.x ?? 0) - x) * crush,
+          Z = z + ((last?.z ?? 0) - z) * crush
+        const y =
+          (-height +
+            (height + 3.83 + (row >= 4 ? 4.24 : 0) + 0.23 * sin(t * 2.3 + j)) * rise +
+            lift * (1.33 + r * 2.93)) *
+          (1 - 0.94 * crush)
+        const yaw = a.yaw - side * (0.16 + (0.08 * row - 0.17 * Number(row >= 4)) + (1 - turn) * 1.29)
+        const roll =
+          side * (0.061 + 0.15 * sin(0.97 * t + j) * 0.41 + 0.075 * row * (row < 4 ? 1 : -0.51))
+        const q = height * (1 - 0.89 * crush)
+        pose.position.set(X, y, Z)
+        pose.rotation.set(-0.12 - 0.51 * lift, yaw, roll, 'YXZ')
+        pose.scale.set(q * (0.08 + 0.92 * turn), q, q)
+        pose.updateMatrix()
+        mesh.setMatrixAt(mesh.count, pose.matrix)
+        mesh.setColorAt(mesh.count++, col.setRGB(face, shatter, row === 0 ? (side === 1 ? 3 : 2) + r : r))
+        const touch = row === 0 ? gate(t, 2.71, 2.99, 3.04, 3.36) + gate(t, 4.98, 5.24, 5.29, 5.62) : 0
+        const rebound = row === 0 ? gate(t, 3.71, 3.96, 4.02, 4.43) + gate(t, 6.1, 6.36, 6.41, 6.73) : 0
+        const hit = gate(d, -0.39, -0.04, 0.02, 0.34) + (side === 1 ? rebound : touch)
+        if (hit > 0.01) spark(X, y, Z, 2.22, 2, 0.11, hit * 0.22, roll)
+        const bloom = 0.62 * gate(t, start + 0.52, start + 1.2, start + 1.48, start + 2.16)
+        spark(X, y, Z, q * 0.74, 1, 0.09, hit * 0.75 + bloom, roll)
+        spark(
+          X - side * 0.19,
+          y + 0.97 * q,
+          Z,
+          1.22,
+          1,
+          0,
+          rise * (0.71 + 0.36 * cos(4 * t + j)),
+          roll + t * 0.21,
+        )
+        if (d > 0 && d < 0.84) ctx.breath(X, Z, 1.72, t, 0.77)
+      }
+      mesh.visible = mesh.count > 0
+      mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true
+    }
+    // A thin pressure wake follows her actual four crossings.
+    if (t > 1.83 && t < 8.72) stream.wake(a, t, gate(t, 1.83, 2.41, 7.68, 8.72))
+    for (let i = 0; i < a.spots.length; i++) {
+      const m = a.spots[i],
+        d = t - m.time
+      if (d > 1.68 || m.i < a.clearedBeats) continue
+      if (m.petal) {
+        if (i === a.spots.length - 1) kit.burst(a, m, d, budget)
+        continue
+      }
+      if (m.refuge) {
+        const pulse = gate(d, -0.81, -0.27, 0.016, 0.29)
+        for (let j = 0; j < 4; j++) {
+          const u = (j === 0 ? 1 : j === 2 ? -1 : 0) * m.w
+          const v = (j === 1 ? 1 : j === 3 ? -1 : 0) * m.h
+          const X = m.x + m.c * u + m.s * v,
+            Z = m.z - m.s * u + m.c * v
+          spark(X, 0.11, Z, 0.57, 1, 0.09, pulse * 1.34, t)
+          if (d > -0.47 && d < 0.6)
+            kit.blade(
+              X,
+              0.07 + 4.4 * (1 - s(-0.4, 0, d)),
+              Z,
+              0,
+              -1,
+              0,
+              1.29,
+              0.81,
+              j,
+              gate(d, -0.47, -0.28, 0.09, 0.57),
+              0.81,
+              j,
+            )
+        }
+      } else {
+        stream.cut(m, t, 1, budget)
+        if (d > -0.01 && d < 1.1 && a.spots[i - 1]?.i !== m.i)
+          ctx.shatter(m.x, 0.05, m.z, d, 1.21, 0, 54 + 101 * i, true)
+      }
+    }
+    const snap = gate(t, 9.81, 9.956, 10, 10.21)
+    if (snap) {
+      const h = boss.right
+      spark(f.ox + h.x, h.y, f.oz + h.z, 0.49, 1, 0.17, 1.1 * snap, 0.28)
+      spark(f.ox + h.x, h.y, f.oz + h.z, 0.28, 2, 0.17, 0.47 * snap)
+    }
+    const site = a.spots.at(-1)
+    if (t > 10.11 && t < 11.93 && site) {
+      // An avalanche of needles peels out of the falling frames.
+      for (let i = 0; i < 58 * budget; i++) {
+        const k = 928 + i * 4,
+          theta = TAU * noise[k],
+          r = 4 + noise[k + 1] * 5
+        const u = s(10.31 + noise[k + 2] * 0.8, 11.74 + noise[k + 3] * 0.16, t)
+        const life = gate(u, 0.01, 0.18, 0.9, 1)
+        const X = r * sin(theta),
+          Z = r * cos(theta) - 3
+        const Y = 6.13 + noise[k + 2] * 5
+        const len = 0.85 + 1.75 * noise[k + 1]
+        kit.blade(
+          X + (site.x - X) * u,
+          Y * (1 - u),
+          Z + (site.z - Z) * u,
+          site.x - X,
+          -Y,
+          site.z - Z,
+          len,
+          0.73,
+          theta,
+          life,
+          0.74,
+          noise[k],
+        )
+      }
+    }
+    kit.bloom(a.x, a.z, a.yaw, t - 11.89, 4.22, 3.11, budget)
+  }
+  gallery.dispose = () => {
+    pipe.beforeOpaque = null
+    target.dispose()
+  }
+  return gallery
+}

@@ -844,8 +844,8 @@ nav .rift-entry {
 .ice .bill-rule i,.ice .bill-sign i{background:linear-gradient(90deg,transparent,#b4fff6)}
 .ice #enter-rift{background:linear-gradient(110deg,#a4faee,#96caff);color:#0b243f;box-shadow:0 .2em 2em #4ed9ff33}
 .ice #enter-rift:hover{filter:brightness(1.15)}
-.ice #hard{display:none}
-.ice #normal{color:#bafffd;background:#153454b0;border:1px solid #63ccdc9c;border-radius:2em}
+.ice.hard #playbill .bill-over,.ice.hard .signature{color:#ffda99}
+.ice #normal[aria-pressed='true']{color:#bafffd;background:#153454b0;border:1px solid #63ccdc9c;border-radius:2em}
 .ice #instruction{color:#ffe4c8;background:linear-gradient(90deg,transparent,#491229dd 25% 75%,transparent)}
 .ice #instruction.jade{color:#baffef;background:linear-gradient(90deg,transparent,#04293ce6 25% 75%,transparent)}
 .ice .resolve i{background:linear-gradient(90deg,#358ada,#69fffc)}

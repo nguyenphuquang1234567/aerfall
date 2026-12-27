@@ -39,6 +39,7 @@ function fissures(touch) {
 }
 export const shared = `
 uniform float hour,night,flare;
+uniform vec4 polar;
 uniform sampler2D frost;
 float h(vec2 p){vec3 q=fract(p.xyx*vec3(.1031,.103,.0973));q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float noise(vec2 p){
@@ -68,7 +69,7 @@ vec3 sky(vec3 d){
   float a=smoothstep(-.008,.055,v)*exp(-max(0.,v)*8.)*ray*(.58+.41*sin(x*1.5));
   col+=a*mix(vec3(.023,1.26,.91),vec3(.51,.13,.83),smoothstep(-.05,.17,v+j*.033))*.98;
  }
- return col*(1.-.55*night)+flare*.095;
+ return col*(1.-.55*night+.41*polar.w)+flare*.095;
 }
 `
 const vertexShader = `varying vec3 wp,local;void main(){
@@ -82,6 +83,7 @@ export function lake(scene, touch) {
   scene.add(root)
   const u = {
     hour: { value: 0 },
+    polar: { value: new T.Vector4() },
     night: { value: 0 },
     flare: { value: 0 },
     frost: fissures(touch),
@@ -155,13 +157,22 @@ export function lake(scene, touch) {
             exp(-r*6.)*(1.37+1.33*front)+.34*front*(.14+veil));
     }
   }
+  if(polar.w>.001){
+    vec2 skyCoord=vec2(atan(d.x,d.z+.00001),asin(clamp(d.y,-1.,1.)));
+    vec2 fleck=skyCoord*97.;
+    float value=h(floor(fleck));
+    float ink=dot(fract(fleck)-.5,fract(fleck)-.5);
+    float milky=pow(max(.001,cloud(skyCoord*6.+.012*hour)),4.);
+    c*=mix(vec3(1.),vec3(.27,.45,.62),polar.w);
+    c+=vec3(.37,.67,1.3)*polar.w*milky*(.21+smoothstep(.89,.98,value)*3.4*exp(-14.*ink));
+  }
   c*=1.-.67*smoothstep(9.78,10.88,spire.x)*(1.-smoothstep(11.83,12.44,spire.x));
   vec2 star=d.xy/(.35+abs(d.z))*174.;
   float l=h(floor(star)),r=length(fract(star)-.5);
   c+=(.45+.55*sq(sin(hour+733.*l)))*smoothstep(.97,1.,l)*exp(-r*16.)*vec3(2.,3.,4.);
   float dis=length(d-m);
   vec3 moon=vec3(.51,.86,1.);
-  c+=moon*(.28*exp(-dis*4.)+1.48*exp(-11.*dis));
+  c+=moon*(.28*exp(-dis*4.)+1.48*exp(-11.*dis))*(1.-.68*polar.w);
   c+=moon*(1.-smoothstep(.082,.083,dis))*(.59+cloud(d.xy*59.)*1.5);
   gl_FragColor=vec4(c,1.);
  }`,
@@ -238,7 +249,23 @@ export function lake(scene, touch) {
  frost+=vec3(.17,.45,.55)*pow(max(.0,1.-abs(n.y)),6.)*pow(strata,4.)*1.56;
  vec3 c=mix(frost,vec3(.246,.386,.66),smoothstep(13.,69.,d)*.81);
  c+=vec3(.08,.21,.32)*exp(-max(0.,wp.y)*.51)*(.79+strata*.46);
- gl_FragColor=vec4(c*(1.-.74*night)+flare*.094,1.);
+ c*=1.-.74*night;
+ if(polar.w>.001){
+    vec3 dir=normalize(wp-cameraPosition+vec3(1.e-5));
+    float y=abs(dir.y);
+    float a=atan(dir.x,dir.z+.00001)*5.+hour*.12;
+    float ridge=dir.y-.092-.054*sin(a)-.043*sin(2.3*a)-.02*sin(6.1*a+hour*.19);
+    float veil=exp(-max(.0,ridge)*7.)*smoothstep(-.054,.043,ridge)*(.37+.63*noise(vec2(a*86.,hour*.34)));
+    float fog=exp(-abs(wp.y)*.49)*(.41+.57*cloud(wp.xz*.23+hour*.041));
+    float top=abs(dot(n,vec3(-.62,.42,.56)));
+    float fissure=pow(max(0.,1.-vein),8.);
+    float glow=(.28+.63*top+.35*fissure)*strata*(.42+.6*col.y);
+    vec3 back=mix(vec3(.002,.009,.048),vec3(.031,.134,.27),glow);
+    back+=vec3(.074,.16,.29)*fog+vec3(.024,.082,.14)*snow*top;
+    c=mix(c,back,polar.w);
+    c+=mix(vec3(.009,.39,.36),vec3(.131,.051,.39),.5+.5*sin(a*.51+2.*y))*veil*polar.w;
+ }
+ gl_FragColor=vec4(c+flare*.094,1.);
  }`,
   )
   mountains.material.vertexColors = true
@@ -279,6 +306,12 @@ export function lake(scene, touch) {
  float line=pow(max(.0001,1.-grain.r),4.);
  c+=vec3(.058,.32,.51)*(.71*seam+line*.11)+vec3(.07,.16,.18)*sq(1.-fog);
  c+=vec3(.03,.22,.26)*smoothstep(10.,13.6,r)*(.18+fog+.26*tex.b);
+ if(polar.w>.001){
+    float seams=pow(max(.0,1.-grain.r),6.)*pow(max(.0,tex.g),3.);
+    float mist=smoothstep(10.,19.,r)*(.37+.63*cloud(warp*.38-hour*.041));
+    c*=mix(vec3(1.),vec3(.5,.61,.78),polar.w);
+    c+=vec3(.14,.41,.81)*polar.w*(.24*seams+.17*mist);
+ }
  c+=vec3(.41,.97,1.1)*exp(-abs(r-${rim.toFixed(1)})*28.);
  c+=vec3(.16,.26,.35)*smoothstep(14.,22.,r);
  c*=1.-.65*exp(-dot(p-contacts.xy,p-contacts.xy)*3.)-.32*exp(-dot(p-contacts.zw,p-contacts.zw)*4.);
@@ -406,17 +439,69 @@ export function lake(scene, touch) {
       c+=vec3(.48,.95,1.52)*(edge+bank*bloom*(.82+.74*etch))*life;
     }
  }
+ if(mode==6. && r<=13.5) {
+   // The two breath prints retain their Roman numerals through swordfall.
+   for(int j=0;j<6;j++){
+     vec4 m=scars[j], ax=iceAxes[j];
+     if(m.w<=0.)break;
+     vec2 q=mat2(ax.x,ax.y,-ax.y,ax.x)*(p-m.xy);
+     q.x-=ax.z*q.y*q.y;
+     float d=abs(q.x);
+     if(ax.w!=0.)d=length(q);
+     float life=1.-smoothstep(.09,.71,m.z);
+     float pulse=exp(-abs(m.z-.024*d)*12.);
+     float etch=exp(-abs(fracture(q))*15.)+.34*line+.16*dust;
+     c+=vec3(.16,.65,1.48)*(1.-smoothstep(.69*m.w,m.w,d))*(.24+etch)*(life+pulse);
+     if(ax.w>0.&&ax.w<2.5) {
+       vec2 glyph=mat2(polar.y,polar.z,-polar.z,polar.y)*(p-m.xy);
+       float bar=abs(abs(glyph.x)-(ax.w>1.5?.22:0.));
+       float roman=max(bar-.068,abs(glyph.y)-.52);
+       float stamp=1.-smoothstep(15.16,15.44,polar.x);
+       c+=stamp*vec3(.31,.79,1.12)*(2.51*exp(-max(0.,roman)*24.)+.46*exp(-abs(d-1.1)*11.));
+     }
+   }
+ }
  for(int i=0;i<3;i++){
    vec4 b=bounds[i],w=warn[i];
    if(b.z<=0.||r>13.5)continue;
    vec2 rel=mat2(w.z,w.w,-w.w,w.z)*(p-w.xy);
    vec4 cut=cuts[i];
+   if(mode==6.)rel.x-=cut.x*rel.y*rel.y;
    vec2 q=rel/b.xy;
    float dist=abs(b.w)>.5?max(abs(q.x),abs(q.y)):length(q);
    float aa=max(.003,fwidth(dist));
    float mask=1.-smoothstep(1.-aa,1.+aa,dist);
    float fill=smoothstep(.04,.25,b.z-fog*.26-(1.-dist)*.57);
    float rim=exp(-abs(dist-1.)*34.);
+   if(mode==6.){
+     float load=smoothstep(.12,1.,b.z);
+     float etch=.18*line+.23*seam+.16*powder;
+     vec3 warnColor=vec3(.24,.006,.027)+vec3(.54,.049,.047)*(load+etch);
+     if(cut.y>.5){
+       float e=abs(q.x)+abs(q.y);
+       float aaD=max(.011,fwidth(e));
+       float safe=1.-smoothstep(1.-aaD,1.+aaD,e);
+       float inner=exp(-abs(e-.79)*47.);
+       float snow=exp(-min(abs(rel.x),abs(rel.y))*19.);
+       float spark=exp(-abs(e-1.+load)*18.);
+       c=mix(c,warnColor*(.57+etch),.45*(1.-safe));
+       c=mix(c,vec3(.002,.14,.31)+vec3(.053,.72,.95)*(.28+etch+inner+.29*snow+.52*spark),safe*.94);
+       c+=vec3(.57,1.88,2.44)*(exp(-abs(e-1.)*22.)+.15*exp(-abs(e-1.)*3.));
+     }else{
+       float needle=abs(q.x);
+       float f=abs(fract(rel.y*.35-.53*needle)-.5);
+       float motif=exp(-f*27.)*smoothstep(.37,.83,needle);
+       float shimmer=exp(-abs(dist-1.+load)*14.);
+       float seam=pow(max(.0001,1.-abs(sin(rel.x*2.7+.61*grain.r))),8.);
+       c=mix(c,warnColor+vec3(.72,.13,.055)*(.48*motif+.21*seam+.45*shimmer+etch),.82*mask);
+       c+=vec3(1.73,.39,.09)*(.44+.42*load)*rim;
+       if(i==0 && cut.w<.5){
+         float home=abs(rel.x)+abs(rel.y);
+         c+=vec3(.93,.77,.5)*exp(-abs(home-.86)*24.);
+       }
+     }
+     continue;
+   }
    if(mode==4.){
      bool aisle=abs(cut.x)>.5;
      float edge=aisle?rel.x*cut.x+b.x:b.x-abs(rel.x);
@@ -528,19 +613,23 @@ export function lake(scene, touch) {
     let j = 0
     for (const b of u.bounds.value) b.z = 0
     const a = f.cast
+    if (a?.hardOnly && !cutaway) u.polar.value.set(a.t, a.c, a.s, night)
+    else u.polar.value.setScalar(0)
     u.mode.value = cutaway
       ? 0
-      : a?.id === 'calve'
-        ? 1
-        : a?.id === 'ballet'
-          ? 4
-          : a?.id === 'wyrm'
-            ? 2
-            : a?.id === 'maw'
-              ? 3
-              : a?.id === 'bloom'
-                ? 5
-                : 0
+      : a?.hardOnly
+        ? 6
+        : a?.id === 'calve'
+          ? 1
+          : a?.id === 'ballet'
+            ? 4
+            : a?.id === 'wyrm'
+              ? 2
+              : a?.id === 'maw'
+                ? 3
+                : a?.id === 'bloom'
+                  ? 5
+                  : 0
     if (u.mode.value === 4) u.spire.value.set(a.t, a.s, a.c, 0)
     else u.spire.value.setScalar(0)
     u.palms.value.setScalar(0)
@@ -572,8 +661,13 @@ export function lake(scene, touch) {
           u.scars.value[frozen].set(m.x, m.z, a.t - m.time, m.w)
           u.iceAxes.value[frozen++].set(m.c, m.s, m.h, m.sweep || 0)
         }
+        if (a.hardOnly && a.t >= m.time && a.t < m.time + (m.brand ? 3.19 : 0.71) && frozen < 6) {
+          u.scars.value[frozen].set(m.x, m.z, a.t - m.time, m.w)
+          u.iceAxes.value[frozen++].set(m.c, m.s, m.bend || 0, m.brand || (m.refuge ? -1 : m.box ? 0 : 3))
+        }
         const age = (a.t - m.start) / (m.time - m.start)
         if ((a.t >= m.time && !(f.freezing && m.i === a.fired - 1)) || j >= 3) continue
+        if (a.hardOnly) u.cuts.value[j].set(m.bend || 0, m.refuge ? 1 : 0, m.brand || 0, m.petal ? 1 : 0)
         if (a.id === 'wyrm') u.cuts.value[j].set(m.sweep || 0, a.t - m.time, 0, 0)
         if (a.id === 'ballet') u.cuts.value[j].set(m.side || 0, m.center || 0, m.half || 0, a.t - m.time)
         u.warn.value[j].set(m.x, m.z, m.c, m.s)

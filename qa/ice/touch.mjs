@@ -1,20 +1,32 @@
-import { create, out } from './setup.mjs'
+import { evade } from './controller.js'
+import { create, out, url } from './setup.mjs'
 import { writeFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
-const { p, b, errors } = await create(true)
+const polar = !!process.env.POLAR
+const { p, b, errors } = await create(true, 844, 390, url + (polar ? '&difficulty=hard' : ''))
 try {
   await p.tap('#enter-rift')
   await p.evaluate(() => qa.frame(1 / 60))
   await p.tap('#skip-rift')
-  const rows = await p.evaluate(async () => {
+  if (polar) await p.evaluate('window.evade=' + evade.toString())
+  const rows = await p.evaluate(async (polar) => {
     const { pipe, cam, g } = qa,
       f = g.field,
-      names = ['needles', 'maw', 'bloom', 'calve', 'ballet', 'wyrm'],
+      names = polar ? ['palace', 'solstice'] : ['needles', 'maw', 'bloom', 'calve', 'ballet', 'wyrm'],
       rows = {}
     cam.reduce(true)
     pipe.reduce(true)
     pipe.bloom.value = 0
     f.idle = 90
+    if (polar) {
+      f.move(g, 0, 0)
+      f.resolve(g)
+      qa.input.read = () => {
+        const { x, z, stop } = window.evade(g),
+          d = Math.hypot(x, z)
+        return d > stop ? [x / d, z / d, false] : [0, 0, false]
+      }
+    }
     qa.play()
     for (const name of names) {
       f.life = 18640
@@ -53,7 +65,15 @@ try {
       }
     }
     return rows
-  })
+  }, polar)
+  if (polar)
+    for (const [key, seconds] of [
+      ['palace', 15],
+      ['solstice', 21],
+    ]) {
+      assert.equal(rows[key].life, 18640)
+      assert.ok(rows[key].frames > seconds * 25)
+    }
   console.log(rows)
   assert.deepEqual(errors, [])
   writeFileSync(out + 'touch-motion.json', JSON.stringify({ rows, errors }, null, 2))

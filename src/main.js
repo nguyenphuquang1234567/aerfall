@@ -76,6 +76,7 @@ if (rift)
     ice ? 'icequeen' : athy ? 'athanasia' : ferry ? 'kurome' : veil ? 'veyra' : folio ? 'nemi' : rooftop ? 'sayo' : garden ? 'mirelle' : 'ilyra',
   )
 else glbs.push('island', 'gate')
+if (ice) glbs.push('ice-polar')
 if (ferry) glbs.push('akame-ritual')
 if (expedition) glbs.push(...Object.keys(species), 'windmill', 'spire', 'arcade')
 else if (!rift) glbs.push('dummy')
@@ -399,6 +400,7 @@ function start(kit) {
               : expedition
                 ? new Expedition(dispatch, kit)
                 : Object.assign(new Combat(dispatch, kit), { immortal: true })
+  if (ice && params.get('opening') === 'solstice') game.field.startWithSolstice = true
   if (veil && params.get('opening') === 'dark-flame') game.field.startWithFlame = true
   if (athy && params.get('opening') === 'swan') game.field.startWithSwan = true
   if (world.oneLastBow && params.get('opening') === 'one-last-bow') game.field.startWithBow = true
@@ -499,7 +501,10 @@ const frame = (dt, draw = true) => {
     sfx.biome(regions[g.field.zone].sound)
   }
   if (castLayer !== scene) {
-    const showPlayer = ice || athy ? g.field.state === 'lost' || (g.field.state === 'duel' && (!g.field.cueing || cam.reduced)) : cam.reduced || !(g.field.cueing || g.field.curtainCall)
+    const cutaway = g.field.cueing || (ice && g.field.curtainCall)
+    const showPlayer = ice || athy
+      ? g.field.state === 'lost' || (g.field.state === 'duel' && (!cutaway || cam.reduced))
+      : cam.reduced || !(g.field.cueing || g.field.curtainCall)
     castLayer.visible = playerEffects.visible = showPlayer
   }
   dummy.visible = !cam.reverseAngle

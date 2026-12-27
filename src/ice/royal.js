@@ -7,7 +7,7 @@ export function royalActs(ctx) {
     const t = a?.t || 0
     choir(a, f, budget)
     summon(a, t, f, budget)
-    if (!a?.ultimate || reduced) return
+    if (!(a?.ultimate || a?.hardOnly) || reduced) return
     for (const m of a.spots) {
       const age = t - m.time
       if (age < -0.096 || age > 0.62 || m.i < a.clearedBeats) continue

@@ -3,9 +3,13 @@ import fs from 'node:fs'
 import { evade } from './controller.js'
 import assert from 'node:assert/strict'
 const capture = !!process.env.VIDEO
-const target = url
+const showcase = !!process.env.SHOWCASE
+const hard = showcase || !!process.env.POLAR
+const target = url + (hard ? '&difficulty=hard' : '')
 const { p, b, errors } = await create(!!process.env.TOUCH, 1280, 720, target)
-const dir = capture ? process.env.ICE_TAKE || 'work/record/ice' : out + 'benchmark'
+const dir = capture
+  ? process.env.ICE_TAKE || (hard ? 'work/record/ice-hard/live' : 'work/record/ice')
+  : out + 'benchmark'
 fs.mkdirSync(dir, { recursive: true })
 try {
   const cdp = await p.context().newCDPSession(p),
@@ -61,11 +65,11 @@ try {
     })
   await p.waitForTimeout(780)
   await p.keyboard.press('Enter')
-  if (!capture) await p.keyboard.press('Space')
+  if (!capture || showcase) await p.keyboard.press('Space')
   await p.waitForFunction(() => qa.g.field.state === 'duel')
-  await p.keyboard.press('Tab')
+  if (!showcase) await p.keyboard.press('Tab')
   await p.evaluate('window.evade=' + evade.toString())
-  await p.evaluate(() => {
+  await p.evaluate((showcase) => {
     const held = new Set()
     const send = (code, down) =>
       window.dispatchEvent(
@@ -86,6 +90,25 @@ try {
         a = f.cast
       if (f.state !== 'duel') {
         for (const key of held) send(key, false)
+        return
+      }
+      // Show the opener and the existing last-gate practice entry back to
+      // back. Only splice between attacks, preserving all input, HP and audio
+      // during each attack. The normal POLAR run fights the full duel.
+      if (showcase && prev && !a) {
+        for (const key of held) send(key, false)
+        held.clear()
+        log.push([Date.now() / 1000 - started, 'end', f.life, g.hp])
+        if (prev.id === 'solstice') {
+          window.complete = true
+          qa.freeze()
+          return
+        }
+        qa.state.reset()
+        qa.g.field.startWithSolstice = true
+        qa.g.field.begin(qa.g)
+        prev = null
+        requestAnimationFrame(ai)
         return
       }
       const id = a?.id || 'idle'
@@ -110,7 +133,8 @@ try {
         z = -g.z,
         stop = 1.74
       // Let the fourth spell settle during the first rotation.
-      let fight = seen.size >= 4 && !(a?.id === 'calve' && g.hp === g.maxLife && a.t < 3.28)
+      let fight =
+        seen.size >= (g.hard ? 5 : 4) && !(a?.id === 'calve' && g.hp === g.maxLife && a.t < 3.28)
       if (a && (a.fired < a.beats.length || f.freezing)) {
         const steer = window.evade(g)
         x = steer.x
@@ -138,6 +162,7 @@ try {
           if (g.action) break
         }
       }
+      if (showcase && (!a || (a.fired === a.beats.length && !f.freezing))) x = z = 0
       const c = Math.cos(cam.yaw),
         s = Math.sin(cam.yaw),
         u = x * c - z * s,
@@ -159,22 +184,27 @@ try {
       requestAnimationFrame(ai)
     }
     requestAnimationFrame(ai)
-  })
-  for (let i = 0; i < 58; i++) {
-    await p.waitForTimeout(5000)
-    const status = await p.evaluate(() => [
-      qa.g.field.state,
-      qa.g.field.life,
-      qa.g.hp,
-      qa.g.field.cast?.id,
-      qa.g.field.cast?.t,
-      window.log?.length,
-    ])
-    console.log(status)
-    if (status[0] !== 'duel') break
-  }
+  }, showcase)
+  if (showcase)
+    await p.waitForFunction(() => window.complete || qa.g.field.state === 'lost', null, {
+      timeout: 82000,
+    })
+  else
+    for (let i = 0; i < (hard ? 105 : 58); i++) {
+      await p.waitForTimeout(5000)
+      const status = await p.evaluate(() => [
+        qa.g.field.state,
+        qa.g.field.life,
+        qa.g.hp,
+        qa.g.field.cast?.id,
+        qa.g.field.cast?.t,
+        window.log?.length,
+      ])
+      console.log(status)
+      if (status[0] !== 'duel') break
+    }
   if (capture) {
-    await p.waitForTimeout(2300)
+    if (!showcase) await p.waitForTimeout(2300)
     await cdp.send('Page.stopScreencast')
     fs.writeFileSync(dir + '/audio.webm', Buffer.from(await p.evaluate(() => window.finish()), 'base64'))
     fs.writeFileSync(
@@ -225,8 +255,21 @@ try {
     )
   }
   assert.deepEqual(errors, [])
-  assert.equal(data.state, 'won')
-  for (const id of ['needles', 'maw', 'bloom', 'calve', 'ballet', 'wyrm']) assert.ok(data.metrics[id], id)
+  if (showcase) {
+    assert.equal(data.state, 'duel')
+    assert.deepEqual(
+      data.log.map((line) => line[1]),
+      ['palace', 'end', 'solstice', 'end'],
+    )
+    assert.equal(data.gl, 0)
+    for (const id of ['palace', 'solstice'])
+      assert.ok(data.cues.filter(([key]) => key === id).length >= 36)
+  } else {
+    assert.equal(data.state, 'won')
+    if (hard) for (const id of ['palace', 'solstice']) assert.ok(data.metrics[id], id)
+    for (const id of ['needles', 'maw', 'bloom', 'calve', 'ballet', 'wyrm'])
+      assert.ok(data.metrics[id], id)
+  }
 } finally {
   await b.close()
 }

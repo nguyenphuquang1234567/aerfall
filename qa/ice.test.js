@@ -11,10 +11,13 @@ function fight(kit = 'nightbloom', emit = () => {}) {
   g.field.begin(g)
   return g
 }
-test('Ice Queen is Normal only with four spells, two ultimates and a local sound bank', () => {
+test('Ice Queen keeps four spells and two ultimates on Normal, with Hard selectable before entering', () => {
   const g = new IceQueen(() => {})
-  g.setHard(true)
   assert.equal(g.hard, false)
+  g.setHard(true)
+  assert.equal(g.hard, true)
+  assert.equal(g.maxLife, 165000)
+  g.setHard(false)
   assert.equal(Object.values(iceMoves).filter((a) => a.ultimate).length, 2)
   assert.equal(Object.keys(iceMoves).length, 6)
   assert.equal(g.maxLife, 110000)
@@ -496,4 +499,180 @@ test('Yaw takes the short arc across the seam and ignores noise directly behind 
     run(hz, Math.PI - 0.2, -Math.PI + 0.2)
     run(hz, 0, Math.PI - 0.005)
   }
+})
+
+function winter(kit = 'nightbloom', emit = () => {}) {
+  const g = new IceQueen(emit, kit)
+  g.setHard(true)
+  g.field.begin(g)
+  g.field.move(g, 0, 0)
+  g.field.resolve(g)
+  return g
+}
+function stepOut(g, hz = 60) {
+  const { x, z, stop } = evade(g),
+    d = Math.hypot(x, z)
+  g.tick(1 / hz, d > stop ? x / d : 0, d > stop ? z / d : 0)
+}
+test('Hard opens with the breakable mirror spell. Normal never casts either extra spell', () => {
+  const normal = fight()
+  for (const id of ['palace', 'solstice']) {
+    normal.field.conduct(normal, id)
+    assert.equal(normal.field.cast, null)
+  }
+  const g = winter(),
+    f = g.field
+  for (let i = 0; i < 180 && !f.cast; i++) g.tick(1 / 60)
+  assert.equal(f.cast.id, 'palace')
+  assert.ok(!f.cast.ultimate)
+  while (f.cueing) g.tick(1 / 60)
+  f.poise = 0
+  g.tick(1 / 60)
+  assert.ok(f.open)
+  assert.equal(f.cast, null)
+  assert.ok(existsSync('public/assets/ice-polar.glb'))
+})
+test('The Hard gates survive overkill, lock R, and prevent skipping the third ultimate with a queued hit', () => {
+  const g = winter(),
+    f = g.field
+  for (const [id, gate] of [
+    ['ballet', 0.68],
+    ['wyrm', 0.42],
+    ['solstice', 0.18],
+  ]) {
+    g.damage(999999)
+    assert.equal(g.hp, Math.round(g.maxLife * gate))
+    for (let i = 0; i < 180 && !f.cast; i++) g.tick(1 / 60)
+    const a = f.cast
+    assert.equal(a.id, id)
+    assert.ok(a.ultimate)
+    while (f.cueing) g.tick(1 / 60)
+    g.press('r')
+    assert.equal(g.action, null)
+    if (id === 'solstice') {
+      g.damage(999999)
+      assert.equal(g.hp, 1)
+    }
+    for (let i = 0; i < 1500 && f.cast; i++) stepOut(g)
+    assert.equal(f.cast, null)
+    assert.equal(f.life, vitality)
+  }
+  g.damage(999999)
+  g.tick(0.02)
+  assert.equal(f.state, 'won')
+  assert.equal(g.total, g.maxLife)
+})
+test('Hard practice starts at the last gate and re-enters the regular deck after Winter Solstice', () => {
+  const g = new IceQueen(() => {}, 'nightbloom'),
+    f = g.field
+  g.setHard(true)
+  f.startWithSolstice = true
+  f.begin(g)
+  assert.equal(g.hp, 29700)
+  for (let i = 0; i < 150 && !f.cast; i++) g.tick(1 / 60)
+  assert.equal(f.cast.id, 'solstice')
+  assert.equal(f.encore, true)
+  while (f.cast) stepOut(g)
+  for (let i = 0; i < 150 && !f.cast; i++) g.tick(1 / 60)
+  assert.equal(f.cast.id, 'bloom')
+})
+test('Every kit can read and walk out of both Hard attacks at 30, 60 and 120 Hz', () => {
+  for (const hz of [30, 60, 120])
+    for (const kit of kits)
+      for (const id of ['palace', 'solstice']) {
+        const cues = [],
+          hits = []
+        const g = winter(kit, (event, payload) => {
+            if (event === 'cue') cues.push(payload[0])
+            if (event === 'accent') hits.push(payload.i)
+          }),
+          f = g.field
+        f.conduct(g, id)
+        const a = f.cast
+        for (let j = 0; j <= hz * a.length + 1 && f.cast; j++) {
+          stepOut(g, hz)
+          assert.equal(f.life, vitality, kit + ' ' + hz + ' ' + id + ' #' + a.fired)
+          assert.ok(Math.hypot(f.x, f.z) <= rim + 1e-5)
+        }
+        assert.equal(f.cast, null)
+        assert.deepEqual(
+          hits,
+          a.beats.map((_, i) => i),
+        )
+        for (const k of cues) assert.ok(iceClips.includes(k), k)
+        assert.equal(cues.length, 1 + a.sounds.length + a.beats.length)
+      }
+})
+test('Each blue refuge reuses a locked mark. Only the interior of the rotated diamond is safe', () => {
+  for (const id of ['palace', 'solstice']) {
+    const g = winter(),
+      f = g.field
+    f.conduct(g, id)
+    const a = f.cast
+    while (f.cast) stepOut(g)
+    const spots = a.spots.filter((m) => m.refuge)
+    assert.equal(spots.length, id === 'palace' ? 4 : 2)
+    for (const m of spots) {
+      const p = a.spots.find((p) => p.i === m.i - (id === 'palace' ? 1 : 2))
+      assert.deepEqual([m.x, m.z, m.yaw], [p.x, p.z, p.yaw])
+      for (const [u, v, danger] of [
+        [0, 0, false],
+        [0.74, -0.25, false],
+        [0.74, -0.27, true],
+        [-0.91, 0.13, true],
+      ]) {
+        assert.equal(
+          inside(m, m.x + m.w * m.c * u + m.h * m.s * v, m.z - m.w * m.s * u + m.h * m.c * v),
+          danger,
+        )
+      }
+    }
+    if (id === 'solstice') {
+      const [one, two] = spots
+      assert.ok(Math.abs(Math.hypot(one.x - two.x, one.z - two.z) - 3.92) < 0.0001)
+      for (const m of a.spots.filter((m) => m.bend)) {
+        const y = 8,
+          x = m.bend * y * y
+        assert.ok(inside(m, m.x + m.c * x + m.s * y, m.z - m.s * x + m.c * y))
+        assert.ok(!inside(m, m.x + m.s * y, m.z + m.c * y))
+      }
+    }
+  }
+})
+test('Invulnerability outside blue fails and an early exit from the final wedge deals just one hit', () => {
+  for (const id of ['palace', 'solstice']) {
+    for (const blue of [true, false]) {
+      const g = winter(),
+        f = g.field
+      f.conduct(g, id)
+      const a = f.cast,
+        i = blue ? (id === 'palace' ? 1 : 6) : a.beats.length - 1
+      while (a.t < a.beats[i] + (blue ? -0.062 : 0.19)) stepOut(g)
+      const m = a.spots.find((m) => m.i === i)
+      const d = blue ? 3.8 : 0
+      g.x = m.x - f.ox + d
+      g.z = m.z - f.oz
+      f.resolve(g)
+      if (blue) {
+        g.press('dash')
+        assert.equal(g.action.id, 'dash')
+      } else assert.ok(f.freezing)
+      for (let j = 0; j < 14; j++) g.tick(1 / 60)
+      assert.equal(f.life, vitality - Math.round(1.3 * a.power[i]))
+    }
+  }
+})
+
+test('The mirror recovery gives the camera back on the frame the weapon special begins', () => {
+  const g = winter(),
+    f = g.field
+  f.conduct(g, 'palace')
+  while (f.cast.t < 13.4) stepOut(g)
+  assert.ok(f.curtainCall)
+  g.press('r')
+  assert.equal(g.action?.id, 'r')
+  assert.ok(!f.curtainCall)
+  const clock = f.cast.t
+  for (let j = 0; j < 40; j++) g.tick(1 / 60)
+  assert.equal(f.cast.t, clock)
 })

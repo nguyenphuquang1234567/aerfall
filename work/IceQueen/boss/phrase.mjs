@@ -16,7 +16,7 @@ const world = (b) => b.getWorldQuaternion(new T.Quaternion())
 
 // Nonuniform Hermite splines. Limit tangents at the extrema so a tucked
 // knee and articulated fingers cannot overshoot their authored ranges.
-function phrase(rows) {
+export function phrase(rows) {
   const tangent = rows.map((b, i) =>
     b.map((value, j) => {
       const a = rows[i - 1],
@@ -251,19 +251,20 @@ function turn(b, q) {
   orient(b, q.multiply(world(b)))
 }
 const digitNames = ['Index', 'Middle', 'Ring', 'Pinky']
-function arms(b, t, sign, torso) {
+function arms(b, t, sign, torso, score) {
+  const { left, right, point, sword } = score
   const side = sign === 1 ? 'Left' : 'Right',
     channel = sign === 1 ? left : right
   const [yaw, lift] = channel(t)
   const [az, el, bend, arc] = channel(t - 0.065)
   const [wy, wl, wb, wa, wrist, roll, curl] = channel(t - 0.115)
-  const hand = sign < 0 ? hold(14.91, 15.5, 15.84, 16.46, t) : 0
+  const hand = sign < 0 && sword ? hold(14.91, 15.5, 15.84, 16.46, t) : 0
   const shoulder = b[side + 'Shoulder']
   turn(shoulder, quat(-3, -sign * (yaw - 16) * 0.21, sign * (lift + 45) * 0.113))
   const upper = axis(sign, yaw, lift, -11 + 0.22 * roll)
   const lower = axis(sign, az + bend, el + arc, roll)
   const brush = axis(sign, wy + wb + 6 - 11 * hand, wl + wa + wrist, roll - 12)
-  const returnBlade = sign < 0 ? hold(14.12, 14.78, 16.2, 16.53, t) : 0
+  const returnBlade = sign < 0 && sword ? hold(14.12, 14.78, 16.2, 16.53, t) : 0
   if (returnBlade) {
     // Orient the elbow hinge towards the hand. Swing along the forearm,
     // then supinate with the thumb leading up and out. Only a few degrees
@@ -296,15 +297,17 @@ function arms(b, t, sign, torso) {
     for (let k = 1; k <= 3; k++) {
       const bone = b[side + 'Hand' + finger + k]
       const close = channel(t - 0.108 - i * 0.024 - k * 0.016)[6]
-      const amount = (k === 1 ? 0.65 : k === 2 ? 1 : 0.81) * (close * (27 + 5 * i) - 5 - 7 * hand)
+      const tip = point && sign < 0 && i === 0 ? point(t) : 0
+      const amount =
+        (k === 1 ? 0.65 : k === 2 ? 1 : 0.81) * (close * (1 - tip) * (27 + 5 * i) - 5 - 7 * hand)
       bone.rotateZ(sign * deg * amount)
       if (k === 1) bone.rotateX(sign * (i - 1.5) * 0.061 * (1 - curl))
     }
   b[side + 'HandThumb1'].rotateY(sign * deg * (17 * curl - 9 * hand))
 }
-function feet(b, t) {
+function feet(b, t, { legs, swapAt }) {
   const [tuck, load, bias] = legs(t)
-  const swap = hold(5.125, 5.505, 8.81, 9.15, t)
+  const swap = swapAt ? swapAt(t) : hold(5.125, 5.505, 8.81, 9.15, t)
   const [late] = legs(t - 0.076)
   const [, , , ankle] = legs(t - 0.056)
   const stance = hold(0.05, 0.48, 14.98, 15.64, t)
@@ -336,9 +339,11 @@ function feet(b, t) {
   return v(x, y, -load * 0.073)
 }
 
-export function pose(b, t) {
+const rime = { line, legs, left, right, elevation, sword: true }
+export function pose(b, t, score = rime) {
+  const { line, elevation } = score
   const [heading, bank, lean, twist, tilt, aimYaw, aimPitch, aimRoll] = line(t)
-  const shift = feet(b, t)
+  const shift = feet(b, t, score)
   const body = quat(0, 0, bank).multiply(quat(0, heading, 0))
   // Pivot the roll about the pelvic girdle. Project the weight over
   // the planted ankle before uncoiling into the next turn.
@@ -367,8 +372,8 @@ export function pose(b, t) {
     part.position.copy(part.parent.worldToLocal(p))
     turn(part, delta)
   }
-  arms(b, t, 1, chest)
-  arms(b, t, -1, chest)
+  arms(b, t, 1, chest, score)
+  arms(b, t, -1, chest, score)
   b.Hips.position.add(offset.divideScalar(queenScale).applyQuaternion(body.clone().invert()))
   b.Root.quaternion.copy(body)
   b.Root.position.set(0, elevation(t) / queenScale, 0)

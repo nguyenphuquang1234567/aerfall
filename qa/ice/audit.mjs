@@ -4,12 +4,12 @@ import assert from 'node:assert/strict'
 import sharp from 'sharp'
 const audit = {}
 for (const mobile of [false, true]) {
-  const { b, p, errors, capture } = await create(mobile, 1280, 720, url + '&difficulty=hard')
+  const { b, p, errors, capture } = await create(mobile, 1280, 720, url)
   const kind = mobile ? 'touch' : 'desktop'
   try {
     const data = (audit[kind] = {})
     data.viewport = await p.evaluate(() => [innerWidth, innerHeight])
-    assert.equal(await p.locator('#hard').isVisible(), false)
+    assert.equal(await p.locator('#hard').isVisible(), true)
     assert.equal(await p.locator('[data-weapon]').count(), 12)
     await capture(kind + '-lobby')
     await p.click('[data-weapon=nightbloom]')
@@ -32,7 +32,7 @@ for (const mobile of [false, true]) {
       muted: qa.sfx.muted,
       bed: qa.sfx.ambience.loop,
     }))
-    assert.deepEqual(data.sound, { clips: 34, context: 'running', muted: false, bed: true })
+    assert.deepEqual(data.sound, { clips: 47, context: 'running', muted: false, bed: true })
     data.actor = await p.evaluate(() => {
       const { g, frame, scene, pipe } = qa,
         f = g.field,

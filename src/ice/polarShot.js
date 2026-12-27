@@ -1,0 +1,105 @@
+import { smooth as s } from '../combat'
+const { sin, cos, min, max, hypot } = Math
+// Only the pickup cuts to the queen. On returning control, hold the input
+// axis and track the middle of the stage instead of chasing the skater.
+export function polarShot(shot, a, g, boss, cam, aspect) {
+  const f = g.field,
+    t = a.t,
+    glass = a.id === 'palace'
+  const small = aspect < 1.12,
+    reduced = cam.reduced,
+    start = a.tells[0]
+  const finish = a.beats.at(-1),
+    far = max(0, hypot(f.x - a.x, f.z - a.z) - 6)
+  const up = s(finish - 1.35, finish - 0.21, t) - s(finish + 0.91, finish + 1.9, t)
+  const rise = glass ? 0 : s(8.27, 9.91, t) - s(14.47, 15.94, t)
+  const reach = (glass ? 13.26 : 12.36) + far * 0.37 + up * 0.9
+  const d = small ? max(reach, min(30, 15 / aspect)) : reach
+  const px = f.x * 0.61 + a.x * 0.39 - f.ox,
+    pz = f.z * 0.61 + a.z * 0.39 - f.oz
+  const base = s(0, 1.04, t) * (1 - s(a.length - 1.45, a.length, t))
+  shot(
+    px + sin(cam.yaw) * d,
+    7.44 + far * 0.34 + 2.74 * up - 1.89 * rise,
+    pz + cos(cam.yaw) * d,
+    px,
+    2.39 - up * 0.83 + 0.71 * rise,
+    pz,
+    small ? 65 : 55,
+    base,
+  )
+  if (reduced) return
+  const h = boss.face
+  const front = (x, y, z, X, Y, Z, fov, k = 1) =>
+    shot(
+      x * a.c + z * a.s,
+      y,
+      z * a.c - x * a.s,
+      X * a.c + Z * a.s,
+      Y,
+      Z * a.c - X * a.s,
+      fov + (small ? 13 : 0),
+      k,
+    )
+  if (t < start) {
+    const enter = s(0, 0.24, t) * (1 - s(start - (glass ? 0.64 : 0.14), start, t))
+    if (glass) {
+      const u = s(0.29, 1.87, t)
+      front(
+        -0.43 - u * 0.85,
+        1.56 + u * 5.44,
+        3.44 + u * 10.69,
+        0,
+        1.29 + u * 1.31,
+        0,
+        36 + u * 15,
+        enter,
+      )
+    } else if (t < 2.34) {
+      const u = s(0.25, 1.59, t),
+        back = s(1.67, 2.34, t)
+      const x = h.x * a.c - h.z * a.s,
+        z = h.z * a.c + h.x * a.s
+      front(
+        x - 0.085 - 0.72 * u - 0.36 * back,
+        h.y + 0.04 - 0.11 * u,
+        z + 0.41 + 1.19 * u + 0.94 * back,
+        x - 0.027 + 0.034 * u,
+        h.y - 0.033 + 0.115 * u - 0.054 * back,
+        z + 0.08 * u,
+        24 + 12 * u + 6 * back,
+        enter,
+      )
+    } else {
+      const arc = s(2.34, 4.19, t),
+        stomp = s(5.05, 5.77, t)
+      front(
+        -0.64 + 0.99 * arc,
+        1.35 - 0.74 * arc,
+        3.05 + 3.04 * arc - 2.41 * stomp,
+        0,
+        1.27 - 0.2 * arc - 0.27 * stomp,
+        0,
+        39 + 3 * arc,
+        enter,
+      )
+    }
+  }
+  // An optional closing portrait, released immediately by player input.
+  if (f.curtainCall) {
+    const w =
+      s(finish + a.finalHold, finish + a.finalHold + 0.7, t) * (1 - s(a.length - 0.47, a.length, t))
+    const detail = glass ? 0 : s(19.28, 20.12, t)
+    const height = boss.root.position.y
+    front(
+      -0.39,
+      (glass ? 4.38 : 3.12) + height - 1.37 * detail,
+      (glass ? 8.67 : 6.22) - 4.65 * detail,
+      0,
+      1.06 + height + 0.97 * detail,
+      0,
+      40 - 5 * detail,
+      w,
+    )
+  }
+}
