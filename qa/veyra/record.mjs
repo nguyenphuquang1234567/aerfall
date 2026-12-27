@@ -1,3 +1,4 @@
+import { dodge } from './dodge.js'
 import fs from 'node:fs'
 import { chromium } from 'playwright'
 const b = await chromium.launch({
@@ -120,6 +121,7 @@ try {
     await key('Enter')
     await page.waitForFunction(() => qa.g.field.state === 'duel')
     await key('Tab')
+    await page.evaluate('window.dodge=' + dodge.toString())
     await page.evaluate(() => {
       const held = new Set()
       const send = (code, down) =>
@@ -157,9 +159,7 @@ try {
         } else if (a?.ultimate && a.fired < a.beats.length) {
           const p = a.marks[a.fired][0]
           if (a.id === 'dirge') {
-            const sign = a.t < 1.94 || a.t >= 5.04 ? 0 : 4.3
-            x = p.x + sign * p.c - f.x
-            z = p.z - sign * p.s - f.z
+            ;[x, z] = window.dodge(f)
           } else if (a.id === 'vespers') {
             const theta = a.yaw + Math.PI / 6 + 0.82 * Math.max(0, Math.min(a.beats[3], a.t) - a.beats[0])
             const radius = a.fired === 4 ? 4.35 : a.fired === 5 ? 9.64 : 8.1

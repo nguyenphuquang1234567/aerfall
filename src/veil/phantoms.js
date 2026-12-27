@@ -5,7 +5,6 @@ import { surface, TAU, sin, cos } from '../mesh'
 import { umbra, facet, totality, displacement, horizon, shear, sundering } from './eclipse'
 import { pavementShards, vaultAttributes, vaultInk, splitFloor, reflectedFire } from './vault'
 import { splinter } from './glass'
-import { ashTime } from './duel'
 import { strokes, brush, contact, etching, shelterCapacity } from './filigree'
 // Tailor the silhouette before adding the fine veins and refractive glints.
 function sail() {
@@ -289,10 +288,9 @@ export function phantoms(effects, pipe, small) {
       brushStroke.start()
       uniforms.activeShelters.value = 0
       const a = f.cast
-      if (a?.ultimate && a.id !== 'vespers') {
+      if (a?.ultimate && a.id !== 'vespers' && a.id !== 'dirge') {
         let i = 0
-        if (a.id === 'dirge') i = +(a.t >= ashTime)
-        else while (i < a.beats.length - 1 && a.t > a.beats[i] + 0.79) i++
+        while (i < a.beats.length - 1 && a.t > a.beats[i] + 0.79) i++
         const list = a.marks[i]
         uniforms.activeShelters.value = list.length
         for (let j = 0; j < list.length; j++) {

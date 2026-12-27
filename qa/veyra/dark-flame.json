@@ -1,0 +1,114 @@
+{
+  "cast": "Dark Flame",
+  "durationSeconds": 18.46,
+  "gate": "Hard / 34%",
+  "impacts": [
+    8.47,
+    9.65,
+    10.77,
+    11.83,
+    12.83,
+    13.77,
+    15.21,
+    16.33
+  ],
+  "browser": "Chrome, Metal, 1280x720 desktop and 844x390 emulated touch",
+  "live": {
+    "live": {
+      "hud": true,
+      "weapon": "Nightbloom",
+      "movement": "automated directional input",
+      "frames": 1106,
+      "meanFps": 59.79,
+      "sfxPlayed": 28,
+      "distinctSfx": 14,
+      "maxCastClockErrorMs": 16.4,
+      "remainingHp": 18640,
+      "gl": 0,
+      "errors": []
+    },
+    "clean": {
+      "hud": false,
+      "weapon": "Nightbloom",
+      "movement": "automated directional input",
+      "frames": 1109,
+      "meanFps": 60,
+      "sfxPlayed": 28,
+      "distinctSfx": 14,
+      "maxCastClockErrorMs": 16.2,
+      "remainingHp": 18640,
+      "gl": 0,
+      "errors": []
+    }
+  },
+  "effects": {
+    "desktop": {
+      "frames": 1107,
+      "samples": 24,
+      "maxStep": 0.0168,
+      "bloom": 1,
+      "reduced": false,
+      "idleCalls": 18,
+      "peakCalls": 28,
+      "peakFx": 7,
+      "peakTriangles": 269314,
+      "contactPointsTested": 25,
+      "resetCalls": 18,
+      "resetFx": 0
+    },
+    "desktop-raw": {
+      "frames": 1107,
+      "samples": 24,
+      "maxStep": 0.0168,
+      "bloom": 0,
+      "reduced": false,
+      "idleCalls": 15,
+      "peakCalls": 25,
+      "peakFx": 7,
+      "peakTriangles": 269311,
+      "contactPointsTested": 25,
+      "resetCalls": 15,
+      "resetFx": 0
+    },
+    "touch": {
+      "frames": 1108,
+      "samples": 24,
+      "maxStep": 0.0168,
+      "bloom": 1,
+      "reduced": true,
+      "idleCalls": 18,
+      "peakCalls": 28,
+      "peakFx": 7,
+      "peakTriangles": 251348,
+      "contactPointsTested": 24,
+      "resetCalls": 18,
+      "resetFx": 0
+    },
+    "touch-raw": {
+      "frames": 1107,
+      "samples": 24,
+      "maxStep": 0.0168,
+      "bloom": 0,
+      "reduced": true,
+      "idleCalls": 15,
+      "peakCalls": 25,
+      "peakFx": 7,
+      "peakTriangles": 251345,
+      "contactPointsTested": 24,
+      "resetCalls": 15,
+      "resetFx": 0
+    }
+  },
+  "motion": {
+    "casts": [
+      "Stolen Steps",
+      "Vespers of Ruin",
+      "Dark Flame"
+    ],
+    "poses": 2191,
+    "verticesTested": 14304,
+    "overlap": {},
+    "maxEdgeElongationMm": 46.72,
+    "darkFlamePeakWristDegreesPer60HzFrame": 5.49
+  }
+}

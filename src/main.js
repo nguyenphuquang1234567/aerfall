@@ -399,6 +399,7 @@ function start(kit) {
               : expedition
                 ? new Expedition(dispatch, kit)
                 : Object.assign(new Combat(dispatch, kit), { immortal: true })
+  if (veil && params.get('opening') === 'dark-flame') game.field.startWithFlame = true
   if (athy && params.get('opening') === 'swan') game.field.startWithSwan = true
   if (world.oneLastBow && params.get('opening') === 'one-last-bow') game.field.startWithBow = true
   if (rooftop && params.get('opening') === 'ink') game.field.startWithAlibi = true

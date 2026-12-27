@@ -6,7 +6,8 @@ import { sorcery } from './sorcery'
 const { max, abs, sin, cos, exp } = Math
 
 function director(boss) {
-  const pos = new T.Vector3(),
+  const gameplay = new T.Vector3(),
+    pos = new T.Vector3(),
     rot = new T.Quaternion()
   return (g, c, cam, a) => {
     const f = g.field,
@@ -118,34 +119,43 @@ function director(boss) {
       c.quaternion.slerp(rot, 1 - weight)
       c.fov = lerp(c.fov, (small ? 82 : 63) + 3 * drop - 4 * show, weight)
     } else if (a?.id === 'dirge') {
-      const t = a.t,
-        age = t - a.beats[1]
-      const weight = smooth(0, 0.84, t) * (1 - smooth(a.length - 1.44, a.length, t))
-      const show = still
-        ? 0
-        : (1 - smooth(0.81, 1.66, t)) *
-          (1 - 0.87 * smooth(6.4, 12, g.x * sin(cam.yaw) + g.z * cos(cam.yaw)))
-      const strike = still ? 0 : smooth(-0.16, 0.19, age) * (1 - smooth(0.42, 1.33, age))
-      const near = smooth(6.1, 13, g.x * sin(cam.yaw) + g.z * cos(cam.yaw))
-      // Centre the court before the five-way lock. Following the player
-      // here can push the opposite flower under the skill buttons.
-      const wide = still
-        ? 1
-        : smooth(0.75, 1.68, t) * (1 - smooth(a.beats[1] - 2.98, a.beats[1] - 1.78, t))
-      const d = lerp(18.8 + 2.7 * near - 5.8 * show + 1.13 * strike, 24, wide)
-      const x = g.x * 0.27 * (1 - wide),
-        z = g.z * 0.27 * (1 - wide)
+      const t = a.t
+      const weight = smooth(0, 0.69, t) * (1 - smooth(16.91, a.length, t))
+      const pull = still ? 1 : smooth(7.09, 7.64, t)
+      const throwBack = smooth(6.81, 7.25, t)
+      const close = smooth(4.64, 6.74, t)
+      const approach = smooth(0.12, 2.76, t)
+      const arch = smooth(2.43, 4.2, t)
+      // A single dolly along the line of play. Return to the player's
+      // camera yaw and frame the entire floor before the first impact.
+      const h = a.yaw - 0.38 * (1 - approach) + 0.083 * sin(t * 1.07)
+      const d = 4.77 - 2.49 * approach + 1.18 * arch - 2.23 * close + 7.73 * throwBack
+      const lead = 0.95 + 0.39 * approach + 0.55 * arch - 0.324 * close - 0.52 * throwBack
+      const altitude = boss.root.position.y
+      const x = sin(h) * d,
+        z = cos(h) * d
+      const y = altitude + 1.06 + 0.85 * (1 - approach) - 0.41 * arch + 0.75 * close - 2.31 * throwBack
+      const near = smooth(5, 13, g.x * sin(cam.yaw) + g.z * cos(cam.yaw))
+      const back = 14.42 + near * 3.84
+      const px = 0.57 * g.x,
+        pz = 0.57 * g.z
       pos.copy(c.position)
       rot.copy(c.quaternion)
-      c.position.set(
-        x + d * sin(cam.yaw),
-        lerp(11.2 - 6.4 * show - 2.6 * strike, 14, wide),
-        z + d * cos(cam.yaw),
-      )
-      c.lookAt(x, lerp(3.39 + 2.73 * show + 1.1 * strike - 1.35 * near, 2.6, wide), z)
+      c.position.set(x, y, z)
+      c.lookAt(0, altitude + lead, 0)
+      if (pull > 0) {
+        const angle = cam.yaw
+        const dst = gameplay.set(px + back * sin(angle), 11.59 + near * 0.91, pz + back * cos(angle))
+        c.position.lerp(dst, pull)
+        c.lookAt(px * pull, lerp(altitude + lead, 3.48 - 1.54 * near, pull), pz * pull)
+      }
       c.position.lerp(pos, 1 - weight)
       c.quaternion.slerp(rot, 1 - weight)
-      c.fov = lerp(c.fov, (small ? 79 : 61) + 4 * strike - 4 * show + 2 * wide, weight)
+      c.fov = lerp(
+        c.fov,
+        lerp((small ? 60 : 42) - 9 * close + 12 * throwBack, small ? 81 : 61, pull),
+        weight,
+      )
     } else if (a?.ultimate) {
       const u = smooth(0, 1.24, a.t) * (1 - smooth(a.length - 1.32, a.length, a.t))
       const eye = a.id === 'witness',
@@ -187,7 +197,7 @@ export function mirrorCourt(scene, assets, effects, pipe) {
   const boss = sorceress(scene, assets.veyra.scene),
     lens = director(boss)
   const stage = court(scene, assets),
-    fx = sorcery(scene, effects, pipe, boss, assets.rig.scene)
+    fx = sorcery(scene, effects, pipe, boss)
   const light = new T.HemisphereLight(0xffeadf, 0x9070c9, 1.75),
     rim = new T.DirectionalLight(0xf7afda, 2.41)
   rim.position.set(-4, 8, -7)

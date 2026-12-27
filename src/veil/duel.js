@@ -68,11 +68,11 @@ const spacing = 0.17,
   segments = 9
 export const imprintTime = spacing * segments
 export const pillarLock = 0.94
-export const shadowLock = 1.94
-// Leave the same 2.44 s to reach shelter after the longer burn.
-export const ashTime = 5.04
-export const infernoTime = ashTime + 2.44
-export const dirgeEnd = infernoTime + 3.1
+// Keep the replay key for the third Hard gate. The cast clock also drives
+// the fingers, the seal, the flight of each lance and the court warnings.
+export const strikes = [8.47, 9.65, 10.77, 11.83, 12.83, 13.77, 15.21, 16.33]
+export const locks = [7.63, 8.55, 9.73, 10.85, 11.91, 12.91, 13.91, 15.48]
+export const dirgeEnd = 18.46
 export const hardSpells = {
   trace: spell('Stolen Steps', 'Lay a trail, then leave it', [2.22, 3.06], 3.92, 2960, 'thorn', [
     [0, 'mercury'],
@@ -108,21 +108,42 @@ export const hardSpells = {
   },
   dirge: {
     ...spell(
-      'Funeral for Two',
-      'Leave the burning lilies',
-      [3.04, infernoTime],
+      'Dark Flame',
+      'Dodge the lances · enter silver, then escape',
+      strikes,
       dirgeEnd,
-      3120,
-      'kindle',
+      1850,
+      'meteor',
       [
-        [0, 'vigil'],
-        [shadowLock, 'double'],
-        [ashTime + 0.23, 'votive'],
-        [dirgeEnd - 1.6, 'ashes'],
+        [0, 'updraft'],
+        [1.78, 'sparks'],
+        [2.96, 'firmament'],
+        [5.47, 'awaken'],
+        [6.91, 'split'],
+        [7.13, 'rubble', 1.12],
+        [7.52, 'landslide'],
+        ...strikes
+          .slice(0, 6)
+          .map((t, i) => [
+            t - 0.31,
+            ['streak', 'breakair', 'sear', 'breakair', 'streak', 'sear'][i],
+            [1, 1.12, 0.94, 0.84, 1.2, 1.16][i],
+          ]),
+        [11.18, 'rubble', 0.78],
+        [13.96, 'awaken', 0.86],
+        [14.87, 'streak', 0.77],
+        [15.45, 'sparks', 1.35],
+        [15.98, 'breakair', 0.78],
+        [16.36, 'rubble'],
+        [16.79, 'embers'],
       ],
       true,
     ),
-    finalPower: 6120,
+    tells: locks,
+    hits: ['meteor', 'quarry', 'meteor', 'quarry', 'meteor', 'quarry', 'split', 'collapse'],
+    powers: [1690, 1760, 1910, 1980, 2090, 2170, 3970, 4710],
+    rates: [1.07, 1.11, 0.93, 0.96, 1.18, 0.86, 0.84, 1],
+    forces: [0.46, 0.53, 0.56, 0.59, 0.62, 0.68, 0.97, 1.16],
   },
 }
 const library = { ...spells, ...hardSpells }
@@ -200,23 +221,49 @@ function crossMirror(f, a, g) {
   a.marks[1][0] = footprint(0, a.x, a.z, yaw, 1.4, 28)
   cue(g, 'mirror', 0.67, 1.42)
 }
-// The two central pyres follow Liora and her shadow. The other three
-// cover the flanks at a fixed radius, leaving gaps along both exit routes.
-const flanks = [PI / 2, -PI / 3, (-2 * PI) / 3]
-function followShadow(a, f) {
-  const x = f.x - a.x,
-    z = f.z - a.z
-  const distance = hypot(x, z)
-  const yaw = distance > 0.001 ? atan2(x, z) : a.yaw
-  const radius = max(3.88, min(10.1, distance))
-  for (let j = 0; j < a.marks[0].length; j++) {
-    const p = a.marks[0][j]
-    const r = j === 0 ? radius : j === 1 ? -radius : 9.7
-    p.yaw = j < 2 ? yaw : yaw + a.side * flanks[j - 2]
-    p.s = sin(p.yaw)
-    p.c = cos(p.yaw)
-    p.x = a.x + r * p.s
-    p.z = a.z + r * p.c
+// Catch both the current position and the tangent of an attempted escape.
+// All targets are immutable once the player sees them, including at the rim.
+function lance(f, a, g, i) {
+  const list = a.marks[i]
+  if (i >= 6) {
+    // Fuse the last two primary impacts into one shelter. The same scar
+    // changes polarity on the eighth beat and burns outwards.
+    const p = a.marks[4][0],
+      q = a.marks[5][0]
+    const dx = q.x - p.x,
+      dz = q.z - p.z
+    list.push(
+      footprint(
+        4,
+        (p.x + q.x) / 2,
+        (p.z + q.z) / 2,
+        atan2(dx, dz),
+        i === 6 ? 1.82 : 3.71,
+        hypot(dx, dz) * 0.5,
+      ),
+    )
+    a.invert[i] = i === 6
+    return
+  }
+  const yaw = atan2(f.x - a.x, f.z - a.z)
+  const bank = a.side * (i % 2 ? 1 : -1)
+  const heading = hypot(g.vx, g.vz) > 1.1 ? atan2(g.vx, g.vz) : yaw + bank * PI * 0.5
+  const plant = (x, z, r) => {
+    const k = min(1, 13.04 / max(0.01, hypot(x, z)))
+    x *= k
+    z *= k
+    if (list.some((p) => hypot(p.x - x, p.z - z) < 1.82)) return
+    list.push(footprint(4, x, z, heading, r, 0))
+  }
+  plant(f.x, f.z, i < 2 ? 2.87 : 3.08)
+  // Force a change of direction instead of rewarding a held strafe.
+  const gap = 5.86 - i * 0.25
+  plant(f.x + gap * sin(heading), f.z + gap * cos(heading), 2.58)
+  const flank = heading + bank * (i % 3 === 2 ? 1.34 : 1.87)
+  plant(f.x + 4.28 * sin(flank), f.z + 4.28 * cos(flank), 2.47)
+  if (i >= 2) {
+    const prev = a.marks[i - 1][0]
+    plant(prev.x, prev.z, 2.51)
   }
 }
 function lock(f, a, i) {
@@ -245,16 +292,6 @@ function lock(f, a, i) {
       parts.push(footprint(0, f.x, f.z, aim + 0.58, 1.72, 28))
       parts.push(footprint(0, f.x, f.z, aim - 0.58, 1.72, 28))
       parts.push(footprint(4, a.lastX, a.lastZ, 0, 3.6, 0))
-    }
-  }
-  if (id === 'dirge') {
-    if (!i) {
-      for (let j = 0; j < 2 + flanks.length; j++) place(0, 0, 3.52, 0, 0, 5)
-      followShadow(a, f)
-    } else {
-      // Only the original pair leaves silver ash. Keep their exact lock.
-      parts.push(a.marks[0][0], a.marks[0][1])
-      a.invert[i] = true
     }
   }
   if (id === 'vespers') {
@@ -318,19 +355,35 @@ class Palace extends Theatre {
     [5.19, 'v_flutter', 0.61],
     [6.91, 'v_shard', 0.4],
   ]
+  begin(g) {
+    if (g.hard && this.startWithFlame) {
+      this.phase = 2
+      this.encore = true
+      g.hp = g.gateHP
+      this.hpGate = true
+      this.idle = 0
+    }
+    super.begin(g)
+  }
+  get cueing() {
+    return this.cast?.id === 'dirge' && this.cast.t < locks[0]
+  }
+  get airborne() {
+    return this.cast?.id === 'dirge' && this.cast.t > 0.65 && this.cast.t < 17.4
+  }
   get shelter() {
     const a = this.cast
-    if (a?.id === 'dirge') return a.t >= ashTime && !danger(a, 1, this.x, this.z)
+    if (a?.id === 'dirge') return a.fired === 6 && a.marks[6].length > 0 && !danger(a, 6, this.x, this.z)
     if (a?.id === 'seam') return !!a.reflected
     return a?.id === 'witness' && !danger(a, 0, this.x, this.z)
   }
   get hint() {
     const a = this.cast
     if (a?.id === 'dirge') {
-      if (a.t < shadowLock) return 'Your shadow follows'
-      if (!a.fired) return 'Move out of red!'
-      if (a.t < ashTime) return 'Wait for the silver lilies'
-      return this.shelter ? 'Stay in the ashes' : 'Get inside a silver lily!'
+      if (a.fired === 8) return 'The sky clears'
+      if (a.fired === 7) return 'Leave the burning scar!'
+      if (a.fired === 6) return this.shelter ? 'Hold until the flash' : 'Run into the silver scar!'
+      return 'Break your stride · dodge ' + (a.fired + 1) + '/6'
     }
     if (a?.id === 'seam' && a.fired)
       return a.reflected
@@ -400,8 +453,10 @@ class Palace extends Theatre {
       fired: 0,
     })
     if (id === 'seam') a.hard = g.hard
-    for (let j = 0; j < b.beats.length; j++)
-      if (!j || (id !== 'hex' && id !== 'trace' && id !== 'seam')) lock(this, a, j)
+    if (id === 'dirge') a.locked = 0
+    else
+      for (let j = 0; j < b.beats.length; j++)
+        if (!j || (id !== 'hex' && id !== 'trace' && id !== 'seam')) lock(this, a, j)
     if (id === 'trace') this.nextExtra = this.serial + 3
     if (b.ultimate) {
       if (id === 'vespers') {
@@ -481,7 +536,9 @@ class Palace extends Theatre {
     const a = this.cast,
       prev = a.t
     a.t += dt
-    if (a.id === 'dirge' && prev < shadowLock) followShadow(a, this)
+    if (a.id === 'dirge') {
+      while (a.locked < locks.length && a.t >= locks[a.locked]) lance(this, a, g, a.locked++)
+    }
     if (a.id === 'trace' && prev < imprintTime) capture(a, this, prev)
     if (a.id === 'trace' && prev < 2.1 && a.t >= 2.1) lock(this, a, 1)
     if (a.id === 'vespers' && a.fired > 0 && a.fired <= 3 && prev < a.beats[a.fired] - pillarLock) {
@@ -510,10 +567,7 @@ class Palace extends Theatre {
         a.rates?.[i] ?? [1, 1.13, 0.79][i],
         a.id === 'vespers' && (i === 0 || i > 3) ? 0 : i % 2 ? 0.21 : -0.21,
       )
-      if (a.id === 'dirge') {
-        cue(g, i ? 'inferno' : 'lilies', i ? 0.94 : 0.81)
-        a.burnAt = a.beats[i] + 0.5
-      } else if (a.ultimate && a.id !== 'vespers') cue(g, 'shard', 0.56, 0.67 + i * 0.2)
+      if (a.ultimate && a.id !== 'vespers' && a.id !== 'dirge') cue(g, 'shard', 0.56, 0.67 + i * 0.2)
       if (danger(a, i, this.x, this.z))
         this.wound(
           g,
@@ -521,18 +575,6 @@ class Palace extends Theatre {
           a.id !== 'witness' && a.id !== 'vespers' && a.id !== 'dirge',
         )
       if (!this.life) return
-    }
-    if (a.id === 'dirge' && a.fired) {
-      const i = a.fired - 1,
-        burnEnd = i ? dirgeEnd - 0.55 : ashTime,
-        burnPower = i ? 620 : 460
-      while (a.burnAt <= a.t && a.burnAt < burnEnd) {
-        a.burnAt += 0.5
-        if (danger(a, i, this.x, this.z)) {
-          this.wound(g, burnPower, false)
-          if (!this.life) return
-        }
-      }
     }
     if (a.t >= a.length) {
       this.cast = null

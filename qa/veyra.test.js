@@ -1,15 +1,7 @@
+import { dodge } from './veyra/dodge.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import {
-  Veil,
-  danger,
-  spells,
-  hardSpells,
-  imprintTime,
-  pillarLock,
-  shadowLock,
-  ashTime,
-} from '../src/veil/duel.js'
+import { Veil, danger, spells, hardSpells, imprintTime, pillarLock, locks } from '../src/veil/duel.js'
 import { kits } from '../src/combat.js'
 import { maxLife, rim } from '../src/rift/duel.js'
 function duel(kit, emit = () => {}, hard = false) {
@@ -140,9 +132,7 @@ for (const hard of [false, true])
         if (a?.ultimate && a.fired < a.beats.length) {
           const p = a.marks[a.fired][0]
           if (a.id === 'dirge') {
-            const sign = a.t < shadowLock || a.t >= ashTime ? 0 : 4.3
-            x = p.x + sign * p.c - f.x
-            z = p.z - sign * p.s - f.z
+            ;[x, z] = dodge(f)
           } else if (a.id === 'vespers') {
             ;[x, z] = escapeVespers(a, f)
           } else if (a.id === 'witness') {
@@ -154,6 +144,11 @@ for (const hard of [false, true])
             z = -p.s * u + 3.9 * p.c - f.z
           }
           stop = 0.16
+        } else if (a?.id === 'trace' && a.t < 2.1) {
+          // Run off Veyra's recorded path before the mirrored cross.
+          x = g.z - 0.42 * g.x
+          z = -g.x - 0.42 * g.z
+          stop = 0.1
         } else if (!f.flightPlan && !f.hpGate) {
           const dt = a?.beats[a.fired] - a?.t
           if (!a?.ultimate && !g.cd.dash && dt > 0 && dt < 0.135) g.press('dash')
@@ -405,155 +400,158 @@ test('The silver return only arms on a clean dodge and expires on the second cut
   }
 })
 
-test('Five distinct pyres ignite once each. Only the original pair leaves shelter', () => {
-  for (const distance of [1.26, 4.85, 8, rim]) {
-    for (let i = 0; i < 5; i++) {
-      const hits = []
-      const g = duel(
-        'viridia',
-        (e, n) => {
-          if (e === 'wound') hits.push(n)
-        },
-        true,
-      )
-      const f = g.field
-      f.ox = f.oz = 0
-      f.serial = i % 2
-      f.x = distance * Math.sin(i * 1.7)
-      f.z = distance * Math.cos(i * 1.7)
-      f.conduct(g, 'dirge')
-      const a = f.cast,
-        [first, second] = a.marks
-      while (a.t < 2) f.step(g, 1 / 60)
-      assert.equal(first.length, 5)
-      assert.deepEqual(second, first.slice(0, 2))
-      const p = first[i]
-      assert.ok(Math.hypot(p.x, p.z) + p.w <= 13.73)
-      for (const q of first) if (q !== p) assert.ok(Math.hypot(p.x - q.x, p.z - q.z) > p.w + q.w)
-      assert.ok(danger(a, 0, p.x, p.z))
-      assert.equal(danger(a, 1, p.x, p.z), i >= 2)
-      f.x = p.x
-      f.z = p.z
-      while (f.cast) f.step(g, 1 / 60)
-      assert.deepEqual(
-        hits,
-        i < 2 ? [4056, 598, 598, 598] : [4056, 598, 598, 598, 7956, 806, 806, 806, 806, 806],
-      )
-      assert.equal(f.open, 0)
-    }
-  }
-})
-
-test('Long fire remains visual after each impact and allows a full run back to silver', () => {
-  const hits = []
-  const g = duel(
-    'viridia',
-    (event, n) => {
-      if (event === 'wound') hits.push(n)
-    },
-    true,
-  )
-  const f = g.field
-  f.ox = f.oz = f.x = 0
-  f.z = 7
+test('Dark Flame holds the player during the portrait, then locks each volley only once', () => {
+  const g = duel('viridia', undefined, true),
+    f = g.field
+  f.move(g, 0, 0)
   f.conduct(g, 'dirge')
   const a = f.cast
-  assert.deepEqual(a.beats, [3.04, 7.48])
-  assert.ok(Math.abs(a.beats[1] - ashTime - 2.44) < 1e-6)
-  while (f.cast) {
-    f.step(g, 1 / 60)
-    if (a.t > 3.1 && a.t < ashTime) assert.equal(f.shelter, false)
-    if (a.t >= ashTime && a.t < 6.7) assert.equal(f.shelter, true)
-    if (a.t >= 6.7) f.x = 5
-  }
-  assert.deepEqual(hits, [4056, 598, 598, 598, 7956, 806, 806, 806, 806, 806])
-  assert.equal(f.open, 0)
-})
-
-test('Funeral for Two burns only the player, with independent hits and no reversal or dash reward', () => {
-  for (const hz of [20, 60, 144]) {
-    for (let hits = 0; hits < 4; hits++) {
-      const hurt = []
-      const g = duel(
-        'nightbloom',
-        (e, n) => {
-          if (e === 'wound') hurt.push(n)
-        },
-        true,
-      )
-      const f = g.field
-      f.ox = f.oz = 0
-      f.x = 7
-      f.z = 0
-      f.conduct(g, 'dirge')
-      const a = f.cast,
-        hp = g.hp,
-        guard = f.poise
-      const [near, far] = a.marks[0]
-      assert.equal(near.x, 7)
-      f.x = 0
-      f.z = 8
-      while (a.t < 2) f.step(g, 1 / hz)
-      assert.equal(near.z, 8)
-      assert.equal(far.z, -8)
-      assert.equal(a.marks[1][0], near)
-      assert.equal(a.marks[1][1], far)
-      const locked = JSON.stringify(a.marks)
-      const dodge = f.dodge
-      g.action = { id: 'dash', t: 0.05 }
-      while (f.cast) {
-        f.x = 0
-        f.z = a.t >= ashTime ? (hits & 2 ? 1 : far.z) : hits & 1 ? near.z : 1
-        f.step(g, 1 / hz)
+  const entry = [g.x, g.z]
+  assert.ok(f.cueing)
+  while (f.cueing) g.tick(1 / 60, 1, 0)
+  assert.deepEqual([g.x, g.z], entry)
+  const frozen = []
+  while (f.cast === a) {
+    for (let j = 0; j < a.marks.length; j++) {
+      assert.equal(a.marks[j].length > 0, a.t >= locks[j])
+      if (a.marks[j].length) {
+        frozen[j] ??= JSON.stringify(a.marks[j])
+        assert.equal(JSON.stringify(a.marks[j]), frozen[j])
       }
-      const expected = []
-      if (hits & 1) expected.push(4056, 598, 598, 598)
-      if (hits & 2) expected.push(7956, 806, 806, 806, 806, 806)
-      assert.deepEqual(hurt, expected)
-      assert.equal(f.life, 18640 - hurt.reduce((l, r) => l + r, 0))
-      assert.equal(f.dodge, dodge)
-      assert.equal(g.hp, hp)
-      assert.equal(f.poise, guard)
-      assert.equal(f.open, 0)
-      assert.ok(!a.returned && !a.reflected)
-      assert.equal(JSON.stringify(a.marks), locked)
     }
+    g.tick(1 / 60, 1, 0)
   }
+  assert.equal(a.fired, 8)
+  assert.equal(frozen.length, 8)
+  assert.equal(f.cueing, false)
+  assert.equal(f.airborne, false)
 })
 
-test('Last Hard gate and repeat use the same pyres. Running out and back works from the rim', () => {
-  for (const hz of [20, 60, 144]) {
-    const g = duel('viridia', () => {}, true),
+test('Dark Flame catches a held strafe and makes the last two craters switch sides', () => {
+  for (const side of [-1, 1]) {
+    const g = duel('viridia', undefined, true),
       f = g.field
-    f.phase = 2
-    f.encore = true
-    f.idle = f.ox = f.oz = 0
-    g.hp = g.gateHP
+    f.move(g, 0, 0)
     g.x = 0
-    g.z = rim
+    g.z = 7
     f.resolve(g)
-    g.tick(1 / hz)
+    f.conduct(g, 'dirge')
     const a = f.cast
-    assert.equal(a.id, 'dirge')
-    assert.ok(danger(a, 0, f.x, f.z))
+    while (a.fired < 6 && f.cast === a)
+      g.tick(1 / 60, (side * g.z) / (g.distance || 1), (-side * g.x) / (g.distance || 1))
+    assert.ok(f.life < 18640)
     while (f.cast === a) {
-      if (a.t < 2.03) {
-        g.tick(1 / hz)
-        continue
-      }
-      const p = a.marks[0][0],
-        x = p.x + (a.t < ashTime + 0.07 ? 4.62 : 0) - f.x,
-        z = p.z - f.z
-      const r = Math.hypot(x, z)
-      if (r < 0.19) g.tick(1 / hz)
-      else g.tick(1 / hz, x / r, z / r)
+      const [x, z] = dodge(f),
+        len = Math.hypot(x, z)
+      g.tick(1 / 60, len > 0.17 ? x / len : 0, len > 0.17 ? z / len : 0)
     }
-    assert.equal(f.life, 18640)
-    assert.equal(f.open, 0)
-    f.nextExtra = 100
-    f.index = 8
-    f.idle = 0
-    g.tick(1 / hz)
-    assert.equal(f.cast?.id ?? f.flightPlan?.id, 'dirge')
+    assert.equal(a.fired, 8)
+    const p = a.marks[6][0],
+      q = a.marks[7][0]
+    assert.ok(p.d > 0)
+    for (const pos of [a.marks[4][0], a.marks[5][0], p]) {
+      assert.equal(danger(a, 6, pos.x, pos.z), false)
+      assert.equal(danger(a, 7, pos.x, pos.z), true)
+    }
+    for (const sign of [-1, 1]) {
+      for (const [i, m] of [
+        [6, p],
+        [7, q],
+      ]) {
+        for (const off of [-0.01, 0.01]) {
+          const d = sign * (m.w + off)
+          assert.equal(danger(a, i, p.x + d * p.c, p.z - d * p.s), i === 6 ? off > 0 : off < 0)
+        }
+      }
+    }
+  }
+})
+
+test('Dark Flame counts overlaps once and gives no dash, healing or reversal reward', () => {
+  const hits = []
+  const g = duel(
+      'viridia',
+      (type, p) => {
+        if (type === 'wound') hits.push(p)
+      },
+      true,
+    ),
+    f = g.field
+  f.move(g, 0, 0)
+  f.conduct(g, 'dirge')
+  const a = f.cast,
+    hp = g.hp,
+    guard = f.poise,
+    dodgeAt = f.dodge
+  g.action = { id: 'dash', t: 0.1 }
+  while (f.cast === a) {
+    const i = a.fired,
+      p = a.marks[i]?.[0]
+    if (p) {
+      f.x = p.x + (i === 6 ? 5 * p.c : 0)
+      f.z = p.z - (i === 6 ? 5 * p.s : 0)
+    }
+    if (i === 6) f.life = 18640
+    f.step(g, 1 / 60)
+  }
+  assert.deepEqual(
+    hits,
+    a.powers.map((n) => Math.round(n * 1.3)),
+  )
+  assert.equal(f.dodge, dodgeAt)
+  assert.equal(g.hp, hp)
+  assert.equal(f.poise, guard)
+  assert.equal(f.open, 0)
+  assert.equal(f.cast, null)
+})
+
+test('All kits can clear the third Hard gate on foot from either side, centre or rim', () => {
+  for (const hz of [20, 60, 144])
+    for (const kit of kits)
+      for (const distance of [1.26, 7, rim])
+        for (const sign of [-1, 1]) {
+          const g = duel(kit, undefined, true),
+            f = g.field
+          f.phase = 2
+          f.encore = true
+          f.idle = f.ox = f.oz = 0
+          f.serial = sign > 0 ? 0 : 1
+          g.hp = g.gateHP
+          g.x = distance * Math.sin(sign * 1.41)
+          g.z = distance * Math.cos(sign * 1.41)
+          f.resolve(g)
+          g.tick(1 / hz)
+          const a = f.cast
+          assert.equal(a.id, 'dirge')
+          let sheltered = false
+          while (f.cast === a) {
+            const [x, z] = dodge(f),
+              r = Math.hypot(x, z)
+            if (r < 0.17) g.tick(1 / hz)
+            else g.tick(1 / hz, x / r, z / r)
+            assert.equal(f.life, 18640, JSON.stringify({ kit, hz, sign, distance, beat: a.fired }))
+            if (f.shelter) sheltered = true
+          }
+          assert.ok(sheltered)
+          assert.equal(f.open, 0)
+          f.nextExtra = 100
+          f.index = 8
+          f.idle = 0
+          g.tick(1 / hz)
+          assert.equal(f.cast?.id ?? f.flightPlan?.id, 'dirge')
+        }
+})
+
+test('The Dark Flame practice link enters the Hard gate only', () => {
+  for (const hard of [false, true]) {
+    const g = new Veil(() => {}, 'nightbloom')
+    g.setHard(hard)
+    const f = g.field
+    f.startWithFlame = true
+    f.begin(g)
+    assert.equal(f.phase, hard ? 2 : 1)
+    assert.equal(g.hp, hard ? g.gateHP : g.maxLife)
+    for (let i = 0; i < 150 && !f.cast; i++) g.tick(1 / 60)
+    assert.equal(f.cast?.id, hard ? 'dirge' : 'hex')
   }
 })

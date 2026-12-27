@@ -1,3 +1,4 @@
+import { rooftops } from './rooftops'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { mesh, rng, V, sin, cos, TAU } from '../mesh'
@@ -6,7 +7,7 @@ import { marquetry } from './inlay'
 import { splinter } from './glass'
 const sky = `
 uniform sampler2D mist;
-uniform float time,dark,impact,totality;
+uniform float time,dark,impact,totality,twilight;
 uniform vec3 magic;
 float cloud(vec2 p){
  float v=0.,w=.58;
@@ -41,6 +42,22 @@ vec3 heavens(vec3 ray){
  sky+=flare*(1.39+impact)*exp(-230.*edge);
  sky+=magic*(.23+.4*haze)*exp(-3.*abs(rd.y));
  sky*=mix(vec3(1.),vec3(.028,.038,.078),totality);
+ if(twilight>.001){
+   vec2 p=rd.xz/(abs(rd.y+.12)+.43);
+   float tangle=cloud(.029*p-vec2(time*.004,0.));
+   float f=cloud(.062*p+.008*tangle+vec2(.34,time*.002));
+   f=.66*tangle+.34*f;
+   float bands=smoothstep(.38,.72,f);
+   float horizon=exp(-3.32*abs(rd.y-.038));
+   vec3 dusk=mix(vec3(.032,.024,.15),vec3(1.61,.31,.093),horizon*horizon);
+   vec3 fire=mix(vec3(.083,.045,.184),vec3(1.5,.43,.18),horizon);
+   dusk=mix(dusk,fire*(.73+.45*bands),smoothstep(.28,.54,f));
+   dusk=mix(dusk,vec3(.042,.043,.128)*(.76+.64*f),smoothstep(.51,.63,f));
+   dusk+=vec3(.94,.36,.17)*exp(-47.*abs(f-.501))*horizon*horizon;
+   dusk+=vec3(.081,.034,.24)*bands*(.45+impact);
+   dusk=mix(dusk,vec3(.032,.035,.14)+.19*bands*vec3(.53,.28,.78),smoothstep(.05,.51,rd.y));
+   sky=mix(sky,dusk*(1.-.72*totality),twilight);
+ }
  return mix(sky,vec3(.06,.013,.11),smoothstep(.0,.4,-rd.y));
 }`
 const vert = `varying vec3 p,world;
@@ -357,7 +374,8 @@ function courtyard(stage) {
       )
     }
   }
-  batch(1, lit).setMatrixAt(0, new T.Matrix4())
+  const skyline = batch(1, lit)
+  skyline.setMatrixAt(0, new T.Matrix4())
   profile(
     0,
     0,
@@ -386,7 +404,7 @@ function courtyard(stage) {
       160,
     )
   batch(1, lit).setMatrixAt(0, new T.Matrix4())
-  return lit
+  return { lit, bays, skyline }
 }
 export function court(scene, assets) {
   const random = rng(99),
@@ -408,6 +426,7 @@ export function court(scene, assets) {
   const u = {
     mist: { value: tex },
     stone: { value: stone },
+    twilight: { value: 0 },
     time: { value: 0 },
     impact: { value: 0 },
     magic: { value: new T.Color(0) },
@@ -418,6 +437,7 @@ export function court(scene, assets) {
     hero: { value: new T.Vector2() },
     boss: { value: new T.Vector2() },
   }
+  const districts = rooftops(stage, u)
   const dome = mesh(
     new T.SphereGeometry(119, 60, 36),
     new T.ShaderMaterial({
@@ -439,7 +459,7 @@ export function court(scene, assets) {
     new T.ShaderMaterial({ vertexShader: vert, fragmentShader: pavement, uniforms: u }),
     stage,
   )
-  const architecture = courtyard(stage)
+  const { lit: architecture, bays, skyline } = courtyard(stage)
   scene.fog = new T.FogExp2(0xd17992, 0.023)
   const debris = new T.InstancedMesh(
     splinter(),
@@ -458,6 +478,7 @@ export function court(scene, assets) {
     const f = g.field,
       t = f.clock
     stage.position.set(-f.ox, 0, -f.oz)
+    districts(f.cast)
     dome.position.copy(c.position)
     u.hero.value.set(f.x, f.z)
     u.boss.value.set(f.ox, f.oz)
@@ -482,17 +503,23 @@ export function court(scene, assets) {
     let funeral = 0
     if (dirge) {
       const a = f.cast
-      funeral = 0.47 * smooth(0.15, 1.5, a.t) * (1 - smooth(a.length - 1.74, a.length - 0.33, a.t))
+      funeral = 0.36 * smooth(3.15, 6.94, a.t) * (1 - smooth(a.length - 1.74, a.length - 0.33, a.t))
       for (const beat of a.beats) {
         const age = a.t - beat
-        funeral += 0.47 * smooth(-0.24, -0.06, age) * (1 - smooth(0.11, 0.84, age))
+        funeral += 0.29 * smooth(-0.24, -0.06, age) * (1 - smooth(0.11, 0.84, age))
       }
     }
     const eclipse = (occlusion + funeral) * (reduced ? 0.64 : 1)
+    u.twilight.value = dirge ? smooth(0.08, 1.12, f.cast.t) * (1 - smooth(16.89, 18.36, f.cast.t)) : 0
+    // Raise the dais out of the arcade. The arena plane and its marks
+    // remain in palace coordinates through the entire camera move.
+    const lift = dirge ? smooth(0.22, 2.24, f.cast.t) * (1 - smooth(16.75, 18.44, f.cast.t)) : 0
+    bays.position.y = -19.8 * lift
+    skyline.position.y = -24 * lift
     u.totality.value = eclipse
     architecture.color.setRGB(1 - 0.84 * eclipse, 1 - 0.83 * eclipse, 1 - 0.68 * eclipse)
     u.magic.value
-      .setHex(dirge ? 0xd50939 : eye ? 0xff4a05 : vespers ? 0xe42963 : 0x4825cc)
+      .setHex(dirge ? 0x9330ff : eye ? 0xff4a05 : vespers ? 0xe42963 : 0x4825cc)
       .multiplyScalar(dark * (impact + 0.19))
     u.altitude.value = alt
     scene.fog.color.setRGB(
@@ -517,6 +544,7 @@ export function court(scene, assets) {
             : (i * 2.198 + t * 0.37) % 9,
           cos(a) * d,
         )
+        if (dirge && b) pose.position.y -= 4.9 * lift
         if (b && pose.position.distanceToSquared(c.position) < 144) pose.scale.setScalar(0.0001)
         pose.rotation.set(0.47 * sin(i * 18 + t * 0.61), a + t * 0.73, 0.45 * cos(3 * i + t * 0.46))
         pose.updateMatrix()

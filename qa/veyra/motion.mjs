@@ -1,3 +1,4 @@
+import { dodge } from './dodge.js'
 import { chromium } from 'playwright'
 import fs from 'node:fs'
 const hard = process.argv.includes('--hard')
@@ -12,8 +13,13 @@ try {
   p.on('request', (r) => {
     if (/\/(assets\/yozora\.glb|sfx\/y_[^/]+\.wav)(\?|$)/.test(r.url())) unwanted.push(r.url())
   })
-  await p.goto('http://127.0.0.1:5177/?mode=veyra&style=yozora' + (hard ? '&difficulty=hard' : ''))
+  await p.goto(
+    (process.env.VEYRA_URL || 'http://127.0.0.1:5177/?mode=veyra') +
+      '&style=yozora' +
+      (hard ? '&difficulty=hard' : ''),
+  )
   await p.waitForFunction(() => window.qa && !document.querySelector('#load'))
+  await p.evaluate('window.dodge=' + dodge.toString())
   const sample = await p.evaluate(
     async ({ interrupts, seam }) => {
       await qa.sfx.ready
@@ -84,6 +90,12 @@ try {
         else if (id === 'broken') f.open = 2.75
         else if (id === 'defeat') f.end(g, true)
         else if (!['intro', 'turn', 'idle'].includes(id)) f.conduct(g, id)
+        qa.input.read = () => {
+          if (f.cast?.id !== 'dirge') return [0, 0]
+          const [x, z] = window.dodge(f),
+            d = Math.hypot(x, z)
+          return d > 0.17 ? [x / d, z / d] : [0, 0]
+        }
         const label = result ? [id, result, fraction].join('-') : id
         if (result) {
           f.phase = 3

@@ -1,3 +1,4 @@
+import { dodge } from './dodge.js'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -10,7 +11,7 @@ const seam = process.argv.includes('--seam')
 const eclipse = process.argv.includes('--eclipse')
 const trio = process.argv.includes('--trio')
 const dir = dirge
-  ? 'work/record/veyra/dirge/qa/'
+  ? 'work/record/veyra/dark-flame/qa/'
   : hard
     ? 'work/record/veyra/oracle/' + (trio ? 'trio/' : 'qa/')
     : seam
@@ -33,8 +34,11 @@ const run = async (touch, raw) => {
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text().slice(0, 500))
   })
-  await page.goto('http://127.0.0.1:5177/?mode=veyra' + (hard ? '&difficulty=hard' : ''))
+  await page.goto(
+    (process.env.VEYRA_URL || 'http://127.0.0.1:5177/?mode=veyra') + (hard ? '&difficulty=hard' : ''),
+  )
   await page.waitForFunction(() => window.qa && !document.querySelector('#load'))
+  if (dirge) await page.evaluate('window.dodge=' + dodge.toString())
   const result = await page.evaluate(
     async ({ raw, touch, eclipse, hard, seam, trio, dirge }) => {
       const { state, pipe, cam, effects } = qa
@@ -73,13 +77,12 @@ const run = async (touch, raw) => {
       const fronts = layers.find((o) => o.name.endsWith('.FACET'))
       const vault = layers.find((o) => o.name.endsWith('.VAULT'))
       const count = (key) => layers.find((o) => o.name.endsWith('.' + key))?.count
-      const funeral = effects.getObjectByName('Funeral for Two')
-      const fire = layers.find((o) => o.name.endsWith('.Pyre'))
-      const seenFlowers = new Set()
-      const lingering = new Set()
-      const roots = new Map()
-      let seaTail = 0
-      let seaCount = 0
+      const storm = effects.getObjectByName('Dark Flame')
+      const beams = storm.getObjectByName('Dark Flame · lances')
+      const city = qa.scene.getObjectByName('Dark Flame · rooftops')
+      const struck = new Set()
+      let contacts = 0
+      const maxBatches = {}
       const ids = dirge
         ? ['dirge']
         : trio
@@ -104,14 +107,22 @@ const run = async (touch, raw) => {
         f.resolve(g)
         if (touch) cam.orbit(-69, 0)
         await next()
+        if (dirge) {
+          qa.input.read = () => {
+            if (f.cast?.id !== 'dirge') return [0, 0]
+            const [x, z] = window.dodge(f),
+              d = Math.hypot(x, z)
+            return d > 0.17 ? [x / d, z / d] : [0, 0]
+          }
+        }
         f.conduct(g, id)
         const a = f.cast,
           first = a.beats[0],
           last = a.beats.at(-1)
         const capture = dirge
           ? [
-              0.72, 1.38, 1.97, 2.79, 3.07, 3.24, 3.85, 4.38, 4.82, 5.25, 6.45, 7.41, 7.52, 7.77, 8.38,
-              8.9, 9.35, 9.74, 10.14, 10.5,
+              0.88, 1.76, 2.48, 3.76, 4.78, 5.67, 6.68, 7.26, 7.57, 8.42, 8.64, 9.59, 10.91, 11.86, 12.97,
+              13.76, 14.33, 15.08, 15.39, 15.83, 16.29, 16.51, 17.22, 18.15,
             ]
           : (seam || trio) && id === 'seam'
             ? [0.78, 1.08, 1.23, 1.39, 1.91, 2.15, 2.36, 2.68]
@@ -144,81 +155,69 @@ const run = async (touch, raw) => {
             g.z = p.z - p.s * r - f.oz
           }
           if (dirge && f.cast === a) {
-            if (!funeral.visible || church.visible)
-              throw Error('unexpected summon at ' + a.t + ' ' + [funeral.visible, church.visible])
-            const p = a.marks[0][0]
-            if (!touch && a.t > 2.01)
-              g.x = p.x + Math.min(4.7, 6.6 * Math.max(0, Math.min(a.t - 2.01, 5.8 - a.t)))
-            if (a.t > 0.35 && a.t < last + 1.8 && Math.abs(a.t - 5.04) > 0.07) {
-              const floor = marks.find((m) => m.visible)
-              if (!floor) throw Error('missing lily at ' + a.t)
-              const u = floor.material.uniforms
-              const beat = +(a.t >= 5.04)
-              const expected = beat ? 2 : 5
-              const fx = fire.material.uniforms
-              if (
-                u.count.value !== expected ||
-                fx.activeShelters.value !== expected ||
-                u.inverseMark.value !== beat
+            if (!storm.visible || !city.visible || church.visible) throw Error('unexpected scenery')
+            for (const child of storm.children) {
+              const geo = child.geometry
+              if (!child.visible || !geo.isInstancedBufferGeometry) continue
+              if (geo.instanceCount >= geo.attributes.at.count)
+                throw Error('saturated ' + child.name + ' at ' + a.t)
+              maxBatches[child.name] = Math.max(maxBatches[child.name] || 0, geo.instanceCount)
+            }
+            for (let i = 0; i < a.beats.length; i++) {
+              const dt = a.t - a.beats[i]
+              if (dt < -0.56 || dt > 0.064) continue
+              const mark = marks.find(
+                (m) =>
+                  m.visible &&
+                  m.material.uniforms.flame.value &&
+                  Math.abs(m.material.uniforms.age.value - dt) < 0.0001,
               )
-                throw Error('wrong flower count or polarity')
-              for (let i = 0; i < expected; i++) {
-                const m = a.marks[beat][i],
-                  v = u.direction.value[i],
-                  box = u.box.value[i]
+              if (!mark) throw Error('missing floor ' + i + ' at ' + a.t)
+              const u = mark.material.uniforms
+              if (u.count.value !== a.marks[i].length || u.inverseMark.value !== +!!a.invert[i])
+                throw Error('wrong floor')
+              for (const [j, p] of a.marks[i].entries()) {
+                const m = u.direction.value[j],
+                  size = u.box.value[j]
                 if (
-                  v.x !== m.x ||
-                  v.y !== m.z ||
-                  v.z !== m.c ||
-                  v.w !== m.s ||
-                  box.x !== m.w ||
-                  box.z !== 5 ||
-                  !fx.shelters.value[i].equals(v) ||
-                  !fx.bounds.value[i].equals(box)
+                  m.x !== p.x ||
+                  m.y !== p.z ||
+                  m.z !== p.c ||
+                  m.w !== p.s ||
+                  size.x !== p.w ||
+                  size.y !== p.d ||
+                  size.z !== 4
                 )
-                  throw Error('misaligned pyre')
+                  throw Error('bad footprint')
               }
-            }
-            if (a.t > 1.6 && a.t < last + 2.15 && !count('Pyre')) throw Error('no fire')
-            if (a.t > 1.4 && a.t < first - 0.15) {
-              const quills = layers.find((o) => o.name.endsWith('.Quills'))
-              const { startA, endD } = quills.geometry.attributes
-              for (let j = 0; j < quills.count; j++) {
-                if (startA.getY(j) > 2 && endD.getY(j) < 0.5)
-                  throw Error('palm-to-floor tether still visible')
+              if (dt < 0 || struck.has(i)) continue
+              struck.add(i)
+              const data = beams.geometry.attributes.to
+              if (!beams.visible) throw Error('no rays at ' + a.t)
+              const p = a.marks[i][0]
+              const points =
+                i < 6
+                  ? a.marks[i]
+                  : i === 6
+                    ? []
+                    : [-1, 0, 1].map((k) => ({ x: p.x + k * p.s * p.d, z: p.z + k * p.c * p.d }))
+              for (const q of points) {
+                let found = 0
+                for (let j = 0; j < beams.geometry.instanceCount; j++) {
+                  if (
+                    data.getW(j) >= 0.999 &&
+                    Math.hypot(data.getX(j) + f.ox - q.x, data.getZ(j) + f.oz - q.z) < 0.00001
+                  )
+                    found++
+                }
+                if (found < 2) throw Error('missed beam ' + i)
+                contacts++
               }
-            }
-            const matrix = fire.instanceMatrix.array
-            const plumes = fire.geometry.attributes.flame
-            if (fire.material.uniforms.burnTime.value !== a.t) throw Error('fire clock drift')
-            for (let j = 0; j < fire.count; j++) {
-              const kind = plumes.getW(j)
-              if (kind > 0 && a.t > first + 0.15 && a.t < first + 0.21) seenFlowers.add(kind)
-              if (kind > 0 && a.t >= 5.04) throw Error('pyre still burning in silver')
-              if (kind > 0 && a.t > first + 1.2 && a.t < first + 1.45 && matrix[j * 16 + 5] > 1)
-                lingering.add(kind)
-              if (!kind) continue
-              // After lock the warning must not fold inward like petals.
-              // Track by seed, since the batch compacts as jets die.
-              const n = j * 16
-              if (a.t > 2) {
-                const id = plumes.getX(j)
-                const x = matrix[n + 12],
-                  z = matrix[n + 14]
-                const root = roots.get(id)
-                if (!root) roots.set(id, { x, z })
-                else if (Math.hypot(x - root.x, z - root.z) > 0.001)
-                  throw Error('sliding fire root at ' + a.t)
-              }
-              if (kind < 0 && a.t > last + 2 && a.t < last + 2.25 && matrix[n + 5] > 1) seaTail++
-              // Compare both lateral axes against the emissive spine through
-              // the whole lifecycle, including the last few fading frames.
-              const width = Math.hypot(matrix[n], matrix[n + 1], matrix[n + 2])
-              const depth = Math.hypot(matrix[n + 8], matrix[n + 9], matrix[n + 10])
-              const height = Math.abs(matrix[n + 5])
-              if (!(height > 0 && Math.max(width, depth) <= 0.471 * height))
-                throw Error('flattened floor flame at ' + a.t)
-              if (kind < 0) seaCount++
+              if (
+                i === 6 &&
+                (beams.geometry.instanceCount !== 16 || beams.material.uniforms.scar.value.w !== 1)
+              )
+                throw Error('broken shelter')
             }
           }
           if (id === 'trace' && a.t < 1.94) {
@@ -226,7 +225,7 @@ const run = async (touch, raw) => {
             g.z = 5.94 - 3.37 * a.t
           }
           if (id === 'vespers' && f.cast === a) {
-            if (!church.visible || funeral.visible) throw Error('summon visibility')
+            if (!church.visible || storm.visible) throw Error('summon visibility')
             const glass = church.getObjectByName('The broken choir')
             const choir = church.getObjectByName('Choir of the lost')
             const saint = church.getObjectByName('Saint of Silence')
@@ -354,17 +353,11 @@ const run = async (touch, raw) => {
             f.poise !== (touch ? 10300 : 6900))
         )
           throw Error('wrong reflection outcome')
-        if (
-          dirge &&
-          (seenFlowers.size !== 5 ||
-            lingering.size !== 5 ||
-            !seaTail ||
-            !seaCount ||
-            f.life !== (touch ? 18640 - 4056 - 3 * 598 : 18640))
-        )
-          throw Error(
-            'incomplete fire cast ' + [seenFlowers.size, lingering.size, seaCount, seaTail, f.life],
-          )
+        if (dirge) {
+          if (struck.size !== 8 || contacts < 14 || f.life !== 18640)
+            throw Error('cast failed ' + [struck.size, contacts, f.life])
+          Object.assign(peak, { contacts, maxBatches })
+        }
         if (id === 'vespers' && f.life !== (touch ? 18640 - 1.3 * (1320 + 3 * 1490 + 4520) : 18640))
           throw Error('wrong outcome ' + f.life)
         list[id] = { frames: n, samples: times, maxStep: +gap.toFixed(4) }
@@ -375,8 +368,8 @@ const run = async (touch, raw) => {
         const g = qa.g
         g.field.begin(g)
         g.field.conduct(g, 'dirge')
-        while (g.field.cast.t < 1.47) await next()
-        if (!funeral.visible || !count('Pyre')) throw Error('interruption setup')
+        while (g.field.cast.t < 8.36) await next()
+        if (!storm.visible || !beams.visible) throw Error('interruption setup')
       } else if (hard) {
         state.reset()
         const g = qa.g
@@ -399,7 +392,8 @@ const run = async (touch, raw) => {
       state.reset()
       await next()
       await next()
-      if (marks.some(active) || church.visible || funeral.visible) throw Error('stale spell after reset')
+      if (marks.some(active) || church.visible || storm.visible || city.visible)
+        throw Error('stale spell after reset')
       if (layers.some((m) => m.visible && m.count) || pipe.stats.fx) throw Error('stale VFX on reset')
       return {
         snaps,

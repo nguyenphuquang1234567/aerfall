@@ -1,3 +1,4 @@
+import { kits } from '../../src/combat.js'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { pathToFileURL } from 'node:url'
@@ -36,26 +37,22 @@ try {
     assert.equal(await page.locator('#hard').getAttribute('aria-pressed'), 'true')
     assert.match(
       await page.locator('#playbill .signature').textContent(),
-      /Stolen Steps.*Vespers of Ruin.*Funeral for Two/,
+      /Stolen Steps.*Vespers of Ruin.*Dark Flame/,
     )
     await tap('#normal')
     assert.equal(await page.locator('#normal').getAttribute('aria-pressed'), 'true')
     await tap('#hard')
     await shot('HardBill')
+    const weapons = await page
+      .locator('[data-weapon]')
+      .evaluateAll((list) => list.map((button) => button.dataset.weapon))
+    assert.deepEqual(new Set(weapons), new Set(kits))
+    await tap('[data-weapon="nightbloom"]')
     await tap('#enter-rift')
     await page.waitForSelector('[data-play=intro]')
     await tap('#skip-rift')
     await page.waitForSelector('[data-play=duel]')
-    const kits = new Set()
-    for (let i = 0; i < 7; i++) {
-      await tap('#swap')
-      await page.waitForTimeout(160)
-      kits.add(await page.locator('#swap b').textContent())
-    }
-    assert.deepEqual(
-      kits,
-      new Set(['Aporia', 'Cindermaw', 'Vesper', 'Tideglass', 'Nightbloom', 'Skyweaver', 'Viridia']),
-    )
+    assert.equal(await page.locator('#swap b').textContent(), 'Nightbloom')
     await tap('.skill.q')
     await page.waitForFunction(
       () => document.querySelector('.boss-life i').style.transform !== 'scaleX(1)',

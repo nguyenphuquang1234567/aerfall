@@ -8,10 +8,35 @@ samples=folder+('seam/' if '--seam' in sys.argv else 'totality/' if '--hard' in 
 data=json.load(open(samples+('interrupts' if cuts else 'motion')+'.json'))
 pos=np.array(data['p']).reshape(-1,3)
 tri=np.array(data['faces']).reshape(-1,3)
-src=np.array(json.load(open(folder+'dump.json'))[0]).reshape(-1,3)
-labels=np.fromfile(folder+'parts.bin',np.uint8)
-parts={tuple(v):l for v,l in zip(src,labels)}
-label=np.array([parts[tuple(v)] for v in pos])[tri[:,0]]
+def garment_parts(pos,tri):
+    # The repaired cuffs connect the hands to the garment. First classify
+    # the original islands, then restore the new skin and lining faces.
+    meta=json.load(open('work/veyra-repair/qa/mesh.json'))['Veyra-Game']
+    assert len(pos)==meta['vertices'] and len(tri)==meta['triangles']
+    split=meta['originalTriangles']-meta['removedTriangles']
+    # Match the component order in work/veyra-2k/src/geometry.py without
+    # requiring SciPy inside Blender. UV splits share one rest point.
+    xyz,inv=np.unique(np.round(pos[:meta['retainedVertices']],5),axis=0,return_inverse=True)
+    faces=inv.ravel()[tri[:split]]
+    roots=np.arange(len(xyz))
+    while True:
+        old=roots.copy()
+        np.minimum.at(roots,faces,roots[faces].min(axis=1,keepdims=True))
+        roots=roots[roots]
+        if np.array_equal(old,roots): break
+    components,ids=np.unique(roots,return_inverse=True)
+    assert len(components)==26
+    out=np.empty(len(tri),dtype=int)
+    out[:split]=ids[faces[:,0]]
+    for side,hand in [('Left',25),('Right',0)]:
+        skin_end=split+meta[side]['armTriangles']
+        out[split:skin_end]=hand
+        split=skin_end+meta[side]['liningTriangles']
+        out[skin_end:split]=1
+    assert split==len(tri)
+    return out
+
+label=garment_parts(pos,tri)
 x,y,z=pos[tri].mean(1).T
 r=abs(x)
 masks={

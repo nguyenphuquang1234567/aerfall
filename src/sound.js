@@ -90,7 +90,7 @@ export class Sound {
           : ice ? ' ' + iceClips.join(' ') : athy ? ' ' + courtClips.join(' ') : ferry
             ? ' k_bank ' + puppetSounds.join(' ')
             : veil
-              ? ' v_bite v_bone v_cave v_crash v_doom v_draw v_dust v_flutter v_gaze v_mirror v_palace v_sever v_shard v_shriek v_thread v_toll v_veil v_wings v_mercury v_freeze v_thorn v_nave v_knell v_panes v_descend v_pillar v_vault v_ruin v_finalbell v_vigil v_double v_kindle v_lilies v_votive v_inferno v_ashes'
+              ? ' v_bite v_bone v_cave v_crash v_doom v_draw v_dust v_flutter v_gaze v_mirror v_palace v_sever v_shard v_shriek v_thread v_toll v_veil v_wings v_mercury v_freeze v_thorn v_nave v_knell v_panes v_descend v_pillar v_vault v_ruin v_finalbell v_updraft v_sparks v_firmament v_awaken v_split v_streak v_meteor v_quarry v_collapse v_rubble v_embers v_landslide v_breakair v_sear'
               : folio
                 ? ' n_library n_stamp n_open n_turn n_hop n_quill n_splash n_unfold n_slam n_crank n_tower n_song n_surf n_surge n_ward n_fable n_inscribe n_flight n_constellation n_feather n_stardrop n_wingspan n_drawin n_sunrise n_leafturn n_bell n_shimmer n_glide'
                 : rooftop

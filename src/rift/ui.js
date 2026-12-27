@@ -95,7 +95,7 @@ export function riftUI(state, input, cam) {
     ice ? '<br>Follow the silver aisle. Step between the sword cracks, then change gaps.<br>Dodge the ice dragon’s breath. Frozen patches erupt again.' : athy ? '<br>Evade crimson. Lure falling towers. Hide in their blue shadows.<br>In Hard, dodge the feathers, then retrace them in blue.<br>Stand on a gold clasp until the blade locks, then dash out.<br>Sever two chains. Tap attack once at the flash.' : ferry
       ? '<br>Requiem · Step across red. Parry on contact.<br>Centipede · Cross red spines. Watch the fork.<br>Room for One · Take three ivory aisles, then get out.<br>Read the strings and follow the ivory dancer.<br>Hard · Slip into ivory, then leave as it turns red.<br>Escape the moth or attack on landing to parry.<br>Lead Akame’s blade through the rose, then<br>sidestep on the click. Each cut widens the white petals.'
       : veil
-        ? '<br>Sever the Seam reads your escape. Turn out of the second cut<br>or cross the silver scar to reflect it and damage her guard.<span id="veil-guide" hidden><br>Vespers of Ruin · Avoid glass lanes and all echo pillars.<br>Run in as the walls fall, then out before the bell drops.<br>Funeral for Two · Leave all five red lilies. Hide in either silver lily.</span>'
+        ? '<br>Sever the Seam reads your escape. Turn out of the second cut<br>or cross the silver scar to reflect it and damage her guard.<span id="veil-guide" hidden><br>Vespers of Ruin · Avoid glass lanes and all echo pillars.<br>Run in as the walls fall, then out before the bell drops.<br>Dark Flame · Dodge six volleys. Enter the silver scar, then get out.</span>'
         : folio
           ? '<br>Avoid coral ink. Enter the blue star. Leave it when it turns coral.'
           : night

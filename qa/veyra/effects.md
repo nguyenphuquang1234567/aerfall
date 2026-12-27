@@ -44,36 +44,23 @@ Run `node qa/veyra/record.mjs --vespers` for the gate capture and `node qa/veyra
 
 The 1280 × 720 capture recorded 938 frames in 15.62 seconds with stereo game audio. The scripted Nightbloom run kept all 18,640 HP. Separate runs with movement, camera rotation and attacks covered all six active styles. Each reached all six beats and resumed the duel. Touch figures come from Chrome emulation.
 
-## Funeral for Two · Hard, 34% HP
+## Dark Flame · Hard, 34% HP
 
-[Escape both hits](../../Veyra-Funeral-for-Two.mp4) · [Take both hits from a second angle](../../Veyra-Funeral-Hits.mp4). Both clips start at the final health gate, with movement driven by test inputs. They include the in-game audio mix.
+[Start at the third gate](../../Aerfall-Veyra-Dark-Flame.html) · [Gameplay with warnings](../../Aerfall-Veyra-Dark-Flame.mp4) · [Hide the HUD](../../Aerfall-Veyra-Dark-Flame-Clean.mp4) · [24 frames](Dark-Flame.jpg) · [Measurements](dark-flame.json)
 
-The giant and the second shadow borrow Veyra’s and Liora’s live skeletons and use separate skin materials. Eleven curved mirror facets frame the hat and shoulders. The hand flames stay at the palm joints. Each flower ignites independently on the court. An ink-black core, carmine edge and broken silver highlight distinguish the flames against the darkened court.
+The two captures run the live encounter with automated Nightbloom movement and in-game stereo audio. The player enters this attack with 18,640 HP and keeps it all. In a regular duel, beat the first two gates to reach this cast. The Normal encounter still ends with Eye of the Eclipse.
 
-| Cast time | Visual beat | Damage |
+| Time in seconds | Action | Counterplay |
 | --- | --- | --- |
-| 0–1.94 s | The glass opens and the second shadow rises. Two lilies track Liora and her shadow while three more bloom on the flanks. | None |
-| 1.94–3.04 s | All five flowers lock to court coordinates on the glass chime. The flames draw down before the first strike. | 4,056 inside any of the five flowers at 3.04 s |
-| 3.04–5.04 s | Five columns erupt on the beat. The outer jets follow at different speeds as the red engravings burn away. The three outer pyres fade after 1.72–1.81 s. The central pair burns for 1.98 s. | 598 per half-second inside a red mark, three ticks |
-| 5.04–7.48 s | The original pair turns silver. The giant lifts her hands. The sky darkens and the flames contract. | 7,956 outside both flowers at 7.48 s |
-| 7.48–10.58 s | The rear fire rises highest. Staggered plumes last 2.35–2.84 s each. Fire fades along the sightline to Liora. Ash drifts up and the glass dissolves. | 806 per half-second outside the ash, five ticks |
+| 0–7.63 | Veyra lifts off over the roofs, raises both arms under the eight-point seal and fires from her palms. The portrait gives way to an overhead view. | Movement resumes at the first lock. The opening strikes only hit the skyline. |
+| 8.47, 9.65, 10.77, 11.83, 12.83, 13.77 | Each volley targets your position, your direction of travel and alternating flanks. From volley three, the previous centre can flare again. | Change direction once the red marks appear. Overlapping circles count as one hit per volley. |
+| 13.91–15.21 | A silver strip joins the last two primary impacts. Fire covers the court outside it. | Enter the strip before 15.21 and stay until the flash. |
+| 15.48–16.33 | The same strip widens and turns red. Three lances converge along it. | Run across its short edge before 16.33. Dash immunity cannot block the strike. |
+| 16.33–18.46 | Smoke and stone fall back over the court. Veyra descends as the seal breaks up. | Reposition before the next cast. |
 
-[Compare both waves at half speed](../../Veyra-Flames-Compare.mp4). The first view shows the five eruptions from the front. The second follows the advancing fire from the side. Each comparison pairs the previous cast on the left with the current one on the right.
+Run `node qa/veyra/effects.mjs --dirge desktop touch-raw desktop-raw touch` with Vite on port 5177, or set `VEYRA_URL` to the local Veyra URL. The four runs check all eight damage beats, each locked target and its lance endpoint, the shelter mask and interruption cleanup. Touch uses Chrome emulation. Peak draw calls rose from 18 to 28 with bloom and from 15 to 25 without it. All four runs returned to their idle counts and zero active spell draws after reset.
 
-The first wave uses irregularly spaced jets with fixed horizontal positions, 14 per mark on desktop and 10 on touch. Both waves use the cast clock to carry changes in width, bend and surface erosion upward together. The tips separate as the bases burn away. Each floor jet keeps both horizontal scales at or below 47% of its height. The second wave adds gusts that move across several jets at a time.
-
-Both hits sample player position just once. The shader uses the same six-lobed cosine as the combat test, including the orientation of the petals. Clipping the full flame height preserves both refuges. The existing HDR, depth and impact passes serve both hits. Touch uses a smaller mesh and 76 floor flames instead of 119. Reduced motion slows the flow, reduces lateral movement and disables the close camera sweep, final recoil and heat refraction.
-
-Run `node qa/veyra/effects.mjs --dirge desktop touch-raw desktop-raw touch` with the development server on port 5177. The check samples 20 frames per run, checks all five eruptions and both shelters against the marks, checks the cast clock, horizontal positions and flame proportions every frame and interrupts a fresh cast to check for stale effects. Chrome measurements include the arena and characters.
-
-| Chrome target | Bloom | Idle calls | Peak calls | Peak effects | Peak triangles | Effects after reset |
-| --- | --- | ---: | ---: | ---: | ---: | ---: |
-| Desktop | On | 18 | 26 | 6 | 338,340 | 0 |
-| Desktop | Off | 15 | 23 | 6 | 338,337 | 0 |
-| Emulated touch, reduced motion | On | 18 | 26 | 6 | 296,062 | 0 |
-| Emulated touch, reduced motion | Off | 15 | 23 | 6 | 296,059 | 0 |
-
-The Hard pose check sampled 1,837 frames plus 735 transition frames. The largest wrist change in the uninterrupted Funeral cast was 6.24° per 60 Hz frame. The overlap check reported no intersections among the tested garment and body groups.
+The two gameplay captures averaged 59.79 and 60.00 FPS. All 28 sound triggers in each run fired within 16.4 ms of their scheduled cast time. This measures the game clock, excluding speaker latency. `npm test` also checks 216 walking routes across twelve kits, three distances, both directions and update rates of 20, 60 and 144 Hz.
 
 ## Sever the Seam · ink and shadow
 

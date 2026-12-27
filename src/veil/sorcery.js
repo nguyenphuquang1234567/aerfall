@@ -1,4 +1,4 @@
-import { funeral } from './dirge'
+import { darkFlame } from './dirge'
 import { cathedral } from './cathedral'
 import { sever } from './seam'
 import { masquerade } from './masque'
@@ -27,7 +27,7 @@ const BLADE = 0,
   BOLT = 3,
   RIP = 4,
   SOLAR = 5
-export function sorcery(scene, effects, pipe, boss, heroModel) {
+export function sorcery(scene, effects, pipe, boss) {
   const small = matchMedia('(pointer:coarse)').matches
   const draw = phantoms(effects, pipe, small),
     print = marks(scene, draw.uniforms)
@@ -1181,7 +1181,7 @@ export function sorcery(scene, effects, pipe, boss, heroModel) {
       )
     }
   }
-  const dirge = funeral(effects, draw, boss, heroModel, pipe, small, chips)
+  const dirge = darkFlame(effects, draw, boss, pipe, small)
   const ritual = cathedral(effects, draw, boss, pipe, small, chips)
   const hard = masquerade(draw, pipe, chips, seed)
   function update(g, camera, cam) {
