@@ -1,3 +1,4 @@
+import { swordfall } from './swordfall'
 import { frostwork } from './frostwork'
 import { iceSilk } from './iceSilk'
 import { palace } from './palace'
@@ -164,6 +165,7 @@ export function spectacle(stage, effects, pipe, boss) {
   const silk = iceSilk(ctx, kit)
   const mirrorsAct = palace(ctx)
   const winter = solstice(ctx, kit, silk)
+  const fall = swordfall(ctx, kit, silk)
   function update(f, reduced, cutaway) {
     const a = cutaway ? null : f.cast,
       t = a?.t || 0
@@ -186,6 +188,7 @@ export function spectacle(stage, effects, pipe, boss) {
     silk.reset()
     mirrorsAct(a, f, budget, kit, silk)
     winter(a, f, budget, reduced)
+    fall(a, budget)
     kit.ridges(a)
     kit.flush()
     silk.flush()

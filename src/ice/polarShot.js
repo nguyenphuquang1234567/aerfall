@@ -13,7 +13,7 @@ export function polarShot(shot, a, g, boss, cam, aspect) {
     far = max(0, hypot(f.x - a.x, f.z - a.z) - 6)
   const up = s(finish - 1.35, finish - 0.21, t) - s(finish + 0.91, finish + 1.9, t)
   const rise = glass ? 0 : s(8.27, 9.91, t) - s(14.47, 15.94, t)
-  const reach = (glass ? 13.26 : 12.36) + far * 0.37 + up * 0.9
+  const reach = (glass ? 13.26 : 12.36) + 1.25 * rise + far * 0.37 + up * 0.9
   const d = small ? max(reach, min(30, 15 / aspect)) : reach
   const px = f.x * 0.61 + a.x * 0.39 - f.ox,
     pz = f.z * 0.61 + a.z * 0.39 - f.oz
@@ -23,7 +23,7 @@ export function polarShot(shot, a, g, boss, cam, aspect) {
     7.44 + far * 0.34 + 2.74 * up - 1.89 * rise,
     pz + cos(cam.yaw) * d,
     px,
-    2.39 - up * 0.83 + 0.71 * rise,
+    2.39 - up * 0.83 + 1.01 * rise,
     pz,
     small ? 65 : 55,
     base,

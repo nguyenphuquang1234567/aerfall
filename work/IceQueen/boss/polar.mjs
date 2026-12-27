@@ -9,7 +9,7 @@ import { pose } from './phrase.mjs'
 import * as poses from './polarPose.mjs'
 import { drape } from './drape.mjs'
 import { addClip, polishPose } from './bake.mjs'
-import { hardIce } from '../../../src/ice/polar.js'
+import { hardIce, mirrorSteps, mirrorYaw, mirrorX, mirrorZ } from '../../../src/ice/polar.js'
 import { queenScale } from '../../../src/ice/ascent.js'
 
 globalThis.self = globalThis
@@ -48,13 +48,13 @@ for (const [id, move] of Object.entries(hardIce)) {
     frames.push(bones.map((o) => ({ q: o.quaternion.clone(), p: o.position.clone() })))
   }
   polish(frames, 2.13, (o) => o !== b.Root)
-  // Reverse the wrists and forearms over several samples instead of
+  // Reverse the wrists, forearms and knees over several samples instead of
   // snapping an elbow through its arc. Symmetric forward/back projections
   // keep the centre of a reversal on the intended impact frame.
-  const arms = (o) => /(Arm|Hand)$/.test(o.name)
+  const limbs = (o) => /(Arm|Hand|Leg|Foot)$/.test(o.name)
   const maxTurn = T.MathUtils.degToRad(5.73)
   for (const [j, bone] of bones.entries()) {
-    if (!arms(bone)) continue
+    if (!limbs(bone)) continue
     const rotations = frames.map((row) => row[j].q)
     const next = new T.Quaternion()
     for (let pass = 0; pass < 128; pass++) {
@@ -74,7 +74,7 @@ for (const [id, move] of Object.entries(hardIce)) {
       rotations.reverse()
     }
   }
-  polish(frames, 1.45, arms, 0, true)
+  polish(frames, 1.45, limbs, 0, true)
   // Hold the supporting toe on the ice during stationary weight shifts.
   // For travelling steps only correct the vertical distance of the sole.
   const pivot = bones.indexOf(b.Root),
@@ -100,6 +100,32 @@ for (const [id, move] of Object.entries(hardIce)) {
     correction.y = (height - low) * (1 - T.MathUtils.smoothstep(height, 0.17, 0.43))
     row[hip].p.add(correction.applyQuaternion(row[pivot].q.clone().invert()).divideScalar(queenScale))
   }
+  // Anchor the leading knuckles or boot to the tilted pane during
+  // compression. Move the pelvis in the root frame, never stretch a limb.
+  if (id === 'palace')
+    for (const m of mirrorSteps) {
+      const pt = new T.Vector3(m.side * mirrorX, m.height, mirrorZ)
+      const normal = new T.Vector3(-m.side * Math.sin(mirrorYaw), 0, Math.cos(mirrorYaw))
+      pt.addScaledVector(normal, m.joint.endsWith('ToeBase') ? 0.09 : 0.068)
+      for (const [i, row] of frames.entries()) {
+        const t = i / fps,
+          d = t - m.at
+        if (Math.abs(d) > 0.26) continue
+        for (const [j, bone] of bones.entries()) {
+          bone.position.copy(row[j].p)
+          bone.quaternion.copy(row[j].q)
+        }
+        scene.position.set(traverse(t), 0, advance(t))
+        scene.updateMatrixWorld(true)
+        const tip = b[m.joint].getWorldPosition(v)
+        const delta = pt.clone().sub(tip)
+        if (Math.abs(d) < 0.0084) console.log(m.joint, i, tip.toArray(), delta.length())
+        const w = 1 - T.MathUtils.smoothstep(Math.abs(d), 0.027, 0.231)
+        row[hip].p.add(
+          delta.applyQuaternion(row[pivot].q.clone().invert()).multiplyScalar(w / queenScale),
+        )
+      }
+    }
   const gust = (t) =>
     Math.max(...move.beats.map((at, i) => move.forces[i] * Math.exp(-(((at - t) * 5) ** 2))))
   drape({ b, bones, frames, scene, fps, traverse, advance, elevation, polish, gust })

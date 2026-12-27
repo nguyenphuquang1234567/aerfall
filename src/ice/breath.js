@@ -208,6 +208,7 @@ function volume({ pipe, u }, billow, branch) {
       age: { value: 0 },
       exhaust: { value: 0 },
       branch: { value: branch },
+      solstice: { value: 0 },
       depthMap: pipe.depth,
       size: pipe.size,
       player: u.player,
@@ -234,7 +235,7 @@ function volume({ pipe, u }, billow, branch) {
       uniform highp sampler3D billow;
       uniform vec2 size;
       uniform vec3 player;
-      uniform float age,reach,front,width,bulk,power,exhaust,branch;
+      uniform float age,reach,front,width,bulk,power,exhaust,branch,solstice;
       uniform vec2 heading,lift,curl;
       uniform mat4 projectionMatrix;
       varying vec3 eye,point,world;
@@ -301,6 +302,12 @@ function volume({ pipe, u }, billow, branch) {
           col+=vec3(.32,.79,1.19)*throat+vec3(.14,.36,.61)*frost*gust;
           col+=vec3(.24,.61,.84)*filament*(.6+.56*gust);
           col+=vec3(.081,.19,.31)*frost*smoothstep(.74,1.,t);
+          if (solstice>.5) {
+            float radius=length(delta+.081*roll)/(.155+.34*sizeAt);
+            float spine=exp(-radius*radius*1.71);
+            float spear=exp(-abs(radius-.72)*18.)*streak;
+            col=col*vec3(.51,.64,.81)+vec3(.69,1.72,3.4)*(spine*(1.82+.57*gust)+spear*.83);
+          }
           scatter+=transmission*opacity*col;
           transmission*=1.-opacity;
           if(transmission<.021)break;
@@ -427,6 +434,7 @@ export function breathJet(ctx) {
       let forks = 0
       while (marks[site + 1 + forks]?.i === main.i) forks++
       bend.setScalar(0)
+      jets[0].material.uniforms.solstice.value = cast.id === 'solstice' ? 1 : 0
       const size = intensity * (forks ? 0.68 : 1)
       stream(0, source, target, aim, amount, budget, t, advance, size, main.i, cutoff)
       if (!forks) return

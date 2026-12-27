@@ -20,8 +20,13 @@ const skin = `
     frame=spine[a]*(1.-fract(f))+spine[a+1]*fract(f);
     p.z=min(0.,p.z+${length}.);
   }
+  if(carve.x>9.5 && carve.x<10.5 && tide>.5){
+      float w=carve.z*carve.z;
+      p.xy+=w*vec2(.27*sin(5.4*play-8.4*carve.z+position.y),.36*sin(6.71*play-8.96*carve.z+position.x));
+  }
   n=mat3(frame)*n;
   p=(frame*vec4(p,1.)).xyz;
+  if (carve.x>9.5 && tide<.5) p=vec3(0.);
   band.w=charge;
   band.z=carve.z;
   if(j>=${joints.wing} && j<${joints.arm}){
@@ -97,19 +102,42 @@ const material = `
   float edgeLight=smoothstep(.37,.94,dot(facet,vec3(.54,.57,-.61)));
   c+=moon*(.35*edgeLight+.093*shell)*(.27+.73*tip);
   c+=frostLight*flare*.066;
-  c*=mix(vec3(1.),vec3(.48,.69,.91),polar.w);
+  if(tide>.5){
+    // Deep blue ice core, light caught inside each plate, then a moonlit
+    // silver edge. Leave the sockets dark so the eyes read at player scale.
+    float wave=smoothstep(.57,1.,.5+.5*cos(.93*model.z+play*5.4));
+    float lip=smoothstep(.66,1.,band.z);
+    float rim=pow(max(.001,shell),2.);
+    float glass=.23*rim+.13*vein+.2*white+.33*shimmer+.19*sharp;
+    vec3 milky=vec3(.44,.84,1.32);
+    vec3 glacial=vec3(.018,.44,1.1);
+    if(band.x<7.5){
+      c*=vec3(.43,.62,.92);
+      c+=glacial*(.11*glass+.041*wave+.086*sharp);
+      c+=milky*(.08*glass+.16*rim+lip*(.14+.41*wave)*(.24+.6*sun));
+      if(band.x>5.5)c+=milky*lip*glass;
+    }else if (band.x>9.5) {
+      float barbel=1.-smoothstep(.017,.062,abs(model.y-.1));
+      c=mix(vec3(.013,.086,.26),vec3(.17,.56,.94),base*.65+glass*.41);
+      c+=milky*(lip*.54+.37*shimmer+.38*rim+.07*barbel);
+      if (band.x<10.5)c*=vec3(.37,.59,.87)+.36*lip;
+      if(band.x<10.5 && model.z>-.92)c+=vec3(.2,.48,.7)*(.7+wave);
+    }
+  }
 `
 export function wyrm(ctx) {
   const { spark, pipe } = ctx
   const spine = Array.from({ length: count }, () => new T.Matrix4())
-  const charge = { value: 0 }
+  const charge = { value: 0 },
+    tide = { value: 0 }
   const mat = enamel(
     ctx,
-    { spine: { value: spine }, charge },
-    `uniform mat4 spine[${count}];uniform float play,charge;`,
+    { spine: { value: spine }, charge, tide },
+    `uniform mat4 spine[${count}];uniform float play,charge,tide;`,
     skin,
     material,
   )
+  mat.fragmentShader = 'uniform float tide;\n' + mat.fragmentShader
   const mesh = exhibit(ctx, 'Ice dragon · sovereign', dragonBody(pipe.touch), mat)
   // Reflect the same articulated mesh in the ice without rendering the
   // entire scene twice. Reject projected reflections outside the lake.
@@ -192,6 +220,7 @@ export function wyrm(ctx) {
     return out
   }
   return (a, t, f, budget) => {
+    tide.value = a?.id === 'solstice' ? 1 : 0
     sigil(a, t, budget)
     if (echo) echo.visible = false
     mesh.visible = false

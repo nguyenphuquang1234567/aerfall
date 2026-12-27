@@ -5,6 +5,8 @@ import { TAU } from '../mesh'
 import { gate } from './actor'
 import { smooth as s } from '../combat'
 import { atelier, enamel, exhibit } from './enamel'
+import { rim } from '../rift/duel'
+import { clipLane, ridgeCells } from './polarSpan'
 import { crystalShape } from './sigil'
 const { sin, cos, PI, pow, max, min, exp } = Math
 
@@ -72,8 +74,8 @@ function lotusBlade(small) {
   // bend away from the centre, then curl back in at the sharp tip.
   grid(32, 14, 0x9df4ff, 5, (t, a, c, b) => {
     const width = (0.035 + 0.31 * pow(sin(PI * t), 0.72)) * (1 - t ** 12)
-    const curl = 0.13 * sin(PI * t) - 0.11 * t * t
-    return [width * c, t, curl + width * (0.22 * b + 0.31 * c * c)]
+    const curl = 0.19 * sin(PI * t) - 0.155 * t * t
+    return [width * c, t, curl + width * (0.16 * b + 0.41 * c * c + 0.085 * exp(-Math.abs(c) * 19))]
   })
   return finish()
 }
@@ -104,6 +106,14 @@ const splinter = `
   c=mix(vec3(.005,.023,.113),vec3(.078,.44,.81),slope*slope+.17*y)+sky*.12;
   c+=vec3(.31,.84,1.33)*(.41*bevel+.29*rim+.21*seam+.11*pow(striae,8.)+.48*albedo.g+.52*exp(age*24.));
   c+=vec3(.64,.73,1.04)*pow(max(.001,slope),16.);
+  if(albedo.z>=2.){
+    if(length(wp.xz+offset)>${(rim + 0.01).toFixed(2)})discard;
+    float inclusions=pow(max(.0001,1.-texture2D(frost,model.xy*.37+albedo.z).r),5.);
+    float blue=pow(max(.0001,1.-abs(ref.y-.28*ref.x-.31)),15.);
+    c=mix(c*vec3(.49,.58,.8),sky*vec3(.15,.21,.33),.31);
+    c+=vec3(.26,.81,1.27)*(.25*blue+.17*inclusions+.26*rim+.31*bevel+.07*seam+.21*albedo.y);
+    c+=vec3(.41,.69,.96)*(.24*exp(-abs(wp.y)*2.5)+.8*exp(-abs(y-.83)*35.)*albedo.y);
+  }
   float shoreline=smoothstep(13.55,14.33,length(wp.xz+offset));
   c=mix(c,c*vec3(.22,.23,.3)+vec3(.044,.1,.18)*exp(-wp.y),shoreline);
 `
@@ -189,7 +199,7 @@ const cutGlass = `
   c+=ice*(.31*fres+.31*pearl+.13*glint+.21*cracks+.58*border+.77*spec);
   if(band.x<5.5){
     float x=abs(model.x);
-    float k=height-x*.82;
+    float k=height-x*(.91+.37*height)+x*x*.62;
     float branch=abs(fract(6.*k-.12)-.5);
     float fern=exp(-branch*32.)*smoothstep(.95,.99,1.-x*.19);
     float vein=exp(-x*117.)+.54*fern*(1.-smoothstep(.11,.28,x));
@@ -197,7 +207,9 @@ const cutGlass = `
     float stria=exp(-etch*23.);
     c=mix(c,below*vec3(.45,.74,.96),.25*(1.-border));
     c+=ice*(.26*vein+.041*stria+.17*border+.12*sq(height)+.3*glint*border);
-    c=c*vec3(.34,.42,.63)+ice*(.21*vein+.21*glint*border);
+    float ribs=exp(-abs(fract(k*19.+veins.g*.06)-.5)*34.)*(1.-smoothstep(.15,.31,x));
+    c=c*vec3(.34,.42,.63)+ice*(.28*vein+.23*glint*border+.12*ribs);
+    c+=vec3(.36,.22,.48)*exp(-abs(height-.82)*5.)*(.43*border+.17*pearl);
   }else if(band.x<6.5){
     float fuller=exp(-abs(model.x)*131.);
     c=mix(c,vec3(.006,.06,.34)+body*.32,.47*(1.-border));
@@ -248,8 +260,8 @@ export function frostwork(ctx) {
     }
   }
   const petal = batch('Mirror Sea · crystal lotus', lotusBlade(pipe.touch), 82)
-  const spine = batch('Solstice · pressure ridge', lance(), 400, splinter)
-  const sword = batch('Solstice · rapiers', rapier(pipe.touch), 96)
+  const spine = batch('Solstice · pressure ridge', lance(), pipe.touch ? 336 : 704, splinter)
+  const sword = batch('Solstice · rapiers', rapier(pipe.touch), 144)
   const ice = batch('Solstice · snow crystal', crystalShape(pipe.touch), 4, flakeGlass)
   const ribs = batch('Solstice · vaulted crystal', canopy(pipe.touch), 1, flakeGlass)
   function flake(x, y, z, yaw, roll, pitch, r, life, hot) {
@@ -281,7 +293,7 @@ export function frostwork(ctx) {
       const n = 12 - j * 2
       for (let k = 0; k < n; k++) {
         const i = j * 17 + k
-        const delay = 0.047 * (1 + sin(7.1 * i))
+        const delay = 0.079 * (1 + sin(7.1 * i))
         const u = t - delay + j * 0.061
         const grow = s(-0.18, 0.42, u)
         const unfold = s(-0.061, 0.71 + 0.091 * j, u)
@@ -289,10 +301,15 @@ export function frostwork(ctx) {
         if (d < 0.005) continue
         const dir = yaw + (TAU * (k + 0.24 * j)) / n + 0.17 * j
         const facing = s(-0.21, 0.88, cos(dir - yaw))
-        const spread = (1.29 - 0.133 * j + 0.04 * noise[81 + i] + 0.18 * facing) * (0.89 * unfold + 0.11)
+        const spread = (1.29 - 0.133 * j + 0.091 * noise[81 + i] + 0.18 * facing) * (0.89 * unfold + 0.11)
         const tip = 0.038 + 0.01 * sin(t * 3 + i)
         dummy.position.set(x + 0.046 * d * sin(dir), -0.05 + tip + 0.01 * j, z + 0.046 * d * cos(dir))
-        dummy.rotation.set(spread, dir, 0.026 * sin(i * 7.7), 'YXZ')
+        dummy.rotation.set(
+          spread,
+          dir,
+          0.052 * sin(i * 7.7) + 0.064 * sin(4 * u + i) * (1 - unfold),
+          'YXZ',
+        )
         dummy.scale.set(d * (0.89 + 0.052 * j), d, d * 0.84)
         petal(life, 0.92 * light + 0.08, noise[i])
         const ht = d * (cos(spread) + 0.087 * sin(spread))
@@ -322,36 +339,83 @@ export function frostwork(ctx) {
       spark(X, Y, Z, 0.15 * w, 1, 0.03, w * 0.85, i)
     }
   }
-  // Upthrust and six staggered ridges breaking along the exact marked axes.
-  function burst(a, m, t, budget) {
-    const life = 1 - s(0.78, 1.56, t)
-    if (t < -0.19 || life <= 0) return
-    const start = s(-0.166, 0.097, t)
-    for (let j = 0; j < 6; j++) {
-      const angle = m.yaw + (j * PI) / 3
-      for (let k = 0; k < (pipe.touch ? 4 : 7); k++) {
-        const seed = j * 10 + k
-        const r = 0.87 + 1.71 * k
-        const X = m.x + sin(angle) * r,
-          Z = m.z + cos(angle) * r
-        if (Math.hypot(X, Z) > 13.37) continue
-        const v = t - 0.021 * k
-        const h = (1.36 + 4.93 * noise[seed] ** 2) * s(-0.06, 0.24, v)
-        if (h <= 0) continue
-        for (let b = 0; b < (pipe.touch ? 3 : 4); b++) {
-          const offset = (b % 2 ? 1 : -1) * 0.17 * b
-          const w = min(0.81, 0.28 * h) * (1 - 0.16 * b)
-          dummy.position.set(X + offset * cos(angle), -0.23, Z - offset * sin(angle))
-          dummy.rotation.set(0.19 + 0.28 * noise[seed + 63] + b * 0.106, angle, -offset * 1.16, 'YXZ')
-          dummy.rotateY(seed + b)
-          dummy.scale.set(w, h * (1 - b * 0.157), w)
-          spine(life, 0.61 * exp(-max(0, v) * 7), noise[seed + 79])
-        }
-        spark(X, 0.23, Z, 1.46, 0, 0, 0.34 * life, angle)
+  const span = { start: 0, end: 0 }
+  // The regular mirror cuts travel inward on two low seams. Melt
+  // before the refuge check to keep the next safe foothold open.
+  function track(m, d) {
+    if (d < -0.07 || d > 0.42) return
+    for (let side = -1; side <= 1; side++) {
+      const dx = side * m.w * 0.68
+      if (!clipLane(m, dx, span)) continue
+      const steps = ridgeCells(span, pipe.touch)
+      for (let i = 0; i <= steps; i++) {
+        const k = 2330 + (side + 1) * 61 + i + 117 * m.i
+        const l = span.start + ((span.end - span.start) * i) / steps
+        const far = s(2.51, 4.29, Math.abs(l))
+        const age = d + 0.004 * Math.abs(l) - noise[k + 40] * 0.017
+        const life = gate(age, -0.045, 0.024, 0.04 + far * 0.07, 0.106 + far * 0.297)
+        if (life < 0.007) continue
+        const scale = (side ? 0.64 : 1) * life * (0.54 + 0.46 * far)
+        const width = (pipe.touch ? 0.71 : 0.54) * (0.63 + 0.37 * life)
+        dummy.position.set(m.x + m.s * l + m.c * dx, -0.027, m.z + m.c * l - m.s * dx)
+        dummy.rotation.set(-0.49 * Math.tanh(l), m.yaw, -0.29 * side, 'YXZ')
+        dummy.rotateY(2.6 * k)
+        dummy.scale.set(width, (0.54 + noise[k] ** 2 * 1.81) * scale, width * 1.09)
+        spine(life, exp(-Math.abs(age) * 11), 2 + noise[k])
       }
     }
-    if (t >= 0) ctx.shatter(m.x, 0.1, m.z, t, 3.18, 0, 1960, true)
-    spark(m.x, 1.1, m.z, 3.81, 2, 0, start * life * 0.27)
+  }
+  // Always read the three actual warning records. A row has stones on
+  // both intersections, even if the impact was right against the rim.
+  function burst(a, m, t, budget) {
+    const life = 1 - s(a.finalHold + 0.04, a.finalHold + 0.58, t)
+    if (t < -0.105 || life <= 0) return
+    const bands = pipe.touch ? 3 : 5
+    for (let n = 0; n < 3; n++) {
+      const line = a.spots[a.spots.length - 3 + n]
+      for (let b = 0; b < bands; b++) {
+        const frac = b === 0 ? 0 : (b & 1 ? 1 : -1) * (pipe.touch ? 0.65 : b < 3 ? 0.44 : 0.8)
+        const side = frac * line.w
+        if (!clipLane(line, side, span)) continue
+        const steps = ridgeCells(span, pipe.touch)
+        const step = (span.end - span.start) / steps
+        for (let k = 0; k <= steps; k++) {
+          const key = 4310 + n * 613 + b * 89 + k
+          const l = span.start + step * k
+          const x = line.x + line.s * l + line.c * side
+          const z = line.z + line.c * l - line.s * side
+          const v = t - 0.0077 * Math.abs(l) - 0.037 * noise[key + 41]
+          const grow = s(-0.071, 0.135, v)
+          if (grow < 0.003) continue
+          const core = 1 - Math.abs(frac)
+          const flare = exp(-max(0, v - 0.018) * 9.7)
+          const ridge = 0.52 + 0.48 * cos(l * 1.74 + n * 3.1)
+          const size = 0.35 + core * (1.08 + 2.42 * noise[key] ** 2 + 1.28 * ridge ** 2)
+          const height = size * grow * (1 - 0.26 * s(0.21, 0.51, v)) * life
+          const width = (pipe.touch ? 0.79 : 0.58) * (0.83 + 0.3 * noise[key + 42]) * (0.68 + 0.32 * core)
+          const lean = 0.31 * Math.tanh(l) + 0.34 * (noise[key] - 0.5)
+          const bank = frac * 0.26 + 0.11 * sin(key * 12.75)
+          dummy.position.set(x, -0.081, z)
+          dummy.rotation.set(lean, line.yaw, -bank, 'YXZ')
+          dummy.rotateY(key * 1.35)
+          dummy.scale.set(width * Math.min(1, 3 * grow), height, width * 1.12)
+          spine(life, flare * grow, 2 + noise[key + 39])
+          if (!b) {
+            spark(x, 0.17, z, 1.73, 0, 0.03, (0.14 + 0.38 * flare) * life, l)
+            if (v >= 0 && v < 0.64) {
+              const w = 0.027 + 0.072 * noise[key + 38]
+              const air = v * (4.91 + 4 * noise[key + 40] - 11 * v)
+              if (air > 0) {
+                gem(x + v * line.s, air, z + v * line.c, w, w * 3.4, w, n + v * 8, k, v * 7, 0xc6edff)
+                spark(x + v * line.s, air, z + v * line.c, w * 5.6, 1, 0.1, 0.76 * life, l)
+              }
+            }
+          }
+        }
+      }
+    }
+    if (t >= 0) ctx.shatter(m.x, 0.1, m.z, t, 2.68, 0, 1960, true)
+    spark(m.x, 1.1, m.z, 3.81, 2, 0, s(-0.1, 0.1, t) * life * 0.27)
   }
   // The same seams from the eruption continue in tilted clusters beyond
   // the rim. Keep their feet outside the playable lake on every bearing.
@@ -381,6 +445,7 @@ export function frostwork(ctx) {
     flake,
     blade,
     bloom,
+    track,
     burst,
     ridges,
     reset() {

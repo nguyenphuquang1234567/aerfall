@@ -62,7 +62,7 @@ export function portrait(body, mask, palmPlane) {
         vec3 panel=normalize(cross(dFdx(iceView),dFdy(iceView))+vec3(1.e-8));
         float rim=1.-clamp(abs(dot(panel,normalize(iceView+vec3(1.e-5)))),0.,1.);
         float bounce=smoothstep(-.57,.46,dot(panel,vec3(-.64,.57,.19)));
-        outgoingLight*=mix(vec3(1.),vec3(.53,.62,.92)+bounce*vec3(.24,.19,.084),iceAura*2.);
+        outgoingLight*=mix(vec3(1.),vec3(.42,.52,.79)+bounce*vec3(.21,.16,.071),iceAura*2.);
         outgoingLight+=vec3(.24,.72,1.32)*iceAura*rim*rim;
         #include <opaque_fragment>`,
         )
@@ -202,13 +202,21 @@ export function portrait(body, mask, palmPlane) {
       const watch = crystal ? beat(t, 0.12, 0.53, 1.93, 2.61) + beat(t, 19.39, 19.94, 20.46, 20.94) : 0
       gaze = gaze * (1 - watch) - 0.47 * watch
       up += 0.47 * watch + (crystal ? 0.62 * beat(t, 9.17, 9.65, 10.39, 10.87) : 0)
+      if (!crystal) {
+        const lookLeft = beat(t, 2.03, 2.24, 2.78, 3.06) + beat(t, 3.73, 3.98, 4.95, 5.22)
+        const lookRight = beat(t, 2.78, 3.06, 3.73, 3.98) + beat(t, 4.95, 5.22, 6.18, 6.41)
+        gaze = gaze * (1 - lookLeft - lookRight) + 0.76 * (lookLeft - lookRight)
+        squint += 0.18 * (lookLeft + lookRight)
+      }
       blink += crystal
         ? beat(t, 2.23, 2.34, 2.42, 2.56) +
           beat(t, 5.42, 5.57, 5.76, 5.96) +
           beat(t, 13.5, 13.85, 14.34, 14.78) +
+          beat(t, 15.81, 16.06, 16.38, 16.59) +
           beat(t, 18.8, 19.14, 19.37, 19.72)
         : beat(t, 1.41, 1.52, 1.61, 1.79) +
           beat(t, 7.7, 7.95, 8.25, 8.61) +
+          beat(t, 9.58, 9.67, 9.73, 9.87) +
           beat(t, 11.45, 11.65, 11.89, 12.27)
       smirk += 0.46 * watch + 0.29 * beat(t, a.length - 1.65, a.length - 0.93, a.length - 0.53, a.length)
       smile += 0.43 * watch

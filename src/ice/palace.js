@@ -1,3 +1,4 @@
+import { mirrorSteps, mirrorYaw, mirrorX, mirrorZ } from './polar'
 import * as T from 'three'
 import { atelier, enamel, exhibit } from './enamel'
 import { smooth as s } from '../combat'
@@ -156,14 +157,25 @@ const lookingGlass = `
     // Short radial cuts split into facets; the next pass erases them.
     if(age>-.073 && age<1.03){
       float edgeAge=age+.073-r*.39;
-      float phase=angle*2.39+.084*mist.b+.046*cos(41.*r);
-      float limb=abs(fract(phase)-.5)*r;
-      float scar=min(limb,.018+abs(fract(21.*r-9.1*limb)-.5)*.16);
-      float vein=exp(-136.*scar)+.66*exp(-abs(limb-.081*abs(fract(9.7*r)-.5))*267.);
+      vec2 crackUV=q;
+      float origin=albedo.z>2.5?(play<5.24?${mirrorSteps[1].height}:${mirrorSteps[3].height}):(play<4.06?${mirrorSteps[0].height}:${mirrorSteps[2].height});
+      crackUV.y-=(origin-3.83)/(2.94+.41*seed);
+      float spread=length(crackUV);
+      edgeAge=age+.022-spread*.36;
+      float phase=atan(crackUV.x,crackUV.y+.00001)*2.39+.14*mist.b+.033*cos(46.*spread);
+      float limb=abs(fract(phase)-.5)*spread;
+      float scar=min(limb,.018+abs(fract(21.*spread-9.1*limb)-.5)*.16);
+      float vein=exp(-136.*scar)+.66*exp(-abs(limb-.081*abs(fract(9.7*spread)-.5))*267.);
       c+=vec3(.39,.97,1.52)*smoothstep(.0,.06,edgeAge)*(1.-smoothstep(.34,.96,age))*(vein+ice*.67+.62*exp(-abs(edgeAge)*47.));
     }
+    // Splayed leaves of frost grow inward from both carved edges.
+    float rim=abs(q.x)/(.43*sqrt(max(.0001,1.-pow(max(.0001,abs(q.y)),8.)))*(1.-.21*q.y*q.y)+.001);
+    float feather=abs(fract(8.*abs(q.y)-rim*1.91+.16*mist.b)-.5);
+    float branch=exp(-feather*39.)*smoothstep(.52,.96,rim);
+    float iceDust=smoothstep(.51,.96,rim)*pow(max(.001,1.-mist.r),3.);
+    c+=vec3(.34,.74,1.23)*(.44*branch+.49*iceDust+.13*exp(-abs(rim-.91)*63.));
     float presence=smoothstep(.009,.08,dot(body,vec3(.29,.54,.17)));
-    vec3 ghost=vec3(.018,.074,.22)+body*vec3(.71,.92,1.14);
+    vec3 ghost=vec3(.004,.022,.062)+body*vec3(.69,.83,1.13);
     c=mix(c,ghost+.041*gloss,inset*presence*face*.95);
     c+=vec3(.27,.64,1.1)*(.11*ice*face+.13*gloss+.043*mist.g);
   }else{
@@ -177,7 +189,7 @@ const lookingGlass = `
   c+=vec3(.57,1.16,1.81)*exp(-abs(.052-burst)*43.);
 `
 const walls = [
-  [5.78, -2.25],
+  [mirrorX, mirrorZ],
   [2.04, -5.77],
   [8.72, 1.45],
   [10.79, 5.38],
@@ -243,15 +255,28 @@ export function palace(ctx) {
           Z = z + ((last?.z ?? 0) - z) * crush
         const y =
           (-height +
-            (height + 3.83 + (row >= 4 ? 4.24 : 0) + 0.23 * sin(t * 2.3 + j)) * rise +
+            (height +
+              3.83 +
+              (row >= 4 ? 4.24 : 0) +
+              0.23 * sin(t * 2.3 + j) * (row ? 1 : 1 - gate(t, 1.61, 2.62, 6.71, 7.74))) *
+              rise +
             lift * (1.33 + r * 2.93)) *
           (1 - 0.94 * crush)
-        const yaw = a.yaw - side * (0.16 + (0.08 * row - 0.17 * Number(row >= 4)) + (1 - turn) * 1.29)
+        const plant = row === 0 ? gate(t, 1.61, 2.62, 6.71, 7.74) : 0
+        const yaw =
+          a.yaw -
+          side *
+            (0.16 +
+              (0.08 * row - 0.17 * Number(row >= 4)) +
+              (1 - turn) * 1.29 +
+              (mirrorYaw - 0.16) * plant)
         const roll =
-          side * (0.061 + 0.15 * sin(0.97 * t + j) * 0.41 + 0.075 * row * (row < 4 ? 1 : -0.51))
+          (1 - plant) *
+          side *
+          (0.061 + 0.15 * sin(0.97 * t + j) * 0.41 + 0.075 * row * (row < 4 ? 1 : -0.51))
         const q = height * (1 - 0.89 * crush)
         pose.position.set(X, y, Z)
-        pose.rotation.set(-0.12 - 0.51 * lift, yaw, roll, 'YXZ')
+        pose.rotation.set(-0.12 * (1 - plant) - 0.51 * lift, yaw, roll, 'YXZ')
         pose.scale.set(q * (0.08 + 0.92 * turn), q, q)
         pose.updateMatrix()
         mesh.setMatrixAt(mesh.count, pose.matrix)
@@ -259,23 +284,63 @@ export function palace(ctx) {
         const touch = row === 0 ? gate(t, 2.71, 2.99, 3.04, 3.36) + gate(t, 4.98, 5.24, 5.29, 5.62) : 0
         const rebound = row === 0 ? gate(t, 3.71, 3.96, 4.02, 4.43) + gate(t, 6.1, 6.36, 6.41, 6.73) : 0
         const hit = gate(d, -0.39, -0.04, 0.02, 0.34) + (side === 1 ? rebound : touch)
-        if (hit > 0.01) spark(X, y, Z, 2.22, 2, 0.11, hit * 0.22, roll)
+        if (hit > 0.01) spark(X, y, Z, 2.22, 2, 0.11, hit * 0.083, roll)
         const bloom = 0.62 * gate(t, start + 0.52, start + 1.2, start + 1.48, start + 2.16)
-        spark(X, y, Z, q * 0.74, 1, 0.09, hit * 0.75 + bloom, roll)
+        spark(X, y, Z, q * 0.46, 1, 0.09, hit * 0.27 + bloom * 0.45, roll)
         spark(
           X - side * 0.19,
           y + 0.97 * q,
           Z,
-          1.22,
+          0.79,
           1,
           0,
-          rise * (0.71 + 0.36 * cos(4 * t + j)),
+          rise * (0.19 + 0.1 * cos(4 * t + j)) * (1 - face),
           roll + t * 0.21,
         )
         if (d > 0 && d < 0.84) ctx.breath(X, Z, 1.72, t, 0.77)
       }
       mesh.visible = mesh.count > 0
       mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true
+    }
+    for (let n = 0; n < mirrorSteps.length; n++) {
+      const step = mirrorSteps[n],
+        age = t - step.at
+      if (age < -0.18 || age > 1.1) continue
+      const X = a.x + step.side * mirrorX * a.c + mirrorZ * a.s
+      const Z = a.z - step.side * mirrorX * a.s + mirrorZ * a.c
+      const Y = step.height
+      const dir = a.yaw - step.side * mirrorYaw
+      const pulse = gate(age, -0.115, 0.009, 0.051, 0.22)
+      spark(X, Y, Z, 1.05, 1, 0.034, pulse * 0.63, dir + age)
+      if (age < 0) continue
+      // Crystal needles peel out on the rebound. Their forward velocity
+      // follows the pane normal and the gathering air fans out behind them.
+      for (let k = 0; k < 58 * budget; k++) {
+        const j = 503 + 6 * k + 357 * n
+        const u = age - 0.062 * noise[j + 1]
+        const life = gate(u, 0, 0.05, 0.17, 0.68)
+        if (life <= 0.001) continue
+        const theta = dir + (noise[j] - 0.5) * 2.32
+        const r = u * (1.4 + noise[j + 2] * 6.98)
+        const x = X + r * sin(theta),
+          z = Z + r * cos(theta),
+          y = Y + u * (noise[j + 3] * 7.3 - 3.19 - 4.47 * u)
+        const w = (0.014 + 0.079 * noise[j + 4]) * life
+        ctx.gem(
+          x,
+          y,
+          z,
+          w,
+          w * (1.22 + 3.34 * noise[j + 5]),
+          w * 0.47,
+          7 * u + k,
+          theta,
+          3 * u + k,
+          0x99dfff,
+        )
+        spark(x, y, z, w * 4.51, 1, 0.06, life * 0.52, theta)
+      }
+      ctx.breath(X, Z, 0.91, age, 0.41 * (1 - s(0.16, 0.86, age)))
     }
     // A thin pressure wake follows her actual four crossings.
     if (t > 1.83 && t < 8.72) stream.wake(a, t, gate(t, 1.83, 2.41, 7.68, 8.72))
@@ -287,32 +352,9 @@ export function palace(ctx) {
         if (i === a.spots.length - 1) kit.burst(a, m, d, budget)
         continue
       }
-      if (m.refuge) {
-        const pulse = gate(d, -0.81, -0.27, 0.016, 0.29)
-        for (let j = 0; j < 4; j++) {
-          const u = (j === 0 ? 1 : j === 2 ? -1 : 0) * m.w
-          const v = (j === 1 ? 1 : j === 3 ? -1 : 0) * m.h
-          const X = m.x + m.c * u + m.s * v,
-            Z = m.z - m.s * u + m.c * v
-          spark(X, 0.11, Z, 0.57, 1, 0.09, pulse * 1.34, t)
-          if (d > -0.47 && d < 0.6)
-            kit.blade(
-              X,
-              0.07 + 4.4 * (1 - s(-0.4, 0, d)),
-              Z,
-              0,
-              -1,
-              0,
-              1.29,
-              0.81,
-              j,
-              gate(d, -0.47, -0.28, 0.09, 0.57),
-              0.81,
-              j,
-            )
-        }
-      } else {
+      if (!m.refuge) {
         stream.cut(m, t, 1, budget)
+        kit.track(m, d)
         if (d > -0.01 && d < 1.1 && a.spots[i - 1]?.i !== m.i)
           ctx.shatter(m.x, 0.05, m.z, d, 1.21, 0, 54 + 101 * i, true)
       }

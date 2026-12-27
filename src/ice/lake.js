@@ -163,7 +163,19 @@ export function lake(scene, touch) {
     float value=h(floor(fleck));
     float ink=dot(fract(fleck)-.5,fract(fleck)-.5);
     float milky=pow(max(.001,cloud(skyCoord*6.+.012*hour)),4.);
-    c*=mix(vec3(1.),vec3(.27,.45,.62),polar.w);
+    float az=atan(d.x,-d.z+.00001);
+    vec2 cirrus=vec2(az*3.+hour*.042,d.y*8.);
+    float curl=cloud(cirrus*vec2(1.7,.74)+.22*milky);
+    float lace=noise(vec2(az*153.+4.67*curl+1.54*milky,hour*.29+d.y*5.));
+    float fold=.098+.052*sin(3.*az+hour*.11)+.057*sin(7.*az-.21*hour)+.13*curl;
+    float v=d.y-fold;
+    float wick=exp(-max(.0,v)*6.7)*smoothstep(-.064,.056,v)*(.08+.53*curl+.24*lace);
+    vec3 arch=mix(vec3(.027,.31,.37),vec3(.079,.048,.24),.53+.46*sin(5.*az+1.32*curl));
+    float vapour=exp(-max(0.,d.y)*9.)*(.22+.54*curl+.41*milky);
+    vec3 storm=mix(vec3(.013,.027,.103),vec3(.001,.003,.023),smoothstep(.03,.45,d.y));
+    storm+=vec3(.05,.081,.18)*vapour;
+    storm+=vec3(.043,.071,.18)*milky+arch*wick*1.57;
+    c=mix(c,c*vec3(.033,.059,.087)+storm,polar.w);
     c+=vec3(.37,.67,1.3)*polar.w*milky*(.21+smoothstep(.89,.98,value)*3.4*exp(-14.*ink));
   }
   c*=1.-.67*smoothstep(9.78,10.88,spire.x)*(1.-smoothstep(11.83,12.44,spire.x));
@@ -172,8 +184,9 @@ export function lake(scene, touch) {
   c+=(.45+.55*sq(sin(hour+733.*l)))*smoothstep(.97,1.,l)*exp(-r*16.)*vec3(2.,3.,4.);
   float dis=length(d-m);
   vec3 moon=vec3(.51,.86,1.);
-  c+=moon*(.28*exp(-dis*4.)+1.48*exp(-11.*dis))*(1.-.68*polar.w);
-  c+=moon*(1.-smoothstep(.082,.083,dis))*(.59+cloud(d.xy*59.)*1.5);
+  c+=moon*(.28*exp(-dis*4.)+1.48*exp(-11.*dis))*(1.-.917*polar.w);
+  float disc=dis*(1.+.68*polar.w);
+  c+=moon*(1.-smoothstep(.082,.083+.008*polar.w,disc))*(.59+cloud(d.xy*59.)*1.5)*(1.-.83*polar.w);
   gl_FragColor=vec4(c,1.);
  }`,
   )
@@ -262,15 +275,20 @@ export function lake(scene, touch) {
     float glow=(.28+.63*top+.35*fissure)*strata*(.42+.6*col.y);
     vec3 back=mix(vec3(.002,.009,.048),vec3(.031,.134,.27),glow);
     back+=vec3(.074,.16,.29)*fog+vec3(.024,.082,.14)*snow*top;
+    back*=vec3(.47,.62,.79);
+    back+=vec3(.032,.069,.14)*exp(-max(0.,wp.y)*.59)*cloud(wp.xz*.14+hour*.11);
     c=mix(c,back,polar.w);
-    c+=mix(vec3(.009,.39,.36),vec3(.131,.051,.39),.5+.5*sin(a*.51+2.*y))*veil*polar.w;
+    c+=mix(vec3(.009,.39,.36),vec3(.131,.051,.39),.5+.5*sin(a*.51+2.*y))*veil*polar.w*.28;
  }
  gl_FragColor=vec4(c+flare*.094,1.);
  }`,
   )
   mountains.material.vertexColors = true
   mountains.material.vertexShader =
-    'varying vec3 col;' + vertexShader.replace('local=position;', 'local=position;col=color;')
+    'uniform vec4 polar; varying vec3 col;' +
+    vertexShader
+      .replace('local=position;', 'local=position;col=color;')
+      .replace('wp=p.xyz;', 'p.y*=1.-.83*polar.w*smoothstep(18.,25.,length(position.xz));wp=p.xyz;')
   layer(
     new T.CircleGeometry(79, 140).rotateX(-Math.PI / 2),
     `
@@ -309,11 +327,14 @@ export function lake(scene, touch) {
  if(polar.w>.001){
     float seams=pow(max(.0,1.-grain.r),6.)*pow(max(.0,tex.g),3.);
     float mist=smoothstep(10.,19.,r)*(.37+.63*cloud(warp*.38-hour*.041));
-    c*=mix(vec3(1.),vec3(.5,.61,.78),polar.w);
+    c*=mix(vec3(1.),vec3(.3,.41,.64),polar.w);
+    float glaze=smoothstep(.42,.86,grain.g+.22*fog);
+    float fractures=exp(-37.*abs(tex.r+.081*(.48-grain.g)));
+    c+=polar.w*(vec3(.12,.29,.49)*(.12*glaze+.34*fractures+.17*seams)+vec3(.034,.066,.14)*mist);
     c+=vec3(.14,.41,.81)*polar.w*(.24*seams+.17*mist);
  }
  c+=vec3(.41,.97,1.1)*exp(-abs(r-${rim.toFixed(1)})*28.);
- c+=vec3(.16,.26,.35)*smoothstep(14.,22.,r);
+ c+=vec3(.16,.26,.35)*smoothstep(14.,22.,r)*(1.-.82*polar.w);
  c*=1.-.65*exp(-dot(p-contacts.xy,p-contacts.xy)*3.)-.32*exp(-dot(p-contacts.zw,p-contacts.zw)*4.);
  c+=vec3(.08,.75,1.)*light.z*exp(-length(p-light.xy)*.51)*(.2+tex.b);
  if(mode==3. && dot(palms.zw,palms.zw)>.01){
@@ -483,17 +504,25 @@ export function lake(scene, touch) {
        float safe=1.-smoothstep(1.-aaD,1.+aaD,e);
        float inner=exp(-abs(e-.79)*47.);
        float snow=exp(-min(abs(rel.x),abs(rel.y))*19.);
+       float lace=abs(abs(q.x)-abs(q.y));
+       float fern=exp(-abs(fract(6.*e-3.*lace)-.5)*21.)*smoothstep(.43,.72,e);
+       float jewel=exp(-abs(lace-.85)*35.)*smoothstep(.7,.92,e);
+       float bands=exp(-abs(e-.94)*80.)+.34*exp(-abs(e-.54)*39.);
        float spark=exp(-abs(e-1.+load)*18.);
        c=mix(c,warnColor*(.57+etch),.45*(1.-safe));
-       c=mix(c,vec3(.002,.14,.31)+vec3(.053,.72,.95)*(.28+etch+inner+.29*snow+.52*spark),safe*.94);
-       c+=vec3(.57,1.88,2.44)*(exp(-abs(e-1.)*22.)+.15*exp(-abs(e-1.)*3.));
+       c=mix(c,vec3(.002,.14,.31)+vec3(.053,.72,.95)*(.23+etch+.61*inner+.21*snow+.28*spark+.32*fern+.77*jewel+.5*bands),safe*.94);
+       c+=vec3(.57,1.88,2.44)*(.89*exp(-abs(e-1.)*38.)+.12*exp(-abs(e-1.)*5.));
      }else{
        float needle=abs(q.x);
        float f=abs(fract(rel.y*.35-.53*needle)-.5);
        float motif=exp(-f*27.)*smoothstep(.37,.83,needle);
        float shimmer=exp(-abs(dist-1.+load)*14.);
        float seam=pow(max(.0001,1.-abs(sin(rel.x*2.7+.61*grain.r))),8.);
-       c=mix(c,warnColor+vec3(.72,.13,.055)*(.48*motif+.21*seam+.45*shimmer+etch),.82*mask);
+       float hit=cut.w*smoothstep(1.002,1.043,b.z);
+       float frostline=exp(-abs(needle-.071-.024*grain.g)*12.);
+       vec3 crack=vec3(.012,.094,.257)+vec3(.15,.62,1.24)*(.18+line+.41*seam+frostline+etch);
+       vec3 stripe=warnColor+vec3(.72,.13,.055)*(.48*motif+.21*seam+.45*shimmer+etch);
+       c=mix(c,mix(stripe,crack,.94*hit),.82*mask);
        c+=vec3(1.73,.39,.09)*(.44+.42*load)*rim;
        if(i==0 && cut.w<.5){
          float home=abs(rel.x)+abs(rel.y);

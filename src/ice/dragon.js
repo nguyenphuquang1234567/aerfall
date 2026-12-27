@@ -5,9 +5,8 @@ import { atelier } from './enamel'
 import { rng, TAU } from '../mesh'
 import { smooth as s, lerp } from '../combat'
 const { sin, cos, PI, abs, max, min } = Math
-export const links = 64,
-  length = 21
-export const joints = { skull: 0, jaw: 1, wing: 2, arm: 4, hand: 6, haunch: 8, foot: 10, chain: 12 }
+import { links, length, joints } from './dragonRig.js'
+export { links, length, joints }
 const ice = 0xc6e3ff,
   light = 0xe2f1ff,
   pearl = 0xabcff7,
@@ -158,6 +157,61 @@ export function dragonBody(small) {
         chain,
       )
     }
+    // The Solstice dragon carries two streaming barbels, a swept
+    // fork on the crown, and a translucent mane behind the gills.
+    for (let i = 0; i < 2; i++) {
+      const d = i ? 0.53 : 1
+      line(
+        [
+          [0.32, 0.047, 1.39, 0.036 * d],
+          [0.53, 0.089, 1.57, 0.029 * d],
+          [0.88, 0.11 - 0.27 * i, 1.48, 0.025 * d],
+          [1.14 - 0.21 * i, -0.235 - 0.27 * i, 1.21, 0.019 * d],
+          [1.3, -0.73 - 0.09 * i, 0.56, 0.016 * d],
+          [1.44 + 0.11 * i, -0.82, -0.23, 0.013 * d],
+          [1.66, -0.59 + 0.22 * i, -0.94 - 0.22 * i, 0.011 * d],
+          [1.48, -0.36 + 0.35 * i, -1.75 - 0.39 * i, 0.001],
+        ],
+        light,
+        10,
+        44,
+        5,
+      )
+    }
+    line(
+      [
+        [0.5, 0.68, -0.26, 0.12],
+        [0.73, 1.13, -0.59, 0.104],
+        [1.14, 1.41, -0.63, 0.063],
+        [1.48, 1.72, -0.97, 0.001],
+      ],
+      ice,
+      11,
+      13,
+      6,
+    )
+    for (let j = 0; j < 7; j++) {
+      const q = j / 6,
+        split = 0.66 + 0.17 * cos(9.14 * j) + 0.11 * sin(6.1 * j)
+      line(
+        [
+          [0.4, 0.39 - 0.68 * q, 0.12, 0.007],
+          [0.68, 0.61 - 0.89 * q, -0.59, 0.132, 0.048],
+          [0.95 + 0.23 * q, 1.01 - 1.41 * q, -1.37, 0.198, 0.047],
+          [1.07 + 0.24 * sin(4 * q), 1.12 - 1.82 * q, -1.78 + 0.54 * q, 0.092, 0.026],
+          [
+            1.08 + 0.32 * q + 0.19 * sin(11 * j),
+            1.28 - 1.72 * q + 0.13 * sin(14 * q),
+            -1.52 - 1.78 * split + 0.7 * q,
+            0.002,
+          ],
+        ],
+        j % 2 ? pearl : sky,
+        10,
+        22,
+        6,
+      )
+    }
     // Amethyst-black orbit, cyan iris and a needle of white in the lid.
     const slit = (width, col, b, offset) => {
       const x = 0.545 + offset
@@ -304,6 +358,28 @@ export function dragonBody(small) {
         6,
         5,
         jaw,
+      )
+    }
+  }
+  // Paired blade fins follow the same interpolated frames as the scales.
+  for (const sign of [-1, 1]) {
+    for (let k = 0; k < 34; k++) {
+      const f = 0.065 + 0.0258 * k
+      const [w, h] = profile(sections, f)
+      const d = 0.81 + 0.25 * sin(k * 2.21) - 0.39 * f
+      const z = -length * f
+      P(
+        [
+          [sign * w * 0.69, 0.42 * h, z, 0.021],
+          [sign * w, 0.72 * h, z - 0.06, 0.118 * d, 0.151 * d],
+          [sign * (w + 0.23 * d), 0.9 * h + 0.21 * d, z - 0.43, 0.137 * d, 0.089 * d],
+          [sign * (w + 0.46 * d), h + 0.46 * d, z - 1.11 * d, 0.002],
+        ],
+        k % 3 ? sky : pearl,
+        11,
+        9,
+        5,
+        chain,
       )
     }
   }

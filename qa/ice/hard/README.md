@@ -8,7 +8,9 @@ Hard gives the queen 165,000 HP and 30% more damage. Her three ultimates lock **
 
 ## Reading the lake
 
-Times are seconds from the start of each cast. Leave red before impact. On a blue beat, the centre of your character must be inside the diamond. Dashing into it works. Dashing in place outside it still hurts. The red strips linger during both finishers and overlapping strips share one hit.
+Times are seconds from the start of each cast. Leave red before impact. On a blue beat, the centre of your character must be inside the diamond. Dashing into it works. Dashing in place outside it still hurts. The final three strips keep a red border until the ice breaks. Overlapping strips share one hit.
+
+In Palace, the short diagonals of the four diamonds measure 4.41, 4.15, 3.89 and 3.63 m. In Solstice, the two short diagonals measure 4.06 and 3.76 m. The long diagonal is always 16% longer. Rendering and damage checks read the same dimensions.
 
 | Palace of Mirrors · 15 s | Action |
 |---|---|
@@ -28,9 +30,10 @@ Times are seconds from the start of each cast. Leave red before impact. On a blu
 
 ## Animation, sound and effects
 
-- The [shared timeline](../../../src/ice/polar.js) drives travel, footsteps, cues and marks. The [animation bake](../../../work/IceQueen/boss/polar.mjs) fits both clips to the existing skeleton at 60 Hz, corrects sole contact and simulates hair, skirt and sleeves. Sampling 14 limb joints in the game gave peak rotations of 5.739° and 5.742° per frame, with less than 0.001 mm bone length drift.
-- [Palace](../../../src/ice/palace.js) uses cobalt panes, pearl edges, raised filigree and individually separating triangular facets. The twelve portraits share a 192 × 384 live view of the actor during the echo. The renderer runs this view before the opaque pass. The mirrors share one perspective.
-- [Solstice](../../../src/ice/solstice.js) uses sapphire skate ribbons, a six-branch crystal, a new coiling motion for the existing dragon, jaw-directed icy mist, suspended swords and glacial blue prism petals. The [ribbons](../../../src/ice/iceSilk.js) follow the skate paths in world space. Both attacks share [instanced crystals and petals](../../../src/ice/frostwork.js).
+- The [shared timeline](../../../src/ice/polar.js) drives travel, footsteps, cues and marks. The [animation bake](../../../work/IceQueen/boss/polar.mjs) fits both clips to the existing skeleton at 60 Hz, corrects sole contact and simulates hair, skirt and sleeves. Sampling 14 limb joints in the game gave peak rotations of 5.763° and 5.742° per frame, with less than 0.001 mm bone length drift.
+- [Palace](../../../src/ice/palace.js) uses cobalt panes, pearl edges, raised filigree and individually separating triangular facets. The twelve portraits share a 192 × 384 live view of the actor during the echo. The renderer runs this view before the opaque pass. The mirrors share one perspective. The first pair of panes receives the right hand, left skate, right skate and left hand at 2.99, 3.96, 5.24 and 6.36 s. The bake shifts the hips to keep the knuckles or toes against the plane through compression. The impact sounds and cracks follow these same contacts.
+- [Solstice](../../../src/ice/solstice.js) uses sapphire skate ribbons, a six-branch crystal, and a [64-joint dragon](../../../src/ice/tideSpine.js) with a moving jaw, barbels and a double row of fins. The jaw stays within the neck’s reach as the breath curves to the next mark. The [swords](../../../src/ice/swordfall.js) hang, tip inward and plunge in staggered ranks. Four blades land just outside each diamond and the outer blades avoid the rim. The [ribbons](../../../src/ice/iceSilk.js) follow the skate paths in world space. Both attacks share [instanced crystals and petals](../../../src/ice/frostwork.js).
+- Each [ridge](../../../src/ice/polarSpan.js) runs between the two points where its row meets the lake rim. The regular Palace cuts melt first at the centre to reveal the next diamond. Both finishers use five rows per strip on desktop and three on touch. The [in-game endpoint check](ridges.mjs) tested 96 row endpoints across both profiles, including a 26.98 m reach. Every centre row ended within 1 mm of the rim.
 - The effects use the existing scene depth texture, HDR targets where supported, selective bloom and the shared impact post-process. Touch uses a 128 × 256 portrait, 42 samples per ribbon instead of 76, fewer petals and smaller spray and mist budgets. Reduced motion softens flashes and impact displacement and skips the close zoom. Floor warnings remain available without bloom.
 - [Stable Audio 3 Medium on MLX](../../../work/sound/ice/polar.py) supplied 19 retained stereo sources. The [mix script](../../../work/sound/ice/mix_polar.py) builds 13 stereo 32 kHz clips. Skate friction, fabric, glass, the dragon and the final fracture use separate cues. The game controls pitch, timing and stereo position.
 
@@ -42,13 +45,13 @@ Chrome on Apple M4 Pro, ANGLE Metal, 1280 × 720. Counts are separate per-column
 
 | Segment | Mean FPS | Frame interval | Draw calls | FX calls | Triangles |
 |---|---:|---:|---:|---:|---:|
-| Idle | 59.47 | 16.7 ms | 16 | 1 | 168,822 |
-| Mirrors | 60.00 | 16.7 ms | 24 | 5 | 355,592 |
-| Solstice | 60.00 | 16.8 ms | 25 | 9 | 473,642 |
+| Idle | 59.67 | 16.8 ms | 16 | 1 | 168,822 |
+| Mirrors | 60.00 | 16.7 ms | 25 | 6 | 365,886 |
+| Solstice | 59.81 | 16.8 ms | 25 | 9 | 546,886 |
 
-The 844 × 390 touch emulation ran both attacks with reduced motion and bloom off at 59.66 and 59.49 FPS. These measurements are from the Mac. Both offline shortcuts and Normal loaded with networking disabled in desktop and touch emulation, with zero reported WebGL errors.
+The 844 × 390 touch emulation ran both attacks with reduced motion and bloom off at 59.82 and 59.72 FPS. These measurements are from the Mac. Both offline shortcuts and Normal loaded with networking disabled in desktop and touch emulation, with zero reported WebGL errors.
 
-All 477 tests passed. The movement controller cleared both spells with all 12 kits at 30, 60 and 120 Hz. A separate Nightbloom sweep cleared 192 starting configurations per spell. In the Skyweaver timing test, continuous dashing took five hits in Palace and two in Solstice. Reading the marks with 150 ms delay took zero. At 350 ms delay the same route took three and two. A separate uninterrupted scripted Nightbloom fight reached victory with 12,218 HP.
+All 479 tests passed. The movement controller cleared both spells with all 12 kits at 30, 60 and 120 Hz. A separate Nightbloom sweep cleared 192 starting configurations per spell. In the Skyweaver timing test, continuous dashing took five hits in Palace and two in Solstice. Reading the marks with 150 ms delay took zero. At 350 ms delay the same route took three and two. A separate uninterrupted scripted Nightbloom fight reached victory with 16,508 HP.
 
 Run from the repository root. The browser checks and recordings use Chrome and a dev server on port 5197. Start it in a separate shell with `npm run dev -- --host 127.0.0.1 --port 5197`. The two recording commands use FFmpeg.
 
@@ -57,6 +60,7 @@ npm test
 node qa/ice/positions.mjs
 node qa/ice/balance.mjs
 node qa/ice/hard/pose.mjs
+node qa/ice/hard/ridges.mjs
 POLAR=1 ICE_OUT=work/record/ice-hard/keyboard/ node qa/ice/play.mjs
 POLAR=1 ICE_OUT=work/record/ice-hard/touch/ node qa/ice/touch.mjs
 npm run offline

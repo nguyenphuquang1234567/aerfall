@@ -305,7 +305,8 @@ function arms(b, t, sign, torso, score) {
     }
   b[side + 'HandThumb1'].rotateY(sign * deg * (17 * curl - 9 * hand))
 }
-function feet(b, t, { legs, swapAt }) {
+function feet(b, t, { legs, swapAt, skate }) {
+  const action = skate?.(t)
   const [tuck, load, bias] = legs(t)
   const swap = swapAt ? swapAt(t) : hold(5.125, 5.505, 8.81, 9.15, t)
   const [late] = legs(t - 0.076)
@@ -314,15 +315,22 @@ function feet(b, t, { legs, swapAt }) {
   for (const sign of [1, -1]) {
     const side = sign === 1 ? 'Left' : 'Right',
       free = sign === 1 ? swap : 1 - swap
-    const knee = tuck * free,
-      flex = 0.138 + 0.318 * load + 0.247 * knee - 0.089 * free * (1 - tuck)
-    const fold =
+    const knee = tuck * free
+    let flex = 0.138 + 0.318 * load + 0.247 * knee - 0.089 * free * (1 - tuck)
+    let fold =
       0.164 +
       0.306 * load +
       0.188 * free +
       (0.831 - 0.246 * load) * late * free +
       0.068 * tuck * (1 - free)
-    const pitch = 0.74 - 0.52 * ankle - 0.63 * late * free + 0.045 * load
+    let pitch = 0.74 - 0.52 * ankle - 0.63 * late * free + 0.045 * load
+    if (action) {
+      const k = sign === 1 ? 1 : 4
+      flex += (action[k] * deg - flex) * action[0]
+      const kneeAngle = action[k + 1] * deg
+      fold += (kneeAngle - action[k] * deg - fold) * action[0]
+      pitch += (action[k + 2] * deg - fold - pitch) * action[0]
+    }
     // The feet pass in depth while the knees stay close together.
     aim(
       b[side + 'UpLeg'],

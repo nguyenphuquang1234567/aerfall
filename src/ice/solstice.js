@@ -3,27 +3,20 @@ import { gate } from './actor'
 import { smooth as s } from '../combat'
 import { TAU } from '../mesh'
 import { joints, links } from './dragon'
+import { tideSpine } from './tideSpine'
 const { sin, cos, PI, exp, max } = Math
 
 // The lake dragon has no grounded stance. Its ventral scales follow the
 // moving curl of a wave, then its head breaks out and aims independently.
 export function undertow(ctx, mesh, spine, charge, spray, banks) {
   const { spark, noise } = ctx
-  const head = new T.Vector3(),
-    tip = new T.Vector3(),
-    hit = new T.Vector3()
-  const up = new T.Vector3(0, 1, 0),
-    right = new T.Vector3(),
+  const pose = tideSpine(spine)
+  const tip = new T.Vector3(),
+    hit = new T.Vector3(),
     along = new T.Vector3(),
-    normal = new T.Vector3()
-  const pivot = new T.Vector3(),
-    v = new T.Vector3(),
-    scale = new T.Vector3()
+    v = new T.Vector3()
   const jaw = new T.Matrix4(),
     tilt = new T.Matrix4()
-  const base = new T.Quaternion(),
-    look = new T.Quaternion()
-  const current = new T.Matrix4()
   function world(p, a) {
     const x = p.x,
       z = p.z
@@ -34,11 +27,7 @@ export function undertow(ctx, mesh, spine, charge, spray, banks) {
     mesh.visible = true
     mesh.position.set(a.x, 0, a.z)
     mesh.rotation.y = a.yaw
-    const rise = s(9.57, 11.37, t),
-      arc = s(12.77, 14.23, t)
-    const leave = s(14.92, 16.12, t)
     const pulse = gate(t, 10.5, 11.48, 13.19, 13.81)
-    const coil = gate(t, 10.18, 11.51, 12.78, 14.06)
     const bring = gate(t, 9.62, 11.39, 15.09, 16.12)
     let focus = 0,
       site = -1
@@ -47,8 +36,8 @@ export function undertow(ctx, mesh, spine, charge, spray, banks) {
       const m = a.spots[i]
       if (!m.brand) continue
       const d = t - m.time
-      const u = s(-0.89, -0.44, d)
-      hit.lerp(v.set(m.x, 0.13, m.z), u)
+      const u = s(m.brand === 1 ? -1.33 : -0.98, -0.47, d)
+      hit.lerp(v.set(m.x, 0.13, m.z), m.brand === 1 ? 1 : u)
       focus = max(focus, u)
       if (d > -0.52 && d < 0.43) site = i
       if (d < -0.43 || d > 1.16) continue
@@ -56,71 +45,11 @@ export function undertow(ctx, mesh, spine, charge, spray, banks) {
       if (d < 0.83) spray.freeze(m, d, budget * (1 - s(0.34, 0.83, d)), 0.18)
     }
     focus *= 1 - s(13.12, 13.9, t)
-    // Curl up behind her into a broken vertical S. At release the crest
-    // outruns the rest of the body. The taper unwinds from the tail first.
-    const angle = -3.83 + 4.5 * rise - 0.56 * coil + 0.12 * sin(4 * t) - 0.6 * arc + 0.86 * leave
-    let lastRadius = 1
-    for (let j = links - 1; j >= 0; j--) {
-      const f = j / (links - 1),
-        q = angle + f * 5.82
-      const swell = 1 + 0.09 * sin(t * 3.43 + f * 12)
-      const R = 4.37 * swell * (1 - 0.26 * f)
-      const x = R * cos(q) - 1.84 * arc + 1.66 * leave
-      const y =
-        3.98 +
-        R * 0.81 * sin(q) +
-        0.85 * coil +
-        arc * (0.88 + 1.93 * (1 - s(0.01, 0.34, f))) +
-        0.51 * cos(t * 3.67 - f * 12) +
-        1.31 * leave
-      const z =
-        -2.02 -
-        1.04 * sin(2.01 * q) +
-        2.43 * cos(q) * coil -
-        2.04 * f +
-        1.21 * sin(t * 2.76 + f * 4.4) -
-        2.38 * arc
-      pivot.set(x, y, z)
-      const reveal =
-        s(9.53 + 1.37 * f, 10.17 + 1.56 * f, t) *
-        (1 - s(14.57 + 0.93 * (1 - f), 15.23 + 0.89 * (1 - f), t))
-      const r = (1.27 + 0.51 * (1 - s(0.02, 0.23, f))) * reveal
-      pivot.y -= 4.85 * (1 - reveal) * (1 - rise)
-      if (j < links - 1) along.subVectors(pivot, v).normalize()
-      else along.set(0, 1, 0)
-      right.set(cos(q), sin(q), 0.19 * sin(12 * f + 2 * t))
-      normal.crossVectors(along, right).normalize()
-      right.crossVectors(normal, along).normalize()
-      base.setFromRotationMatrix(current.makeBasis(right, normal, along))
-      // Steer the last five neck plates toward the skull before opening.
-      if (j < 10) {
-        if (j === 0) head.copy(pivot)
-        const dx = hit.x - a.x,
-          dz = hit.z - a.z
-        tip
-          .set(a.c * dx - a.s * dz, hit.y, a.s * dx + a.c * dz)
-          .sub(pivot)
-          .normalize()
-        const target = right.set(-1.12, -0.084, 0.5).normalize().lerp(tip, focus).normalize()
-        current.lookAt(target, normal.set(0, 0, 0), up)
-        look.setFromRotationMatrix(current)
-        base.slerp(look, 1 - s(0.01, 0.142, f))
-      }
-      spine[joints.chain + j].compose(pivot, base, scale.setScalar(r))
-      v.copy(pivot)
-      lastRadius = r
-      if (j % 3 === 0 && r > 0.1) {
-        world(tip.copy(pivot), a)
-        spark(tip.x, tip.y, tip.z, 1.42 * r, 0, 0.06, 0.095 * bring, q)
-      }
-    }
-    // The four feet and wing spars fold away completely into the spindrift.
-    for (let j = 2; j < joints.chain; j++) spine[j].makeScale(0, 0, 0).setPosition(head)
-    spine[0].copy(spine[joints.chain])
+    const lastRadius = pose(a, t, hit, focus)
     const open =
       0.09 +
-      0.62 * pulse +
-      0.23 * gate(t, 11.26, 11.74, 11.99, 12.28) +
+      0.34 * pulse +
+      0.22 * gate(t, 11.26, 11.74, 11.99, 12.28) +
       0.27 * gate(t, 12.38, 12.86, 13, 13.37)
     jaw.makeTranslation(0, -0.13, 0.11)
     jaw.multiply(tilt.makeRotationX(open)).multiply(tilt.makeTranslation(0, 0.13, -0.11))
@@ -136,7 +65,7 @@ export function undertow(ctx, mesh, spine, charge, spray, banks) {
       const force = gate(d, -0.52, -0.37, 0.12, 0.43)
       world(tip.set(0, -0.57, 1.37).applyMatrix4(spine[0]), a)
       hit.set(m.x, 0.13, m.z)
-      along.set(0, 0, 1).applyQuaternion(base)
+      along.set(0, 0, 1).transformDirection(spine[0])
       const X = along.x,
         Z = along.z
       along.set(a.c * X + a.s * Z, along.y, a.c * Z - a.s * X)
@@ -153,7 +82,7 @@ export function undertow(ctx, mesh, spine, charge, spray, banks) {
         0.87,
         s(0.04, 0.43, d),
       )
-      spark(tip.x, tip.y, tip.z, 1.61, 2, 0, 0.74 * force)
+      spark(tip.x, tip.y, tip.z, 2.23, 2, 0, 0.93 * force)
     }
     for (let j = 0; j < 158 * budget; j++) {
       const k = 542 + 3 * j,
@@ -199,9 +128,9 @@ export function solstice(ctx, kit, stream) {
     }
     stream.whirl(a, t, 2.05, 5.39, gate(t, 2.05, 2.89, 4.71, 5.39), 1.78, false)
     stream.whirl(a, t, 6.24, 9.22, gate(t, 6.24, 7.24, 8.61, 9.22), 2.43, true)
-    stream.whirl(a, t, 9.87, 14.38, gate(t, 9.87, 10.91, 13.45, 14.38), 4.46, true)
-    const seal = gate(t, 8.92, 9.81, 10.93, 11.65)
-    if (seal > 0) kit.flake(a.x, 7.13, a.z, a.yaw, 0.11 * sin(t), -1.28, 5.73, seal, 0.88)
+
+    const seal = gate(t, 8.92, 9.81, 10.27, 10.95)
+    if (seal > 0) kit.flake(a.x, 8.38, a.z, a.yaw, 0.11 * sin(t), -1.28, 5.73, seal, 0.88)
     // Three streaks of ice peel off the moving skate. Keep them behind
     // the supporting leg and let the chips return to the lake under gravity.
     if (t > 2.21 && t < 6.1) {
@@ -226,14 +155,42 @@ export function solstice(ctx, kit, stream) {
       toe.setFromMatrixPosition(boss.toe.matrixWorld)
       const X = a.x + 1.12 * a.s,
         Z = a.z + 1.12 * a.c
-      if (stamp >= 0) ctx.shatter(X, 0.05, Z, stamp, 1.81, 0, 1181)
+      // The heel carves two low rooster tails, leaving the leading shin clear.
+      if (stamp >= 0)
+        for (let i = 0; i < 121 * budget; i++) {
+          const k = 1171 + 5 * i,
+            side = i % 2 ? 1 : -1
+          const age = stamp - 0.087 * noise[k]
+          if (age < 0) continue
+          const q = 0.52 + noise[k + 1] * 0.88
+          const spread = side * (0.16 + 3.59 * q * (1 - exp(-age * 4.14)))
+          const back = age * (-0.63 - 3.87 * noise[k + 2]) + noise[k + 1] * 0.34
+          const y = 0.063 + age * (1.52 + 4.46 * noise[k + 3] - 9.37 * age)
+          if (y < 0) continue
+          const x = X + a.c * spread + a.s * back,
+            z = Z - a.s * spread + a.c * back
+          const w = (0.015 + 0.048 * noise[k + 4] ** 2) * (1 - s(0.18, 0.71, age))
+          gem(
+            x,
+            y,
+            z,
+            w,
+            w * (2.76 + q * 3.47),
+            w * 0.46,
+            age * 0.9,
+            a.yaw - side * 0.27,
+            -side * (0.97 + age * 2.37),
+            0xbfe9ff,
+          )
+          if (i % 3 === 0) spark(x, y, z, w * 5.71, 1, 0.03, 0.56, side * age)
+        }
       if (!reduced && stamp > -0.092 && stamp < 0.58)
         ctx.pipe.focusImpact(toe.x, 0.13, toe.z, stamp, 0.62 * exp(-max(0, stamp) * 6), false)
       kit.flake(X, 0.051, Z, a.yaw, 0, -PI / 2, 2.71, gate(stamp, -0.17, 0.07, 0.21, 1.19), 0.81)
     }
     const halo = gate(t, 12.79, 13.98, 15.47, 16.27)
     if (halo > 0) {
-      const radius = 3.24 + 0.27 * sin(2 * t)
+      const radius = 2.83 + 0.17 * sin(2 * t)
       kit.flake(
         f.ox - 1.23 * a.s,
         a.height(t) + 1.27,
@@ -243,13 +200,13 @@ export function solstice(ctx, kit, stream) {
         -0.17,
         radius,
         halo,
-        0.91,
+        0.61,
       )
-      for (let j = 0; j < 12; j++) {
-        const angle = (TAU * j) / 12 + 0.14 * sin(2 * t)
+      for (let j = 0; j < 6; j++) {
+        const angle = (TAU * (j + 0.5)) / 6 + 0.16 * sin(2.4 * t)
         const u = sin(angle),
           v = cos(angle),
-          r = radius * 1.6
+          r = radius * (1.24 + 0.12 * sin(4 * t + j))
         const x = f.ox + r * u * a.c - 0.79 * a.s,
           z = f.oz - r * u * a.s - 0.79 * a.c
         kit.blade(
@@ -259,52 +216,20 @@ export function solstice(ctx, kit, stream) {
           u * a.c,
           v,
           -u * a.s,
-          2.32,
-          1.39,
+          1.37,
+          0.89,
           t + j,
           halo,
-          0.71,
+          0.45,
           noise[215 + j],
         )
       }
     }
-    // Swords hanging by their crossguards rain outside each refuge. The
-    // same displacement and orientation are used for the blue floor print.
     for (let i = 0; i < a.spots.length; i++) {
       const m = a.spots[i],
         d = t - m.time
       if (d > 1.64 || m.i < a.clearedBeats) continue
       if (m.bend) stream.cut(m, t, 0, budget)
-      if (m.refuge && d > -0.78 && d < 0.69) {
-        for (let j = 0; j < 45 * budget; j++) {
-          const angle = j * 2.399,
-            k = 2201 + 5 * j
-          const r = 2.14 + noise[k] * 6.42
-          const x = m.x + cos(angle) * r,
-            z = m.z + sin(angle) * r
-          if (Math.hypot(x, z) > 13.38) continue
-          const u = d - 0.09 * noise[k + 1]
-          const fall = s(-0.54, 0, u)
-          const y = (1 - fall) * (6 + noise[k + 2] * 4)
-          const l = (1.34 + 1.04 * noise[k + 3]) * (1 - 0.45 * s(3.6, 7, r))
-          const life = gate(u, -0.74, -0.49, 0.09, 0.61)
-          kit.blade(
-            x,
-            y,
-            z,
-            0.15 * cos(angle),
-            -1,
-            0.15 * sin(angle),
-            l,
-            0.85,
-            angle,
-            life,
-            0.57,
-            noise[k],
-          )
-          if (u > 0) spark(x, 0.26, z, 0.69, 1, 0.1, 0.86 * life, angle)
-        }
-      }
       if (m.i === 8 && d > 0) ctx.shatter(m.x, 0.13, m.z, d, 2.18, 0, 2251, true)
       if (m.petal && i === a.spots.length - 1) kit.burst(a, m, d, budget)
     }

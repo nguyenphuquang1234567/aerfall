@@ -88,7 +88,7 @@ export function iceSilk(ctx, kit) {
           d = side * 0.31 * sin(5.1 * p) * u
         const x = a.side(p) + d,
           z = a.front(p) - 0.48 * (1 - u)
-        const y = a.height(p) + 1.1 + side * 0.37 * cos(7 * p)
+        const y = a.height(p) + 0.97 + side * 0.34 * cos(7 * p)
         const w = 0.28 * (1.4 - u) * (0.34 + 0.91 * sin(PI * u))
         point(
           i,
@@ -99,7 +99,7 @@ export function iceSilk(ctx, kit) {
           w * sin(p * 6),
           w,
           w * 0.17,
-          life * u * 0.87,
+          life * u * (1 - s(0.8, 1, u)) * 0.74,
           side,
         )
       }
@@ -113,7 +113,7 @@ export function iceSilk(ctx, kit) {
     const life = gate(d, -0.62, -0.41, 0.04, 0.43)
     const angle = m.yaw
     for (let side = -1; side <= 1; side += 2) {
-      const tip = s(-0.44, -0.073, d)
+      const tip = s(glass ? -0.32 : -0.44, -0.073, d)
       const length = 4.48 + side * 1.46
       const reach = 12.6 * (1 - tip)
       for (let i = 0; i <= N; i++) {
@@ -141,7 +141,7 @@ export function iceSilk(ctx, kit) {
             0.62,
             side,
           )
-          spark(x, y, z, 0.94, 1, 0.04, life * 1.31, t)
+          spark(x, y, z, 0.94, 1, 0.04, life * (glass ? 0.69 : 1.31), t)
         }
       }
       count++
@@ -233,6 +233,32 @@ export function iceSilk(ctx, kit) {
       count++
     }
   }
+  // Wind shears start thin at the suspended point and follow the plunge.
+  function plunge(x, y, z, dir, l, age, j) {
+    if (count >= limit) return
+    const alpha = gate(age, -0.28, -0.104, 0.016, 0.217)
+    const k = sin(j * 2.1),
+      m = cos(j * 2.1)
+    for (let i = 0; i <= N; i++) {
+      const u = i / N,
+        d = u * (l + 3.6 + 1.04 * k)
+      const r = u * (0.07 + 0.19 * u)
+      const w = (0.028 + 0.26 * sin(PI * u) ** 2) * alpha
+      point(
+        i,
+        u,
+        x - dir.x * d + r * k,
+        y + d,
+        z - dir.z * d + r * m,
+        w * m,
+        0.12 * w,
+        w * k,
+        alpha * (1 - u) * 0.89,
+        j,
+      )
+    }
+    count++
+  }
   function beam(x, y, z, t, power) {
     if (power < 0.001) return
     for (let j = 0; j < 5; j++) {
@@ -260,6 +286,7 @@ export function iceSilk(ctx, kit) {
     }
   }
   return {
+    plunge,
     wake,
     cut,
     whirl,

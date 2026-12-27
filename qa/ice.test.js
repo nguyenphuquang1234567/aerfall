@@ -4,7 +4,11 @@ import { existsSync } from 'node:fs'
 import { IceQueen, inside, iceMoves, iceClips, threatened } from '../src/ice/duel.js'
 import { vitality, rim } from '../src/rift/duel.js'
 import { lance } from '../src/ice/quiver.js'
-import { kits } from '../src/combat.js'
+import { Matrix4, Quaternion, Vector3 } from 'three'
+import { kits, smooth } from '../src/combat.js'
+import { clipLane, ridgeCells } from '../src/ice/polarSpan.js'
+import { tideSpine } from '../src/ice/tideSpine.js'
+import { links, joints } from '../src/ice/dragonRig.js'
 import { evade } from './ice/controller.js'
 function fight(kit = 'nightbloom', emit = () => {}) {
   const g = new IceQueen(emit, kit)
@@ -612,7 +616,12 @@ test('Each blue refuge reuses a locked mark. Only the interior of the rotated di
     while (f.cast) stepOut(g)
     const spots = a.spots.filter((m) => m.refuge)
     assert.equal(spots.length, id === 'palace' ? 4 : 2)
+    assert.deepEqual(
+      spots.map((m) => Math.round(1000 * m.w)),
+      id === 'palace' ? [2205, 2075, 1945, 1815] : [2030, 1880],
+    )
     for (const m of spots) {
+      assert.ok(Math.abs(m.h - m.w * 1.16) < 1e-8)
       const p = a.spots.find((p) => p.i === m.i - (id === 'palace' ? 1 : 2))
       assert.deepEqual([m.x, m.z, m.yaw], [p.x, p.z, p.yaw])
       for (const [u, v, danger] of [
@@ -675,4 +684,77 @@ test('The mirror recovery gives the camera back on the frame the weapon special 
   const clock = f.cast.t
   for (let j = 0; j < 40; j++) g.tick(1 / 60)
   assert.equal(f.cast.t, clock)
+})
+
+test('Every pressure ridge spans the actual red strip on both budgets, including off-centre casts', () => {
+  for (const id of ['palace', 'solstice']) {
+    const g = winter()
+    g.field.conduct(g, id)
+    const a = g.field.cast
+    while (g.field.cast) stepOut(g)
+    const petals = a.spots.filter((m) => m.petal)
+    assert.equal(petals.length, 3)
+    for (const touch of [false, true]) {
+      const offsets = touch ? [0, -0.65, 0.65] : [0, -0.44, 0.44, -0.8, 0.8]
+      for (const radius of [0, 4, 9, rim - 0.001])
+        for (let i = 0; i < 32; i++) {
+          const x = radius * Math.cos((i * Math.PI) / 16),
+            z = radius * Math.sin((i * Math.PI) / 16)
+          let stones = touch ? 19 * 3 : 33 * 5
+          for (const mark of petals) {
+            const m = { ...mark, x, z }
+            for (const u of offsets) {
+              const side = u * m.w,
+                span = {}
+              if (!clipLane(m, side, span)) {
+                assert.ok(Math.abs(x * m.c - z * m.s + side) >= rim)
+                continue
+              }
+              const n = ridgeCells(span, touch)
+              stones += n + 1
+              assert.ok((span.end - span.start) / n <= (touch ? 1.13 : 0.87) + 1e-6)
+              for (const along of [span.start, span.end]) {
+                const endX = x + side * m.c + along * m.s,
+                  endZ = z - side * m.s + along * m.c
+                assert.ok(Math.abs(Math.hypot(endX, endZ) - rim) < 1e-6)
+                assert.ok(inside(m, endX, endZ))
+              }
+            }
+          }
+          assert.ok(stones <= (touch ? 336 : 704))
+        }
+    }
+  }
+})
+test('Swimming dragon stays upright through the second lock and the release behind its jaw', () => {
+  const spine = Array.from({ length: joints.chain + links }, () => new Matrix4())
+  const pose = tideSpine(spine)
+  const previous = spine.map(() => new Quaternion())
+  const q = new Quaternion(),
+    p = new Vector3(),
+    scale = new Vector3(),
+    hit = new Vector3()
+  const cast = { x: 0, z: 0, c: 1, s: 0 }
+  for (let i = 0; i < 33; i++)
+    for (const r of [5, 9, rim - 0.02]) {
+      const x = r * Math.cos(i * 2.4),
+        z = r * Math.sin(i * 2.4)
+      for (let frame = 0; frame < 386; frame++) {
+        const t = 9.6 + frame / 60
+        const second = smooth(12.01, 12.52, t)
+        hit.set(x + 3.92 * second * Math.cos(5 * i), 0.13, z + 3.92 * second * Math.sin(5 * i))
+        pose(cast, t, hit, smooth(10.57, 11.43, t) * (1 - smooth(13.12, 13.9, t)))
+        for (let j = joints.chain; j < spine.length; j++) {
+          const mat = spine[j]
+          // Do not decompose hidden joints when a wave tapers to zero.
+          if (mat.elements[0] ** 2 + mat.elements[1] ** 2 + mat.elements[2] ** 2 < 0.000001) continue
+          mat.decompose(p, q, scale)
+          if (frame && scale.x > 0.04) {
+            const turn = (previous[j].angleTo(q) * 180) / Math.PI
+            assert.ok(turn < (j === joints.chain ? 6 : 10))
+          }
+          previous[j].copy(q)
+        }
+      }
+    }
 })
