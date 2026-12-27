@@ -2,11 +2,12 @@ import { BossRift, Theatre, rim } from '../rift/duel.js'
 import { traverse, advance, release, plunge, collapse, recovery } from './ascent.js'
 import { smooth } from '../combat.js'
 import { hardIce, polarClips, polarMark } from './polar.js'
+import { lastSounds } from './ending.js'
 import { Facing } from './facing.js'
 
 const { sin, cos, atan2, abs, hypot, max, min } = Math
 export const iceClips =
-  'field needles strike snap maw bloom petal calve grip dust porcelain pinion mirror icevault toll casement judgment ascend sunder flurry cutglass ruin dragon crown riven fingers inward clasp splinter snowseal salvo hail impale squall'
+  'sickle stumble spatter field needles strike snap maw bloom petal calve grip dust porcelain pinion mirror icevault toll casement judgment ascend sunder flurry cutglass ruin dragon crown riven fingers inward clasp splinter snowseal salvo hail impale squall'
     .split(' ')
     .concat(polarClips)
     .map((k) => 'iq_' + k)
@@ -353,6 +354,13 @@ export class IceQueen extends BossRift {
   constructor(emit, kit) {
     super(emit, kit, new IceCourt())
   }
+  tick(dt, dx, dz, auto) {
+    const f = this.field
+    if (f.state === 'won' && f.result < lastSounds.at(-1)[0])
+      for (const [at, key, level, rate, pan] of lastSounds)
+        if (f.result < at && f.result + dt >= at) cue(this, key, level, rate, pan)
+    return super.tick(dt, dx, dz, auto)
+  }
   press(key) {
     super.press(key)
     // R pauses the encounter clock during the mirror recovery. Dismiss
@@ -372,7 +380,7 @@ export class IceQueen extends BossRift {
 export class IceCourt extends Theatre {
   ice = true
   facing = new Facing()
-  sounds = { enter: 'iq_dust', win: 'iq_bloom', lost: 'iq_snap', perfect: 'iq_dust' }
+  sounds = { enter: 'iq_dust', win: 'iq_riven', lost: 'iq_snap', perfect: 'iq_dust' }
   introScore = [
     [0.47, 'iq_bloom', 0.58],
     [2.92, 'iq_needles', 0.56, 0.77],

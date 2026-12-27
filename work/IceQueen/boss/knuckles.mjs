@@ -24,7 +24,7 @@ export function punches(b, bones, frames, position, fps) {
       new T.Matrix4().makeBasis(v(0, -s, 0), v(0, 0, -1), v(s, 0, 0)),
     )
     const plane = q().setFromAxisAngle(y, s * mirrorYaw)
-    const pole = v(first ? -0.85 : -0.72, first ? -0.53 : 0.69, 0).normalize()
+    const pole = v(first ? -0.89 : -0.78, first ? 0.46 : -0.62, 0).normalize()
     const towards = (swing, roll) =>
       plane
         .clone()
@@ -33,19 +33,25 @@ export function punches(b, bones, frames, position, fps) {
         .multiply(q().setFromAxisAngle(y, deg * roll * s))
     // Chamber, drive, take the load, reverse. The second punch has a
     // longer check before the launch into the landing.
+    // Whip the folded arm out in the last five frames. The longer second
+    // drive starts higher. Stop at the knuckles and let the chest keep going.
     const reach = phrase([
-      [-21, 44, -21, -18],
-      [-14, 59, -39, -35],
-      [-10, 62, -42, -38],
-      [-7, 50, -35, -30],
-      [-3, 23, -18, -15],
+      [-24, 43, -24, -20],
+      [-15, 84, -46, -45],
+      [-9, first ? 99 : 104, -37, -39],
+      [-6, first ? 97 : 100, -38, -39],
+      [-4, 81, -37, -37],
+      [-3, 61, -34, -31],
+      [-2, 41, -28, -26],
+      [-1, 22, -18, -16],
       [0, 5, -6, -5],
-      [2, 14, -9, -5],
-      [first ? 6 : 7, first ? 44 : 49, -17, -5],
-      ...(first ? [] : [[hold - 6, 49, -17, -5]]),
+      [1, 10, -10, -5],
+      [3, first ? 39 : 37, -30, -5],
+      [first ? 4 : 5, first ? 45 : 50, first ? -34 : -36, -5],
+      [hold - 2, 35, -24, -5],
       [hold, 8, -6, -5],
-      [hold + 3, 12, -10, -9],
-      [hold + 14, 36, -24, -22],
+      [hold + 4, 19, -21, -15],
+      [hold + 14, 53, -36, -30],
     ])
     const shoulder = b[side + 'Arm'].parent
     // Leave the pane in shoulder space. Continuing to aim at the glass
@@ -88,8 +94,8 @@ export function punches(b, bones, frames, position, fps) {
     for (let i = start - 30; i <= start + hold + 30; i++) {
       const t = i - start,
         after = t - hold
-      const blend = smoothstep(t, -29, -11) * (1 - smoothstep(after, 3, 29))
-      const closed = smoothstep(t, -24, -7) * (1 - smoothstep(after, 3, 19))
+      const blend = smoothstep(t, -29, -13) * (1 - smoothstep(after, 3, 29))
+      const closed = smoothstep(t, -25, -9) * (1 - smoothstep(after, 3, 19))
       const rot = (bone) => frames[i][bones.indexOf(b[side + bone])].q
       position(i)
       const [lift, bend, tilt] = reach(t)

@@ -4,6 +4,7 @@ import { Document, NodeIO } from '@gltf-transform/core'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import * as T from 'three'
 import fs from 'node:fs'
+import { bakeFall } from './fall.mjs'
 import { rollSleeves } from './wrists.mjs'
 import { pose } from './phrase.mjs'
 import * as poses from './polarPose.mjs'
@@ -28,6 +29,7 @@ const body = scene.getObjectByName('Body'),
   bones = body.skeleton.bones
 const b = Object.fromEntries(bones.map((o) => [o.name.replace('mixamorig', ''), o]))
 for (const bone of bones) rig.addChild(doc.createNode(bone.name))
+const bind = bones.map((o) => ({ p: o.position.clone(), q: o.quaternion.clone() }))
 const idle = animations[0]
 const tracks = idle.tracks.map((tr) => {
   const [node, p] = tr.name.split('.')
@@ -123,6 +125,8 @@ for (const [id, move] of Object.entries(hardIce)) {
     gust,
     winter: id === 'solstice',
   })
+  // Take the last vibration out of the suspended sleeve after the snap.
+  if (id === 'palace') polish(frames, 1.28, (o) => o.name.endsWith('Sleeve1'), 0, true)
   rollSleeves(bones, frames)
   const clip = addClip(doc, id, frames, bones, fps)
   pin(doc, clip)
@@ -145,4 +149,5 @@ for (const [id, move] of Object.entries(hardIce)) {
   }
   console.log(id, frames.length, clip.listChannels().length)
 }
+bakeFall(doc, scene, body, bones, b, bind)
 await new NodeIO().write('public/assets/ice-polar.glb', doc)

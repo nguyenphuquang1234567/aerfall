@@ -133,7 +133,7 @@ const fracture = `
     float recoil=load-strike.z;
     float lift=smoothstep(-.04,.04,recoil)*(1.-smoothstep(.04,.31,recoil));
     float fleck=smoothstep(.0,.05,recoil)*(1.-smoothstep(.071,.29,recoil))*(shard.z-.5);
-    float drive=mix(1.54,1.,kick);
+    float drive=mix(2.16,1.,kick);
     p.z+=edge*(-.073*bend*drive+.034*lift+.089*fleck);
     p.xy+=edge*(.042*bend-.013*lift+.09*fleck)*fault;
   }
@@ -208,8 +208,8 @@ const lookingGlass = `
         float split=min(cleft,ridge);
         float seam=exp(-split*168.);
         float lip=exp(-split*45.);
-        float bang=exp(-abs(edgeAge-.016)*42.);
-        float width=exp(-spread*3.8);
+        float bang=exp(-abs(edgeAge-.017)*55.);
+        float width=exp(-spread*2.5);
         float pit=1.-smoothstep(.036,.17,spread);
         float settled=loaded*smoothstep(.031,.081,age);
         float silver=loaded*(.21+.54*width)*(1.-.77*pit*settled);
@@ -379,25 +379,49 @@ export function palace(ctx) {
       if (!kick) {
         // The face of the glass spalls in two opposing fans. These flecks
         // travel in the pane, then a few heavy slivers peel towards the arena.
-        const force = n === 0 ? 0.93 : 1.06
+        const force = n === 0 ? 1.36 : 1.57
         if (!pipe.reduced && age < 0.16)
-          pipe.focusImpact(X - f.ox, Y, Z - f.oz, age, force * Math.exp(-age * 12), false)
+          pipe.focusImpact(X - f.ox, Y, Z - f.oz, age, force * Math.exp(-age * 14), false)
         spark(X, Y, Z, 1.88, 3, 0.03, pulse * force * (pipe.reduced ? 0.54 : 1), dir)
-        for (let k = 0; k < 38 * budget; k++) {
+        // A pressure plug punches out the back before the thin splinters
+        // return. Keep the wrist side clear for the load and release.
+        for (let k = 0; k < 20 * budget; k++) {
+          const j = 120 + 5 * k
+          const u = age - noise[j] * 0.022
+          if (u < 0 || u > 0.39) continue
+          const a = k * 2.4
+          const d = (0.13 + u * 4.13) * (0.38 + noise[j + 1])
+          const cut = (1 - Math.exp(-u * 8)) * (1.54 + 1.89 * noise[j + 2])
+          const w = (0.049 + 0.107 * noise[j + 3]) * gate(u, 0, 0.019, 0.06, 0.36)
+          const h = d * cos(a)
+          ctx.gem(
+            X + h * cos(dir) - cut * sin(dir),
+            Y + d * sin(a) - u * u * 5,
+            Z - h * sin(dir) - cut * cos(dir),
+            w,
+            w * (2.24 + noise[j + 4] * 3.9),
+            w * 0.39,
+            1.56 - 0.39 * sin(a) + u * k * 0.45,
+            dir,
+            0.39 * cos(a),
+            k % 3 ? 0x2761b4 : 0xb6faff,
+          )
+        }
+        for (let k = 0; k < 48 * budget; k++) {
           const j = 1100 + 6 * k
-          const peel = k % 4 === 1
+          const peel = k % 5 === 1
           const u = (peel ? release : age) - noise[j] * 0.027
           if (u <= 0 || u > 0.52) continue
           const tilt = (k % 2 ? Math.PI : 0) + step.side * (0.65 + 1.27 * (noise[j + 2] - 0.5))
           const d =
-            (peel ? 0.29 : 0.075) + u * (peel ? 2.92 : 9.2) * (0.48 + noise[j + 1]) * (1 - u * 0.85)
+            (peel ? 0.29 : 0.075) + u * (peel ? 3.87 : 12.4) * (0.48 + noise[j + 1]) * (1 - u * 0.85)
           const deep = (peel ? 9.3 : 2.32) * u * (0.6 + 0.74 * noise[j + 3]) * (1 - u * 0.78)
           const off = d * cos(tilt)
           const x = X + off * cos(dir) + deep * sin(dir),
             z = Z - off * sin(dir) + deep * cos(dir)
           const y = Y + sin(tilt) * d + u * (0.81 - 8.45 * u)
           const life = gate(u, 0, 0.024, 0.081, 0.46)
-          const w = life * (peel ? 0.09 : 0.045) * (0.57 + 0.9 * noise[j + 4])
+          const w = life * (peel ? 0.12 : 0.056) * (0.57 + 0.9 * noise[j + 4])
           ctx.gem(
             x,
             y,

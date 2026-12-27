@@ -1,11 +1,12 @@
 import * as T from 'three'
 import { arc, queenScale, rimeClip, recovery } from './ascent.js'
+import { defeat } from './defeat.js'
 import { portrait } from './portrait.js'
 import { fitCostume } from './costume.js'
 import { smooth as s } from '../combat.js'
 const { sin, exp, max, PI } = Math
 export const gate = (t, a, b, c, d) => s(a, b, t) - s(c, d, t)
-export function queen(scene, model, mask = false, polar = []) {
+export function queen(scene, model, mask = false, polar = [], touch = false) {
   const root = new T.Group(),
     body = model.scene
   root.name = 'Ice Queen'
@@ -36,7 +37,8 @@ export function queen(scene, model, mask = false, polar = []) {
       }
     })
   const dances = { ballet: bind(rime) }
-  for (const animation of polar) dances[animation.name] = bind(animation)
+  const ending = polar.find((clip) => clip.name === 'fallen')
+  for (const animation of polar) if (animation !== ending) dances[animation.name] = bind(animation)
   const parent = new T.Quaternion(),
     q = new T.Quaternion(),
     e = new T.Euler()
@@ -45,6 +47,7 @@ export function queen(scene, model, mask = false, polar = []) {
     if (o.isBone) bones[o.name.replace('mixamorig', '')] = o
   })
   const costume = fitCostume(suit, bones)
+  const fall = ending && defeat(root, suit, bones, ending, touch)
   function rotate(name, x, y, z) {
     const b = bones[name]
     b.parent.getWorldQuaternion(parent)
@@ -221,6 +224,14 @@ export function queen(scene, model, mask = false, polar = []) {
     const a = f.cast,
       t = a?.t || 0,
       id = a?.id
+    if (fall && f.state === 'won') {
+      palmPlane.set(0, 0)
+      fall.pose(f)
+      twist = 0
+      finishPose(f, cam, 0, s(0.19, 1.2, f.result), 0)
+      return
+    }
+    fall?.reset()
     let n = 0
     for (const pair of digits)
       for (const finger of pair) {
@@ -505,7 +516,7 @@ export function queen(scene, model, mask = false, polar = []) {
   }
   function finishPose(f, cam, broken, fallen, look) {
     costume()
-    root.visible = !cam.reverseAngle && fallen < 0.999
+    root.visible = !cam.reverseAngle && (!!fall || fallen < 0.999)
     root.updateMatrixWorld(true)
     bones.LeftHand.getWorldPosition(left)
     bones.RightHand.getWorldPosition(right)

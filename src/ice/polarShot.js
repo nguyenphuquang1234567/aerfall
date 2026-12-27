@@ -35,7 +35,7 @@ export function polarShot(shot, a, g, boss, cam, aspect) {
       const u = t - contact.at
       if (u < 0 || u >= 0.2) continue
       if (contact.joint.endsWith('ToeBase')) kick += 0.37 * (s(0, 0.04, u) - s(0.04, 0.2, u))
-      else kick += 0.51 * (s(0, 0.028, u) - s(0.028, 0.153, u))
+      else kick += 0.98 * (s(0, 0.021, u) - s(0.021, 0.135, u)) - 0.19 * Math.sin(15.7 * u)
     }
   const d = small ? max(reach, min(30, 15 / aspect)) : reach + 0.38 * kick
   const px = f.x * 0.61 + a.x * 0.39 - f.ox,

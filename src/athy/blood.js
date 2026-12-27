@@ -1,7 +1,7 @@
 import * as T from 'three'
-import { rng, TAU } from '../mesh'
-import { clamp, smooth as s } from '../combat'
-import { cut, landing, bounce, shoulderDrop } from './lastPage'
+import { rng, TAU } from '../mesh.js'
+import { clamp, smooth as s } from '../combat.js'
+import { cut, landing, bounce, shoulderDrop } from './lastPage.js'
 
 const { min, max, abs, sin, cos, sqrt } = Math
 const gravity = 4.82 // half g
@@ -9,7 +9,7 @@ const gravity = 4.82 // half g
 // A moving section of a ballistic jet. Each ring is normal to the stream,
 // not to the floor. Parallel transport keeps the wet highlight continuous
 // through bends. Compute central differences across the closed seam too.
-function streams(jets, wet, source, touch) {
+export function streams(jets, wet, source, touch) {
   const sides = touch ? 18 : 28,
     steps = touch ? 48 : 76
   const stride = (steps + 1) * sides
@@ -133,7 +133,7 @@ function streams(jets, wet, source, touch) {
 
 // A single smooth normal field for the meniscus, spray and moving jets.
 // Two reflected apertures break up the crimson without faceted highlights.
-function liquid() {
+export function liquid() {
   return new T.ShaderMaterial({
     side: T.DoubleSide,
     vertexShader: `
@@ -174,7 +174,7 @@ function liquid() {
   })
 }
 
-function spatters(capacity) {
+export function spatters(capacity) {
   const mat = new T.ShaderMaterial({
     vertexShader: `
       varying vec2 uvp;

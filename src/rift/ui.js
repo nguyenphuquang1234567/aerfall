@@ -1,3 +1,4 @@
+import { curtain as iceCurtain } from '../ice/ending'
 import { hardIce } from '../ice/polar'
 import { curtain } from '../athy/lastPage'
 import { moves as courtMoves } from '../athy/duel'
@@ -218,6 +219,7 @@ export function riftUI(state, input, cam) {
   $('#change-rift').onclick = () => travel(state, night || garden ? 'rift' : 'clockrose')
   const home = () => travel(state, 'expeditions')
   $('#return').onclick = $('#retreat').onclick = $('#leave-rift').onclick = home
+  const resultDelay = (f) => f.state === 'won' ? (ice ? iceCurtain : athy ? curtain : 1.7) : 1.7
   function advance() {
     if (state.paused) return
     const g = state.g,
@@ -227,7 +229,7 @@ export function riftUI(state, input, cam) {
       if (f.startWithBow || f.startWithAlibi || (g.hard && (f.startWithSwan || f.startWithSolstice))) f.begin(g)
       else f.enter(g)
     } else if (f.state === 'intro') f.begin(g)
-    else if (f.result > (athy && f.state === 'won' ? curtain : 1.7)) {
+    else if (f.result > resultDelay(f)) {
       state.reset()
       state.g.field.begin(state.g)
     }
@@ -286,7 +288,7 @@ export function riftUI(state, input, cam) {
       }
       if (hud.dataset.play !== f.state) hud.dataset.play = f.state
       $('.title-shot').style.opacity = f.intro > 5.05 && f.intro < 6.93 ? 1 : 0
-      $('#endscreen').classList.toggle('result', f.result > (athy && f.state === 'won' ? curtain : 1.7))
+      $('#endscreen').classList.toggle('result', f.result > resultDelay(f))
       if (athy) {
         let line = ''
         if (f.state === 'intro' && f.intro > 1.87 && f.intro < 4.91) line = 'I know what happens on the last page.'

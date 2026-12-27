@@ -1,6 +1,8 @@
 import * as T from 'three'
 import { rng, TAU } from '../mesh'
 import { palaceSteps, solsticeSteps } from './polar'
+import { firstKnee, chestDrop } from './ending'
+import { smooth } from '../combat'
 import { rim } from '../rift/duel'
 const { sin, cos, pow } = Math
 // One tile of periodic, cellular pressure cracks. Red measures the distance to a
@@ -90,6 +92,8 @@ export function lake(scene, touch, boss) {
     night: { value: 0 },
     flare: { value: 0 },
     frost: fissures(touch),
+    collapse: { value: new T.Vector4() },
+    crown: { value: new T.Vector3() },
     contacts: { value: new T.Vector4() },
     offset: { value: new T.Vector2() },
     light: { value: new T.Vector4() },
@@ -298,7 +302,8 @@ export function lake(scene, touch, boss) {
     new T.CircleGeometry(79, 140).rotateX(-Math.PI / 2),
     `
  uniform vec4 contacts,light,warn[3],bounds[3],dragon,haunch,scars[6],iceAxes[6];
- uniform vec4 palms;
+ uniform vec4 palms, collapse;
+ uniform vec3 crown;
  uniform vec2 origin;
  uniform float mode;
  uniform vec4 cuts[3],faults[3];
@@ -341,7 +346,20 @@ export function lake(scene, touch, boss) {
  }
  c+=vec3(.41,.97,1.1)*exp(-abs(r-${rim.toFixed(1)})*28.);
  c+=vec3(.16,.26,.35)*smoothstep(14.,22.,r)*(1.-.82*polar.w);
- c*=1.-.65*exp(-dot(p-contacts.xy,p-contacts.xy)*3.)-.32*exp(-dot(p-contacts.zw,p-contacts.zw)*4.);
+ vec2 under=p-contacts.xy;
+ float shade=.65*exp(-dot(under,under)*3.);
+ if (collapse.z>0.) {
+   vec2 d=mat2(collapse.x,collapse.y,-collapse.y,collapse.x)*under;
+   vec2 k=(d-vec2(.0,.54))*vec2(2.42,2.);
+   vec2 b=(d-vec2(.0,1.27))*vec2(2.27,1.17);
+   vec2 h=(under-crown.xz)*4.;
+   float skull=exp(-dot(h,h))*crown.y;
+   float limb=exp(-dot(b,b))+.52*exp(-16.*dot(d-vec2(-.45,1.91),d-vec2(-.45,1.91)));
+   shade=mix(shade,.74*exp(-dot(k,k)),collapse.z);
+   vec2 pad=(vec2(abs(d.x),d.y)-vec2(.14,.62))*vec2(7.,5.6);
+   shade=min(.957,shade+.86*skull+.88*limb*collapse.w+.55*exp(-dot(pad,pad))*collapse.z);
+ }
+ c*=1.-shade-.32*exp(-dot(p-contacts.zw,p-contacts.zw)*4.);
  c+=vec3(.08,.75,1.)*light.z*exp(-length(p-light.xy)*.51)*(.2+tex.b);
  if(mode==3. && dot(palms.zw,palms.zw)>.01){
    vec2 d=p-palms.xy;
@@ -672,7 +690,12 @@ export function lake(scene, touch, boss) {
     key.color.setRGB(0.78, 0.84, 1)
     u.contacts.value.set(f.ox, f.oz, f.state === 'duel' ? f.x : 50, f.z)
     u.offset.value.set(f.ox, f.oz)
-    u.light.value.set(f.ox, f.oz, 0.12 + flash, 0)
+    u.light.value.set(
+      f.ox,
+      f.oz,
+      f.state === 'won' ? 0.12 * (1 - smooth(0.23, 0.94, f.result)) : 0.12 + flash,
+      0,
+    )
     let j = 0
     for (const b of u.bounds.value) b.z = 0
     const a = f.cast
@@ -712,7 +735,17 @@ export function lake(scene, touch, boss) {
         )
     }
     if (a?.hardOnly && !cutaway) u.polar.value.set(a.t, a.c, a.s, night)
+    else if (f.state === 'won') u.polar.value.set(0, 1, 0, night)
     else u.polar.value.setScalar(0)
+    if (f.state === 'won') {
+      u.collapse.value.set(
+        cos(f.yaw),
+        sin(f.yaw),
+        smooth(firstKnee - 0.37, firstKnee, f.result),
+        smooth(chestDrop - 0.18, chestDrop, f.result),
+      )
+      u.crown.value.set(boss.face.x, 1 - smooth(0.24, 0.62, boss.face.y), boss.face.z)
+    } else u.collapse.value.z = 0
     u.mode.value = cutaway
       ? 0
       : a?.hardOnly

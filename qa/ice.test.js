@@ -1,3 +1,4 @@
+import { lastSounds } from '../src/ice/ending.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
@@ -779,4 +780,46 @@ test('Swimming dragon stays upright through the second lock and the release behi
         }
       }
     }
+})
+
+test('Ice Queen victory interrupts Palace and scores the fall once, even across skipped frames', () => {
+  for (const hard of [false, true]) {
+    for (const rate of [24, 60, 120]) {
+      const cues = []
+      const g = new IceQueen((event, payload) => {
+        if (event === 'cue') cues.push(payload[0])
+      })
+      g.setHard(hard)
+      const f = g.field
+      f.begin(g)
+      f.phase = 3
+      f.encore = true
+      if (hard) {
+        f.conduct(g, 'palace')
+        f.cast.t = 3
+      }
+      g.hp = 1
+      assert.equal(g.damage(10, { id: 'attack' }), 1)
+      g.tick(1 / rate)
+      assert.equal(f.state, 'won')
+      assert.equal(f.cast, null)
+      const life = f.life
+      cues.length = 0
+      for (let i = 0; i < rate * 6; i++) {
+        g.tick(0)
+        g.tick(1 / rate)
+      }
+      assert.equal(f.life, life)
+      assert.deepEqual(cues, lastSounds.map(([, key]) => 'iq_' + key))
+      for (const cue of cues) assert.ok(iceClips.includes(cue), cue)
+    }
+  }
+  const cues = []
+  const g = fight('nightbloom', (event, payload) => {
+    if (event === 'cue') cues.push(payload[0])
+  })
+  g.field.end(g, false)
+  cues.length = 0
+  for (let i = 0; i < 360; i++) g.tick(1 / 60)
+  assert.deepEqual(cues, [])
 })

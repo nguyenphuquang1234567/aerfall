@@ -15,6 +15,7 @@ import { bulletRain } from './rain'
 import { glacierHands } from './maw'
 import { tectonics } from './fault'
 import { rim } from '../rift/duel'
+import { sever, firstKnee, lastKnee, chestDrop } from './ending'
 import { spray } from './spray'
 const { cos, sin, PI, sqrt, max, min, abs, exp } = Math
 const blue = 0x2589e4,
@@ -168,6 +169,97 @@ export function spectacle(stage, effects, pipe, boss) {
   const winter = solstice(ctx, kit, silk)
   const split = winterBreak(ctx)
   const fall = swordfall(ctx, kit, silk)
+  const contacts = [
+    [firstKnee, 0.158, 0.62, 0.72],
+    [lastKnee, -0.133, 0.62, 0.91],
+    [chestDrop, 0.016, 1.49, 1.32],
+  ]
+  function finalStrike(f, reduced) {
+    const c = cos(f.yaw),
+      sn = sin(f.yaw)
+    const t = f.result - sever
+    // The thin leading edge of a broken piece of the Queen's mirror
+    // crosses the collar at the shear cue. Its splinters follow the cut.
+    if (t > -0.076 && t < 0.29) {
+      const x = 15 * t - 0.19
+      const y = 1.891 + 0.113 * x
+      const fall = 1 - s(0.026, 0.14, t)
+      const glide = s(-0.076, -0.021, t) * fall
+      gem(
+        f.ox + c * x,
+        y,
+        f.oz - sn * x,
+        0.021 * glide,
+        0.89 * glide,
+        0.097 * glide,
+        -0.016,
+        f.yaw,
+        -1.46,
+        pearl,
+      )
+      gem(
+        f.ox + c * x,
+        y - 0.008,
+        f.oz - sn * x,
+        0.033 * glide,
+        0.69 * glide,
+        0.051 * glide,
+        -0.014,
+        f.yaw,
+        -1.46,
+        blue,
+      )
+      if (t >= 0) {
+        if (!reduced) spark(f.ox, 1.89, f.oz, 0.43, 1, 0.0, 0.93 * exp(-35 * t), 0.115)
+        for (let j = 0; j < 45 * budget; j++) {
+          const r = noise[2 * j],
+            a = noise[2 * j + 1]
+          const dx = t * (1.6 + r * 7.8)
+          const z = (a - 0.5) * 2.6 * t
+          const w = (0.003 + 0.01 * noise[452 + j]) * (1 - s(0.04, 0.29, t))
+          gem(
+            f.ox + c * dx + sn * z,
+            1.89 + dx * 0.11 + t * (a - 0.49) * 2.41 - 4.9 * t * t,
+            f.oz - sn * dx + c * z,
+            w,
+            w * 6,
+            w * 0.69,
+            8 * t,
+            f.yaw,
+            -1.47 + a * t * 9,
+            j % 2 ? mint : pearl,
+          )
+        }
+      }
+    }
+    for (const [when, x, z, power] of contacts) {
+      const elapsed = f.result - when
+      if (elapsed < 0 || elapsed > 0.49) continue
+      const X = f.ox + c * x + sn * z,
+        Z = f.oz - sn * x + c * z
+      for (let j = 0; j < 47 * power * budget; j++) {
+        const a = noise[1221 + j] * TAU,
+          r = noise[1860 + j]
+        const age = elapsed - 0.04 * noise[2628 + j]
+        const y = age * (power * (0.53 + 1.54 * r) - 5.43 * age)
+        if (age < 0 || y < 0) continue
+        const run = power * (0.08 + (1.1 + 1.6 * noise[2488 + j]) * age)
+        const w = (0.004 + 0.018 * r * r) * power * (1 - s(0.12, 0.43, age))
+        gem(
+          X + cos(a) * run,
+          y,
+          Z + sin(a) * run,
+          w,
+          w * (1.4 + r),
+          w * 0.81,
+          age * 22,
+          a,
+          a + age * 14,
+          j % 2 ? pearl : mint,
+        )
+      }
+    }
+  }
   function update(f, reduced, cutaway) {
     const a = cutaway ? null : f.cast,
       t = a?.t || 0
@@ -245,7 +337,8 @@ export function spectacle(stage, effects, pipe, boss) {
           }
         }
     }
-    if (f.state === 'won') shatter(f.ox, 1.2, f.oz, f.result - 1.38, 1.54, 0.24)
+
+    if (f.state === 'won') finalStrike(f, reduced)
     const clock = f.clock
     const drift = a?.id === 'solstice' ? 0.73 : 1
     for (let j = 0; j < 489 * budget; j++) {

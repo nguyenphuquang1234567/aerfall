@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { queen } from '../../src/ice/actor.js'
 import { iceMoves } from '../../src/ice/duel.js'
+import { sever, headDrop, firstKnee, lastKnee, chestDrop } from '../../src/ice/ending.js'
 import { hardIce } from '../../src/ice/polar.js'
 import { Facing } from '../../src/ice/facing.js'
 import { smooth } from '../../src/combat.js'
@@ -20,7 +21,7 @@ const MOVES = [
     { id: 'tracking', label: 'Quay theo người chơi', meta: 'Đổi hướng và dừng bước · 8s', length: 8, beats: [], state: 'duel' },
     { id: 'intro', label: 'Intro Pose', meta: 'Opening sequence', length: 7.4, beats: [], state: 'intro' },
     { id: 'broken', label: 'Guard Broken', meta: 'Stagger pose', length: 2.2, beats: [], state: 'ready', open: true },
-    { id: 'fallen', label: 'Defeated / Fall', meta: 'Collapse pose', length: 2.0, beats: [], state: 'won' },
+    { id: 'fallen', label: 'Defeated / Fall', meta: 'Last hit · 5s', length: 5, beats: [sever, headDrop, firstKnee, lastKnee, chestDrop], state: 'won' },
   ]},
   { group: '4 Chiêu thường', items: ['needles', 'maw', 'bloom', 'calve'].map((id) => ({
     id,
@@ -140,6 +141,11 @@ for (const g of MOVES) {
 }
 
 function selectMove(m) {
+  // Start this loop from rest even if the previous preview was airborne.
+  // Combat uses its current hit pose instead.
+  if (m.id === 'fallen' && actor) {
+    actor.pose({ clock: 0, state: 'ready', yaw: 0, hitAt: -10 }, {}, 0, 0, 0)
+  }
   active = m
   t = 0
   hitAt = -10
@@ -192,7 +198,7 @@ function stepFrame(dt) {
     open: active.open ? t : 0,
     result: active.id === 'fallen' ? t : 0,
     yaw: 0,
-    hitAt,
+    hitAt: active.id === 'fallen' ? clock - t : hitAt,
     cast: null,
     flightPlan: null,
   }
@@ -219,7 +225,9 @@ function stepFrame(dt) {
   // Keep a little horizontal travel in a wide shot and preserve user pan.
   const room = smooth(2.3, 4.5, controls.getDistance())
   const follow = active.id === 'solstice' ? 1 - .34 * room : 1 - .066 * room
-  travel.set(pos.x * follow, pos.y, pos.z * follow).sub(focus)
+  const fall = active.id === 'fallen' ? smooth(.35, 1.56, t) * room : 0
+  const down = fall * smooth(2.32, 2.94, t)
+  travel.set(pos.x * follow + fall*.68, pos.y - fall*.13 - down*.23, pos.z * follow + fall*.94 + down*.23).sub(focus)
   camera.position.add(travel)
   controls.target.add(travel)
   focus.add(travel)

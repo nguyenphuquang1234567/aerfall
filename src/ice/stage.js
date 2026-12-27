@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { smooth as s, lerp } from '../combat'
+import { lastShot } from './lastShot'
 import { lake } from './lake'
 import { queen, gate } from './actor'
 import { spectacle } from './spectacle'
@@ -7,7 +8,7 @@ import { polarShot } from './polarShot'
 import { elevation, release } from './ascent'
 const { sin, cos, max, min, exp } = Math
 export function iceLake(scene, assets, effects, pipe) {
-  const boss = queen(scene, assets.icequeen, true, assets['ice-polar'].animations),
+  const boss = queen(scene, assets.icequeen, true, assets['ice-polar'].animations, pipe.touch),
     stage = lake(scene, pipe.touch, boss)
   const fx = spectacle(stage, effects, pipe, boss)
   const old = new T.Vector3(),
@@ -46,7 +47,9 @@ export function iceLake(scene, assets, effects, pipe) {
       c.quaternion.slerp(q, 1 - w)
       c.fov = lerp(c.fov, fov, w)
     }
-    if (f.state === 'ready') {
+    if (f.state === 'won') {
+      lastShot(shot, f, boss, c.aspect, reduced)
+    } else if (f.state === 'ready') {
       if (small) shot(-0.41, 1.65, 4.2, 0, 0.76, 0, 47)
       else shot(-0.64, 1.55, 4.08, -0.49 * c.aspect, 1.16, 0, 36)
     } else if (f.state === 'intro') {
@@ -224,7 +227,7 @@ export function iceLake(scene, assets, effects, pipe) {
     c.updateProjectionMatrix()
     c.updateMatrixWorld()
     if (cam.reverseAngle) boss.root.visible = false
-    stage.update(f, c, night, flash, cutaway)
+    stage.update(f, c, f.state === 'won' ? 0.86 * s(0, 0.59, f.result) : night, flash, cutaway)
     pipe.resetPulse()
     fx.update(f, reduced, cutaway)
   }

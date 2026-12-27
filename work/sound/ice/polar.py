@@ -40,6 +40,14 @@ foley.update({
     'rip': (981307,3,'An extremely fast low pass by a supersonic fighter aircraft, short ripping shock wave, doppler pitch shift then a deep sonic boom followed by a short roar, stereo.'),
     'fissure': (981308,3,'Massive sheets of tempered ice break apart in quick succession, a deep pressure bang, clear pitched cracks and cascading brittle shattering, sharp stereo details.'),
 })
+# Final blow and mirror punches. Keep the dry transients separate from the lake reflections.
+foley.update({
+    'fist': (981313, 2, 'Close recording of one extremely hard heavyweight boxing punch landing on a leather punching bag. Very sharp dry slap and a deep powerful low thump in the same instant, then silence.'),
+    'slam': (981314, 3, 'A heavy sandbag drops onto a hard wooden stage with a very deep heavy thud, one small bounce, rustling of heavy fabric settling. Close dramatic dry stereo foley.'),
+    'shear': (981315, 2, 'Single very fast katana slash with a bright blade whistle and a sharp chopping sound. Sudden short cutting swish followed by a rich metal resonance fading into silence.'),
+    'spurt': (873284, 2, 'Wet foley, a sudden small burst of thick liquid squirting under pressure then splattering in little heavy drops onto a hard smooth floor. Very close dry stereo recording.'),
+    'crack': (981316, 3, 'A massive sledgehammer punches clean through a thick plate glass window once with a huge sharp cracking bang and a shower of glittering shards tinkling on stone. Detailed field recording.'),
+})
 out.mkdir(exist_ok=True)
 for name, (seed, sec, desc) in (cues | foley).items():
     target = out / ('polar_'+name+'.wav')

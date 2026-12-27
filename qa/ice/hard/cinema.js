@@ -37,7 +37,7 @@ export function cinema() {
       }
       if (a.id === 'palace') {
         for (const at of [3, 6.35]) {
-          hit += 0.59 * (rise(at, at + 0.03) - rise(at + 0.03, at + 0.165))
+          hit += 1.16 * (rise(at, at + 0.03) - rise(at + 0.03, at + 0.165))
         }
         for (const at of [3.96, 5.24]) {
           hit += 0.64 * (rise(at, at + 0.04) - rise(at + 0.04, at + 0.197))
@@ -51,12 +51,12 @@ export function cinema() {
     // Keep the pane still while the elbow folds. Let her leave the
     // frame before cutting to the floor so the release has a direction.
     function punch(side, at, height, release) {
-      const lock = rise(at - 0.19, at - 0.068) - rise(release + 0.037, release + 0.24)
-      const x = lock * (a.x - f.ox + side * 5.12)
+      const lock = rise(at - 0.14, at - 0.047) - rise(release, release + 0.13)
+      const x = lock * (a.x - f.ox + side * 4.93)
       const z = lock * (a.z - f.oz - 1.72)
       const y = h + 1.49 + lock * (height - 0.24 - h - 1.49)
       const arc = rise(at - 0.43, release + 0.13)
-      shot(x + side * (2.3 - 0.6 * arc), y + 0.31, z + 3.24, x, y, z, 38, -side * 0.032)
+      shot(x + side * (2.6 - 0.32 * arc), y + 0.31, z + 3.46, x, y, z, 38, -side * 0.032)
     }
     if (a.id === 'palace') {
       if (t < 1.12) {
@@ -69,7 +69,7 @@ export function cinema() {
         const u = rise(1.79, 2.56)
         shot(1.44, 0.56 + 0.93 * u, 4.03 + 1.07 * u, -0.24, 1.13 + h * 0.95, 0, 41, -0.04)
       } else if (t < 3.29) {
-        punch(-1, 3, 4.05, 3.2)
+        punch(-1, 3, 4.05, 3 + 8 / 60)
       } else if (t < 3.68) {
         const u = rise(3.29, 3.68)
         const X = a.spots[0].x - f.ox,
@@ -103,7 +103,7 @@ export function cinema() {
           Z = m.z - f.oz
         shot(X - 4.68, 1.34 + 2.96 * u, Z + 9.48, X, 3.89 - 2.54 * u, Z - 0.28, 54, 0.029)
       } else if (t < 6.96) {
-        punch(1, 6.35, 4.29, 6.6)
+        punch(1, 6.35, 4.29, 6.35 + 10 / 60)
       } else if (t < 8.074) {
         const u = rise(6.96, 8.074)
         shot(3.74 - 0.28 * u, 1.32 + h * 0.92, 1.31 + 0.68 * u, 0, 1.27 + h - 0.27 * u, 0, 39)

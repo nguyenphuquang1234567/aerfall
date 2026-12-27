@@ -3,7 +3,7 @@
 import { path } from './ascent.js'
 
 export const polarClips =
-  'floe gallery ricochet bevel chaff edge heel train moonpull leviathan gale supernova corolla whiteout hammerfall cleaver whistle permafrost'.split(
+  'floe gallery ricochet bevel chaff edge heel train moonpull leviathan gale supernova corolla whiteout hammerfall cleaver whistle permafrost wallop'.split(
     ' ',
   )
 // The pane axes, cast path and the off-line shoe / knuckle constraints share
@@ -14,12 +14,12 @@ export const mirrorZ = -2.25
 // Vertical distance from the flat boot sole to the fitted toe joint.
 export const toeDepth = 0.063
 // From the middle knuckle to the outside of the closed, skinned fist.
-export const fistDepth = 0.01506
+export const fistDepth = 0.01532
 export const mirrorSteps = [
-  { at: 3, side: -1, joint: 'RightHandMiddle1', height: 4.05, hold: 0.2 },
+  { at: 3, side: -1, joint: 'RightHandMiddle1', height: 4.05, hold: 8 / 60 },
   { at: 3.96, side: 1, joint: 'LeftToeBase', height: 3.09, hold: 0.273 },
   { at: 5.24, side: -1, joint: 'RightToeBase', height: 2.89, hold: 0.277 },
-  { at: 6.35, side: 1, joint: 'LeftHandMiddle1', height: 4.29, hold: 0.25 },
+  { at: 6.35, side: 1, joint: 'LeftHandMiddle1', height: 4.29, hold: 10 / 60 },
 ]
 // Pivot on the ball of the supporting foot. Times are ground contacts,
 // with the hip correction blended through the airborne part of each leap.
@@ -65,10 +65,10 @@ export const hardIce = {
       [1.64, 'floe', 0.4, 1.28],
       [1.94, 'heel', 0.42, 1.43, -0.17],
       [2.11, 'train', 0.51, 0.83, -0.39],
-      [2.823, 'edge', 0.31, 1.48, -0.25],
-      [3, 'hammerfall', 0.73, 1.12, -0.44],
-      [3.016, 'bevel', 0.53, 1.29, -0.55],
-      [3.195, 'whistle', 0.48, 1.56, -0.29],
+      [2.86, 'edge', 0.47, 1.48, -0.25],
+      [3, 'wallop', 1.04, 1.04, -0.32],
+      [3.028, 'hammerfall', 0.42, 0.89, -0.38],
+      [3.128, 'whistle', 0.48, 1.56, -0.29],
       [3.96, 'heel', 0.73, 0.79, 0.46],
       [3.98, 'bevel', 0.51, 1.24, 0.48],
       [4.225, 'ricochet', 0.54, 1.31, 0.26],
@@ -78,9 +78,9 @@ export const hardIce = {
       [5.488, 'whistle', 0.61, 1.18, 0.31],
       [5.71, 'edge', 0.36, 1.38, -0.32],
       [6.13, 'train', 0.55, 1.29, 0.28],
-      [6.35, 'permafrost', 0.66, 1.25, 0.38],
-      [6.364, 'cleaver', 0.49, 1.11, 0.53],
-      [6.588, 'ricochet', 0.49, 0.93, 0.31],
+      [6.35, 'wallop', 1.1, 0.86, 0.29],
+      [6.365, 'permafrost', 0.56, 1.13, 0.39],
+      [6.512, 'ricochet', 0.49, 0.93, 0.31],
       [7.16, 'whistle', 0.56, 1.47, -0.46],
       [7.53, 'chaff', 0.41, 1.24],
       [7.78, 'heel', 0.55, 1.41],

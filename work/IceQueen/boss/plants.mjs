@@ -212,6 +212,29 @@ export function fitContacts({ id, move, fps, bones, b, body, frames, position, m
         [0.614, 0.07, 0.74],
       ]
   arcs.forEach((arc, j) => leap(contacts[j].last, contacts[j + 1].first, ...arc))
+  // Let the pelvis hang back until the final drive. Match the incoming
+  // velocity of a body hitting a wall, then load and rebound on the arm.
+  // Curve the last part of the dive toward the normal of each pane.
+  for (const c of wall) {
+    if (c.angles) continue
+    const sign = c.side === 'Right' ? 1 : -1
+    const normal = vec().set(sign * sin(mirrorYaw), 0, cos(mirrorYaw))
+    const drive = phrase([
+      [-21, 0, 0],
+      [-9, 0.16, -0.14],
+      [-5, 0.24, -0.11],
+      [-3, 0.212, -0.08],
+      [-1, 0.089, -0.038],
+      [0, 0, 0],
+    ])
+    for (let j = -20; j < 0; j++) {
+      const i = c.first + j
+      const [pull, drop] = drive(j)
+      const point = pelvis[i].clone().addScaledVector(normal, pull * (sign > 0 ? 1 : 1.22))
+      point.y += drop
+      place(i, point)
+    }
+  }
   // Join the jump to the high casting path and return to idle without
   // re-solving height from whichever of the two boots happens to be lower.
   function join(from, to) {

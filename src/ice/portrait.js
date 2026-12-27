@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { smooth as s } from '../combat.js'
+import { sever, headDrop } from './ending.js'
 
 const { sin, min, max, atan2 } = Math
 const beat = (t, a, b, c, d) => s(a, b, t) - s(c, d, t)
@@ -32,6 +33,7 @@ export function portrait(body, mask, palmPlane) {
   const mouth = { value: new T.Vector4(0, 0, 0, 0) }
   const aura = { value: 0 }
   const hit = { value: 0 }
+  const finalPose = { value: -1 }
   body.traverse((o) => {
     if (!o.isMesh) return
     const face = o.morphTargetDictionary?.jawOpen !== undefined
@@ -47,15 +49,27 @@ export function portrait(body, mask, palmPlane) {
     m.customProgramCacheKey = () => 'icePaint' + Number(face) + Number(mask) + Number(hands)
     m.onBeforeCompile = (shader) => {
       shader.uniforms.iceHit = hit
+      shader.uniforms.finalPose = finalPose
       shader.uniforms.iceAura = aura
       shader.vertexShader =
-        'varying vec3 iceView;\n' +
+        'uniform float finalPose; varying vec3 iceView, cloth; varying float ground;\n' +
         shader.vertexShader.replace(
           '#include <project_vertex>',
-          '#include <project_vertex>\niceView=mvPosition.xyz;',
+          `cloth=position;
+          // Fold the last few centimetres of the layered silk and loose
+          // locks along the ice, with a small offset for each layer.
+          if(finalPose>.4) {
+            float fold=max(.009-transformed.y,0.);
+            transformed.xz+=fold*vec2(.62*sign(position.x),-.34);
+            transformed.y=max(.003,transformed.y+.97*fold);
+            transformed.y*=.56+.44*smoothstep(.006,.109,transformed.y);
+          }
+          ground=transformed.y;
+          #include <project_vertex>
+          iceView=mvPosition.xyz;`,
         )
       shader.fragmentShader =
-        'uniform float iceAura; varying vec3 iceView;\n' +
+        'uniform float iceAura, finalPose; varying vec3 iceView, cloth; varying float ground;\n' +
         shader.fragmentShader.replace(
           '#include <opaque_fragment>',
           `
@@ -64,6 +78,25 @@ export function portrait(body, mask, palmPlane) {
         float bounce=smoothstep(-.57,.46,dot(panel,vec3(-.64,.57,.19)));
         outgoingLight*=mix(vec3(1.),vec3(.42,.52,.79)+bounce*vec3(.21,.16,.071),iceAura*2.);
         outgoingLight+=vec3(.24,.72,1.32)*iceAura*rim*rim;
+        if(finalPose>0.) {
+          float fade=smoothstep(0.,1.34,finalPose);
+          outgoingLight*=mix(vec3(1.),vec3(.47,.58,.83)+.19*bounce,fade);
+          outgoingLight*=mix(.32,1.,smoothstep(.0,.136,ground));
+          ${
+            hands
+              ? `
+          // Stain follows the garment's bind coordinates through the fall.
+          float flow=finalPose-${sever};
+          vec2 drop=vec2(cloth.x+.011*sin(25.*cloth.y),1.439-cloth.y);
+          float run=max(0.,drop.y);
+          float wick=sin(114.*drop.x+3.*run)+.66*sin(329.*drop.x)+.29*sin(540.*drop.x+17.*run);
+          float depth=.035+smoothstep(0.,1.45,flow)*(.142+.055*wick);
+          float wound=length(vec2(drop.x,cloth.z*.54))-.061-.11*run-.012*wick;
+          float red=smoothstep(0.,.066,flow)*(1.-smoothstep(.0,.008,wound))*(1.-smoothstep(depth-.018,depth,run));
+          outgoingLight=mix(outgoingLight,vec3(.114,.001,.007)*(.93+.34*wick+.7*rim),.96*red);`
+              : ''
+          }
+        }
         #include <opaque_fragment>`,
         )
       if (hands) {
@@ -117,6 +150,7 @@ export function portrait(body, mask, palmPlane) {
       time = f.clock,
       intro = f.state === 'intro'
     aura.value = a?.hardOnly ? 0.46 * beat(a.t, 0.08, 0.34, a.length - 0.42, a.length) : 0
+    finalPose.value = f.state === 'won' ? f.result : -1
     const age = time - f.hitAt
     const hurt = age >= 0 ? beat(age, 0, 0.045, 0.084, 0.31) : 0
     hit.value = age >= 0 ? 0.73 * (1 - s(0, 0.118, age)) : 0
@@ -251,5 +285,20 @@ export function portrait(body, mask, palmPlane) {
     w[k.mouthSmileRight] = clamp(smile) * (1 - pain)
     w[k.mouthFrown] = max(frown, 0.84 * pain)
     w[k.jawOpen] = clamp(max(jaw, 0.44 * hurt, 0.27 * broken)) * (1 - fallen)
+    if (finalPose.value > 0) {
+      const t = f.result
+      const gasp = s(0.2, 0.47, t)
+      const slack = s(headDrop - 0.01, headDrop + 0.18, t)
+      const lid = 0.84 * beat(t, 0.05, 0.17, 0.26, 0.48) + 0.72 * slack
+      w[k.eyeBlinkLeft] = lid
+      w[k.eyeBlinkRight] = lid + 0.08 * slack
+      w[k.browRaise] = 0.84 * gasp * (1 - slack)
+      w[k.browSoft] = 0.58 * gasp
+      w[k.lookUp] = gasp * (0.18 + 0.27 * s(sever, headDrop, t))
+      w[k.lookRight] = -0.27 * gasp
+      w[k.mouthSmileLeft] = w[k.mouthSmileRight] = 0
+      w[k.mouthFrown] = 0.28 * (1 - slack)
+      w[k.jawOpen] = 0.31 * hurt + gasp * (0.4 - 0.28 * slack)
+    }
   }
 }

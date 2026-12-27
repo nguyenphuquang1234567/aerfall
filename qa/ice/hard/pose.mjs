@@ -63,6 +63,7 @@ try {
         ankle = world(),
         thigh = world(),
         calf = world()
+      const approach = {}
       const contact = {}
       report.pushes = {}
       const strips = []
@@ -85,6 +86,7 @@ try {
         const a = f.cast
         let peak = 0,
           swing = 0,
+          wrist = 0,
           at = [],
           lift = 0,
           feet = 1,
@@ -130,6 +132,12 @@ try {
               const boot = m.joint.endsWith('ToeBase')
               const time = a.t - m.at
               const side = m.joint.startsWith('Left') ? 'Left' : 'Right'
+              // Speed is the distance along the pane normal over the
+              // last 1/30 s. A long reach without a late drive fails here.
+              if (!boot && baked && Math.abs(time + 2 / 60) < 1e-6) {
+                const wrist = joint(m.joint).getWorldPosition(world())
+                approach[side] = wrist.add(world().set(f.ox, 0, f.oz))
+              }
               // The bake pins complete frames, including the approach sample
               // when a contact falls between keys.
               if (a.t < Math.floor(60 * m.at) / 60 - 1e-7 || time > m.hold + 1e-7) continue
@@ -145,6 +153,11 @@ try {
               for (const j of (boot ? indices : gloves)[side]) {
                 body.getVertexPosition(j, vertex).applyMatrix4(body.matrixWorld)
                 gap = Math.min(gap, vertex.sub(pane).dot(normal))
+              }
+              if (!boot && approach[side]?.isVector3) {
+                const hand = joint(m.joint).getWorldPosition(world())
+                const motion = approach[side].sub(hand).sub(world().set(f.ox, 0, f.oz))
+                approach[side] = motion.dot(normal) * 30
               }
               const pivot = joint(side + (boot ? 'UpLeg' : 'Arm')).getWorldPosition(thigh)
               const depth = (boot ? joint('Hips').getWorldPosition(hip) : hip.copy(pivot))
@@ -163,6 +176,7 @@ try {
                 minGapMM: Infinity,
                 maxGapMM: -Infinity,
                 entry: depth,
+                impactSpeed: boot ? undefined : approach[side],
                 travel: 0,
                 bend: 0,
                 entryAngle: bend,
@@ -216,14 +230,13 @@ try {
               mirrorSteps.some(
                 (m) =>
                   m.joint.includes('Hand') &&
-                  a.t > m.at - 0.36 &&
+                  a.t > m.at - 0.5 &&
                   a.t < m.at + m.hold + 0.5 &&
-                  o.name ===
-                    'mixamorig' +
-                      m.joint.split('Hand')[0] +
-                      (o.name.endsWith('ForeArm') ? 'ForeArm' : 'Arm'),
+                  o.name.startsWith('mixamorig' + m.joint.split('Hand')[0]) &&
+                  /(Arm|Hand)$/.test(o.name),
               )
-            if (striking) swing = Math.max(swing, turn)
+            if (striking && o.name.endsWith('Hand')) wrist = Math.max(wrist, turn)
+            else if (striking) swing = Math.max(swing, turn)
             else if (i && turn > peak) {
               peak = turn
               at = [o.name, i / 60]
@@ -232,7 +245,7 @@ try {
             before[j].copy(o.quaternion)
           })
         }
-        report[id] = { frames, peak, swing, at, lift, feet, knees, cloth, driftMM: drift * 1000 }
+        report[id] = { frames, peak, swing, wrist, at, lift, feet, knees, cloth, driftMM: drift * 1000 }
       }
       return report
     },
@@ -249,10 +262,10 @@ try {
   assert.equal(Object.keys(result.punches).length, 2)
   for (const p of Object.values(result.punches)) {
     assert.ok(p.minGapMM >= 0 && p.maxGapMM < 1 && p.driftMM < 1)
-    assert.ok(p.entryAngle < 16 && p.bend > 55 && p.exitAngle < 21)
-    assert.ok(p.travel > 0.082)
+    assert.ok(p.entryAngle < 16 && p.bend > 75 && p.exitAngle < 21)
+    assert.ok(p.travel > 0.13 && p.impactSpeed > 13)
   }
-  assert.ok(result.palace.swing > 8 && result.palace.swing < 13)
+  assert.ok(result.palace.swing < 36 && result.palace.wrist < 11)
   assert.equal(Object.keys(result.contactsMM).length, 4)
   for (const d of Object.values(result.contactsMM)) assert.ok(d < 5)
   assert.equal(result.plantedMM.length, solsticeSteps.length + palaceSteps.length)
