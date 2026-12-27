@@ -210,12 +210,15 @@ export function portrait(body, mask, palmPlane) {
         focus += 0.31 * beat(t, 2.13, 2.43, 2.98, 3.25)
         jaw += 0.15 * beat(t, 5.71, 5.9, 6.05, 6.27)
       } else {
-        const lookLeft = beat(t, 2.03, 2.24, 2.78, 3.06) + beat(t, 3.73, 3.98, 4.95, 5.22)
-        const lookRight = beat(t, 2.78, 3.06, 3.73, 3.98) + beat(t, 4.95, 5.22, 6.18, 6.41)
+        const lookLeft = beat(t, 2.03, 2.24, 3.01, 3.17) + beat(t, 3.73, 3.98, 4.95, 5.22)
+        const lookRight = beat(t, 3.01, 3.17, 3.73, 3.98) + beat(t, 4.95, 5.22, 6.4, 6.58)
         gaze = gaze * (1 - lookLeft - lookRight) + 0.76 * (lookLeft - lookRight)
         const brace = beat(t, 3.86, 3.97, 4.1, 4.25) + beat(t, 5.16, 5.24, 5.37, 5.53)
-        squint += 0.18 * (lookLeft + lookRight) + 0.27 * brace
-        focus += 0.29 * brace
+        const punch = beat(t, 2.84, 3.006, 3.063, 3.19) + beat(t, 6.19, 6.35, 6.43, 6.62)
+        squint += 0.18 * (lookLeft + lookRight) + 0.27 * brace + 0.33 * punch
+        frown += 0.27 * punch
+        jaw += 0.22 * punch
+        focus += 0.29 * brace + 0.41 * punch
       }
       blink += crystal
         ? beat(t, 2.23, 2.34, 2.42, 2.56) +

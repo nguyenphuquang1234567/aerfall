@@ -10,6 +10,7 @@ import {
   mirrorYaw,
   mirrorZ,
   toeDepth,
+  fistDepth,
 } from '../../../src/ice/polar.js'
 import { phrase } from './phrase.mjs'
 
@@ -99,7 +100,7 @@ export function fitContacts({ id, move, fps, bones, b, body, frames, position, m
           first: Math.floor(m.at * fps),
           last: Math.ceil((m.at + m.hold) * fps),
           side: m.joint.startsWith('Left') ? 'Left' : 'Right',
-          anchor: target.addScaledVector(normal, boot ? toeDepth : 0.068),
+          anchor: target.addScaledVector(normal, boot ? toeDepth : fistDepth),
           angles: boot ? () => [180 + yaw / deg, -90] : null,
         }
       })
@@ -203,7 +204,7 @@ export function fitContacts({ id, move, fps, bones, b, body, frames, position, m
         [1.29, 1.94, 0.66],
         [1.47, 1.87, 0.76],
         [1.55, 1.7, 0.7],
-        [1.7, -1.55, 0.61],
+        [1.39, 0.57, 0.91],
       ]
     : [
         [0.233, -0.035, 0.68],

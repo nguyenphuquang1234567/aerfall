@@ -10,6 +10,7 @@ import * as poses from './polarPose.mjs'
 import { drape } from './drape.mjs'
 import { addClip, polishPose } from './bake.mjs'
 import { hardIce, mirrorSteps } from '../../../src/ice/polar.js'
+import { punches } from './knuckles.mjs'
 import { fitContacts } from './plants.mjs'
 import { queenScale } from '../../../src/ice/ascent.js'
 
@@ -96,6 +97,7 @@ for (const [id, move] of Object.entries(hardIce)) {
     scene.position.set(traverse(t), 0, advance(t))
     scene.updateMatrixWorld(true)
   }
+  if (id === 'palace') punches(b, bones, frames, position, fps)
   const pin = fitContacts({ id, move, fps, bones, b, body, frames, position, maxTurn })
   const gust = (t) => {
     let pressure = Math.max(

@@ -108,30 +108,33 @@ function pane(small) {
   g.setAttribute('shard', new T.BufferAttribute(shard, 4))
   return g
 }
-// Both shader stages use the same contact in pane space. The boot
-// stays on the flat patch while the surrounding glass flexes backwards.
-const paneStrike = (step) => `vec3(${step.at},${step.height},${step.hold})`
+// Both shader stages use the same contact in pane space. The glass under the
+// knuckles or boot stays flat while the surrounding facets flex back.
+const paneStrike = (step) =>
+  `vec4(${step.at},${step.height},${step.hold},${step.joint.endsWith('ToeBase') ? '1.' : '0.'})`
 const contact = `
-  vec3 strike = albedo.z>=3.
+  vec4 strike = albedo.z>=3.
     ? (play<${(mirrorSteps[1].at + mirrorSteps[3].at) / 2} ? ${paneStrike(mirrorSteps[1])} : ${paneStrike(mirrorSteps[3])})
     : (play<${(mirrorSteps[0].at + mirrorSteps[2].at) / 2} ? ${paneStrike(mirrorSteps[0])} : ${paneStrike(mirrorSteps[2])});
   float age=albedo.z>1.5 ? play-strike.x : -1.;
   float seed=fract(albedo.z);
-  float kick=step(.2,strike.z);
+  float kick=strike.w;
   vec2 fault=model.xy-vec2(0.,(strike.y-3.83)/(2.94+.41*seed));
 `
 const fracture = `
   albedo=instanceColor;
   ${contact}
-  if(age>0. && age<.82 && kick>.5){
+  if(age>0. && age<.82){
     float radius=length(fault);
-    float edge=smoothstep(.085,.42,radius);
+    // Deflect the perimeter. Keep each triangle under the hand flat.
+    float edge=smoothstep(mix(.18,.085,kick),.42,radius);
     float load=max(0.,age-.093*radius);
     float bend=smoothstep(0.,.046,load)*(1.-smoothstep(.054,.21,load));
     float recoil=load-strike.z;
     float lift=smoothstep(-.04,.04,recoil)*(1.-smoothstep(.04,.31,recoil));
     float fleck=smoothstep(.0,.05,recoil)*(1.-smoothstep(.071,.29,recoil))*(shard.z-.5);
-    p.z+=edge*(-.073*bend+.034*lift+.089*fleck);
+    float drive=mix(1.54,1.,kick);
+    p.z+=edge*(-.073*bend*drive+.034*lift+.089*fleck);
     p.xy+=edge*(.042*bend-.013*lift+.09*fleck)*fault;
   }
   float crack=albedo.y;
@@ -176,9 +179,13 @@ const lookingGlass = `
     c*=vec3(.31,.41,.54);
     // The pane takes a star-shaped pressure fracture where she turns.
     // Short radial cuts split into facets; the next pass erases them.
+    if(kick<.5 && age>-.12 && age<0.){
+      float pull=smoothstep(-.12,-.02,age)*(1.-smoothstep(.025,.54,length(fault)));
+      c*=1.-.66*pull;
+    }
     if(age>=0. && age<1.03){
       float spread=length(fault);
-      float edgeAge=age-spread*mix(.32,.14,kick);
+      float edgeAge=age-spread*mix(.086,.14,kick);
       float phase=atan(fault.x,fault.y+.00001)*2.39+.14*mist.b+.033*cos(46.*spread);
       float limb=abs(fract(phase)-.5)*spread;
       float scar=min(limb,.018+abs(fract(21.*spread-9.1*limb)-.5)*.16);
@@ -188,9 +195,29 @@ const lookingGlass = `
       float peel=kick*exp(-abs(edgeAge-strike.z)*23.);
       // Alternating dark and silver facets retain a sharp fracture in bloom.
       float wedge=step(.5,fract(phase))*smoothstep(.0,.05,spread);
-      c*=1.-kick*loaded*(.23+.49*wedge);
+      c*=1.-loaded*(.23+.49*wedge);
       c+=vec3(.39,.97,1.52)*loaded*(vein*(1.+kick*.52)+ice*.67+.46*heat);
       c+=vec3(.83,1.29,1.97)*kick*(heat+peel)*(.11+.87*vein+.33*wedge)*exp(-spread*1.23);
+      if(kick<.5){
+        // A double shear runs out from the knuckles. The dark lip of
+        // the split remains legible after the hot leading edge passes.
+        vec2 cut=vec2(fault.x*(albedo.z>=3.?-1.:1.),fault.y);
+        cut=mat2(.78,-.626,.626,.78)*cut;
+        float cleft=abs(cut.y+.051*sin(22.*cut.x+3.*mist.b)*abs(cut.x));
+        float ridge=abs(cleft-.38*abs(cut.x)*(.72+.61*mist.g));
+        float split=min(cleft,ridge);
+        float seam=exp(-split*168.);
+        float lip=exp(-split*45.);
+        float bang=exp(-abs(edgeAge-.016)*42.);
+        float width=exp(-spread*3.8);
+        float pit=1.-smoothstep(.036,.17,spread);
+        float settled=loaded*smoothstep(.031,.081,age);
+        float silver=loaded*(.21+.54*width)*(1.-.77*pit*settled);
+        c*=1.-settled*(.32+.62*pit);
+        c*=1.-.83*lip*loaded;
+        c+=vec3(.45,1.31,2.16)*silver*(seam*1.73+vein*.22);
+        c+=vec3(.84,1.66,2.49)*bang*width*(.17+1.05*lip+.35*wedge);
+      }
     }
     // Splayed leaves of frost grow inward from both carved edges.
     float rim=abs(q.x)/(.43*sqrt(max(.0001,1.-pow(max(.0001,abs(q.y)),8.)))*(1.-.21*q.y*q.y)+.001);
@@ -222,6 +249,10 @@ const walls = [
 ]
 export function palace(ctx) {
   const { boss, pipe, spark, noise } = ctx
+  const knuckles = mirrorSteps.map((step) =>
+    step.joint.includes('Hand') ? boss.root.getObjectByName('mixamorig' + step.joint) : null,
+  )
+  const grip = new T.Vector3()
   // Render only the skinned queen. No effects or scene-depth consumers
   // participate in the mirror pass. All of the panes share the same view.
   const w = pipe.touch ? 128 : 192
@@ -305,8 +336,8 @@ export function palace(ctx) {
         pose.updateMatrix()
         mesh.setMatrixAt(mesh.count, pose.matrix)
         mesh.setColorAt(mesh.count++, col.setRGB(face, shatter, row === 0 ? (side === 1 ? 3 : 2) + r : r))
-        const touch = row === 0 ? gate(t, 2.71, 2.99, 3.04, 3.36) + gate(t, 4.98, 5.24, 5.29, 5.62) : 0
-        const rebound = row === 0 ? gate(t, 3.71, 3.96, 4.02, 4.43) + gate(t, 6.1, 6.36, 6.41, 6.73) : 0
+        const touch = row === 0 ? gate(t, 2.77, 3, 3.12, 3.38) + gate(t, 4.98, 5.24, 5.29, 5.62) : 0
+        const rebound = row === 0 ? gate(t, 3.71, 3.96, 4.02, 4.43) + gate(t, 6.12, 6.35, 6.49, 6.79) : 0
         const hit = gate(d, -0.39, -0.04, 0.02, 0.34) + (side === 1 ? rebound : touch)
         if (hit > 0.01) spark(X, y, Z, 2.22, 2, 0.11, hit * 0.083, roll)
         const bloom = 0.62 * gate(t, start + 0.52, start + 1.2, start + 1.48, start + 2.16)
@@ -336,10 +367,51 @@ export function palace(ctx) {
       const dir = a.yaw - step.side * mirrorYaw
       const kick = step.joint.endsWith('ToeBase')
       const release = age - step.hold
-      const pulse = gate(age, -0.062, 0.009, 0.053, 0.18)
+      if (!kick && age < 0) {
+        knuckles[n].getWorldPosition(grip)
+        const glint = gate(age, -0.18, -0.079, -0.043, -0.012)
+        spark(f.ox + grip.x, grip.y, f.oz + grip.z, 0.45, 1, 0.035, glint * 0.76, dir + age * 3)
+        continue
+      }
+      const pulse = kick ? gate(age, -0.062, 0.009, 0.053, 0.18) : gate(age, 0, 0.012, 0.037, 0.111)
       spark(X, Y, Z, kick ? 1.63 : 1.05, 1, 0.034, pulse * (kick ? 0.91 : 0.63), dir + age)
       if (age < 0) continue
-      if (kick) {
+      if (!kick) {
+        // The face of the glass spalls in two opposing fans. These flecks
+        // travel in the pane, then a few heavy slivers peel towards the arena.
+        const force = n === 0 ? 0.93 : 1.06
+        if (!pipe.reduced && age < 0.16)
+          pipe.focusImpact(X - f.ox, Y, Z - f.oz, age, force * Math.exp(-age * 12), false)
+        spark(X, Y, Z, 1.88, 3, 0.03, pulse * force * (pipe.reduced ? 0.54 : 1), dir)
+        for (let k = 0; k < 38 * budget; k++) {
+          const j = 1100 + 6 * k
+          const peel = k % 4 === 1
+          const u = (peel ? release : age) - noise[j] * 0.027
+          if (u <= 0 || u > 0.52) continue
+          const tilt = (k % 2 ? Math.PI : 0) + step.side * (0.65 + 1.27 * (noise[j + 2] - 0.5))
+          const d =
+            (peel ? 0.29 : 0.075) + u * (peel ? 2.92 : 9.2) * (0.48 + noise[j + 1]) * (1 - u * 0.85)
+          const deep = (peel ? 9.3 : 2.32) * u * (0.6 + 0.74 * noise[j + 3]) * (1 - u * 0.78)
+          const off = d * cos(tilt)
+          const x = X + off * cos(dir) + deep * sin(dir),
+            z = Z - off * sin(dir) + deep * cos(dir)
+          const y = Y + sin(tilt) * d + u * (0.81 - 8.45 * u)
+          const life = gate(u, 0, 0.024, 0.081, 0.46)
+          const w = life * (peel ? 0.09 : 0.045) * (0.57 + 0.9 * noise[j + 4])
+          ctx.gem(
+            x,
+            y,
+            z,
+            w,
+            w * (peel ? 2.53 : 4.11),
+            w * 0.27,
+            u * (peel ? 7.9 : 3.42),
+            dir,
+            tilt - 1.57 + u * 2.42,
+            k % 3 ? 0x2360ad : 0xb9e6ff,
+          )
+        }
+      } else {
         const force = n === 2 ? 1 : 0.84
         const echo = gate(release, -0.036, 0.016, 0.055, 0.17)
         if (age < 0.22 && !pipe.reduced)
@@ -379,9 +451,9 @@ export function palace(ctx) {
         }
       }
       // Smaller needles travel with the return stroke.
-      for (let k = 0; k < 58 * budget; k++) {
+      for (let k = 0; k < (kick ? 58 : 19) * budget; k++) {
         const j = 503 + 6 * k + 357 * n
-        const u = (kick ? release : age) - 0.062 * noise[j + 1]
+        const u = release - 0.062 * noise[j + 1]
         const life = gate(u, 0, 0.05, 0.17, 0.68)
         if (life <= 0.001) continue
         const theta = dir + (noise[j] - 0.5) * 2.32

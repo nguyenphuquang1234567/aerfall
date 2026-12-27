@@ -8,6 +8,7 @@ import {
   mirrorX,
   mirrorZ,
   toeDepth,
+  fistDepth,
 } from '../../../src/ice/polar.js'
 import { evade } from '../controller.js'
 import fs from 'node:fs'
@@ -16,7 +17,7 @@ const { b, p, errors } = await create(false, 1280, 720, url + '&difficulty=hard'
 try {
   await p.evaluate('window.evade=' + evade.toString())
   const result = await p.evaluate(
-    ({ palaceSteps, solsticeSteps, mirrorSteps, mirrorYaw, mirrorX, mirrorZ, toeDepth }) => {
+    ({ palaceSteps, solsticeSteps, mirrorSteps, mirrorYaw, mirrorX, mirrorZ, toeDepth, fistDepth }) => {
       const root = qa.scene.getObjectByName('Ice Queen')
       const list = []
       root.traverse((o) => {
@@ -47,10 +48,14 @@ try {
       const body = root.getObjectByName('Body')
       const skin = body.geometry.attributes.skinIndex
       const indices = { Left: [], Right: [] }
+      const gloves = { Left: [], Right: [] }
+      report.punches = {}
       for (let i = 0; i < skin.count; i++) {
         const name = body.skeleton.bones[skin.getX(i)].name
         const part = name.match(/(Left|Right)(Foot|ToeBase)$/)
         if (part) indices[part[1]].push(i)
+        const digit = name.match(/(Left|Right)Hand/)
+        if (digit) gloves[digit[1]].push(i)
       }
       const world = () => root.position.clone()
       const vertex = world(),
@@ -79,6 +84,7 @@ try {
         f.conduct(g, id)
         const a = f.cast
         let peak = 0,
+          swing = 0,
           at = [],
           lift = 0,
           feet = 1,
@@ -121,56 +127,63 @@ try {
             })
           if (id === 'palace') {
             for (const m of mirrorSteps) {
-              if (a.t < m.at - (baked ? 1 / 60 : 0) || a.t > m.at + m.hold) continue
+              const boot = m.joint.endsWith('ToeBase')
+              const time = a.t - m.at
+              const side = m.joint.startsWith('Left') ? 'Left' : 'Right'
+              // The bake pins complete frames, including the approach sample
+              // when a contact falls between keys.
+              if (a.t < Math.floor(60 * m.at) / 60 - 1e-7 || time > m.hold + 1e-7) continue
               if (baked) report.contactFrames[m.joint] = (report.contactFrames[m.joint] || 0) + 1
-              if (m.joint.endsWith('ToeBase')) {
-                const side = m.side === 1 ? 'Left' : 'Right'
-                const foot = joint(side + 'Foot')
-                const pane = world().set(
-                  a.x + m.side * mirrorX * a.c + mirrorZ * a.s - f.ox,
-                  m.height,
-                  a.z - m.side * mirrorX * a.s + mirrorZ * a.c - f.oz,
-                )
-                const yaw = a.yaw - m.side * mirrorYaw
-                const normal = world().set(Math.sin(yaw), 0, Math.cos(yaw))
-                foot.getWorldPosition(ankle)
-                joint(side + 'UpLeg').getWorldPosition(thigh)
-                joint(side + 'Leg').getWorldPosition(calf)
-                thigh.sub(calf)
-                calf.sub(ankle)
-                const knee = (thigh.angleTo(calf) * 180) / Math.PI
-                ankle.sub(pane)
-                contact[side] ??= ankle.clone()
-                const depth = joint('Hips').getWorldPosition(hip).sub(pane).dot(normal)
-                const push = (report.pushes[side] ??= {
-                  ankleMM: 0,
-                  minGapMM: Infinity,
-                  maxGapMM: -Infinity,
-                  entry: depth,
-                  travel: 0,
-                  knee: 0,
-                })
-                push.travel = Math.max(push.travel, push.entry - depth)
-                push.knee = Math.max(push.knee, knee)
-                push.ankleMM = Math.max(push.ankleMM, ankle.distanceTo(contact[side]) * 1000)
-                let gap = Infinity
-                for (const j of indices[side]) {
-                  body.getVertexPosition(j, vertex).applyMatrix4(body.matrixWorld)
-                  gap = Math.min(gap, vertex.sub(pane).dot(normal))
-                }
-                push.minGapMM = Math.min(push.minGapMM, gap * 1000)
-                push.maxGapMM = Math.max(push.maxGapMM, gap * 1000)
+              const pane = world().set(
+                a.x + m.side * mirrorX * a.c + mirrorZ * a.s - f.ox,
+                m.height,
+                a.z - m.side * mirrorX * a.s + mirrorZ * a.c - f.oz,
+              )
+              const yaw = a.yaw - m.side * mirrorYaw
+              const normal = world().set(Math.sin(yaw), 0, Math.cos(yaw))
+              let gap = Infinity
+              for (const j of (boot ? indices : gloves)[side]) {
+                body.getVertexPosition(j, vertex).applyMatrix4(body.matrixWorld)
+                gap = Math.min(gap, vertex.sub(pane).dot(normal))
               }
-              const clearance = m.joint.endsWith('ToeBase') ? toeDepth : 0.068
-              const side = m.side * (mirrorX - clearance * Math.sin(mirrorYaw))
+              const pivot = joint(side + (boot ? 'UpLeg' : 'Arm')).getWorldPosition(thigh)
+              const depth = (boot ? joint('Hips').getWorldPosition(hip) : hip.copy(pivot))
+                .sub(pane)
+                .dot(normal)
+              joint(side + (boot ? 'Foot' : 'Hand')).getWorldPosition(ankle)
+              joint(side + (boot ? 'Leg' : 'ForeArm')).getWorldPosition(calf)
+              thigh.sub(calf)
+              calf.sub(ankle)
+              const bend = (thigh.angleTo(calf) * 180) / Math.PI
+              ankle.sub(pane)
+              contact[m.joint] ??= ankle.clone()
+              const stats = boot ? report.pushes : report.punches
+              const push = (stats[side] ??= {
+                driftMM: 0,
+                minGapMM: Infinity,
+                maxGapMM: -Infinity,
+                entry: depth,
+                travel: 0,
+                bend: 0,
+                entryAngle: bend,
+                exitAngle: bend,
+              })
+              push.travel = Math.max(push.travel, push.entry - depth)
+              push.bend = Math.max(push.bend, bend)
+              push.exitAngle = bend
+              push.driftMM = Math.max(push.driftMM, ankle.distanceTo(contact[m.joint]) * 1000)
+              push.minGapMM = Math.min(push.minGapMM, gap * 1000)
+              push.maxGapMM = Math.max(push.maxGapMM, gap * 1000)
+              const clearance = boot ? toeDepth : fistDepth
+              const lateral = m.side * (mirrorX - clearance * Math.sin(mirrorYaw))
               const front = mirrorZ + clearance * Math.cos(mirrorYaw)
               const point = joint(m.joint).matrixWorld.elements
               report.contactsMM[m.joint] = Math.max(
                 report.contactsMM[m.joint] || 0,
                 Math.hypot(
-                  f.ox + point[12] - (a.x + side * a.c + front * a.s),
+                  f.ox + point[12] - (a.x + lateral * a.c + front * a.s),
                   point[13] - m.height,
-                  f.oz + point[14] - (a.z - side * a.s + front * a.c),
+                  f.oz + point[14] - (a.z - lateral * a.s + front * a.c),
                 ) * 1000,
               )
             }
@@ -196,7 +209,22 @@ try {
           }
           list.forEach((o, j) => {
             const turn = (o.quaternion.angleTo(before[j]) * 180) / Math.PI
-            if (i && turn > peak) {
+            // Only the punching arm can exceed the dance turn limit, and
+            // only between chamber and follow-through.
+            const striking =
+              id === 'palace' &&
+              mirrorSteps.some(
+                (m) =>
+                  m.joint.includes('Hand') &&
+                  a.t > m.at - 0.36 &&
+                  a.t < m.at + m.hold + 0.5 &&
+                  o.name ===
+                    'mixamorig' +
+                      m.joint.split('Hand')[0] +
+                      (o.name.endsWith('ForeArm') ? 'ForeArm' : 'Arm'),
+              )
+            if (striking) swing = Math.max(swing, turn)
+            else if (i && turn > peak) {
               peak = turn
               at = [o.name, i / 60]
             }
@@ -204,20 +232,27 @@ try {
             before[j].copy(o.quaternion)
           })
         }
-        report[id] = { frames, peak, at, lift, feet, knees, cloth, driftMM: drift * 1000 }
+        report[id] = { frames, peak, swing, at, lift, feet, knees, cloth, driftMM: drift * 1000 }
       }
       return report
     },
-    { palaceSteps, solsticeSteps, mirrorSteps, mirrorYaw, mirrorX, mirrorZ, toeDepth },
+    { palaceSteps, solsticeSteps, mirrorSteps, mirrorYaw, mirrorX, mirrorZ, toeDepth, fistDepth },
   )
   console.log(result)
   assert.deepEqual(errors, [])
   assert.equal(result.bones, 14)
   assert.equal(Object.keys(result.pushes).length, 2)
   for (const p of Object.values(result.pushes)) {
-    assert.ok(p.ankleMM < 1 && p.minGapMM >= 0 && p.maxGapMM < 1)
-    assert.ok(p.travel > 0.15 && p.knee > 72)
+    assert.ok(p.driftMM < 1 && p.minGapMM >= 0 && p.maxGapMM < 1)
+    assert.ok(p.travel > 0.15 && p.bend > 72)
   }
+  assert.equal(Object.keys(result.punches).length, 2)
+  for (const p of Object.values(result.punches)) {
+    assert.ok(p.minGapMM >= 0 && p.maxGapMM < 1 && p.driftMM < 1)
+    assert.ok(p.entryAngle < 16 && p.bend > 55 && p.exitAngle < 21)
+    assert.ok(p.travel > 0.082)
+  }
+  assert.ok(result.palace.swing > 8 && result.palace.swing < 13)
   assert.equal(Object.keys(result.contactsMM).length, 4)
   for (const d of Object.values(result.contactsMM)) assert.ok(d < 5)
   assert.equal(result.plantedMM.length, solsticeSteps.length + palaceSteps.length)

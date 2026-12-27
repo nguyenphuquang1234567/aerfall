@@ -6,18 +6,20 @@ export const polarClips =
   'floe gallery ricochet bevel chaff edge heel train moonpull leviathan gale supernova corolla whiteout hammerfall cleaver whistle permafrost'.split(
     ' ',
   )
-// The pane axes, cast path and the off-line shoe / palm constraints share
+// The pane axes, cast path and the off-line shoe / knuckle constraints share
 // these four contacts. X and Z are in the fixed frame of the cast.
 export const mirrorYaw = 0.71
 export const mirrorX = 5.78
 export const mirrorZ = -2.25
 // Vertical distance from the flat boot sole to the fitted toe joint.
 export const toeDepth = 0.063
+// From the middle knuckle to the outside of the closed, skinned fist.
+export const fistDepth = 0.01506
 export const mirrorSteps = [
-  { at: 2.99, side: -1, joint: 'RightHandMiddle1', height: 4.05, hold: 0.106 },
+  { at: 3, side: -1, joint: 'RightHandMiddle1', height: 4.05, hold: 0.2 },
   { at: 3.96, side: 1, joint: 'LeftToeBase', height: 3.09, hold: 0.273 },
   { at: 5.24, side: -1, joint: 'RightToeBase', height: 2.89, hold: 0.277 },
-  { at: 6.36, side: 1, joint: 'LeftHandMiddle1', height: 4.29, hold: 0.126 },
+  { at: 6.35, side: 1, joint: 'LeftHandMiddle1', height: 4.29, hold: 0.25 },
 ]
 // Pivot on the ball of the supporting foot. Times are ground contacts,
 // with the hip correction blended through the airborne part of each leap.
@@ -63,8 +65,10 @@ export const hardIce = {
       [1.64, 'floe', 0.4, 1.28],
       [1.94, 'heel', 0.42, 1.43, -0.17],
       [2.11, 'train', 0.51, 0.83, -0.39],
-      [2.99, 'bevel', 0.62, 0.87, -0.5],
-      [3.14, 'whistle', 0.57, 1.49, -0.38],
+      [2.823, 'edge', 0.31, 1.48, -0.25],
+      [3, 'hammerfall', 0.73, 1.12, -0.44],
+      [3.016, 'bevel', 0.53, 1.29, -0.55],
+      [3.195, 'whistle', 0.48, 1.56, -0.29],
       [3.96, 'heel', 0.73, 0.79, 0.46],
       [3.98, 'bevel', 0.51, 1.24, 0.48],
       [4.225, 'ricochet', 0.54, 1.31, 0.26],
@@ -74,9 +78,9 @@ export const hardIce = {
       [5.488, 'whistle', 0.61, 1.18, 0.31],
       [5.71, 'edge', 0.36, 1.38, -0.32],
       [6.13, 'train', 0.55, 1.29, 0.28],
-      [6.36, 'edge', 0.61, 0.89, 0.56],
-      [6.54, 'bevel', 0.41, 1.25, -0.29],
-      [6.707, 'heel', 0.65, 1.12, -0.56],
+      [6.35, 'permafrost', 0.66, 1.25, 0.38],
+      [6.364, 'cleaver', 0.49, 1.11, 0.53],
+      [6.588, 'ricochet', 0.49, 0.93, 0.31],
       [7.16, 'whistle', 0.56, 1.47, -0.46],
       [7.53, 'chaff', 0.41, 1.24],
       [7.78, 'heel', 0.55, 1.41],
@@ -99,8 +103,9 @@ export const hardIce = {
       [0, 0],
       [1.82, 0],
       [1.93, -0.13, -3.13],
-      [2.99, -5.09, -2.94],
-      [3.1, -5.02, 5.91],
+      [3, -5.09, -2.94],
+      [3.11, -5.22],
+      [3.2, -5.02, 5.91],
       [3.505, -0.34, 14.75],
       [3.96, 5.02, 6.55],
       [4.075, 5.18],
@@ -111,7 +116,8 @@ export const hardIce = {
       [5.52, -4.94, 7.38],
       [5.935, 0.05, 14.02],
       [6.36, 5.07, 4.49],
-      [6.49, 5, -3.94],
+      [6.47, 5.21],
+      [6.6, 5, -3.94],
       [6.98, 1.26, -7.46],
       [7.54, -0.26],
       [7.78, 0],
@@ -122,7 +128,8 @@ export const hardIce = {
       [1.93, 0],
       [2.19, 0.12],
       [2.99, -1.54, -2.8],
-      [3.1, -1.52, 3.9],
+      [3.11, -1.64],
+      [3.2, -1.52, 3.9],
       [3.52, 0.56],
       [3.96, -1.37, -4.74],
       [4.07, -1.54],
@@ -132,7 +139,9 @@ export const hardIce = {
       [5.36, -1.55],
       [5.52, -1.32, 4.59],
       [5.94, 0.46],
-      [6.36, -1.54, -5.05],
+      [6.35, -1.54, -4.05],
+      [6.5, -1.68],
+      [6.6, -1.48, 3.8],
       [6.97, -2.61],
       [7.78, -0.52],
       [8.29, -0.52],
@@ -146,7 +155,7 @@ export const hardIce = {
       [2.14, 1.42, 5.73],
       [2.64, 2.98],
       [2.99, 2.41, -2.82],
-      [3.1, 2.45, 3.37],
+      [3.2, 2.45, 3.37],
       [3.493, 3.44],
       [3.96, 1.88, -3.36],
       [4.12, 1.73],
@@ -157,7 +166,7 @@ export const hardIce = {
       [5.52, 1.91, 5.33],
       [5.98, 3.66],
       [6.36, 2.49, -3.11],
-      [6.54, 2.63, 3.54],
+      [6.6, 2.63, 3.54],
       [6.95, 3.73],
       [7.49, 1.72, -6.83],
       [7.71, 0.29, -5.93],

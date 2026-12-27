@@ -32,9 +32,10 @@ export function polarShot(shot, a, g, boss, cam, aspect) {
     }
   if (glass && !reduced)
     for (const contact of mirrorSteps) {
-      if (!contact.joint.endsWith('ToeBase')) continue
       const u = t - contact.at
-      if (u >= 0 && u < 0.2) kick += 0.37 * (s(0, 0.04, u) - s(0.04, 0.2, u))
+      if (u < 0 || u >= 0.2) continue
+      if (contact.joint.endsWith('ToeBase')) kick += 0.37 * (s(0, 0.04, u) - s(0.04, 0.2, u))
+      else kick += 0.51 * (s(0, 0.028, u) - s(0.028, 0.153, u))
     }
   const d = small ? max(reach, min(30, 15 / aspect)) : reach + 0.38 * kick
   const px = f.x * 0.61 + a.x * 0.39 - f.ox,

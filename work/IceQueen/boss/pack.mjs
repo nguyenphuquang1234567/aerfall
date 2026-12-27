@@ -8,6 +8,7 @@ import { wrists } from './wrists.mjs'
 import { knees } from './knees.mjs'
 import { tailoring } from './tailoring.mjs'
 import { hipFolds } from './hipFolds.mjs'
+import { nape } from './nape.mjs'
 
 const io = new NodeIO().registerExtensions([KHRMaterialsUnlit])
 const doc = await io.read('work/IceQueen/physics/IceQueen-Gentle.glb')
@@ -83,6 +84,7 @@ const pattern = tailoring(doc)
 knees(doc)
 hipFolds(doc, pattern)
 wrists(doc)
+nape(doc)
 const out = 'public/assets/icequeen.glb'
 await io.write(out, doc)
 const packed = (await io.read(out)).getRoot()
