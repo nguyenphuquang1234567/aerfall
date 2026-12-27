@@ -166,6 +166,7 @@ export function wyrm(ctx) {
   const head = new T.Vector3(),
     look = new T.Vector3(),
     target = new T.Vector3(),
+    impact = new T.Vector3(),
     mouth = new T.Vector3(),
     eye = new T.Vector3()
   const turn = new T.Quaternion(),
@@ -190,8 +191,8 @@ export function wyrm(ctx) {
   return (a, t, f, budget) => {
     sigil(a, t, budget)
     if (echo) echo.visible = false
-    spray.jet.visible = mesh.visible = false
-    spray.mist.reset()
+    mesh.visible = false
+    spray.reset()
     banks.reset()
     fan.reset()
     if (a?.id !== 'wyrm') return
@@ -207,13 +208,14 @@ export function wyrm(ctx) {
       draw = 0,
       focus = 0,
       breathAge = 0,
-      beat = 0,
+      site = 0,
       exhaust = 0,
       advance = 0,
       intensity = 1
     aim.set(0, 0.14, 0)
     target.copy(aim)
-    for (const m of a.spots) {
+    for (let i = 0; i < a.spots.length; i++) {
+      const m = a.spots[i]
       const d = t - m.time
       const end = m.i === a.beats.length - 1
       if (m.breath) {
@@ -242,9 +244,12 @@ export function wyrm(ctx) {
         if (flame > shot) {
           shot = flame
           breathAge = d - start
-          beat = m.i
+          // The neck may already be leading the next tell. Keep the
+          // outgoing frost on this beat until the last wisp dissipates.
+          site = i
+          impact.set(X * k, 0.14, Z * k)
           exhaust = s(end ? 0.29 : m.sweep ? 0.15 : 0.049, end ? 0.76 : m.sweep ? 0.51 : 0.435, d)
-          advance = 1.19 * s(start, start + (m.sweep ? 0.29 : end ? 0.93 : 0.425), d)
+          advance = 1.19 * s(start, start + (m.sweep ? 0.29 : end ? 0.78 : 0.425), d)
           intensity = end ? 1.26 : m.sweep ? 1.1 : 1
         }
         draw = max(draw, gate(d, -1.02, -0.52, -0.34, 0.08))
@@ -426,12 +431,10 @@ export function wyrm(ctx) {
       spark(mouth.x, mouth.y, mouth.z, 0.73, 2, 0.04, 0.4 * roar)
     }
     if (focus > 0 && shot > 0.001) {
-      world(target, a)
       world(mouth.set(0, -0.24 - 0.32 * gape, 1.37).applyMatrix4(spine[0]), a)
       v.set(look.x * a.c + look.z * a.s, look.y, look.z * a.c - look.x * a.s)
-      spray.draw(mouth, target, shot, budget, breathAge, advance, intensity, v, beat, exhaust)
+      spray.draw(a, site, mouth, impact, v, shot, budget, breathAge, advance, intensity, exhaust)
       spark(mouth.x, mouth.y, mouth.z, 1.19, 2, 0, shot * 0.36)
-      spark(target.x, 0.51, target.z, 3.14, 0, 0.07, 0.32 * shot * s(0.79, 1, advance))
     }
     // Vortices pull powder off the lake behind the arriving crest.
     if (t < 6.45) {

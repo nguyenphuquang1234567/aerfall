@@ -11,6 +11,7 @@ try {
     const { g, frame, effects, cam } = qa
     const f = g.field
     const rig = effects.getObjectByName('Ice dragon · sovereign')
+    const jets = ['breath', 'fork 1', 'fork 2'].map((n) => effects.getObjectByName('Ice dragon · ' + n))
     const spine = rig.material.uniforms.spine.value
     const position = rig.position.clone(),
       scale = position.clone()
@@ -39,8 +40,11 @@ try {
         entry = 0,
         skull = 0,
         attack = 0,
-        bend = 0
+        bend = 0,
+        contacts = 0,
+        maxOffset = 0
       while (f.cast === a && frames < 1360) {
+        const beat = a.fired
         if (path === 'evade') {
           const m = evade(g),
             d = Math.hypot(m.x, m.z)
@@ -51,6 +55,21 @@ try {
         } else g.tick(1 / 60)
         frame(0, false)
         frames++
+        if (a.fired !== beat) {
+          const group = a.spots.filter((m) => m.i === beat)
+          for (const [j, jet] of jets.entries()) {
+            const mark = group[j]
+            if (jet.visible !== !!mark) throw Error('wrong stream count ' + path + ' ' + beat)
+            if (!mark) continue
+            // Positions are in lake coordinates. A moving sweep may have
+            // travelled a fraction of a frame beyond its centre.
+            const tip = position.set(0, 0, jet.scale.z).applyQuaternion(jet.quaternion).add(jet.position)
+            const offset = Math.hypot(tip.x - mark.x, tip.y - 0.14, tip.z - mark.z)
+            if (!(offset <= (mark.sweep ? 0.04 * mark.h : 1e-5))) throw Error('missed print ' + offset)
+            if (!mark.sweep) maxOffset = Math.max(maxOffset, offset)
+            contacts++
+          }
+        }
         if (!rig.visible) continue
         for (let j = 0; j < spine.length; j++) {
           const matrix = spine[j]
@@ -70,13 +89,14 @@ try {
         }
       }
       if (a.fired !== 8 || !valid.every(Boolean)) throw Error('incomplete cast ' + path)
-      rows.push({ path, frames, entry, skull, attack, bend })
+      rows.push({ path, frames, entry, skull, attack, bend, contacts, maxOffset })
     }
     return rows
   })
   assert.deepEqual(errors, [])
   console.table(rows)
   for (const r of rows) {
+    assert.equal(r.contacts, 17)
     assert.ok(
       Math.abs(r.frames - 1344) <= 1 && r.entry < 9 && r.skull < 9 && r.attack < 9 && r.bend < 32,
       JSON.stringify(r),

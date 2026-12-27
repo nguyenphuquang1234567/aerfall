@@ -15,6 +15,7 @@ try {
     const walls = effects.getObjectByName('Rime · windows')
     const wyrm = effects.getObjectByName('Ice dragon · sovereign')
     const beam = effects.getObjectByName('Ice dragon · breath')
+    const forks = [1, 2].map((i) => effects.getObjectByName('Ice dragon · fork ' + i))
     const mist = effects.getObjectByName('Ice dragon · windblown powder')
     const crown = effects.getObjectByName('Polar night · breath finale 0')
     const banks = Array.from({ length: 6 }, (_, i) =>
@@ -133,10 +134,39 @@ try {
             const bones = wyrm.material.uniforms.spine.value
             if (!wyrm.visible || !beam.visible || !bones.every((b) => b.elements.every(Number.isFinite)))
               throw Error('bad skeleton')
-            const m = group[0]
-            const tip = beam.position.clone().set(0, 0, 1).applyMatrix4(beam.matrixWorld)
-            worst = max(worst, hypot(tip.x + f.ox - m.x, tip.z + f.oz - m.z, tip.y - 0.14))
-            matched++
+            // Every red footprint must receive a live stream on its
+            // damage frame, even when two old sites share a centre.
+            for (const [slot, jet] of [beam, ...forks].entries()) {
+              const mark = group[slot]
+              if (jet.visible !== !!mark) throw Error('wrong jet count at ' + time)
+              if (!mark) continue
+              const { power, front, exhaust } = jet.material.uniforms
+              if (!(power.value > 0.7 && front.value >= 1 && exhaust.value === 0))
+                throw Error('late or empty stream at ' + time)
+              const tip = jet.position.clone().set(0, 0, 1).applyMatrix4(jet.matrixWorld)
+              worst = max(worst, hypot(tip.x + f.ox - mark.x, tip.z + f.oz - mark.z, tip.y - 0.14))
+              matched++
+              if (!slot) continue
+              // Transform the fork origin back into the primary shader's
+              // box. At that depth it must lie on the curved centre line.
+              const base = jet.position
+                .clone()
+                .setFromMatrixPosition(jet.matrixWorld)
+                .applyMatrix4(beam.matrixWorld.clone().invert())
+              const { heading, lift, reach } = beam.material.uniforms
+              const u = base.z
+              if (!(u > 0 && u < 0.3 && mark.echo)) throw Error('detached fork at ' + time)
+              const lead = reach.value * u * (1 - u) ** 3,
+                rise = 1.74 * u * (1 - u)
+              worst = max(
+                worst,
+                hypot(
+                  base.x - heading.value.x * lead - lift.value.x * rise,
+                  base.y - heading.value.y * lead - lift.value.y * rise,
+                ),
+              )
+              matched++
+            }
             // Verify the mouth socket, source and endpoint independently.
             const jaw = bones[1].clone().premultiply(bones[0].clone().invert())
             const angle = Math.atan2(jaw.elements[6], jaw.elements[5])
@@ -192,7 +222,7 @@ try {
         while (f.cast) step(1 / 60)
         frame(0)
         if (
-          [choir, sword, ledges, walls, wyrm, beam, mist, crown, ...banks, ...faults].some(
+          [choir, sword, ledges, walls, wyrm, beam, ...forks, mist, crown, ...banks, ...faults].some(
             (o) => o.visible,
           )
         )

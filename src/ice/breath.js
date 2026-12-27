@@ -192,29 +192,22 @@ function fracture(ctx, m, d, budget, hold) {
   }
 }
 
-export function breathJet(ctx) {
-  const { pipe, u, spark, noise } = ctx
-  const power = { value: 0 },
-    heading = { value: new T.Vector2() },
-    lift = { value: new T.Vector2() },
-    age = { value: 0 },
-    exhaust = { value: 0 },
-    reach = { value: 0 },
-    front = { value: 0 },
-    width = { value: 0 }
-  const billow = density(pipe.touch ? 32 : 64)
+function volume({ pipe, u }, billow, branch) {
   // Trace only the local volume from the visible face to opaque depth.
   // The box's local axis runs from the jaw socket at 0 to the ice at 1.
-  const mat = new T.ShaderMaterial({
+  return new T.ShaderMaterial({
     uniforms: {
-      power,
-      reach,
-      front,
-      width,
-      heading,
-      lift,
-      age,
-      exhaust,
+      power: { value: 0 },
+      reach: { value: 0 },
+      front: { value: 0 },
+      width: { value: 0 },
+      bulk: { value: 0 },
+      heading: { value: new T.Vector2() },
+      lift: { value: new T.Vector2() },
+      curl: { value: new T.Vector2() },
+      age: { value: 0 },
+      exhaust: { value: 0 },
+      branch: { value: branch },
       depthMap: pipe.depth,
       size: pipe.size,
       player: u.player,
@@ -241,8 +234,8 @@ export function breathJet(ctx) {
       uniform highp sampler3D billow;
       uniform vec2 size;
       uniform vec3 player;
-      uniform float age,reach,front,width,power,exhaust;
-      uniform vec2 heading,lift;
+      uniform float age,reach,front,width,bulk,power,exhaust,branch;
+      uniform vec2 heading,lift,curl;
       uniform mat4 projectionMatrix;
       varying vec3 eye,point,world;
       void main(){
@@ -269,11 +262,11 @@ export function breathJet(ctx) {
           // The jaw sets the outgoing tangent. The frost is pulled down
           // onto the mark as a crosswind lifts the ragged upper edge.
           float fall=1.-t;
-          vec2 axis=heading*(p.z*fall*fall*fall)+lift*(1.74*t*fall);
+          vec2 axis=heading*(p.z*fall*fall*fall)+(1.74*lift+4.*curl)*t*fall;
           vec2 delta=p.xy-axis;
           float travel=.39*t+.087*t*t;
           float local=age-travel;
-          float sizeAt=.184+width*(.29*t+.14*t*t);
+          float sizeAt=.184+bulk*(.29*t+.14*t*t);
           if(dot(delta,delta)>3.58*sizeAt*sizeAt) continue;
           // Staggered rolls of cold air separate, expand and shear. Each
           // sample sees the pressure at the time it left the throat.
@@ -292,16 +285,22 @@ export function breathJet(ctx) {
           float frost=smoothstep(.38,.68,plume+.39*(streak-.5)+.17*(shred-.5));
           float edge=1.-smoothstep(front-.21,front+.11,t+.24*(.5-base));
           edge*=smoothstep(exhaust-.073,exhaust+.038,t+.24*(eddy-.5));
-          float ds=stepSize*edge*smoothstep(0.,.23,p.z)*(1.-smoothstep(.82,1.,t));
-          float density=fog*(.09+1.94*frost)*(.21+.75*gust);
+          float ds=stepSize*edge*smoothstep(0.,.19,p.z)*(1.-smoothstep(.935,1.018,t));
+          // Wind can tear gaps in the outer vapour. Retain a colder,
+          // twisting stream through each gust so the fork stays legible.
+          float core=1.-smoothstep(.14,.86,length(delta/sizeAt+roll*.84));
+          float filament=core*(.34+.67*streak+.26*shred);
+          float density=fog*(.11+1.62*frost)*(.22+.76*gust)+.77*filament;
           float opacity=1.-exp(-ds*density*1.09/max(.38,sizeAt));
           // Shadowed pockets sit between the blue side light and the
           // white edges. Emission dies out within the first few metres.
           float rim=smoothstep(.02,.77,r)*(.33+.64*shred);
           float light=clamp(.13+.32*frost+.41*rim+.31*dot(v,lift)+.19*gust,0.,1.);
           vec3 col=mix(vec3(.022,.081,.24),vec3(.36,.69,1.06),light*light);
-          float throat=exp(-p.z*.69)*(.18+1.16*gust)*(.34+1.22*streak);
-          col+=vec3(.34,.89,1.31)*throat+vec3(.21,.48,.68)*frost*gust;
+          float throat=(1.-.76*branch)*exp(-p.z*.69)*(.18+1.16*gust)*(.34+1.22*streak);
+          col+=vec3(.32,.79,1.19)*throat+vec3(.14,.36,.61)*frost*gust;
+          col+=vec3(.24,.61,.84)*filament*(.6+.56*gust);
+          col+=vec3(.081,.19,.31)*frost*smoothstep(.74,1.,t);
           scatter+=transmission*opacity*col;
           transmission*=1.-opacity;
           if(transmission<.021)break;
@@ -317,70 +316,150 @@ export function breathJet(ctx) {
         gl_FragColor=vec4(c,coverage);
       }`,
   })
-  mat.addEventListener('dispose', () => billow.dispose())
-  const jet = exhibit(ctx, 'Ice dragon · breath', new T.BoxGeometry(2, 2, 1).translate(0, 0, 0.5), mat)
+}
+
+// A single plume leaves the jaw. Old prints draw smaller strands from
+// the centre of that plume. The three volumes share noise, mist and ice.
+export function breathJet(ctx) {
+  const { pipe, spark, noise } = ctx
+  const billow = density(pipe.touch ? 32 : 64)
+  const box = new T.BoxGeometry(2, 2, 1).translate(0, 0, 0.5)
+  const jets = ['breath', 'fork 1', 'fork 2'].map((name, i) =>
+    exhibit(ctx, 'Ice dragon · ' + name, box, volume(ctx, billow, i ? 1 : 0)),
+  )
+  jets[0].material.addEventListener('dispose', () => billow.dispose())
   const mist = groundMist(ctx, billow)
   const inverse = new T.Quaternion()
   const axis = new T.Vector3(0, 0, 1),
     dir = new T.Vector3(),
     puff = new T.Vector3()
+  const split = new T.Vector3(),
+    tip = new T.Vector3(),
+    bend = new T.Vector3()
+  // Same centre line as the shader, in physical metres inside the box.
+  function center(out, jet, u) {
+    const { heading, lift, curl, reach } = jet.material.uniforms
+    const z = reach.value * u
+    const lead = z * (1 - u) ** 3
+    const rise = u * (1 - u)
+    return out.set(
+      heading.value.x * lead + (1.74 * lift.value.x + 4 * curl.value.x) * rise,
+      heading.value.y * lead + (1.74 * lift.value.y + 4 * curl.value.y) * rise,
+      z,
+    )
+  }
+  function stream(slot, source, target, aim, amount, budget, t, advance, intensity, beat, cutoff) {
+    const jet = jets[slot]
+    const { heading, lift, curl, power, age, front, width, bulk, exhaust, reach } = jet.material.uniforms
+    dir.subVectors(target, source)
+    const d = Math.max(0.01, dir.length())
+    jet.visible = true
+    jet.position.copy(source)
+    jet.scale.set(1, 1, d)
+    jet.quaternion.setFromUnitVectors(axis, dir.normalize())
+    inverse.copy(jet.quaternion).invert()
+    puff.copy(aim).applyQuaternion(inverse)
+    heading.value.set(puff.x, puff.y).clampLength(0, 0.78)
+    puff.set(0, 1, 0).applyQuaternion(inverse)
+    lift.value.set(puff.x, puff.y)
+    puff.copy(bend).applyQuaternion(inverse)
+    curl.value.set(puff.x, puff.y).multiplyScalar(smooth(0, 2.5, d))
+    age.value = t + 0.317 * beat + 0.163 * slot
+    exhaust.value = cutoff
+    const burst = 0.5 + 0.5 * Math.sin(22.3 * t + 0.61 * Math.sin(t * 11.2) + slot * 1.7)
+    power.value = amount * (0.84 + 0.16 * burst)
+    const land = smooth(0.83, 1.17, advance) * amount
+    if (!slot) ctx.u.light.value.set(target.x, target.z, land * (0.39 + 0.39 * burst), 0)
+    spark(target.x, 0.4, target.z, 2.86 * intensity, 0, 0.07, 0.32 * land)
+    spark(target.x, 0.26, target.z, 1.28 * intensity, 2, 0, 0.47 * land, 0.4 + slot)
+    reach.value = d
+    front.value = advance
+    bulk.value = (2.88 + 0.053 * Math.min(10, d)) * intensity
+    // Leave enough room for a curved stream without inflating its core.
+    width.value = Math.max(bulk.value, 1.45 + 0.106 * d * heading.value.length() + curl.value.length())
+    for (let i = 0; i < (slot ? 38 : 105) * budget; i++) {
+      const j = i * 4 + 2001 + 512 * slot,
+        r = noise[j]
+      const u = (noise[j + 1] + t * (1.41 + 0.88 * r)) % 1
+      const life =
+        Math.sin(Math.PI * u) *
+        amount *
+        (1 - smooth(advance - 0.21, advance, u)) *
+        smooth(cutoff - 0.18, cutoff + 0.02, u)
+      if (life < 0.002) continue
+      const a = noise[j + 2] * 6.283 + u * (1.9 + 1.4 * r)
+      const radius = (0.14 + bulk.value * u * u * 0.61) * (0.39 + 0.49 * noise[j + 3])
+      center(puff, jet, u)
+      puff.x += radius * Math.cos(a)
+      puff.y += radius * Math.sin(a)
+      puff.applyQuaternion(jet.quaternion).add(source)
+      if (i % 4 === 0) {
+        const w = (0.011 + 0.051 * r) * life
+        ctx.gem(puff.x, puff.y, puff.z, w, 2.65 * w, w, u * 5, a, i, 0xc5f5ff)
+      } else if (i % 2) {
+        const size = (0.19 + 1.23 * u) * (0.54 + r) * intensity
+        mist.shed(puff, size, u, 0.26 * life, a - u * 2.61, noise[j + 3])
+      } else spark(puff.x, puff.y, puff.z, 0.12 + 0.29 * r, 1, 0.047, life * 0.52, a)
+    }
+  }
+  // Sort the prints by bearing from the player side of the cast.
+  // Use a fixed view down the lake, so player or camera movement cannot
+  // flip the curl mid-flight when one mark is behind another.
+  function bearing(cast, mark) {
+    const x = mark.x - cast.x,
+      z = mark.z - cast.z
+    return Math.atan2(x * cast.c - z * cast.s, 18 - x * cast.s - z * cast.c)
+  }
   return {
-    jet,
     mist,
+    reset() {
+      mist.reset()
+      for (const jet of jets) jet.visible = false
+    },
     freeze(m, d, budget, hold) {
       fracture(ctx, m, d, budget, hold)
       mist.plume(m, d, budget)
     },
-    draw(source, target, amount, budget, t, advance, intensity, aim, beat, cutoff) {
-      dir.subVectors(target, source)
-      const d = Math.max(0.01, dir.length())
-      jet.visible = true
-      jet.position.copy(source)
-      jet.scale.set(1, 1, d)
-      jet.quaternion.setFromUnitVectors(axis, dir.normalize())
-      inverse.copy(jet.quaternion).invert()
-      puff.copy(aim).applyQuaternion(inverse)
-      heading.value.set(puff.x, puff.y).clampLength(0, 0.78)
-      puff.set(0, 1, 0).applyQuaternion(inverse)
-      lift.value.set(puff.x, puff.y)
-      age.value = t + 0.317 * beat
-      exhaust.value = cutoff
-      const burst = 0.5 + 0.5 * Math.sin(22.3 * t + 0.61 * Math.sin(t * 11.2))
-      power.value = amount * (0.84 + 0.16 * burst)
-      const land = smooth(0.83, 1.17, advance)
-      u.light.value.set(target.x, target.z, land * amount * (0.39 + 0.39 * burst), 0)
-      reach.value = d
-      front.value = advance
-      width.value = (2.88 + 0.053 * Math.min(10, d)) * intensity
-      // Shredded cold vapour and entrained ice travel down the local axis.
-      for (let i = 0; i < 105 * budget; i++) {
-        const j = i * 4 + 2001,
-          r = noise[j]
-        const u = (noise[j + 1] + t * (1.41 + 0.88 * r)) % 1
-        const life =
-          Math.sin(Math.PI * u) *
-          amount *
-          (1 - smooth(advance - 0.21, advance, u)) *
-          smooth(cutoff - 0.18, cutoff + 0.02, u)
-        const a = noise[j + 2] * 6.283 + u * (1.9 + 1.4 * r)
-        const radius = (0.14 + width.value * u * u * 0.61) * (0.39 + 0.49 * noise[j + 3])
-        const lead = d * u * (1 - u) ** 3,
-          rise = 1.74 * u * (1 - u)
-        puff
-          .set(
-            radius * Math.cos(a) + heading.value.x * lead + lift.value.x * rise,
-            radius * Math.sin(a) + heading.value.y * lead + lift.value.y * rise,
-            d * u,
-          )
-          .applyQuaternion(jet.quaternion)
-          .add(source)
-        if (i % 4 === 0) {
-          const w = (0.011 + 0.051 * r) * life
-          ctx.gem(puff.x, puff.y, puff.z, w, 2.65 * w, w, u * 5, a, i, 0xc5f5ff)
-        } else if (i % 2) {
-          const size = (0.19 + 1.31 * u) * (0.58 + r) * intensity
-          mist.shed(puff, size, u, 0.26 * life, a - u * 2.61, noise[j + 3])
-        } else spark(puff.x, puff.y, puff.z, 0.12 + 0.29 * r, 1, 0.047, life * 0.52, a)
+    draw(cast, site, source, target, aim, amount, budget, t, advance, intensity, cutoff) {
+      const marks = cast.spots,
+        main = marks[site]
+      // A beat is stored as the new print followed by its zero to two echoes.
+      let forks = 0
+      while (marks[site + 1 + forks]?.i === main.i) forks++
+      bend.setScalar(0)
+      const size = intensity * (forks ? 0.68 : 1)
+      stream(0, source, target, aim, amount, budget, t, advance, size, main.i, cutoff)
+      if (!forks) return
+      const throat = jets[0]
+      const u = Math.min(0.23, 1.21 / throat.scale.z)
+      if (advance <= u) return
+      center(split, throat, u).applyQuaternion(throat.quaternion).add(source)
+      // Bow the two streams outwards in the fixed cast frame, keeping
+      // them distinct even when the marks line up behind each other.
+      const first = marks[site + 1],
+        other = marks[site + 2],
+        primaryBearing = bearing(cast, main)
+      // In a three-way split, send the two outer curls to opposite
+      // shoulders even when the closer print fills the same sight line.
+      const order =
+        forks === 2
+          ? (first.x - other.x) * cast.c - (first.z - other.z) * cast.s
+          : bearing(cast, first) - primaryBearing
+      const side = order < 0 ? -1 : 1
+      const arrival = t + (main.time - cast.t) - 0.053
+      const flow = amount * smooth(u, u + 0.24, advance)
+      for (let i = 1; i <= forks; i++) {
+        const m = marks[site + i]
+        tip.set(m.x, 0.14, m.z)
+        const sign = i === 1 ? side : -side
+        const spread = Math.abs(bearing(cast, m) - primaryBearing)
+        const curl =
+          sign * (forks === 2 ? 1.51 - 0.38 * smooth(0, 0.36, spread) : 1.79 - smooth(0, 0.32, spread))
+        bend.set(cast.c * curl, i === 1 ? 0.24 : 0.46, -cast.s * curl)
+        // The sweep may reach the ground early. Its offshoot still
+        // arrives on the same beat as the stationary print's ice.
+        const head = 1.23 * smooth(0.09 + 0.026 * i, arrival, t)
+        stream(i, split, tip, aim, flow, budget, t, head, size * 0.74, main.i, cutoff)
       }
     },
   }
