@@ -24,6 +24,12 @@ Times are seconds from cast start. The floor and hit tests read the same oriente
 - **Crown of the Ice Dragon** lasts 22.4 seconds. A snow crystal grows from the queen’s hand. The [dragon](../../src/ice/flight.js) follows one descending path from its head to its tail. It lands in a crouch, opens its wings, roars and lowers its head. Its hips lead the airborne turns, and the tail banks later. Movement resumes at 7.92 seconds, leaving 1.65 seconds before the first hit. The dragon can lead a running or circling player when each mark appears. Each footprint then stays fixed. Only the marked ice deals damage, once per beat. Flying frost and the stream above the lake are visual cues. The airborne passes reverse direction. The queen rises with her knees together and the other foot leading. She steers the dragon with alternating gestures. She moves independently of its path and does not push the player while airborne. The final crown and two repeat sites share one 0.96 second window. A hit, parry or dodge uses up that contact even if the player crosses into another site. The red edge and the instruction timer expire together. The dragon bows and dissolves.
 - **Sound** uses 34 clips. The cathedral adds six stereo effects from Stable Audio 3 Medium running locally in MLX. The [prompts and seeds](../../work/sound/ice/spire.py) cover 644293–644298. The [mix](../../work/sound/ice/mix_spire.py) layers the glass impacts, toll, ascent, vault, blade and fractures with earlier ice takes. Glacial Clap and Bullet Rain use nine effects from the same model. The [generation script](../../work/sound/ice/tempest.py) records prompts and seeds 583727–583735. The [mix script](../../work/sound/ice/mix_tempest.py) trims attacks and layers the takes into 32 kHz WAVs. The older dragon and Continental Divide soundtracks retain the supplied reference audio.
 
+### Turning and wrist movement
+
+The [facing controller](../../src/ice/facing.js) advances on the encounter clock. The eyes and head track the player ahead of the shoulders and hips. On a larger turn, the [actor](../../src/ice/actor.js) shifts weight to the planted boot and solves both knees while the other foot steps around. Hair, sleeves and skirt panels settle after the turn. The cast and its marks keep their own targeting rules. Select **Quay theo người chơi** in the [offline viewer](../../work/icequeen-viewer/IceQueen-Anim-Viewer.html) to scrub a strafe and reversal without effects.
+
+The [glove binding](../../work/IceQueen/boss/wrists.mjs) distributes the sleeve roll over three additional joints on each forearm. In the sword return the hand rotates through more than a half-turn relative to the sleeve. The bake follows the continuous angle through that turn. The original sleeve, fingers and painted textures are retained. Run the full packer when changing the binding.
+
 ### Cathedral of Rime animation
 
 The [cast](../../work/IceQueen/boss/phrase.mjs) is the second clip in `public/assets/icequeen.glb`. It has 994 samples at 60 Hz including the endpoint at 16.55 s. The head spots the next landing, the shoulders turn ahead of the pelvis and the wrists follow the elbows. The free leg changes twice. The [bake](../../work/IceQueen/boss/rime.mjs) measures the skinned soles and pins the supporting toe while the body turns above it. Horizontal travel stays with the encounter so the same animation works from different places and facing directions.
@@ -50,7 +56,7 @@ Desktop uses a half-float target on supported hardware, four samples for the eff
 
 ## Ice Queen portraits
 
-The game keeps the three sRGB PNGs from the Gentle export at 4096 × 4096. The packer checks all three against the source GLB, plus the triangle indices, vertex positions, normals, UVs, bones and weights. A separate greyscale vertex attribute approximates the original 18 mm Workbench cavity shading. The opaque pass tags the queen to preserve her painted colours through the scene grade. Hits and foreground effects can still briefly cover the character.
+The game keeps the three sRGB PNGs from the Gentle export at 4096 × 4096. The packer checks the original images and verifies triangle indices, vertex positions, normals, UVs, joint indices and weights after saving the fitted model. A separate greyscale vertex attribute approximates the original 18 mm Workbench cavity shading. The opaque pass tags the queen to preserve her painted colours through the scene grade. Hits and foreground effects can still briefly cover the character.
 
 The Blender copy has 11 relative shape keys. [Portrait playback](../../src/ice/portrait.js) drives blinks, gaze, brows, lips and jaw from encounter time. The game adds the inside of the open mouth in the head shader. The original Gentle loop and Blender source remain unchanged.
 
@@ -73,28 +79,30 @@ node qa/ice/portrait.mjs
 
 ## Verification
 
-[Joint and hair close-ups](../../Aerfall-Ice-Queen-Ulti1-Detail.mp4) show both knees at half speed, followed by the wrist at 5.7 s and the hair at normal speed from 10.1 s. The left panel shows the preceding revision.
+[Turning and wrists](../../Aerfall-Ice-Queen-Turn-Wrist.mp4) compares the same player path with a fixed camera, then shows the right wrist from 7.2 s onward. The left side shows the previous build. At 8.53 s the cast reaches 15.07 s, the point of greatest compression in the old glove.
+
+[Joint and hair close-ups](../../Aerfall-Ice-Queen-Ulti1-Detail.mp4) show both knees at half speed, followed by the wrist at 5.7 s and the hair at normal speed from 10.1 s. The left panel shows the earlier knee and hair animation.
 
 [Before and after](../../Aerfall-Ice-Queen-Ulti1-Compare.mp4) plays both casts without effects at normal speed. The first pass faces the queen. At 16.55 s the camera switches to a rear view and the cast repeats.
 
 [Cathedral of Rime in combat](../../Aerfall-Ice-Queen-Cathedral.mp4) shows the live camera and HUD. The [1080p close-ups](../../Aerfall-Ice-Queen-Cathedral-Close.mp4) use the same cast at a fixed 60 Hz with alternate camera positions and the 32 in-game effect cues rendered separately. The [two-angle pose reel](../../Aerfall-Ice-Queen-Pose.mp4) shows the first ultimate, Glacial Clap, Bullet Rain and Crown of the Ice Dragon in the [animation viewer](../../work/icequeen-viewer/IceQueen-Anim-Viewer.html) without combat effects. Inspect the knee fold at 1.08 s, the bank at 7.47 s and the open palm at 15.64 s.
 
-[Bullet Rain, Glacial Clap and the dragon](../../Aerfall-Ice-Queen-Tempest.mp4) are excerpts from one [uninterrupted fight](../../Aerfall-Ice-Queen.mp4) in Chrome. The scripted Nightbloom player used keyboard inputs on Normal, defeating the queen with 15,790 HP left. The 720p capture includes the game’s stereo output.
+[Bullet Rain, Glacial Clap and the dragon](../../Aerfall-Ice-Queen-Tempest.mp4) are excerpts from one [uninterrupted fight](../../Aerfall-Ice-Queen.mp4) in Chrome. The scripted Nightbloom player used keyboard inputs on Normal, defeating the queen with 13,290 HP left. The 720p capture includes the game’s stereo output.
 
 | Cast | Mean FPS on M4 Pro | Peak total draws | Peak effects draws | Peak triangles |
 |---|---:|---:|---:|---:|
 | Glacial Clap | 60.00 | 28 | 12 | 223,118 |
-| Bullet Rain | 60.00 | 26 | 11 | 203,334 |
+| Bullet Rain | 60.00 | 28 | 13 | 207,166 |
 | Continental Divide | 60.00 | 28 | 13 | 384,249 |
-| Cathedral of Rime | 60.00 | 25 | 10 | 327,630 |
-| Crown of the Ice Dragon | 60.00 | 28 | 13 | 730,099 |
+| Cathedral of Rime | 60.00 | 25 | 10 | 325,468 |
+| Crown of the Ice Dragon | 60.00 | 25 | 10 | 636,002 |
 
 The [match report](match.json) includes player attacks and trails. All 83 timed effects and hits across the first appearance of each cast in the table fired within 16.6 ms of their simulation times. Audio output latency depends on the device. The motion sheets show [palms](maw-motion.jpg), [rain](bloom-motion.jpg), [the fault](calve-motion.jpg), [Cathedral of Rime](ballet-motion.jpg) and [the dragon](wyrm-motion.jpg).
 
 - [Geometry readback](geometry.json) checks 850,266 vertex samples across 17 frozen patches on each of two quality settings. It runs the actual vertex shader with transform feedback during growth and at full height. Maximum normalized radius was 0.9860. The central spire reached 6.33 world units. Another 839,088 vertex samples check contact at the heel of each palm, across the knuckles and along each extended finger on all three strikes. The test checks again five frames later and rejects any vertices crossing the midpoint. The checks also cover the queen’s wrist separation and the grounded dart tips in each volley.
 - [Dragon motion](flight.json) covers five paths of 1,344 frames at 60 Hz. The largest joint step during the entrance was 6.22°. The head stayed within 4.23° per frame during attacks. [Placement](summons.json) checks 797 measurements including the mouth socket, endpoint, floor, windows, ledges, sword and outcrops across three placements. Airborne powder and loose chips carry no damage.
 - [Balance](balance.txt) compares movement strategies from one starting point. Constant circling took two of three claps, six of seven volleys, six of seven cathedral hits and seven of eight breaths. Steering by visible marks cleared all six attacks on foot with all 12 kits. The [position sweep](positions.mjs) checked 192 Nightbloom configurations each for Glacial Clap, Bullet Rain and both ultimates. Human reaction times will vary.
-- [Pose measurements](drape.json) track the spine, neck, head, locks, cuffs and long panels at 60 Hz. The soles were within 0.86 mm of the target height on all six ledges. From 14.73 to 16.02 s the supporting toe moved less than 1 mm horizontally. Rendering the same instant twice preserved all bone matrices. The test also measures the thickness of the bent knees in four poses, separation of neighbouring hair tips, the palm direction under the sword and axial wrist twist through recovery.
+- [Pose measurements](drape.json) track the spine, neck, head, locks, cuffs and long panels at 60 Hz. The soles were within 0.86 mm of the target height on all six ledges. From 14.73 to 16.02 s the supporting toe moved less than 1 mm horizontally. Rendering the same instant twice preserved all bone matrices. During a separate grounded turn the planted toe moved at most 0.16 mm. Sampling 14 unique vertices around each wrist over the entire first ultimate, the minimum root mean square radius relative to the bind pose was 98.6% on the left and 98.9% on the right. The test also measures the thickness of the bent knees in four poses, separation of neighbouring hair tips, the palm direction under the sword and axial wrist twist through recovery.
 - [Browser checks](checks.json) cover 1280 × 720 desktop and 844 × 390 touch emulation. They verify sound loading, bone lengths, knee spacing and heel lift in the tilted body frame during all three airborne attacks, recovery and reset. [Touch playback](touch-motion.json) uses reduced motion and bloom off on desktop hardware. [Interruption](interrupt.json) checks that the player’s special clears spent crystals and leaves the next crossing visible. [Offline checks](offline.json) cover the selector and direct launcher with networking disabled.
 
 ## Reproduction

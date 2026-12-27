@@ -61,7 +61,7 @@ const html = `<!doctype html>
 <canvas id="c"></canvas>
 <aside id="side">
   <h1>Ice Queen</h1>
-  <div class="sub">170 Bones • 4 Spells + 2 Ults • No-FX</div>
+  <div class="sub"><span id="joint-count">…</span> Bones • 4 Spells + 2 Ults • No-FX</div>
   <div id="moves"></div>
 </aside>
 <div id="top">

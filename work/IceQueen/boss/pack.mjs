@@ -4,6 +4,7 @@ import { KHRMaterialsUnlit } from '@gltf-transform/extensions'
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import sharp from 'sharp'
+import { wrists } from './wrists.mjs'
 import { knees } from './knees.mjs'
 
 const io = new NodeIO().registerExtensions([KHRMaterialsUnlit])
@@ -77,6 +78,7 @@ for (const m of root.listMeshes()) {
   )
 }
 knees(doc)
+wrists(doc)
 const out = 'public/assets/icequeen.glb'
 await io.write(out, doc)
 const packed = (await io.read(out)).getRoot()
@@ -88,7 +90,7 @@ assert.deepEqual(
     .map((t) => t.getName()),
   names,
 )
-assert.equal(packed.listAnimations()[0].listChannels().length, 510)
+assert.equal(packed.listAnimations()[0].listChannels().length, 516)
 for (const m of packed.listMeshes()) {
   const [orig] = root
     .listMeshes()

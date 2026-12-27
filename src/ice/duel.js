@@ -1,6 +1,7 @@
 import { BossRift, Theatre, rim } from '../rift/duel.js'
 import { traverse, advance, release, plunge, collapse, recovery } from './ascent.js'
-import { smooth, turn } from '../combat.js'
+import { smooth } from '../combat.js'
+import { Facing } from './facing.js'
 
 const { sin, cos, atan2, abs, hypot, max, min } = Math
 export const iceClips =
@@ -348,6 +349,7 @@ export class IceQueen extends BossRift {
 }
 export class IceCourt extends Theatre {
   ice = true
+  facing = new Facing()
   sounds = { enter: 'iq_dust', win: 'iq_bloom', lost: 'iq_snap', perfect: 'iq_dust' }
   introScore = [
     [0.47, 'iq_bloom', 0.58],
@@ -456,7 +458,7 @@ export class IceCourt extends Theatre {
       p.t += dt
       const u = smooth(0, 1, p.t)
       this.move(g, p.x + p.dx * u, p.z + p.dz * u)
-      this.yaw = turn(this.yaw, atan2(g.x, g.z), 1 - Math.exp(-dt * 6))
+      this.yaw = this.facing.advance(this.yaw, atan2(g.x, g.z), dt, p.t > 0.19)
       if (p.t >= 1) {
         this.flightPlan = null
         this.conduct(g, p.id)
@@ -466,6 +468,7 @@ export class IceCourt extends Theatre {
     const a = this.cast
     if (this.hpGate) this.open = 0
     if (this.open > 0) {
+      this.facing.advance(this.yaw, this.yaw, dt, false, true)
       this.open = max(0, this.open - dt)
       if (!this.open) this.poise = 10300
       return
@@ -478,14 +481,17 @@ export class IceCourt extends Theatre {
       g.emit('broken')
       return
     }
-    this.yaw = turn(
+    this.yaw = this.facing.advance(
       this.yaw,
       a?.id === 'ballet' || (a?.id === 'wyrm' && a.t < 7.8)
         ? a.yaw
         : a?.spots.at(-1) && a.id === 'needles'
           ? a.spots.at(-1).yaw
           : atan2(g.x, g.z),
-      1 - Math.exp(-dt * 6),
+      dt,
+      this.airborne ||
+        (a?.id === 'bloom' && a.t > 1 && a.t < 7.15) ||
+        (a?.id === 'maw' && a.t > 0.69 && a.t < 4.78),
     )
     if (!a) {
       this.idle -= dt

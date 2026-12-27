@@ -6,6 +6,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import * as T from 'three'
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
+import { rollSleeves } from './wrists.mjs'
 import { pose } from './phrase.mjs'
 import { drape } from './drape.mjs'
 import {
@@ -159,6 +160,7 @@ function plant() {
 }
 plant()
 drape({ b, bones, frames, scene, fps, traverse, advance, elevation, polish })
+rollSleeves(bones, frames)
 const animation = doc.createAnimation(clipName)
 const nodes = new Map(root.listNodes().map((o) => [T.PropertyBinding.sanitizeNodeName(o.getName()), o]))
 const buffer = root.listBuffers()[0]

@@ -435,3 +435,65 @@ test('Re-entering the last dragon blast stays dangerous until breakup, once acro
     assert.equal(f.life, mode === 'late' ? vitality - a.power[7] : vitality)
   }
 })
+
+test('Ordinary tracking leads with the head, steps on alternate feet and settles after a reversal', () => {
+  const g = fight()
+  const f = g.field
+  f.idle = 100
+  const planted = [false, false]
+  let lead = 0,
+    swing = 0,
+    trail = 0
+  for (let j = 0; j < 330; j++) {
+    const angle = j < 75 ? 1.42 : j < 150 ? -1.26 : 0
+    g.x = 4 * Math.sin(angle)
+    g.z = 4 * Math.cos(angle)
+    f.resolve(g)
+    const was = f.yaw,
+      speed = f.facing.speed,
+      feet = f.facing.feet.slice()
+    g.tick(1 / 60)
+    const m = f.facing
+    assert.ok(Math.abs(f.yaw - was) <= 3.81 / 60)
+    assert.ok(Math.abs(m.speed - speed) <= 34.01 / 60)
+    assert.ok(m.feet.some((v, i) => v === feet[i]) || m.phase < 0.1)
+    if (m.lift > 0.5) planted[1 - m.moving] = true
+    if (j < 75) {
+      lead = Math.max(lead, m.look - m.chest)
+      swing = Math.max(swing, m.swing - m.trail)
+      trail = Math.max(trail, m.trail - m.swing)
+    }
+    if (j === 96) {
+      const sample = JSON.stringify(m)
+      g.tick(0)
+      assert.equal(JSON.stringify(m), sample)
+    }
+  }
+  assert.deepEqual(planted, [true, true])
+  assert.ok(lead > 0.1 && swing > 0.1 && trail > 0.1)
+  assert.ok(Math.abs(f.yaw) < 1e-5 && Math.abs(f.facing.look) < 1e-5)
+  assert.equal(f.facing.moving, -1)
+})
+
+test('Yaw takes the short arc across the seam and ignores noise directly behind the queen', () => {
+  const run = (hz, start, target) => {
+    const g = fight()
+    const f = g.field
+    f.idle = 100
+    f.yaw = start
+    let last = start
+    for (let i = 0; i < hz * 2; i++) {
+      const a = target + (i % 2 && i < hz / 4 ? 0.01 : 0)
+      g.x = 4 * Math.sin(a)
+      g.z = 4 * Math.cos(a)
+      g.tick(1 / hz)
+      assert.ok(f.yaw >= last - 1e-5)
+      last = f.yaw
+    }
+    assert.ok(Math.abs(f.yaw - (target < 0 ? target + 2 * Math.PI : target)) < 1e-4)
+  }
+  for (const hz of [30, 60, 120]) {
+    run(hz, Math.PI - 0.2, -Math.PI + 0.2)
+    run(hz, 0, Math.PI - 0.005)
+  }
+})

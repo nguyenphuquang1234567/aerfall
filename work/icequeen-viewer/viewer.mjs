@@ -3,6 +3,8 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { queen } from '../../src/ice/actor.js'
 import { iceMoves } from '../../src/ice/duel.js'
+import { Facing } from '../../src/ice/facing.js'
+import { smooth } from '../../src/combat.js'
 
 function b64ToBuf(b64) {
   const bin = atob(b64)
@@ -14,6 +16,7 @@ function b64ToBuf(b64) {
 const MOVES = [
   { group: 'Trạng thái / Idle', items: [
     { id: 'idle', label: 'Gentle Idle (Baked 8s)', meta: 'Wind/hair/skirt loop', length: 8, beats: [], state: 'ready' },
+    { id: 'tracking', label: 'Quay theo người chơi', meta: 'Đổi hướng và dừng bước · 8s', length: 8, beats: [], state: 'duel' },
     { id: 'intro', label: 'Intro Pose', meta: 'Opening sequence', length: 7.4, beats: [], state: 'intro' },
     { id: 'broken', label: 'Guard Broken', meta: 'Stagger pose', length: 2.2, beats: [], state: 'ready', open: true },
     { id: 'fallen', label: 'Defeated / Fall', meta: 'Collapse pose', length: 2.0, beats: [], state: 'won' },
@@ -151,6 +154,25 @@ function selectMove(m) {
   )
 }
 
+// Reuse the in-game turn for an eight-second strafe. Keep one small
+// timeline so seeking backward and playing at 0.25x show identical steps.
+const tracking = []
+function trackPlayer(f, time) {
+  const n = Math.round(time * 120)
+  for (let i = tracking.length; i <= n; i++) {
+    const u = i / 120
+    const a = 1.07 * smooth(0.35, 1.22, u) - 2.36 * smooth(1.55, 3.18, u)
+      + 2.04 * smooth(3.37, 4.52, u) - 1.8 * smooth(4.55, 5.35, u)
+      + 1.05 * smooth(5.4, 6.25, u)
+    const prev = tracking[i - 1]
+    const facing = new Facing()
+    if (prev) Object.assign(facing, prev.facing, { feet: prev.facing.feet.slice() })
+    const yaw = facing.advance(prev?.yaw || 0, a, 1 / 120)
+    tracking.push({ facing, yaw, x: 5 * Math.sin(a), z: 5 * Math.cos(a) })
+  }
+  Object.assign(f, tracking[n], { clock: time })
+}
+
 function stepFrame(dt) {
   if (!actor) return
   if (playing) {
@@ -169,6 +191,7 @@ function stepFrame(dt) {
     cast: null,
     flightPlan: null,
   }
+  if (active.id === 'tracking') trackPlayer(f, t)
   if (active.castDef) {
     castObj.id = active.id
     castObj.t = t
@@ -238,6 +261,7 @@ loader.parse(
   '',
   (gltf) => {
     actor = queen(scene, gltf)
+    document.getElementById('joint-count').textContent = actor.root.getObjectByName('Body').skeleton.bones.length
     skeletonHelper = new T.SkeletonHelper(actor.root)
     skeletonHelper.visible = showBones
     scene.add(skeletonHelper)

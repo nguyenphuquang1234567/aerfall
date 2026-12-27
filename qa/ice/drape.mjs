@@ -70,6 +70,33 @@ try {
         }
         knees.push({ side, t, samples, depthMM: (high - low) * 1000 })
       }
+      // Bone angles alone miss a pinched glove. Measure the radius of
+      // each skinned cross section, excluding duplicate UV seam vertices.
+      const bind = body.geometry.attributes.position
+      const centre = pos.clone()
+      function radius(indices, rest) {
+        centre.setScalar(0)
+        let squared = 0
+        for (const i of indices) {
+          if (rest) pos.fromBufferAttribute(bind, i)
+          else body.getVertexPosition(i, pos)
+          centre.add(pos)
+          squared += pos.lengthSq()
+        }
+        return Math.sqrt(squared / indices.length - centre.divideScalar(indices.length).lengthSq())
+      }
+      const wrists = ['Left', 'Right'].map((side, j) => {
+        const points = new Map()
+        for (let i = 0; i < bind.count; i++) {
+          const x = (j ? -1 : 1) * bind.getX(i),
+            y = bind.getY(i),
+            z = bind.getZ(i)
+          if (x > 0.586 && x < 0.5915 && Math.hypot(y - 1.305, z) < 0.026)
+            points.set([x, y, z].join(','), i)
+        }
+        const indices = [...points.values()]
+        return { side, indices, base: radius(indices, true), min: Infinity, max: 0 }
+      })
       const palm = get('RightHand'),
         index = get('RightHandIndex1'),
         pinky = get('RightHandPinky1')
@@ -102,6 +129,11 @@ try {
         }
         if (frames === 64 || frames === 857) section('Right', t)
         if (frames === 369 || frames === 449) section('Left', t)
+        for (const ring of wrists) {
+          const ratio = radius(ring.indices, false) / ring.base
+          ring.min = Math.min(ring.min, ratio)
+          ring.max = Math.max(ring.max, ratio)
+        }
         if (t >= 14.45 && t <= 16.45) {
           const { y, w } = palm.quaternion
           maxTwist = Math.max(maxTwist, 2 * Math.atan2(Math.abs(y), Math.abs(w)) * angles)
@@ -142,6 +174,38 @@ try {
           landings.push({ time, soleGapMM: (height - y) * 1000 })
         }
       }
+      // Run a normal strafe and an abrupt reversal outside the cast.
+      // Test the actual rig so a renderer that only spins the root fails.
+      f.idle = 20
+      const base = f.yaw,
+        head = get('Head')
+      const rotation = head.quaternion.clone()
+      const toes = [leftToe, get('RightToeBase')]
+      const pins = [null, null]
+      const tracking = { peakLead: 0, maxHeadStep: 0, maxSlipMM: 0, liftsMM: [0, 0] }
+      for (let i = 0; i < 330; i++) {
+        const a = base + (i < 60 ? 1.3 : i < 160 ? -1.48 : 0)
+        g.x = 5 * Math.sin(a)
+        g.z = 5 * Math.cos(a)
+        f.resolve(g)
+        frame(1 / 60, false)
+        const next = head.getWorldQuaternion(head.quaternion.clone())
+        if (i) tracking.maxHeadStep = Math.max(tracking.maxHeadStep, next.angleTo(rotation) * angles)
+        rotation.copy(next)
+        pos.set(0, 0, 1).applyQuaternion(next)
+        const lead = Math.sin(Math.atan2(pos.x, pos.z) - f.yaw)
+        tracking.peakLead = Math.max(tracking.peakLead, Math.abs(lead))
+        const points = toes.map(world)
+        for (let j = 0; j < 2; j++) {
+          const lift = points[j].y - points[1 - j].y
+          tracking.liftsMM[j] = Math.max(tracking.liftsMM[j], 1000 * lift)
+          if (j === f.facing.moving) pins[j] = null
+          else {
+            pins[j] ??= points[j]
+            tracking.maxSlipMM = Math.max(tracking.maxSlipMM, points[j].distanceTo(pins[j]) * 1000)
+          }
+        }
+      }
       const movement = {}
       for (const name of Object.keys(groups)) {
         const checks = tips.filter((k) => k.group === name)
@@ -154,10 +218,17 @@ try {
       return {
         frames,
         movement,
+        tracking,
         landings,
         driftMM: drift * 1000,
         still,
         knees,
+        wrists: wrists.map(({ side, indices, min, max }) => ({
+          side,
+          samples: indices.length,
+          min,
+          max,
+        })),
         maxTwist,
         minPalmUp,
         lockSpacingChangeMM: gaps.map(([lo, hi]) => (hi - lo) * 1000),
@@ -168,9 +239,17 @@ try {
   console.log(report)
   assert.deepEqual(errors, [])
   assert.equal(report.frames, 993)
+  assert.ok(report.tracking.peakLead > 0.27)
+  assert.ok(report.tracking.maxHeadStep < 7)
+  assert.ok(report.tracking.maxSlipMM < 1)
+  assert.ok(report.tracking.liftsMM.every((v) => v > 30 && v < 80))
   assert.equal(report.knees.length, 4)
   for (const k of report.knees)
     assert.ok(k.samples > 1 && k.depthMM > 105 && k.depthMM < 165, JSON.stringify(k))
+  for (const ring of report.wrists) {
+    assert.equal(ring.samples, 14)
+    assert.ok(ring.min > 0.95 && ring.max < 1.05, JSON.stringify(ring))
+  }
   assert.ok(report.maxTwist < 14)
   assert.ok(report.minPalmUp > 0.86)
   for (const travel of report.lockSpacingChangeMM) assert.ok(travel > 32)

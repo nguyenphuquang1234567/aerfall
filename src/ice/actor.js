@@ -111,6 +111,102 @@ export function queen(scene, model, mask = false) {
     z: Math.cos((i * PI) / 6),
   }))
   const locks = Array.from({ length: 7 }, (_, i) => ['Hair' + i + '1', 'Hair' + i + '2'])
+  // The neutral loop already has planted ankles. Record them before the
+  // weight transfer, turn each around the arena pivot, then solve both
+  // knees at the original bone lengths. Only the free heel leaves the ice.
+  const feet = sides.map((side) => ({
+    thigh: bones[side + 'UpLeg'],
+    shin: bones[side + 'Leg'],
+    foot: bones[side + 'Foot'],
+    ankle: new T.Vector3(),
+    rotation: new T.Quaternion(),
+  }))
+  const hip = new T.Vector3(),
+    pole = new T.Vector3(),
+    goal = new T.Vector3()
+  function plant(f, weight) {
+    const motion = f.facing
+    if (!weight || !motion.planted) return
+    for (const leg of feet) {
+      leg.foot.getWorldPosition(leg.ankle)
+      leg.foot.getWorldQuaternion(leg.rotation)
+    }
+    const transfer = motion.shift * weight
+    bones.Hips.position.x += (0.035 * transfer) / body.scale.x
+    bones.Hips.position.y -= (0.012 * motion.lift * weight) / body.scale.x
+    rotate('Hips', 0, -0.058 * transfer, -0.029 * transfer)
+    rotate('Spine', 0, 0.04 * transfer, 0.017 * transfer)
+    for (let i = 0; i < 2; i++) {
+      const { thigh, shin, foot, ankle, rotation } = feet[i]
+      const yaw = motion.feet[i] - f.yaw
+      const lift = motion.moving === i ? motion.lift : 0
+      goal.copy(ankle)
+      goal.x += (i ? -1 : 1) * 0.022 * lift
+      goal.y += 0.061 * lift
+      goal.applyAxisAngle(up, yaw)
+      thigh.getWorldPosition(hip)
+      shin.getWorldPosition(pole)
+      foot.getWorldPosition(ankle)
+      const a = hip.distanceTo(pole),
+        b = pole.distanceTo(ankle)
+      reach.subVectors(goal, hip)
+      const d = reach.length()
+      reach.normalize()
+      const along = (d * d + a * a - b * b) / (2 * d)
+      // Keep the baked knee line at rest. Steer it a fraction of the way
+      // towards the foot to let the hips rotate over the support ankle.
+      pole
+        .sub(hip)
+        .addScaledVector(reach, -pole.dot(reach))
+        .applyAxisAngle(up, yaw * 0.44)
+      pole.addScaledVector(reach, -pole.dot(reach))
+      pole.setLength(Math.sqrt(max(0, a * a - along * along))).addScaledVector(reach, along)
+      aimBone(thigh, pole, weight)
+      aimBone(shin, goal.sub(hip).sub(pole), weight)
+      shin.getWorldQuaternion(parent)
+      q.setFromEuler(e.set(0.15 * lift, yaw, 0, 'YXZ')).multiply(rotation)
+      foot.quaternion.slerp(q.premultiply(parent.invert()), weight)
+    }
+  }
+  function follow(f, weight, ground) {
+    const motion = f.facing
+    if (!motion || !weight || !motion.planted) return 0
+    plant(f, ground * weight)
+    const look = weight * motion.look,
+      chest = weight * motion.chest
+    const swing = weight * motion.swing,
+      trail = weight * motion.trail
+    const bank = 0.048 * swing
+    rotate('Spine', 0, chest * 0.34, -bank * 0.37)
+    rotate('Spine2', 0, chest * 0.66, -bank * 0.63)
+    rotate('Neck', 0, (look - chest) * 0.4, 0)
+    rotate('Head', 0.026 * swing * swing, (look - chest) * 0.6, bank * 0.74)
+    for (let i = 0; i < 2; i++) {
+      const side = sides[i],
+        sign = i ? -1 : 1
+      rotate(side + 'Shoulder', -sign * 0.075 * swing, -0.086 * swing, 0)
+      rotate(side + 'Arm', -sign * 0.112 * swing, -0.09 * swing, sign * 0.044 * swing * swing)
+      rotate(side + 'Sleeve1', -sign * 0.18 * swing, -0.095 * swing, -0.075 * swing)
+      rotate(side + 'Sleeve2', -sign * 0.108 * trail, 0, -0.057 * trail)
+      rotate(side + 'Lock1', 0, look - chest, -0.09 * swing)
+    }
+    for (const p of hem) {
+      // Open the pleat over the rising thigh before the lining swings
+      // across its path. The longer rear panels trail the turn further.
+      const step = ground * motion.lift
+      const fan = 0.105 * Math.abs(swing) + 0.115 * step
+      const sweep = (0.085 - 0.05 * p.z) * swing
+      const front = max(0, p.z) * (0.106 * Math.abs(swing) + 0.13 * step)
+      rotate(p.name, -p.x * sweep - p.z * fan - front, -0.081 * swing, p.x * fan - p.z * sweep)
+    }
+    for (let j = 0; j < locks.length; j++) {
+      const hair = locks[j],
+        part = j / 6 - 0.5
+      rotate(hair[0], part * 0.14 * swing, -0.16 * swing, 0.13 * swing)
+      rotate(hair[1], part * 0.21 * trail, -0.22 * trail, 0.24 * trail - 0.092 * swing)
+    }
+    return look
+  }
   const digits = ['Index', 'Middle', 'Ring', 'Pinky'].map((digit) =>
     sides.flatMap((side) => [1, 2, 3].map((j) => bones[side + 'Hand' + digit + j])),
   )
@@ -143,6 +239,9 @@ export function queen(scene, model, mask = false) {
         if (track.rotate) track.prop.slerp(q.fromArray(sample).normalize(), weight)
         else track.prop.lerp(direction.fromArray(sample), weight)
       }
+      root.rotation.set(0, 0, 0)
+      root.position.set(0, 0, 0)
+      const look = follow(f, 1 - weight, 1)
       // The outer group carries travel for the camera and actor sockets.
       // The clip's root is in unscaled model coordinates.
       root.quaternion.setFromAxisAngle(up, f.yaw)
@@ -156,7 +255,7 @@ export function queen(scene, model, mask = false) {
       palmPlane.set(0, 0)
       l = r = lead = bend = lean = twist = hover = 0
       last = f
-      finishPose(f, cam, 0, 0)
+      finishPose(f, cam, 0, 0, look)
       return
     }
     const broken = f.open > 0 ? s(0.05, 0.52, f.open) : 0
@@ -268,6 +367,10 @@ export function queen(scene, model, mask = false) {
     hover += (H - hover) * k
     root.rotation.set(0, 0, 0)
     root.position.set(0, 0, 0)
+    const travel = f.flightPlan ? f.flightPlan.t : 0
+    const rise = id === 'maw' ? 0 : high
+    const float = id === 'maw' ? 0.42 * conduct : rise + gate(travel, 0, 0.18, 0.79, 1)
+    const look = follow(f, (1 - broken) * (1 - fallen), 1 - s(0, 0.4, float))
     rotate('Spine', lean * 0.46, twist * 0.4, 0.026 * (r - l))
     rotate('Spine2', lean * 0.54, twist * 0.6, 0.067 * (r - l))
     rotate('Head', lean * 0.34 - 0.085 * (r + l) + 0.28 * fallen, -0.62 * twist, 0.08 * (l - r))
@@ -355,10 +458,7 @@ export function queen(scene, model, mask = false) {
     }
     // Lift the heel behind the body with the knees on either side of
     // the centre line. Hip flexion and the hem follow the same envelope.
-    const travel = f.flightPlan ? f.flightPlan.t : 0
     const load = gate(travel, 0, 0.14, 0.15, 0.34) + gate(travel, 0.74, 0.89, 0.9, 1)
-    const rise = id === 'maw' ? 0 : high
-    const float = id === 'maw' ? 0.42 * conduct : rise + gate(travel, 0, 0.18, 0.79, 1)
     const fold =
       rise *
         (id === 'wyrm'
@@ -402,9 +502,9 @@ export function queen(scene, model, mask = false) {
         : 0)
     const height = hover + 0.71 * arc(travel, 0.15, 0.9) + 0.025 * (1 + sin(f.clock * 2.7)) * hover
     root.position.y = height + float * (0.058 - 0.129 * compression - 0.044 * compression ** 2)
-    finishPose(f, cam, broken, fallen)
+    finishPose(f, cam, broken, fallen, look)
   }
-  function finishPose(f, cam, broken, fallen) {
+  function finishPose(f, cam, broken, fallen, look) {
     kneeShapes[LeftKnee] = knee(bones.LeftLeg)
     kneeShapes[RightKnee] = knee(bones.RightLeg)
     root.visible = !cam.reverseAngle && fallen < 0.999
@@ -413,7 +513,7 @@ export function queen(scene, model, mask = false) {
     bones.RightHand.getWorldPosition(right)
     bones.Head.getWorldPosition(face)
     face.y += 0.095
-    express(f, twist, broken, fallen)
+    express(f, twist, broken, fallen, look)
   }
   return { pose, root, left, right, face, back: bones.Spine2 }
 }

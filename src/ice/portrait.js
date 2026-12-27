@@ -92,7 +92,7 @@ export function portrait(body, mask, palmPlane) {
 
   // All motion uses encounter time. A hit stop, replay or camera cut must
   // freeze her face on exactly the same frame as the fitted skeleton.
-  return (f, twist, broken, fallen) => {
+  return (f, twist, broken, fallen, look) => {
     const a = f.cast,
       time = f.clock,
       intro = f.state === 'intro'
@@ -106,7 +106,7 @@ export function portrait(body, mask, palmPlane) {
       beat(cycle, 9.12, 9.2, 9.24, 9.37),
     )
     const yaw = atan2((f.x ?? 0) - (f.ox ?? 0), (f.z ?? 1) - (f.oz ?? 0)) - f.yaw
-    let gaze = 0.91 * sin(yaw - 0.38 * twist),
+    let gaze = 0.91 * sin(yaw - look - 0.38 * twist),
       up = -0.12,
       focus = 0,
       raise = 0

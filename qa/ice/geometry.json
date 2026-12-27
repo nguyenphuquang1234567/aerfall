@@ -7,7 +7,7 @@
     "claps": 3,
     "palmSamples": 585216,
     "maxContactError": 5.875576458702625e-7,
-    "wristGap": 0.04999975195681437,
+    "wristGap": 0.04999977738567341,
     "darts": 230,
     "volleys": 7
   },
@@ -19,7 +19,7 @@
     "claps": 3,
     "palmSamples": 253872,
     "maxContactError": 6.040315888578007e-7,
-    "wristGap": 0.04999977738567387,
+    "wristGap": 0.049999765209485715,
     "darts": 138,
     "volleys": 7
   }
