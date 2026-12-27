@@ -46,7 +46,7 @@ The 1280 × 720 capture recorded 938 frames in 15.62 seconds with stereo game au
 
 ## Dark Flame · Hard, 34% HP
 
-[Start at the third gate](../../Aerfall-Veyra-Dark-Flame.html) · [Gameplay with warnings](../../Aerfall-Veyra-Dark-Flame.mp4) · [Hide the HUD](../../Aerfall-Veyra-Dark-Flame-Clean.mp4) · [24 frames](Dark-Flame.jpg) · [Measurements](dark-flame.json)
+[Before and after](../../Aerfall-Veyra-Dark-Flame-Compare.mp4) · [Start at the third gate](../../Aerfall-Veyra-Dark-Flame.html) · [Gameplay with warnings](../../Aerfall-Veyra-Dark-Flame.mp4) · [Hide the HUD](../../Aerfall-Veyra-Dark-Flame-Clean.mp4) · [24 frames](Dark-Flame.jpg) · [Measurements](dark-flame.json)
 
 The two captures run the live encounter with automated Nightbloom movement and in-game stereo audio. The player enters this attack with 18,640 HP and keeps it all. In a regular duel, beat the first two gates to reach this cast. The Normal encounter still ends with Eye of the Eclipse.
 
@@ -58,9 +58,13 @@ The two captures run the live encounter with automated Nightbloom movement and i
 | 15.48–16.33 | The same strip widens and turns red. Three lances converge along it. | Run across its short edge before 16.33. Dash immunity cannot block the strike. |
 | 16.33–18.46 | Smoke and stone fall back over the court. Veyra descends as the seal breaks up. | Reposition before the next cast. |
 
-Run `node qa/veyra/effects.mjs --dirge desktop touch-raw desktop-raw touch` with Vite on port 5177, or set `VEYRA_URL` to the local Veyra URL. The four runs check all eight damage beats, each locked target and its lance endpoint, the shelter mask and interruption cleanup. Touch uses Chrome emulation. Peak draw calls rose from 18 to 28 with bloom and from 15 to 25 without it. All four runs returned to their idle counts and zero active spell draws after reset.
+From 0.38 to 6.68 s both palms face upward. The fire follows a point between the wrist and middle knuckle, 53 mm off the palm along its normal. At release this closes to 25 mm. The four captures checked both hands 2,374 times during charging. The maximum distance from the reference point on the palm was 54.76 mm.
 
-The two gameplay captures averaged 59.79 and 60.00 FPS. All 28 sound triggers in each run fired within 16.4 ms of their scheduled cast time. This measures the game clock, excluding speaker latency. `npm test` also checks 216 walking routes across twelve kits, three distances, both directions and update rates of 20, 60 and 144 Hz.
+Three strips per hand separate into curling sheets. The falling lances have a sharp incandescent point and an indigo wake eroded by the shared noise atlas. They accelerate into the existing hit markers. Short tongues of fire rebound from the impact point. One in three fire lobes now emits smoke, which clears in 0.61 s on the court and 0.87 s on the towers. The peak number of active fire and smoke billboards fell from 184 to 54 on desktop. The lower fire field leaves the rim of the silver shelter visible. The effect reuses the scene depth, bloom and impact pass. It adds one instanced draw for the rebound and no lights.
+
+Run `node qa/veyra/effects.mjs --dirge desktop touch-raw desktop-raw touch` with Vite on port 5177, or set `VEYRA_URL` to the local Veyra URL. The four runs check all eight damage beats, each locked target and its lance endpoint, the shelter mask and interruption cleanup. Touch uses Chrome emulation. Peak draw calls rose from 18 to 29 with bloom and from 15 to 26 without it. All four runs returned to their idle counts and zero active spell draws after reset.
+
+The two gameplay captures both averaged 60 FPS. All 28 sound triggers in each run fired within 16.3 ms of their scheduled cast time. This measures the game clock, excluding speaker latency. `npm test` also checks 216 walking routes across twelve kits, three distances, both directions and update rates of 20, 60 and 144 Hz.
 
 ## Sever the Seam · ink and shadow
 

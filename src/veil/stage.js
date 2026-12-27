@@ -121,20 +121,20 @@ function director(boss) {
     } else if (a?.id === 'dirge') {
       const t = a.t
       const weight = smooth(0, 0.69, t) * (1 - smooth(16.91, a.length, t))
-      const pull = still ? 1 : smooth(7.09, 7.64, t)
-      const throwBack = smooth(6.81, 7.25, t)
+      const pull = still ? 1 : smooth(7.23, 7.63, t)
+      const throwBack = smooth(6.76, 7.44, t)
       const close = smooth(4.64, 6.74, t)
       const approach = smooth(0.12, 2.76, t)
       const arch = smooth(2.43, 4.2, t)
       // A single dolly along the line of play. Return to the player's
       // camera yaw and frame the entire floor before the first impact.
       const h = a.yaw - 0.38 * (1 - approach) + 0.083 * sin(t * 1.07)
-      const d = 4.77 - 2.49 * approach + 1.18 * arch - 2.23 * close + 7.73 * throwBack
-      const lead = 0.95 + 0.39 * approach + 0.55 * arch - 0.324 * close - 0.52 * throwBack
+      const d = 4.77 - 2.49 * approach + 1.18 * arch - 2.23 * close + 6.42 * throwBack
+      const lead = 0.95 + 0.39 * approach + 0.55 * arch - 0.324 * close - 0.99 * throwBack
       const altitude = boss.root.position.y
       const x = sin(h) * d,
         z = cos(h) * d
-      const y = altitude + 1.06 + 0.85 * (1 - approach) - 0.41 * arch + 0.75 * close - 2.31 * throwBack
+      const y = altitude + 1.06 + 0.85 * (1 - approach) - 0.41 * arch + 0.75 * close - 0.26 * throwBack
       const near = smooth(5, 13, g.x * sin(cam.yaw) + g.z * cos(cam.yaw))
       const back = 14.42 + near * 3.84
       const px = 0.57 * g.x,

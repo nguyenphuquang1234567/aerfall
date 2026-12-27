@@ -35,6 +35,20 @@ try {
         skin = root.getObjectByProperty('isSkinnedMesh', true)
       const { position: pos, skinWeight: w, skinIndex: j } = skin.geometry.attributes
       const hands = ['LeftHand', 'RightHand'].map((n) => root.getObjectByName(n))
+      const palms = hands.map((hand, i) => {
+        const bone = (name) => root.getObjectByName(hand.name + name)
+        const middle = bone('Middle1'),
+          index = bone('Index1'),
+          pinky = bone('Pinky1')
+        const a = root.position.clone(),
+          b = a.clone(),
+          c = a.clone()
+        return () => {
+          middle.getWorldPosition(a).sub(hand.getWorldPosition(b))
+          index.getWorldPosition(b).sub(pinky.getWorldPosition(c))
+          return a.cross(b).normalize().y * (i ? -1 : 1)
+        }
+      })
       const fingers = skin.skeleton.bones.filter((b) =>
         /Hand(Thumb|Index|Middle|Ring|Pinky)[123]$/.test(b.name),
       )
@@ -101,13 +115,17 @@ try {
           f.phase = 3
           const stopAt = fraction * f.cast.length
           while (f.cast.t < stopAt) frame(1 / 60, false)
-          g.damage(result === 'won' ? g.hp : f.poise)
+          // No player action can land during the locked portrait. Exercise
+          // the early exit blend directly there, then use real damage in play.
+          if (result === 'won' && f.cueing) f.end(g, true)
+          else g.damage(result === 'won' ? g.hp : f.poise)
         }
         const len = result
           ? 0.82
           : ({ intro: 8.39, idle: 2, turn: 4, broken: 2.74, defeat: 1.89, jump: 1.11 }[id] ??
             f.cast.length)
         const last = hands.map((b) => b.quaternion.clone())
+        const raised = [1, 1]
         let minY = 1,
           maxY = -1,
           peak = 0,
@@ -119,6 +137,12 @@ try {
           }
           frame(1 / 60, false)
           for (let i = 0; i < 2; i++) {
+            if (!result && id === 'dirge' && f.cast?.t >= 0.38 && f.cast.t < 6.68) {
+              const y = palms[i]()
+              if (y < (f.cast.t < 0.59 ? 0.25 : 0.6))
+                throw Error('palm turned away ' + hands[i].name + ' at ' + f.cast.t + ' ' + y)
+              raised[i] = Math.min(raised[i], y)
+            }
             const a = (last[i].angleTo(hands[i].quaternion) * 180) / Math.PI
             if (a > peak) {
               peak = a
@@ -146,13 +170,14 @@ try {
           throw Error('Missed transition ' + label)
         if (minY < -0.001 || maxY > 0.001 || !Number.isFinite(peak) || peak > 12)
           throw Error(
-            'ground or rotation failure in ' + label + ' ' + JSON.stringify({ minY, maxY, peak }),
+            'ground or rotation failure in ' + label + ' ' + JSON.stringify({ minY, maxY, peak, at }),
           )
         stats[label] = {
           minMm: Math.round(minY * 1000),
           maxMm: Math.round(maxY * 1000),
           peakWristDeg: +peak.toFixed(2),
           peakFrame: at,
+          ...(id === 'dirge' && !result ? { minPalmUp: raised.map((y) => +y.toFixed(3)) } : {}),
         }
       }
       const flat = (a) =>

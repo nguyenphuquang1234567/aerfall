@@ -79,6 +79,17 @@ const run = async (touch, raw) => {
       const count = (key) => layers.find((o) => o.name.endsWith('.' + key))?.count
       const storm = effects.getObjectByName('Dark Flame')
       const beams = storm.getObjectByName('Dark Flame · lances')
+      const embers = storm.getObjectByName('Dark Flame · embers')
+      const hands = ['Left', 'Right'].map((side) => {
+        const boss = qa.scene.getObjectByName('Veyra')
+        const bone = (name) => boss.getObjectByName(side + 'Hand' + name)
+        return { knuckle: bone('Middle1'), wrist: bone('') }
+      })
+      const from = qa.camera.position.clone(),
+        to = from.clone(),
+        flame = from.clone()
+      let palmsTested = 0,
+        furthestFlame = 0
       const city = qa.scene.getObjectByName('Dark Flame · rooftops')
       const struck = new Set()
       let contacts = 0
@@ -156,6 +167,25 @@ const run = async (touch, raw) => {
           }
           if (dirge && f.cast === a) {
             if (!storm.visible || !city.visible || church.visible) throw Error('unexpected scenery')
+            if (a.t > 1.9 && a.t < 6.86) {
+              // Reject wrist-bound glows. Measure from the centre of each
+              // animated palm and ignore the tiny airborne sparks.
+              const points = embers.geometry.attributes.at
+              for (const { wrist, knuckle } of hands) {
+                wrist.getWorldPosition(from)
+                knuckle.getWorldPosition(to)
+                to.lerp(from, 0.32)
+                let nearest = Infinity
+                for (let j = 0; j < embers.geometry.instanceCount; j++) {
+                  if (points.getW(j) < 0.21) continue
+                  flame.fromBufferAttribute(points, j)
+                  nearest = Math.min(nearest, flame.distanceTo(to))
+                }
+                if (nearest > 0.068) throw Error('fire off palm at ' + a.t + ' by ' + nearest)
+                furthestFlame = Math.max(furthestFlame, nearest)
+                palmsTested++
+              }
+            }
             for (const child of storm.children) {
               const geo = child.geometry
               if (!child.visible || !geo.isInstancedBufferGeometry) continue
@@ -356,7 +386,8 @@ const run = async (touch, raw) => {
         if (dirge) {
           if (struck.size !== 8 || contacts < 14 || f.life !== 18640)
             throw Error('cast failed ' + [struck.size, contacts, f.life])
-          Object.assign(peak, { contacts, maxBatches })
+          if (!palmsTested) throw Error('missed hand charge')
+          Object.assign(peak, { contacts, maxBatches, palmsTested, furthestFlame })
         }
         if (id === 'vespers' && f.life !== (touch ? 18640 - 1.3 * (1320 + 3 * 1490 + 4520) : 18640))
           throw Error('wrong outcome ' + f.life)

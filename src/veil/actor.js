@@ -40,6 +40,16 @@ const crown = [1, 0.29, 0.22, 0.62, 1, 0.67, -0.83, 0.1]
 const open = [1, 0.045, 0.13, 0.92, 0.32, 0.4, -1.42, 0.045]
 const pointDown = [0.8, -0.34, 0.67, 0.18, -0.91, 0.64, -0.55, 0.13]
 const drift = [0.78, -0.87, -0.18, 0.62, -0.81, 0.095, -0.71, 0.26]
+// Both palms turn through the front toward the sky. The glove axes
+// share a bind frame, while the pose track stores right-hand roll mirrored.
+function offering(dip, twist, lean, bank, left, right, roll, shift = 0) {
+  const p = pose(dip, twist, lean, bank, left, right, shift)
+  p[10] = -roll
+  p[18] = roll
+  return p
+}
+const scoop = [0.84, -0.89, 0.18, 0.71, -0.31, 0.57, 0, 0.19]
+const afloat = [1, -0.62, 0.14, 0.9, -0.08, 0.38, 0, 0.1]
 const volleys = []
 for (let i = 0; i < 6; i++) {
   const t = strikes[i],
@@ -164,21 +174,21 @@ const tracks = {
 
   dirge: [
     [0, rest],
-    [0.32, pose(0.136, -0.3, 0.19, -0.056, drift, clutch, -0.038)],
-    [0.77, pose(0.024, -0.21, -0.07, -0.082, trail, drift, -0.025)],
-    [1.37, pose(0.032, -0.15, -0.046, -0.058, drift, low)],
-    [1.97, pose(0.04, 0.085, 0.036, 0.037, feather, palm)],
-    [2.54, pose(0.025, 0.068, -0.068, 0.023, open, feather)],
-    [2.97, pose(0.03, 0.032, -0.07, 0.014, open, open)],
-    [3.65, pose(0.024, -0.045, -0.092, -0.03, raise, high)],
-    [4.39, pose(0.012, -0.047, -0.081, -0.015, high, high)],
-    [5.13, pose(0.023, 0.042, -0.026, 0.023, high, raise)],
-    [5.74, pose(0.069, 0.026, 0.049, 0.009, raise, raise)],
-    [6.22, pose(0.066, -0.026, 0.046, -0.024, raise, high)],
-    [6.62, pose(0.025, -0.066, -0.053, -0.042, crown, crown)],
-    [6.78, pose(0.008, 0.025, -0.105, -0.02, crown, crown)],
-    [6.98, pose(0.063, 0.084, 0.11, 0.032, open, flare)],
-    [7.2, pose(0.114, 0.13, 0.224, 0.054, pointDown, pointDown)],
+    [0.408, offering(0.136, -0.22, 0.19, -0.043, scoop, scoop, 2.33, -0.038)],
+    [0.81, offering(0.024, -0.15, -0.046, -0.045, afloat, scoop, 2.73, -0.025)],
+    [1.37, offering(0.032, -0.085, -0.046, -0.028, afloat, afloat, 2.91)],
+    [1.97, offering(0.04, 0.085, 0.036, 0.037, feather, feather, 2.92)],
+    [2.54, offering(0.025, 0.068, -0.068, 0.023, open, feather, 2.81)],
+    [2.97, offering(0.03, 0.032, -0.07, 0.014, open, open, 2.77)],
+    [3.65, offering(0.024, -0.045, -0.092, -0.03, raise, high, 2.59)],
+    [4.39, offering(0.012, -0.047, -0.081, -0.015, high, high, 2.54)],
+    [5.13, offering(0.023, 0.042, -0.026, 0.023, high, raise, 2.47)],
+    [5.74, offering(0.069, 0.026, 0.049, 0.009, raise, raise, 2.53)],
+    [6.22, offering(0.066, -0.026, 0.046, -0.024, raise, high, 2.59)],
+    [6.62, offering(0.025, -0.066, -0.053, -0.042, crown, crown, 2.41)],
+    [6.78, offering(0.008, 0.025, -0.105, -0.02, crown, crown, 2.05)],
+    [6.98, offering(0.063, 0.084, 0.11, 0.032, open, flare, 1.14)],
+    [7.2, offering(0.114, 0.13, 0.224, 0.054, pointDown, pointDown, 0.42)],
     [7.46, pose(0.063, 0.135, 0.058, 0.035, drift, low)],
     ...volleys,
     [14.02, pose(0.081, 0.087, 0.138, 0.038, clutch, clutch)],
@@ -384,6 +394,80 @@ function follower(k) {
     return (x = target + (d + b * dt) * c)
   }
 }
+// The repaired skin and loose sleeve share the forearm joint. Trace just
+// the inner surface from the palms, welding coincident vertices at UV seams.
+// Two intermediate rotations distribute supination without turning the cuff.
+function fitForearms(skin, sides) {
+  const { position: p, skinIndex: joint, skinWeight: weight } = skin.geometry.attributes
+  const triangles = skin.geometry.index.array
+  const components = new Int32Array(p.count).fill(-1)
+  const seen = new Map()
+  function root(i) {
+    while (components[i] !== i) {
+      components[i] = components[components[i]]
+      i = components[i]
+    }
+    return i
+  }
+  for (let i = 0; i < p.count; i++) {
+    if (Math.abs(p.getX(i)) < 0.22 || p.getY(i) < 1.31) continue
+    const key = [p.getX(i), p.getY(i), p.getZ(i)].map((v) => Math.round(v * 1e5)).join(',')
+    if (!seen.has(key)) seen.set(key, i)
+    components[i] = seen.get(key)
+  }
+  for (let i = 0; i < triangles.length; i += 3) {
+    const a = triangles[i],
+      b = triangles[i + 1],
+      c = triangles[i + 2]
+    if (components[a] < 0 || components[b] < 0 || components[c] < 0) continue
+    const r = root(a)
+    components[root(b)] = r
+    components[root(c)] = r
+  }
+  const joints = skin.skeleton.bones.slice(),
+    inverse = skin.skeleton.boneInverses.slice()
+  for (const side of sides) {
+    const fore = side.get('ForeArm'),
+      hand = side.get('Hand')
+    const elbow = joints.indexOf(fore),
+      wrist = joints.indexOf(hand)
+    const ids = [elbow]
+    side.rolls = [1, 2].map((index) => {
+      const ring = new T.Bone()
+      ring.name = fore.name + 'Roll' + index
+      ring.bind = fore.bind
+      fore.add(ring)
+      ids.push(joints.length)
+      joints.push(ring)
+      inverse.push(inverse[elbow])
+      return ring
+    })
+    const inside = new Set()
+    for (let i = 0; i < p.count; i++) {
+      if (components[i] < 0) continue
+      for (let k = 0; k < 4; k++)
+        if (joint.getComponent(i, k) === wrist && weight.getComponent(i, k) > 0) inside.add(root(i))
+    }
+    for (let i = 0; i < p.count; i++) {
+      if (components[i] < 0 || !inside.has(root(i))) continue
+      let src = -1,
+        free = -1
+      for (let k = 0; k < 4; k++) {
+        if (weight.getComponent(i, k) === 0) free = k
+        else if (joint.getComponent(i, k) === elbow) src = k
+      }
+      if (src < 0 || free < 0) continue
+      const t = 2 * smooth(0.315, 0.556, Math.abs(p.getX(i)))
+      const j = Math.min(1, Math.floor(t)),
+        w = weight.getComponent(i, src)
+      joint.setComponent(i, src, ids[j])
+      joint.setComponent(i, free, ids[j + 1])
+      weight.setComponent(i, src, w * (1 - (t - j)))
+      weight.setComponent(i, free, w * (t - j))
+    }
+  }
+  skin.bind(new T.Skeleton(joints, inverse), skin.bindMatrix)
+}
 export function sorceress(scene, model) {
   const root = new T.Group(),
     glass = lookingGlass(root)
@@ -473,12 +557,14 @@ export function sorceress(scene, model) {
       s,
       get,
       fingers,
+      palmRoll: 0,
       cuff: follower(12),
       mantle: follower(17),
       train: follower(9),
       hair: follower(10),
     }
   })
+  fitForearms(model.getObjectByProperty('isSkinnedMesh', true), sides)
   const pivot = footwork(sides, { threshold: 0.285, duration: 0.234, height: 0.059, shift: 0.023 })
   const up = new V(0, 1, 0),
     hip = new V(),
@@ -551,7 +637,7 @@ export function sorceress(scene, model) {
       yaw = p[1]
     const ritual = id === 'dirge'
     const lift = ritual
-      ? smooth(0.32, 2.18, t) * (1 - smooth(16.46, 17.6, t))
+      ? smooth(0.38, 2.18, t) * (1 - smooth(16.46, 17.6, t))
       : flight
         ? arcHeight(t, 0.18, 0.91)
         : intro
@@ -742,7 +828,23 @@ export function sorceress(scene, model) {
           ),
       )
       const curl = p[i + 7]
-      set(hand, q.copy(frame).multiply(twist.setFromAxisAngle(axisX, s * p[i + 6])))
+      // An interruption can fold a full palm turn into the short body blend.
+      // Keep turning at the joint's own speed as the sleeve drops away.
+      const targetRoll = s * p[i + 6]
+      const angle = (side.palmRoll =
+        reset || (!ritual && !won)
+          ? targetRoll
+          : side.palmRoll + clamp(targetRoll - side.palmRoll, -8.2 * dt, 8.2 * dt))
+      const winding = angle * smooth(1.58, 2.23, -angle)
+      for (let j = 0; j < 2; j++)
+        set(
+          side.rolls[j],
+          q.copy(frame).multiply(twist.setFromAxisAngle(fore.axis, (s * winding * (j + 1)) / 3)),
+        )
+      // Extend the wrist gently as the elbow rises, keeping the cupped
+      // palm underneath the flame until the downward sweep.
+      const bend = s * 0.395 * smooth(0.1, 0.81, lower.y) * smooth(1.72, 2.42, -angle)
+      set(hand, q.copy(frame).multiply(twist.setFromEuler(e.set(angle, 0, bend, 'XYZ'))))
       for (const { b, j, i: k, local, inverse } of fingers) {
         const closing =
           j === 0

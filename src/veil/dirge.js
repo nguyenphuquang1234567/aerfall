@@ -25,10 +25,29 @@ export function darkFlame(effects, draw, boss, pipe, small) {
   const field = conflagration(group, u, small)
   const fx = firestorm(group, u, small)
   const { star, puff, ray } = fx
-  const hands = [boss.bones.RightHand, boss.bones.LeftHand]
+  const hands = [boss.bones.RightHandMiddle1, boss.bones.LeftHandMiddle1]
+  const wrists = [boss.bones.RightHand, boss.bones.LeftHand]
+  const indices = [boss.bones.RightHandIndex1, boss.bones.LeftHandIndex1]
+  const pinkies = [boss.bones.RightHandPinky1, boss.bones.LeftHandPinky1]
   const hand = new T.Vector3(),
     source = new T.Vector3(),
-    tip = new T.Vector3()
+    tip = new T.Vector3(),
+    wrist = new T.Vector3(),
+    normal = new T.Vector3(),
+    across = new T.Vector3()
+  // Stay on the palm as it turns over. The knuckles lie about 15 cm
+  // beyond the cuff. Both the contact flame and the launch use this socket.
+  function socket(out, s, release) {
+    wrists[s].getWorldPosition(wrist)
+    hands[s].getWorldPosition(out)
+    indices[s].getWorldPosition(across)
+    pinkies[s].getWorldPosition(normal)
+    across.sub(normal)
+    normal.subVectors(out, wrist).cross(across).normalize()
+    return out
+      .lerp(wrist, 0.23 - 0.16 * release)
+      .addScaledVector(normal, (s ? 1 : -1) * (0.053 - 0.028 * release))
+  }
   const rand = rng(13201)
   const n = Float32Array.from({ length: 4096 }, rand)
   const seed = (i) => n[i & 4095]
@@ -38,18 +57,18 @@ export function darkFlame(effects, draw, boss, pipe, small) {
     const power = gate(t, 1.56, 2.6, 6.91, 7.44) + 0.45 * gate(t, 7.44, 7.92, 16.22, 16.53)
     if (!power) return
     for (let s = 0; s < 2; s++) {
-      hands[s].getWorldPosition(hand)
+      socket(hand, s, smooth(6.66, 6.91, t))
       const charge = power * (0.79 + 0.13 * sin(12 * t + s))
       const x = hand.x,
         y = hand.y,
         z = hand.z
-      star(x, y, z, 0.38, charge * 0.84 * glare, 0, 0.17, 0.54)
+      star(x, y, z, 0.259, charge * 0.69 * glare, 0, 0.15, 0.34)
       for (let j = 0; j < 3; j++) {
         const w = 0.04 + 0.022 * sin(t * 11 + j)
         puff(
-          x + 0.047 * cos(j * 2 + t * 4),
-          y + 0.036 * j,
-          z + 0.043 * sin(j * 2 + t * 4),
+          x + 0.029 * cos(j * 2 + t * 4),
+          y + 0.041 * j,
+          z + 0.027 * sin(j * 2 + t * 4),
           w * 1.8,
           0.151,
           charge * 0.81,
@@ -72,7 +91,7 @@ export function darkFlame(effects, draw, boss, pipe, small) {
         const w = 0.009 + 0.063 * seed(j + 443) ** 3
         star(
           lerp(x, tip.x, k) + r * cos(angle),
-          lerp(y, tip.y, age) - 0.48 * sin(age * tau) + 0.09 * cos(angle),
+          lerp(y, tip.y, age) - 0.16 * sin(age * tau) + 0.064 * cos(angle) * sin(age * PI),
           lerp(z, tip.z, k) + r * sin(angle),
           w,
           weight * (1 - age) * 1.48,
@@ -89,44 +108,62 @@ export function darkFlame(effects, draw, boss, pipe, small) {
     const first = exp(-11 * dt)
     if (!outer)
       fx.ground.add(x, 0.029, z, 1.43 * width, 0, 0, 0, 0, 1 - smooth(0.32, 1.64, dt), dt, key, 0)
-    star(x, y + 0.31, z, 1.19 * width, glare * first * 1.73, 0, 0.34, 0.84)
-    // Flames lean outwards in the blast. Separate rising smoke carries
-    // a lavender rim and uncovers the next mark before the next volley.
-    const lobes = (outer ? 17 : key >= 173 && key < 181 ? 6 : 12) * budget
+    star(x, y + 0.17, z, 0.93 * width, glare * first * 1.24, 0, 0.32, 0.61)
+    // Keep the contact low and carve away most of the smoke. Only a
+    // couple of wakes follow the rubble up, well clear of the next lock.
+    const lobes = (outer ? 9 : key >= 173 && key < 181 ? 4 : 7) * budget
     for (let j = 0; j < lobes; j++) {
       const i = key * 61 + j * 5,
         k = seed(i + 2),
         h = seed(i + 3)
-      const age = dt - 0.108 * seed(i + 4)
+      const age = dt - 0.059 * seed(i + 4)
       if (age <= 0) continue
       const a = j * 2.4 + key
       const rise = 1 - exp(-age * 10)
       const r = width * (0.24 + 0.66 * h) * rise
       const dx = cos(a) * r,
         dz = sin(a) * r
-      const heat = gate(age, 0, 0.074, 0.18, 0.54 + 0.19 * k)
-      const plume = width * lift * rise * (0.31 + 0.63 * k)
+      const heat = gate(age, 0, 0.026, 0.094, 0.26 + 0.09 * k)
+      if (heat > 0.001) {
+        const length = width * (0.19 + 0.38 * h)
+        fx.tongues.add(
+          x,
+          y + 0.035,
+          z,
+          width * (0.11 + 0.13 * k),
+          x + length * cos(a),
+          y + width * lift * (0.34 + 0.91 * k),
+          z + length * sin(a),
+          0,
+          heat,
+          age,
+          i * 0.13,
+          0,
+        )
+      }
+      const plume = width * lift * rise * (0.21 + 0.45 * k)
       puff(
         x + dx * 0.86,
         y + plume * 0.58,
         z + dz * 0.86,
-        width * (0.32 + 0.27 * h),
+        width * (0.17 + 0.22 * h),
         plume,
-        heat * 0.91,
+        heat * 0.46,
         1,
         i * 0.13,
         age,
         -0.46 * cos(a),
       )
-      const sw = width * (0.19 + 0.46 * rise + 0.15 * k)
-      const soot = gate(age, 0.07, 0.31, 0.48, outer ? 2.27 : 1.32)
+      if (j % 3) continue
+      const sw = width * (0.09 + 0.26 * rise + 0.12 * k)
+      const soot = gate(age, 0.07, 0.2, 0.28, outer ? 0.87 : 0.61)
       puff(
         x + dx * (1 + 0.31 * age),
         y + sw * 0.51 + age * (0.86 + 1.63 * k),
         z + dz,
         sw,
         sw * (1.14 + 0.37 * h),
-        soot * (outer ? 0.82 : 0.47),
+        soot * (outer ? 0.37 : 0.24),
         0.25 * exp(-age * 3),
         i * 0.39,
         age,
@@ -179,17 +216,21 @@ export function darkFlame(effects, draw, boss, pipe, small) {
     }
   }
   function bolt(x, y, z, node, dt, w, key, outer = false) {
-    const advance = smooth(-0.326, -0.006, dt)
-    const power = gate(dt, -0.326, -0.19, 0.058, 0.291)
+    // Different launch speeds, one exact impact time. The head is still
+    // accelerating when it hits, even on the short crossings between towers.
+    const span = 0.317 + 0.088 * (seed(key + 31) - 0.5)
+    const flight = Math.min(1, Math.max(0, 1 + dt / span))
+    const advance = flight * (0.56 + 0.44 * flight)
+    const power = gate(dt, -span, -span + 0.091, 0.03, 0.18)
     if (power > 0) {
       sky.node(source, node)
       tip.set(x, y + 0.052, z)
-      const thickness = (0.092 + 0.11 * smooth(-0.111, 0.034, dt)) * (w / 2.66)
-      ray(source, tip, thickness, advance, power, key)
-      star(source.x, source.y, source.z, 1.14, glare * power, 0, 0.48, 0.42)
+      const thickness = (0.62 + 0.27 * seed(key + 211)) * Math.sqrt(w / 2.66)
+      ray(source, tip, thickness, advance, power, key, dt)
+      star(source.x, source.y, source.z, 0.98, glare * power * (1 - advance) * 0.88, 0, 0.35, 0.37)
       for (let j = 0; j < 29 * budget; j++) {
         const p = seed(key * 9 + j)
-        const along = advance * ((p + u.elapsed.value * 1.8) % 1)
+        const along = advance * (1 - p * p)
         const spread = sin(PI * along) * (0.12 + 0.39 * seed(j + 63))
         const r = 0.037 + 0.068 * p
         star(
@@ -197,20 +238,20 @@ export function darkFlame(effects, draw, boss, pipe, small) {
           lerp(source.y, y, along),
           lerp(source.z, z, along) + spread * sin(j * 2.4),
           r,
-          power * 0.74,
+          power * 0.57 * (1 - p),
           0,
           0.3,
           0.32,
           r * 1.7,
         )
       }
-      const q = advance
+      const q = advance * 0.987
       star(
         lerp(source.x, x, q),
         lerp(source.y, y, q),
         lerp(source.z, z, q),
-        1.37,
-        power * glare,
+        0.83 * thickness,
+        power * glare * 0.79,
         0,
         0.42,
         0.5,
@@ -268,14 +309,14 @@ export function darkFlame(effects, draw, boss, pipe, small) {
     if (t > 6.85 && t < 7.47) {
       const dt = t - 7.18
       for (let j = 0; j < 2; j++) {
-        hands[j].getWorldPosition(source)
+        socket(source, j, 1)
         const side = j ? 1 : -1
-        const w = 6.02 * side,
-          d = 16.38
-        tip.set(w * cos(a.yaw) + d * sin(a.yaw), 0.23, d * cos(a.yaw) - w * sin(a.yaw))
-        const light = gate(dt, -0.33, -0.16, -0.025, 0.23)
-        ray(source, tip, 0.135, smooth(-0.33, 0, dt), light, 23 + j)
-        star(source.x, source.y, source.z, 0.79, light * glare, 0, 0.42, 0.47)
+        const w = 7.48 * side,
+          d = 15.41
+        tip.set(w * cos(a.yaw) + d * sin(a.yaw), -1.43, d * cos(a.yaw) - w * sin(a.yaw))
+        const light = gate(dt, -0.33, -0.19, 0.064, 0.27)
+        ray(source, tip, 0.78, smooth(-0.33, 0, dt), light, 23 + j, dt, true)
+        star(source.x, source.y, source.z, 0.514, light * glare * 0.7, 0, 0.14, 0.31)
       }
     }
     const energy = gate(t, 2.32, 4.03, 16.41, 17.61)

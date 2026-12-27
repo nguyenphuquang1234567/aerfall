@@ -22,6 +22,7 @@ function pool(parent, uniforms, title, base, count, order, vertex, fragment, add
     vertexShader: `
       attribute vec4 at,to,style;
       varying vec4 params;
+      varying vec3 flight;
       varying vec3 place;
       varying vec2 v;
       uniform float elapsed;
@@ -39,6 +40,7 @@ function pool(parent, uniforms, title, base, count, order, vertex, fragment, add
       uniform mat4 projectionMatrix;
       uniform vec2 axis;
       varying vec4 params;
+      varying vec3 flight;
       varying vec3 place;
       varying vec2 v;
       float safe(vec3 p){
@@ -131,43 +133,166 @@ const vapour = `
   a=plume*(1.-smoothstep(.74,1.,length(v)))*params.x;
   a*=smoothstep(-.012,.41,depth)*sightline(place)*safe(place);
 `
-// A narrowing pressure core surrounded by two ribbons of sheared, hot gas.
-// The last vertex of every centreline lands on the footprint, even at the rim.
+// The narrow point and its peeling wake share a curved path through the world.
+// Sample the path more densely at the travelling tip. The last sample cannot
+// wander off a locked target, even when the camera looks along the flight.
 const shaft = `
-  float k=style.w;
-  float r=uv.x*6.2831853;
-  float h=uv.y*to.w;
-  vec3 dir=normalize(to.xyz-at.xyz+vec3(.00001));
-  vec3 side=normalize(cross(dir,vec3(.89,.21,.34))+vec3(.00001));
-  vec3 up=cross(side,dir);
-  float drift=style.y+elapsed*6.-h*11.;
-  float wave=sin(h*3.14159265);
-  float twist=drift*.63+style.y*1.22;
-  vec3 spiral=side*cos(twist)+up*sin(twist);
-  float width=at.w*(.58+.61*h)*(.93+.19*sin(drift*3.7)+.084*sin(8.*r-drift));
-  vec3 displacement=spiral*at.w*(.26+1.26*k)+side*.057*sin(h*11.+style.y+elapsed*7.);
-  place=mix(at.xyz,to.xyz,h)+displacement*wave+width*(cos(r)*side+sin(r)*up);
-  params.z=dot(normalize(cameraPosition-place+vec3(.0001)),side*cos(r)+up*sin(r));
-  v.y=h;
+  float layer=style.w;
+  bool hand=layer>=2.;
+  float h=to.w*(hand?uv.y*uv.y:uv.y*(2.-uv.y));
+  vec3 d=to.xyz-at.xyz;
+  float len=max(.001,length(d));
+  vec3 tangent=d/len;
+  vec3 right=normalize(cross(tangent,cameraPosition-at.xyz)+vec3(1.e-5));
+  vec3 normal=cross(right,tangent);
+  vec3 axis=normalize(cross(tangent,vec3(.19,.37,.89))+vec3(.00001));
+  vec3 crossAxis=cross(tangent,axis);
+  float key=style.y;
+  float s=h*len;
+  float spin=key*2.37+s*1.16-elapsed*8.3;
+  float flutter=sin(1.71*spin+.81*sin(spin+key));
+  float span=4.*h*(1.-h);
+  float back=(to.w-h)*len;
+  float scale=at.w;
+  vec3 centre=at.xyz+h*d;
+  if(hand){
+    // The palm is a pinched nozzle. As the jet expands, two sheets of
+    // flame split away in depth, shear against the wind and break up.
+    float branch=layer-3.;
+    float spread=.074+3.37*h;
+    float open=1.-exp(-s*1.12);
+    float fan=branch*(.52+.23*sin(spin*2.31+branch)+.13*flutter)+.1*flutter;
+    centre+=open*spread*(right*fan+normal*branch*(.58+.22*cos(spin)));
+    scale*=spread*(layer==3.?1.18:.81);
+    scale*=.91+.12*flutter+.061*sin(spin*4.);
+  }else{
+    float bend=span*(.064+.083*sin(key*4.12));
+    centre+=bend*(axis*cos(key*6.)+crossAxis*sin(key*6.));
+    centre+=span*(.025*flutter*axis+.032*cos(spin)*crossAxis);
+    scale*=min(1.,.017+back*1.31);
+    if(layer>.5){
+      float split=smoothstep(.015,.22,back)*(.16+.84*span);
+      centre+=split*scale*(.16*sin(spin)*axis+.14*cos(spin)*crossAxis);
+    }
+  }
+  // The sheet banks in depth, keeping the tail distinct on oblique views.
+  float side=2.*uv.x-1.;
+  place=centre+scale*side*(right+normal*(.21*sin(spin)+.15*side));
+  v=vec2(side,h);
+  flight=vec3(to.w,back,len);
 `
+
+// White at the compressed leading edge only. Violet strands stretch down
+// the velocity field, exposing the sky through gaps in their indigo skirts.
 const plasma = `
-  if(params.z<-.024)discard;
-  float key=params.y;
-  float h=v.y;
-  vec2 q=vec2(v.x+key+.15*sin(h*8.-elapsed*6.),h*1.7-elapsed*3.1);
-  vec2 curl=ink(q,elapsed*1.21+key);
-  vec2 grit=ink(q*vec2(3.,1.45)+.31*curl,elapsed*1.71);
-  float ribbon=abs(sin(9.42*v.x+6.1*h-5.*elapsed+curl.x*3.2));
-  float arc=.54*curl.x+.27*grit.x+.22*curl.y;
-  float edge=1.-smoothstep(.22,.67,params.z);
-  float core=smoothstep(.24,.94,params.z+.63*(arc-.5));
-  float shred=smoothstep(.35,.57,arc+.13*ribbon-.19*edge);
-  float inner=1.-params.w;
-  c=mix(vec3(.152,.009,.34),vec3(.58,.068,1.77),shred);
-  c+=vec3(1.75,.92,1.95)*inner*(core+.44*grit.y)*(.68+.7*arc);
-  c+=vec3(.68,.14,1.23)*ribbon*arc;
-  a=params.x*(.92-.29*params.w)*mix(shred,.91,inner*.86)*smoothstep(-.03,.4,params.z);
-  a*=sightline(place)*smoothstep(-.01,.1,depth)*safe(place);
+  float seed=params.y, age=params.z, layer=params.w;
+  float h=v.y, back=flight.y, s=h*flight.z;
+  float x=v.x;
+  bool hand=layer>=2.;
+  float travel=s-elapsed*(hand?4.3:14.8);
+  vec2 uv=vec2((hand?.228:.068)*travel+seed,.63*x+.031*travel);
+  vec2 flow=ink(uv*.71,elapsed*.83+seed);
+  vec2 fleck=ink(uv*vec2(2.47,1.53)+.19*flow,elapsed*1.31);
+  // The atlas' green channel has long fibres parallel to the motion.
+  float fibre=texture2D(grain,uv*vec2(1.18,.65)+.13*flow).g;
+  float fuel=.48*flow.x+.28*fleck.x+.24*fibre;
+  float wind=.57*(flow.x-.5)+.19*(fleck.y-.5);
+  float tube=abs(x);
+  float strength=params.x;
+  if(hand){
+    float branch=abs(layer-3.);
+    float fan=1.-exp(-s*1.54);
+    float front=1.-smoothstep(.72,.997,h/max(.001,flight.x));
+    float fade=1.-smoothstep(.04,.26,age+.074-.046*s);
+    float burn=.57*fuel+.43*flow.y;
+    float fold=sin(4.6*x+travel*1.42+6.9*flow.x+seed);
+    float drift=wind+.087*fold+.21*(fleck.x-.5);
+    float d=abs(x-drift*(.32+1.17*fan));
+    float thick=(.28+.11*fan)*(.56+.79*burn);
+    float cut=d-thick+(.48+.114*fan-burn)*(.78+1.24*fan);
+    float fray=1.-smoothstep(-.16,.12,cut);
+    float edge=exp(-20.*abs(cut+.068));
+    float pulse=smoothstep(.28,.61,burn+.1*fold-.102*fan);
+    float hot=exp(-d*(5.3+2.8*branch))*(.51+.86*pulse);
+    hot*=max(.0,1.-.76*fan-.29*branch)*(1.-.84*fan*(1.-fray));
+    float sparks=pow(max(.0001,smoothstep(.48,.77,fibre)),2.)*fray;
+    c=mix(vec3(.031,.007,.19),vec3(.39,.085,1.61),.72*fray);
+    c+=vec3(.67,.21,1.35)*(edge*.42+pulse*.44+sparks*.49);
+    c+=vec3(3.2,1.86,2.41)*hot+vec3(.65,.27,.56)*sparks;
+    a=(.06*exp(-2.07*tube)+fray*(.37+.49*pulse)+.74*hot)*front*fade;
+    a*=1.-.18*branch;
+  }else{
+    float k=back/max(.74,min(1.53,flight.z*.094));
+    float widening=smoothstep(0.,.14,k);
+    float head=widening*exp(-1.76*k);
+    float tail=exp(-.53*k);
+    float wick=smoothstep(.02,.12,k);
+    float wave=sin(7.52*flow.x+1.62*travel+seed);
+    float d=abs(x-(wind+.037*wave)*smoothstep(.03,.62,k));
+    float flare=.065*wick+.21*tail*wick+.176*head;
+    float shred=(fuel-.49)*(.43+.34*wick);
+    float point=1.-smoothstep(.0,.18,k);
+    float gap=d-flare-shred*widening+.098*point;
+    float fringe=1.-smoothstep(-.07,.093,gap);
+    float lip=exp(-31.*abs(gap+.034));
+    float wake=smoothstep(.23,.65,fuel+.13*wave);
+    float focus=exp(-d*(8.6-5.1*head));
+    float spark=exp(-2.5*k)*smoothstep(.0,.038,k);
+    float disperse=smoothstep(-.012,.119,age+.026*back);
+    if(layer<.5){
+      float hot=focus*(.21+2.94*head+.78*spark)*(.79+.44*wake);
+      float glow=.65*tail+.35*wake;
+      c=vec3(.18,.034,.7)+vec3(.62,.14,1.57)*glow;
+      c+=vec3(2.72,1.89,2.22)*hot+vec3(1.1,.38,1.2)*lip*.46;
+      a=fringe*(.14+.89*tail+.39*wake)+hot;
+      a*=1.-.79*disperse;
+    }else{
+      // Edge wisps peel off the incandescent point and evaporate first.
+      float strands=exp(-18.*abs(d-(.28+.24*wave+wind)*wick));
+      float flame=fringe*(.14+.49*wake)+.46*lip+.71*strands*wake;
+      c=vec3(.071,.009,.34)+vec3(.4,.09,1.34)*(flame+.33*tail);
+      c+=vec3(.84,.37,.96)*strands*(.79+head);
+      a=wick*(flame*.86+.31*tail*exp(-4.1*tube))*(1.-disperse*.57);
+    }
+    // After impact the tail implodes down the same path, thinning from
+    // the far end first. No bright connection lingers to the seal.
+    a*=smoothstep(.0,.019,k)*(1.-smoothstep(.041,.19,age+.144*(1.-h)));
+    a*=smoothstep(.0,.035,h)*(.26+.74*exp(-.39*k)+.36*wake);
+  }
+  a*=strength*(1.-smoothstep(.72,.99,tube))*sightline(place)*safe(place);
+  a*=smoothstep(-.01,.08,depth);
+`
+// Narrow tongues of rebound fire. Their tips accelerate radially while
+// the roots stay planted in the fracture, then break off and cool.
+const recoil = `
+  float age=style.y;
+  float k=uv.y;
+  float tip=1.-exp(-age*21.);
+  float h=tip*k;
+  vec3 d=to.xyz-at.xyz;
+  vec3 across=normalize(cross(d,cameraPosition-at.xyz)+vec3(.00001));
+  float bend=h*h*age*age;
+  float rake=sin(h*6.8+style.z-21.*age)*.158*h;
+  float w=at.w*(1.-.98*h)*(.82+.18*sin(h*6.1+style.z));
+  place=at.xyz+d*h;
+  place.xz+=d.xz*(h*h*.47+age*h);
+  place.y-=8.9*bend;
+  place+=across*(rake+w*(2.*uv.x-1.));
+  v=vec2(uv.x*2.-1.,k);
+`
+const cinder = `
+  float age=params.y;
+  vec2 f=ink(vec2(.39*v.x+params.z,.27*v.y-age*1.23),age*2.+params.z);
+  float fire=.73*f.x+.27*f.y;
+  float edge=abs(v.x+.44*(f.y-.5))-.37+1.33*(.48-fire);
+  float body=1.-smoothstep(-.16,.18,edge);
+  float blaze=exp(-10.*age);
+  float split=exp(-10.*abs(edge+.19));
+  c=mix(vec3(.054,.008,.23),vec3(.41,.06,1.59),fire+.3*body);
+  c+=vec3(1.17,.34,1.6)*(.66*split+.26*fire);
+  c+=vec3(2.15,1.27,1.69)*body*(blaze+.19)*(.82-.57*v.y);
+  a=params.x*(body+.41*split)*(1.-smoothstep(.76,1.,abs(v.x)));
+  a*=(1.-smoothstep(.44,1.,v.y+.29*(.57-f.y)))*smoothstep(-.01,.1,depth)*safe(place)*sightline(place);
 `
 const rubble = `
   vec3 p=position*vec3(.63+to.x,.57+to.y,.33+to.z);
@@ -207,13 +332,23 @@ const fault = `
 `
 export function firestorm(parent, u, small) {
   const plane = () => new T.PlaneGeometry(2, 2)
-  const gas = pool(parent, u, 'ash', plane(), small ? 156 : 286, 4, billboard, vapour)
+  const gas = pool(parent, u, 'ash', plane(), small ? 76 : 124, 4, billboard, vapour)
+  const tongues = pool(
+    parent,
+    u,
+    'backfire',
+    new T.PlaneGeometry(1, 1, 1, small ? 6 : 11),
+    small ? 56 : 100,
+    6,
+    recoil,
+    cinder,
+  )
   const stars = pool(parent, u, 'embers', plane(), small ? 480 : 980, 9, billboard, sparks, true)
   const lance = pool(
     parent,
     u,
     'lances',
-    new T.PlaneGeometry(1, 1, small ? 10 : 18, small ? 22 : 40),
+    new T.PlaneGeometry(1, 1, small ? 2 : 4, small ? 36 : 72),
     28,
     6,
     shaft,
@@ -230,7 +365,7 @@ export function firestorm(parent, u, small) {
     rock,
   )
   const ground = pool(parent, u, 'fractures', plane(), 32, 1, bed, fault)
-  const all = [gas, stars, lance, blocks, ground]
+  const all = [gas, stars, lance, tongues, blocks, ground]
   return {
     start() {
       for (const p of all) p.begin()
@@ -244,13 +379,19 @@ export function firestorm(parent, u, small) {
     puff(x, y, z, w, h, alpha, fire, seed, t, roll) {
       if (alpha > 0.006) gas.add(x, y, z, w, roll, 0, 0, h, alpha, fire, seed, t)
     },
-    ray(from, to, r, head, power, seed) {
+    ray(from, to, r, head, power, seed, age, hand = false) {
       if (power < 0.003 || head < 0.001) return
-      lance.add(from.x, from.y, from.z, r * 2.41, to.x, to.y, to.z, head, power, seed, 0, 1)
-      lance.add(from.x, from.y, from.z, r * 0.74, to.x, to.y, to.z, head, power, seed, 0, 0)
+      if (hand) {
+        for (let j = 2; j <= 4; j++)
+          lance.add(from.x, from.y, from.z, r, to.x, to.y, to.z, head, power, seed, age, j)
+      } else {
+        lance.add(from.x, from.y, from.z, r * 1.76, to.x, to.y, to.z, head, power, seed, age, 1)
+        lance.add(from.x, from.y, from.z, r, to.x, to.y, to.z, head, power, seed, age, 0)
+      }
     },
     blocks,
     ground,
+    tongues,
   }
 }
 
@@ -300,22 +441,23 @@ export function conflagration(group, u, small) {
           // Fuel wells up on the banks of the scar. Split broad fronts
           // into sharper tongues moving faster at their tips.
           float up=p.y-age*6.;
-          vec2 st=q*.097+vec2(.051,.017)*up;
+          vec2 lift=texture2D(grain,q*.082).ba-.5;
+          vec2 st=q*.109+(.025+.11*lift)*up;
           vec4 n=texture2D(grain,st);
           vec2 drift=(n.ba-.5)*.23;
           vec2 f=texture2D(grain,2.31*st+drift-vec2(.026,.107)*up).rg;
           float fine=texture2D(grain,st.yx*4.73+drift*2.92+f*.11).r;
           float wave=.58*n.x+.31*f.x+.18*fine;
           float rim=exp(-gap*2.);
-          float height=pressure*(.24+4.37*smoothstep(.42,.76,wave)+.84*rim);
-          float heat=height-p.y+1.34*(f.y-.5);
-          float gas=smoothstep(-.23,.52,heat)*smoothstep(.0,.34,gap);
-          float bright=smoothstep(.05,1.76,heat);
-          float curl=exp(-6.*abs(heat-.37));
-          vec3 col=mix(vec3(.021,.003,.051),vec3(.25,.013,.62),.76*bright+.12*fine);
-          col+=vec3(.39,.063,.88)*(curl+rim+.29*f.y);
-          col+=vec3(1.18,.32,1.36)*bright*smoothstep(.56,.75,wave);
-          float alpha=1.-exp(-ds*gas*(1.43+wave));
+          float height=pressure*(.18+2.8*smoothstep(.54,.82,wave)+.48*rim);
+          float heat=height-p.y+.92*(f.y-.5);
+          float gas=smoothstep(-.12,.39,heat)*smoothstep(.0,.28,gap);
+          float bright=smoothstep(.13,1.03,heat);
+          float curl=exp(-9.*abs(heat-.19));
+          vec3 col=mix(vec3(.016,.004,.063),vec3(.19,.024,.67),.73*bright+.12*fine);
+          col+=vec3(.59,.113,1.29)*(curl+.68*rim+.15*f.y);
+          col+=vec3(1.53,.61,1.94)*bright*smoothstep(.63,.82,wave);
+          float alpha=1.-exp(-ds*gas*(.67+.72*wave));
           scatter+=transmission*alpha*col;
           transmission*=1.-alpha;
           if(transmission<.025)break;
