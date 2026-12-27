@@ -11,7 +11,7 @@ import * as poses from './polarPose.mjs'
 import { drape } from './drape.mjs'
 import { addClip, polishPose } from './bake.mjs'
 import { hardIce, mirrorSteps } from '../../../src/ice/polar.js'
-import { punches } from './knuckles.mjs'
+import { punches, fitPunchCostume } from './knuckles.mjs'
 import { fitContacts } from './plants.mjs'
 import { queenScale } from '../../../src/ice/ascent.js'
 
@@ -125,8 +125,11 @@ for (const [id, move] of Object.entries(hardIce)) {
     gust,
     winter: id === 'solstice',
   })
-  // Take the last vibration out of the suspended sleeve after the snap.
-  if (id === 'palace') polish(frames, 1.28, (o) => o.name.endsWith('Sleeve1'), 0, true)
+  if (id === 'palace') {
+    fitPunchCostume(b, bones, frames, position, fps)
+    // Take the last vibration out of the suspended sleeve after the snap.
+    polish(frames, 1.28, (o) => o.name.endsWith('Sleeve1'), 0, true)
+  }
   rollSleeves(bones, frames)
   const clip = addClip(doc, id, frames, bones, fps)
   pin(doc, clip)
