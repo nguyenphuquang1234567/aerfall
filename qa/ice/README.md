@@ -11,22 +11,22 @@ Times are seconds from cast start. The floor and hit tests read the same oriente
 | Ivory Quiver | 1.02 · 1.72 · 2.53 | The tips plant at the end of the warning, inside the rim. The second and third volleys fork toward the last escape direction. Reverse or change lanes. |
 | Winter’s Maw | 1.19 · 2.13 | Blue and violet teeth close around the first mark. The next pair cages the last position and the predicted exit. Cut across their short axes. |
 | Glass Camellia | 1.08 · 1.96 · 3.04 | Three layers of lilac petals unfold. Bait the paired bloom to one side and leave room for the earlier flowers to reopen. |
-| Continental Divide | 1.21 · 2.41 | A thin crack separates two rising faces of a glacier. The next pair of faults cross along the direction of travel. Turn diagonally into one of the four openings. |
-| The Wyrm Below | 3.53 · 4.98 · 6.36 · 7.81 · 9.21 · 10.79 | Cross the short side of the jaw mark. Every bite from the third onward can reopen a previous hole. The third and fifth also lead a circling player. On the sixth, get clear of both old holes and the new bite. |
-| Winter’s Last Orchard | 4.06 · 5.52 · 6.95 · 8.25 · 9.55 · 10.89 | Find blue ice between the pink petals. The first two sets have five and six blades. Two hooked blades cut across the lake, then three curve the other way. Step into a new opening for the last two sets of six and eight. |
+| Continental Divide | 1.21 · 2.41 | Cross the first fracture. When the two red lines cross, run diagonally between them. |
+| Mirrorblade Ballet | 3.48 · 5.21 · 6.45 · 8.22 · 9.34 · 10.78 | The skaters cut twice, cross, retrace the first two paths in reverse order, then split into three. Leave space for the return strokes. |
+| Crown of the Ice Dragon | 9.57 · 10.95 · 12.35 · 14.13 · 15.68 · 16.99 · 18.34 · 20.06 | Bait three targeted breaths, sidestep two airborne sweeps, then change direction for the rapid pair. The last breath also breaks the previous two landing sites. |
 
 ## Staging
 
-Both ultimates last 12 seconds. Movement resumes as the first tell locks at 2.08 or 2.31 seconds, leaving 1.45 or 1.75 seconds to react. The game keeps the internal keys `ballet` and `midnight` for saved practice links and the animation viewer.
-
-- **Continental Divide** splits the lake along a shared fracture profile. Snow caps and bands of turquoise ice catch the light as both faces lift, tilt apart and subside. The first wall collapses before the crossing. Powder trails and a cracking glacier sound follow the split.
-- **The Wyrm Below** starts on the queen’s left palm. A jade and ivory dragon unfolds behind her. A hinged jaw, gold whiskers, antlers and overlapping scales follow a 54-frame spine along a cubic spline. The second and fifth strikes skim the surface. The others dive. Each breach tears open two sheets of spray and leaves a dark scar. The final dive reopens two earlier scars.
-- **Winter’s Last Orchard** opens on a small sword above the same palm. A silver tree grows and blooms behind the queen as the sky turns violet. Blades descend from the canopy and lodge in the centre of each curved petal. Frost flowers open around the points. On the last impact the tree sheds its crown and the lake returns to blue.
-- [Stable Audio 3 Medium](../../work/sound/ice/winter.py) generated 11 stereo effects with seeds 273411 through 273421. [Mix](../../work/sound/ice/mix.py) trims the source takes. The 27-clip bank also uses 16 earlier effects. The game schedules the dive, fracture, branch, steel and impact cues on the cast clock.
+- **Continental Divide** lasts 3.47 seconds. The queen closes her hand, the lake splits and seven uneven outcrops rise along each marked fault. The prisms are 64% taller and 51% wider at their widest cross section than the previous version. Cut sapphire faces catch pale reflections under white tips. Powder and loose chips settle after the second strike. Foreground crystals sink along the camera sight line to keep the player visible. The timing, damage and footprint of both attacks are unchanged.
+- **Mirrorblade Ballet** lasts 12 seconds. Six framed reflections of the queen appear under the aurora. Movement resumes at 2.06 seconds. Blue and violet grooves follow the blades and one mirror breaks on each beat. The last crossing throws shards across the lake.
+- **Crown of the Ice Dragon** lasts 22.4 seconds. A snow crystal grows from the queen’s hand. The dragon coils behind her, spreads its wings, roars and lowers its head. Movement resumes at 7.92 seconds, leaving 1.65 seconds before the first hit. The dragon can lead a running or circling player when each mark appears. Each footprint then stays fixed. Only the marked ice deals damage, once per beat. Flying frost and the stream above the lake are visual cues. The airborne passes reverse direction. On the final hit, a fan of ice rises at the new site and two old sites erupt again. The dragon bows and dissolves.
+- **Sound** uses a 23-clip bank. The existing crystal break and dragon tracks came from the two supplied reference clips. Ten additional cues accompany the takeoff, airborne passes, quick shots, final breath and falling ice. The cast clock drives these cues and eight impact sounds.
 
 ### Rendering
 
-The solids use the shared [indexed mesh builder and shader](../../src/ice/enamel.js). The material samples the opaque scene colour, depth and frost atlas for refraction, near-surface contact and cracks. It preserves the player silhouette through an obstructing summon. The effects pass shares the half-float target, selective bloom and the existing local impact distortion. There are no extra render passes or dynamic lights. Repeating shapes use pooled instances. Touch uses smaller meshes, fewer petals and droplets, a 256 px atlas and no reflection proxies. Reduced motion holds the wide view, lowers the flash and particle density and suppresses the local pulse.
+The [ice shader](../../src/ice/fault.js) samples the opaque scene colour, depth and a shared cellular frost atlas for refraction, contact and internal facets. The [breath](../../src/ice/breath.js) traces a moving volume from the animated jaw to the locked site. Windblown powder shares its density texture. The [lake shader](../../src/ice/lake.js) freezes the same oriented ellipse as the hit test and grows fine branches along its edges. The camera keeps the player visible through foreground effects.
+
+Desktop uses a half-float target on supported hardware, four samples for the effects buffer and a 384 px frost atlas. The volume uses 15 samples per ray and a 64³ density texture. Touch uses eight samples, 32³ density, a 256 px atlas, simpler geometry and no dragon reflection. Both paths reuse the existing depth prepass, selective bloom at threshold 1.05 and strength 0.34, and local impact distortion. Added render passes and dynamic lights are both zero. Reduced motion holds the wider view during the summon, lowers flashes and spray density and skips impact distortion.
 
 ## Ice Queen portraits
 
@@ -52,24 +52,20 @@ node qa/ice/portrait.mjs
 
 ## Verification
 
-[Watch the three revised casts](../../Aerfall-Ice-Queen-Winter.mp4) in order of the wyrm, orchard and glacier. The footage comes from a continuous Normal match on Chrome with keyboard input from the test controller. The 720p capture includes the stereo output of the game. The controller ended the fight with 15,360 HP.
+[Continental Divide and the dragon](../../Aerfall-Ice-Queen-Divide-and-Dragon.mp4) and [both ultimates](../../Aerfall-Ice-Queen-Ultimates.mp4) come from one [continuous match](../../Aerfall-Ice-Queen.mp4). The scripted Nightbloom player used keyboard inputs on Normal in Chrome and won with 12,580 HP left. The 720p recording includes the stereo game output. The short edit stops after the second fracture as Liora starts her own special. The full match shows the cutaway and return.
 
 | Cast | Mean FPS on M4 Pro | Peak total draws | Peak effects draws | Peak triangles |
 |---|---:|---:|---:|---:|
-| The Wyrm Below | 60 | 23 | 8 | 378,667 |
-| Winter’s Last Orchard | 60 | 20 | 5 | 709,756 |
-| Continental Divide | 60 | 30 | 14 | 487,251 |
+| Continental Divide | 59.73 | 28 | 13 | 384,249 |
+| Mirrorblade Ballet | 58.85 | 26 | 4 | 384,078 |
+| Crown of the Ice Dragon | 59.12 | 25 | 10 | 634,352 |
 
-The live maxima include player attacks and their trails. Frame rates depend on the machine. The touch runs use desktop hardware.
+Live maxima include player attacks and trails. The [match report](match.json) gives the GPU, intervals, selected takes, health and cue times. All 45 timed sound cues and impacts in the three highlighted casts triggered within 20.2 ms of their scheduled simulation times. Device latency varies. See the full sequences for [the fault](calve-motion.jpg), [the skaters](ballet-motion.jpg) and [the dragon](wyrm-motion.jpg).
 
-- [Impact placement](summons.json) compares 138 rendered anchors against the floor marks across three placements, including two off-centre casts. The largest error was below 0.000001 world units. The check covers fault transforms, breach centres and blade positions at the moment of impact. Decorative plumes and petals extend past these centres.
-- The recorded sound triggers for all 47 timed effects and impacts in the three highlighted casts occurred within 16.5 ms of their simulation cues. This measures game scheduling. Output-device latency is separate.
-
-- [The live match](match.json) includes the selected takes, weapon input run, actual cue times, frame intervals, GPU, draw counts and health at each cast. [Both ultimates](../../Aerfall-Ice-Queen-Ultimates.mp4) come from the same continuous encounter. Contact sheets cover the full [wyrm](ballet-motion.jpg), [orchard](midnight-motion.jpg) and [glacier](calve-motion.jpg).
-- [Quiver geometry](rim.json) samples the in-game instanced vertices at 120 Hz from two starting positions. In 4,555,610 samples the maximum vertex radius was 13.001 m or less against a 13.5 m boundary. Compare the [fork warning](rim-oblique-lock.jpg) with the [impact](rim-oblique-impact.jpg). A separate test covers all five darts through 180 starting configurations.
-- [Balance](balance.txt) counts hits on scripted movement from a fixed start. The controller sees only current floor marks. Ordinary movement cleared all six attacks on each of 12 kits. A separate [position sweep](positions.mjs) tests both attack orders from 192 starting configurations per ultimate using Nightbloom. Human reaction times will vary.
-- [Browser checks](checks.json) cover 1280 × 720 desktop and 844 × 390 touch layouts. Both ultimates ran for 720 simulation frames at 60 Hz. Across all six attacks, the 14 measured arm and leg segments of the main rig varied by less than 0.001 mm. These tests measure bone lengths and angular changes. They cannot certify every sleeve or hair vertex. The controlled samples used 16 draws idle and peaked at 20 for each layout.
-- [Touch playback](touch-motion.json) runs all six moves in Chrome emulation on desktop hardware with reduced motion and bloom off. [Cutaway](interrupt.json) checks that the first wall stops affecting the screen while the weapon special plays. [Offline checks](offline.json) cover both the selector and direct launcher with networking disabled.
+- [Placement](summons.json) compares 222 rendered anchors with their expected positions across three placements, including two translated casts. Checks include the skaters, the jaw socket, the moving breath at impact, the frozen ground and the outcrops. The largest error was below 0.000001 world units. Flying fragments extend past the damage boundaries.
+- [Balance](balance.txt) counts hits from a fixed start. Against the dragon, continuous circling took seven hits, repeated dashes took five, and steering in response to the current marks took zero. Ordinary movement cleared all six attacks with each of 12 kits. A [position sweep](positions.mjs) covered 192 configurations per ultimate with Nightbloom. Human reaction times will vary.
+- [Browser checks](checks.json) cover desktop at 1280 × 720 and touch emulation at 844 × 390. The controlled samples used 16 draws at idle and peaked at 26 for both layouts. The effects pass rose from one to eight draws on desktop and seven on touch. The two ultimates ran for 720 and 1,344 simulation frames at 60 Hz. All 14 measured limb lengths varied by less than 0.001 mm. The measurements cover bone positions and rotations.
+- Compare [the crossing](desktop-calve2.65.jpg) and [the sweep](desktop-wyrm14.18.jpg) with [bloom off on touch](touch-wyrm14.18-nobloom.jpg). [Touch playback](touch-motion.json) uses reduced motion and bloom off on desktop hardware. [Interruption](interrupt.json) checks that a player's special clears spent crystals and leaves the next crossing visible. [Offline checks](offline.json) cover the selector and direct launcher with networking disabled.
 
 ## Reproduction
 

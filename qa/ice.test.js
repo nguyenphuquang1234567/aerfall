@@ -56,7 +56,7 @@ test('All 12 weapon kits can avoid all six attacks with ordinary movement', () =
       const g = fight(kit),
         f = g.field
       f.conduct(g, id)
-      for (let i = 0; i < 960 && f.cast; i++) {
+      for (let i = 0; i < Math.ceil(iceMoves[id].length * 60) + 4 && f.cast; i++) {
         const { x, z, stop } = evade(g)
         const d = Math.hypot(x, z)
         g.tick(1 / 60, d > stop ? x / d : 0, d > stop ? z / d : 0)
@@ -193,12 +193,12 @@ test('The ice dragon locks its breath and reopens the previous sites once per be
     f = g.field
   f.conduct(g, 'wyrm')
   const a = f.cast
-  assert.equal(a.length, 15)
+  assert.equal(a.length, 22.4)
   assert.ok(a.tells[0] < a.beats[0] - 1.4)
   while (a.marked < a.tells.length) g.tick(1 / 60)
   assert.deepEqual(
     a.spots.filter((p) => p.breath).map((p) => p.i),
-    [0, 1, 2],
+    [0, 1, 2, 3, 4, 5, 6, 7],
   )
   for (const m of a.spots) {
     assert.ok(Math.hypot(m.x, m.z) < rim)
@@ -206,12 +206,63 @@ test('The ice dragon locks its breath and reopens the previous sites once per be
   }
   assert.equal(a.spots.filter((m) => m.i === 2 && m.echo).length, 2)
 })
+test('The airborne pass reverses, then only the two latest prints reopen in the finale', () => {
+  const g = fight()
+  const f = g.field
+  f.conduct(g, 'wyrm')
+  const a = f.cast
+  for (let i = 0; i < a.beats.length; i++) {
+    assert.ok(a.tells[i] > (a.beats[i - 1] ?? 0))
+    assert.ok(a.beats[i] - a.tells[i] >= 1)
+    while (a.marked === i) g.tick(1 / 60)
+    const locked = a.spots.filter((m) => m.i === i)
+    assert.equal(locked.length, [1, 2, 3, 1, 2, 2, 3, 3][i])
+    assert.equal(locked[0].sweep, i === 3 ? 1 : i === 4 ? -1 : 0)
+    if (locked[0].sweep) assert.ok(locked[0].h > 3 * locked[0].w)
+    const snapshot = structuredClone(locked)
+    while (a.fired === i) {
+      const { x, z, stop } = evade(g)
+      const d = Math.hypot(x, z)
+      g.tick(1 / 60, d > stop ? x / d : 0, d > stop ? z / d : 0)
+    }
+    assert.deepEqual(locked, snapshot)
+  }
+  const prints = a.spots.filter((p) => p.breath)
+  const final = a.spots.filter((p) => p.i === 7 && p.echo)
+  for (const [i, m] of final.entries()) {
+    const prev = prints[i + 5]
+    assert.deepEqual([m.x, m.z, m.yaw], [prev.x, prev.z, prev.yaw])
+    assert.ok(threatened(a, 7, m.x, m.z))
+  }
+  assert.equal(f.life, vitality)
+})
+test('Blind circling and repeated dashes both take multiple hits from the ice dragon', () => {
+  for (const circle of [true, false]) {
+    const g = fight('skyweaver'),
+      f = g.field
+    g.z = 9
+    f.resolve(g)
+    f.conduct(g, 'wyrm')
+    let count = 0
+    while (f.cast) {
+      const hp = f.life
+      if (circle) g.tick(1 / 60, g.z / g.distance, -g.x / g.distance)
+      else {
+        g.press('dash')
+        g.tick(1 / 60)
+      }
+      if (f.life < hp) count++
+    }
+    assert.ok(count >= 4)
+    assert.ok(f.life > 0)
+  }
+})
 test('Holding one direction takes punishment in every pattern without changing vitality', () => {
   for (const id in iceMoves) {
     const g = fight('skyweaver'),
       f = g.field
     f.conduct(g, id)
-    for (let i = 0; i < 960 && f.cast; i++) g.tick(1 / 60, 1, 0)
+    for (let i = 0; i < Math.ceil(iceMoves[id].length * 60) + 4 && f.cast; i++) g.tick(1 / 60, 1, 0)
     assert.ok(f.life < vitality, id)
     assert.ok(f.life > 0)
   }

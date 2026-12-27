@@ -36,9 +36,9 @@ For local development, run `npm run dev -- --port 5286` and open [Training](http
 
 ## Boss Rift · Ice Queen
 
-[Play offline](Aerfall-Ice-Queen.html) · [Both ultimates with sound](Aerfall-Ice-Queen-Ultimates.mp4) · [All six attacks](Aerfall-Ice-Queen-Six.mp4) · [Timings and checks](qa/ice/README.md)
+[Play offline](Aerfall-Ice-Queen.html) · [Continental Divide and the ice dragon](Aerfall-Ice-Queen-Divide-and-Dragon.mp4) · [Both ultimates](Aerfall-Ice-Queen-Ultimates.mp4) · [All six attacks](Aerfall-Ice-Queen-Six.mp4) · [Timings and checks](qa/ice/README.md)
 
-On **Normal**, watch the direction of the second Ivory Quiver volley. The queen leads your escape. At 68% HP, two reflections carve the lake in **Mirrorblade Ballet**. Watch for their return cuts. At 34%, **The Thirteenth Hour** begins. Step onto blue, evade the clock hands and leave the last tile when it turns red.
+On **Normal**, step diagonally through the second **Continental Divide** warning. At 68% HP, two reflections carve the lake in **Mirrorblade Ballet**. Watch for their return cuts. At 34%, **Crown of the Ice Dragon** begins. Draw the first three breaths to one side. Cross the two long sweeps along their short axes, then watch the previous two landing sites during the final blast.
 
 ## Boss Rift · Athanasia — The Princess Who Defied Fate
 

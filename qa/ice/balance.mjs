@@ -10,7 +10,7 @@ const run = (id, tactic, lag = 0, initial = 9) => {
   let steer = { x: 0, z: 0, stop: 0 },
     last = 0,
     hits = 0
-  for (let i = 0; i < 950 && f.cast; i++) {
+  for (let i = 0; i < Math.ceil(iceMoves[id].length * 60) + 4 && f.cast; i++) {
     const a = f.cast,
       p = a.spots.at(-1)
     if (p !== last) {

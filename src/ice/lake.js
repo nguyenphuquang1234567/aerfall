@@ -97,7 +97,8 @@ export function lake(scene, touch) {
     imprintCut: { value: Array.from({ length: 3 }, () => new T.Vector4()) },
     dragon: { value: new T.Vector4() },
     mode: { value: 0 },
-    scars: { value: Array.from({ length: 3 }, () => new T.Vector4()) },
+    scars: { value: Array.from({ length: 6 }, () => new T.Vector4()) },
+    iceAxes: { value: Array.from({ length: 6 }, () => new T.Vector4()) },
     bounds: { value: [new T.Vector4(), new T.Vector4(), new T.Vector4()] },
   }
   function layer(geo, fs) {
@@ -210,7 +211,7 @@ export function lake(scene, touch) {
   layer(
     new T.CircleGeometry(79, 140).rotateX(-Math.PI / 2),
     `
- uniform vec4 contacts,light,warn[3],bounds[3],dragon,scars[3];
+ uniform vec4 contacts,light,warn[3],bounds[3],dragon,scars[6],iceAxes[6];
  uniform float mode;
  uniform vec4 cuts[3],faults[3];
  uniform vec3 faultAge;
@@ -308,18 +309,38 @@ export function lake(scene, touch) {
     vec2 d=mat2(dragon.y,dragon.z,-dragon.z,dragon.y)*v-vec2(1.05,-4.67);
     float shade=exp(-dot(d,d)*.121);
     vec2 toe=vec2(abs(d.x)-1.16,d.y-.25+.27*sign(d.x));
-    float land=smoothstep(5.39,5.98,t)*(1.-smoothstep(14.23,14.91,t));
+    float land=smoothstep(5.39,5.98,t)*(1.-smoothstep(21.34,22.34,t));
+    land*=1.-smoothstep(12.54,13.71,t)+smoothstep(15.54,16.49,t);
     c*=1.-land*(.54*shade+.41*exp(-dot(toe,toe)*4.1));
     c+=vec3(.046,.38,.72)*exp(-length(d-vec2(.54,1.6))*.91)*(.43+.46*grain.b)*land;
-    for(int j=0;j<3;j++){
-      vec4 scar=scars[j];
-      if(scar.z<=0.)continue;
-      vec2 w=(p-scar.xy)/scar.w;
-      float k=length(w)+.21*grain.b+.14*tex.g;
-      float age=scar.z;
-      float cover=smoothstep(.0,.14,age)*(1.-smoothstep(.83,1.03,k))*(1.-smoothstep(.79,2.54,age));
-      vec3 crack=vec3(.001,.013,.033)+vec3(.07,.69,.98)*(sq(k)*.29+seam+.56*line);
-      c=mix(c,crack,cover);
+    // The red print becomes a plate of blue glass. Its leading edge
+    // follows the sweep, with feathery rime growing along either side.
+    for(int j=0;j<6;j++){
+      vec4 scar=scars[j], axis=iceAxes[j];
+      if(scar.w<=0.)break;
+      vec2 q=mat2(axis.x,axis.y,-axis.y,axis.x)*(p-scar.xy)/vec2(scar.w,axis.z);
+      float dist=length(q);
+      if(dist>1.14) continue;
+      float trail=axis.w*q.y;
+      float age=scar.z-.345*trail;
+      float clock=age-.15*dist-.068*(tex.g-.51)-.037*grain.b;
+      float onset=smoothstep(-.12,.027,clock);
+      float life=onset*(1.-smoothstep(.47,1.39,age));
+      float split=abs(splinter-.35*grain.r);
+      float rim=dist+.064*(grain.g-.48)+.044*(tex.b-.5)+.027*(powder-.51);
+      float bank=1.-smoothstep(.96,1.04,rim);
+      float incline=smoothstep(.51,.96,rim+.23*(grain.b-.5));
+      float bloom=exp(-abs(clock)*17.);
+      float edge=exp(-abs(rim-.95)*25.)*(.19+.87*powder);
+      float fern=abs(fract(q.y*6.47-abs(q.x)*3.8+.31*grain.g+.54*tex.g)-.5);
+      float rays=exp(-fern*26.)*(.13+.64*incline);
+      float etch=pow(max(.0001,1.-split),10.)+.62*line+.43*seam;
+      float wash=clamp(.31*grain.b+.39*tex.b+.48*incline+.37*etch+.19*powder,0.,1.);
+      vec3 clear=mix(vec3(.009,.071,.29),vec3(.23,.59,1.08),wash*wash);
+      clear+=vec3(.38,.77,1.08)*(etch*.76+rays+.21*dust);
+      clear+=vec3(.67,.94,1.29)*incline*(.08+.51*grain.b*powder);
+      c=mix(c,clear,bank*life*.94);
+      c+=vec3(.48,.95,1.52)*(edge+bank*bloom*(.82+.74*etch))*life;
     }
  }
  for(int i=0;i<3;i++){
@@ -353,19 +374,28 @@ export function lake(scene, touch) {
      continue;
    }
    if(mode==2.){
-     // Frost closes in from the rim. Old patches have a fractured centre.
-     float angle=atan(q.x+.00001,q.y);
-     float pressure=smoothstep(.07,.95,b.z);
-     float d=dist+.042*(grain.g-.5)+.04*(tex.b-.5);
-     float f=abs(fract(4.*angle+.017*float(i))-.5);
-     float enamel=(1.-smoothstep(.015,.048,abs(f-.23)))*smoothstep(.61,.84,d);
-     float needles=smoothstep(.0,.045,d-.97+(.51-f)*pressure*.61);
-     float fissure=pow(max(.0001,1.-splinter),6.)+.5*seam;
-     vec3 pool=mix(vec3(.077,.002,.045),vec3(.41,.004,.042),.45*fog+.35*pressure);
-     pool+=vec3(.52,.077,.028)*(fissure+.34*needles+.22*sq(d)+.19*enamel);
-     pool+=vec3(.83,.26,.098)*smoothstep(.8,1.,pressure)*needles;
-     c=mix(c,pool,mask*.89);
-     c+=vec3(1.49,.47,.16)*rim*(.6+.38*pressure);
+     // Keep an exact warm boundary but reveal the glacier underneath
+     // it as the frost advances. The branches point along the pass.
+     float pressure=smoothstep(.05,.99,b.z);
+     float side=abs(q.x);
+     float ridge=abs(q.x+.091*(grain.g-.51)+.056*(tex.b-.5));
+     float stem=exp(-ridge*54.);
+     float branch=abs(fract((q.y-side*.66)*4.83+.22*grain.g+.29*tex.b)-.5);
+     float tines=exp(-branch*39.)*(1.-smoothstep(.45,.93,dist));
+     float hair=abs(fract(q.y*12.6+side*10.3+.25*grain.g)-.5);
+     float pine=tines+.34*exp(-hair*34.)*exp(-branch*8.);
+     float fissure=pow(max(.0001,1.-splinter),6.)+.46*seam+line;
+     float vein=smoothstep(.53,.99,dist+.11*grain.g);
+     float timer=1.-b.z;
+     float pulse=exp(-abs(dist-timer)*19.);
+     float slush=smoothstep(.18,.87,pressure+.24*grain.b-.43*dist);
+     vec3 cutIce=vec3(.039,.107,.31)+vec3(.063,.26,.47)*(.64*tex.b+fissure);
+     vec3 pool=mix(vec3(.086,.002,.028),vec3(.43,.009,.046),.26*fog+.47*vein+.16*pressure);
+     pool+=vec3(.56,.08,.043)*(.34*fissure+.41*vein*powder+.41*pulse);
+     pool=mix(pool,cutIce,slush*.48);
+     pool+=vec3(.75,.35,.27)*(.48*stem+.65*pine+.51*vein*fissure)*(.39+.46*pressure);
+     c=mix(c,pool,.89*mask);
+     c+=vec3(1.49,.33,.116)*rim*(.54+.39*pressure);
      continue;
    }
    if(mode>.5){
@@ -411,7 +441,8 @@ export function lake(scene, touch) {
     u.faultAge.value.setScalar(0)
     for (const cut of u.imprintCut.value) cut.z = 0
     if (a?.id === 'wyrm') u.dragon.value.set(a.t, a.c, a.s, 0)
-    for (const scar of u.scars.value) scar.z = 0
+    let frozen = 0
+    for (const scar of u.scars.value) scar.w = 0
     if (a && !cutaway)
       for (let index = 0; index < a.spots.length; index++) {
         const m = a.spots[index]
@@ -424,7 +455,10 @@ export function lake(scene, touch) {
           u.imprint.value[m.hand].set(m.x, m.z, m.c, m.s)
           u.imprintCut.value[m.hand].set(m.bend, m.hand, a.t - m.time, 0)
         }
-        if (m.breath) u.scars.value[m.i].set(m.x, m.z, a.t - m.time, m.w)
+        if (a.id === 'wyrm' && a.t >= m.time - (m.sweep ? 0.48 : 0.13) && a.t < m.time + 1.58) {
+          u.scars.value[frozen].set(m.x, m.z, a.t - m.time, m.w)
+          u.iceAxes.value[frozen++].set(m.c, m.s, m.h, m.sweep || 0)
+        }
         const age = (a.t - m.start) / (m.time - m.start)
         if (a.t >= m.time || j >= 3) continue
         if (m.bend) u.cuts.value[j].set(m.bend, m.hand, skateAt(m, a.t), direction(m))

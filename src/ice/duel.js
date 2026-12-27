@@ -92,15 +92,29 @@ export const iceMoves = {
     name: 'Crown of the Ice Dragon',
     ultimate: true,
     cue: 'Sidestep the frost breath',
-    tells: [7.92, 9.61, 10.81],
-    beats: [9.57, 10.77, 11.99],
-    length: 15,
-    power: [3740, 4190, 5330],
-    forces: [0.56, 0.71, 0.97],
+    tells: [7.92, 9.84, 11.18, 12.77, 14.49, 15.96, 17.25, 18.56],
+    beats: [9.57, 10.95, 12.35, 14.13, 15.68, 16.99, 18.34, 20.06],
+    length: 22.4,
+    power: [1640, 1720, 1930, 2130, 2210, 1960, 2140, 4050],
+    forces: [0.53, 0.58, 0.71, 0.71, 0.63, 0.57, 0.69, 1],
     cast: 'dragon',
-    hit: ['riven', 'cutglass', 'ruin'],
+    hit: ['riven', 'cutglass', 'calve', 'riven', 'mirror', 'snap', 'cutglass', 'ruin'],
+    sounds: [
+      [12.61, 'pinion', 0.53, 0.76, 0.46],
+      [13.42, 'flurry', 0.64, 0.92, -0.48],
+      [14.85, 'flurry', 0.7, 0.81, 0.49],
+      [15.75, 'pinion', 0.47, 1.07, -0.28],
+      [16.6, 'grip', 0.54, 1.4],
+      [17.79, 'flurry', 0.48, 1.22],
+      [18.71, 'maw', 0.51, 0.86],
+      [19.46, 'flurry', 0.81, 0.71],
+      [20.08, 'calve', 0.65, 0.83],
+      [20.72, 'dust', 0.43, 1.04],
+    ],
   },
 }
+const frostWidths = [2.98, 3.03, 3.24, 2.83, 2.98, 2.83, 2.92, 3.81]
+const frostLengths = [4.51, 5.26, 5.43, 9.88, 9.63, 5.37, 5.72, 6.26]
 const decks = [
   ['needles', 'maw', 'bloom', 'calve'],
   ['bloom', 'calve', 'needles', 'maw'],
@@ -212,23 +226,38 @@ function mark(g, a, i) {
     }
   }
   if (id === 'wyrm') {
-    // The muzzle aims at a locked patch of ice. Each new breath also
-    // fractures the preceding patch, so a return dodge needs a new angle.
+    // Three breaths build a trail. The airborne passes cut across the
+    // escape route, followed by a quick pair and a three-site collapse.
+    const sweep = i === 3 || i === 4
+    const final = i === a.beats.length - 1
     const moving = i > 0 && speed > 1
     const orbit = moving && abs(cos(dir - yaw)) < 0.44
     const range = hypot(x - a.x, z - a.z)
     // Lead tangential runs along the arc, not along a chord that leaves
     // the lake. Once the ellipse is visible the player can cut back.
-    const turn = orbit ? Math.sign(sin(dir - yaw)) * min(1.12, 3.82 / max(1, range)) : 0
-    const lead = moving ? 1.24 : 0
+    const turn = orbit ? Math.sign(sin(dir - yaw)) * min(1.12, (final ? 4.65 : 3.82) / max(1, range)) : 0
+    const lead = moving ? (sweep ? 0.78 : 1.68) : 0
     const X = orbit ? a.x + range * sin(yaw + turn) : x + lead * sin(dir),
       Z = orbit ? a.z + range * cos(yaw + turn) : z + lead * cos(dir)
     const k = min(1, 12.85 / max(0.01, hypot(X, Z)))
-    area(X * k, Z * k, 2.66 + i * 0.21, 4.05 + i * 0.53, false, moving ? dir + turn : yaw)
-    a.spots.at(-1).breath = true
-    for (let j = 0; j < i; j++) {
+    const width = frostWidths[i]
+    const depth = frostLengths[i]
+    const angle = moving ? dir + turn : sweep ? yaw + (i === 3 ? 1.21 : -1.21) : yaw
+    area(X * k, Z * k, width, depth, false, angle)
+    Object.assign(a.spots.at(-1), { breath: true, sweep: sweep ? (i === 3 ? 1 : -1) : 0 })
+    // Keep only the last two sites charged. Each pass leaves a way out
+    // on the short side and all three tests share the same damage event.
+    const echoes = i === 3 ? 0 : i === 4 || i === 5 ? 1 : 2
+    for (let j = max(0, i - echoes); j < i; j++) {
       const prev = a.spots.find((p) => p.i === j && p.breath)
-      area(prev.x, prev.z, 1.92, 2.44, false, prev.yaw)
+      area(
+        prev.x,
+        prev.z,
+        final ? 2.84 : i === 1 ? 1.82 : 2.14,
+        final ? 4.12 : prev.sweep ? 4.21 : 2.97,
+        false,
+        prev.yaw,
+      )
       a.spots.at(-1).echo = true
     }
   }
@@ -278,7 +307,11 @@ export class IceCourt extends Theatre {
       return this.shelter
         ? 'Hold on clear ice'
         : a.fired
-          ? 'Leave the frozen ground'
+          ? a.fired === 3 || a.fired === 4
+            ? 'Cross the sweeping breath'
+            : a.fired === 7
+              ? 'Escape all three ice fields'
+              : 'Leave the frozen ground'
           : 'Sidestep the frost breath'
   }
   reprise() {

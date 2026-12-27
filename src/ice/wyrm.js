@@ -1,7 +1,8 @@
 import * as T from 'three'
-import { smooth as s, lerp } from '../combat'
+import { smooth as s } from '../combat'
+import { breathJet } from './breath'
 import { gate } from './actor'
-import { enamel, exhibit, atelier } from './enamel'
+import { enamel, exhibit } from './enamel'
 import { dragonBody, links, length, joints } from './dragon'
 import { snowCrystal } from './sigil'
 import { iceField, powder } from './fault'
@@ -66,7 +67,7 @@ const material = `
     float glow=band.w;
     float fade=1.-smoothstep(4.14,6.47,-model.z);
     float pulse=1.-smoothstep(.11,1.4,abs(model.z+(1.-fract((play-8.39)/1.2))*6.));
-    if(play>8.39 && play<12.)glow+=pulse*.74;
+    if(play>8.39 && play<20.3)glow+=pulse*.74;
     float front=1.-smoothstep(.16,.88,abs(model.x));
     float lamp=fade*(.15+.56*front);
     vec3 under=c;
@@ -83,7 +84,7 @@ const material = `
     float ventral=smoothstep(.16,.94,-model.y)*exp(-abs(model.x)*1.91);
     c+=frostLight*ventral*(.03+.17*band.w)*(1.-smoothstep(4.05,6.47,-model.z));
   }
-  float death=smoothstep(14.3,14.96,play);
+  float death=smoothstep(21.43,22.33,play);
   if(death>.0){
     float fracture=death*1.76+.37*abs(wp.x)*.23-.73*grain.b-.49*grain.g-.21;
     if(fracture>.48)discard;
@@ -91,70 +92,6 @@ const material = `
   }
   c+=frostLight*flare*.066;
 `
-// Tapered jet with a rolling, broken rim. Its start point is in the hinge
-// frame, and its end is the exact target from the combat simulation.
-function jet(ctx) {
-  const { grid, finish } = atelier(ctx.pipe.touch)
-  grid(47, 26, 0xffffff, 5, (u, a, c, b) => [c, b, u])
-  const power = { value: 0 }
-  const mat = enamel(
-    ctx,
-    { power },
-    'uniform float power,play;',
-    `
-    float d=p.z;
-    float rad=.083+.92*pow(max(.0001,d),1.53);
-    p.z*=1.-.09*d*sin(carve.w*31.+play*9.);
-    p.xy*=rad*(.91+.12*sin(9.*carve.w+3.*d+8.*play)+.19*sin(24.*carve.w-8.*d+8.*play))*power;
-    band.y=power;
- `,
-    `
-    vec2 stream=vec2(band.w*.72,model.z*.51-.95*play);
-    vec4 vapor=texture2D(frost,stream+.087*flake.gb);
-    float core=pow(max(.0001,1.-fres),1.22);
-    float smoke=.21+.45*vapor.g+.31*vapor.b;
-    c=mix(vec3(.03,.26,.82),vec3(.28,1.19,1.68),.16+.5*core+.27*smoke);
-    c+=vec3(1.14,1.43,1.55)*core*smoke*(1.14-.33*model.z);
-    coverage=(1.-smoothstep(.79,1.,model.z))*smoothstep(-.1,.31,gap)*band.y*(.36+.77*core)*(.41+smoke);
- `,
-  )
-  mat.transparent = true
-  mat.forceSinglePass = true
-  mat.depthWrite = false
-  const jet = exhibit(ctx, 'Ice dragon · breath', finish(), mat)
-  const axis = new T.Vector3(0, 0, 1),
-    dir = new T.Vector3()
-  return {
-    jet,
-    draw(source, target, amount, budget, t) {
-      dir.subVectors(target, source)
-      const d = dir.length()
-      jet.visible = true
-      jet.position.copy(source)
-      jet.scale.set(1, 1, d)
-      jet.quaternion.setFromUnitVectors(axis, dir.normalize())
-      power.value = amount
-      for (let j = 0; j < 87 * budget; j++) {
-        const r = ctx.noise[j + 157]
-        const v = (r + t * (1.63 + 0.26 * ctx.noise[j])) % 1
-        const x = lerp(source.x, target.x, v),
-          y = lerp(source.y, target.y, v),
-          z = lerp(source.z, target.z, v)
-        const w = 0.25 + 1.27 * v
-        ctx.spark(
-          x + 0.5 * w * cos(j),
-          y + 0.39 * w * sin(j),
-          z + 0.4 * w * sin(j * 0.71),
-          w * (1.02 + r * 0.65),
-          0,
-          0.053,
-          amount * 0.113,
-          j + t,
-        )
-      }
-    },
-  }
-}
 export function wyrm(ctx) {
   const { spark, pipe } = ctx
   const spine = Array.from({ length: count }, () => new T.Matrix4())
@@ -201,14 +138,14 @@ export function wyrm(ctx) {
        if(t<.0||depth<z-.09||z>depth+.25)discard;
        float ripple=texture2D(frost,hit.xz*vec2(.11,.42)).g;
        vec3 col=mix(vec3(.034,.13,.26),albedo,.27);
-       float life=smoothstep(3.54,5.67,play)*(1.-smoothstep(13.96,14.93,play));
+       float life=smoothstep(3.54,5.67,play)*(1.-smoothstep(21.34,22.34,play));
        gl_FragColor=vec4(col,life*(.18+.11*ripple)*exp(.66*wp.y));
      }`,
         }),
       )
   if (echo) echo.material.forceSinglePass = true
   const sigil = snowCrystal(ctx)
-  const spray = jet(ctx)
+  const spray = breathJet(ctx)
   const banks = iceField(ctx, 'bank', 6, 'frozen breath')
   const fan = iceField(ctx, 'crown', 1, 'breath finale')
   const pts = Array.from({ length: 19 }, () => new T.Vector3())
@@ -251,46 +188,81 @@ export function wyrm(ctx) {
     sigil(a, t, budget)
     if (echo) echo.visible = false
     spray.jet.visible = mesh.visible = false
+    spray.mist.reset()
     banks.reset()
     fan.reset()
     if (a?.id !== 'wyrm') return
-    if (t < 3.04 || t >= 14.96) return
+    if (t < 3.04 || t >= a.length - 0.04) return
     const appear = s(3.04, 3.84, t),
       land = s(4.76, 6.13, t)
     const roar = gate(t, 5.71, 6.48, 6.76, 7.24)
     const ready = gate(t, 7.88, 8.67, 8.94, 9.46)
-    const bow = gate(t, 12.58, 14.16, 14.67, 15.38)
-    const reach = gate(t, 8.81, 9.53, 12.12, 12.94)
+    const bow = gate(t, 20.55, 21.76, 22.18, 22.71)
+    const flight = gate(t, 12.54, 13.76, 15.49, 16.48)
+    const pass = gate(t, 12.56, 14.25, 15.14, 16.49)
+    const heave = gate(t, 18.66, 19.29, 19.43, 20.08)
+    const reach = gate(t, 8.41, 9.32, 20.33, 21.13)
     const breathe = 0.06 * sin(t * 3.09)
     let shot = 0,
       draw = 0,
       focus = 0,
-      aim = null
+      weight = 0,
+      advance = 0,
+      intensity = 1
+    target.set(0, 0.14, 0)
     for (const m of a.spots) {
       const d = t - m.time
-      if (m.breath) {
-        const w = gate(t, m.start, m.start + 0.54, m.time + 0.26, m.time + 0.68)
-        if (w > focus) {
-          aim = m
-          focus = w
-        }
-        shot = max(shot, gate(d, -0.29, -0.091, 0.13, 0.324))
-        draw = max(draw, gate(d, -0.98, -0.37, -0.16, 0.109))
-      }
-      if (d < -0.26 || d > 1.31) continue
       const end = m.i === a.beats.length - 1
-      if (end && m.breath) fan.plant(m.x, m.z, m.yaw, 0.81, d, 0.73)
+      if (m.breath) {
+        // Carry the neck between locked sites. A moving sweep crosses
+        // the exact centre of its printed footprint at the damage beat.
+        const w = gate(t, m.start + 0.04, m.time - 0.57, m.time + 0.38, m.time + 0.79)
+        const across = m.sweep * 0.81 * m.h * (2 * s(-0.43, 0.43, d) - 1)
+        const X = m.x + m.s * across,
+          Z = m.z + m.c * across
+        const k = min(1, 13.47 / max(0.001, Math.hypot(X, Z)))
+        target.x += (X * k - a.x) * w
+        target.z += (Z * k - a.z) * w
+        weight += w
+        focus = max(focus, w)
+        const start = end ? -0.77 : m.sweep ? -0.66 : -0.48
+        const flame = gate(
+          d,
+          start,
+          start + 0.17,
+          end ? 0.46 : m.sweep ? 0.31 : 0.19,
+          end ? 0.76 : m.sweep ? 0.51 : 0.435,
+        )
+        if (flame > shot) {
+          shot = flame
+          advance = 1.19 * s(start, start + (m.sweep ? 0.29 : end ? 0.67 : 0.425), d)
+          intensity = end ? 1.26 : m.sweep ? 1.1 : 1
+        }
+        draw = max(draw, gate(d, -1.02, -0.52, -0.34, 0.08))
+      }
+      if (d < -0.56 || d > 1.54) continue
+      if (end && m.breath) fan.plant(m.x, m.z, m.yaw, 1.11, d, 0.96)
       else
         banks.plant(
           m.x,
           m.z,
           m.yaw,
-          m.echo ? 0.43 : 0.72 + 0.09 * m.i,
+          m.echo ? (end ? 0.71 : 0.44) : 0.88 + 0.08 * (m.i % 3),
           d,
-          end ? 0.6 : 0.46,
-          m.i === 1 ? -1 : 1,
+          end ? 0.89 : m.sweep ? 0.48 : m.echo ? 0.23 : 0.36,
+          m.i % 2 ? -1 : 1,
+          m.w / 3,
+          m.h / 4.7,
+          m.sweep,
         )
-      powder(ctx, m.x, m.z, m.echo ? 1.45 : 2.38, d, budget * (m.echo ? 0.56 : 1), 1600 + 711 * m.i)
+      const seed = 1250 + 709 * m.i
+      powder(ctx, m.x, m.z, m.w * 0.94, d, budget * (m.echo ? 0.49 : 1), seed, end ? 1.16 : 0.91)
+      spray.mist.plume(m, d, budget)
+    }
+    if (weight > 0) {
+      const x = target.x / weight,
+        z = target.z / weight
+      target.set(x * a.c - z * a.s, 0.14, x * a.s + z * a.c)
     }
     mesh.visible = true
     mesh.position.set(a.x, 0, a.z)
@@ -301,7 +273,7 @@ export function wyrm(ctx) {
       echo.rotation.y = a.yaw
     }
     // A low veil rolls out along the lake from the landing point.
-    const frost = gate(t, 3.14, 5.3, 13.61, 14.98)
+    const frost = gate(t, 3.14, 5.3, 21.17, 22.4)
     for (let j = 0; j < 102 * budget; j++) {
       const k = j * 4 + 723
       const life = (t * 0.53 + ctx.noise[k]) % 1
@@ -322,25 +294,28 @@ export function wyrm(ctx) {
     const ang = 0.59 - 0.17 * roar - 0.46 * bow - 0.44 * reach
     const c = cos(ang),
       b = sin(ang)
-    const ox = 1.22,
-      oz = -3.94
-    const h = 1.69 + 0.17 * roar + 0.11 * ready - 0.26 * reach - 0.19 * bow + breathe * 0.63
-    const lift = 0.71 * roar + 0.36 * ready + breathe - 1.02 * reach - 1.23 * bow
-    const extend = 1.79 * reach + 1.99 * bow
-    const neck = 5.33 + lift - 0.81 * reach - 2.07 * bow + 0.37 * draw
-    const bodyX = 0.25 * roar + 0.32 * reach
-    head.set(ox + 1.48 * b + 1.14 - 0.52 * roar + 0.32 * bow, neck, oz + 1.28 * c + extend)
+    const ox = 1.22 - 6.27 * pass,
+      oz = -3.94 - 1.21 * flight
+    const altitude = flight * (2.49 + 0.27 * sin(5.6 * t))
+    const h = altitude + 1.69 + 0.17 * roar + 0.11 * ready - 0.26 * reach - 0.19 * bow + breathe * 0.63
+    const lift = 1.19 * heave + 0.71 * roar + 0.36 * ready + breathe - 1.02 * reach - 1.23 * bow
+    const extend = 2.11 * reach + 1.99 * bow
+    const neck = 5.33 + lift - 0.41 * reach - 2.07 * bow + 0.37 * draw
+    const bodyX = 0.25 * roar + 0.82 * reach
+    head.set(
+      ox + 1.48 * b + 1.14 - 0.52 * roar + 0.32 * bow + 2.47 * reach * (1 - pass),
+      neck + altitude,
+      oz + 1.28 * c + extend,
+    )
     look
       .set(sin(ang + 0.21), -0.18 + 0.79 * roar - 0.68 * bow + 0.044 * sin(t * 6), cos(ang + 0.21))
       .normalize()
-    if (aim) {
-      const x = aim.x - a.x,
-        z = aim.z - a.z
-      target.set(x * a.c - z * a.s, 0.14, x * a.s + z * a.c)
-      // Keep a useful muzzle-to-target distance on point blank casts.
-      const clearance = max(0, 3.97 - (target.z - head.z))
-      head.z -= clearance * reach
-      head.x += 0.31 * focus * (target.x - head.x)
+    if (weight > 0) {
+      // Lean from one side of the target, keeping the glowing throat
+      // and the opening between the jaws in profile even at melee range.
+      const clearance = max(0, 4.11 - (target.z - head.z))
+      head.z -= min(1.58, clearance) * focus
+      head.x += 0.063 * focus * (target.x - head.x)
       v.subVectors(target, head).normalize()
       look.lerp(v, focus).normalize()
     }
@@ -362,11 +337,30 @@ export function wyrm(ctx) {
     }
     pts[0].copy(head)
     pts[1].copy(head).addScaledVector(look, -0.83)
-    pts[2].set(ox + 0.92 + b, 4.66 + 0.88 * lift + 0.56 * bow, oz + 0.62 * c + 0.85 * extend)
-    pts[3].set(ox + 0.64 + 0.56 * b, 4.06 + 0.74 * lift, oz + 0.76 + 0.58 * extend)
+    pts[2].set(
+      ox + 0.92 + b + 1.37 * reach * (1 - pass),
+      4.66 + 0.88 * lift + 0.56 * bow,
+      oz + 0.62 * c + 0.85 * extend,
+    )
+    pts[3].set(
+      ox + 0.64 + 0.56 * b + 0.97 * reach * (1 - pass),
+      4.06 + 0.74 * lift,
+      oz + 0.76 + 0.58 * extend,
+    )
     pts[4].set(ox + 0.54 + bodyX, 3.42 + 0.62 * lift, oz + 0.62 * c + 0.48 * extend)
     pts[5].set(ox + 0.24, 2.89 + 0.51 * lift, oz + 0.42 + 0.35 * extend)
     pts[6].set(ox, 2.22 + 0.31 * lift, oz - 0.03 + 0.21 * extend)
+    for (let i = 2; i < 7; i++) pts[i].y += altitude
+    // Distribute the bend from jaw to shoulder instead of folding
+    // several scales together behind the skull during a lateral pass.
+    v.lerpVectors(pts[1], pts[4], 0.31)
+    v.y += 0.36
+    v.z -= 0.56
+    pts[2].lerp(v, reach)
+    v.lerpVectors(pts[1], pts[4], 0.68)
+    v.y += 0.14
+    v.z -= 0.62
+    pts[3].lerp(v, reach)
     pts[7].set(ox - 0.17, h + 0.16, oz - 0.73)
     pts[8].set(ox - 0.66, h - 0.33, oz - 1.54)
     for (let i = 9; i < pts.length; i++) {
@@ -376,7 +370,7 @@ export function wyrm(ctx) {
       const sweep = 1.51 + u * 2.81
       pts[i].set(
         ox - 1.48 + (4.33 + 0.39 * u) * cos(sweep),
-        max(0.37, 1.18 - 1.42 * u + u ** 4 * 2.94 + curl),
+        altitude * (1 - 0.42 * u) + max(0.37, 1.18 - 1.42 * u + u ** 4 * 2.94 + curl),
         oz - 0.31 - 3.31 * sin(sweep),
       )
       pts[i].lerp(
@@ -413,7 +407,13 @@ export function wyrm(ctx) {
     }
     const stance = s(5.24, 5.94, t),
       wing = s(5.61, 6.51, t)
-    const flap = 0.137 * cos((t - 6.81) * 4.71) + 0.236 * roar + 0.21 * ready + 0.11 * reach
+    const flap =
+      flight * 0.43 * sin(t * 5.62) +
+      0.21 * heave +
+      0.137 * cos((t - 6.81) * 4.71) +
+      0.236 * roar +
+      0.21 * ready +
+      0.11 * reach
     for (let i = 0; i < 2; i++) {
       const side = i ? 1 : -1
       const shoulder = pts[4],
@@ -447,8 +447,17 @@ export function wyrm(ctx) {
       )
       const x = hip.x + side * 0.56,
         z = hip.z - side * 0.56 * b
-      joint(joints.haunch + i, x, hip.y, z, 0, 0, 0, stance, ((hip.y - 0.19) / 1.71) * stance)
-      joint(joints.foot + i, x + side * 0.59, 0.19, z + 0.237, 0.0, side * 0.25, 0, stance)
+      joint(joints.haunch + i, x, hip.y, z, 0, 0, 0, stance, ((hip.y - 0.19 - altitude) / 1.71) * stance)
+      joint(
+        joints.foot + i,
+        x + side * 0.59,
+        0.19 + altitude,
+        z + 0.237,
+        0.46 * flight,
+        side * 0.25,
+        0,
+        stance,
+      )
       world(eye.set(0.586 * side, 0.157, 0.71).applyMatrix4(spine[0]), a)
       spark(eye.x, eye.y, eye.z, 0.42 * skullSize, 2, 0, 0.42 * appear)
     }
@@ -457,14 +466,14 @@ export function wyrm(ctx) {
       world(mouth.set(0, -0.36, 1.18).applyMatrix4(spine[0]), a)
       spark(mouth.x, mouth.y, mouth.z, 0.73, 2, 0.04, 0.4 * roar)
     }
-    if (aim && shot > 0.001) {
+    if (weight > 0 && shot > 0.001) {
       world(target, a)
       world(mouth.set(0, -0.24 - 0.32 * gape, 1.37).applyMatrix4(spine[0]), a)
-      spray.draw(mouth, target, shot, budget, t)
-      spark(mouth.x, mouth.y, mouth.z, 0.89, 2, 0, shot * 1.4)
-      spark(target.x, 0.51, target.z, 2.81, 0, 0.09, 0.46 * shot)
+      spray.draw(mouth, target, shot, budget, t, advance, intensity)
+      spark(mouth.x, mouth.y, mouth.z, 1.16, 2, 0, shot * 0.67)
+      spark(target.x, 0.51, target.z, 3.14, 0, 0.07, 0.32 * shot * s(0.79, 1, advance))
     }
-    const vapor = gate(t, 2.04, 3.95, 5.88, 7.82) + gate(t, 12.82, 13.36, 14.73, 15)
+    const vapor = gate(t, 2.04, 3.95, 5.88, 7.82) + gate(t, 20.45, 21.22, 22.07, 22.4)
     if (vapor) ctx.breath(a.x - 2 * a.s, a.z - 2 * a.c, 4.52, t, vapor * 0.76)
     if (t > 3.19 && t < 6.48) {
       for (let j = 0; j < 146 * budget; j++) {

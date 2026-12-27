@@ -60,7 +60,7 @@ for (const mobile of [false, true]) {
           delta = 0,
           frames = 0,
           fastest = ''
-        while (f.cast && frames < 940) {
+        while (f.cast && frames < 1400) {
           frame(1 / 60, false)
           frames++
           for (const [i, b] of bones.entries()) {
@@ -80,7 +80,7 @@ for (const mobile of [false, true]) {
     })
     assert.equal(data.actor.bones, 14)
     for (const name of ['ballet', 'wyrm'])
-      assert.ok(Math.abs(data.actor.moves[name].frames - (name === 'wyrm' ? 900 : 720)) <= 1)
+      assert.ok(Math.abs(data.actor.moves[name].frames - (name === 'wyrm' ? 1344 : 720)) <= 1)
     for (const m of Object.values(data.actor.moves)) {
       assert.ok(m.maxDriftMM < 0.1, JSON.stringify(m))
       assert.ok(m.maxDegreesPerFrame < 6, JSON.stringify(m))
@@ -104,8 +104,12 @@ for (const mobile of [false, true]) {
       ['wyrm', 6.51],
       ['wyrm', 7.16],
       ['wyrm', 9.55],
-      ['wyrm', 12.23],
+      ['wyrm', 12.6],
       ['wyrm', 14.18],
+      ['wyrm', 17.21],
+      ['wyrm', 19.84],
+      ['wyrm', 20.37],
+      ['wyrm', 21.67],
     ]) {
       const key = id + time
       const m = await p.evaluate(

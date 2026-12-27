@@ -18,6 +18,7 @@ try {
     )
     const wyrm = effects.getObjectByName('Ice dragon · sovereign')
     const beam = effects.getObjectByName('Ice dragon · breath')
+    const mist = effects.getObjectByName('Ice dragon · windblown powder')
     const crown = effects.getObjectByName('Polar night · breath finale 0')
     const banks = Array.from({ length: 6 }, (_, i) =>
       effects.getObjectByName('Polar night · frozen breath ' + i),
@@ -108,7 +109,9 @@ try {
               matched++
             }
           }
-          while (a.t < time + 0.002) step(Math.min(1 / 60, time + 0.002 - a.t))
+          // A sweeping jet only passes through the centre at the exact hit time.
+          const sample = id === 'wyrm' ? time : time + 0.002
+          while (a.t < sample - 1e-8) step(Math.min(1 / 60, sample - a.t))
           frame(0)
           const group = a.spots.filter((m) => m.i === i)
           if (id === 'calve') {
@@ -146,8 +149,26 @@ try {
             )
             matched++
             let k = 0
+            if (!mist.visible) throw Error('missing ice spray')
+            const { scars, iceAxes } = wyrm.material.uniforms
             for (const patch of group) {
-              const o = patch.breath && i === 2 ? crown : banks[k++]
+              const index = scars.value.findIndex(
+                (v, j) =>
+                  v.w > 0 &&
+                  Math.abs(v.z) < 1e-6 &&
+                  Math.abs(v.w - patch.w) < 1e-6 &&
+                  Math.abs(iceAxes.value[j].z - patch.h) < 1e-6 &&
+                  hypot(v.x - patch.x, v.y - patch.z) < 1e-6,
+              )
+              if (index < 0) throw Error('missing frozen imprint')
+              const dir = iceAxes.value[index]
+              worst = max(
+                worst,
+                hypot(dir.x - patch.c, dir.y - patch.s),
+                Math.abs(dir.w - (patch.sweep || 0)),
+              )
+              matched++
+              const o = patch.breath && i === a.beats.length - 1 ? crown : banks[k++]
               if (!o.visible) throw Error('frozen patch missing')
               worst = max(
                 worst,
@@ -161,7 +182,7 @@ try {
         while (f.cast) step(1 / 60)
         frame(0)
         if (
-          [panes, swords, tails, ...skaters, wyrm, beam, crown, ...banks, ...faults].some(
+          [panes, swords, tails, ...skaters, wyrm, beam, mist, crown, ...banks, ...faults].some(
             (o) => o.visible,
           )
         )

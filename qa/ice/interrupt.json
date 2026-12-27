@@ -1,7 +1,7 @@
 {
   "initial": {
     "cast": 1.4333333333333331,
-    "count": 89,
+    "count": 422,
     "fired": 1
   },
   "peak": 0,
@@ -12,6 +12,7 @@
     "spent": 1,
     "fired": 1,
     "left": 0.8266666666666675,
-    "peaks": 2
+    "warned": true,
+    "peaks": 0
   }
 }

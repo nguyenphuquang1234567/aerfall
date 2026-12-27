@@ -65,12 +65,20 @@ export function iceLake(scene, assets, effects, pipe) {
         )
     } else if (f.state === 'duel' && a && g.action?.id !== 'r' && !cam.reverseAngle) {
       const wide = a.ultimate
-      const k = gate(t, 0, wide ? 1.81 : 0.66, a.length - (wide ? 1.59 : 0.74), a.length)
-      const d = 2.4 * k
+      const k = gate(
+        t,
+        0,
+        wide ? 1.81 : 0.66,
+        a.length - (wide ? 1.59 : a.id === 'calve' ? 0.51 : 0.74),
+        a.length,
+      )
+      const d = (a.id === 'calve' ? 3.35 : 2.4) * k
       if (wide) {
         const dragon = a.id === 'wyrm',
           intro = a.tells[0]
-        const pulse = dragon ? gate(t, 8.77, 9.34, 12.28, 13.42) : gate(t, 9.54, 10.36, 10.93, 11.89)
+        const pulse = dragon
+          ? gate(t, 8.77, 9.34, 20.56, 21.9) + 1.81 * gate(t, 12.51, 13.95, 15.7, 16.64)
+          : gate(t, 9.54, 10.36, 10.93, 11.89)
         const X = g.x * (dragon ? 0.48 : 0.72),
           Z = g.z * (dragon ? 0.48 : 0.72)
         const distance =

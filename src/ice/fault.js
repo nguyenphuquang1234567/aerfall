@@ -15,6 +15,14 @@ function formation(small, kind) {
     indices = []
   const rand = rng(kind === 'crown' ? 51863 : kind === 'bank' ? 15527 : 80773)
   function spire(x, z, X, Y, Z, w, delay = 0) {
+    if (kind === 'lane') {
+      // Enlarge each prism about its own root. Keep the gap between the
+      // two seams and the length of the warning independent of its height.
+      Y *= 1.64
+      X *= 1.11
+      Z *= 1.36
+      w *= 1.51
+    }
     const n = small ? 6 : 8,
       seed = rand(),
       phase = TAU * rand()
@@ -49,8 +57,8 @@ function formation(small, kind) {
     ring(-0.22, 0.56, 0.02, 0, 0)
     ring(0.17, 0.84, 0.12, 0.03, 0)
     ring(0.54, 1, 0.11, -0.063, 1)
-    ring(0.76, 0.88, 0.087, 0.036, 2 + seed * 5)
-    ring(0.86, 0.73, 0.071, 0.19, 1 + seed)
+    ring(0.74, 0.93, 0.13, 0.065, 2 + seed * 5)
+    ring(0.85, 0.69, 0.089, 0.26, 1 + seed)
     ring(1, 0, 0, 0.28, 1)
   }
   // Measured tip positions in the fan at 8.75s, normalised by fan height.
@@ -98,6 +106,36 @@ function formation(small, kind) {
         )
       }
     }
+  } else if (kind === 'bank') {
+    // A split plume. Windward blades lean back into the blast while
+    // the leeward lip peels up along both sides of the frozen print.
+    for (const [x, z, dx, h, dz, r] of [
+      [-0.38, -0.88, -1.19, 4.26, -0.86, 0.63],
+      [0.16, -0.34, 0.74, 5.15, 0.69, 0.61],
+      [-0.65, 0.24, -1.65, 3.44, 0.42, 0.53],
+      [0.96, 0.22, 1.64, 3.64, 0.56, 0.45],
+      [0.53, 1.61, 0.28, 2.78, 1.78, 0.41],
+      [-0.47, -2.04, -0.26, 2.48, -1.56, 0.39],
+      [-0.12, 0.39, 0.08, 2.18, 1.35, 0.36],
+    ])
+      spire(x, z, dx, h, dz, r, 0.027 * Math.abs(z))
+    for (let j = 0; j < (small ? 48 : 94); j++) {
+      const angle = j * 2.39996,
+        R = 0.16 + 0.77 * rand() ** 0.64
+      const x = 2.47 * R * sin(angle),
+        z = 4.27 * R * cos(angle)
+      const k = 1.11 - 0.67 * R,
+        h = (1.15 + rand() ** 2 * 3.34) * k
+      spire(
+        x,
+        z,
+        x * (0.18 + 0.31 * rand()),
+        h,
+        z * (0.13 + 0.29 * rand()),
+        (0.18 + 0.34 * rand()) * k,
+        0.028 + 0.095 * R + 0.041 * rand(),
+      )
+    }
   } else {
     // Roots are distributed along the actual fault. Each kit of large and
     // small crystals splays mostly down its length, with a little cross-rake.
@@ -136,36 +174,34 @@ function formation(small, kind) {
         )
       }
     }
-    if (kind === 'lane') {
-      outcrop(-8.68, 0.51, -1, 1.92)
-      outcrop(-5.39, 1.03, 1, 1.17)
-      outcrop(-2.39, 0.42, -1, 1.75)
-      outcrop(0.06, 0.82, -1, 1.32)
-      outcrop(3.15, 0.53, 1, 2.09)
-      outcrop(5.82, 0.92, -1, 1.12)
-      outcrop(8.87, 0.44, 1, 1.86)
-      for (let j = 0; j < (small ? 71 : 149); j++) {
-        const sign = j % 2 ? 1 : -1,
-          z = rand() * 20.45 - 10.22
-        const h = 0.24 + rand() ** 2 * (0.45 + 0.54 * sin(z) ** 2)
-        spire(
-          (rand() - 0.5) * 1.68,
-          z,
-          sign * (0.1 + 0.45 * rand()),
-          h,
-          0.52 * (rand() - 0.44),
-          0.076 + rand() * 0.137,
-          rand() * 0.055,
-        )
-      }
-    } else outcrop(0, 1, 1, 0.12)
+    outcrop(-8.68, 0.51, -1, 1.92)
+    outcrop(-5.39, 1.03, 1, 1.17)
+    outcrop(-2.39, 0.42, -1, 1.75)
+    outcrop(0.06, 0.82, -1, 1.32)
+    outcrop(3.15, 0.53, 1, 2.09)
+    outcrop(5.82, 0.92, -1, 1.12)
+    outcrop(8.87, 0.44, 1, 1.86)
+    for (let j = 0; j < (small ? 71 : 149); j++) {
+      const sign = j % 2 ? 1 : -1,
+        z = rand() * 20.45 - 10.22
+      const h = 0.24 + rand() ** 2 * (0.45 + 0.54 * sin(z) ** 2)
+      spire(
+        (rand() - 0.5) * 1.68,
+        z,
+        sign * (0.1 + 0.45 * rand()),
+        h,
+        0.52 * (rand() - 0.44),
+        0.076 + rand() * 0.137,
+        rand() * 0.055,
+      )
+    }
   }
   for (let j = 0; j < (small ? 49 : 124); j++) {
     const a = j * 2.3999,
       d = rand() ** 0.6,
       r = 0.056 + 0.15 * rand()
-    const x = sin(a) * (kind === 'crown' ? 4.33 : 1.43),
-      z = cos(a) * 1.07
+    const x = sin(a) * (kind === 'crown' ? 4.33 : kind === 'bank' ? 2.92 : 1.43),
+      z = cos(a) * (kind === 'bank' ? 4.6 : 1.07)
     spire(
       x * d,
       kind === 'lane' ? rand() * 20 - 10 : z * d,
@@ -189,12 +225,24 @@ function formation(small, kind) {
   return geo
 }
 const grow = `
-  float local=elapsed-carve.z;
+  float local=elapsed-carve.z-.089*drift*origin.y;
   float lift=smoothstep(-.105,.244,local);
-  float decay=smoothstep(-.03,.39,elapsed-settle-.098*color.b);
+  float decay=smoothstep(-.03,.39,elapsed-settle-.098*color.b-.043*drift*origin.y);
   float rise=1.-pow(max(.0001,1.-lift),2.);
   float h=1.0-(1.0-rise)*1.35-1.25*decay;
   vec3 axis=vec3(origin.x,0.,origin.y);
+  #ifndef BREATH_ICE
+    // The player can run behind a tall foreground outcrop at the crossing.
+    // Leave a sight line between the camera and their feet. Use the root
+    // of each prism so all its facets keep their shape as it submerges.
+    vec2 root=(modelMatrix*vec4(axis,1.)).xz;
+    vec2 away=normalize(cameraPosition.xz-player.xz+vec2(.00001));
+    vec2 delta=root-player.xz;
+    float ahead=dot(delta,away);
+    float side=abs(dot(delta,vec2(away.y,-away.x)));
+    float block=smoothstep(.24,2.04,ahead)*(1.-smoothstep(1.28,3.04,side));
+    h-=.91*block*rise*(1.-decay);
+  #endif
   vec3 arm=p-axis;
   p.y-=origin.z*(1.-h);
   p.xz-=arm.xz*(1.-rise)*.72;
@@ -241,11 +289,40 @@ const facets = `
   float dust=smoothstep(.79,.98,bubbles.a)*smoothstep(.78,.92,strata.b);
   c+=snow*dust*(.45+.62*height);
   c+=vec3(.054,.35,.57)*exp(-wp.y*2.1)*(.6+flare);
-  // Most facets stay below the bloom knee, including overlapping spray.
-  c*=vec3(.28,.37,.48)*(.31+.6*facet+.25*internal);
-  c+=vec3(.044,.36,.61)*focus*pow(max(.0001,internal),3.)*(.35+seed);
-  c+=snow*cap*(.022+.19*facet);
+  // Internal cleavage planes catch light at different depths. The
+  // saturated sapphire behind them stays visible below the snow cap.
+  float plane=smoothstep(.19,.73,strata.b+.35*bubbles.g-.39*internal);
+  float glint=pow(max(.0001,1.-abs(mirror.x*.83+mirror.y*.46-.17-.16*bounce)),15.);
+  float shaft=pow(max(.0001,1.-abs(bounce*.48+height*.63-.43)),5.);
+  c*=vec3(.48,.59,.79)*(.25+.56*facet+.31*internal+.18*plane);
+  c+=vec3(.008,.117,.345)*(.37+.54*internal+.36*focus);
+  c+=vec3(.024,.31,.66)*focus*pow(max(.0001,internal),3.)*(.39+seed);
+  c+=vec3(.27,.67,.99)*(.24*shaft*plane+.13*glint+.25*seam*ray);
+  c+=snow*cap*(.075+.23*facet+.08*plane);
+  c+=snow*(.47*glint+.36*crack+.24*ray)*(.14+.59*height+.4*chip);
+  c+=snow*(.23+.71*dust)*smoothstep(.63,.97,bubbles.b)*smoothstep(.56,.94,strata.g);
   c+=snow*(.019+.09*chip)*pow(max(.0001,1.-strata.g),5.);
+  // Discontinuous triangular reflection patches below a clear outside cut.
+  vec2 cut=vec2(5.*band.x+1.18*height+seed*33., height*3.84-.61*band.x);
+  vec2 cell=floor(cut);
+  float face=h(cell+step(fract(cut).x,fract(cut).y)*vec2(.47,.84));
+  float split=abs(fract(cut.x)-fract(cut.y));
+  c*=mix(vec3(.31,.35,.48),vec3(.94,.94,.97),smoothstep(.05,.89,face+.24*facet));
+  c+=snow*(.17*exp(-split*44.)+.18*pow(max(.0001,face),7.))*(.38+.66*height);
+  c+=vec3(.14,.28,.53)*seam*smoothstep(.36,.99,bubbles.g);
+  #ifdef BREATH_ICE
+    c*=vec3(.74,.68,.83)*(.7+.33*facet);
+    c+=snow*(.19*chip+.12*crack+.12*glancing);
+  #else
+    // Let the queen show through the far wall, using the actor's actual
+    // depth so the opening follows her silhouette rather than the sky.
+    vec4 queen=viewMatrix*vec4(0.,1.08,0.,1.);
+    if(queen.z<-.1 && abs(depth+queen.z)<1.03){
+      vec2 q=(uv*2.-1.)*(-queen.z)/vec2(projectionMatrix[0][0],projectionMatrix[1][1]);
+      float cover=length((q-queen.xy)*vec2(1.,.53));
+      c=mix(c,texture2D(sceneMap,uv).rgb,.9*(1.-smoothstep(.54,1.04,cover)));
+    }
+  #endif
   if(band.w<.25)c+=vec3(.013,.028,.047)*(.35+.61*facet);
   if(band.z>.0){
     float d=band.z*1.59-bubbles.b*.55-height*.42;
@@ -256,17 +333,19 @@ const facets = `
 export function iceField(ctx, kind, n, label) {
   const geo = formation(ctx.pipe.touch, kind)
   const sets = Array.from({ length: n }, (_, i) => {
-    const elapsed = { value: 0 },
+    const drift = { value: 0 },
+      elapsed = { value: 0 },
       settle = { value: 0 }
     const mat = enamel(
       ctx,
-      { elapsed, settle },
-      'attribute vec4 origin; uniform float elapsed,settle;',
+      { elapsed, settle, drift },
+      'attribute vec4 origin; uniform float elapsed,settle,drift; uniform vec3 player;',
       grow,
       facets,
     )
+    if (kind !== 'lane') mat.defines = { BREATH_ICE: 1 }
     const mesh = exhibit(ctx, 'Polar night · ' + label + ' ' + i, geo, mat)
-    return { mesh, elapsed, settle }
+    return { mesh, elapsed, settle, drift }
   })
   let count = 0
   return {
@@ -274,13 +353,14 @@ export function iceField(ctx, kind, n, label) {
       count = 0
       for (const entry of sets) entry.mesh.visible = false
     },
-    plant(x, z, yaw, size, age, hold, side = 1) {
-      if (age < -0.26 || age > hold + 0.49) return
-      const { mesh, elapsed, settle } = sets[count++]
+    plant(x, z, yaw, size, age, hold, side = 1, width = size, depth = size, sweep = 0) {
+      if (age < (sweep ? -0.55 : -0.12) || age > hold + (sweep ? 0.67 : 0.49)) return
+      const { mesh, elapsed, settle, drift } = sets[count++]
       mesh.visible = true
       mesh.position.set(x, 0, z)
       mesh.rotation.y = yaw
-      mesh.scale.set(size * side, size, size)
+      mesh.scale.set(width * side, size, depth)
+      drift.value = sweep
       elapsed.value = age
       settle.value = hold
     },
@@ -341,7 +421,7 @@ export function tectonics(ctx) {
     for (const m of a.spots) {
       if (m.i < (a.clearedBeats || 0)) continue
       const d = a.t - m.time
-      lanes.plant(m.x, m.z, m.yaw, 1, d, m.i ? 0.53 : 0.24)
+      lanes.plant(m.x, m.z, m.yaw, 1, d, m.i ? 0.6 : 0.32)
       for (let k = -2; k <= 2; k++) {
         const b = k * 3.85
         powder(ctx, m.x + m.s * b, m.z + m.c * b, 1.73, d, 0.56 * budget, 91 + 541 * (k + 2), 0.81)

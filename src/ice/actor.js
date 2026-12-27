@@ -89,13 +89,24 @@ export function queen(scene, model, mask = false) {
         const salute = gate(t, 0.28, 1.13, 1.33, 2.39)
         const touch = gate(t, 1.19, 2.11, 2.38, 3.29)
         const turn = gate(t, 1.98, 3.14, 4.17, 5.31)
-        const order = gate(t, 5.02, 6.48, 12.32, 13.67)
-        const release = gate(t, 12.39, 13.77, 14.3, 15)
+        const order = gate(t, 5.02, 6.48, 20.34, 21.56)
+        const release = gate(t, 20.39, 21.54, 21.91, 22.4)
         L = 0.52 * salute + 0.87 * touch + 0.59 * turn + 0.7 * order - 0.17 * stroke + 0.6 * release
-        R = 0.64 * salute + 0.29 * touch + 0.4 * turn + 0.21 * order + 0.44 * release
+        R =
+          0.64 * salute +
+          0.29 * touch +
+          0.4 * turn +
+          0.21 * order +
+          0.44 * release +
+          0.48 * gate(t, 12.55, 13.64, 15.73, 16.32)
         A = 0.63 * touch + 0.74 * turn + 0.39 * order + 0.21 * stroke
         B = 0.29 * salute + 0.21 * touch + 0.06 * order
-        Y = 0.28 * salute + 0.2 * touch + 0.35 * turn - 0.27 * order
+        Y =
+          0.28 * salute +
+          0.2 * touch +
+          0.35 * turn -
+          0.27 * order +
+          0.42 * gate(t, 12.65, 13.65, 15.31, 16.47)
         H = 0.17 * salute + 0.18 * turn + 0.12 * order
         P = 0.11 * salute - 0.14 * turn - 0.083 * order + 0.154 * stroke
       } else if (id === 'needles') {
@@ -188,7 +199,7 @@ export function queen(scene, model, mask = false) {
       f.yaw +
       2 * PI * pirouette +
       (id === 'wyrm'
-        ? 0.71 * gate(t, 0.02, 2.92, 4.17, 5.29) + 0.44 * gate(t, 5.41, 6.42, 12.18, 13.52)
+        ? 0.71 * gate(t, 0.02, 2.92, 4.17, 5.29) + 0.44 * gate(t, 5.41, 6.42, 20.15, 21.36)
         : 0)
     root.position.y = hover + 0.57 * lift + 0.025 * (1 + sin(f.clock * 2.7)) * (hover + lift)
     root.visible = !cam.reverseAngle && fallen < 0.999

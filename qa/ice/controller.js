@@ -4,6 +4,9 @@ export function evade(g) {
     a = f.cast
   if (!a || f.cueing) return { x: 0, z: 0, stop: 0.24 }
   const markers = a.spots.filter((m) => m.i === a.fired)
+  // The longer sweeps can make a path toward the boss attractive even
+  // when that end of the mark is too far away to reach on foot.
+  const reach = a.id === 'wyrm' ? Math.max(0, (a.beats[a.fired] - a.t) * 5.3) : Infinity
   function danger(x, z) {
     const margin = 0.43
     return markers.some((m) => {
@@ -32,6 +35,7 @@ export function evade(g) {
       const clearance = Math.hypot(g.x + s * along, g.z + c * along)
       const blocked = clearance < 1.256 ? 6 : 0
       const cost =
+        2 * Math.max(0, d - reach) +
         blocked +
         d -
         0.058 * (s * g.vx + c * g.vz) +
