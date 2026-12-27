@@ -32,7 +32,7 @@ for (const mobile of [false, true]) {
       muted: qa.sfx.muted,
       bed: qa.sfx.ambience.loop,
     }))
-    assert.deepEqual(data.sound, { clips: 32, context: 'running', muted: false, bed: true })
+    assert.deepEqual(data.sound, { clips: 34, context: 'running', muted: false, bed: true })
     data.actor = await p.evaluate(() => {
       const { g, frame, scene, pipe } = qa,
         f = g.field,
@@ -58,9 +58,9 @@ for (const mobile of [false, true]) {
         rightHeel = joint('RightFoot')
       const lateral = (a, b) => {
         const x = root.matrixWorld.elements
-        return (a[12] - b[12]) * x[0] + (a[14] - b[14]) * x[2]
+        return (a[12] - b[12]) * x[0] + (a[13] - b[13]) * x[1] + (a[14] - b[14]) * x[2]
       }
-      const hover = { bloom: [1.4, 6.71], wyrm: [7.94, 20.63] }
+      const hover = { ballet: [0.59, 14.66], bloom: [1.4, 6.71], wyrm: [7.94, 20.63] }
       const moves = {}
       f.idle = 100
       f.yaw = 0
@@ -68,6 +68,8 @@ for (const mobile of [false, true]) {
         f.life = 18640
         f.conduct(g, id)
         let error = 0,
+          maxKneeGap = 0,
+          maxHeelLift = 0,
           delta = 0,
           frames = 0,
           fastest = ''
@@ -80,7 +82,21 @@ for (const mobile of [false, true]) {
           if (air && f.cast && f.cast.t >= air[0] && f.cast.t <= air[1]) {
             const knees = lateral(leftKnee, rightKnee)
             const heels = lateral(leftHeel, rightHeel)
-            if (!(knees > 0.11 && knees < 0.16 && heels > 0.06 && heels < 0.12))
+            const b = root.matrixWorld.elements
+            const lift = Math.abs(
+              (leftHeel[12] - rightHeel[12]) * b[4] +
+                (leftHeel[13] - rightHeel[13]) * b[5] +
+                (leftHeel[14] - rightHeel[14]) * b[6],
+            )
+            maxKneeGap = Math.max(maxKneeGap, knees)
+            maxHeelLift = Math.max(maxHeelLift, lift)
+            // During the two weight transfers the boots pass side by side.
+            // Measure in the tilted body frame, independent of world yaw.
+            const t = f.cast.t
+            const change = id === 'ballet' && ((t > 5.11 && t < 5.51) || (t > 8.8 && t < 9.15))
+            if (id === 'ballet' && t > 0.91 && t < 1.2 && lift < 0.29)
+              throw Error('lost the tucked leg during takeoff')
+            if (!(knees > 0.11 && knees < 0.16 && heels > 0.06 && heels < (change ? 0.18 : 0.12)))
               throw Error(`${id} at ${f.cast.t} knees ${knees}, heels ${heels}`)
           }
           for (const [i, b] of bones.entries()) {
@@ -95,12 +111,16 @@ for (const mobile of [false, true]) {
           }
         }
         moves[id] = { frames, maxDriftMM: error * 1000, maxDegreesPerFrame: delta, fastest }
+        if (hover[id]) {
+          if (maxHeelLift < 0.3) throw Error('missing knee fold in ' + id)
+          Object.assign(moves[id], { maxKneeGap, maxHeelLift })
+        }
       }
       return { bones: bones.length, moves }
     })
     assert.equal(data.actor.bones, 14)
     for (const name of ['ballet', 'wyrm'])
-      assert.ok(Math.abs(data.actor.moves[name].frames - (name === 'wyrm' ? 1344 : 720)) <= 1)
+      assert.ok(Math.abs(data.actor.moves[name].frames - (name === 'wyrm' ? 1344 : 993)) <= 1)
     for (const m of Object.values(data.actor.moves)) {
       assert.ok(m.maxDriftMM < 0.1, JSON.stringify(m))
       assert.ok(m.maxDegreesPerFrame < 6, JSON.stringify(m))
@@ -124,7 +144,12 @@ for (const mobile of [false, true]) {
       ['ballet', 1.31],
       ['ballet', 3.64],
       ['ballet', 5.93],
+      ['ballet', 6.99],
       ['ballet', 10.91],
+      ['ballet', 11.31],
+      ['ballet', 12.11],
+      ['ballet', 14.23],
+      ['ballet', 15.81],
       ['wyrm', 2.04],
       ['wyrm', 4.46],
       ['wyrm', 6.51],

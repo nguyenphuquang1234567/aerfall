@@ -9,13 +9,10 @@ try {
     const { g, frame, effects, cam } = qa,
       f = g.field
     const { sin, cos, hypot, max } = Math
-    const panes = effects.getObjectByName('Mirrorblade · gallery')
-    const swords = effects.getObjectByName('Mirrorblade · sabres')
-    const tails = effects.getObjectByName('Polar night · skate silks')
-    const skaters = [0, 1].map((i) => qa.scene.getObjectByName('Mirrorblade · skater ' + i))
-    const boots = skaters.map((skater, i) =>
-      skater.getObjectByName(i ? 'mixamorigLeftToeBase' : 'mixamorigRightToeBase'),
-    )
+    const choir = effects.getObjectByName('Rime · high choir')
+    const sword = effects.getObjectByName('Rime · judgment')
+    const ledges = effects.getObjectByName('Rime · stepping stones')
+    const walls = effects.getObjectByName('Rime · windows')
     const wyrm = effects.getObjectByName('Ice dragon · sovereign')
     const beam = effects.getObjectByName('Ice dragon · breath')
     const mist = effects.getObjectByName('Ice dragon · windblown powder')
@@ -68,42 +65,27 @@ try {
         }
         for (const [i, time] of a.beats.entries()) {
           if (id === 'ballet') {
-            // At the halfway point each supporting skate, silk and floor
-            // engraving must share the same world-space point.
             const mid = (a.tells[i] + time) * 0.5
             while (a.t < mid - 1e-7) step(Math.min(1 / 60, mid - a.t))
             frame(0)
             const marks = a.spots.filter((m) => m.i === i)
-            if (!panes.visible || panes.count !== 6 - i || !swords.visible) throw Error('mirror count')
-            if (tails.count !== marks.length) throw Error('wrong number of ribbons')
+            if (!choir.visible || wyrm.visible || marks.length !== (marks[0].sword ? 3 : 2))
+              throw Error('missing choir or marks')
+            const gl = choir.material.uniforms
             for (const [j, m] of marks.entries()) {
-              const l = (m.lo + m.hi) * 0.5
-              const u = l * l * m.bend
-              const gl = panes.material.uniforms
-              const track = gl.cuts.value[j],
-                axis = gl.warn.value[j]
+              const w = gl.warn.value[j],
+                b = gl.bounds.value[j],
+                cut = gl.cuts.value[j]
               worst = max(
                 worst,
                 hypot(
-                  track.z - l,
-                  track.x - m.bend,
-                  axis.x - m.x,
-                  axis.y - m.z,
-                  axis.z - m.c,
-                  axis.w - m.s,
-                ),
-              )
-              const v = tails.geometry.getAttribute('stroke')
-              worst = max(worst, Math.abs(v.getY(j) - l), Math.abs(v.getX(j) - m.bend))
-              check(tails, j, m.x, m.z)
-              if (m.hand === 2) continue
-              if (!skaters[m.hand].visible) throw Error('missing skater')
-              const foot = boots[m.hand].matrixWorld.elements
-              worst = max(
-                worst,
-                hypot(
-                  foot[12] + f.ox - (m.x + u * m.c + l * m.s),
-                  foot[14] + f.oz - (m.z - u * m.s + l * m.c),
+                  w.x - m.x,
+                  w.y - m.z,
+                  w.z - m.c,
+                  w.w - m.s,
+                  b.x - m.w,
+                  b.y - m.h,
+                  cut.x - (m.side || 0),
                 ),
               )
               matched++
@@ -126,7 +108,26 @@ try {
               matched++
             }
           } else if (id === 'ballet') {
-            if (!panes.visible || panes.count !== 6 - i || wyrm.visible) throw Error('incorrect mirrors')
+            if (i < 4) check(ledges, 0, f.ox, f.oz)
+            const m = group[0]
+            if (m.sword) {
+              if (!sword.visible || sword.position.y > 0) throw Error('sword failed to land')
+              const v = sword.matrixWorld.elements
+              worst = max(worst, hypot(v[12] + f.ox - m.x, v[14] + f.oz - m.z))
+              matched++
+            } else {
+              step(0.1)
+              frame(0)
+              if (!walls.visible || !walls.count) throw Error('missing lancets')
+              const v = walls.instanceMatrix.array
+              for (let j = 0; j < walls.count; j++) {
+                const x = v[16 * j + 12],
+                  z = v[16 * j + 14]
+                const dist = Math.abs(x * m.c - z * m.s - m.center)
+                worst = max(worst, Math.abs(dist - m.half - 0.31))
+                matched++
+              }
+            }
           } else {
             const bones = wyrm.material.uniforms.spine.value
             if (!wyrm.visible || !beam.visible || !bones.every((b) => b.elements.every(Number.isFinite)))
@@ -190,7 +191,7 @@ try {
         while (f.cast) step(1 / 60)
         frame(0)
         if (
-          [panes, swords, tails, ...skaters, wyrm, beam, mist, crown, ...banks, ...faults].some(
+          [choir, sword, ledges, walls, wyrm, beam, mist, crown, ...banks, ...faults].some(
             (o) => o.visible,
           )
         )

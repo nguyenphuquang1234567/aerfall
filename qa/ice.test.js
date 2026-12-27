@@ -154,29 +154,44 @@ test('The second volley predicts escape once, then stops tracking', () => {
     assert.equal(m.yaw, course)
   }
 })
-test('Mirrorblade replays both cuts backwards before one triple hit', () => {
+test('Cathedral seals both sides of each aisle and rotates six spokes around one locked point', () => {
   const g = fight(),
     f = g.field
   f.conduct(g, 'ballet')
   const a = f.cast
-  assert.equal(a.length, 12)
-  while (a.marked < 6) g.tick(1 / 60)
-  for (const i of [3, 4]) {
-    const copy = a.spots.find((m) => m.i === i && m.reverse),
-      p = a.spots[6 - i]
-    for (const k of ['x', 'z', 'yaw', 'bend', 'hand']) assert.equal(p[k], copy[k])
-    for (const off of [-6, 6]) {
-      const u = p.bend * off * off
-      assert.ok(inside(copy, p.x + p.c * u + p.s * off, p.z - p.s * u + p.c * off))
+  assert.equal(a.length, 16.55)
+  while (a.marked < 7) g.tick(1 / 60)
+  for (const i of [0, 1, 2, 3, 6]) {
+    const pair = a.spots.filter((m) => m.i === i)
+    assert.equal(pair.length, 2)
+    const { c, s, center, half } = pair[0]
+    for (const side of [-1, 1])
+      for (const delta of [-0.02, 0.02]) {
+        const u = center + side * (half + delta)
+        assert.equal(threatened(a, i, u * c, -u * s), delta > 0)
+      }
+  }
+  const first = a.spots.filter((m) => m.i === 4),
+    second = a.spots.filter((m) => m.i === 5)
+  assert.equal(first.length, 3)
+  assert.equal(second.length, 3)
+  for (const [j, m] of first.entries()) {
+    const n = second[j]
+    assert.deepEqual([m.x, m.z], [n.x, n.z])
+    assert.ok(Math.abs(n.yaw - m.yaw - Math.PI / 6) < 1e-8)
+    for (const d of [-5, 5]) {
+      const x = m.x + d * n.s,
+        z = m.z + d * n.c
+      assert.equal(threatened(a, 4, x, z), false)
+      assert.equal(threatened(a, 5, x, z), true)
     }
   }
-  assert.equal(a.spots.filter((m) => m.i === 5).length, 3)
 })
 test('Repeat casts never introduce an ultimate before its own health gate', () => {
   const g = fight(),
     f = g.field
-  assert.equal(iceMoves.ballet.name, 'Mirrorblade Ballet')
-  assert.deepEqual(iceMoves.ballet.beats, [3.48, 5.21, 6.45, 8.22, 9.34, 10.78])
+  assert.equal(iceMoves.ballet.name, 'Cathedral of Rime')
+  assert.deepEqual(iceMoves.ballet.beats, [6.84, 7.97, 8.97, 9.95, 11.9, 13.01, 14.12])
   for (const phase of [2, 3]) {
     f.phase = phase
     f.index = 8

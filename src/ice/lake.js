@@ -1,6 +1,5 @@
 import * as T from 'three'
 import { rng, TAU } from '../mesh'
-import { direction, skateAt } from './track'
 import { rim } from '../rift/duel'
 const { sin, cos, pow } = Math
 // One tile of periodic, cellular pressure cracks. Red measures the distance to a
@@ -96,6 +95,7 @@ export function lake(scene, touch) {
     imprint: { value: Array.from({ length: 3 }, () => new T.Vector4()) },
     imprintCut: { value: Array.from({ length: 3 }, () => new T.Vector4()) },
     dragon: { value: new T.Vector4() },
+    spire: { value: new T.Vector4() },
     palms: { value: new T.Vector4() },
     origin: { value: new T.Vector2() },
     haunch: { value: new T.Vector4() },
@@ -120,9 +120,42 @@ export function lake(scene, touch) {
   const dome = layer(
     new T.SphereGeometry(137, 40, 22),
     `
+ uniform vec4 spire;
  void main(){
   vec3 d=normalize(local),m=normalize(vec3(.48,.29,-1.));
   vec3 c=sky(d);
+  if(spire.x>1.73 && spire.x<15.51){
+    // The sky splits open behind the rose. Direction-space faults stay
+    // anchored to the building when the camera dollies through the nave.
+    float t=spire.x;
+    vec2 axis=spire.yz;
+    float z=dot(-axis,d.xz);
+    vec2 p=vec2(dot(d.xz,vec2(axis.y,-axis.x)),d.y*.81-.586*z);
+    float r=length(p);
+    float onset=smoothstep(1.78,2.35,t)*(1.-smoothstep(4.09,5.31,t));
+    float open=smoothstep(2.21,3.18,t)*(1.-smoothstep(14.17,15.45,t));
+    float veil=cloud(p*5.+vec2(.0,-t*.17));
+    float behind=smoothstep(.16,.38,z);
+    vec3 halo=vec3(.37,.59,1.06)*behind;
+    c+=halo*(.11+.51*veil)*open*exp(-1.33*r);
+    if(onset>0. && z>.04){
+      float k=1.-smoothstep(.0,.24,r-(t-2.12)*1.81);
+      float phase=atan(p.y,p.x+.00001)*2.86479;
+      float sector=floor(phase);
+      float width=max(.0011,fwidth(r)*.75);
+      float wiggle=.18*(abs(fract(r*4.5)-.5)-.25)+.12*(abs(fract(r*13.4)-.5)-.25);
+      float a=fract(phase)-.13-.74*h(vec2(sector,1.))+wiggle;
+      float b=abs(fract(r*2.9+.32*h(vec2(sector,2.))-.48*a)-.5);
+      float branch=min(abs(b-.27*abs(a))+.012*smoothstep(.27,.46,abs(a)),b+.004);
+      float g=min(abs(a)*max(.05,r)*.27,branch*.21+.00067);
+      float crack=exp(-g/width)+.22*exp(-g*72.);
+      float shard=h(vec2(sector,floor(r*2.9+.32*h(vec2(sector,2.))-.48*a)));
+      float front=exp(-sq((t-2.33-r*.24)*6.));
+      c+=halo*onset*(k*(crack*(1.12+1.53*front)+shard*.21)+
+            exp(-r*6.)*(1.37+1.33*front)+.34*front*(.14+veil));
+    }
+  }
+  c*=1.-.67*smoothstep(9.78,10.88,spire.x)*(1.-smoothstep(11.83,12.44,spire.x));
   vec2 star=d.xy/(.35+abs(d.z))*174.;
   float l=h(floor(star)),r=length(fract(star)-.5);
   c+=(.45+.55*sq(sin(hour+733.*l)))*smoothstep(.97,1.,l)*exp(-r*16.)*vec3(2.,3.,4.);
@@ -289,24 +322,22 @@ export function lake(scene, touch) {
    }
  }
  if(mode==4. && r<13.5){
-   // The old stroke fractures before the next red footprint is painted.
    for(int i=0;i<3;i++){
      vec4 a=imprintCut[i], b=imprint[i];
      if(a.z<=0.||a.z>=1.)continue;
      vec2 q=mat2(b.z,b.w,-b.w,b.z)*(p-b.xy);
-     q.x-=a.x*q.y*q.y;
-     float age=a.z, hold=1.-smoothstep(.34,.93,age);
-     float dx=abs(q.x+.13*(grain.g-.5)+.11*(tex.b-.5));
-     float farSide=1.-smoothstep(10.05,10.51,abs(q.y));
-     float ridge=abs(fract(q.y*.78-.54*dx+.07*tex.g)-.5);
-     float spur=exp(-ridge*41.)*exp(-dx*.83);
-     float tip=exp(-dx*13.);
-     float mask=exp(-dx*1.47)*(1.+seam+line)*hold*farSide;
-     vec3 tint=a.y<.5?vec3(.037,.74,1.46):a.y<1.5?vec3(.43,.23,1.61):vec3(.71,1.01,1.64);
-     float kick=exp(-age*8.5);
-     vec3 ice=vec3(.005,.008,.067)+tint*(.26*grain.b+.44*line+.32*spur+.13*seam+.31*kick);
-     c=mix(c,ice,clamp(mask,0.,1.));
-     c+=tint*(.38+1.78*kick)*(tip+.62*spur+.34*seam)*mask;
+     bool aisle=abs(a.w)>.5;
+     float edge=aisle?q.x*a.w+a.x:a.x-abs(q.x);
+     float age=a.z;
+     float life=1.-smoothstep(.17,.83,age);
+     float wave=aisle?age-edge*.019:age-abs(q.y)*.009;
+     float core=aisle?edge-.54:fracture(q*.83);
+     float spur=abs(fract(q.y*.64-.58*abs(core)+.14*grain.b)-.5);
+     float frostLine=exp(-abs(core)*6.)+.81*exp(-spur*19.)*exp(-abs(core));
+     float kick=exp(-max(.0,wave)*8.)*smoothstep(-.12,.012,wave);
+     float ice=smoothstep(-.04,.04,edge)*life;
+     c=mix(c,vec3(.015,.052,.26)+vec3(.21,.44,.87)*(.59*grain.b+.52*line+.31*seam),ice);
+     c+=vec3(.37,.82,1.68)*ice*(.51+2.17*kick)*(frostLine+.46*seam+.23*line+.27*tex.b);
    }
  }
  if(mode==2. && r<13.5){
@@ -380,7 +411,6 @@ export function lake(scene, touch) {
    if(b.z<=0.||r>13.5)continue;
    vec2 rel=mat2(w.z,w.w,-w.w,w.z)*(p-w.xy);
    vec4 cut=cuts[i];
-   if(mode==4.)rel.x-=cut.x*rel.y*rel.y;
    vec2 q=rel/b.xy;
    float dist=abs(b.w)>.5?max(abs(q.x),abs(q.y)):length(q);
    float aa=max(.003,fwidth(dist));
@@ -388,21 +418,23 @@ export function lake(scene, touch) {
    float fill=smoothstep(.04,.25,b.z-fog*.26-(1.-dist)*.57);
    float rim=exp(-abs(dist-1.)*34.);
    if(mode==4.){
-     // The stroke and both boot scores are drawn into the lake itself.
-     // They grow only over the length already traversed by this double.
-     float across=abs(rel.x), k=cut.w*(cut.z-rel.y);
-     float traced=smoothstep(-.04,.18,k);
-     float track=abs(across-(.077+.14*sq(sin(1.08*rel.y))));
-     float thread=exp(-track*33.)*traced;
-     float cutEdge=exp(-abs(across-b.x+.13)*48.);
+     bool aisle=abs(cut.x)>.5;
+     float edge=aisle?rel.x*cut.x+b.x:b.x-abs(rel.x);
      float etch=pow(max(.0001,1.-splinter),5.)+.55*seam;
-     float motif=exp(-abs(abs(fract(rel.y*.67)-.5)-(.98-abs(q.x))*1.55)*40.);
-     vec3 warning=mix(vec3(.115,.002,.037),vec3(.51,.009,.067),.22+.44*fill+.21*tex.b);
-     warning+=vec3(.93,.097,.068)*(.31*etch+.14*motif+.26*cutEdge+.14*traced);
-     c=mix(c,warning,.84*mask);
-     c+=vec3(1.56,.34,.12)*rim*(.64+.31*fill);
-     vec3 blade=cut.y<.5?vec3(.028,1.29,1.91):cut.y<1.5?vec3(1.09,.38,2.):vec3(.91,1.52,2.);
-     c+=blade*(thread+exp(-abs(k)*2.3-across*3.6)*1.34)*mask;
+     float ridge=abs(fract(rel.y*.32)-.5);
+     float fillet=abs(ridge-.39+.26*abs(edge-.23));
+     float branch=abs(fract(rel.y*.78-.66*abs(rel.x)+.07*tex.g)-.5);
+     float motif=aisle?exp(-fillet*39.):exp(-abs(fracture(rel))*14.)+.27*exp(-branch*29.);
+     float pressure=smoothstep(.22,.98,b.z);
+     vec3 warning=mix(vec3(.157,.002,.035),vec3(.57,.011,.046),.21+.48*pressure+.24*tex.b);
+     warning+=vec3(.93,.097,.068)*(.32*etch+.48*motif+.18*exp(-edge*edge*3.));
+     c=mix(c,warning,.85*mask);
+     c+=vec3(1.56,.34,.12)*exp(-abs(edge)*23.)*(.57+.36*pressure);
+     if(aisle){
+       float silver=exp(-abs(edge+.14)*36.)+.4*exp(-abs(edge+.23)*44.);
+       float channel=smoothstep(-cut.z*2.,-cut.z,edge)*(1.-smoothstep(-.085,-.01,edge));
+       c+=vec3(.36,.81,1.31)*(silver+.28*channel*(.21+.41*grain.b+line+seam));
+     }
      continue;
    }
    if(mode==2.){
@@ -509,6 +541,8 @@ export function lake(scene, touch) {
               : a?.id === 'bloom'
                 ? 5
                 : 0
+    if (u.mode.value === 4) u.spire.value.set(a.t, a.s, a.c, 0)
+    else u.spire.value.setScalar(0)
     u.palms.value.setScalar(0)
     u.faultAge.value.setScalar(0)
     for (const cut of u.imprintCut.value) cut.z = 0
@@ -526,9 +560,10 @@ export function lake(scene, touch) {
           u.faults.value[index].set(m.x, m.z, m.c, m.s)
           u.faultAge.value.setComponent(index, a.t - m.time)
         }
-        if (m.bend && a.t >= m.time && a.t - m.time < 1) {
-          u.imprint.value[m.hand].set(m.x, m.z, m.c, m.s)
-          u.imprintCut.value[m.hand].set(m.bend, m.hand, a.t - m.time, 0)
+        if (a.id === 'ballet' && a.t >= m.time && a.t - m.time < 1) {
+          const slot = m.sword ? m.axis : m.side === -1 ? 0 : 1
+          u.imprint.value[slot].set(m.x, m.z, m.c, m.s)
+          u.imprintCut.value[slot].set(m.w, m.h, a.t - m.time, m.side || 0)
         }
         const dragonIce =
           a.id === 'wyrm' && a.t >= m.time - (m.sweep ? 0.48 : 0.13) && a.t < m.time + 1.58
@@ -540,7 +575,7 @@ export function lake(scene, touch) {
         const age = (a.t - m.start) / (m.time - m.start)
         if ((a.t >= m.time && !(f.freezing && m.i === a.fired - 1)) || j >= 3) continue
         if (a.id === 'wyrm') u.cuts.value[j].set(m.sweep || 0, a.t - m.time, 0, 0)
-        if (m.bend) u.cuts.value[j].set(m.bend, m.hand, skateAt(m, a.t), direction(m))
+        if (a.id === 'ballet') u.cuts.value[j].set(m.side || 0, m.center || 0, m.half || 0, a.t - m.time)
         u.warn.value[j].set(m.x, m.z, m.c, m.s)
         u.bounds.value[j++].set(m.w, m.h, 0.005 + age, m.box ? 1 : 0)
       }

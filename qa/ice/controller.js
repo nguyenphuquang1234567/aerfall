@@ -7,14 +7,14 @@ export function evade(g) {
   const markers = a.spots.filter((m) => m.i === beat)
   // The longer sweeps can make a path toward the boss attractive even
   // when that end of the mark is too far away to reach on foot.
-  const reach = ['wyrm', 'maw', 'bloom'].includes(a.id)
+  const reach = ['wyrm', 'maw', 'bloom', 'ballet'].includes(a.id)
     ? Math.max(0, (a.beats[beat] + (f.freezing ? a.finalHold : 0) - a.t) * 5.3)
     : Infinity
   function danger(x, z) {
     const margin = 0.43
     return markers.some((m) => {
       const y = (x - m.x) * m.s + (z - m.z) * m.c
-      const u = ((x - m.x) * m.c - (z - m.z) * m.s - (m.bend || 0) * y * y) / (m.w + margin)
+      const u = ((x - m.x) * m.c - (z - m.z) * m.s) / (m.w + margin)
       const v = y / (m.h + margin)
       return m.box ? Math.max(Math.abs(u), Math.abs(v)) <= 1 : u * u + v * v <= 1
     })

@@ -50,7 +50,7 @@ for (const dt of frames) {
 for (const { name, start, length } of takes) {
   const shots = []
   const n =
-    name === 'wyrm' ? 50 : name === 'ballet' ? 30 : name === 'bloom' ? 25 : name === 'maw' ? 20 : 15
+    name === 'wyrm' ? 50 : name === 'ballet' ? 45 : name === 'bloom' ? 25 : name === 'maw' ? 20 : 15
   for (let j = 0; j < n; j++) {
     const frame = times.findIndex((t) => t >= start + ((j + 0.25) * length) / n)
     shots.push({
@@ -137,3 +137,4 @@ assemble(
   'Reprise',
   ['calve', 'ballet', 'wyrm', 'maw'].map((name) => parts[keys.indexOf(name)]),
 )
+assemble('cathedral.txt', 'Cathedral', [parts[keys.indexOf('ballet')]])

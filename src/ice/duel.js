@@ -1,10 +1,10 @@
 import { BossRift, Theatre, rim } from '../rift/duel.js'
-import { traceCut } from './track.js'
+import { traverse, advance, release, plunge, collapse, recovery } from './ascent.js'
 import { smooth, turn } from '../combat.js'
 
 const { sin, cos, atan2, abs, hypot, max, min } = Math
 export const iceClips =
-  'field needles strike snap maw bloom petal calve grip dust porcelain pinion glide skate pirouette scythe mirror flurry cutglass ruin dragon crown riven fingers inward clasp splinter snowseal salvo hail impale squall'
+  'field needles strike snap maw bloom petal calve grip dust porcelain pinion mirror icevault toll casement judgment ascend sunder flurry cutglass ruin dragon crown riven fingers inward clasp splinter snowseal salvo hail impale squall'
     .split(' ')
     .map((k) => 'iq_' + k)
 const cue = (g, k, volume, rate = 1, pan = 0) => g.emit('cue', ['iq_' + k, volume, rate, pan])
@@ -84,35 +84,45 @@ export const iceMoves = {
       [1.09, 'crown', 0.79],
     ],
   },
+  // Keep the first ultimate's internal replay slot.
   ballet: {
-    name: 'Mirrorblade Ballet',
+    name: 'Cathedral of Rime',
     ultimate: true,
-    cue: 'Dodge the skate cuts',
-    tells: [2.06, 3.51, 5.24, 6.48, 8.25, 9.37],
-    beats: [3.48, 5.21, 6.45, 8.22, 9.34, 10.78],
-    length: 12,
-    power: [1630, 1590, 1980, 1810, 1880, 2860],
-    forces: [0.43, 0.5, 0.68, 0.52, 0.64, 0.98],
+    cue: 'Find the silver aisle',
+    tells: [release, 6.91, 8.03, 9.03, 10.47, 11.98, 13.08],
+    beats: [6.84, 7.97, 8.97, 9.95, plunge, 13.01, collapse],
+    length: recovery,
+    finalHold: 0.34,
+    power: [1670, 1780, 1840, 2120, 3640, 2390, 3160],
+    forces: [0.41, 0.47, 0.54, 0.61, 1, 0.79, 0.95],
     cast: 'porcelain',
-    hit: ['scythe', 'cutglass', 'mirror', 'scythe', 'cutglass', 'mirror'],
+    hit: ['casement', 'casement', 'casement', 'casement', 'judgment', 'sunder', 'sunder'],
+    rates: [0.9, 1.08, 1.16, 0.78, 0.95, 1.21, 0.83],
     sounds: [
-      [0.61, 'pinion', 0.77],
-      [1.42, 'porcelain', 0.52, 1.42],
-      [2.18, 'glide', 0.52, 0.9, -0.65],
-      [2.73, 'flurry', 0.44, 0.86, -0.26],
-      [3.75, 'glide', 0.56, 1.03, 0.65],
-      [4.53, 'skate', 0.4, 1.24, 0.45],
-      [5.18, 'pirouette', 0.34, 1.02],
-      [6.08, 'skate', 0.57, 1.29],
-      [6.71, 'glide', 0.49, 1.1, 0.53],
-      [7.27, 'flurry', 0.41, 1.17, 0.28],
-      [8.4, 'glide', 0.56, 1.36, -0.53],
-      [8.84, 'skate', 0.36, 1.41, -0.2],
-      [9.43, 'pinion', 0.63, 1.42],
-      [9.52, 'pirouette', 0.35, 1.22],
-      [10.18, 'flurry', 0.5, 0.78],
-      [10.81, 'calve', 0.49, 1.32],
-      [11.13, 'porcelain', 0.58, 0.89],
+      [0.39, 'ascend', 0.53, 1.29],
+      [1.58, 'impale', 0.41, 1.34],
+      [1.72, 'ascend', 0.7, 0.88],
+      [2.22, 'sunder', 0.61, 1.29],
+      [2.65, 'icevault', 0.76],
+      [3.56, 'toll', 0.52, 0.8],
+      [4.28, 'ascend', 0.57, 1.2, 0.31],
+      [5.23, 'cutglass', 0.4, 1.15, 0.45],
+      [5.55, 'toll', 0.41, 1.08, -0.24],
+      [6.01, 'salvo', 0.4, 0.87, -0.48],
+      [6.91, 'toll', 0.37, 1.18, 0.41],
+      [7.21, 'ascend', 0.43, 1.44, 0.53],
+      [8.03, 'toll', 0.37, 1.25, -0.41],
+      [8.27, 'salvo', 0.43, 1.05, -0.53],
+      [9.03, 'toll', 0.39, 1.44, 0.47],
+      [9.21, 'ascend', 0.48, 1.51, 0.55],
+      [10.09, 'icevault', 0.47, 1.63],
+      [10.47, 'toll', 0.67, 0.74],
+      [11.45, 'inward', 0.81, 0.87],
+      [12.21, 'splinter', 0.62, 0.8],
+      [13.46, 'inward', 0.68, 0.61],
+      [14.24, 'splinter', 0.76, 0.78],
+      [14.66, 'impale', 0.46, 0.79],
+      [15.39, 'toll', 0.29, 1.65],
     ],
   },
   wyrm: {
@@ -152,9 +162,9 @@ export function inside(p, x, z) {
   const dx = x - p.x,
     dz = z - p.z
   const along = dx * p.s + dz * p.c
-  const u = (dx * p.c - dz * p.s - (p.bend || 0) * along * along) / p.w,
+  const u = (dx * p.c - dz * p.s) / p.w,
     v = along / p.h
-  if ((p.range || p.breath || p.bend) && hypot(x, z) > rim + 1e-6) return false
+  if ((p.range || p.breath) && hypot(x, z) > rim + 1e-6) return false
   return p.box ? max(abs(u), abs(v)) <= 1 : u * u + v * v <= 1
 }
 export function threatened(a, i, x, z) {
@@ -250,30 +260,45 @@ function mark(g, a, i) {
     if (i) area(x, z, 1.88, 10.4, true, bearing + Math.PI * 0.5)
   }
   if (id === 'ballet') {
-    // A pair of skaters cross, then return over the same grooves in reverse
-    // order. The final cut catches a player who camped between the two.
-    function stroke(angle, bend, hand, width) {
-      area(x, z, width, 10.4, true, angle)
-      traceCut(a.spots.at(-1), bend, hand)
-    }
-    const bias = a.serial % 2 ? 1 : -1
-    if (i === 0) stroke(a.yaw + 1.14 * bias, 0.055 * bias, 0, 1.83)
-    if (i === 1) {
-      // An arc tangent to a running player's path counters constant circling.
-      const turnIn = sin(atan2(-x, -z) - dir) >= 0 ? 1 : -1
-      const hook = turnIn * min(0.12, 0.68 / max(4, hypot(x, z)))
-      stroke(speed > 1 ? dir : a.yaw - 1.13 * bias, speed > 1 ? hook : -0.06 * bias, 1, 1.88)
-    }
-    if (i === 2 || i === 5) {
-      const aim = (speed > 0.2 ? dir : yaw) + 0.38 * bias
-      stroke(aim, 0.063, 0, i === 2 ? 1.78 : 2.14)
-      stroke(aim + 1.52, -0.062, 1, i === 2 ? 1.78 : 2.14)
-      if (i === 5) stroke(aim - 0.74, 0.036, 2, 1.97)
-    }
-    if (i === 3 || i === 4) {
-      const p = a.spots[6 - i]
-      a.spots.push({ ...p, i, start: a.tells[i], time: a.beats[i], reverse: true })
-      stroke((speed > 0.2 ? dir : yaw) + 0.34 * bias, -p.bend, 1 - p.hand, 1.57)
+    if (i === 4 || i === 5) {
+      // The sword pins one point in the lake. A half-sector shift makes the
+      // six clear wedges from the first fracture unsafe on the next pulse.
+      const sword = a.spots.find((p) => p.sword)
+      const angle = sword ? sword.yaw + Math.PI / 6 : dir + 0.19
+      const lead = speed > 1 ? 1.38 : 0
+      const X = x + lead * sin(dir),
+        Z = z + lead * cos(dir)
+      const k = min(1, 12.34 / max(0.001, hypot(X, Z)))
+      for (let j = 0; j < 3; j++) {
+        area(
+          sword?.x ?? X * k,
+          sword?.z ?? Z * k,
+          i === 4 ? 1.64 : 1.41,
+          27,
+          true,
+          angle + (j * Math.PI) / 3,
+        )
+        Object.assign(a.spots.at(-1), { sword: true, axis: j })
+      }
+    } else {
+      // Close the entire lake except one traversable aisle. Choose a point
+      // in reach of the player, turning the safe route inwards near the rim.
+      const bias = a.serial % 2 ? 1 : -1
+      let angle = a.yaw + bias * [0.04, 1.15, -0.28, -1.23, 0, 0, 0.64][i]
+      const radius = hypot(x, z)
+      const sign = (i % 2 ? -1 : 1) * bias
+      if (radius > 10.1 && abs(x * cos(angle) - z * sin(angle)) < radius * 0.49)
+        angle = atan2(-z, x) + sign * 0.73
+      const pos = x * cos(angle) - z * sin(angle)
+      const toward = radius > 9.75 || abs(pos) > 6.75 ? -Math.sign(pos) : sign
+      const half = [1.54, 1.39, 1.28, 1.17, 0, 0, 1.32][i]
+      const center = pos + toward * [3.86, 3.61, 3.39, 3.22, 0, 0, 3.48][i]
+      for (const side of [-1, 1]) {
+        const width = (rim - side * center - half) * 0.5
+        const q = center + side * (half + width)
+        area(q * cos(angle), -q * sin(angle), width, rim, true, angle)
+        Object.assign(a.spots.at(-1), { side, center, half })
+      }
     }
   }
   if (id === 'wyrm') {
@@ -332,12 +357,13 @@ export class IceCourt extends Theatre {
   ]
   // A suspended queen must not push someone back into a locked breath.
   get airborne() {
+    if (this.cast?.id === 'ballet') return this.cast.t >= 0.56 && this.cast.t < 14.61
     return this.cast?.id === 'wyrm' && this.cast.t >= 7.8 && this.cast.t < 21.61
   }
   get cueing() {
     return !!this.cast?.ultimate && this.cast.t < this.cast.tells[0]
   }
-  // The final breath is still freezing all three sites after the first
+  // The final breath and the last aisle remain active after the first
   // contact. Time the exit prompt, floor boundary and collision together.
   get freezing() {
     const a = this.cast
@@ -346,11 +372,13 @@ export class IceCourt extends Theatre {
   get shelter() {
     const a = this.cast
     if (this.freezing) return !threatened(a, a.fired - 1, this.x, this.z)
-    return a?.id === 'wyrm' && a.marked > a.fired && !threatened(a, a.fired, this.x, this.z)
+    return !!a?.ultimate && a.marked > a.fired && !threatened(a, a.fired, this.x, this.z)
   }
   get hint() {
     const a = this.cast
     if (!a) return
+    if (this.freezing && a.id === 'ballet')
+      return this.shelter ? 'Hold the aisle' : 'Get inside the aisle'
     if (this.freezing) return this.shelter ? 'Hold until the ice breaks' : 'Clear the erupting ice'
     if (a.fired === a.beats.length) return 'Counterattack'
     if (a.id === 'needles' && a.fired) return 'Cut back between volleys'
@@ -359,15 +387,20 @@ export class IceCourt extends Theatre {
     if (a.id === 'calve' && a.fired) return 'Escape the crossing'
     if (a.id === 'bloom' && a.fired)
       return a.fired === 6 ? 'Escape the crossfire' : 'Switch sides between volleys'
-    if (a.id === 'ballet')
+    if (a.id === 'ballet') {
+      if (a.fired === 4 && a.marked === 4) return 'Bait the greatsword'
+      if (this.shelter)
+        return a.fired === 4 || a.fired === 5 ? 'Stay between cracks' : 'Hold the silver aisle'
       return [
-        'Leave the curved cut',
-        'Watch the opposite blade',
-        'Slip between both skaters',
-        'They retrace the ice',
-        'Watch the return cut',
-        'Escape the triple cut',
+        'Find the silver aisle',
+        'Change aisle',
+        'Cross to the gap',
+        'Last narrow gap',
+        'Clear the six cracks',
+        'Move one wedge over',
+        'Reach the final aisle',
       ][a.fired]
+    }
     if (a.id === 'wyrm')
       return this.shelter
         ? 'Hold on clear ice'
@@ -485,6 +518,11 @@ export class IceCourt extends Theatre {
     }
     const before = a.t
     a.t += dt
+    if (a.id === 'ballet' && a.t >= 1.7 && before < 11.58) {
+      const u = traverse(a.t),
+        v = advance(a.t)
+      this.move(g, a.x + a.c * u + a.s * v, a.z - a.s * u + a.c * v)
+    }
     if (a.id === 'wyrm' && a.t >= 7.8) {
       // Her feet, lock-on point and hurtbox travel together. The dragon
       // flies in the original cast frame, independently of her command arc.

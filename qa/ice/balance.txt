@@ -2,5 +2,5 @@ needles still=3 dash=3 strafe=2 circle=2 read=0 0.15s=0 0.25s=0 0.35s=0
 maw still=3 dash=1 strafe=2 circle=2 read=0 0.15s=0 0.25s=0 0.35s=0
 bloom still=7 dash=3 strafe=6 circle=6 read=0 0.15s=0 0.25s=0 0.35s=2
 calve still=2 dash=1 strafe=1 circle=0 read=0 0.15s=0 0.25s=0 0.35s=0
-ballet still=6 dash=1 strafe=6 circle=1 read=0 0.15s=0 0.25s=0 0.35s=0
+ballet still=7 dash=4 strafe=7 circle=6 read=0 0.15s=0 0.25s=0 0.35s=0
 wyrm still=8 dash=5 strafe=7 circle=7 read=0 0.15s=0 0.25s=0 0.35s=0

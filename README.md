@@ -36,9 +36,9 @@ For local development, run `npm run dev -- --port 5286` and open [Training](http
 
 ## Boss Rift · Ice Queen
 
-[Play offline](Aerfall-Ice-Queen.html) · [Continental Divide and the ice dragon](Aerfall-Ice-Queen-Divide-and-Dragon.mp4) · [Both ultimates](Aerfall-Ice-Queen-Ultimates.mp4) · [All six attacks](Aerfall-Ice-Queen-Six.mp4) · [Timings and checks](qa/ice/README.md)
+[Play offline](Aerfall-Ice-Queen.html) · [Cathedral of Rime](Aerfall-Ice-Queen-Cathedral.mp4) · [Continental Divide and the ice dragon](Aerfall-Ice-Queen-Divide-and-Dragon.mp4) · [Both ultimates](Aerfall-Ice-Queen-Ultimates.mp4) · [All six attacks](Aerfall-Ice-Queen-Six.mp4) · [Timings and checks](qa/ice/README.md)
 
-On **Normal**, step diagonally through the second **Continental Divide** warning. At 68% HP, two reflections carve the lake in **Mirrorblade Ballet**. Watch for their return cuts. At 34%, **Crown of the Ice Dragon** begins. Draw the first three breaths to one side. Cross the two long sweeps along their short axes, then watch the previous two landing sites during the final blast.
+On **Normal**, step diagonally through the second **Continental Divide** warning. At 68% HP, **Cathedral of Rime** seals the lake in four narrowing aisles. Move between the six sword fractures, switch gaps when they rotate and hold the last aisle until the ice breaks. At 34%, **Crown of the Ice Dragon** begins. Draw the first three breaths to one side. Cross the two long sweeps along their short axes, then watch the previous two landing sites during the final blast.
 
 ## Boss Rift · Athanasia — The Princess Who Defied Fate
 

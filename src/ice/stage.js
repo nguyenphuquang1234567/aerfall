@@ -3,6 +3,7 @@ import { smooth as s, lerp } from '../combat'
 import { lake } from './lake'
 import { queen, gate } from './actor'
 import { spectacle } from './spectacle'
+import { elevation, release } from './ascent'
 const { sin, cos, max, min, exp } = Math
 export function iceLake(scene, assets, effects, pipe) {
   const boss = queen(scene, assets.icequeen, true),
@@ -75,72 +76,106 @@ export function iceLake(scene, assets, effects, pipe) {
         a.length,
       )
       const d = (a.id === 'calve' ? 3.35 : 2.4) * k
-      if (wide) {
-        const dragon = a.id === 'wyrm',
-          intro = a.tells[0]
-        const pulse = dragon
-          ? gate(t, 8.77, 9.34, 20.56, 21.9) + 1.81 * gate(t, 12.51, 13.95, 15.7, 16.64)
-          : gate(t, 9.54, 10.36, 10.93, 11.89)
+      if (a.id === 'ballet') {
+        // Hold the camera axis through the crossovers. Track the centre
+        // of the arena to smooth out the queen's lateral acceleration.
+        const sword = a.spots.find((m) => m.sword)
+        const tilt = sword && !reduced ? gate(t, 10.41, 11.02, 11.73, 12.2) : 0
+        const fall = gate(t, 11.54, 12.08, 14.16, 15.12)
+        const X = g.x * 0.69 + (a.x - f.ox) * 0.31
+        const Z = g.z * 0.69 + (a.z - f.oz) * 0.31
+        const x = sword ? lerp(X, sword.x - f.ox, tilt * 0.61) : X
+        const z = sword ? lerp(Z, sword.z - f.oz, tilt * 0.61) : Z
+        const reach =
+          (small ? min(31, 15 / c.aspect) : 13.45) + max(0, g.distance - 7) * 0.37 + tilt * 2.86
+        shot(
+          x + sin(cam.yaw) * reach,
+          6.37 + 0.21 * max(0, g.distance - 7) - 0.33 * tilt + fall * 2.48,
+          z + cos(cam.yaw) * reach,
+          x,
+          2.89 + tilt * 2.17 - fall * 0.91,
+          z,
+          small ? 64 : 56 + tilt * 5,
+          k,
+        )
+        if (!reduced && t < release) {
+          const full = s(0.12, 0.84, t),
+            rise = s(1.61, 2.67, t),
+            open = s(2.51, 4.16, t)
+          const sweep = s(4.08, 5.04, t)
+          const height = elevation(t)
+          const angle = a.yaw - 0.39 + 0.47 * full - 0.12 * rise + 0.33 * sweep
+          const dist =
+            (2.12 +
+              2.4 * full +
+              0.25 * gate(t, 0.19, 0.47, 0.61, 0.91) +
+              1.82 * rise +
+              4.83 * open -
+              6.63 * sweep) *
+            (small ? 1.19 : 1)
+          const look =
+            1.41 -
+            0.41 * full -
+            0.13 * gate(t, 0.12, 0.42, 0.56, 0.81) +
+            height +
+            rise * 0.98 +
+            open * 1.79 -
+            sweep * 2.76
+          const y = 1.62 - 0.37 * full + height * (1 - 0.86 * rise + 0.72 * sweep)
+          shot(
+            dist * sin(angle),
+            y,
+            dist * cos(angle),
+            0,
+            look,
+            0,
+            37 + 6 * full + 11 * rise + 4 * open - 12 * sweep + (small ? 7 : 0),
+            s(0, 0.32, t) * (1 - s(4.89, release, t)),
+          )
+        }
+      } else if (wide) {
+        const intro = a.tells[0]
+        const pulse = gate(t, 8.77, 9.34, 20.56, 21.9) + 1.81 * gate(t, 12.51, 13.95, 15.7, 16.64)
         // Shift the framing toward the dragon without rotating the
         // player's controls as it crosses the arena.
         const offset =
-          dragon && !reduced && !small
+          !reduced && !small
             ? 0.93 * gate(t, 6.42, 7.92, 20.51, 22.02) - 1.72 * gate(t, 12.42, 14.21, 15.33, 16.83)
             : 0
-        const X = g.x * (dragon ? 0.48 : 0.72) + offset * a.c + (dragon ? 0.52 * (a.x - f.ox) : 0),
-          Z = g.z * (dragon ? 0.48 : 0.72) - offset * a.s + (dragon ? 0.52 * (a.z - f.oz) : 0)
+        const X = g.x * 0.48 + offset * a.c + 0.52 * (a.x - f.ox),
+          Z = g.z * 0.48 - offset * a.s + 0.52 * (a.z - f.oz)
         const distance =
-          (small ? min(31, 15 / c.aspect) : dragon ? 11.89 : 15.58) +
-          max(0, g.distance - 7) * 0.39 +
-          1.03 * pulse
-        const overhead = dragon ? gate(t, 18.32, 19.59, 20.91, 22.34) : 0
-        const y = (dragon ? 5.81 + 4.08 * overhead : 8.32) + 0.24 * max(0, g.distance - 7) + 0.91 * pulse
+          (small ? min(31, 15 / c.aspect) : 11.89) + max(0, g.distance - 7) * 0.39 + 1.03 * pulse
+        const overhead = gate(t, 18.32, 19.59, 20.91, 22.34)
+        const y = 5.81 + 4.08 * overhead + 0.24 * max(0, g.distance - 7) + 0.91 * pulse
         shot(
           X + sin(cam.yaw) * distance,
           y,
           Z + cos(cam.yaw) * distance,
           X,
-          dragon ? 2.56 - 0.76 * overhead : 2.85 + 0.67 * pulse,
+          2.56 - 0.76 * overhead,
           Z,
           small ? 64 : 55,
           k,
         )
         if (!reduced && t < intro) {
-          if (dragon) {
-            const reveal = s(2.12, 4.01, t),
-              spread = s(4.83, 6.55, t)
-            const focus = 0.88 + 0.45 * reveal
-            const reach = 4.29 + 2.99 * reveal + 3.1 * spread
-            const swing = a.yaw - 0.14 + 0.14 * reveal + 0.092 * spread
-            const x = focus * a.c,
-              z = -focus * a.s
-            shot(
-              x + reach * sin(swing),
-              1.26 + 0.48 * reveal,
-              z + reach * cos(swing),
-              x,
-              1.13 + 1.18 * reveal + 1.21 * spread,
-              z,
-              small ? 56 : 40 + 3 * spread,
-              1 - s(7.2, intro, t),
-            )
-          } else {
-            const h = boss.face,
-              hand = boss.left
-            const reveal = s(0.53, intro - 0.36, t)
-            const reach = lerp(1.58, 10.72, reveal)
-            const swing = a.yaw + (0.49 - 0.28 * t) * (1 - reveal)
-            shot(
-              h.x * (1 - reveal) + reach * sin(swing),
-              lerp(h.y - 0.15, 1.72, reveal),
-              h.z * (1 - reveal) + reach * cos(swing),
-              lerp(h.x, hand.x, 0.31) * (1 - reveal),
-              lerp(lerp(h.y, hand.y, 0.31), 3.04, reveal),
-              lerp(h.z, hand.z, 0.31) * (1 - reveal),
-              lerp(42, 51, reveal),
-              1 - s(intro - 0.56, intro, t),
-            )
-          }
+          const reveal = s(2.12, 4.01, t),
+            spread = s(4.83, 6.55, t)
+          const focus = 0.88 + 0.45 * reveal
+          const reach = 4.29 + 2.99 * reveal + 3.1 * spread
+          const swing = a.yaw - 0.14 + 0.14 * reveal + 0.092 * spread
+          const x = focus * a.c,
+            z = -focus * a.s
+          shot(
+            x + reach * sin(swing),
+            1.26 + 0.48 * reveal,
+            z + reach * cos(swing),
+            x,
+            1.13 + 1.18 * reveal + 1.21 * spread,
+            z,
+            small ? 56 : 40 + 3 * spread,
+            1 - s(7.2, intro, t),
+          )
         }
       } else if (a.id === 'maw' || a.id === 'bloom') {
         const clap = a.id === 'maw'

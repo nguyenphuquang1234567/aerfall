@@ -140,7 +140,13 @@ export function portrait(body, mask, palmPlane) {
         blink +=
           beat(t, 0.06, 0.21, 0.36, 0.57) +
           beat(t, 4.92, 5.02, 5.08, 5.24) +
-          beat(t, 9.76, 9.87, 10, 10.24)
+          beat(t, 9.76, 9.87, 10, 10.24) +
+          beat(t, 14.41, 14.69, 14.81, 15.23)
+      if (ballet) {
+        up += 0.46 * beat(t, 1.62, 2.27, 2.85, 3.81) + 0.54 * beat(t, 10.12, 10.95, 11.39, 11.73)
+        gaze -= 0.34 * beat(t, 15.01, 15.41, 15.96, 16.36)
+        smirk += 0.32 * beat(t, 15.21, 15.74, 16.03, 16.51)
+      }
       if (id === 'maw') blink += 0.94 * release
       if (rain) up += 0.67 * beat(t, 0.24, 0.71, 1.26, 1.93)
       if (dragon) blink += beat(t, 3.35, 3.45, 3.54, 3.73) + beat(t, 8.72, 8.81, 8.87, 9.04)
