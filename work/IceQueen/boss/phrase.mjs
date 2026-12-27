@@ -177,11 +177,11 @@ const right = phrase([
   [13.12, -24, -43, 19, 16, -20, 8, 0.37],
   [13.6, -19, -25, 23, 1, -26, -7, 0.24],
   [14.21, 29, 16, 53, 19, -21, 8, 0.59],
-  [14.76, 46, -62, 39, 5, -21, -15, 0.56],
-  [15.08, 63, -57, 44, 26, -15, 21, 0.37],
-  [15.5, 49, -39, 43, 52, -2, 94, 0.07],
-  [15.74, 56, -38, 32, 53, 5, 98, 0.09],
-  [16.19, 42, -43, 38, 31, -16, 40, 0.57],
+  [14.76, 21, -42, 23, 8, -13, -15, 0.56],
+  [15.08, 34, -48, 37, 26, -12, -6, 0.37],
+  [15.5, 49, -39, 43, 52, -2, -3, 0.07],
+  [15.74, 56, -38, 32, 53, 5, -5, 0.09],
+  [16.19, 42, -43, 38, 31, -16, -18, 0.57],
   [16.55, 16, -47, 27, 10, 0, -24, 0],
 ])
 
@@ -261,10 +261,36 @@ function arms(b, t, sign, torso) {
   const shoulder = b[side + 'Shoulder']
   turn(shoulder, quat(-3, -sign * (yaw - 16) * 0.21, sign * (lift + 45) * 0.113))
   const upper = axis(sign, yaw, lift, -11 + 0.22 * roll)
-  orient(b[side + 'Arm'], torso.clone().multiply(upper))
   const lower = axis(sign, az + bend, el + arc, roll)
+  const brush = axis(sign, wy + wb + 6 - 11 * hand, wl + wa + wrist, roll - 12)
+  const returnBlade = sign < 0 ? hold(14.12, 14.78, 16.2, 16.53, t) : 0
+  if (returnBlade) {
+    // Orient the elbow hinge towards the hand. Swing along the forearm,
+    // then supinate with the thumb leading up and out. Only a few degrees
+    // of that turn belong to the wrist itself.
+    const y = v(0, 1, 0),
+      fore = y.clone().applyQuaternion(lower)
+    const local = fore.clone().applyQuaternion(upper.clone().invert())
+    const swivel = Math.atan2(-local.x, -local.z)
+    const elbow = upper.clone().multiply(new T.Quaternion().setFromAxisAngle(y, swivel))
+    const spread = hold(14.58, 15.58, 15.79, 16.39, t)
+    const palm = elbow
+      .clone()
+      .premultiply(new T.Quaternion().setFromUnitVectors(y.clone().applyQuaternion(elbow), fore))
+      .multiply(new T.Quaternion().setFromAxisAngle(y, deg * (13 + 85 * spread)))
+    const fingers = palm
+      .clone()
+      .premultiply(new T.Quaternion().setFromUnitVectors(fore, y.clone().applyQuaternion(brush)))
+      .multiply(new T.Quaternion().setFromAxisAngle(y, deg * 10 * hand))
+    const cuff = lower.clone()
+    upper.slerp(elbow, returnBlade)
+    lower.slerp(palm, returnBlade)
+    brush.slerp(fingers, returnBlade)
+    // Preserve the sleeve's hanging orientation as the arm turns inside it.
+    b.RightDrape1.quaternion.premultiply(lower.clone().invert().multiply(cuff))
+  }
+  orient(b[side + 'Arm'], torso.clone().multiply(upper))
   orient(b[side + 'ForeArm'], torso.clone().multiply(lower))
-  const brush = axis(sign, wy + wb + 6 - 11 * hand, wl + wa + wrist, roll - 12 + 63 * hand)
   orient(b[side + 'Hand'], torso.clone().multiply(brush))
   for (const [i, finger] of digitNames.entries())
     for (let k = 1; k <= 3; k++) {
@@ -286,8 +312,13 @@ function feet(b, t) {
     const side = sign === 1 ? 'Left' : 'Right',
       free = sign === 1 ? swap : 1 - swap
     const knee = tuck * free,
-      flex = 0.138 + 0.318 * load + 0.29 * knee - 0.089 * free * (1 - tuck)
-    const fold = 0.164 + 0.306 * load + 0.188 * free + 0.88 * late * free + 0.068 * tuck * (1 - free)
+      flex = 0.138 + 0.318 * load + 0.247 * knee - 0.089 * free * (1 - tuck)
+    const fold =
+      0.164 +
+      0.306 * load +
+      0.188 * free +
+      (0.831 - 0.246 * load) * late * free +
+      0.068 * tuck * (1 - free)
     const pitch = 0.74 - 0.52 * ankle - 0.63 * late * free + 0.045 * load
     // The feet pass in depth while the knees stay close together.
     aim(

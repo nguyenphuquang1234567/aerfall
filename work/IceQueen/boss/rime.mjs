@@ -94,10 +94,10 @@ function take() {
 }
 // A short symmetric filter rounds the joins on the fastest joints without
 // introducing a phase shift at a foot plant or a strike.
-function polish(frames, width, mask = () => true) {
-  const radius = Math.ceil(3 * width)
+function polish(frames, width, mask = () => true, lag = 0, rotationOnly = false) {
+  const radius = Math.ceil(3 * width + lag)
   const weights = Array.from({ length: radius * 2 + 1 }, (_, i) =>
-    Math.exp(-0.5 * ((i - radius) / width) ** 2),
+    Math.exp(-0.5 * ((i - radius + lag) / width) ** 2),
   )
   const sum = weights.reduce((a, b) => a + b, 0)
   for (const [j, b] of bones.entries()) {
@@ -113,7 +113,7 @@ function polish(frames, width, mask = () => true) {
         const r = a.q.dot(data[i].q) < 0 ? -w : w
         q.set(q.x + a.q.x * r, q.y + a.q.y * r, q.z + a.q.z * r, q.w + a.q.w * r)
       }
-      frames[i][j] = { q: q.normalize(), p }
+      frames[i][j] = { q: q.normalize(), p: rotationOnly ? data[i].p : p }
     }
   }
 }

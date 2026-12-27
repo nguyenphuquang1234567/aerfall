@@ -11,6 +11,15 @@ export function queen(scene, model, mask = false) {
   body.scale.setScalar(queenScale)
   root.add(body)
   scene.add(root)
+  const suit = body.getObjectByName('Body')
+  const kneeShapes = suit.morphTargetInfluences
+  const { LeftKnee, RightKnee } = suit.morphTargetDictionary
+  // Swing of the bone's +Y axis, excluding twist. Ramp the corrective
+  // between the relaxed stance and the high tuck on either leg.
+  function knee(bone) {
+    const { x, z } = bone.quaternion
+    return Math.min(1.24, Math.max(0, (x * x + z * z - 0.035) / 0.465))
+  }
   const palmPlane = new T.Vector2()
   const express = portrait(body, mask, palmPlane)
   // Resample the fitted skin and the baked sleeves and hair before *every* pose.
@@ -396,6 +405,8 @@ export function queen(scene, model, mask = false) {
     finishPose(f, cam, broken, fallen)
   }
   function finishPose(f, cam, broken, fallen) {
+    kneeShapes[LeftKnee] = knee(bones.LeftLeg)
+    kneeShapes[RightKnee] = knee(bones.RightLeg)
     root.visible = !cam.reverseAngle && fallen < 0.999
     root.updateMatrixWorld(true)
     bones.LeftHand.getWorldPosition(left)

@@ -7,10 +7,6 @@ const q = () => new T.Quaternion()
 const point = (o) => o.getWorldPosition(v())
 const quat = (o) => o.getWorldQuaternion(q())
 const dir = (a, b) => b.clone().sub(a)
-const ease = (lo, hi, x) => {
-  let k = max(0, min(1, (x - lo) / (hi - lo)))
-  return k * k * (3 - 2 * k)
-}
 function tilt(bone, parent, x, y, z) {
   const r = q().setFromEuler(new T.Euler(x, y, z, 'YXZ'))
   const p = quat(bone.parent).invert().multiply(quat(parent))
@@ -51,6 +47,10 @@ export function drape({ b, bones, frames, scene, fps, traverse, advance, elevati
       rest: [],
       length: [],
       old: [],
+      // The two outer sheets have less support. The locks between
+      // them have different inertia and stagger their follow-through.
+      edge: kind === 'hair' ? abs(id - 3) / 3 : 0,
+      density: kind === 'hair' ? 1 + 0.22 * cos(id * 2.39) + 0.09 * sin(id * 1.15) : 1,
       n: list.length,
       sleeve: kind === 'sleeve',
       hair: kind === 'hair',
@@ -67,7 +67,7 @@ export function drape({ b, bones, frames, scene, fps, traverse, advance, elevati
     strip(side + 'Sleeve', 'sleeve', side === 'Left' ? 1 : -1, 4)
     changed.add(b[side + 'Drape1'])
   }
-  function prepare(r, t, spin) {
+  function prepare(r, spin) {
     const { id: i, list, n } = r
     const root = quat(b.Root),
       inverse = root.clone().invert()
@@ -91,12 +91,6 @@ export function drape({ b, bones, frames, scene, fps, traverse, advance, elevati
         x * (fan + 0.019),
       )
       if (n === 5) tilt(list[1], b.Root, -min(z, 0) * (0.14 + 0.14 * spin), 0, x * spin * 0.055)
-    }
-    if (r.sleeve) {
-      // Undo forearm pronation at the cuff so turning the hand palm up
-      // does not lift the hanging piece of silk over the face.
-      const wrist = i === -1 ? ease(14.76, 15.52, t) - ease(15.84, 16.37, t) : 0
-      list[0].parent.rotateY(-i * 1.61 * wrist)
     }
     const rest = list.map(point)
     const tail = dir(rest[n - 2], rest[n - 1]).setLength(
@@ -122,7 +116,7 @@ export function drape({ b, bones, frames, scene, fps, traverse, advance, elevati
     }
     r.pts[0].copy(rest[0])
   }
-  function advancePoints(r, t, dt, spin, wind) {
+  function advancePoints(r, t, dt, spin, wind, facing) {
     const { id, n, pts, old, rest } = r
     for (let i = 1; i <= n; i++) {
       if (r.panel && i === 1) {
@@ -131,14 +125,25 @@ export function drape({ b, bones, frames, scene, fps, traverse, advance, elevati
         continue
       }
       const u = i / n
-      const mass = r.hair ? 1 + 0.148 * cos(id * 2.31) : r.panel ? 1.21 : r.sleeve ? 0.84 : 0.62
-      const drag = (r.front ? 26 : r.panel ? 18.9 : r.hair ? 18.7 : 17.3) / mass
-      const stiffness = (r.panel ? 386 : r.hair ? 224 : r.front ? 681 : 312) / (mass * (0.26 + 0.83 * u))
+      const mass = r.panel ? 1.21 : r.sleeve ? 0.84 : r.front ? 0.74 : r.density
+      const drag = (r.front ? 16 : r.panel ? 18.9 : r.hair ? 15.4 - 5.25 * u : 17.3) / Math.sqrt(mass)
+      const stiffness = r.hair
+        ? (122 - 31 * r.edge) / (mass * (0.16 + 0.99 * u * u))
+        : (r.panel ? 386 : r.front ? 372 : 312) / (mass * (0.26 + 0.83 * u))
       const vel = dir(old[i], pts[i]).multiplyScalar(exp(-dt * drag))
       const acc = dir(pts[i], rest[i]).multiplyScalar(stiffness)
       const wake = 0.57 + 0.35 * sin(id * 2.9 + 5.71 * t - u * 2.37)
-      acc.addScaledVector(wind, wake * (r.front ? 0.25 : 1))
+      acc.addScaledVector(wind, wake * (r.front ? 0.25 : r.hair ? 0.61 : 1))
       acc.y += (r.panel ? -5.2 : r.sleeve ? -6.1 : -3.1) + u * (spin * 16 + 2.5 * sin(t * 4.22 - id - u))
+      if (r.hair) {
+        // Air travels along the lock. Change the wake with height and
+        // distance from the nape so the ends can fold back on themselves.
+        const flow = t - u * (0.19 + 0.15 * mass + 0.077 * r.edge)
+        const gust = sin(7.8 * flow + id * 0.94) + 0.48 * sin(12.6 * flow + id * 2.14)
+        const side = cos(6.57 * flow - id * 1.22) + 0.63 * sin(10.5 * flow + id * 0.41)
+        const draft = v(side * 12, 7 * gust - 7.4, -4.8 - 5.4 * gust).applyQuaternion(facing)
+        acc.addScaledVector(draft, u * (0.55 + 0.37 * r.edge + 0.27 * spin))
+      }
       old[i].copy(pts[i])
       pts[i].add(vel).addScaledVector(acc, dt * dt)
     }
@@ -147,7 +152,10 @@ export function drape({ b, bones, frames, scene, fps, traverse, advance, elevati
     for (let i = 2; i <= min(a.n, b.n); i++) {
       const reach = a.rest[i].distanceTo(b.rest[i])
       const ab = dir(a.pts[i], b.pts[i])
-      const f = (ab.length() - reach) * strength * 0.5
+      // Cloth has a sewn edge. Hair can separate, overlap and slide.
+      const slack = a.hair ? reach * (0.14 + (0.37 * i) / a.n) : 0
+      const difference = ab.length() - reach
+      const f = Math.sign(difference) * max(0, abs(difference) - slack) * strength * 0.5
       ab.setLength(f)
       a.pts[i].add(ab)
       b.pts[i].sub(ab)
@@ -167,16 +175,24 @@ export function drape({ b, bones, frames, scene, fps, traverse, advance, elevati
         for (const [a, b, r] of shields.slice(-4)) repel(pts[k], a, b, r + radius)
       }
       const cone = r.front
-        ? 0.13 + 0.28 * u
+        ? 0.09 + 0.46 * u
         : r.hair
-          ? 0.064 + 0.84 * u
+          ? 0.026 + 1.17 * u
           : r.sleeve
             ? 0.25 + 0.75 * u
             : n === 3
               ? 0.066
               : 0.059 + 0.56 * u ** 1.8
       const axis = dir(rest[k - 1], rest[k])
-      const turn = limit(axis, dir(pts[k - 1], pts[k]), cone)
+      const target = dir(pts[k - 1], pts[k])
+      if (r.hair && k > 1) {
+        // Curvature is a local constraint. Continue the previous bend
+        // down the strand before allowing a new bend at this segment.
+        const transport = limit(dir(rest[k - 2], rest[k - 1]), dir(pts[k - 2], pts[k - 1]), 1.32)
+        const tangent = axis.clone().applyQuaternion(transport)
+        target.copy(tangent.applyQuaternion(limit(tangent, target, 0.31 + 0.41 * u)))
+      }
+      const turn = limit(axis, target, cone)
       pts[k].copy(pts[k - 1]).add(axis.applyQuaternion(turn).setLength(length[k]))
     }
   }
@@ -189,7 +205,7 @@ export function drape({ b, bones, frames, scene, fps, traverse, advance, elevati
         actual = dir(r.pts[i], r.pts[i + 1])
       // Swing the rest section without accumulating torsion from its
       // parents. Keep the baked roll of the ribbons and gold piping.
-      const swing = limit(axis, actual, r.sleeve ? 1.98 : 1.14)
+      const swing = limit(axis, actual, r.sleeve ? 1.98 : r.hair ? 1.36 : 1.14)
       joint.quaternion.copy(p.invert().multiply(swing).multiply(original)).normalize()
     }
   }
@@ -229,13 +245,13 @@ export function drape({ b, bones, frames, scene, fps, traverse, advance, elevati
       shields.push([point(b[side + 'Leg']), point(b[side + 'Foot']), 0.074])
     }
     for (const r of rods) {
-      prepare(r, t, spin)
+      prepare(r, spin)
       r.rotation = r.list.map(quat)
-      advancePoints(r, t, dt, spin, wind)
+      advancePoints(r, t, dt, spin, wind, facing)
     }
     for (let it = 0; it < 5; it++) {
       for (let i = 0; i < hem.length; i++) seam(hem[i], hem[(i + 1) % hem.length], 0.26)
-      for (let i = 1; i < locks.length; i++) seam(locks[i - 1], locks[i], 0.048)
+      for (let i = 1; i < locks.length; i++) seam(locks[i - 1], locks[i], 0.031)
       for (const r of rods) solve(r, shields, arms)
     }
     for (const r of rods) apply(r)
@@ -244,6 +260,11 @@ export function drape({ b, bones, frames, scene, fps, traverse, advance, elevati
   // Keep a quick response at the waist. Smooth the ends of the long
   // locks over a wider interval to take the sting out of the landings.
   polish(frames, 2.55, (o) => changed.has(o) && o.name.includes('Skirt'))
-  polish(frames, 2.76, (o) => changed.has(o) && /Sleeve|Drape|Lock/.test(o.name))
-  polish(frames, 3.96, (o) => changed.has(o) && o.name.includes('Hair'))
+  polish(frames, 2.76, (o) => changed.has(o) && /Sleeve|Drape/.test(o.name))
+  polish(frames, 3.61, (o) => changed.has(o) && o.name.includes('Lock'))
+  for (let i = 0; i < 5; i++) {
+    // Spread a change of direction from nape to ends. Filter rotation
+    // only so the scalp anchors stay in the current head pose.
+    polish(frames, 4.37 + 0.31 * i, (o) => locks.some((r) => r.list[i] === o), i * 0.66, true)
+  }
 }

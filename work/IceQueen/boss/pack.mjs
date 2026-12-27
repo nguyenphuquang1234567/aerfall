@@ -4,6 +4,7 @@ import { KHRMaterialsUnlit } from '@gltf-transform/extensions'
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import sharp from 'sharp'
+import { knees } from './knees.mjs'
 
 const io = new NodeIO().registerExtensions([KHRMaterialsUnlit])
 const doc = await io.read('work/IceQueen/physics/IceQueen-Gentle.glb')
@@ -75,6 +76,7 @@ for (const m of root.listMeshes()) {
       .setNormalized(true),
   )
 }
+knees(doc)
 const out = 'public/assets/icequeen.glb'
 await io.write(out, doc)
 const packed = (await io.read(out)).getRoot()

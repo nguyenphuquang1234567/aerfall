@@ -28,7 +28,9 @@ Times are seconds from cast start. The floor and hit tests read the same oriente
 
 The [cast](../../work/IceQueen/boss/phrase.mjs) is the second clip in `public/assets/icequeen.glb`. It has 994 samples at 60 Hz including the endpoint at 16.55 s. The head spots the next landing, the shoulders turn ahead of the pelvis and the wrists follow the elbows. The free leg changes twice. The [bake](../../work/IceQueen/boss/rime.mjs) measures the skinned soles and pins the supporting toe while the body turns above it. Horizontal travel stays with the encounter so the same animation works from different places and facing directions.
 
-The [cloth and hair solver](../../work/IceQueen/boss/drape.mjs) simulates seven back locks, two front locks, twelve linked skirt panels and two sleeves in arena space. The roots follow the head, waist and forearms. The tips respond to acceleration, gravity, air resistance and the impulse of the sword. The solver uses joint limits and body capsules. The game and offline viewer both sample the baked result by cast time, including during a freeze or seek.
+The [knee shapes](../../work/IceQueen/boss/knees.mjs) restore joint volume according to each shin's swing during playback. Both the game and the viewer use the same two corrective targets. Changes to the knee shapes require the full packer. During the sword return the elbow directs the forearm roll. The cuff hangs separately and the palm faces up while the sword forms.
+
+The [cloth and hair solver](../../work/IceQueen/boss/drape.mjs) simulates seven back locks, two front locks, twelve linked skirt panels and two sleeves in arena space. The roots follow the head, waist and forearms. Neighbouring locks can slide apart. Bend limits follow the curve of each lock and the tips settle later than the roots. The tips respond to acceleration, gravity, air resistance and the impulse of the sword. The solver uses joint limits and body capsules. The game and offline viewer both sample the baked result by cast time, including during a freeze or seek.
 
 To adjust just the first ultimate, run these commands from the repository root. The full model packer also runs the bake.
 
@@ -71,26 +73,28 @@ node qa/ice/portrait.mjs
 
 ## Verification
 
+[Joint and hair close-ups](../../Aerfall-Ice-Queen-Ulti1-Detail.mp4) show both knees at half speed, followed by the wrist at 5.7 s and the hair at normal speed from 10.1 s. The left panel shows the preceding revision.
+
 [Before and after](../../Aerfall-Ice-Queen-Ulti1-Compare.mp4) plays both casts without effects at normal speed. The first pass faces the queen. At 16.55 s the camera switches to a rear view and the cast repeats.
 
 [Cathedral of Rime in combat](../../Aerfall-Ice-Queen-Cathedral.mp4) shows the live camera and HUD. The [1080p close-ups](../../Aerfall-Ice-Queen-Cathedral-Close.mp4) use the same cast at a fixed 60 Hz with alternate camera positions and the 32 in-game effect cues rendered separately. The [two-angle pose reel](../../Aerfall-Ice-Queen-Pose.mp4) shows the first ultimate, Glacial Clap, Bullet Rain and Crown of the Ice Dragon in the [animation viewer](../../work/icequeen-viewer/IceQueen-Anim-Viewer.html) without combat effects. Inspect the knee fold at 1.08 s, the bank at 7.47 s and the open palm at 15.64 s.
 
-[Bullet Rain, Glacial Clap and the dragon](../../Aerfall-Ice-Queen-Tempest.mp4) are excerpts from one [uninterrupted fight](../../Aerfall-Ice-Queen.mp4) in Chrome. The scripted Nightbloom player used keyboard inputs on Normal, defeating the queen with 13,290 HP left. The 720p capture includes the game’s stereo output.
+[Bullet Rain, Glacial Clap and the dragon](../../Aerfall-Ice-Queen-Tempest.mp4) are excerpts from one [uninterrupted fight](../../Aerfall-Ice-Queen.mp4) in Chrome. The scripted Nightbloom player used keyboard inputs on Normal, defeating the queen with 15,790 HP left. The 720p capture includes the game’s stereo output.
 
 | Cast | Mean FPS on M4 Pro | Peak total draws | Peak effects draws | Peak triangles |
 |---|---:|---:|---:|---:|
-| Glacial Clap | 60.00 | 28 | 13 | 384,249 |
-| Bullet Rain | 60.00 | 28 | 13 | 207,166 |
-| Continental Divide | 59.33 | 28 | 13 | 384,249 |
-| Cathedral of Rime | 60.00 | 25 | 10 | 326,766 |
-| Crown of the Ice Dragon | 59.82 | 25 | 10 | 635,954 |
+| Glacial Clap | 60.00 | 28 | 12 | 223,118 |
+| Bullet Rain | 60.00 | 26 | 11 | 203,334 |
+| Continental Divide | 60.00 | 28 | 13 | 384,249 |
+| Cathedral of Rime | 60.00 | 25 | 10 | 327,630 |
+| Crown of the Ice Dragon | 60.00 | 28 | 13 | 730,099 |
 
-The [match report](match.json) includes player attacks and trails. All 83 timed effects and hits across the first appearance of each cast in the table fired within 16.7 ms of their simulation times. Audio output latency depends on the device. The motion sheets show [palms](maw-motion.jpg), [rain](bloom-motion.jpg), [the fault](calve-motion.jpg), [Cathedral of Rime](ballet-motion.jpg) and [the dragon](wyrm-motion.jpg).
+The [match report](match.json) includes player attacks and trails. All 83 timed effects and hits across the first appearance of each cast in the table fired within 16.6 ms of their simulation times. Audio output latency depends on the device. The motion sheets show [palms](maw-motion.jpg), [rain](bloom-motion.jpg), [the fault](calve-motion.jpg), [Cathedral of Rime](ballet-motion.jpg) and [the dragon](wyrm-motion.jpg).
 
 - [Geometry readback](geometry.json) checks 850,266 vertex samples across 17 frozen patches on each of two quality settings. It runs the actual vertex shader with transform feedback during growth and at full height. Maximum normalized radius was 0.9860. The central spire reached 6.33 world units. Another 839,088 vertex samples check contact at the heel of each palm, across the knuckles and along each extended finger on all three strikes. The test checks again five frames later and rejects any vertices crossing the midpoint. The checks also cover the queen’s wrist separation and the grounded dart tips in each volley.
 - [Dragon motion](flight.json) covers five paths of 1,344 frames at 60 Hz. The largest joint step during the entrance was 6.22°. The head stayed within 4.23° per frame during attacks. [Placement](summons.json) checks 797 measurements including the mouth socket, endpoint, floor, windows, ledges, sword and outcrops across three placements. Airborne powder and loose chips carry no damage.
 - [Balance](balance.txt) compares movement strategies from one starting point. Constant circling took two of three claps, six of seven volleys, six of seven cathedral hits and seven of eight breaths. Steering by visible marks cleared all six attacks on foot with all 12 kits. The [position sweep](positions.mjs) checked 192 Nightbloom configurations each for Glacial Clap, Bullet Rain and both ultimates. Human reaction times will vary.
-- [Pose measurements](drape.json) track the spine, neck, head, locks, cuffs and long panels at 60 Hz. The soles were within 0.86 mm of the target height on all six ledges. From 14.73 to 16.02 s the supporting toe moved less than 1 mm horizontally. Rendering the same instant twice preserved all bone matrices.
+- [Pose measurements](drape.json) track the spine, neck, head, locks, cuffs and long panels at 60 Hz. The soles were within 0.86 mm of the target height on all six ledges. From 14.73 to 16.02 s the supporting toe moved less than 1 mm horizontally. Rendering the same instant twice preserved all bone matrices. The test also measures the thickness of the bent knees in four poses, separation of neighbouring hair tips, the palm direction under the sword and axial wrist twist through recovery.
 - [Browser checks](checks.json) cover 1280 × 720 desktop and 844 × 390 touch emulation. They verify sound loading, bone lengths, knee spacing and heel lift in the tilted body frame during all three airborne attacks, recovery and reset. [Touch playback](touch-motion.json) uses reduced motion and bloom off on desktop hardware. [Interruption](interrupt.json) checks that the player’s special clears spent crystals and leaves the next crossing visible. [Offline checks](offline.json) cover the selector and direct launcher with networking disabled.
 
 ## Reproduction
