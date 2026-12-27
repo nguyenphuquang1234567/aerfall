@@ -61,7 +61,7 @@ const html = `<!doctype html>
 <canvas id="c"></canvas>
 <aside id="side">
   <h1>Veyra</h1>
-  <div class="sub">75 Bones • Normal + Hard (incl. Dark Flame)</div>
+  <div class="sub"><span id="bone-count"></span> • Normal + Hard (incl. Dark Flame)</div>
   <div id="moves"></div>
 </aside>
 <div id="top">

@@ -22,7 +22,7 @@
       "meanFps": 60,
       "sfxPlayed": 28,
       "distinctSfx": 14,
-      "maxCastClockErrorMs": 16.2,
+      "maxCastClockErrorMs": 16.4,
       "remainingHp": 18640,
       "gl": 0,
       "errors": []
@@ -35,7 +35,7 @@
       "meanFps": 60,
       "sfxPlayed": 28,
       "distinctSfx": 14,
-      "maxCastClockErrorMs": 16.3,
+      "maxCastClockErrorMs": 16.2,
       "remainingHp": 18640,
       "gl": 0,
       "errors": []
@@ -43,9 +43,9 @@
   },
   "effects": {
     "desktop": {
-      "frames": 1102,
+      "frames": 1107,
       "samples": 24,
-      "maxStep": 0.05,
+      "maxStep": 0.0333,
       "bloom": 1,
       "reduced": false,
       "idleCalls": 18,
@@ -94,9 +94,9 @@
       "resetFx": 0
     },
     "touch-raw": {
-      "frames": 1104,
+      "frames": 1107,
       "samples": 24,
-      "maxStep": 0.05,
+      "maxStep": 0.0168,
       "bloom": 0,
       "reduced": true,
       "idleCalls": 15,
@@ -104,7 +104,7 @@
       "peakFx": 8,
       "peakTriangles": 246815,
       "contactPointsTested": 24,
-      "palmSamples": 592,
+      "palmSamples": 594,
       "maxFlameDistanceMm": 54.76,
       "maxFireAndSmoke": 38,
       "resetCalls": 15,
@@ -120,7 +120,7 @@
     "poses": 2191,
     "verticesTested": 14304,
     "overlap": {},
-    "maxEdgeElongationMm": 46.72,
+    "maxEdgeElongationMm": 50.82,
     "darkFlamePeakWristDegreesPer60HzFrame": 7.83,
     "minimumLeftRightPalmY": [
       0.506,

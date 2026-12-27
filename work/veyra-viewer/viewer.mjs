@@ -246,6 +246,8 @@ loader.parse(
   '',
   (gltf) => {
     actor = sorceress(scene, gltf.scene)
+    const boneCount = gltf.scene.getObjectByProperty('isSkinnedMesh', true).skeleton.bones.length
+    document.getElementById('bone-count').textContent = boneCount + ' Bones'
     skeletonHelper = new T.SkeletonHelper(actor.root)
     skeletonHelper.visible = showBones
     scene.add(skeletonHelper)
@@ -255,7 +257,7 @@ loader.parse(
       seek: (s) => { playing = false; t = s; clock = s; stepFrame(0.016) },
       setCam,
       moves: FLAT.map((m) => m.id),
-      bones: () => { let c = 0; actor.root.traverse((o) => { if (o.isBone) c++ }); return c },
+      bones: () => boneCount,
       ready: true,
     }
     let prev = performance.now()

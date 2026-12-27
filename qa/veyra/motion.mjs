@@ -53,6 +53,16 @@ try {
         /Hand(Thumb|Index|Middle|Ring|Pinky)[123]$/.test(b.name),
       )
       if (fingers.length !== 30) throw Error('missing digits')
+      // Measure the extra bend relative to the parent. A moving arm or a
+      // rising character alone must not register as sleeve or hair motion.
+      const tips = ['Left', 'Right'].flatMap((side) =>
+        ['SleeveTip', 'Hem', 'InnerCurl', 'OuterCurl'].map((name) => {
+          const bone = root.getObjectByName(side + name)
+          if (!bone?.isBone) throw Error('Missing drape joint ' + side + name)
+          return bone
+        }),
+      )
+      const rest = root.quaternion.clone().identity()
       const v = root.position.clone(),
         feet = []
       for (let i = 0; i < pos.count; i++) if (pos.getY(i) < 0.05) feet.push(i)
@@ -126,6 +136,7 @@ try {
             f.cast.length)
         const last = hands.map((b) => b.quaternion.clone())
         const raised = [1, 1]
+        const swing = tips.map(() => ({ min: Infinity, max: -Infinity }))
         let minY = 1,
           maxY = -1,
           peak = 0,
@@ -136,6 +147,17 @@ try {
             g.z = 3 * Math.cos(k / 29)
           }
           frame(1 / 60, false)
+          for (const [i, bone] of tips.entries()) {
+            if (!result && id === 'dirge' && f.cast?.t >= 1.4 && f.cast.t <= 6.68) {
+              swing[i].min = Math.min(swing[i].min, bone.rotation.z)
+              swing[i].max = Math.max(swing[i].max, bone.rotation.z)
+            }
+            if (
+              (result ? k >= 24 : id !== 'dirge' || f.cast?.t > 17.9) &&
+              bone.quaternion.angleTo(rest) > 1e-5
+            )
+              throw Error('Drape did not settle on ' + label + ' at ' + k + ' ' + bone.name)
+          }
           for (let i = 0; i < 2; i++) {
             if (!result && id === 'dirge' && f.cast?.t >= 0.38 && f.cast.t < 6.68) {
               const y = palms[i]()
@@ -168,6 +190,10 @@ try {
         }
         if ((result === 'won' && f.state !== 'won') || (result === 'broken' && !f.open))
           throw Error('Missed transition ' + label)
+        if (id === 'dirge' && !result)
+          for (const [i, { min, max }] of swing.entries())
+            if (!(min < -0.03 && max > 0.03 && max - min < 0.72))
+              throw Error('Unexpected swing on ' + tips[i].name + ' ' + min + '…' + max)
         if (minY < -0.001 || maxY > 0.001 || !Number.isFinite(peak) || peak > 12)
           throw Error(
             'ground or rotation failure in ' + label + ' ' + JSON.stringify({ minY, maxY, peak, at }),

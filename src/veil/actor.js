@@ -3,6 +3,7 @@ import { dirgeEnd, strikes } from './duel.js'
 import { clamp, smooth, turn } from '../combat.js'
 import { footwork, landing, posePlayer, arcHeight } from '../rift/motion.js'
 import { lookingGlass } from './glass.js'
+import { drape, fitDrape } from './drape.js'
 const { sin, cos, abs, sqrt, exp, max } = Math
 const V = T.Vector3,
   Q = T.Quaternion
@@ -397,7 +398,7 @@ function follower(k) {
 // The repaired skin and loose sleeve share the forearm joint. Trace just
 // the inner surface from the palms, welding coincident vertices at UV seams.
 // Two intermediate rotations distribute supination without turning the cuff.
-function fitForearms(skin, sides) {
+function fitRig(skin, sides) {
   const { position: p, skinIndex: joint, skinWeight: weight } = skin.geometry.attributes
   const triangles = skin.geometry.index.array
   const components = new Int32Array(p.count).fill(-1)
@@ -466,6 +467,7 @@ function fitForearms(skin, sides) {
       weight.setComponent(i, free, w * (t - j))
     }
   }
+  fitDrape(skin, sides, joints, inverse)
   skin.bind(new T.Skeleton(joints, inverse), skin.bindMatrix)
 }
 export function sorceress(scene, model) {
@@ -564,7 +566,7 @@ export function sorceress(scene, model) {
       hair: follower(10),
     }
   })
-  fitForearms(model.getObjectByProperty('isSkinnedMesh', true), sides)
+  fitRig(model.getObjectByProperty('isSkinnedMesh', true), sides)
   const pivot = footwork(sides, { threshold: 0.285, duration: 0.234, height: 0.059, shift: 0.023 })
   const up = new V(0, 1, 0),
     hip = new V(),
@@ -620,6 +622,8 @@ export function sorceress(scene, model) {
     p[19] = f.gripR
     return p
   }
+  let windTime = 0,
+    pressure = 0
   function animate(f, hidden) {
     const a = f.cast,
       won = f.state === 'won',
@@ -744,6 +748,14 @@ export function sorceress(scene, model) {
     const gust = ritual
       ? air * (0.048 + 0.137 * sin(t * 2.54) + 0.62 * exp(-((t - 7.1) ** 2) / 0.23) + 0.36 * beat)
       : 0
+    const moving = ritual || pressure > 0
+    if (ritual) {
+      windTime = t
+      pressure = smooth(0.23, 1.4, t) * (1 - smooth(16.49, 17.83, t))
+    } else if (moving) {
+      windTime += dt
+      pressure = reset ? 0 : max(0, pressure - dt * 3.4)
+    }
     const skirt = clamp((p[0] + stance.y) * 2.98 + 0.26 * air + 0.1 * abs(speed), 0.093, 0.555)
     orient(bones.Pleats, -skirt - 0.14, 0.19 * yaw, 0.085 * bank)
     for (const side of sides) {
@@ -881,6 +893,7 @@ export function sorceress(scene, model) {
             ),
           ),
       )
+      if (moving) drape(side, windTime, pressure)
     }
     anchor.x = max(0.5, anchor.x + 0.073)
     anchor.z = max(0.285, anchor.z + 0.113)
