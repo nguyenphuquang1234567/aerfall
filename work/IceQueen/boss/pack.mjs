@@ -6,6 +6,8 @@ import assert from 'node:assert/strict'
 import sharp from 'sharp'
 import { wrists } from './wrists.mjs'
 import { knees } from './knees.mjs'
+import { tailoring } from './tailoring.mjs'
+import { hipFolds } from './hipFolds.mjs'
 
 const io = new NodeIO().registerExtensions([KHRMaterialsUnlit])
 const doc = await io.read('work/IceQueen/physics/IceQueen-Gentle.glb')
@@ -77,7 +79,9 @@ for (const m of root.listMeshes()) {
       .setNormalized(true),
   )
 }
+const pattern = tailoring(doc)
 knees(doc)
+hipFolds(doc, pattern)
 wrists(doc)
 const out = 'public/assets/icequeen.glb'
 await io.write(out, doc)

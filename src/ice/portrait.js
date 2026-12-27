@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { smooth as s } from '../combat'
+import { smooth as s } from '../combat.js'
 
 const { sin, min, max, atan2 } = Math
 const beat = (t, a, b, c, d) => s(a, b, t) - s(c, d, t)

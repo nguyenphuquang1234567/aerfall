@@ -1,0 +1,124 @@
+// node qa/ice/hard/wardrobe.mjs
+// Exercise the same morphs and bone interpolation as the animation viewer.
+// Feed deformed triangles to Blender, without importing a second copy of the rig.
+import * as T from 'three'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { execFileSync } from 'node:child_process'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { queen } from '../../../src/ice/actor.js'
+import { hardIce } from '../../../src/ice/polar.js'
+
+globalThis.self = globalThis
+globalThis.createImageBitmap = async () => ({ width: 4096, height: 4096 })
+const load = (file) =>
+  new GLTFLoader().parseAsync(
+    Uint8Array.from(fs.readFileSync('public/assets/' + file + '.glb')).buffer,
+    '',
+  )
+const model = await load('icequeen')
+const actor = queen(new T.Scene(), model, false, (await load('ice-polar')).animations)
+const body = model.scene.getObjectByName('Body')
+const waist = body.userData.fittedWaist
+const { position, skinIndex, skinWeight } = body.geometry.attributes
+const index = body.geometry.index,
+  bones = body.skeleton.bones
+const point = new T.Vector3(),
+  local = new T.Matrix4()
+const hips = actor.root.getObjectByName('mixamorigHips')
+const inside = (i) => i >= waist.start && i < waist.start + waist.count
+const bindKey = (i) => point.fromBufferAttribute(position, i).toArray().join(',')
+const existing = new Map()
+const seams = []
+for (let k = 0; k < position.count; k++) {
+  if (!inside(k)) existing.set(bindKey(k), k)
+}
+for (let k = waist.start; k < waist.start + waist.count; k++) {
+  const other = existing.get(bindKey(k))
+  if (other !== undefined) seams.push([k, other])
+  const sum = skinWeight.getX(k) + skinWeight.getY(k) + skinWeight.getZ(k) + skinWeight.getW(k)
+  assert.ok(Math.abs(sum - 1) < 1e-6)
+}
+assert.equal(seams.filter(([i]) => position.getY(i) < 0.74).length, 34)
+assert.equal(seams.filter(([i]) => position.getY(i) > 1.14).length, 16)
+
+const verts = new Map()
+function slot(k) {
+  if (!verts.has(k)) verts.set(k, verts.size)
+  return verts.get(k)
+}
+const cloth = [],
+  legs = [],
+  lining = []
+for (let i = 0; i < index.count; i += 3) {
+  const f = [index.getX(i), index.getX(i + 1), index.getX(i + 2)]
+  const names = f.map((k) => bones[skinIndex.getX(k)].name)
+  const heights = f.map((k) => position.getY(k))
+  // The attachment to the belt is intentional. Test the moving panels
+  // against both legs, the settings, and the free part of the underlayer.
+  if (f.every(inside)) {
+    if (Math.max(...heights) < 1.122) lining.push(f.map(slot))
+  } else if (names.some((n) => /Leg$/.test(n)) && Math.max(...heights) > 0.31) legs.push(f.map(slot))
+  else if (names.some((n) => /Skirt|Pouch/.test(n)) && Math.min(...heights) < 1.129)
+    cloth.push(f.map(slot))
+}
+assert.ok(cloth.length > 1000 && legs.length > 500 && lining.length > 3000)
+const coordinates = new Float32Array(3 * verts.size)
+const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'aerfall-garment-'))
+const fps = 60
+try {
+  const fd = fs.openSync(path.join(folder, 'positions.f32'), 'w')
+  const casts = []
+  let drift = 0
+  const other = new T.Vector3()
+  try {
+    for (const [id, move] of Object.entries(hardIce)) {
+      const count = 1 + Math.round(move.length * fps)
+      casts.push({ id, count })
+      for (let i = 0; i < count; i++) {
+        const t = i / fps
+        actor.pose(
+          { clock: t, cast: { ...move, id, t }, yaw: 0, hitAt: -10, state: 'fight' },
+          { reverseAngle: false },
+          1 / fps,
+          0,
+          0,
+        )
+        local.copy(hips.matrixWorld).invert().multiply(body.matrixWorld)
+        for (const [k, m] of verts)
+          body
+            .getVertexPosition(k, point)
+            .applyMatrix4(local)
+            .multiplyScalar(1000)
+            .toArray(coordinates, 3 * m)
+        assert.ok(coordinates.every(Number.isFinite))
+        for (const [a, b] of seams) {
+          body.getVertexPosition(a, point).applyMatrix4(local)
+          body.getVertexPosition(b, other).applyMatrix4(local)
+          drift = Math.max(drift, point.distanceTo(other) * 1000)
+        }
+        fs.writeSync(fd, coordinates)
+      }
+    }
+  } finally {
+    fs.closeSync(fd)
+  }
+  console.log({ seams: seams.length, maxSeamDriftMM: drift })
+  assert.ok(drift < 0.001)
+  fs.writeFileSync(
+    path.join(folder, 'skin.json'),
+    JSON.stringify({ casts, verts: verts.size, cloth, legs, lining }),
+  )
+  const blender =
+    process.env.BLENDER ||
+    (process.platform === 'darwin' ? '/Applications/Blender.app/Contents/MacOS/Blender' : 'blender')
+  execFileSync(
+    blender,
+    ['-b', '--factory-startup', '--python-exit-code', '1', '-P', 'qa/ice/hard/wardrobe.py', '--', folder],
+    { stdio: 'inherit' },
+  )
+} finally {
+  fs.rmSync(folder, { recursive: true, force: true })
+}

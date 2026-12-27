@@ -1,7 +1,8 @@
 import * as T from 'three'
 import { arc, queenScale, rimeClip, recovery } from './ascent.js'
-import { portrait } from './portrait'
-import { smooth as s } from '../combat'
+import { portrait } from './portrait.js'
+import { fitCostume } from './costume.js'
+import { smooth as s } from '../combat.js'
 const { sin, exp, max, PI } = Math
 export const gate = (t, a, b, c, d) => s(a, b, t) - s(c, d, t)
 export function queen(scene, model, mask = false, polar = []) {
@@ -12,14 +13,6 @@ export function queen(scene, model, mask = false, polar = []) {
   root.add(body)
   scene.add(root)
   const suit = body.getObjectByName('Body')
-  const kneeShapes = suit.morphTargetInfluences
-  const { LeftKnee, RightKnee } = suit.morphTargetDictionary
-  // Swing of the bone's +Y axis, excluding twist. Ramp the corrective
-  // between the relaxed stance and the high tuck on either leg.
-  function knee(bone) {
-    const { x, z } = bone.quaternion
-    return Math.min(1.24, Math.max(0, (x * x + z * z - 0.035) / 0.465))
-  }
   const palmPlane = new T.Vector2()
   const express = portrait(body, mask, palmPlane)
   // Resample the fitted skin and the baked sleeves and hair before *every* pose.
@@ -51,6 +44,7 @@ export function queen(scene, model, mask = false, polar = []) {
   body.traverse((o) => {
     if (o.isBone) bones[o.name.replace('mixamorig', '')] = o
   })
+  const costume = fitCostume(suit, bones)
   function rotate(name, x, y, z) {
     const b = bones[name]
     b.parent.getWorldQuaternion(parent)
@@ -510,8 +504,7 @@ export function queen(scene, model, mask = false, polar = []) {
     finishPose(f, cam, broken, fallen, look)
   }
   function finishPose(f, cam, broken, fallen, look) {
-    kneeShapes[LeftKnee] = knee(bones.LeftLeg)
-    kneeShapes[RightKnee] = knee(bones.RightLeg)
+    costume()
     root.visible = !cam.reverseAngle && fallen < 0.999
     root.updateMatrixWorld(true)
     bones.LeftHand.getWorldPosition(left)

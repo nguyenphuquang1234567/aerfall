@@ -41,6 +41,25 @@ In Palace, the short diagonals of the four diamonds measure 4.41, 4.15, 3.89 and
 - The effects use the existing scene depth texture, HDR targets where supported, selective bloom and the shared impact post-process. Touch uses a 128 × 256 portrait, 42 samples per ribbon instead of 76, fewer petals and smaller spray and mist budgets. Reduced motion softens flashes and impact displacement and skips the close zoom. Floor warnings remain available without bloom.
 - [Stable Audio 3 Medium on MLX](../../../work/sound/ice/polar.py) supplied 27 retained stereo sources. The [mix script](../../../work/sound/ice/mix_polar.py) builds 18 stereo 32 kHz clips. Palace reuses these sources with separate timing, pan and pitch for the lead and answering strikes. Solstice uses cleaver, hammerfall, whistle, whiteout and permafrost for the strikes and blasts. The game controls pitch, timing and stereo position.
 
+## Costume fit
+
+The [animation viewer](../../../work/icequeen-viewer/IceQueen-Anim-Viewer.html) embeds the same Queen as the game. The [costume comparison](../../../Aerfall-Ice-Queen-Costume.mp4) shows matched cameras with the effects off. The left side shows the previous model. The right side shows the fitted version. Palace starts at 2.2 seconds and Winter starts at 8.13 seconds.
+
+[The pattern](../../../work/IceQueen/boss/tailoring.mjs) joins the tops of the legs to the corset. The bands are raised rows of the same surface as the thighs, with the original jewel and buckle retained. The navy inner layer bends with the hips. [Six shape keys](../../../work/IceQueen/boss/hipFolds.mjs) correct the fabric in extension, lift and deep flexion. Both the viewer and the game [drive these shapes and the skirt panels](../../../src/ice/costume.js) from the leg angle after sampling the animation.
+
+Blender 5.3 counted 33,243 triangles in Body and 30,000 each in Hair and Head. The new 4,399-triangle section is part of Body and shares its material. In isolation it has one connected piece, no degenerate faces, no overlapping coplanar pairs and no non-manifold edges. Blender reports that its lowest vertex is 0.7115 m above the ground because this inspection isolates the waist and upper legs. The boundary loops meet the original mesh at the waist and stockings.
+
+The [motion check](wardrobe.mjs) samples the Three.js skin at 60 Hz and passes the triangles to [Blender](wardrobe.py). All 50 matching vertices stayed together at 901 Palace and 1,261 Winter samples including endpoints. There were no intersections of the moving skirt with the tested leg and lining surfaces, or self-intersections in the free lining. This test excludes the sewn belt area, boots, unrelated accessories, hair and sleeves. The check uses the Blender CLI on macOS. Set the BLENDER environment variable to override the executable.
+
+To rebuild from the fitted Gentle source and its face cache, run these commands at the repository root.
+
+```sh
+node work/IceQueen/boss/pack.mjs
+node work/icequeen-viewer/build.mjs
+npm run offline
+node qa/ice/hard/wardrobe.mjs
+```
+
 ## Playback and checks
 
 The local [720p60 gameplay recording](../../../Aerfall-Ice-Queen-Hard.mp4) shows both casts with the HUD, scripted keyboard movement and live game audio. It jumps to the practice gate around 18 s. The [1080p60 close view](../../../Aerfall-Ice-Queen-Hard-Cinematic.mp4) starts Palace at 0 s and Solstice at 15 s. It uses an alternate in-engine camera, hides the player and warnings and renders the queen's game sound cues offline. The individual cuts cover [Palace](../../../Aerfall-Palace-of-Mirrors.mp4) and [Solstice](../../../Aerfall-Winter-Solstice.mp4). The local [comparison](../../../Aerfall-Ice-Queen-Hard-Before-After.mp4) plays the new sound on both views. The silent [hair and sleeve comparison](../../../Aerfall-Ice-Queen-Motion.mp4) compares the previous clips against this bake from matched angles with combat effects off. It includes both spells at normal speed and repeats the Palace rebounds at half speed.
@@ -49,11 +68,11 @@ Chrome on Apple M4 Pro, ANGLE Metal, 1280 × 720. Counts are separate per-column
 
 | Segment | Mean FPS | Frame interval | Draw calls | FX calls | Triangles |
 |---|---:|---:|---:|---:|---:|
-| Idle | 59.29 | 16.8 ms | 16 | 1 | 168,822 |
-| Mirrors | 59.54 | 16.7 ms | 24 | 6 | 361,282 |
-| Solstice | 60.00 | 16.8 ms | 28 | 12 | 458,282 |
+| Idle | 59.78 | 16.7 ms | 16 | 1 | 172,065 |
+| Mirrors | 59.67 | 16.7 ms | 24 | 6 | 367,768 |
+| Solstice | 59.62 | 16.8 ms | 28 | 12 | 461,515 |
 
-The 844 × 390 touch emulation ran both attacks with reduced motion and bloom off at 56.27 and 59.30 FPS. These measurements are from the Mac. Both offline shortcuts and Normal loaded with networking disabled in desktop and touch emulation, with zero reported WebGL errors.
+Before the costume revision, 844 × 390 touch emulation ran both attacks with reduced motion and bloom off at 56.27 and 59.30 FPS. These measurements are from the Mac. Both offline shortcuts and Normal loaded with networking disabled in desktop and touch emulation, with zero reported WebGL errors.
 
 All 479 tests passed. The movement controller cleared both spells with all 12 kits at 30, 60 and 120 Hz. A separate Nightbloom sweep cleared 192 starting configurations per spell. In the Skyweaver timing test, continuous dashing took five hits in Palace and two in Solstice. Reading the marks with 150 ms delay took zero. At 350 ms delay the same route took two and four respectively. A separate uninterrupted scripted Nightbloom fight reached victory with 11,802 HP.
 
