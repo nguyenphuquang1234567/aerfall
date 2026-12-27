@@ -170,6 +170,14 @@ try {
               matched++
               const o = patch.breath && i === a.beats.length - 1 ? crown : banks[k++]
               if (!o.visible) throw Error('frozen patch missing')
+              if (o !== crown) {
+                // An ellipse changes root spacing, never the aspect ratio
+                // of a shard. Include the short echoes and both long sweeps.
+                const { x, y, z } = o.scale
+                const spread = o.material.uniforms.spacing.value
+                if (y < 0.75 || Math.abs(x) !== y || z !== y) throw Error('flattened ice')
+                worst = max(worst, hypot(3 * spread.x * y - patch.w, 4.7 * spread.y * y - patch.h))
+              }
               worst = max(
                 worst,
                 hypot(o.position.x - patch.x, o.position.z - patch.z),

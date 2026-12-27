@@ -25,13 +25,14 @@ for (const mobile of [false, true]) {
     await p.click('#audio')
     assert.equal(await p.evaluate(() => qa.sfx.muted), true)
     await p.click('#audio')
+    await p.waitForFunction(() => qa.sfx.ctx.state === 'running')
     data.sound = await p.evaluate(() => ({
       clips: Object.keys(qa.sfx.buffers).filter((k) => k.startsWith('iq_')).length,
       context: qa.sfx.ctx.state,
       muted: qa.sfx.muted,
       bed: qa.sfx.ambience.loop,
     }))
-    assert.deepEqual(data.sound, { clips: 23, context: 'running', muted: false, bed: true })
+    assert.deepEqual(data.sound, { clips: 32, context: 'running', muted: false, bed: true })
     data.actor = await p.evaluate(() => {
       const { g, frame, scene, pipe } = qa,
         f = g.field,
@@ -92,7 +93,13 @@ for (const mobile of [false, true]) {
       ['needles', 1.53],
       ['maw', 0.84],
       ['maw', 1.1],
+      ['maw', 1.64],
+      ['maw', 1.81],
+      ['maw', 2.51],
       ['bloom', 1.09],
+      ['bloom', 1.64],
+      ['bloom', 2.58],
+      ['bloom', 7.1],
       ['calve', 1.35],
       ['calve', 2.65],
       ['ballet', 1.31],
@@ -160,7 +167,7 @@ for (const mobile of [false, true]) {
         whitePixels: white / count,
       }
       assert.ok(data.metrics[key].sigma > 15 && white / count < 0.1)
-      if (id === 'maw' || id === 'calve' || id === 'ballet' || id === 'wyrm') {
+      if (id === 'maw' || id === 'bloom' || id === 'calve' || id === 'ballet' || id === 'wyrm') {
         await p.evaluate(() => {
           qa.pipe.bloom.value = 0
           qa.frame(0)

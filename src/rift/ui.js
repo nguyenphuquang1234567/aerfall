@@ -365,12 +365,14 @@ export function riftUI(state, input, cam) {
           .join('   '),
       )
       const beat = a?.id === 'alibi' ? inkBeat(a.t) : a?.beats.findIndex((b) => a.t < b)
+      const freezing = ice && f.freezing
       const warn =
+        freezing ||
         (night && a?.id === 'dive' && a.t < 3.74) ||
         (!athy && a?.broken) ||
         beat >= 0 ||
         (a?.id === 'surge' && a.t < 3.2)
-      const opening = ((ice || athy) && a && a.fired === a.beats.length) ||
+      const opening = ((ice || athy) && a && !freezing && a.fired === a.beats.length) ||
         ferry &&
         (a?.funeral || a?.id === 'moth' || a?.id === 'phantom' || a?.id === 'heir') &&
         a.fired === a.beats.length
@@ -393,7 +395,9 @@ export function riftUI(state, input, cam) {
                 : a?.cue || 'Next movement',
       )
       const prev = a?.tells?.[beat] ?? (beat > 0 ? a.beats[beat - 1] : 0)
-      const fraction = opening && (ice || athy) ? 1 : beat >= 0 ? Math.max(0, a.t - prev) / (a.beats[beat] - prev) : 0
+      const fraction = freezing
+        ? 1 - (a.t - a.beats.at(-1)) / a.finalHold
+        : opening && (ice || athy) ? 1 : beat >= 0 ? Math.max(0, a.t - prev) / (a.beats[beat] - prev) : 0
       $('#instruction i').style.transform = 'scaleX(' + fraction + ')'
       const parry = ferry && f.clock - f.parry < 0.57
       $('#applause').classList.toggle('active', parry || f.clock - f.dodge < 0.73)

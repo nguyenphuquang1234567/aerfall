@@ -2,10 +2,11 @@ import * as T from 'three'
 import { rng, TAU } from '../mesh'
 import { smooth as s } from '../combat'
 import { gate } from './actor'
-import { blade, petal, iceMaterial, reflection } from './sculpture'
+import { blade, iceMaterial, reflection } from './sculpture'
 import { lance } from './quiver'
 import { royalActs } from './royal'
-import { jaws } from './maw'
+import { bulletRain } from './rain'
+import { glacierHands } from './maw'
 import { tectonics } from './fault'
 import { rim } from '../rift/duel'
 import { spray } from './spray'
@@ -62,8 +63,7 @@ export function spectacle(stage, effects, pipe, boss) {
     }
   }
   const gem = pool(new T.OctahedronGeometry(1), small ? 330 : 990)
-  const flower = pool(petal(), 160),
-    spear = pool(blade(), 20, 'spear')
+  const spear = pool(blade(), 20, 'spear')
   const snow = spray(root, pipe, u),
     spark = snow.put
   let budget = 1,
@@ -151,76 +151,38 @@ export function spectacle(stage, effects, pipe, boss) {
     }
     wake(a.x, 2.94, a.z, 0.49 * dart.size)
   }
-  function rose(m, t) {
-    const d = t - m.time,
-      age = t - m.start
-    if (d > 0.81) return
-    const fade = 1 - s(0.04, 0.61, d)
-    for (let j = 0; j < 3; j++) {
-      const count = 13 - j * 3
-      for (let k = 0; k < count; k++) {
-        const a = (TAU * k) / count + j * 2.4 + m.i * 1.72 + 0.72 * s(0.05, 1.49, age) + 0.28 * d
-        const o = s(0.07 * j, 0.76 + 0.15 * j, age)
-        const sweep = (1.91 - 0.52 * j) * o - 0.84 * s(-0.29, 0.04, d)
-        const len = (m.w + 0.32 - j * 0.41) * o * fade
-        const dist = 0.17 + j * 0.11 + s(0.02, 0.61, d) * 2
-        flower(
-          m.x + sin(a) * dist,
-          0.035 + j * 0.19 + max(0, d) * 1.29,
-          m.z + cos(a) * dist,
-          len * 0.7,
-          len,
-          len * 0.81,
-          sweep,
-          a,
-          0.12 * sin(a * 3),
-          j === 0 ? blue : j === 1 ? iris : pearl,
-        )
-      }
-    }
-    for (let j = 0; j < 14; j++) {
-      const a = j * 2.4 + age
-      const v = fade * s(0, 1, age)
-      gem(
-        m.x + 0.45 * sin(a),
-        0.21 + (0.34 + ((0.24 * j) % 1)) * v,
-        m.z + 0.45 * cos(a),
-        0.1 * v,
-        0.5 * v,
-        0.1 * v,
-        0.25,
-        a,
-        0.05,
-        gold,
-      )
-    }
-    wake(m.x, 1.22, m.z, 1.35 * fade * s(0.41, 1.3, age), 0.42)
-  }
   const ctx = { root, stage, u, pipe, boss, spark, noise, wake, breath, shatter, gem }
   const divide = tectonics(ctx)
-  const trap = jaws(ctx)
+  const clap = glacierHands(ctx)
+  const rain = bulletRain(ctx)
   const acts = royalActs(ctx)
   function update(f, reduced, cutaway) {
     const a = cutaway ? null : f.cast,
       t = a?.t || 0
     root.position.copy(stage.root.position)
     budget = (small ? 0.49 : 1) * (reduced ? 0.64 : 1)
-    // The two banks of teeth must still read as they meet at the bite.
+    // Preserve the sharp seam at palm contact.
     brightness = (reduced ? 0.54 : 1) * (a?.id === 'maw' ? 0.4 : 1)
     for (const pool of pools) pool.count = 0
     u.player.value.set(f.x - f.ox, f.state === 'duel' && !f.cueing ? 1 : -80, f.z - f.oz)
     u.play.value = t
-    trap(a)
+    clap(a, budget)
+    rain(a, f, budget)
     divide(a, budget)
     acts(f, a, reduced, budget)
     if (a) {
       const weight =
         gate(t, 0, 0.49, a.beats.at(-1), a.length - 0.22) *
         (a.ultimate ? 0.79 - 0.69 * s(0.41, 0.85, t) : 1)
-      const palm = a.id === 'calve' ? boss.right : boss.left
+      const palm = a.id === 'calve' || a.id === 'bloom' ? boss.right : boss.left
       const X = palm.x + f.ox,
         Y = palm.y,
         Z = palm.z + f.oz
+      if (a.id === 'maw' || a.id === 'wyrm') {
+        const other = boss.right
+        spark(f.ox + other.x, other.y, f.oz + other.z, 0.53, 2, 0.03, weight * 0.54)
+        spark(f.ox + other.x, other.y, f.oz + other.z, 0.43, 1, 0.05, weight * 0.78, -t)
+      }
       spark(X, Y, Z, 0.54, 2, 0.1, weight * 0.62)
       spark(X, Y, Z, 0.38, 1, 0.19, weight * 0.89, t * 0.52)
       for (let i = 0; i < 48 * budget; i++) {
@@ -243,7 +205,6 @@ export function spectacle(stage, effects, pipe, boss) {
           const d = t - m.time
           if (d > 1.93 || m.i < a.clearedBeats) continue
           if (a.id === 'needles') quiver(a, m, t)
-          if (a.id === 'bloom') rose(m, t)
           const x = a.id === 'needles' ? a.x + m.s * (m.range - 0.4) : m.x
           const z = a.id === 'needles' ? a.z + m.c * (m.range - 0.4) : m.z
           const power = a.forces[m.i]
@@ -251,7 +212,8 @@ export function spectacle(stage, effects, pipe, boss) {
             if (!reduced && d > -0.096) pipe.focusImpact(x - f.ox, 0.51, z - f.oz, d, power, false)
             continue
           }
-          shatter(x, 0.21, z, d, a.id === 'calve' ? 0.64 : 0.51 + power * 2.61, 0, m.i * 504, !!m.range)
+          if (a.id !== 'bloom')
+            shatter(x, 0.21, z, d, a.id === 'calve' ? 0.64 : 0.51 + power * 2.61, 0, m.i * 504, !!m.range)
           if (d < 0.62) {
             if (!reduced) pipe.focusImpact(x - f.ox, 0.51, z - f.oz, d, power * exp(-6 * d), false)
             u.light.value.set(x, z, power * 2.1 * exp(-5 * d), 0)

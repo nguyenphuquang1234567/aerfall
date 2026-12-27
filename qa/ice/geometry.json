@@ -1,0 +1,22 @@
+{
+  "desktop": {
+    "fields": 17,
+    "vertices": 605070,
+    "largestRadius": 0.9860002451642995,
+    "finaleHeight": 6.331439971923828,
+    "claps": 3,
+    "wristGap": 0.06319659520408383,
+    "darts": 230,
+    "volleys": 7
+  },
+  "touch": {
+    "fields": 17,
+    "vertices": 245196,
+    "largestRadius": 0.9860001674672876,
+    "finaleHeight": 6.331439971923828,
+    "claps": 3,
+    "wristGap": 0.06310732441066946,
+    "darts": 138,
+    "volleys": 7
+  }
+}

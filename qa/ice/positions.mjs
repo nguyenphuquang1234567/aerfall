@@ -1,7 +1,7 @@
 import { IceQueen } from '../../src/ice/duel.js'
 import { evade } from './controller.js'
 import assert from 'node:assert/strict'
-for (const id of ['ballet', 'wyrm']) {
+for (const id of ['maw', 'bloom', 'ballet', 'wyrm']) {
   let total = 0
   for (const z of [1.27, 4, 6, 9, 12, 13.49])
     for (let j = 0; j < 8; j++)

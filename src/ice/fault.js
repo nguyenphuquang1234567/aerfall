@@ -12,6 +12,7 @@ function formation(small, kind) {
     paint = [],
     tag = [],
     roots = [],
+    tips = [],
     indices = []
   const rand = rng(kind === 'crown' ? 51863 : kind === 'bank' ? 15527 : 80773)
   function spire(x, z, X, Y, Z, w, delay = 0) {
@@ -22,6 +23,20 @@ function formation(small, kind) {
       X *= 1.11
       Z *= 1.36
       w *= 1.51
+    } else if (kind === 'crown') {
+      // Turn the tall fan down the long axis of the final mark. A
+      // second pair of shoulders fills its sides without reducing height.
+      const oldX = x,
+        lean = X
+      x = z
+      z = oldX
+      X = Z
+      Z = lean
+    } else if (kind === 'bank') {
+      const lean = Math.min(1, (0.59 * Y) / max(0.001, hypot(X, Z)))
+      X *= lean
+      Z *= lean
+      w = Math.min(w, 0.235 * Y)
     }
     const n = small ? 6 : 8,
       seed = rand(),
@@ -48,6 +63,7 @@ function formation(small, kind) {
         paint.push((1 + cos(a)) * 0.5, (1 + sin(a)) * 0.5, seed)
         tag.push(j / n, v, delay, w)
         roots.push(x, z, Y, H)
+        if (kind !== 'lane') tips.push(X, Z)
         if (level > 0 && j < n) {
           const k = start + j
           indices.push(k - n - 1, k - n, k + 1, k - n - 1, k + 1, k)
@@ -65,6 +81,20 @@ function formation(small, kind) {
   if (kind === 'crown') {
     spire(0, -0.06, 0, 5.75, 0, 0.48, 0.014)
     for (const side of [-1, 1]) {
+      for (let j = 0; j < 17; j++) {
+        const along = (j - 8) * 0.47
+        const shoulder = Math.sqrt(1 - (along / 5.5) ** 2)
+        const reach = (1.24 + rand() * 0.78) * shoulder
+        spire(
+          along * 0.77,
+          side * reach * 0.59,
+          along * 0.26,
+          (1.84 + rand() * 2.39) * shoulder,
+          side * (2.91 * shoulder - reach * 0.59),
+          0.24 + rand() * 0.24,
+          0.026 + rand() * 0.073,
+        )
+      }
       for (const [x, h, w] of [
         [0.18, 0.81, 0.28],
         [0.214, 0.901, 0.32],
@@ -107,33 +137,48 @@ function formation(small, kind) {
       }
     }
   } else if (kind === 'bank') {
-    // A split plume. Windward blades lean back into the blast while
-    // the leeward lip peels up along both sides of the frozen print.
-    for (const [x, z, dx, h, dz, r] of [
-      [-0.38, -0.88, -1.19, 4.26, -0.86, 0.63],
-      [0.16, -0.34, 0.74, 5.15, 0.69, 0.61],
-      [-0.65, 0.24, -1.65, 3.44, 0.42, 0.53],
-      [0.96, 0.22, 1.64, 3.64, 0.56, 0.45],
-      [0.53, 1.61, 0.28, 2.78, 1.78, 0.41],
-      [-0.47, -2.04, -0.26, 2.48, -1.56, 0.39],
-      [-0.12, 0.39, 0.08, 2.18, 1.35, 0.36],
-    ])
-      spire(x, z, dx, h, dz, r, 0.027 * Math.abs(z))
-    for (let j = 0; j < (small ? 48 : 94); j++) {
+    // Separate ridges down the long axis. Only their roots follow the
+    // ellipse. Even at the far ends of a sweep the spears stand upright.
+    for (const [x, z, lean, h, depth, r] of [
+      [0.28, -3.62, 0.26, 2.81, -0.67, 0.43],
+      [-0.57, -2.49, -0.96, 3.96, -0.93, 0.56],
+      [0.43, -1.73, 1.29, 3.07, -0.41, 0.43],
+      [-0.92, -0.87, -1.31, 3.44, -0.39, 0.43],
+      [-0.24, -0.34, -0.42, 5.58, -0.53, 0.71],
+      [0.61, 0.37, 1.17, 4.61, 0.36, 0.58],
+      [-0.71, 1.42, -0.91, 3.21, 0.72, 0.49],
+      [0.32, 2.38, 0.43, 4.13, 0.51, 0.52],
+      [-0.16, 3.56, -0.37, 2.74, 0.98, 0.39],
+    ]) {
+      const delay = 0.012 * Math.abs(z)
+      spire(x, z, lean, h, depth, r, delay)
+      for (const side of [-1, 1]) {
+        const height = h * (0.51 + 0.26 * rand())
+        spire(
+          x + side * r,
+          z + rand() - 0.5,
+          lean * 0.45 + side * height * 0.31,
+          height,
+          depth + rand() - 0.51,
+          r * 0.66,
+          delay + 0.047 * rand(),
+        )
+      }
+    }
+    for (let j = 0; j < (small ? 36 : 66); j++) {
       const angle = j * 2.39996,
-        R = 0.16 + 0.77 * rand() ** 0.64
-      const x = 2.47 * R * sin(angle),
-        z = 4.27 * R * cos(angle)
-      const k = 1.11 - 0.67 * R,
-        h = (1.15 + rand() ** 2 * 3.34) * k
+        R = 0.24 + 0.69 * rand() ** 0.64
+      const x = 2.61 * R * sin(angle),
+        z = 4.45 * R * cos(angle)
+      const h = (1.01 + rand() ** 2 * 2.57) * (1.14 - 0.47 * R)
       spire(
         x,
         z,
-        x * (0.18 + 0.31 * rand()),
+        h * (0.47 * sin(angle) + 0.22 * (rand() - 0.5)),
         h,
-        z * (0.13 + 0.29 * rand()),
-        (0.18 + 0.34 * rand()) * k,
-        0.028 + 0.095 * R + 0.041 * rand(),
+        h * (0.34 * cos(angle) + 0.24 * (rand() - 0.5)),
+        0.14 + 0.26 * rand(),
+        0.015 + 0.061 * R + 0.043 * rand(),
       )
     }
   } else {
@@ -221,6 +266,7 @@ function formation(small, kind) {
     ['origin', roots, 4],
   ])
     geo.setAttribute(name, new T.Float32BufferAttribute(data, n))
+  if (tips.length) geo.setAttribute('tip', new T.Float32BufferAttribute(tips, 2))
   geo.computeVertexNormals()
   return geo
 }
@@ -243,10 +289,24 @@ const grow = `
     float block=smoothstep(.24,2.04,ahead)*(1.-smoothstep(1.28,3.04,side));
     h-=.91*block*rise*(1.-decay);
   #endif
+  #ifdef BREATH_ICE
+    // Grow about the root in all three axes. Break up in place rather
+    // than pushing the tips out sideways as the ice decays.
+    vec2 root=axis.xz*spacing;
+    vec2 peak=(root+tip)/footprint;
+    // Move a whole prism back by the overshoot of its point. Keep the
+    // shaft, bevel, vertical scale and base attached throughout growth.
+    root-=peak*footprint*max(0.,1.-.95/max(.0001,length(peak)));
+    p=vec3(root.x,0.,root.y)+(p-axis)*rise;
+    // Clip only the few outermost bevel vertices. The convex hull of
+    // every triangle now stays inside the very same damage ellipse.
+    p.xz*=min(1.,.986/max(.0001,length(p.xz/footprint)));
+  #else
   vec3 arm=p-axis;
   p.y-=origin.z*(1.-h);
   p.xz-=arm.xz*(1.-rise)*.72;
   p.xz+=arm.xz*decay*.39;
+  #endif
   p.y-=.046;
   band.z=decay;
 `
@@ -311,8 +371,17 @@ const facets = `
   c+=snow*(.17*exp(-split*44.)+.18*pow(max(.0001,face),7.))*(.38+.66*height);
   c+=vec3(.14,.28,.53)*seam*smoothstep(.36,.99,bubbles.g);
   #ifdef BREATH_ICE
-    c*=vec3(.74,.68,.83)*(.7+.33*facet);
-    c+=snow*(.19*chip+.12*crack+.12*glancing);
+    c*=vec3(.52,.57,.81)*(.64+.42*facet);
+    c+=vec3(.007,.064,.16)*internal;
+    c+=snow*(.18*chip+.15*crack+.11*glancing+.23*glint*chip);
+    // Let a player on clear ice see their feet even when a tall
+    // foreground crown projects across them. Preserve the blade heights.
+    vec4 focusHero=viewMatrix*vec4(player,1.);
+    if(focusHero.z<-.1 && z < -focusHero.z+.19){
+      vec2 sight=(uv*2.-1.)*(-focusHero.z)/vec2(projectionMatrix[0][0],projectionMatrix[1][1]);
+      float cutaway=1.-smoothstep(.71,1.69,length((sight-focusHero.xy)*vec2(1.,.56)));
+      c=mix(c,texture2D(sceneMap,uv).rgb,.98*cutaway);
+    }
   #else
     // Let the queen show through the far wall, using the actor's actual
     // depth so the opening follows her silhouette rather than the sky.
@@ -333,19 +402,21 @@ const facets = `
 export function iceField(ctx, kind, n, label) {
   const geo = formation(ctx.pipe.touch, kind)
   const sets = Array.from({ length: n }, (_, i) => {
-    const drift = { value: 0 },
+    const spacing = { value: new T.Vector2(1, 1) },
+      footprint = { value: new T.Vector2() },
+      drift = { value: 0 },
       elapsed = { value: 0 },
       settle = { value: 0 }
     const mat = enamel(
       ctx,
-      { elapsed, settle, drift },
-      'attribute vec4 origin; uniform float elapsed,settle,drift; uniform vec3 player;',
+      { elapsed, settle, drift, spacing, footprint },
+      'attribute vec4 origin; attribute vec2 tip; uniform vec2 spacing,footprint; uniform float elapsed,settle,drift; uniform vec3 player;',
       grow,
       facets,
     )
     if (kind !== 'lane') mat.defines = { BREATH_ICE: 1 }
     const mesh = exhibit(ctx, 'Polar night · ' + label + ' ' + i, geo, mat)
-    return { mesh, elapsed, settle, drift }
+    return { mesh, elapsed, settle, drift, spacing, footprint }
   })
   let count = 0
   return {
@@ -355,11 +426,15 @@ export function iceField(ctx, kind, n, label) {
     },
     plant(x, z, yaw, size, age, hold, side = 1, width = size, depth = size, sweep = 0) {
       if (age < (sweep ? -0.55 : -0.12) || age > hold + (sweep ? 0.67 : 0.49)) return
-      const { mesh, elapsed, settle, drift } = sets[count++]
+      const { mesh, elapsed, settle, drift, spacing, footprint } = sets[count++]
       mesh.visible = true
       mesh.position.set(x, 0, z)
       mesh.rotation.y = yaw
-      mesh.scale.set(width * side, size, depth)
+      if (kind !== 'lane') {
+        mesh.scale.set(size * side, size, size)
+        footprint.value.set(width / size, depth / size)
+        spacing.value.set(footprint.value.x / 3, footprint.value.y / (kind === 'bank' ? 4.7 : 5.64))
+      } else mesh.scale.set(width * side, size, depth)
       drift.value = sweep
       elapsed.value = age
       settle.value = hold

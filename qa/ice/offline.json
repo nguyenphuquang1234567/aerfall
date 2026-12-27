@@ -3,6 +3,10 @@
     "mode": "?mode=icequeen&style=nightbloom",
     "spell": "Ivory Quiver",
     "gl": 0,
+    "casts": [
+      "Glacial Clap",
+      "Bullet Rain"
+    ],
     "touch": false,
     "errors": []
   },
@@ -10,6 +14,10 @@
     "mode": "?mode=icequeen&style=nightbloom",
     "spell": "Ivory Quiver",
     "gl": 0,
+    "casts": [
+      "Glacial Clap",
+      "Bullet Rain"
+    ],
     "touch": true,
     "errors": []
   }

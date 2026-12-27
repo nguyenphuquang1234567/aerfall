@@ -11,7 +11,7 @@ const { b, p, errors } = await create(false, 1280, 720)
 const shots = [
   ['intro', 135, 99, null],
   ['needles', 0, 95, -0.22],
-  ['bloom', 0, 96, 0.34],
+  ['bloom', 28, 96, 0.34],
   ['maw', 49, 105, -0.32],
   ['calve', 99, 71, 0.23],
   ['hurt', 0, 79, -0.12],

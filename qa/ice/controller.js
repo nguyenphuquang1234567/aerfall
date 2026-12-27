@@ -3,10 +3,13 @@ export function evade(g) {
   const f = g.field,
     a = f.cast
   if (!a || f.cueing) return { x: 0, z: 0, stop: 0.24 }
-  const markers = a.spots.filter((m) => m.i === a.fired)
+  const beat = f.freezing ? a.fired - 1 : a.fired
+  const markers = a.spots.filter((m) => m.i === beat)
   // The longer sweeps can make a path toward the boss attractive even
   // when that end of the mark is too far away to reach on foot.
-  const reach = a.id === 'wyrm' ? Math.max(0, (a.beats[a.fired] - a.t) * 5.3) : Infinity
+  const reach = ['wyrm', 'maw', 'bloom'].includes(a.id)
+    ? Math.max(0, (a.beats[beat] + (f.freezing ? a.finalHold : 0) - a.t) * 5.3)
+    : Infinity
   function danger(x, z) {
     const margin = 0.43
     return markers.some((m) => {
@@ -27,13 +30,13 @@ export function evade(g) {
       const x = f.x + d * s,
         z = f.z + d * c
       const range = Math.hypot(x - f.ox, z - f.oz)
-      if (range < 1.34 || Math.hypot(x, z) > 13.28) continue
+      if ((!f.airborne && range < 1.34) || Math.hypot(x, z) > 13.28) continue
       if (danger(x, z)) continue
       // Don't plan a straight walk through the boss collider. Sliding around
       // her instead can strand the controller inside the crossing.
       const along = Math.min(d, Math.max(0, -g.x * s - g.z * c))
       const clearance = Math.hypot(g.x + s * along, g.z + c * along)
-      const blocked = clearance < 1.256 ? 6 : 0
+      const blocked = !f.airborne && clearance < 1.256 ? 6 : 0
       const cost =
         2 * Math.max(0, d - reach) +
         blocked +

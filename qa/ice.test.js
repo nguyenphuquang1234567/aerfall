@@ -66,7 +66,7 @@ test('All 12 weapon kits can avoid all six attacks with ordinary movement', () =
       assert.equal(f.cast, null)
     }
 })
-test('A stationary target gets hit, dash timing works and a lethal bite cancels later beats', () => {
+test('A stationary target gets hit, dash timing works and a lethal clap cancels later beats', () => {
   const g = fight(),
     f = g.field
   f.conduct(g, 'needles')
@@ -292,5 +292,131 @@ test('The ice dragon reads both running directions at lock and leaves room to re
       locked,
     )
     assert.equal(f.life, vitality - a.power[1])
+  }
+})
+
+test('Both palms enclose the player at lock, including the two changes of direction', () => {
+  const g = fight(),
+    f = g.field
+  f.move(g, -1.3, 1.78)
+  g.x = 6.2
+  g.z = 1.6
+  f.resolve(g)
+  f.conduct(g, 'maw')
+  const a = f.cast
+  assert.equal(a.name, 'Glacial Clap')
+  assert.equal(a.beats.length, 3)
+  for (const [i, beat] of a.beats.entries()) {
+    while (a.marked <= i) g.tick(1 / 60, i === 1 ? 1 : -1, i === 1 ? 0 : 1)
+    const m = a.spots[i]
+    assert.ok(m.box && inside(m, f.x, f.z))
+    assert.ok(Math.hypot(m.x - a.x, m.z - a.z) > 2)
+    assert.ok(m.w >= 4.6 && m.h >= 2.6 && m.time === beat)
+    const locked = { ...m }
+    while (a.fired === i) g.tick(1 / 60, i === 1 ? -1 : 1, i === 1 ? 1 : 0)
+    assert.deepEqual(m, locked)
+  }
+})
+test('Seven locked volleys leave a gap between paired curtains and only deal one hit at the crossing', () => {
+  const events = []
+  const g = fight('nightbloom', (name, payload) => {
+    if (name === 'cue') events.push(payload[0])
+  })
+  const f = g.field
+  f.conduct(g, 'bloom')
+  const a = f.cast
+  assert.equal(a.name, 'Bullet Rain')
+  assert.equal(a.beats.length, 7)
+  for (let i = 0; i < 7; i++) {
+    while (a.marked <= i) g.tick(1 / 60)
+    const marks = a.spots.filter((m) => m.i === i)
+    assert.equal(marks.length, [1, 2, 1, 2, 1, 2, 2][i])
+    assert.ok(marks.every((m) => m.box && m.time - m.start >= 0.7))
+    const [p, q] = marks
+    if (i === 6) {
+      assert.ok(Math.abs(p.c * q.c + p.s * q.s) < 1e-6)
+      assert.ok(inside(p, f.x, f.z) && inside(q, f.x, f.z))
+    } else if (q) {
+      assert.ok(!threatened(a, i, (p.x + q.x) / 2, (p.z + q.z) / 2))
+    }
+    const hp = f.life
+    while (a.fired === i) g.tick(1 / 60)
+    assert.equal(hp - f.life, a.power[i])
+  }
+  assert.equal(events.filter((k) => k === 'iq_salvo').length, 7)
+})
+test('The moving queen leaves a stationary player in lake space and returns to the original landing point', () => {
+  const g = fight()
+  const f = g.field
+  f.move(g, 0.9, -0.4)
+  g.x = 0
+  g.z = 2.2
+  f.resolve(g)
+  const x = f.x,
+    z = f.z
+  f.conduct(g, 'wyrm')
+  const a = f.cast
+  let travel = 0
+  while (f.cast) {
+    g.tick(1 / 60)
+    travel = Math.max(travel, Math.hypot(f.ox - a.x, f.oz - a.z))
+    assert.ok(Math.hypot(x - f.x, z - f.z) < 1e-6)
+  }
+  assert.ok(travel > 3 && !f.airborne)
+  assert.ok(Math.hypot(f.ox - a.x, f.oz - a.z) < 1e-6)
+})
+test('Circling and repeated dash presses are unsafe against both new casts', () => {
+  for (const id of ['bloom', 'maw']) {
+    for (const circle of [true, false]) {
+      const g = fight('skyweaver'),
+        f = g.field
+      g.z = 9
+      f.resolve(g)
+      f.conduct(g, id)
+      let count = 0
+      while (f.cast) {
+        const life = f.life
+        if (circle) g.tick(1 / 60, g.z / g.distance, -g.x / g.distance)
+        else {
+          g.press('dash')
+          g.tick(1 / 60)
+        }
+        if (life > f.life) count++
+      }
+      assert.ok(count >= (circle ? (id === 'bloom' ? 4 : 2) : 1))
+    }
+  }
+})
+test('Re-entering the last dragon blast stays dangerous until breakup, once across three sites', () => {
+  for (const mode of ['late', 'dash', 'after']) {
+    const g = fight(),
+      f = g.field
+    f.conduct(g, 'wyrm')
+    const a = f.cast
+    while (!f.freezing && f.cast) {
+      const { x, z, stop } = evade(g),
+        d = Math.hypot(x, z)
+      g.tick(1 / 60, d > stop ? x / d : 0, d > stop ? z / d : 0)
+    }
+    assert.ok(f.freezing && f.shelter)
+    assert.equal(f.life, vitality)
+    assert.notEqual(f.hint, 'Counterattack')
+    const sites = a.spots.filter((m) => m.i === 7)
+    const enter = (p) => {
+      g.x = p.x - f.ox
+      g.z = p.z - f.oz
+      f.resolve(g)
+    }
+    for (let i = 0; i < (mode === 'after' ? 66 : 8); i++) g.tick(1 / 60)
+    if (mode === 'dash') g.press('dash')
+    enter(sites[0])
+    g.tick(1 / 60)
+    if (mode === 'dash') assert.ok(f.dodge > 0)
+    while (f.freezing) {
+      enter(sites[1])
+      g.tick(1 / 60)
+    }
+    assert.equal(f.hint, 'Counterattack')
+    assert.equal(f.life, mode === 'late' ? vitality - a.power[7] : vitality)
   }
 })

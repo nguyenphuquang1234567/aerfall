@@ -358,7 +358,7 @@ export class Theatre {
   }
   resolve(g) {
     const d = g.distance
-    if (d < 1.26 && !g.action?.vault && g.action?.id !== 'dash') {
+    if (d < 1.26 && !this.airborne && !g.action?.vault && g.action?.id !== 'dash') {
       const a = d < 0.001 ? this.yaw : atan2(g.x, g.z)
       g.x = sin(a) * 1.26
       g.z = cos(a) * 1.26

@@ -49,7 +49,8 @@ for (const dt of frames) {
 }
 for (const { name, start, length } of takes) {
   const shots = []
-  const n = name === 'wyrm' ? 50 : name === 'ballet' ? 30 : 15
+  const n =
+    name === 'wyrm' ? 50 : name === 'ballet' ? 30 : name === 'bloom' ? 25 : name === 'maw' ? 20 : 15
   for (let j = 0; j < n; j++) {
     const frame = times.findIndex((t) => t >= start + ((j + 0.25) * length) / n)
     shots.push({
@@ -124,6 +125,10 @@ function assemble(list, destination, sources) {
     'Aerfall-Ice-Queen-' + destination + '.mp4',
   ])
 }
+assemble('tempest.txt', 'Tempest', [parts[2], parts[1], parts[5]])
+assemble('clap.txt', 'Glacial-Clap', [parts[1]])
+assemble('rain.txt', 'Bullet-Rain', [parts[2]])
+assemble('dragon.txt', 'Dragon', [parts[keys.indexOf('wyrm')]])
 assemble('takes.txt', 'Six', parts)
 assemble('duo.txt', 'Ultimates', parts.slice(-2))
 assemble('ice.txt', 'Divide-and-Dragon', [parts[keys.indexOf('calve')], parts[keys.indexOf('wyrm')]])

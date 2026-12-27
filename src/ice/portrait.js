@@ -113,7 +113,7 @@ export function portrait(body, mask) {
         hold = beat(t, 0, 0.34, last + 0.11, a.length - 0.06)
       const ballet = id === 'ballet',
         dragon = id === 'wyrm',
-        flower = id === 'bloom'
+        rain = id === 'bloom'
       let release = 0
       for (const h of beats) release = max(release, beat(t, h - 0.22, h - 0.03, h + 0.081, h + 0.4))
       const finish = beat(t, last - 0.33, last - 0.06, last + 0.1, last + 0.53)
@@ -124,15 +124,17 @@ export function portrait(body, mask) {
           beat(t, 0.06, 0.21, 0.36, 0.57) +
           beat(t, 4.92, 5.02, 5.08, 5.24) +
           beat(t, 9.76, 9.87, 10, 10.24)
+      if (id === 'maw') blink += 0.94 * release
+      if (rain) up += 0.67 * beat(t, 0.24, 0.71, 1.26, 1.93)
       if (dragon) blink += beat(t, 3.35, 3.45, 3.54, 3.73) + beat(t, 8.72, 8.81, 8.87, 9.04)
       gaze += lift * (ballet ? 0.87 : dragon ? -0.94 : 0.54) - twist * 0.81
       up += lift * (dragon ? 0.37 : -0.41) + release * 0.19
-      smile += hold * ((ballet ? 0.51 : flower ? 0.36 : -0.28) - 0.49 * finish)
-      smirk += ballet ? 0.29 * lift : flower ? 0.18 * hold : -0.16 * hold
-      raise = (ballet || flower ? 0.59 : 0.14) * lift
-      focus = hold * (ballet || flower ? 0.12 : dragon ? 0.86 : 0.64) + 0.31 * release + 0.24 * finish
+      smile += hold * ((ballet ? 0.51 : rain ? 0.36 : -0.28) - 0.49 * finish)
+      smirk += ballet ? 0.29 * lift : rain ? 0.18 * hold : -0.16 * hold
+      raise = (ballet || rain ? 0.59 : 0.14) * lift
+      focus = hold * (ballet || rain ? 0.12 : dragon ? 0.86 : 0.64) + 0.31 * release + 0.24 * finish
       squint = hold * (id === 'needles' ? 0.25 : dragon ? 0.21 : 0.095) + 0.07 * release
-      frown = (ballet || flower ? 0 : 0.48) * hold + 0.17 * finish
+      frown = (ballet || rain ? 0 : 0.48) * hold + 0.17 * finish
       jaw =
         (id === 'maw' || id === 'calve' ? 0.57 : 0.27) * release +
         0.43 * finish +

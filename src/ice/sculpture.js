@@ -1,8 +1,8 @@
 import * as T from 'three'
-import { surface, TAU } from '../mesh'
+import { TAU } from '../mesh'
 import { smooth as s } from '../combat'
 import { shared } from './lake'
-const { cos, sin, PI, pow } = Math
+const { cos, sin, PI } = Math
 
 export function carving() {
   const vertices = [],
@@ -65,14 +65,6 @@ export function blade() {
       })
   }
   return finish()
-}
-export function petal() {
-  return surface(16, 14, (u, v) => {
-    const a = TAU * v,
-      x = cos(a),
-      r = sin(PI * pow(u, 1.54)) ** 0.61
-    return [0.42 * r * x, u, 0.07 * r * sin(a) + 0.39 * u * u + 0.19 * x * x * r]
-  })
 }
 // Directional two-tone transmission + facet and polished edge lobes. The
 // internal fracture texture travels with the ice as the silhouette rotates.

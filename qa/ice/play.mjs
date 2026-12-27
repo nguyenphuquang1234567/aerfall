@@ -111,7 +111,7 @@ try {
         stop = 1.74
       // Let the fourth spell settle during the first rotation.
       let fight = seen.size >= 4 && !(a?.id === 'calve' && g.hp === g.maxLife && a.t < 3.28)
-      if (a && a.fired < a.beats.length) {
+      if (a && (a.fired < a.beats.length || f.freezing)) {
         const steer = window.evade(g)
         x = steer.x
         z = steer.z

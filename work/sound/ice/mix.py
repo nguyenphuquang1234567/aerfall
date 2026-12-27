@@ -8,6 +8,8 @@ lead={'dive':.34,'bough':.33,'riven':.062,'unsheathe':.23,'wyrm':.05,'undertow':
 for f in (Path(__file__).resolve().parent/'source').glob('*.wav'):
  k=f.stem
  if sys.argv[1:] and k not in sys.argv[1:]:continue
+ # These nine stems have timed layers in mix_tempest.py.
+ if k in ('fingers','inward','clasp','splinter','snowseal','salvo','hail','impale','squall'):continue
  if k in ('call','sun','plunge','collapse','surge'):continue
  sr,x=read(f)
  x=x[round(sr*lead.get(k,0)):].astype('d')/32768

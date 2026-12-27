@@ -46,6 +46,21 @@ try {
     assert.equal(check.gl, 0)
     await p.waitForTimeout(385)
     if (!touch) await p.keyboard.up('KeyD')
+    check.casts = []
+    for (const [name, delay] of [
+      ['Glacial Clap', 950],
+      ['Bullet Rain', 1570],
+    ]) {
+      await p.waitForFunction(
+        (spell) => document.querySelector('#instruction.active b')?.textContent === spell,
+        name,
+        { timeout: 14000 },
+      )
+      await p.waitForTimeout(delay)
+      const gl = await p.evaluate(() => document.querySelector('#game').getContext('webgl2').getError())
+      assert.equal(gl, 0)
+      check.casts.push(name)
+    }
     await p.click('#pause')
     await p.keyboard.press('Escape')
     assert.deepEqual(errors, [])
