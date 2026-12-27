@@ -109,3 +109,6 @@ console.log(
   packed.listAnimations()[0].listChannels().length,
   'animation channels',
 )
+
+// Ship the cast and the Gentle idle in the same fitted model.
+await import('./rime.mjs')

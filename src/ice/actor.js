@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { elevation, traverse, arc } from './ascent.js'
+import { arc, queenScale, rimeClip, recovery } from './ascent.js'
 import { portrait } from './portrait'
 import { smooth as s } from '../combat'
 const { sin, exp, max, PI } = Math
@@ -8,7 +8,7 @@ export function queen(scene, model, mask = false) {
   const root = new T.Group(),
     body = model.scene
   root.name = 'Ice Queen'
-  body.scale.setScalar(1.32)
+  body.scale.setScalar(queenScale)
   root.add(body)
   scene.add(root)
   const palmPlane = new T.Vector2()
@@ -19,6 +19,18 @@ export function queen(scene, model, mask = false) {
   const tracks = clip.tracks.map((track) => {
     const [name, field] = track.name.split('.')
     return { prop: body.getObjectByName(name)[field], curve: track.createInterpolant() }
+  })
+  // This clip includes the simulated locks, sleeves and train. Scrub by
+  // cast time so a skipped frame or hit stop cannot reset their momentum.
+  const rime = model.animations.find((a) => a.name.replaceAll('_', ' ') === rimeClip)
+  if (!rime) throw new Error('Missing Ice Queen animation. Rebuild with work/IceQueen/boss/pack.mjs')
+  const dance = rime.tracks.map((track) => {
+    const [name, prop] = track.name.split('.')
+    return {
+      prop: body.getObjectByName(name)[prop],
+      rotate: prop === 'quaternion',
+      curve: track.createInterpolant(),
+    }
   })
   const parent = new T.Quaternion(),
     q = new T.Quaternion(),
@@ -89,11 +101,7 @@ export function queen(scene, model, mask = false) {
     x: sin((i * PI) / 6),
     z: Math.cos((i * PI) / 6),
   }))
-  const locks = Array.from({ length: 7 }, (_, i) => [
-    'Hair' + i + '1',
-    'Hair' + i + '2',
-    'Hair' + i + '3',
-  ])
+  const locks = Array.from({ length: 7 }, (_, i) => ['Hair' + i + '1', 'Hair' + i + '2'])
   const digits = ['Index', 'Middle', 'Ring', 'Pinky'].map((digit) =>
     sides.flatMap((side) => [1, 2, 3].map((j) => bones[side + 'Hand' + digit + j])),
   )
@@ -118,6 +126,30 @@ export function queen(scene, model, mask = false) {
         n++
       }
     for (const track of tracks) track.prop.fromArray(track.curve.evaluate(f.clock % clip.duration))
+    if (id === 'ballet') {
+      // Blend only the entrance and exit with the current idle phase.
+      const weight = gate(t, 0, 0.36, 16.04, recovery)
+      for (const track of dance) {
+        const sample = track.curve.evaluate(t)
+        if (track.rotate) track.prop.slerp(q.fromArray(sample).normalize(), weight)
+        else track.prop.lerp(direction.fromArray(sample), weight)
+      }
+      // The outer group carries travel for the camera and actor sockets.
+      // The clip's root is in unscaled model coordinates.
+      root.quaternion.setFromAxisAngle(up, f.yaw)
+      root.position
+        .copy(bones.Root.position)
+        .multiplyScalar(body.scale.x)
+        .applyQuaternion(root.quaternion)
+      root.quaternion.multiply(bones.Root.quaternion)
+      bones.Root.quaternion.identity()
+      bones.Root.position.set(0, 0, 0)
+      palmPlane.set(0, 0)
+      l = r = lead = bend = lean = twist = hover = 0
+      last = f
+      finishPose(f, cam, 0, 0)
+      return
+    }
     const broken = f.open > 0 ? s(0.05, 0.52, f.open) : 0
     const fallen = f.state === 'won' ? s(0, 1.62, f.result) : 0
     const show = f.state === 'intro' ? gate(f.intro, 0.4, 2, 5.2, 7) : f.state === 'ready' ? 0.58 : 0
@@ -129,14 +161,6 @@ export function queen(scene, model, mask = false) {
       Y = 0.14 * show,
       H = 0,
       P = broken * 0.22 + fallen * 0.44
-    const cathedral = id === 'ballet'
-    let spin = 0,
-      speed = 0,
-      bank = 0,
-      dip = 0,
-      ascent = 0,
-      settle = 0,
-      draw = 0
     let clasp = 0,
       gap = 0,
       conduct = 0,
@@ -148,41 +172,7 @@ export function queen(scene, model, mask = false) {
       let stroke = 0
       for (const at of a.beats) stroke += gate(t, at - 0.26, at + 0.045, at + 0.08, at + 0.57)
       const alt = 1 - 2 * s(a.beats[0] - 0.06, a.beats[0] + 0.55, t)
-      if (cathedral) {
-        // Wind the shoulders against the hips. The head spots the next
-        // ledge first and the open arm brakes the rotation on arrival.
-        const turn1 = s(0.37, 1.32, t),
-          turn2 = s(4.19, 5.48, t),
-          turn3 = s(7.81, 9.13, t),
-          turn4 = s(13.63, 14.82, t)
-        spin = 2 * PI * (turn1 - turn2 + turn3 - turn4)
-        speed = sin(PI * turn1) - sin(PI * turn2) + sin(PI * turn3) - sin(PI * turn4)
-        bank = (traverse(t + 0.09) - traverse(t - 0.09)) * 0.52
-        dip =
-          gate(t, 0.05, 0.46, 0.49, 0.88) +
-          0.92 * gate(t, 1.23, 1.64, 1.69, 2.19) +
-          1.34 * gate(t, 14.32, 14.78, 14.85, 15.61)
-        for (const at of a.beats) strike += gate(t, at - 0.37, at, at + 0.064, at + 0.43)
-        ascent =
-          gate(t, 0.42, 0.94, 1.23, 1.59) +
-          gate(t, 1.66, 2.22, 2.62, 3.5) +
-          gate(t, 9.87, 10.74, 11.38, 11.94)
-        settle = gate(t, 14.82, 15.49, 15.81, 16.54)
-        draw = gate(t, 9.53, 10.69, 11.37, 11.96)
-        conduct = gate(t, 0.01, 0.88, 15.83, 16.54)
-        high = gate(t, 0.07, 0.52, 14.92, 15.79)
-        A = 0.34 * strike + 0.23 * dip
-        L = 0.34 * conduct + 0.26 * ascent
-        R = 0.54 * conduct + 0.21 * strike
-        Y =
-          -0.49 * gate(t, 0.02, 0.39, 0.45, 0.89) +
-          0.39 * speed -
-          0.38 * bank -
-          0.25 * draw +
-          0.2 * settle
-        P = 0.31 * dip - 0.17 * ascent + 0.34 * strike + 0.13 * Math.abs(bank)
-        H = elevation(t)
-      } else if (id === 'wyrm') {
+      if (id === 'wyrm') {
         const salute = gate(t, 0.28, 1.13, 1.33, 2.39)
         const touch = gate(t, 1.19, 2.11, 2.38, 3.29)
         const turn = gate(t, 1.98, 3.14, 4.17, 5.31)
@@ -299,45 +289,7 @@ export function queen(scene, model, mask = false) {
       for (let i = 0; i < 2; i++) {
         const sign = i ? -1 : 1,
           side = sides[i]
-        if (cathedral) {
-          const trail = sign * bank
-          const gather = Math.abs(speed)
-          const fold = gate(t, 1.98, 2.55, 3.1, 3.98)
-          const reach = (i ? 1 : 0.18) * settle
-          const yaw = 0.22 + 0.59 * gather + 0.39 * trail + 0.18 * strike + 1.02 * reach
-          const lift =
-            -0.14 +
-            0.68 * sign * ascent +
-            0.52 * fold +
-            0.47 * trail -
-            0.62 * dip -
-            0.52 * strike +
-            draw * (i ? 1.27 : 0.65) -
-            0.59 * reach -
-            (i ? 0 : 0.62 * settle)
-          direct(side, sign, 'Arm', yaw, lift, 0.1 * sign * speed, conduct)
-          direct(
-            side,
-            sign,
-            'ForeArm',
-            yaw + 0.29 + 0.44 * gather + 0.33 * reach,
-            lift + 0.2 + 0.38 * strike + 0.76 * reach,
-            0.3 * draw + 1.74 * reach,
-            conduct,
-          )
-          direct(
-            side,
-            sign,
-            'Hand',
-            yaw + 0.52 + 0.27 * gather + 0.075 * reach,
-            lift + 0.12 + 0.47 * draw + 0.82 * reach,
-            0.37 - 0.38 * strike + 2.76 * reach,
-            conduct,
-          )
-          for (const digit of digits)
-            for (let j = 0; j < 3; j++)
-              digit[i * 3 + j].rotateZ(sign * conduct * (0.19 * gather + 0.21 * strike - 0.079 * reach))
-        } else if (id === 'maw') {
+        if (id === 'maw') {
           // Extend the fingers before impact, then match the giant palms.
           direct(side, sign, 'Arm', 0.09 + 1.32 * clasp, 0.06 - 0.51 * clasp, 0, conduct)
           direct(side, sign, 'ForeArm', 0.18 + 2.17 * clasp, -0.11 + 0.32 * clasp, 0, conduct)
@@ -392,79 +344,46 @@ export function queen(scene, model, mask = false) {
         }
       }
     }
-    // The cuff follows the forearm but the loose silk hangs to the
-    // outside of the elbow while she turns the palm towards the sky.
-    if (cathedral && settle) {
-      rotate('RightSleeve1', -0.23 * settle, 0.08 * settle, 2.04 * settle)
-      rotate('RightSleeve2', 0.06 * settle, 0.21 * settle, 0.41 * settle)
-      rotate('RightSleeve3', 0, 0.12 * settle, 0.13 * settle)
-    }
     // Lift the heel behind the body with the knees on either side of
     // the centre line. Hip flexion and the hem follow the same envelope.
     const travel = f.flightPlan ? f.flightPlan.t : 0
     const load = gate(travel, 0, 0.14, 0.15, 0.34) + gate(travel, 0.74, 0.89, 0.9, 1)
-    const rise = cathedral || id === 'maw' ? 0 : high
-    const float = cathedral ? high : id === 'maw' ? 0.42 * conduct : rise + gate(travel, 0, 0.18, 0.79, 1)
-    const fold = cathedral
-      ? 0.84 * gate(t, 0.34, 0.89, 1.29, 1.77) +
-        0.8 * gate(t, 1.71, 2.39, 2.87, 3.8) +
-        0.63 * gate(t, 4.06, 4.66, 4.9, 5.29) +
-        0.69 * arc(t, 5.32, 6.84) +
-        0.78 * arc(t, 6.9, 7.97) +
-        0.73 * arc(t, 8, 8.97) +
-        0.65 * arc(t, 9.02, 9.95) +
-        0.82 * gate(t, 9.96, 10.86, 11.44, 12.34) +
-        0.84 * gate(t, 13.57, 14.2, 14.38, 15.45)
-      : rise *
-          (id === 'wyrm'
-            ? 0.92 * gate(t, 6.95, 7.94, 8.36, 9.48) +
-              0.46 * gate(t, 11.3, 12.4, 12.79, 14.06) +
-              0.75 * gate(t, 18.24, 19.4, 19.94, 21.33)
-            : 0.86 * gate(t, 0.38, 1.25, 1.72, 2.86) + 0.51 * gate(t, 5.92, 6.75, 7.06, 7.81)) +
-        0.67 * gate(travel, 0.13, 0.46, 0.59, 0.9)
-    const compression = dip + load + (cathedral ? 0.56 * strike : 0)
+    const rise = id === 'maw' ? 0 : high
+    const float = id === 'maw' ? 0.42 * conduct : rise + gate(travel, 0, 0.18, 0.79, 1)
+    const fold =
+      rise *
+        (id === 'wyrm'
+          ? 0.92 * gate(t, 6.95, 7.94, 8.36, 9.48) +
+            0.46 * gate(t, 11.3, 12.4, 12.79, 14.06) +
+            0.75 * gate(t, 18.24, 19.4, 19.94, 21.33)
+          : 0.86 * gate(t, 0.38, 1.25, 1.72, 2.86) + 0.51 * gate(t, 5.92, 6.75, 7.06, 7.81)) +
+      0.67 * gate(travel, 0.13, 0.46, 0.59, 0.9)
+    const compression = load
     if (float > 0) {
       const drift = 0.023 * sin(t * 2.16 - 0.6) + 0.038 * strike
       for (let i = 0; i < 2; i++) {
         const side = sides[i],
           sign = i ? -1 : 1
-        const swap = cathedral ? gate(t, 5.12, 5.5, 8.81, 9.14) : 0
-        const free = cathedral ? i + sign * swap : id === 'wyrm' ? i : 1 - i
+        const free = id === 'wyrm' ? i : 1 - i
         const knee = fold * free
         const flex = 0.12 + 0.245 * knee + 0.298 * compression - 0.062 * free * (1 - fold)
         const bendAngle = 0.16 + 0.19 * free + 0.9 * knee + 0.315 * compression + drift
         aimBone(bones[side + 'UpLeg'], direction.set(-sign * 0.055, -Math.cos(flex), sin(flex)), float)
         aimBone(
           bones[side + 'Leg'],
-          direction.set(sign * (-0.026 + 0.052 * sin(PI * swap)), -Math.cos(bendAngle), -sin(bendAngle)),
+          direction.set(-sign * 0.026, -Math.cos(bendAngle), -sin(bendAngle)),
           float,
         )
         const point = 0.29 - 0.78 * knee + 0.41 * compression
         aimBone(bones[side + 'Foot'], direction.set(sign * 0.025, -Math.cos(point), sin(point)), float)
       }
-      const wind = float * (0.08 * fold + 0.14 * Math.abs(speed) + 0.14 * compression)
+      const wind = float * (0.08 * fold + 0.14 * compression)
       for (const p of hem)
-        rotate(
-          p.name,
-          -p.z * wind - (p.z > 0 ? 0.16 * (compression + fold) * p.z : 0),
-          -0.082 * speed,
-          p.x * wind,
-        )
+        rotate(p.name, -p.z * wind - (p.z > 0 ? 0.16 * (compression + fold) * p.z : 0), 0, p.x * wind)
       for (let j = 0; j < locks.length; j++) {
         const hair = locks[j]
-        rotate(
-          hair[0],
-          0.17 * fold + 0.26 * Math.abs(speed) + 0.12 * compression,
-          -0.31 * speed,
-          -0.28 * bank,
-        )
-        rotate(hair[1], 0.054 * ascent + 0.063 * fold, -0.22 * speed, -0.17 * bank - 0.08 * speed)
-        rotate(hair[2], 0.06 * speed, -0.14 * speed, -0.12 * bank)
-      }
-      if (cathedral) {
-        rotate('Spine', 0.21 * dip, 0.23 * speed, -0.21 * bank - 0.096 * speed)
-        rotate('Head', 0.23 * dip, -0.21 * speed + 0.44 * bank, 0.12 * bank)
-        for (const side of sides) rotate(side + 'Sleeve1', 0.23 * ascent, -0.18 * speed, -0.26 * bank)
+        rotate(hair[0], 0.17 * fold + 0.12 * compression, 0, 0)
+        rotate(hair[1], 0.063 * fold, 0, 0)
       }
     }
     root.rotation.y =
@@ -472,24 +391,11 @@ export function queen(scene, model, mask = false) {
       (id === 'wyrm'
         ? 0.71 * gate(t, 0.02, 2.92, 4.17, 5.29) + 0.44 * gate(t, 5.41, 6.42, 7.48, 8.52)
         : 0)
-    const height = cathedral
-      ? H
-      : hover + 0.71 * arc(travel, 0.15, 0.9) + 0.025 * (1 + sin(f.clock * 2.7)) * hover
+    const height = hover + 0.71 * arc(travel, 0.15, 0.9) + 0.025 * (1 + sin(f.clock * 2.7)) * hover
     root.position.y = height + float * (0.058 - 0.129 * compression - 0.044 * compression ** 2)
-    if (cathedral) {
-      // Roll in the direction of travel, then rotate about the inclined
-      // spine. Pivot at the pelvis so the legs trail behind the shoulders.
-      const angle = -0.84 * bank * gate(t, 4.3, 4.69, 9.65, 9.98)
-      root.rotation.set(0, f.yaw, angle, 'YZX')
-      root.rotateY(spin + 0.39 * bank)
-      const trail = 1.1 * sin(angle)
-      root.position.x = trail * Math.cos(f.yaw)
-      root.position.z = -trail * sin(f.yaw)
-      root.position.y += 1.1 * (1 - Math.cos(angle))
-      // Sole offsets measured on the skinned boots during the two plants.
-      root.position.y +=
-        0.038 * gate(t, 0.1, 0.36, 0.43, 0.64) + 0.031 * gate(t, 14.3, 14.71, 15.31, 15.71)
-    }
+    finishPose(f, cam, broken, fallen)
+  }
+  function finishPose(f, cam, broken, fallen) {
     root.visible = !cam.reverseAngle && fallen < 0.999
     root.updateMatrixWorld(true)
     bones.LeftHand.getWorldPosition(left)

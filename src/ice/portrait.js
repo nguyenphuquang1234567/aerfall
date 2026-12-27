@@ -144,7 +144,16 @@ export function portrait(body, mask, palmPlane) {
           beat(t, 14.41, 14.69, 14.81, 15.23)
       if (ballet) {
         up += 0.46 * beat(t, 1.62, 2.27, 2.85, 3.81) + 0.54 * beat(t, 10.12, 10.95, 11.39, 11.73)
-        gaze -= 0.34 * beat(t, 15.01, 15.41, 15.96, 16.36)
+        // Lead the next landing with her eyes. After the last turn she
+        // watches the sword reform in her palm, then looks back up.
+        const palm = beat(t, 14.98, 15.42, 15.82, 16.12)
+        const spot =
+          beat(t, 4.56, 4.92, 5.26, 5.68) -
+          beat(t, 6.24, 6.56, 6.91, 7.34) +
+          beat(t, 7.49, 7.84, 7.99, 8.32) -
+          beat(t, 8.6, 8.82, 9.1, 9.46)
+        gaze += 0.68 * spot - 0.63 * palm - gaze * max(Math.abs(spot), palm)
+        up -= 0.46 * palm
         smirk += 0.32 * beat(t, 15.21, 15.74, 16.03, 16.51)
       }
       if (id === 'maw') blink += 0.94 * release

@@ -91,8 +91,9 @@ try {
               matched++
             }
           }
-          // A sweeping jet only passes through the centre at the exact hit time.
-          const sample = id === 'wyrm' ? time : time + 0.002
+          // The ledge and the sweep line up at contact. Both the jet and
+          // the queen keep moving immediately afterwards.
+          const sample = id === 'calve' ? time + 0.002 : time
           while (a.t < sample - 1e-8) step(Math.min(1 / 60, sample - a.t))
           frame(0)
           const group = a.spots.filter((m) => m.i === i)
