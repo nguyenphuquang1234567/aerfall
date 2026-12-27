@@ -27,13 +27,14 @@ const lips = `
   }
 `
 
-export function portrait(body, mask) {
+export function portrait(body, mask, palmPlane) {
   let head
   const mouth = { value: new T.Vector4(0, 0, 0, 0) }
   const hit = { value: 0 }
   body.traverse((o) => {
     if (!o.isMesh) return
     const face = o.morphTargetDictionary?.jawOpen !== undefined
+    const hands = o.name === 'Body'
     if (face) head = o
     o.frustumCulled = false
     // Gentle exports KHR_materials_unlit. Light, blush and fabric shadows
@@ -42,9 +43,25 @@ export function portrait(body, mask) {
     m.toneMapped = false
     m.fog = false
     m.map.anisotropy = 8
-    m.customProgramCacheKey = () => 'icePaint' + Number(face) + Number(mask)
+    m.customProgramCacheKey = () => 'icePaint' + Number(face) + Number(mask) + Number(hands)
     m.onBeforeCompile = (shader) => {
       shader.uniforms.iceHit = hit
+      if (hands) {
+        // Compress the palm pads against one common plane after skinning.
+        // The bind pose identifies which side each finger belongs to.
+        shader.uniforms.palmPlane = { value: palmPlane }
+        shader.vertexShader =
+          'uniform vec2 palmPlane;\n' +
+          shader.vertexShader.replace(
+            '#include <skinning_vertex>',
+            `#include <skinning_vertex>
+            if (palmPlane.y > 0. && abs(position.x) > .58 && transformed.z > .27) {
+              float side = sign(position.x);
+              float depth = (transformed.x - palmPlane.x) * side;
+              transformed.x += side * max(.00004 - depth, 0.) * palmPlane.y;
+            }`,
+          )
+      }
       if (face) {
         shader.uniforms.mouthPose = mouth
         shader.vertexShader =

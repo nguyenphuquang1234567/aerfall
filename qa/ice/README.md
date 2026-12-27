@@ -17,11 +17,11 @@ Times are seconds from cast start. The floor and hit tests read the same oriente
 
 ## Staging
 
-- **Glacial Clap** lasts 5.53 seconds. At each lock two mirrored [ice hands](../../src/ice/maw.js) form around the player. The caster folds her arms into a prayer as the fingers meet. The impact hits the entire marked strip once. Each forearm breaks into long facets and the hands shed smaller chips. The camera follows the midpoint of the retreat without changing the controls.
-- **Bullet Rain** lasts 8.14 seconds. The queen lifts her right arm, tracing a [snowflake seal](../../src/ice/rain.js) above the wrist. Each dart has an individual starting height, pitch, length and wind trail. The tips plant inside the marked lanes. A crossing resolves as one attack. A guard break cancels subsequent volleys. The phase deck keeps the internal slots `maw` and `bloom` for the two replacements.
+- **Glacial Clap** lasts 5.53 seconds. At each lock two mirrored [ice hands](../../src/ice/maw.js) form around the player. The hands accelerate over the last 286 ms of travel, with fingers extended before contact. Both palms strike flush at the locked midpoint and hold for 96 ms. The queen matches the contact with both hands, then releases as the ice breaks. The impact hits the entire marked strip once. Each forearm breaks into long facets and the hands shed smaller chips. The camera follows the midpoint of the retreat without changing the controls.
+- **Bullet Rain** lasts 8.14 seconds. The queen keeps her knees close and one heel slightly back as she lifts her right arm, tracing a [snowflake seal](../../src/ice/rain.js) above the wrist. Each dart has an individual starting height, pitch, length and wind trail. The tips plant inside the marked lanes. A crossing resolves as one attack. A guard break cancels subsequent volleys. The phase deck keeps the internal slots `maw` and `bloom` for the two replacements.
 - **Continental Divide** lasts 3.47 seconds. The queen closes her hand, the lake splits and seven uneven outcrops rise along each marked fault. The prisms are 64% taller and 51% wider at their widest cross section than the previous version. Cut sapphire faces catch pale reflections under white tips. Powder and loose chips settle after the second strike. Foreground crystals sink along the camera sight line to keep the player visible. The timing, damage and footprint of both attacks are unchanged.
 - **Mirrorblade Ballet** lasts 12 seconds. Six framed reflections of the queen appear under the aurora. Movement resumes at 2.06 seconds. Blue and violet grooves follow the blades and one mirror breaks on each beat. The last crossing throws shards across the lake.
-- **Crown of the Ice Dragon** lasts 22.4 seconds. A snow crystal grows from the queen’s hand. The [dragon](../../src/ice/flight.js) follows one descending path from its head to its tail. It lands in a crouch, opens its wings, roars and lowers its head. Its hips lead the airborne turns, and the tail banks later. Movement resumes at 7.92 seconds, leaving 1.65 seconds before the first hit. The dragon can lead a running or circling player when each mark appears. Each footprint then stays fixed. Only the marked ice deals damage, once per beat. Flying frost and the stream above the lake are visual cues. The airborne passes reverse direction. The queen levitates and steers the dragon with alternating gestures. She moves independently of its path and does not push the player while airborne. The final crown and two repeat sites share one 0.96 second window. A hit, parry or dodge uses up that contact even if the player crosses into another site. The red edge and the instruction timer expire together. The dragon bows and dissolves.
+- **Crown of the Ice Dragon** lasts 22.4 seconds. A snow crystal grows from the queen’s hand. The [dragon](../../src/ice/flight.js) follows one descending path from its head to its tail. It lands in a crouch, opens its wings, roars and lowers its head. Its hips lead the airborne turns, and the tail banks later. Movement resumes at 7.92 seconds, leaving 1.65 seconds before the first hit. The dragon can lead a running or circling player when each mark appears. Each footprint then stays fixed. Only the marked ice deals damage, once per beat. Flying frost and the stream above the lake are visual cues. The airborne passes reverse direction. The queen rises with her knees together and the other foot leading. She steers the dragon with alternating gestures. She moves independently of its path and does not push the player while airborne. The final crown and two repeat sites share one 0.96 second window. A hit, parry or dodge uses up that contact even if the player crosses into another site. The red edge and the instruction timer expire together. The dragon bows and dissolves.
 - **Sound** uses 32 clips. Nine original stereo effects for the new attacks use Stable Audio 3 Medium with the local MLX runner. The [generation script](../../work/sound/ice/tempest.py) records prompts and seeds 583727–583735. The [mix script](../../work/sound/ice/mix_tempest.py) trims attacks and layers the takes into 32 kHz WAVs. The older dragon and Continental Divide soundtracks retain the supplied reference audio.
 
 ### Rendering
@@ -54,11 +54,13 @@ node qa/ice/portrait.mjs
 
 ## Verification
 
+The [two-angle pose reel](../../Aerfall-Ice-Queen-Pose.mp4) shows the three casts in the [animation viewer](../../work/icequeen-viewer/IceQueen-Anim-Viewer.html) without combat effects. For a close inspection of the pleats, seek to 3.60 s in Bullet Rain or 10.80 s in Crown of the Ice Dragon in the viewer.
+
 [Bullet Rain, Glacial Clap and the dragon](../../Aerfall-Ice-Queen-Tempest.mp4) are excerpts from one [uninterrupted fight](../../Aerfall-Ice-Queen.mp4) in Chrome. The scripted Nightbloom player used keyboard inputs on Normal, defeating the queen with 15,360 HP left. The 720p capture includes the game’s stereo output.
 
 | Cast | Mean FPS on M4 Pro | Peak total draws | Peak effects draws | Peak triangles |
 |---|---:|---:|---:|---:|
-| Glacial Clap | 59.88 | 31 | 15 | 364,343 |
+| Glacial Clap | 60.00 | 28 | 12 | 223,118 |
 | Bullet Rain | 60.00 | 29 | 13 | 207,176 |
 | Continental Divide | 60.00 | 28 | 13 | 384,249 |
 | Mirrorblade Ballet | 60.00 | 26 | 4 | 383,992 |
@@ -66,10 +68,10 @@ node qa/ice/portrait.mjs
 
 The [match report](match.json) includes player attacks and trails. All 75 scheduled sounds and impact cues across the first five casts listed above fired within 16.6 ms of their simulation times. Audio output latency depends on the device. The motion sheets show [palms](maw-motion.jpg), [rain](bloom-motion.jpg), [the fault](calve-motion.jpg), [skaters](ballet-motion.jpg) and [the dragon](wyrm-motion.jpg).
 
-- [Geometry readback](geometry.json) checks 850,266 vertex samples across 17 frozen patches on each of two quality settings. It runs the actual vertex shader with transform feedback during growth and at full height. Maximum normalized radius was 0.9860. The central spire reached 6.33 world units. These checks also cover all three clap planes, the queen’s wrist separation and the grounded dart tips in each volley.
+- [Geometry readback](geometry.json) checks 850,266 vertex samples across 17 frozen patches on each of two quality settings. It runs the actual vertex shader with transform feedback during growth and at full height. Maximum normalized radius was 0.9860. The central spire reached 6.33 world units. Another 839,088 vertex samples check contact at the heel of each palm, across the knuckles and along each extended finger on all three strikes. The test checks again five frames later and rejects any vertices crossing the midpoint. The checks also cover the queen’s wrist separation and the grounded dart tips in each volley.
 - [Dragon motion](flight.json) covers five paths of 1,344 frames at 60 Hz. The largest joint step during the entrance was 6.22°. The head stayed within 4.23° per frame during attacks. [Placement](summons.json) checks 222 anchors including the mouth socket, endpoint, floor, skaters and outcrops across three placements. Airborne powder and loose chips carry no damage.
 - [Balance](balance.txt) compares movement strategies from one starting point. Constant circling took two of three claps, six of seven volleys and seven of eight breaths. Steering by visible marks cleared all six attacks on foot with all 12 kits. The [position sweep](positions.mjs) checked 192 Nightbloom configurations each for Glacial Clap, Bullet Rain and both ultimates. Human reaction times will vary.
-- [Browser checks](checks.json) cover 1280 × 720 desktop and 844 × 390 touch emulation. They verify sound loading, bone lengths, recovery and reset. [Touch playback](touch-motion.json) uses reduced motion and bloom off on desktop hardware. [Interruption](interrupt.json) checks that the player’s special clears spent crystals and leaves the next crossing visible. [Offline checks](offline.json) cover the selector and direct launcher with networking disabled.
+- [Browser checks](checks.json) cover 1280 × 720 desktop and 844 × 390 touch emulation. They verify sound loading, bone lengths, knee and heel spacing in flight, recovery and reset. [Touch playback](touch-motion.json) uses reduced motion and bloom off on desktop hardware. [Interruption](interrupt.json) checks that the player’s special clears spent crystals and leaves the next crossing visible. [Offline checks](offline.json) cover the selector and direct launcher with networking disabled.
 
 ## Reproduction
 
@@ -77,6 +79,7 @@ Run from the repository root with npm dependencies installed. The live harness e
 
 ```sh
 npm test
+node work/icequeen-viewer/build.mjs
 npm run offline
 node qa/ice/offline.mjs
 npm run dev -- --host 127.0.0.1 --port 5197 --strictPort

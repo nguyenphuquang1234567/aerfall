@@ -5,6 +5,9 @@ import { atelier, enamel, exhibit } from './enamel'
 import { gate } from './actor'
 const { sin, cos, exp, max, min, abs, PI } = Math
 
+// The broad pads of both mirrored hands meet on this local +Z plane.
+const contact = 0.34
+
 // Sculpt the webbing, knuckles and palm pads as one closed surface. Only
 // sample cells near each bone. The scratch volume is released after baking
 // the single geometry shared by both hands and all three strikes.
@@ -48,75 +51,74 @@ function palm(small) {
       }
     }
   }
-  // Palm faces +Z. Hollow centre between the two muscular pads.
+  // Continuous heel, palm and metacarpals. The back keeps its rounded
+  // knuckles while the pads and the extended fingers share a flat face.
   stroke(
     [
-      [0, 0.34, -0.97, 0.44],
-      [0, 1.06, -0.4, 0.73],
-      [0, 1.67, -0.19, 0.82],
-      [0, 2.5, -0.06, 1.13],
-      [0.08, 2.88, 0, 1.19],
+      [0, 0.34, -0.76, 0.44],
+      [0, 1.06, -0.28, 0.73],
+      [0, 1.67, -0.03, 0.82],
+      [0, 2.5, -0.04, 1.13],
+      [0.04, 2.88, -0.06, 1.19],
     ],
     0.24,
-    0.43,
+    0.4,
   )
   stroke(
     [
-      [-0.23, 1.62, -0.01, 0.54],
-      [-0.7, 2.19, 0.095, 0.5],
-      [-0.84, 2.93, 0.16, 0.46],
+      [-0.23, 1.62, 0.03, 0.54],
+      [-0.7, 2.19, 0.05, 0.5],
+      [-0.84, 2.93, 0.075, 0.46],
     ],
     0.24,
-    0.75,
+    0.72,
   )
   stroke(
     [
-      [0.32, 1.76, 0.02, 0.56],
-      [0.59, 2.23, 0.24, 0.64],
-      [0.75, 2.59, 0.37, 0.5],
+      [0.32, 1.76, 0.04, 0.56],
+      [0.59, 2.23, -0.02, 0.64],
+      [0.75, 2.59, 0.05, 0.5],
     ],
     0.25,
-    0.78,
+    0.74,
   )
-  // Digit control points include the metacarpal, both interphalangeal
-  // joints and the curved, tapered terminal phalanx.
-  for (const [x, y, len, r, spread, curl] of [
-    [-0.97, 3.21, 1.81, 0.252, -0.31, 0.98],
-    [-0.35, 3.52, 2.37, 0.293, -0.14, 1.21],
-    [0.31, 3.66, 2.58, 0.307, 0.08, 1.39],
-    [0.94, 3.51, 2.28, 0.284, 0.32, 1.37],
+  for (const [x, y, len, r, spread] of [
+    [-0.97, 3.21, 1.81, 0.252, -0.12],
+    [-0.35, 3.52, 2.37, 0.293, -0.05],
+    [0.31, 3.66, 2.58, 0.307, 0.01],
+    [0.94, 3.51, 2.28, 0.284, 0.07],
   ]) {
     stroke(
       [
-        [x * 0.49, 1.92, -0.21, r * 1.34],
-        [x * 0.87, 2.93, -0.1, r * 1.47],
-        [x, y, 0.01, r * 1.21],
+        [x * 0.49, 1.92, -0.19, r * 1.34],
+        [x * 0.87, 2.93, -0.11, r * 1.47],
+        [x, y, 0.055, r * 1.21],
       ],
       0.17,
       0.94,
     )
     stroke(
       [
-        [x, y, 0.01, r * 1.12],
-        [x + spread * 0.46, y + len * 0.26, 0.045, r * 0.91],
-        [x + spread * 0.76, y + len * 0.49, 0.12 * curl, r * 0.98],
-        [x + spread * 0.87, y + len * 0.62, 0.23 * curl, r * 0.82],
-        [x + spread, y + len * 0.79, 0.46 * curl, r * 0.84],
-        [x + spread, y + len * 0.94, 0.81 * curl, r * 0.67],
-        [x + spread * 0.97, y + len, curl, r * 0.37],
-        [x + spread * 0.94, y + len + 0.068, curl + 0.116, 0.036],
+        [x, y, 0.09, r * 1.12],
+        [x + spread * 0.3, y + len * 0.27, contact - 0.74 * r, r * 0.91],
+        [x + spread * 0.47, y + len * 0.47, contact - 0.78 * r, r * 0.98],
+        [x + spread * 0.62, y + len * 0.62, contact - 0.66 * r, r * 0.82],
+        [x + spread * 0.77, y + len * 0.77, contact - 0.68 * r, r * 0.84],
+        [x + spread * 0.94, y + len * 0.94, contact - 0.5 * r, r * 0.68],
+        [x + spread, y + len, contact - 0.47 * r, r * 0.44],
       ],
-      0.069,
+      0.056,
     )
   }
+  // Thumb lies along the index side, clear of the opposite palm.
   stroke(
     [
-      [0.65, 1.99, 0.28, 0.53],
-      [1.24, 2.47, 0.69, 0.409],
-      [1.55, 2.94, 1.12, 0.36],
-      [1.61, 3.38, 1.39, 0.29],
-      [1.58, 3.7, 1.63, 0.219],
-      [1.54, 3.91, 1.78, 0.054],
+      [0.65, 1.99, 0.012, 0.53],
+      [1.16, 2.47, 0.059, 0.409],
+      [1.48, 3.01, 0.079, 0.36],
+      [1.62, 3.52, 0.134, 0.29],
+      [1.63, 3.94, 0.18, 0.227],
+      [1.6, 4.06, 0.2, 0.135],
     ],
     0.16,
   )
@@ -129,6 +131,14 @@ function palm(small) {
       new T.BufferAttribute(volume.geometry.attributes[name].array.slice(0, count * 3), 3),
     )
   g.scale(radius, radius, radius).translate(0, 3, 0)
+  const { position, normal } = g.attributes
+  for (let i = 0; i < count; i++) {
+    const z = position.getZ(i)
+    if (z <= contact) continue
+    position.setZ(i, contact)
+    const bevel = s(contact, contact + 0.044, z)
+    normal.setXYZ(i, normal.getX(i) * (1 - bevel), normal.getY(i) * (1 - bevel), normal.getZ(i) + bevel)
+  }
   g.normalizeNormals()
   g.setAttribute('color', new T.BufferAttribute(new Float32Array(count * 3).fill(1), 3))
   g.setAttribute('carve', new T.BufferAttribute(new Float32Array(count * 4), 4))
@@ -163,12 +173,7 @@ const pose = `
   state=phase;
   float squeeze=phase.x;
   float t=smoothstep(3.39,6.37,p.y);
-  float thumb=smoothstep(1.12,1.47,p.x)*(1.-smoothstep(3.89,4.1,p.y));
-  p.x*=1.+.19*t*(1.-squeeze);
-  p.z+=.41*(1.-squeeze)*t*t;
-  p.z-=squeeze*(.54*thumb+.26*t);
-  p.y+=.12*squeeze*t;
-  p.z-=.21*(1.-smoothstep(.22,2.67,p.y));
+  p.x*=1.+.31*t*(1.-squeeze);
   p.y-=.84*(1.-phase.y);
 `
 const glass = `
@@ -231,7 +236,11 @@ const glass = `
   float mark=(1.-smoothstep(.82,1.09,rad))*(exp(-stem*39.)+.29*exp(-stem*9.));
   float glow=exp(-2.67*rad*rad);
   c+=(vec3(.016,.31,.62)*glow+vec3(1.07,1.58,2.1)*(mark+.23*glow*glow*glow))*(.72-.4*state.x);
-  c+=crystal*state.w*(.089+.33*join);
+  // Compressed ice darkens along the seam. Light bursts into the
+  // fractures on the backs of the hands, leaving two readable edges.
+  float pad = smoothstep(.19,${contact},model.z);
+  c*=1.-state.x*(.15+.59*pad)*(1.-split);
+  c+=crystal*state.w*(.033+.42*join+.14*hair)*(1.-pad);
 `
 
 export function glacierHands(ctx) {
@@ -254,20 +263,23 @@ export function glacierHands(ctx) {
         age = a.t - m.start
       if (d > 0.96 || m.i < a.clearedBeats) continue
       const build = s(0, m.i ? 0.46 : 0.81, age)
-      const drive = s(-0.34, -0.003, d)
-      const squeeze = s(-0.54, -0.041, d)
-      const decay = s(0.081, m.i === 2 ? 0.39 : 0.23, d)
-      const hit = gate(d, -0.074, 0, 0.032, 0.21)
-      const wind = gate(d, -0.73, -0.42, -0.32, -0.08)
+      // Cock back, align, accelerate through the last frame, then hold
+      // the entire contact face still before the rebound breaks it apart.
+      const travel = max(0, min(1, 1 + d / 0.286))
+      const drive = travel * travel * (1.36 - 0.36 * travel)
+      const squeeze = s(-0.52, -0.146, d)
+      const decay = s(0.096, m.i === 2 ? 0.39 : 0.23, d)
+      const hit = gate(d, -0.021, 0, 0.032, 0.17)
+      const wind = gate(d, -0.73, -0.405, -0.29, -0.165)
       const size = 0.92 + 0.067 * m.i
-      const gap = (m.w + 0.52 * wind) * (1 - drive) + size * (1.18 + 0.14 * decay) * drive
+      const gap = (m.w + 0.52 * wind) * (1 - drive) + size * (contact + 0.52 * decay) * drive
       if (decay < 1 && age > 0.006) ctx.u.palms.value.set(m.x, m.z, m.c * gap, m.s * gap)
       // Orient the mirrored palms around the *locked player*, never the
-      // caster. Freeze the plane of contact through the 80 ms hold.
+      // caster. Freeze the plane of contact through the 96 ms hold.
       for (const { side, handMesh, wrist } of pair) {
         if (decay < 1 && age > 0.006) {
           phase.value.set(squeeze, build, decay, hit)
-          const turn = 1.19 + 0.38 * squeeze + 0.06 * (1 - build) - 0.12 * wind
+          const turn = PI * 0.5 - 0.61 * (1 - squeeze) + 0.06 * (1 - build) - 0.12 * wind
           handMesh.visible = wrist.visible = true
           handMesh.rotation.set(
             0.09 * (1 - build),
@@ -327,7 +339,37 @@ export function glacierHands(ctx) {
             }
           }
         }
-        if (d < -0.18 || d > 0.94) continue
+        if (d < 0 || d > 0.94) continue
+        // A fan of thin splinters shoots out of the closing seam ahead
+        // of the heavier chunks. Each follows its own ballistic arc.
+        if (d < 0.36) {
+          const burst = 1 - s(0.081, 0.36, d)
+          for (let j = 0; j < 33 * budget; j++) {
+            const k = 4710 + 5 * j + (side + 1) * 157
+            const fan = (noise[k] - 0.34) * 1.52
+            const r = (0.24 + 1 - exp(-7.4 * d)) * (0.78 + 3.26 * noise[k + 1])
+            const across = side * r * cos(fan)
+            const along = (noise[k + 2] - 0.5) * (3.81 + r)
+            const x = m.x + across * m.c + along * m.s
+            const y = size * (1.36 + noise[k + 3] * 3.83) + r * sin(fan) - 9 * d * d
+            const z = m.z - across * m.s + along * m.c
+            const width = burst * (0.009 + 0.035 * noise[k + 4])
+            const length = width * (4 + 12 * noise[k + 1]) * (1 - s(0.04, 0.25, d) * 0.82)
+            if (y > 0)
+              gem(
+                x,
+                y,
+                z,
+                width,
+                length,
+                width,
+                0,
+                m.yaw,
+                side * (fan - PI / 2),
+                j % 3 ? 0xc7f8ff : 0x579dea,
+              )
+          }
+        }
         // Chips tear from the fingers and scatter normal to the seam.
         for (let j = 0; j < 99 * budget; j++) {
           const k = 2038 + 8 * j + (side + 1) * 419
@@ -341,7 +383,7 @@ export function glacierHands(ctx) {
             Z = m.z - dist * m.s + along * m.c
           const Y = 0.42 + noise[k + 3] * 5.44 + later * (noise[k + 4] * 4.82 - 1) - 11.7 * later * later
           if (Y < 0) continue
-          if (j % 16 === 0) spark(X, Y, Z, 0.95, 1, 0, hit * 0.24, r + 1.44)
+          if (j % 16 === 0) spark(X, Y, Z, 0.77, 1, 0, hit * 0.14, r + 1.44)
           if (air <= 0) continue
           const w = (0.051 + 0.276 * noise[k + 5] ** 3) * gate(air, 0, 0.05, 0.32, 0.79)
           gem(

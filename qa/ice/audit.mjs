@@ -51,6 +51,16 @@ for (const mobile of [false, true]) {
         return Math.hypot(a[12] - p[12], a[13] - p[13], a[14] - p[14])
       }
       const lengths = bones.map(len)
+      const joint = (name) => root.getObjectByName('mixamorig' + name).matrixWorld.elements
+      const leftKnee = joint('LeftLeg'),
+        rightKnee = joint('RightLeg')
+      const leftHeel = joint('LeftFoot'),
+        rightHeel = joint('RightFoot')
+      const lateral = (a, b) => {
+        const x = root.matrixWorld.elements
+        return (a[12] - b[12]) * x[0] + (a[14] - b[14]) * x[2]
+      }
+      const hover = { bloom: [1.4, 6.71], wyrm: [7.94, 20.63] }
       const moves = {}
       f.idle = 100
       f.yaw = 0
@@ -64,6 +74,15 @@ for (const mobile of [false, true]) {
         while (f.cast && frames < 1400) {
           frame(1 / 60, false)
           frames++
+          // Rotation around the lake and one heel trailing the other must
+          // not be counted as spreading the legs across the pleated skirt.
+          const air = hover[id]
+          if (air && f.cast && f.cast.t >= air[0] && f.cast.t <= air[1]) {
+            const knees = lateral(leftKnee, rightKnee)
+            const heels = lateral(leftHeel, rightHeel)
+            if (!(knees > 0.11 && knees < 0.16 && heels > 0.06 && heels < 0.12))
+              throw Error(`${id} at ${f.cast.t} knees ${knees}, heels ${heels}`)
+          }
           for (const [i, b] of bones.entries()) {
             const diff = Math.abs(len(b) - lengths[i])
             error = Math.max(error, diff)

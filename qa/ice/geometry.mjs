@@ -22,42 +22,51 @@ for (const touch of [false, true]) {
       const left = queen.getObjectByName('mixamorigLeftHand')
       const right = queen.getObjectByName('mixamorigRightHand')
       const gl = document.createElement('canvas').getContext('webgl2')
-      const program = gl.createProgram()
-      function shader(type, body) {
-        const sh = gl.createShader(type)
-        gl.shaderSource(sh, '#version 300 es\nprecision highp float;\n' + body)
-        gl.compileShader(sh)
-        if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(sh))
-        gl.attachShader(program, sh)
+      function feedback(source) {
+        const program = gl.createProgram()
+        function shader(type, body) {
+          const sh = gl.createShader(type)
+          gl.shaderSource(sh, '#version 300 es\nprecision highp float;\n' + body)
+          gl.compileShader(sh)
+          if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(sh))
+          gl.attachShader(program, sh)
+        }
+        shader(
+          gl.VERTEX_SHADER,
+          '#define BREATH_ICE 1\n#define attribute in\n#define varying out\nin vec3 position,normal,color; uniform mat4 projectionMatrix,modelMatrix,viewMatrix;\n' +
+            source,
+        )
+        shader(gl.FRAGMENT_SHADER, 'out vec4 col;void main(){col=vec4(0.);}')
+        gl.transformFeedbackVaryings(program, ['wp'], gl.INTERLEAVED_ATTRIBS)
+        gl.linkProgram(program)
+        if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program))
+        return program
       }
-      shader(
-        gl.VERTEX_SHADER,
-        '#define BREATH_ICE 1\n#define attribute in\n#define varying out\nin vec3 position,normal,color; uniform mat4 projectionMatrix,modelMatrix,viewMatrix;\n' +
-          crown.material.vertexShader,
-      )
-      shader(gl.FRAGMENT_SHADER, 'out vec4 col;void main(){col=vec4(0.);}')
-      gl.transformFeedbackVaryings(program, ['wp'], gl.INTERLEAVED_ATTRIBS)
-      gl.linkProgram(program)
-      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program))
-      gl.useProgram(program)
+      const frost = feedback(crown.material.vertexShader)
+      const palm = feedback(hand[0].material.vertexShader)
+      let program
       gl.enable(gl.RASTERIZER_DISCARD)
       const output = gl.createBuffer()
       const buffers = new Map()
       const loc = (name) => gl.getUniformLocation(program, name)
       const identity = crown.matrix.clone().identity()
-      for (const name of ['projectionMatrix', 'viewMatrix'])
-        gl.uniformMatrix4fv(loc(name), false, identity.elements)
       const result = {
         fields: 0,
         vertices: 0,
         largestRadius: 0,
         finaleHeight: 0,
         claps: 0,
+        palmSamples: 0,
+        maxContactError: 0,
         wristGap: 0,
         darts: 0,
         volleys: 0,
       }
-      function checkIce(o, m) {
+      function bind(o, shader) {
+        program = shader
+        gl.useProgram(program)
+        for (const name of ['projectionMatrix', 'viewMatrix'])
+          gl.uniformMatrix4fv(loc(name), false, identity.elements)
         if (!o.visible) throw Error('missing ' + o.name)
         const geometry = o.geometry
         if (!buffers.has(geometry)) {
@@ -75,23 +84,54 @@ for (const touch of [false, true]) {
         }
         gl.bindVertexArray(buffers.get(geometry))
         gl.uniformMatrix4fv(loc('modelMatrix'), false, o.matrixWorld.elements)
-        const u = o.material.uniforms
-        for (const k of ['spacing', 'footprint']) gl.uniform2fv(loc(k), u[k].value.toArray())
-        for (const k of ['drift', 'settle']) gl.uniform1f(loc(k), u[k].value)
         const n = geometry.attributes.position.count
         const data = new Float32Array(n * 3)
         gl.bindBuffer(gl.TRANSFORM_FEEDBACK_BUFFER, output)
         gl.bufferData(gl.TRANSFORM_FEEDBACK_BUFFER, data.byteLength, gl.STREAM_READ)
         gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 0, output)
-        // Sample both at contact and fully extended, including the last
-        // row of a long sweep before its dissolution.
-        for (const time of [0, 0.27, 0.94]) {
-          gl.uniform1f(loc('elapsed'), time)
+        return () => {
           gl.beginTransformFeedback(gl.POINTS)
           gl.drawArrays(gl.POINTS, 0, n)
           gl.endTransformFeedback()
           gl.getBufferSubData(gl.TRANSFORM_FEEDBACK_BUFFER, 0, data)
           if (gl.getError() !== gl.NO_ERROR) throw Error('feedback read')
+          return data
+        }
+      }
+      function checkPalm(o, m) {
+        const read = bind(o, palm)
+        gl.uniform4fv(loc('phase'), o.material.uniforms.phase.value.toArray())
+        const data = read()
+        const position = o.geometry.attributes.position
+        // Search separate regions. Merely touching the opposite fingertips
+        // would still leave an arch between the wrist and the knuckles.
+        const nearest = Array(6).fill(Infinity)
+        for (let i = 0; i < position.count; i++) {
+          const x = data[i * 3] + f.ox - m.x
+          const z = data[i * 3 + 2] + f.oz - m.z
+          const dist = Math.sign(o.scale.x) * (x * m.c - z * m.s)
+          if (!(dist >= -1e-5)) throw Error('palms crossed ' + dist)
+          const u = position.getX(i),
+            y = position.getY(i)
+          if (y < 1.65 || (y > 3.35 && y < 4.66)) continue
+          const band = y < 2.4 ? 0 : y < 3.36 ? 1 : u < -0.71 ? 2 : u < 0 ? 3 : u < 0.66 ? 4 : 5
+          nearest[band] = Math.min(nearest[band], dist)
+        }
+        const error = Math.max(...nearest.map(Math.abs))
+        if (error > 1e-5) throw Error('palm or finger missed the seam ' + nearest)
+        result.maxContactError = Math.max(result.maxContactError, error)
+        result.palmSamples += position.count
+      }
+      function checkIce(o, m) {
+        const read = bind(o, frost)
+        const u = o.material.uniforms
+        for (const k of ['spacing', 'footprint']) gl.uniform2fv(loc(k), u[k].value.toArray())
+        for (const k of ['drift', 'settle']) gl.uniform1f(loc(k), u[k].value)
+        // Sample both at contact and fully extended, including the last
+        // row of a long sweep before its dissolution.
+        for (const time of [0, 0.27, 0.94]) {
+          gl.uniform1f(loc('elapsed'), time)
+          const data = read()
           for (let j = 0; j < data.length; j += 3) {
             const x = data[j] + f.ox - m.x,
               z = data[j + 2] + f.oz - m.z
@@ -100,7 +140,7 @@ for (const touch of [false, true]) {
             result.largestRadius = Math.max(result.largestRadius, r)
             if (o === crown) result.finaleHeight = Math.max(result.finaleHeight, data[j + 1])
           }
-          result.vertices += n
+          result.vertices += data.length / 3
         }
         result.fields++
       }
@@ -126,6 +166,7 @@ for (const touch of [false, true]) {
           } else if (id === 'maw') {
             const m = marks[0]
             for (const h of hand) {
+              checkPalm(h, m)
               const normal = h.position.clone().set(0, 0, 1).applyQuaternion(h.quaternion)
               const delta = h.position.clone().set(m.x, 0, m.z).sub(h.position).setY(0)
               if (!h.visible || normal.dot(delta.normalize()) < 0.999) throw Error('palm facing away')
@@ -141,8 +182,12 @@ for (const touch of [false, true]) {
               .clone()
               .setFromMatrixPosition(left.matrixWorld)
               .distanceTo(right.position.clone().setFromMatrixPosition(right.matrixWorld))
-            if (gap > 0.11) throw Error('missed clap ' + gap)
+            if (Math.abs(gap - 0.05) > 0.001) throw Error('missed clap ' + gap)
             result.wristGap = Math.max(result.wristGap, gap)
+            // The surfaces should still touch 5 frames after the cue.
+            for (let j = 0; j < 5; j++) frame(1 / 60, false)
+            frame(0)
+            for (const h of hand) checkPalm(h, m)
             result.claps++
           } else {
             if (

@@ -10,7 +10,8 @@ export function queen(scene, model, mask = false) {
   body.scale.setScalar(1.32)
   root.add(body)
   scene.add(root)
-  const express = portrait(body, mask)
+  const palmPlane = new T.Vector2()
+  const express = portrait(body, mask, palmPlane)
   // Resample the fitted skin and the baked sleeves and hair before *every* pose.
   // Never accumulate changes in a frozen frame or change the bind lengths to reach a target.
   const clip = model.animations[0]
@@ -43,6 +44,41 @@ export function queen(scene, model, mask = false) {
       .premultiply(parent.invert())
     bone.quaternion.slerp(q, weight).normalize()
   }
+  // Swing local +Y onto a direction in the queen's frame, retaining the
+  // twist of the sampled pose. The child joints stay at their bind lengths.
+  const direction = new T.Vector3()
+  function aimBone(bone, vector, weight) {
+    bone.getWorldQuaternion(parent)
+    direction.copy(vector).normalize().applyQuaternion(parent.invert())
+    q.setFromUnitVectors(up, direction).premultiply(bone.quaternion)
+    bone.quaternion.slerp(q, weight).normalize()
+  }
+  const shoulder = new T.Vector3(),
+    elbow = new T.Vector3(),
+    wrist = new T.Vector3(),
+    reach = new T.Vector3(),
+    centre = new T.Vector3()
+  function closePalms(side, sign, gap, weight) {
+    const arm = bones[side + 'Arm'],
+      fore = bones[side + 'ForeArm'],
+      hand = bones[side + 'Hand']
+    arm.getWorldPosition(shoulder)
+    fore.getWorldPosition(elbow)
+    hand.getWorldPosition(wrist)
+    const upper = shoulder.distanceTo(elbow),
+      lower = elbow.distanceTo(wrist)
+    // Both wrists use the same plane even as the baked shoulders sway.
+    wrist.copy(centre)
+    wrist.x += sign * (0.025 + gap)
+    reach.subVectors(wrist, shoulder)
+    const distance = reach.length()
+    reach.normalize()
+    const along = (distance * distance + upper * upper - lower * lower) / (2 * distance)
+    elbow.sub(shoulder).addScaledVector(reach, -elbow.dot(reach))
+    elbow.setLength(Math.sqrt(max(0, upper * upper - along * along))).addScaledVector(reach, along)
+    aimBone(arm, elbow, weight)
+    aimBone(fore, wrist.sub(shoulder).sub(elbow), weight)
+  }
   const left = new T.Vector3(),
     right = new T.Vector3(),
     face = new T.Vector3()
@@ -51,6 +87,7 @@ export function queen(scene, model, mask = false) {
     sides.flatMap((side) => [1, 2, 3].map((j) => bones[side + 'Hand' + digit + j])),
   )
   const rests = digits.flat().map((o) => o?.quaternion.clone())
+  const thumbs = sides.map((side) => [1, 2, 3].map((j) => bones[side + 'HandThumb' + j]))
   let l = 0,
     r = 0,
     lead = 0,
@@ -82,6 +119,7 @@ export function queen(scene, model, mask = false) {
       H = 0,
       P = broken * 0.22 + fallen * 0.44
     let clasp = 0,
+      gap = 0,
       conduct = 0,
       finish = 0,
       strike = 0,
@@ -150,7 +188,11 @@ export function queen(scene, model, mask = false) {
         P = 0.1 * stroke
       } else if (id === 'maw') {
         conduct = gate(t, 0.02, 0.78, a.beats.at(-1) + 0.19, a.length - 0.01)
-        for (const at of a.beats) clasp += gate(t, at - 0.56, at - 0.012, at + 0.103, at + 0.745)
+        for (const at of a.beats) {
+          clasp += gate(t, at - 0.56, at, at + 0.096, at + 0.745)
+          // Keep separation until the hit, then ease apart with the ice.
+          if (Math.abs(t - at) < 0.49) gap = max(0, (at - t) * 1.22, (t - at - 0.096) * 0.87)
+        }
         L = R = 0.58 * tension
         A = clasp
         P = 0.24 * clasp - 0.081 * tension
@@ -202,16 +244,36 @@ export function queen(scene, model, mask = false) {
         sign * 0.23 * sin(f.clock * 3.1) * w,
       )
     }
+    palmPlane.set(0, 0)
     if (conduct > 0) {
+      const press = s(0.56, 0.99, clasp)
+      if (press) {
+        bones.LeftArm.getWorldPosition(centre)
+        centre.lerp(bones.RightArm.getWorldPosition(shoulder), 0.5)
+        centre.y -= 0.105
+        centre.z += 0.484
+        palmPlane.set(centre.x / body.scale.x, s(0, 0.55, press))
+      }
       for (let i = 0; i < 2; i++) {
         const sign = i ? -1 : 1,
           side = sides[i]
         if (id === 'maw') {
-          // Open into a T, lead with the upper arms, fold the wrists
-          // into prayer just as the two great hands meet.
+          // Extend the fingers before impact, then match the giant palms.
           direct(side, sign, 'Arm', 0.09 + 1.32 * clasp, 0.06 - 0.51 * clasp, 0, conduct)
           direct(side, sign, 'ForeArm', 0.18 + 2.17 * clasp, -0.11 + 0.32 * clasp, 0, conduct)
-          direct(side, sign, 'Hand', 0.3 + 2.74 * clasp, -0.09 + 1.64 * clasp, 0, conduct)
+          if (press) closePalms(side, sign, gap, press)
+          const align = clasp + (1 - clasp) * s(0.4, 1, clasp) * 0.26
+          direct(side, sign, 'Hand', 0.3 + (PI - 0.3) * align, -0.09 + 1.551 * align, 0, conduct)
+          const extend = s(0.12, 0.82, clasp)
+          for (const digit of digits)
+            for (let j = 0; j < 3; j++) {
+              q.setFromEuler(e.set(0, 0, sign * (j === 0 ? 0.122 : j === 1 ? -0.082 : -0.13)))
+              digit[3 * i + j].quaternion.slerp(q, extend)
+            }
+          for (let j = 0; j < 3; j++) {
+            q.setFromEuler(e.set(j === 0 ? -0.39 : 0, 0, 0))
+            thumbs[i][j].quaternion.slerp(q, extend)
+          }
         } else if (id === 'bloom' && i) {
           direct(side, sign, 'Arm', 0.51, 0.21 + 1.06 * conduct - 0.13 * strike, 0.05, conduct)
           direct(side, sign, 'ForeArm', 0.84, 0.4 + 1.04 * conduct - 0.16 * strike, 0.14, conduct)
@@ -249,14 +311,23 @@ export function queen(scene, model, mask = false) {
           )
         }
       }
-      const float = high + 0.31 * (id === 'maw' ? conduct : 0)
+    }
+    // The pleats follow the pelvis, not a raised knee. Keep the thighs
+    // inside the skirt and let one heel trail the other as she floats.
+    const float = id === 'maw' ? 0.42 * conduct : high
+    if (float > 0) {
+      const drift = 0.028 * sin(t * 2.16 - 0.6) + 0.034 * strike
       for (let i = 0; i < 2; i++) {
         const side = sides[i],
           sign = i ? -1 : 1
-        const tuck = float * (0.5 + sign * 0.41 * sin(2.16 * t))
-        rotate(side + 'UpLeg', -0.43 * tuck, 0.12 * sign * float, sign * 0.12 * float)
-        rotate(side + 'Leg', 0.77 * tuck + 0.19 * float, 0, 0)
-        rotate(side + 'Foot', 0.24 * float, 0, 0)
+        const leadFoot = id === 'wyrm' ? i : 1 - i
+        aimBone(bones[side + 'UpLeg'], direction.set(-sign * 0.06, -1, 0.012 + 0.092 * leadFoot), float)
+        aimBone(
+          bones[side + 'Leg'],
+          direction.set(-sign * 0.043, -1, -0.296 + 0.162 * leadFoot - drift),
+          float,
+        )
+        aimBone(bones[side + 'Foot'], direction.set(0.024 * sign, -1, 0.22 + 0.13 * leadFoot), float)
       }
     }
     if (id === 'ballet') {

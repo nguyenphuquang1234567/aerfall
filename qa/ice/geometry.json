@@ -5,7 +5,9 @@
     "largestRadius": 0.9860002451642995,
     "finaleHeight": 6.331439971923828,
     "claps": 3,
-    "wristGap": 0.06319659520408383,
+    "palmSamples": 585216,
+    "maxContactError": 5.875576458702625e-7,
+    "wristGap": 0.04999974793771568,
     "darts": 230,
     "volleys": 7
   },
@@ -15,7 +17,9 @@
     "largestRadius": 0.9860001674672876,
     "finaleHeight": 6.331439971923828,
     "claps": 3,
-    "wristGap": 0.06310732441066946,
+    "palmSamples": 253872,
+    "maxContactError": 6.040315888578007e-7,
+    "wristGap": 0.04999975597436108,
     "darts": 138,
     "volleys": 7
   }
