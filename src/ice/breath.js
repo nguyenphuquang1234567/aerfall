@@ -251,6 +251,45 @@ function volume({ pipe, u }, billow, branch) {
         float worldZ=floorZ*length(world-cameraPosition)*gl_FragCoord.w;
         float end=min(min(hi.x,hi.y),min(hi.z,worldZ));
         if(end<=start)discard;
+        if(solstice>.5){
+          // Closest approach of the visible ray segment to the discharge.
+          // Solve in metres along the jaw/target axis, stopping at the lake
+          // or an actor. The core cannot bend as the flame coat tears off it.
+          float along=clamp(-dot(eye.xy,ray.xy)/max(.000001,dot(ray.xy,ray.xy)),start,end);
+          vec3 P=eye+along*ray;
+          float f=clamp(P.z/reach,0.,1.);
+          float lengthwise=P.z-age*26.;
+          float wave=sin(2.91*lengthwise+age*13.);
+          float swell=.266+.186*f+.184*pow(f,6.)+.014*wave;
+          vec2 rad=P.xy/swell;
+          float r=length(rad);
+          if(r>3.47)discard;
+          vec3 flow=vec3(rad*.29,lengthwise*.117);
+          float w=texture(billow,flow).r;
+          float fray=texture(billow,vec3(rad*.91+.46*w,lengthwise*.167)).r;
+          float jet=texture(billow,vec3(rad*1.83+w,lengthwise*.114)).r;
+          float hot=1.-smoothstep(.36,.79,r+.31*(w-.51));
+          float pulse=1.-smoothstep(.42,1.52,r);
+          float edge=r-(w-.5)*2.31-(fray-.5)*1.69;
+          float tongue=1.-smoothstep(.75,1.91,edge-.71*(jet-.42));
+          float strake=smoothstep(.45,.67,jet)*exp(-abs(edge-1.14)*2.23);
+          float plasma=exp(-abs(r-1.-.21*wave-.31*(fray-.5))*13.);
+          float sheath=exp(-abs(edge-1.46)*10.)*(.21+1.23*fray);
+          float bleed=exp(-r*r*.41);
+          vec3 C=vec3(.016,.14,.64)*(.32+1.45*tongue);
+          C+=vec3(.054,.74,1.76)*(.24*bleed+.49*tongue+.78*sheath);
+          C+=vec3(.66,1.64,2.84)*(.36*pulse+1.81*strake+.24*plasma);
+          C+=vec3(3.8,4.1,4.4)*hot;
+          float coverage=clamp(hot+pulse+.92*tongue+strake+sheath+.31*bleed,0.,1.);
+          coverage*=smoothstep(exhaust-.084,exhaust+.012,f)*(1.-smoothstep(front-.051,front+.012,f));
+          vec4 hero=viewMatrix*vec4(player,1.);
+          if(hero.z<-.1){
+            vec2 d=(uv*2.-1.)*(-hero.z)/vec2(projectionMatrix[0][0],projectionMatrix[1][1]);
+            coverage*=.11+.89*smoothstep(.24,.81,length((d-hero.xy)*vec2(1.,.56)));
+          }
+          gl_FragColor=vec4(min(C,vec3(4.6)),coverage*power);
+          return;
+        }
         const int count=${pipe.touch ? 10 : 19};
         float stepSize=(end-start)/float(count);
         float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))));
@@ -302,12 +341,6 @@ function volume({ pipe, u }, billow, branch) {
           col+=vec3(.32,.79,1.19)*throat+vec3(.14,.36,.61)*frost*gust;
           col+=vec3(.24,.61,.84)*filament*(.6+.56*gust);
           col+=vec3(.081,.19,.31)*frost*smoothstep(.74,1.,t);
-          if (solstice>.5) {
-            float radius=length(delta+.081*roll)/(.155+.34*sizeAt);
-            float spine=exp(-radius*radius*1.71);
-            float spear=exp(-abs(radius-.72)*18.)*streak;
-            col=col*vec3(.51,.64,.81)+vec3(.69,1.72,3.4)*(spine*(1.82+.57*gust)+spear*.83);
-          }
           scatter+=transmission*opacity*col;
           transmission*=1.-opacity;
           if(transmission<.021)break;
@@ -382,6 +415,25 @@ export function breathJet(ctx) {
     reach.value = d
     front.value = advance
     bulk.value = (2.88 + 0.053 * Math.min(10, d)) * intensity
+    if (jet.material.uniforms.solstice.value) {
+      width.value = 3.81
+      power.value = amount
+      // Incandescent lances race down the outside of the firing cylinder.
+      // No curling vapour, droplets or crosswind from the ordinary attack.
+      for (let j = 0; j < 56 * budget; j++) {
+        const k = 814 + 5 * j
+        const u = (noise[k] + t * (3.07 + noise[k + 1] * 3.76)) % 1
+        if (u > advance || u < cutoff) continue
+        const r = (0.61 + 0.67 * noise[k + 2]) * (0.67 + u)
+        const angle = 6.28 * noise[k + 3] + 1.61 * u
+        puff
+          .set(r * Math.cos(angle), r * Math.sin(angle), d * u)
+          .applyQuaternion(jet.quaternion)
+          .add(source)
+        spark(puff.x, puff.y, puff.z, 0.031 + 0.14 * noise[k + 4], 1, 0, amount * 0.82, angle)
+      }
+      return
+    }
     // Leave enough room for a curved stream without inflating its core.
     width.value = Math.max(bulk.value, 1.45 + 0.106 * d * heading.value.length() + curl.value.length())
     for (let i = 0; i < (slot ? 38 : 105) * budget; i++) {

@@ -14,18 +14,33 @@ export function polarShot(shot, a, g, boss, cam, aspect) {
   const up = s(finish - 1.35, finish - 0.21, t) - s(finish + 0.91, finish + 1.9, t)
   const rise = glass ? 0 : s(8.27, 9.91, t) - s(14.47, 15.94, t)
   const reach = (glass ? 13.26 : 12.36) + 1.25 * rise + far * 0.37 + up * 0.9
-  const d = small ? max(reach, min(30, 15 / aspect)) : reach
+  // A short axial kick with a quieter counterstroke. Neither input yaw
+  // nor the centre of the safe mark changes with the camera response.
+  let kick = 0
+  if (!reduced)
+    for (let i = a.clearedBeats || 0; i < a.beats.length; i++) {
+      const elapsed = t - a.beats[i]
+      if (elapsed >= -0.075 && elapsed < 0.41) {
+        kick =
+          a.forces[i] *
+          (s(-0.019, 0.042, elapsed) -
+            s(0.042, 0.21, elapsed) -
+            0.25 * (s(-0.075, -0.014, elapsed) - s(-0.014, 0.026, elapsed)))
+        break
+      }
+    }
+  const d = small ? max(reach, min(30, 15 / aspect)) : reach + 0.38 * kick
   const px = f.x * 0.61 + a.x * 0.39 - f.ox,
     pz = f.z * 0.61 + a.z * 0.39 - f.oz
   const base = s(0, 1.04, t) * (1 - s(a.length - 1.45, a.length, t))
   shot(
     px + sin(cam.yaw) * d,
-    7.44 + far * 0.34 + 2.74 * up - 1.89 * rise,
+    7.44 + far * 0.34 + 2.74 * up - 1.89 * rise - 0.16 * kick,
     pz + cos(cam.yaw) * d,
     px,
     2.39 - up * 0.83 + 1.01 * rise,
     pz,
-    small ? 65 : 55,
+    small ? 65 : 55 + 1.82 * kick,
     base,
   )
   if (reduced) return
@@ -73,13 +88,16 @@ export function polarShot(shot, a, g, boss, cam, aspect) {
     } else {
       const arc = s(2.34, 4.19, t),
         stomp = s(5.05, 5.77, t)
+      const drift = 0.74 * (s(2.34, 2.69, t) - s(5.11, 5.69, t))
+      const lockX = -drift * a.side(t),
+        lockZ = -drift * a.front(t)
       front(
-        -0.64 + 0.99 * arc,
+        -0.64 + 0.99 * arc + lockX,
         1.35 - 0.74 * arc,
-        3.05 + 3.04 * arc - 2.41 * stomp,
-        0,
-        1.27 - 0.2 * arc - 0.27 * stomp,
-        0,
+        3.46 + 2.87 * arc - 2.16 * stomp + lockZ,
+        lockX,
+        1.29 - 0.18 * arc - 0.07 * stomp + 0.28 * a.height(t),
+        lockZ,
         39 + 3 * arc,
         enter,
       )

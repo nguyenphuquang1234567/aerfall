@@ -3,7 +3,6 @@ import * as T from 'three'
 import { atelier, enamel, exhibit } from './enamel'
 import { smooth as s } from '../combat'
 import { gate } from './actor'
-import { TAU } from '../mesh'
 const { sin, cos, abs, max, sqrt } = Math
 
 // One arched piece of glass with a cut rim, ice lilies and sweeping barbs.
@@ -364,35 +363,6 @@ export function palace(ctx) {
       const h = boss.right
       spark(f.ox + h.x, h.y, f.oz + h.z, 0.49, 1, 0.17, 1.1 * snap, 0.28)
       spark(f.ox + h.x, h.y, f.oz + h.z, 0.28, 2, 0.17, 0.47 * snap)
-    }
-    const site = a.spots.at(-1)
-    if (t > 10.11 && t < 11.93 && site) {
-      // An avalanche of needles peels out of the falling frames.
-      for (let i = 0; i < 58 * budget; i++) {
-        const k = 928 + i * 4,
-          theta = TAU * noise[k],
-          r = 4 + noise[k + 1] * 5
-        const u = s(10.31 + noise[k + 2] * 0.8, 11.74 + noise[k + 3] * 0.16, t)
-        const life = gate(u, 0.01, 0.18, 0.9, 1)
-        const X = r * sin(theta),
-          Z = r * cos(theta) - 3
-        const Y = 6.13 + noise[k + 2] * 5
-        const len = 0.85 + 1.75 * noise[k + 1]
-        kit.blade(
-          X + (site.x - X) * u,
-          Y * (1 - u),
-          Z + (site.z - Z) * u,
-          site.x - X,
-          -Y,
-          site.z - Z,
-          len,
-          0.73,
-          theta,
-          life,
-          0.74,
-          noise[k],
-        )
-      }
     }
     kit.bloom(a.x, a.z, a.yaw, t - 11.89, 4.22, 3.11, budget)
   }

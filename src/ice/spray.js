@@ -59,6 +59,12 @@ export function spray(root, pipe, u) {
        vec2 f=abs(v);
        a=pow(max(0.,1.-sqrt(r)),3.)+exp(-92.*f.x-4.*f.y)+exp(-92.*f.y-4.*f.x);
        tint+=.34;
+     }else if(attr.x>2.5){
+       vec2 p=abs(v);
+       float slit=exp(-p.y*361.-p.x*3.5);
+       float glint=exp(-p.x*217.-p.y*17.);
+       a=(1.-r)*(1.27*slit+.77*glint+exp(-r*512.)+.22*exp(-r*56.));
+       tint=vec3(.67,1.22,1.72);
      }else{
        a=pow(1.-r,3.)+.21*exp(-39.*r);
        tint+=.17;

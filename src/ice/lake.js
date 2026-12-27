@@ -83,6 +83,7 @@ export function lake(scene, touch) {
   scene.add(root)
   const u = {
     hour: { value: 0 },
+    heel: { value: new T.Vector4() },
     polar: { value: new T.Vector4() },
     night: { value: 0 },
     flare: { value: 0 },
@@ -167,15 +168,17 @@ export function lake(scene, touch) {
     vec2 cirrus=vec2(az*3.+hour*.042,d.y*8.);
     float curl=cloud(cirrus*vec2(1.7,.74)+.22*milky);
     float lace=noise(vec2(az*153.+4.67*curl+1.54*milky,hour*.29+d.y*5.));
-    float fold=.098+.052*sin(3.*az+hour*.11)+.057*sin(7.*az-.21*hour)+.13*curl;
+    float fold=.073+.086*sin(3.*az+hour*.11)+.079*sin(7.*az-.21*hour)+.118*curl;
     float v=d.y-fold;
-    float wick=exp(-max(.0,v)*6.7)*smoothstep(-.064,.056,v)*(.08+.53*curl+.24*lace);
-    vec3 arch=mix(vec3(.027,.31,.37),vec3(.079,.048,.24),.53+.46*sin(5.*az+1.32*curl));
+    float mantle=noise(vec2(az*12.+1.6*d.y+.9*curl,hour*.16));
+    float wick=exp(-max(.0,v)*8.1)*smoothstep(-.041,.044,v)*(.21+.39*curl+.84*mantle+.34*lace);
+    vec3 arch=mix(vec3(.016,.51,.54),vec3(.173,.064,.41),.53+.46*sin(5.*az+1.32*curl));
     float vapour=exp(-max(0.,d.y)*9.)*(.22+.54*curl+.41*milky);
     vec3 storm=mix(vec3(.013,.027,.103),vec3(.001,.003,.023),smoothstep(.03,.45,d.y));
     storm+=vec3(.05,.081,.18)*vapour;
-    storm+=vec3(.043,.071,.18)*milky+arch*wick*1.57;
-    c=mix(c,c*vec3(.033,.059,.087)+storm,polar.w);
+    storm=storm*vec3(.26,.35,.43)+vec3(.019,.037,.097)*milky;
+    storm+=arch*wick*(.52+.77*lace)+vec3(.002,.31,.38)*wick*pow(lace,3.);
+    c=mix(c,c*vec3(.007,.014,.026)+storm,polar.w);
     c+=vec3(.37,.67,1.3)*polar.w*milky*(.21+smoothstep(.89,.98,value)*3.4*exp(-14.*ink));
   }
   c*=1.-.67*smoothstep(9.78,10.88,spire.x)*(1.-smoothstep(11.83,12.44,spire.x));
@@ -275,12 +278,12 @@ export function lake(scene, touch) {
     float glow=(.28+.63*top+.35*fissure)*strata*(.42+.6*col.y);
     vec3 back=mix(vec3(.002,.009,.048),vec3(.031,.134,.27),glow);
     back+=vec3(.074,.16,.29)*fog+vec3(.024,.082,.14)*snow*top;
-    back*=vec3(.47,.62,.79);
+    back*=vec3(.32,.42,.63);
     back+=vec3(.032,.069,.14)*exp(-max(0.,wp.y)*.59)*cloud(wp.xz*.14+hour*.11);
     c=mix(c,back,polar.w);
     c+=mix(vec3(.009,.39,.36),vec3(.131,.051,.39),.5+.5*sin(a*.51+2.*y))*veil*polar.w*.28;
  }
- gl_FragColor=vec4(c+flare*.094,1.);
+ gl_FragColor=vec4(c+flare*.094*(1.-.93*polar.w),1.);
  }`,
   )
   mountains.material.vertexColors = true
@@ -297,6 +300,7 @@ export function lake(scene, touch) {
  uniform vec2 origin;
  uniform float mode;
  uniform vec4 cuts[3],faults[3];
+ uniform vec4 heel;
  uniform vec3 faultAge;
  uniform vec4 imprint[3],imprintCut[3];
 
@@ -461,6 +465,25 @@ export function lake(scene, touch) {
     }
  }
  if(mode==6. && r<=13.5) {
+   // A heel plants a star crack at a fixed location. First the major
+   // faults race ahead, then the fine branches freeze in the open gaps.
+   if(heel.w>.001){
+     vec2 q=(p-heel.xy)/heel.w;
+     float dist=length(q);
+     float t=heel.z;
+     if(dist<1.28){
+       float az=atan(q.x,q.y+.00001);
+       float strength=(1.-smoothstep(.37,1.24,t))*(1.-smoothstep(.57,1.17,dist));
+       float twist=az*1.91+.32*grain.g+.18*tex.b+.043*powder+.094*sin(dist*19.+az*3.);
+       float ribs=abs(fract(twist)-.5)*dist;
+       float hair=abs(fract(dist*6.-4.1*ribs+grain.g*1.11)-.5);
+       float cut=exp(-ribs*109.)+.63*exp(-hair*43.)*exp(-ribs*15.);
+       float head=smoothstep(.0,.067,t-.134*dist);
+       float flare=exp(-abs(t-.128*dist)*14.);
+       c+=vec3(.19,.73,1.53)*head*strength*(.18+.36*line+.36*grain.b+1.31*cut);
+       c+=vec3(.33,.81,1.43)*flare*strength*(.27+.69*cut);
+     }
+   }
    // The two breath prints retain their Roman numerals through swordfall.
    for(int j=0;j<6;j++){
      vec4 m=scars[j], ax=iceAxes[j];
@@ -633,7 +656,7 @@ export function lake(scene, touch) {
     dome.position.copy(c.position).sub(root.position)
     u.hour.value = f.clock
     u.night.value = night
-    u.flare.value = flash
+    u.flare.value = f.cast?.hardOnly ? flash * 0.36 : flash
     key.intensity = 1.7 + flash * 1.35
     key.color.setRGB(0.78, 0.84, 1)
     u.contacts.value.set(f.ox, f.oz, f.state === 'duel' ? f.x : 50, f.z)
@@ -642,6 +665,29 @@ export function lake(scene, touch) {
     let j = 0
     for (const b of u.bounds.value) b.z = 0
     const a = f.cast
+    u.heel.value.w = 0
+    if (a?.id === 'palace' && !cutaway) {
+      const at = a.t < 7.78 ? 1.93 : a.t < 13.96 ? 7.78 : 13.96
+      if (a.t >= at && a.t < at + 1.24)
+        u.heel.value.set(
+          a.x + a.front(at) * a.s,
+          a.z + a.front(at) * a.c,
+          a.t - at,
+          at === 7.78 ? 2.73 : 1.84,
+        )
+    }
+    if (a?.id === 'solstice' && !cutaway) {
+      const at = a.t < 4.04 ? 2.97 : a.t < 5.74 ? 4.04 : a.t < 6.23 ? 5.74 : 6.23
+      const side = a.side(at),
+        front = a.front(at)
+      if (a.t >= at && a.t < at + 1.24)
+        u.heel.value.set(
+          a.x + side * a.c + front * a.s,
+          a.z - side * a.s + front * a.c,
+          a.t - at,
+          at === 2.97 ? 1.84 : at === 6.23 ? 7.11 : 4.63,
+        )
+    }
     if (a?.hardOnly && !cutaway) u.polar.value.set(a.t, a.c, a.s, night)
     else u.polar.value.setScalar(0)
     u.mode.value = cutaway

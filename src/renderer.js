@@ -50,6 +50,7 @@ export function pipeline(renderer, scene, effects, camera, effectSamples = 0) {
     center = { value: new T.Vector2() },
     aria = { value: 0 },
     icePaint = { value: false },
+    winterLight = { value: 0 },
     verdict = { value: 0 },
     royal = { value: new V() },
     woodcut = { value: new T.Vector4() },
@@ -288,7 +289,7 @@ export function pipeline(renderer, scene, effects, camera, effectSamples = 0) {
   const bx = blur(a.texture, 6, 0),
     by = blur(b.texture, 0, 6)
   const grade = screen(
-    `uniform bool icePaint; uniform sampler2D paintMask; uniform vec3 lunation;uniform sampler2D soft;uniform vec3 royal,bowPrint; uniform vec4 woodcut;uniform float flash,wave,bloom,thermal,verdict;uniform vec4 pulse,split;uniform vec2 center,size;
+    `uniform bool icePaint; uniform float winterLight; uniform sampler2D paintMask; uniform vec3 lunation;uniform sampler2D soft;uniform vec3 royal,bowPrint; uniform vec4 woodcut;uniform float flash,wave,bloom,thermal,verdict;uniform vec4 pulse,split;uniform vec2 center,size;
  void main(){
   vec2 diff=v-center;
   float d=length(diff*vec2(size.x/size.y,1.));
@@ -389,6 +390,17 @@ export function pipeline(renderer, scene, effects, camera, effectSamples = 0) {
     vec3 edge=mix(ink,vec3(1.26,1.08,1.04),smoothstep(.46,.85,light));
     col=mix(col,edge,lunation.z);
   }
+  if(winterLight>0.){
+    // Deep blue shadows with headroom for the sword edge and the dragon's
+    // blue flame. The painted character mask is applied after this curve.
+    vec3 lit=max(vec3(.0),col-vec3(.034,.029,.017));
+    float l=dot(lit,vec3(.23,.64,.13));
+    float mid=smoothstep(.01,.34,l);
+    vec3 ice=lit*mix(vec3(.38,.69,.86),vec3(.97,1.03,1.06),mid);
+    ice+=vec3(.001,.004,.015)*(1.-mid);
+    ice*=1.-.37*smoothstep(.27,.73,length((v-.5)*vec2(1.12,1.)));
+    col=mix(col,ice,winterLight);
+  }
   col=max(vec3(0.),col);
   vec3 over=max(vec3(0.),col-.77);
   col=min(col,vec3(.77))+.23*(1.-exp(-over*4.34));
@@ -400,6 +412,7 @@ export function pipeline(renderer, scene, effects, camera, effectSamples = 0) {
       base: { value: combined.texture },
       soft: { value: c.texture },
       icePaint,
+      winterLight,
       paintMask: { value: opaque.texture },
       lunation,
       size,
@@ -688,6 +701,10 @@ export function pipeline(renderer, scene, effects, camera, effectSamples = 0) {
         }
       }
       icePaint.value = !!g.field?.ice
+      winterLight.value =
+        icePaint.value && cast?.hardOnly
+          ? smooth(0.12, 1.85, cast.t) * (1 - smooth(cast.length - 1.13, cast.length - 0.06, cast.t))
+          : 0
       aria.value =
         cast && !cast.funeral && !cast.moth
           ? (cast.hardOnly ? 0.14 : cast.id === 'lastBow' ? 0.07 : cast.ultimate ? 0.79 : 0.39) *

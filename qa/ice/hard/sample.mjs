@@ -22,6 +22,20 @@ try {
       qa.cam.reduce(true)
       qa.pipe.reduce(true)
     })
+  if (process.env.RAW)
+    await p.evaluate(() => {
+      qa.effects.visible = false
+      qa.scene.getObjectByName('Mirror Sea').traverse((o) => {
+        if (o.isInstancedMesh) o.visible = false
+      })
+      document.querySelector('#hud').style.display = 'none'
+      const sea = qa.scene.getObjectByName('Mirror Sea')
+      const draw = qa.pipe.draw.bind(qa.pipe)
+      qa.pipe.draw = (dt, g) => {
+        for (const obj of sea.children) if (obj.isInstancedMesh) obj.visible = false
+        draw(dt, g)
+      }
+    })
   if (process.env.CINEMA) await p.evaluate(cinema)
   for (const id of (process.env.MOVES || 'palace solstice').split(' ')) {
     const shots = []

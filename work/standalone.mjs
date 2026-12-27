@@ -1,5 +1,6 @@
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs'
 import { extname, basename } from 'node:path'
+import { polarClips } from '../src/ice/polar.js'
 import { kits } from '../src/combat.js'
 import { portSounds } from '../src/vesperport/sound.js'
 import { citizenModels } from '../src/vesperport/roster.js'
@@ -49,7 +50,7 @@ let current = [],
 // stay byte-identical when the last style is rebuilt.
 const twinFile = (path) => /^\.\/(assets\/kasane[.-]|sfx\/ks_)/.test(path)
 const packOrder = (path) =>
-  /^\.\/(assets\/ice-polar\.|sfx\/iq_(floe|gallery|ricochet|bevel|chaff|edge|heel|train|moonpull|leviathan|gale|supernova|corolla)\.)/.test(path) ? 12 :
+  (path === './assets/ice-polar.glb' || polarClips.some((k) => path === './sfx/iq_' + k + '.wav')) ? 12 :
   /^\.\/sfx\/v_(updraft|sparks|firmament|awaken|split|streak|meteor|quarry|collapse|rubble|embers|landslide|breakair|sear)\./.test(path) ? 11 :
   /^\.\/(assets\/icequeen\.|sfx\/iq_)/.test(path) ? 10 :
   /^\.\/(assets\/skymeasure\.|sfx\/tx_)/.test(path) ? 9 :

@@ -1,3 +1,4 @@
+import { winterBreak } from './winterBreak'
 import { swordfall } from './swordfall'
 import { frostwork } from './frostwork'
 import { iceSilk } from './iceSilk'
@@ -160,11 +161,12 @@ export function spectacle(stage, effects, pipe, boss) {
   const divide = tectonics(ctx)
   const clap = glacierHands(ctx)
   const rain = bulletRain(ctx)
-  const acts = royalActs(ctx)
   const kit = frostwork(ctx)
-  const silk = iceSilk(ctx, kit)
+  const silk = iceSilk(ctx)
+  const acts = royalActs(ctx, silk)
   const mirrorsAct = palace(ctx)
   const winter = solstice(ctx, kit, silk)
+  const split = winterBreak(ctx)
   const fall = swordfall(ctx, kit, silk)
   function update(f, reduced, cutaway) {
     const a = cutaway ? null : f.cast,
@@ -183,12 +185,13 @@ export function spectacle(stage, effects, pipe, boss) {
     clap(a, budget)
     rain(a, f, budget)
     divide(a, budget)
-    acts(f, a, reduced, budget)
     kit.reset()
     silk.reset()
+    acts(f, a, reduced, budget)
     mirrorsAct(a, f, budget, kit, silk)
     winter(a, f, budget, reduced)
     fall(a, budget)
+    split(a, budget)
     kit.ridges(a)
     kit.flush()
     silk.flush()
@@ -244,12 +247,13 @@ export function spectacle(stage, effects, pipe, boss) {
     }
     if (f.state === 'won') shatter(f.ox, 1.2, f.oz, f.result - 1.38, 1.54, 0.24)
     const clock = f.clock
+    const drift = a?.id === 'solstice' ? 0.73 : 1
     for (let j = 0; j < 489 * budget; j++) {
       const i = 6 * j
       const x = noise[i] * 30 - 15 + 0.65 * sin(clock * 0.58 + j),
         y = (noise[i + 1] * 13 + 13 - ((clock * (0.28 + 0.29 * noise[i + 3])) % 13)) % 13,
         z = noise[i + 2] * 30 - 15
-      const r = 0.018 + 0.047 * noise[i + 4],
+      const r = (0.018 + 0.047 * noise[i + 4]) * drift,
         a = sin(2.35 * clock + j)
       spark(x, y, z, r * (j % 6 ? 1 : 2.45), j % 6 ? 2 : 1, 0.09, 0.21 + 0.71 * a * a, j + clock * 0.32)
     }

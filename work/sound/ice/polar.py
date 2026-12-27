@@ -29,6 +29,17 @@ foley = {
     'rush': (873261, 3,'Loud jet of high pressure water bursting from a hose in front of the microphone. Thick dense explosive rush and hiss of turbulent spray, wide stereo recording.'),
     'crystal': (873262, 3,'A single delicate tap on a very thin wine glass with an exceptionally clear crystalline high metallic ring and a long, quiet, sparkling resonant decay, studio recording.'),
 }
+# Solstice. Hard attacks, dry first transients and short air tails.
+foley.update({
+    'driver': (981301,3,'A single huge steel pile driver smashes through a tiled stone floor. Very sudden deep metallic bang, massive bass slam with a rough ringing metal tail and bits of tile falling. Cinematic stereo foley.'),
+    'anvil': (981302,3,'A massive forged steel sword hits stone once with extreme force. Sharp heavy clang, rich ringing overtones, low thud and gravel scattering, short decay. Close dry sound effect.'),
+    'pressure': (981303,4,'Single enormous lightning strike at very close range. Instant sharp ripping explosive crack, the air tears open. A very powerful low thunderclap and short rolling subwoofer pressure, clean stereo recording.'),
+    'jetcore': (981304,3,'Military fighter jet afterburner ignites with a tremendous blast. A dense sustained, harsh roaring and ripping sound, low churning bass, animalistic and trembling at full power. Camera at the runway.'),
+    'splitrock': (981305,4,'An enormous rock shears in half violently in a mine. Heavy splitting crack and exceptionally bassy impact. Followed by individual pieces of stone debris crashing on the ground. Stereo location recording.'),
+    'passby': (981306,2,'Three arrows whizz by the microphone in very fast succession at different speeds with sharp whistling snaps. Stereo close by.'),
+    'rip': (981307,3,'An extremely fast low pass by a supersonic fighter aircraft, short ripping shock wave, doppler pitch shift then a deep sonic boom followed by a short roar, stereo.'),
+    'fissure': (981308,3,'Massive sheets of tempered ice break apart in quick succession, a deep pressure bang, clear pitched cracks and cascading brittle shattering, sharp stereo details.'),
+})
 out.mkdir(exist_ok=True)
 for name, (seed, sec, desc) in (cues | foley).items():
     target = out / ('polar_'+name+'.wav')
@@ -39,6 +50,8 @@ for name, (seed, sec, desc) in (cues | foley).items():
     negative = 'music, melody, song, speech, vocals, drums, singing, applause, clipping, distortion'
     if name in foley:
         negative += ', synth, digital effects, siren, cartoon, video game, laser, electronic, beeps, tonal sweeps, artificial'
+    if seed>=981301:
+        negative += ', water, splash, rain, bubbles, stream, hose'
     subprocess.run([root/'.venv/bin/python', '-u', 'scripts/sa3_mlx.py', '--dit', 'medium', '--decoder', 'same-l',
                     '--seconds', str(sec), '--steps', '10', '--seed', str(seed),
                     '--prompt', prompt,

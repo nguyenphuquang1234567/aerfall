@@ -30,7 +30,13 @@ export function cinema() {
       camera.position.set(x, y, z)
       camera.lookAt(X, Y, Z)
       camera.rotateZ(bank)
-      camera.fov = lens
+      let hit = 0
+      for (const beat of a.beats) {
+        if (t >= beat - 0.03 && t < beat + 0.27)
+          hit = rise(beat - 0.02, beat + 0.035) - rise(beat + 0.035, beat + 0.26)
+      }
+      camera.translateZ(0.29 * hit)
+      camera.fov = lens + 1.24 * hit
       camera.updateProjectionMatrix()
       camera.updateMatrixWorld()
     }
@@ -38,28 +44,42 @@ export function cinema() {
       if (t < 1.12) {
         const u = rise(0, 1.12)
         shot(-0.46 - 0.29 * u, 1.64 - 0.22 * u, 2.77 + 2.06 * u, 0, 1.46 - 0.23 * u, 0, 33 + 4 * u)
-      } else if (t < 2.57) {
-        const u = rise(1.12, 2.57)
+      } else if (t < 1.79) {
+        const u = rise(1.12, 1.79)
         shot(1.29 - 1.9 * u, 9.3 + u * 1.6, 14 - u * 3, 0, 2 + 0.84 * u, 0, 59)
-      } else if (t < 3.37) {
-        const u = rise(2.57, 3.37)
+      } else if (t < 2.56) {
+        const u = rise(1.79, 2.56)
+        shot(1.44, 0.56 + 0.93 * u, 4.03 + 1.07 * u, -0.24, 1.13 + h * 0.95, 0, 41, -0.04)
+      } else if (t < 3.14) {
+        const u = rise(2.56, 3.14)
         shot(-1.88 + 0.28 * u, h + 1.42, 3.54, -0.14, h + 1.25, 0, 39, -0.089)
+      } else if (t < 3.68) {
+        const u = rise(3.14, 3.68)
+        const X = a.spots[0].x - f.ox,
+          Z = a.spots[0].z - f.oz
+        shot(X + 2.54, 2.13 + 0.64 * u, Z + 10.54, X - 2.11, 3.67 - 1.85 * u, Z - 0.81, 50, -0.054)
       } else if (t < 4.54) {
-        const u = rise(3.37, 4.54)
+        const u = rise(3.68, 4.54)
         shot(1.9 + 0.6 * u, h + 1.56, 3.67, 0.18, h + 1.32, 0, 39, 0.075)
-      } else if (t < 5.63) {
-        const u = rise(4.54, 5.63)
+      } else if (t < 5.412) {
+        const u = rise(4.54, 5.412)
         shot(-2.26 + 0.42 * u, h + 1.77, 3.43, -0.13, h + 1.19, 0, 41, -0.128)
+      } else if (t < 6.07) {
+        const m = a.spots.find((m) => m.i === 2)
+        const u = rise(5.412, 6.07),
+          X = m.x - f.ox,
+          Z = m.z - f.oz
+        shot(X - 4.68, 1.34 + 2.96 * u, Z + 9.48, X, 3.89 - 2.54 * u, Z - 0.28, 54, 0.029)
       } else if (t < 6.96) {
-        const u = rise(5.63, 6.96)
+        const u = rise(6.07, 6.96)
         shot(1.4 + 0.6 * u, h + 1.32, 3.42, 0.18, h + 1.41, 0, 39, 0.053)
-      } else if (t < 8.04) {
-        const u = rise(6.96, 8.04)
-        shot(2.02, h + 0.34, 3.59 + 2.43 * u, 0, h + 1.32, 0, 38)
+      } else if (t < 8.074) {
+        const u = rise(6.96, 8.074)
+        shot(3.74 - 0.28 * u, 1.32 + h * 0.92, 1.31 + 0.68 * u, 0, 1.27 + h - 0.27 * u, 0, 39)
       } else if (t < 9.48) {
-        const u = rise(8.04, 9.48)
-        shot(-0.61 + 0.72 * u, 6.52 + 1.1 * u, 13.81 + 2 * u, 0, 3.68 + 1.02 * u, 0, 53)
-      } else if (t < 10.34) {
+        const u = rise(8.074, 9.48)
+        shot(-0.61 + 0.72 * u, 6.52 + 1.1 * u, 13.81 + 2 * u, 0, 2.36 + 1.37 * u, 0, 53)
+      } else if (t < 10.055) {
         const u = rise(9.48, 10.08)
         shot(
           -0.54 + 0.22 * u,
@@ -71,29 +91,62 @@ export function cinema() {
           38,
         )
       } else if (t < 11.76) {
-        const u = rise(10.34, 11.76)
-        shot(1.61, 1.5 + 2 * u, 13.81 + 2 * u, 0, 5.7 - 2.66 * u, 0, 60)
+        const u = rise(10.055, 11.76)
+        shot(1.61, 2.81 + 2 * u, 14.81 + 1.6 * u, 0, 2.64 + 2.74 * u, 0.83, 56)
       } else if (t < 13.51) {
         const u = rise(11.76, 13.51)
-        shot(4.1 - 1.8 * u, 12.78 + 2 * u, 12.19 - 4.31 * u, 0, 1.67, 1.02, 60 - 16 * u)
+        shot(8.46 - 2.61 * u, 12.03 + 3.52 * u, 10.78 - 3.41 * u, 0, 1.93, 1.35, 62 - 18 * u)
       } else {
         const u = rise(13.51, 15)
         shot(-1.12 + 0.91 * u, 4.62 - 1.39 * u, 9.58 - 3.35 * u, 0, h + 1.11, 0, 45 - 12 * u)
       }
     } else if (t < 0.26) {
       shot(chin.x - 0.065, chin.y + 0.096, chin.z + 0.412, chin.x - 0.019, chin.y + 0.065, chin.z, 24)
-    } else if (t >= 5.49 && t < 6.47) {
-      const u = rise(5.49, 6.47)
-      shot(0.36 - 0.57 * u, 0.92 + 0.32 * u, 3.91 + 0.98 * u, 0, 1.03 + 0.16 * u, 0, 39 + 3 * u)
-    } else if (t >= 6.47 && t < 8.48) {
-      const u = rise(6.47, 8.48)
-      shot(1.56 - 2.43 * u, h + 0.39 + 0.86 * u, 3.58 + 1.14 * u, 0, h + 1.14, 0, 44 + 6 * u, 0.032)
-    } else if (t >= 8.48 && t < 10.57) {
-      const u = rise(8.48, 10.57)
-      shot(-2.16 + 0.98 * u, h + 0.31 - 0.98 * u, 3.61 + 2.45 * u, 0, h + 1.26 + 1.17 * u, 0, 41 + 9 * u)
-    } else if (t >= 10.57 && t < 13.37) {
-      const u = rise(10.57, 13.37)
-      shot(1.77 + 0.7 * u, 4.21 + 1.32 * u, 15.21 + 1.47 * u, -0.54, 4.27 - 0.67 * u, 0, 50)
+    } else if (t >= 2.34 && t < 3.82) {
+      const u = rise(2.34, 3.82)
+      shot(
+        -1.04 + 0.38 * u,
+        0.81 + 0.42 * u,
+        4.32 - 0.62 * u,
+        0,
+        1.17 + 0.29 * u + 0.44 * h,
+        0,
+        40,
+        -0.031,
+      )
+    } else if (t >= 3.82 && t < 4.66) {
+      const u = rise(3.82, 4.66)
+      shot(-0.57, 0.44 + 0.27 * u, 5.21 + 0.94 * u, 0, 0.89, 0, 39, 0.036)
+    } else if (t >= 4.66 && t < 5.48) {
+      const u = rise(4.66, 5.48)
+      shot(1.02 - 0.94 * u, h + 1.66, 2.29 + 0.42 * u, 0, h + 1.59, 0, 37)
+    } else if (t >= 5.48 && t < 6.82) {
+      const u = rise(5.48, 5.83),
+        v = rise(6.13, 6.82)
+      shot(
+        0.54 - 0.74 * u,
+        0.62 + 0.61 * u + 0.16 * v,
+        4.81 - 0.84 * u + 2.72 * v,
+        0,
+        1.32 - 0.27 * u + 2.5 * v,
+        0,
+        39 + 10 * v,
+      )
+    } else if (t >= 6.82 && t < 8.39) {
+      const u = rise(6.82, 8.39)
+      const point = a.spots[0]
+      const X = point.x - f.ox,
+        Z = point.z - f.oz
+      shot(X * 0.83 - 4.04 + 1.41 * u, 2.28 + 0.83 * u, Z + 9.19, X * 0.73, 2.61 - 0.66 * u, Z * 0.75, 55)
+    } else if (t >= 8.39 && t < 9.11) {
+      const u = rise(8.39, 9.11)
+      shot(-0.88 + 0.47 * u, h + 1.56, 2.47 + 0.48 * u, 0, h + 1.51, 0, 38)
+    } else if (t >= 9.11 && t < 10.62) {
+      const u = rise(9.11, 10.62)
+      shot(1.51 - 0.69 * u, 3.01 - 1.6 * u, 14.93 + 0.57 * u, 0, 2.62 + 0.32 * u, 1.65, 51 + 4 * u)
+    } else if (t >= 10.62 && t < 13.37) {
+      const u = rise(10.62, 13.37)
+      shot(4.09 - 1.31 * u, 3.93 + 0.59 * u, 13.35 + 0.97 * u, -0.34, 4.04 - 0.51 * u, 0, 49)
     } else if (t >= 13.37 && t < 14.55) {
       const u = rise(13.37, 14.55),
         mark = a.spots.find((m) => m.brand === 1)
@@ -103,12 +156,18 @@ export function cinema() {
     } else if (t >= 14.55 && t < 15.69) {
       const u = rise(14.55, 15.69)
       shot(0.52 - 0.31 * u, h + 0.95, 6.32 - 2.71 * u, 0, h + 1.24, 0, 39)
-    } else if (t >= 15.69 && t < 16.76) {
-      const u = rise(15.69, 16.76)
-      shot(-0.69 + 0.37 * u, h + 1.86, 2.03 + 0.44 * u, 0, h + 1.74, 0, 38)
-    } else if (t >= 16.76 && t < 18.25) {
-      const u = rise(16.76, 18.25)
-      shot(-2.67, 3.21 + 11.9 * u, 12.24 + 3.7 * u, 0, 4.21 - 1.32 * u, 1.17, 55 + 4 * u)
+    } else if (t >= 15.69 && t < 16.61) {
+      const u = rise(15.69, 16.61)
+      const point = a.spots.find((m) => m.i === 8)
+      const X = point.x - f.ox,
+        Z = point.z - f.oz
+      shot(X + 3.64 - 0.6 * u, 3.07 - 1.04 * u, Z + 10.53, X * 0.67, 2.54 + 0.46 * u, Z * 0.69, 54)
+    } else if (t >= 16.61 && t < 17.33) {
+      const u = rise(16.61, 17.33)
+      shot(-0.49 + 0.42 * u, h + 1.83, 2.51 - 0.49 * u, 0, h + 1.79, 0, 37)
+    } else if (t >= 17.33 && t < 18.25) {
+      const u = rise(17.33, 18.25)
+      shot(0.56 - 0.36 * u, 3.46 - 0.41 * u, 8.28 + 2.31 * u, 0, 4.63 + 0.48 * u, 0, 55)
     } else if (t >= 18.25 && t < 19.57) {
       const u = rise(18.25, 19.57)
       shot(-0.66 + 0.52 * u, 7.91 - 4.61 * u, 7.98 - 1.02 * u, 0, h + 1.09, 0, 39)

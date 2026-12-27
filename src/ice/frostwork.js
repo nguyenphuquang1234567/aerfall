@@ -114,6 +114,11 @@ const splinter = `
     c+=vec3(.26,.81,1.27)*(.25*blue+.17*inclusions+.26*rim+.31*bevel+.07*seam+.21*albedo.y);
     c+=vec3(.41,.69,.96)*(.24*exp(-abs(wp.y)*2.5)+.8*exp(-abs(y-.83)*35.)*albedo.y);
   }
+  if(albedo.z>3.99){
+    float shaft=pow(max(.001,slope),16.);
+    c*=vec3(.39,.52,.72)*(.57+.54*fract(albedo.z));
+    c+=vec3(.41,.71,1.27)*(.23*shaft+.39*bevel+.14*rim+.32*albedo.y*rim);
+  }
   float shoreline=smoothstep(13.55,14.33,length(wp.xz+offset));
   c=mix(c,c*vec3(.22,.23,.3)+vec3(.044,.1,.18)*exp(-wp.y),shoreline);
 `
@@ -343,25 +348,36 @@ export function frostwork(ctx) {
   // The regular mirror cuts travel inward on two low seams. Melt
   // before the refuge check to keep the next safe foothold open.
   function track(m, d) {
-    if (d < -0.07 || d > 0.42) return
+    if (d < 0 || d > 0.53) return
     for (let side = -1; side <= 1; side++) {
       const dx = side * m.w * 0.68
       if (!clipLane(m, dx, span)) continue
       const steps = ridgeCells(span, pipe.touch)
       for (let i = 0; i <= steps; i++) {
         const k = 2330 + (side + 1) * 61 + i + 117 * m.i
-        const l = span.start + ((span.end - span.start) * i) / steps
-        const far = s(2.51, 4.29, Math.abs(l))
-        const age = d + 0.004 * Math.abs(l) - noise[k + 40] * 0.017
-        const life = gate(age, -0.045, 0.024, 0.04 + far * 0.07, 0.106 + far * 0.297)
+        // Keep the two endpoints fixed. Between them a pressure front
+        // lifts clusters of different heights away from the point of entry.
+        const jitter = i === 0 || i === steps ? 0 : (noise[k + 15] - 0.5) * 0.65
+        const l = span.start + ((span.end - span.start) * (i + jitter)) / steps
+        const far = s(1.64, 4.29, Math.abs(l))
+        const age = d - Math.min(0.115, 0.0076 * Math.abs(l)) - noise[k + 40] * 0.031
+        const life = gate(age, 0, 0.047, 0.081 + far * 0.07, 0.19 + far * 0.19)
         if (life < 0.007) continue
-        const scale = (side ? 0.64 : 1) * life * (0.54 + 0.46 * far)
-        const width = (pipe.touch ? 0.71 : 0.54) * (0.63 + 0.37 * life)
-        dummy.position.set(m.x + m.s * l + m.c * dx, -0.027, m.z + m.c * l - m.s * dx)
-        dummy.rotation.set(-0.49 * Math.tanh(l), m.yaw, -0.29 * side, 'YXZ')
+        const flare = 0.54 + 0.46 * cos(l * 1.92 + 0.71 * side + 1.53 * m.i)
+        const height =
+          (side ? 0.64 : 1) * (0.69 + 0.31 * far) * (0.97 + 0.95 * flare * flare + noise[k] ** 2 * 1.51)
+        const width = (pipe.touch ? 0.66 : 0.48) * (0.71 + 0.42 * noise[k + 18])
+        const across = dx + (side ? (noise[k + 22] - 0.5) * 0.47 : 0)
+        dummy.position.set(m.x + m.s * l + m.c * across, -0.027, m.z + m.c * l - m.s * across)
+        dummy.rotation.set(
+          (0.32 + 0.58 * noise[k + 14]) * Math.tanh(l),
+          m.yaw,
+          -side * (0.11 + 0.42 * noise[k + 5]),
+          'YXZ',
+        )
         dummy.rotateY(2.6 * k)
-        dummy.scale.set(width, (0.54 + noise[k] ** 2 * 1.81) * scale, width * 1.09)
-        spine(life, exp(-Math.abs(age) * 11), 2 + noise[k])
+        dummy.scale.set(width, height * life, width * 0.87)
+        spine(life, exp(-Math.abs(age) * 11), 4 + noise[k])
       }
     }
   }
@@ -370,6 +386,7 @@ export function frostwork(ctx) {
   function burst(a, m, t, budget) {
     const life = 1 - s(a.finalHold + 0.04, a.finalHold + 0.58, t)
     if (t < -0.105 || life <= 0) return
+    const winter = a.id === 'solstice'
     const bands = pipe.touch ? 3 : 5
     for (let n = 0; n < 3; n++) {
       const line = a.spots[a.spots.length - 3 + n]
@@ -398,8 +415,9 @@ export function frostwork(ctx) {
           dummy.position.set(x, -0.081, z)
           dummy.rotation.set(lean, line.yaw, -bank, 'YXZ')
           dummy.rotateY(key * 1.35)
-          dummy.scale.set(width * Math.min(1, 3 * grow), height, width * 1.12)
-          spine(life, flare * grow, 2 + noise[key + 39])
+          const clearance = winter ? 0.52 + 0.48 * s(1.6, 4.21, Math.hypot(x - a.x, z - a.z)) : 1
+          dummy.scale.set(width * Math.min(1, 3 * grow), height * clearance, width * 1.12)
+          spine(life, flare * grow, (winter ? 4 : 2) + noise[key + 39])
           if (!b) {
             spark(x, 0.17, z, 1.73, 0, 0.03, (0.14 + 0.38 * flare) * life, l)
             if (v >= 0 && v < 0.64) {

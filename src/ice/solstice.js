@@ -8,7 +8,7 @@ const { sin, cos, PI, exp, max } = Math
 
 // The lake dragon has no grounded stance. Its ventral scales follow the
 // moving curl of a wave, then its head breaks out and aims independently.
-export function undertow(ctx, mesh, spine, charge, spray, banks) {
+export function undertow(ctx, mesh, spine, charge, spray, banks, silk) {
   const { spark, noise } = ctx
   const pose = tideSpine(spine)
   const tip = new T.Vector3(),
@@ -39,7 +39,7 @@ export function undertow(ctx, mesh, spine, charge, spray, banks) {
       const u = s(m.brand === 1 ? -1.33 : -0.98, -0.47, d)
       hit.lerp(v.set(m.x, 0.13, m.z), m.brand === 1 ? 1 : u)
       focus = max(focus, u)
-      if (d > -0.52 && d < 0.43) site = i
+      if (d > -0.62 && d < 0.462) site = i
       if (d < -0.43 || d > 1.16) continue
       banks.plant(m.x, m.z, m.yaw, 0.77, d, 0.17, m.i === 4 ? 1 : -1, m.w, m.h, 0)
       if (d < 0.83) spray.freeze(m, d, budget * (1 - s(0.34, 0.83, d)), 0.18)
@@ -48,9 +48,9 @@ export function undertow(ctx, mesh, spine, charge, spray, banks) {
     const lastRadius = pose(a, t, hit, focus)
     const open =
       0.09 +
-      0.34 * pulse +
-      0.22 * gate(t, 11.26, 11.74, 11.99, 12.28) +
-      0.27 * gate(t, 12.38, 12.86, 13, 13.37)
+      0.39 * pulse +
+      0.39 * gate(t, 11.26, 11.77, 12.18, 12.47) +
+      0.42 * gate(t, 12.42, 12.86, 13.21, 13.54)
     jaw.makeTranslation(0, -0.13, 0.11)
     jaw.multiply(tilt.makeRotationX(open)).multiply(tilt.makeTranslation(0, 0.13, -0.11))
     spine[1].multiplyMatrices(spine[0], jaw)
@@ -62,27 +62,42 @@ export function undertow(ctx, mesh, spine, charge, spray, banks) {
     if (site !== -1) {
       const m = a.spots[site],
         d = t - m.time
-      const force = gate(d, -0.52, -0.37, 0.12, 0.43)
-      world(tip.set(0, -0.57, 1.37).applyMatrix4(spine[0]), a)
+      const force = gate(d, -0.129, -0.076, 0.357, 0.462)
+      world(tip.set(0, -0.49, 1.09).applyMatrix4(spine[0]), a)
       hit.set(m.x, 0.13, m.z)
       along.set(0, 0, 1).transformDirection(spine[0])
       const X = along.x,
         Z = along.z
       along.set(a.c * X + a.s * Z, along.y, a.c * Z - a.s * X)
-      spray.draw(
-        a,
-        site,
-        tip,
-        hit,
-        along,
-        force,
-        budget,
-        d + 0.52,
-        1.15 * s(-0.52, -0.02, d),
-        0.87,
-        s(0.04, 0.43, d),
-      )
-      spark(tip.x, tip.y, tip.z, 2.23, 2, 0, 0.93 * force)
+      // The eye contracts into the jaws, then the pressure front races
+      // to the print in six frames. A second front fires at the other mark.
+      const draw = gate(d, -0.62, -0.17, -0.12, -0.04)
+      const glare = gate(d, -0.16, -0.087, -0.019, 0.15)
+      if (draw > 0)
+        for (let j = 0; j < 97 * budget; j++) {
+          const k = 220 + 3 * j,
+            q = (noise[k] + d * 1.78 + 2) % 1
+          const r = (1 - q) ** 2 * (1.3 + 1.87 * noise[k + 1])
+          const phi = TAU * noise[k + 2] + 1.8 * q
+          spark(
+            tip.x + r * cos(phi),
+            tip.y + r * sin(phi),
+            tip.z + r * 0.61 * cos(phi * 2),
+            0.04 + 0.11 * q,
+            1,
+            0.06,
+            draw * sin(q * PI),
+            phi,
+          )
+        }
+      spark(tip.x, tip.y, tip.z, 1.17 * draw + 2.88 * glare, 1, 0, draw + 0.94 * glare, 0.18)
+      if (force > 0) {
+        const front = 1.08 * s(-0.121, 0, d)
+        const back = s(0.297, 0.451, d)
+        silk.fire(tip, hit, d, front, back, force, budget)
+        spray.draw(a, site, tip, hit, along, force, budget, d + 0.52, front, 0.87, back)
+      }
+      spark(tip.x, tip.y, tip.z, 1.83 + glare, 2, 0, 1.29 * force + 0.49 * draw)
     }
     for (let j = 0; j < 158 * budget; j++) {
       const k = 542 + 3 * j,
@@ -129,16 +144,18 @@ export function solstice(ctx, kit, stream) {
     stream.whirl(a, t, 2.05, 5.39, gate(t, 2.05, 2.89, 4.71, 5.39), 1.78, false)
     stream.whirl(a, t, 6.24, 9.22, gate(t, 6.24, 7.24, 8.61, 9.22), 2.43, true)
 
-    const seal = gate(t, 8.92, 9.81, 10.27, 10.95)
-    if (seal > 0) kit.flake(a.x, 8.38, a.z, a.yaw, 0.11 * sin(t), -1.28, 5.73, seal, 0.88)
-    // Three streaks of ice peel off the moving skate. Keep them behind
-    // the supporting leg and let the chips return to the lake under gravity.
+    const seal = gate(t, 8.92, 9.81, 12.95, 13.61)
+    if (seal > 0) kit.flake(a.x - a.s, 9.06, a.z - a.c, a.yaw, 0.11 * sin(t), -1.35, 6.38, seal, 0.86)
+    // Chips linger behind the takeoff, then drop under gravity.
     if (t > 2.21 && t < 6.1) {
       for (let j = 0; j < 97 * budget; j++) {
         const k = j * 4 + 1820
         const age = noise[k] * 0.5
         const u = t - age
-        const life = gate(u, 2.21, 2.76, 5.36, 5.6)
+        const life =
+          gate(u, 2.49, 2.55, 2.64, 2.91) +
+          gate(u, 3.46, 3.51, 3.56, 3.72) +
+          gate(u, 4.48, 4.56, 4.69, 4.91)
         const dx = a.side(u) + age * (noise[k + 1] - 0.5) * 1.83
         const dz = a.front(u) + age * (noise[k + 2] - 0.5) * 1.3
         const y = 0.054 + age * (1.31 + 2.31 * noise[k + 3]) - 8.3 * age * age
@@ -230,7 +247,10 @@ export function solstice(ctx, kit, stream) {
         d = t - m.time
       if (d > 1.64 || m.i < a.clearedBeats) continue
       if (m.bend) stream.cut(m, t, 0, budget)
-      if (m.i === 8 && d > 0) ctx.shatter(m.x, 0.13, m.z, d, 2.18, 0, 2251, true)
+      if (m.i === 8) {
+        stream.fissure(a, m.x, 0.071, m.z, d, 3.23, budget, true)
+        if (d > 0) ctx.shatter(m.x, 0.13, m.z, d, 1.74, 0, 2251, true)
+      }
       if (m.petal && i === a.spots.length - 1) kit.burst(a, m, d, budget)
     }
     // A last facet appears between her fingers, then pulls the crown
@@ -246,13 +266,18 @@ export function solstice(ctx, kit, stream) {
       spark(x, y + 0.12, z, 0.23, 2, 0.16, 0.34 * pinch)
     }
     const blaze = t - a.beats.at(-1)
-    if (blaze > -0.95 && blaze < 1.65) {
+    if (blaze > -0.95 && blaze < 1.65 && !(a.clearedBeats > 9)) {
       const compress = gate(blaze, -0.95, -0.24, -0.014, 0)
       const power = gate(blaze, -0.033, 0.051, 0.23, 1.34)
       const Y = boss.face.y - 0.38
-      spark(f.ox, Y, f.oz, 1.38, 1, 0.02, compress * 1.3, t)
+      const focus = gate(blaze, -0.52, -0.153, -0.031, 0.059)
+      const flareX = f.ox + 0.53 * a.s,
+        flareZ = f.oz + 0.53 * a.c
+      spark(flareX, Y + 0.046, flareZ, 0.274, 1, 0.04, focus * 0.58, 0.49)
+      spark(flareX, Y + 0.046, flareZ, 0.218, 2, 0.03, focus * 0.52)
+      spark(flareX, Y + 0.046, flareZ, 1.38, 3, 0.05, focus * 0.85, 0.025)
       if (blaze < 0) {
-        const light = gate(blaze, -0.94, -0.67, -0.07, 0)
+        const light = gate(blaze, -0.94, -0.67, -0.39, -0.167)
         for (let i = 0; i < 19; i++) {
           const angle = (TAU * i) / 19 + 2.12 * compress
           const radius = 0.35 + (1 - s(-0.95, -0.1, blaze)) * (6.48 + noise[i] * 3.85)
@@ -266,7 +291,7 @@ export function solstice(ctx, kit, stream) {
             -x,
             -y,
             -z,
-            3.49 - 2.81 * compress,
+            (3.49 - 2.81 * compress) * light,
             0.75,
             angle,
             light,
@@ -275,18 +300,27 @@ export function solstice(ctx, kit, stream) {
           )
         }
       }
-      stream.beam(a.x, 0.03, a.z, t, power)
+      // Keep the column behind her silhouette. The point that ignites
+      // it travels from the right hand to the chest, then tears outward.
+      stream.beam(a.x - 1.52 * a.s, 0.03, a.z - 1.52 * a.c, t, power)
+      stream.fissure(a, f.ox - 0.51 * a.s, Y, f.oz - 0.51 * a.c, blaze, 9.71, budget)
+      const peak = gate(blaze, -0.044, 0.012, 0.04, 0.174)
+      spark(flareX, Y, flareZ, 3.89 * peak, 1, 0.037, (reduced ? 0.47 : 1) * (1.11 * peak))
+      spark(flareX, Y, flareZ, 2.31 * peak, 2, 0.031, (reduced ? 0.48 : 1) * peak)
       for (let j = 0; j < 255 * budget; j++) {
         const k = 2600 + 6 * j
         const phase = TAU * noise[k],
           along = noise[k + 1]
         const v = max(0, blaze - 0.151 * noise[k + 2])
+        if (blaze >= 0 && !v) continue
         const r =
           (0.18 + 6.72 * (1 - s(-0.95, -0.1, blaze))) * Number(blaze < 0) + v * (4.51 + 13 * along)
         const x = a.x + r * cos(phase),
           z = a.z + r * sin(phase)
-        const y = Y + (noise[k + 3] - 0.5) * r * 0.75 + v * (11 - 9 * v)
-        const w = (0.021 + 0.132 * noise[k + 4]) * (compress + power)
+        const y = Y + (noise[k + 3] - 0.5) * r * 1.67 + v * (6 + noise[k + 2] * 11 - 9 * v)
+        const breakUp = 1 - s(-0.47, -0.209, blaze)
+        const w = (0.021 + 0.132 * noise[k + 4]) * (compress * breakUp + power * s(0.021, 0.214, v))
+        if (w < 0.0001) continue
         gem(x, y, z, w, w * (1.56 + noise[k + 5] * 5), w * 0.36, phase, v * 6, j + v * 3.71, 0x78deff)
         spark(x, y, z, w * 4, 1, 0.07, (power + compress) * 0.82, phase)
       }

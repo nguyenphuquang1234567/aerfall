@@ -125,7 +125,7 @@ const material = `
     }
   }
 `
-export function wyrm(ctx) {
+export function wyrm(ctx, silk) {
   const { spark, pipe } = ctx
   const spine = Array.from({ length: count }, () => new T.Matrix4())
   const charge = { value: 0 },
@@ -183,7 +183,7 @@ export function wyrm(ctx) {
   const spray = breathJet(ctx)
   const banks = iceField(ctx, 'bank', 6, 'frozen breath')
   const fan = iceField(ctx, 'crown', 1, 'breath finale')
-  const swim = undertow(ctx, mesh, spine, charge, spray, banks)
+  const swim = undertow(ctx, mesh, spine, charge, spray, banks, silk)
   const pts = Array.from({ length: 19 }, () => new T.Vector3())
   const path = new T.CatmullRomCurve3(pts, false, 'catmullrom', 0.5)
   const pose = flightPath(pts)

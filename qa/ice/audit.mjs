@@ -1,3 +1,4 @@
+import { iceClips } from '../../src/ice/duel.js'
 import { create, out, url } from './setup.mjs'
 import { writeFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
@@ -32,7 +33,7 @@ for (const mobile of [false, true]) {
       muted: qa.sfx.muted,
       bed: qa.sfx.ambience.loop,
     }))
-    assert.deepEqual(data.sound, { clips: 47, context: 'running', muted: false, bed: true })
+    assert.deepEqual(data.sound, { clips: iceClips.length, context: 'running', muted: false, bed: true })
     data.actor = await p.evaluate(() => {
       const { g, frame, scene, pipe } = qa,
         f = g.field,

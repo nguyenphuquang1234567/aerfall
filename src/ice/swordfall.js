@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { mirrorBlades } from './mirrorBlades'
 import { smooth as s } from '../combat'
 import { rim } from '../rift/duel'
 import { gate } from './actor'
@@ -139,9 +140,6 @@ const glass = `
   c=mix(texture2D(sceneMap,uv).rgb,c*vec3(.47,.56,.72),smoothstep(1.24,3.61,z));
 `
 
-// Four tips fall clear of the diamond. The far rank peels away a
-// fraction later, like the closing ribs of a fan. The central footprint
-// always remains visible, including while the second print opens.
 export function swordfall(ctx, kit, stream) {
   const { pipe, spark, gem, noise } = ctx
   const swords = exhibit(
@@ -157,123 +155,207 @@ export function swordfall(ctx, kit, stream) {
   swords.instanceColor.setUsage(T.DynamicDrawUsage)
   const up = new T.Vector3(0, 1, 0),
     axis = new T.Vector3()
-  function strike(m, d, j, dx, dz, l, large, glass, rank, budget) {
-    const k = 1216 + j * 17 + rank * 523
-    const homeX = m.x + dx,
-      homeZ = m.z + dz
-    const r = hypot(dx, dz),
-      ux = dx / r,
-      uz = dz / r
-    if (hypot(homeX, homeZ) > rim - 0.08) return
-    const sign = m.i % 2 ? 1 : -1
-    const offset = rank ? rank * 0.048 + noise[k] * 0.075 : 0.0
-    const age = d - offset
-    const life = gate(age, glass ? -0.74 : -0.89, -0.57, 0.134, glass ? 0.38 : 0.48)
-    if (life < 0.003) return
-    // A lifting catch and a brief hang before the downward acceleration.
-    const release = s(-0.74, -0.49, age)
-    const start = glass ? 0.294 : 0.35
-    const q = s(-start, 0, age)
-    const dive = Math.min(1, max(0, (age + start) / start)) ** 2.42
-    const pull = 1 - q
-    const sway = sign * (glass ? 0.46 : 1.18) * pull
-    const fall = 1 - dive
-    const bank = large ? 0.22 : 0.13
-    const fallHeight = (glass ? 2.47 : 3.33) + 0.48 * rank + noise[k + 2] * 1.03 + 0.68 * release
-    const lodgement = s(-0.021, 0.047, age)
-    const y = fallHeight * fall - 0.12 * l * lodgement
-    const x = homeX + ux * bank * fallHeight * fall - uz * sway
-    const z = homeZ + uz * bank * fallHeight * fall + ux * sway
-    const tilt = bank + 0.13 * pull + 0.083 * exp(-max(0.0, age) * 22) * sin(max(0, age) * 59)
-    axis.set(-tilt * ux + uz * sway * 0.32, -1, -tilt * uz - ux * sway * 0.32).normalize()
-    const light = gate(age, -0.4, -0.089, 0.009, 0.199)
-    const spin = 0.29 * sign + 0.52 * j + pull * sign * 1.35
-    if (large) {
-      item.quaternion.setFromUnitVectors(up, axis)
-      item.rotateY(spin)
-      item.position.set(x, y, z).addScaledVector(axis, -l)
-      item.scale.set(l * 0.86, l, l * 0.86)
+  const mirrors = mirrorBlades(ctx, stream)
+  const face = new T.Vector3(),
+    across = new T.Vector3(),
+    basis = new T.Matrix4()
+  // A blade is addressed by its tip on the lake. Banking changes the
+  // approach, never the hit point. Large swords have a drawn-back pose, a
+  // fast power stroke, burial, flex on the tang and a short held silhouette.
+  function hammer(a, m, t, x, z, length, lean, depth, delay, stroke, j, weight, budget) {
+    const age = t - delay
+    if (age < (weight ? -0.84 : -0.52) || age > 0.64 || hypot(x, z) > rim + 1e-6) return
+    const k = 3021 + 71 * m.i + 13 * j
+    const quiet = weight ? -0.79 + noise[k] * 0.086 : -0.51 + 0.19 * noise[k]
+    const hold = weight ? 0.223 + 0.083 * noise[k + 1] : 0.083 + 0.12 * noise[k + 2]
+    const life = gate(age, quiet, quiet + 0.148, hold, hold + (weight ? 0.213 : 0.169))
+    if (life < 0.005) return
+    const pull = s(quiet, -stroke - 0.065, age)
+    const u = min(1, max(0, (age + stroke) / stroke))
+    const hit = max(0, age)
+    const flex = sin(hit * 61) * exp(-hit * 17)
+    const drop = 1 - u ** (weight ? 2.41 : 1.93)
+    const brace = 1 - s(-stroke, 0.001, age)
+    const wind = 1 - pull
+    const poised = weight
+      ? 2.63 + 1.91 * pull + 1.46 * noise[k + 3]
+      : 4.7 + 5.7 * noise[k + 1] + 1.24 * pull
+    const h = drop * poised
+    const buried = length * (weight ? 0.226 : 0.167) * s(0, 0.028, age)
+    const skew = lean * (1 + 0.39 * wind) + flex * 0.092
+    const y = h - buried + 0.052 * flex
+    const X = x + y * lean + 0.4 * lean * wind
+    const Z = z + y * depth
+    axis.set(-skew, -1, -depth - 0.27 * wind + 0.051 * flex).normalize()
+    const fire = gate(age, -stroke - 0.039, -0.053, 0.019, 0.148)
+    const roll = (weight ? 0.21 : 0.63) * sin(j * 3.17 + m.i) + 0.79 * wind + brace * 0.47
+    if (weight) {
+      face.set(a.s, 0, a.c)
+      across.crossVectors(axis, face).normalize()
+      face.crossVectors(across, axis)
+      item.quaternion.setFromRotationMatrix(basis.makeBasis(across, axis, face))
+      item.rotateY(roll)
+      item.position.set(X, y, Z).addScaledVector(axis, -length)
+      item.scale.set(length * 0.86, length, length * 0.94)
       item.updateMatrix()
       swords.setMatrixAt(swords.count, item.matrix)
-      swords.setColorAt(swords.count++, paint.setRGB(life, light, noise[k]))
-      spark(item.position.x, item.position.y, item.position.z, l * 0.27, 1, 0.11, life * 0.39, spin)
-      spark(x, y + 0.11, z, 0.34 + 0.58 * light, 1, 0.0, life * (0.24 + 0.53 * light), spin)
-      if (age > -0.28 && age < 0.22) stream.plunge(x, y, z, axis, l, age, j)
-    } else kit.blade(x, y, z, axis.x, axis.y, axis.z, l, 0.86, spin, life, 0.29 + light * 0.53, noise[k])
-    if (age < 0 || age > 0.69) return
-    const burst = exp(-age * 12.7)
-    spark(homeX, 0.07, homeZ, large ? 1.98 : 0.87, 0, 0.02, 0.59 * burst, spin)
-    spark(homeX, 0.17, homeZ, large ? 1.65 : 0.91, 1, 0.06, 0.89 * burst, spin)
-    // Slivers fan out from the buried tip and lift off the guard as it breaks.
-    const n = (large ? 24 : 5) * budget
-    for (let i = 0; i < n; i++) {
-      const seed = k + 39 * i
-      const shatter = i % 3 === 2,
-        h = age - (shatter ? 0.143 : 0) - 0.076 * noise[seed]
-      if (h < 0) continue
-      const v = shatter ? l * (0.45 + 0.52 * noise[seed + 3]) : 0
-      const Y = v + h * ((shatter ? 2 : 3.11) + noise[seed + 2] * (large ? 5.7 : 3.2) - 13 * h)
-      if (Y <= 0) continue
-      const push = (1 - exp(-h * 5.4)) * (0.31 + noise[seed + 1] * (large ? 1.86 : 0.81))
-      const lateral = push * sin(11.18 * i + k)
-      const X = homeX + ux * (push + bank * v) + uz * lateral
-      const Z = homeZ + uz * (push + bank * v) - ux * lateral
-      const wid = (0.019 + 0.071 * noise[seed + 5]) * (large ? 1 : 0.57) * (1 - s(0.21, 0.46, h))
+      swords.setColorAt(swords.count++, paint.setRGB(life, fire, noise[k + 1]))
+      spark(
+        item.position.x,
+        item.position.y,
+        item.position.z,
+        length * 0.22,
+        1,
+        0.06,
+        life * (0.29 + 0.45 * fire),
+        roll,
+      )
+      spark(X, y + 0.16, Z, 0.46 + fire * 1.92, 1, 0.01, life * (0.46 + 0.63 * fire), -0.32)
+    } else
+      kit.blade(X, y, Z, axis.x, axis.y, axis.z, length, 1.11, roll, life, 0.13 + 0.57 * fire, noise[k])
+    if (fire > 0.001 && (weight || j % 3 === 0)) stream.plunge(X, y, Z, axis, length, age, j, true)
+    if (age < 0) return
+    const burst = exp(-hit * 14.2)
+    const l = weight ? length * 0.61 : 0.67
+    spark(x, 0.18, z, l, 1, 0.063, burst, 0.14)
+    spark(x, 0.21, z, l * 0.74, 2, 0.013, burst * 0.8)
+    // The first chips are ejected sideways. The gold quillons throw off
+    // smaller, slower glints when the weapon itself breaks apart.
+    for (let i = 0; i < (weight ? 37 : 4) * budget; i++) {
+      const seed = k + 19 * i
+      const split = weight && i % 4 === 1
+      const v = age - (split ? hold : 0) - 0.046 * noise[seed + 1]
+      if (v <= 0) continue
+      const yaw = 6.28 * noise[seed]
+      const speed = (weight ? 1 : 0.57) * (4 + noise[seed + 2] * 14)
+      const d = speed * (1 - exp(-5.4 * v)) * 0.21
+      const above = split ? length * (0.51 + 0.32 * noise[seed + 4]) : 0
+      const Y = above + v * (speed * 0.74 - 20.8 * v)
+      if (Y < 0.02) continue
+      const X = x + cos(yaw) * d + lean * (above - d * 0.54),
+        Z = z + sin(yaw) * d + depth * above
+      const w = (0.021 + 0.058 * noise[seed + 6]) * (1 - s(0.12, 0.37, v))
       gem(
         X,
         Y,
         Z,
-        wid,
-        wid * (1.7 + 4.9 * noise[seed + 4]),
-        wid * 0.47,
-        ux + h * 5,
-        spin + i,
-        uz + h * 6,
-        0x9ee8ff,
+        w,
+        w * (1.4 + 6.3 * noise[seed + 3]),
+        w * 0.41,
+        v * 8.91,
+        yaw,
+        lean + v * 3.5,
+        split ? 0xffdf92 : 0xb2eaff,
       )
-      if (i % 2) spark(X, Y, Z, wid * 4, 1, 0, 0.56, spin + h)
+      if (i % 2 === 0) spark(X, Y, Z, w * 5, 1, split ? 0.49 : 0.02, 0.64, roll + v)
+    }
+  }
+  const strokes = [0.186, 0.133, 0.17, 0.212]
+  const lengths = [5.86, 4.83, 4.15, 6.71]
+  const sweeps = [0.79, 0.61, 0.44, 0.18]
+  const crossingDelay = [0, 0.093, 0.152, 0.081]
+  // Single broad draw, crossed cut, travelling triple, descending throne.
+  // Secondary tips follow the same parabolas as the damaging red paths.
+  function carve(a, m, d, budget) {
+    const i = m.i,
+      other = m.crossing
+    const sign = (i % 2 ? -1 : 1) * (other ? -1 : 1)
+    const n = other ? (i === 2 ? 4 : 1) : i < 2 ? 1 : i === 2 ? 3 : 7
+    for (let j = 0; j < n; j++) {
+      const lane = (other ? 1.64 : 0) + (j % 2 ? 1 : -1) * Math.ceil(j * 0.5) * (i === 2 ? 2.64 : 2.17)
+      const dx = m.bend * lane * lane
+      const x = m.x + m.c * dx + m.s * lane,
+        z = m.z - m.s * dx + m.c * lane
+      const delay = (other ? crossingDelay[i] : 0) + (j === 0 ? 0 : j === 1 ? 0.062 : 0.124 + 0.033 * j)
+      const main = j === 0 || (!other && i === 2)
+      const length = j === 0 ? (other ? 4.23 : lengths[i]) : i === 2 ? 3.81 : 2.47 + 0.77 * sin(j)
+      const sweep = sign * sweeps[i] + 0.063 * lane
+      hammer(
+        a,
+        m,
+        d,
+        x,
+        z,
+        length,
+        sweep * a.c - 0.16 * a.s,
+        -sweep * a.s - 0.16 * a.c,
+        delay,
+        strokes[i],
+        j,
+        main,
+        budget,
+      )
+    }
+  }
+  // Two broken curtains, with different slopes and gaps. Their commanding
+  // blade is always outside the shelter and leans away from the player.
+  function hail(a, m, d, budget) {
+    const sign = m.i === 6 ? 1 : -1
+    const count = pipe.touch ? 23 : 43
+    for (let j = 0; j < count; j++) {
+      const k = 2814 + j * 13 + m.i * 94
+      const row = j === 0 ? 0 : j < 6 ? 1 : j < 18 ? 2 : 3
+      const side = j === 0 ? sign : j < 6 ? -sign : j % 3 ? sign : -sign
+      const across = side * (j === 0 ? 2.86 : 2.53 + noise[k + 1] ** 1.4 * (1.44 + row * 2.82))
+      const forward = j === 0 ? -0.61 : (noise[k + 2] - 0.57) * 16.41
+      let x = m.x + across * a.c + forward * a.s,
+        z = m.z - across * a.s + forward * a.c
+      // A shelter can touch the rim. Keep a primary impact in the arena
+      // on that frame, beyond even the longest corner of the diamond.
+      const inward = !row && hypot(x, z) > rim
+      if (inward) {
+        const shift = 2.86 / hypot(m.x, m.z)
+        x = m.x * (1 - shift)
+        z = m.z * (1 - shift)
+      }
+      const delay =
+        (row === 0 ? 0 : row === 1 ? 0.044 : row === 2 ? 0.169 : 0.282) + noise[k] * (row ? 0.08 : 0)
+      const lean = side * (row === 0 ? 0.53 : 0.07 + 0.42 * noise[k + 4])
+      const length =
+        row === 0 ? 5.46 : row === 1 ? 3.35 + noise[k + 5] * 1.22 : 1.43 + noise[k + 6] * 2.06
+      hammer(
+        a,
+        m,
+        d,
+        x,
+        z,
+        length,
+        inward ? (x - m.x) * 0.18 : lean * a.c - 0.17 * a.s,
+        inward ? (z - m.z) * 0.18 : -lean * a.s - 0.17 * a.c,
+        delay,
+        0.128 + 0.097 * noise[k + 2],
+        j,
+        row === 0 || j === 1,
+        budget,
+      )
     }
   }
   return (a, budget) => {
     swords.visible = false
     swords.count = 0
-    if (!a?.hardOnly) return
-    const glass = a.id === 'palace'
+    mirrors(a, budget)
+    if (a?.id !== 'solstice') return
     for (const m of a.spots) {
       const d = a.t - m.time
-      if (!m.refuge || d < -0.92 || d > 0.84 || m.i < a.clearedBeats) continue
-      for (let j = 0; j < 4; j++) {
-        const u = j === 0 ? m.w : j === 2 ? -m.w : 0
-        const v = j === 1 ? m.h : j === 3 ? -m.h : 0
-        const dx = u * m.c + v * m.s,
-          dz = v * m.c - u * m.s
-        const open = gate(d, -0.84, -0.47, -0.036, 0.21)
-        spark(m.x + dx, 0.13, m.z + dz, 0.59, 1, 0.07, open, a.t + j)
-        strike(m, d, j, dx * 1.12, dz * 1.12, glass ? 1.87 : 2.93, true, glass, 0, budget)
-      }
-      if (glass) continue
-      const rows = pipe.touch ? 2 : 3
-      for (let rank = 1; rank <= rows; rank++) {
-        const count = rank === 1 ? 8 : rank === 2 ? 16 : 24
-        for (let j = 0; j < count; j++) {
-          const theta = m.yaw + ((j + 0.5) * 2 * PI) / count + 0.07 * sin(4.72 * j)
-          const r = rank === 1 ? 4.33 : rank === 2 ? 6.5 : 9.3
-          const radius = r + 0.69 * noise[81 + 13 * j]
-          const scale = rank === 1 ? 2.61 : 1.69
-          strike(
-            m,
-            d,
-            j,
-            cos(theta) * radius,
-            sin(theta) * radius,
-            scale * (0.74 + 0.61 * noise[151 + j]),
-            rank === 1,
-            false,
-            rank,
-            budget,
-          )
-        }
-      }
+      if (d < -0.92 || d > 0.95 || m.i < a.clearedBeats) continue
+      if (m.bend) carve(a, m, d, budget)
+      if (m.refuge) hail(a, m, d, budget)
+      if (m.i === 8)
+        hammer(
+          a,
+          m,
+          d,
+          m.x,
+          m.z,
+          7.24,
+          -0.21 * a.c - 0.183 * a.s,
+          0.21 * a.s - 0.183 * a.c,
+          0,
+          0.152,
+          7,
+          true,
+          budget,
+        )
     }
     swords.visible = swords.count > 0
     if (swords.visible) swords.instanceMatrix.needsUpdate = swords.instanceColor.needsUpdate = true

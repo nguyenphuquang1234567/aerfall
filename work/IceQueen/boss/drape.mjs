@@ -1,6 +1,7 @@
 // Fixed-step, world-space secondary animation for the flight. Skinning
 // stays on the original rig. Only the bake runs these constraints.
 import * as T from 'three'
+import { billow, cuff, followThrough } from './silk.mjs'
 const { sin, cos, PI, max, min, exp, abs } = Math
 const v = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z)
 const q = () => new T.Quaternion()
@@ -24,7 +25,19 @@ function repel(x, a, b, r) {
   if (x.distanceToSquared(pivot) < r * r) x.copy(dir(pivot, x).setLength(r).add(pivot))
 }
 
-export function drape({ b, bones, frames, scene, fps, traverse, advance, elevation, polish, gust }) {
+export function drape({
+  b,
+  bones,
+  frames,
+  scene,
+  fps,
+  traverse,
+  advance,
+  elevation,
+  polish,
+  gust,
+  winter = false,
+}) {
   const rods = [],
     hem = [],
     locks = [],
@@ -52,6 +65,7 @@ export function drape({ b, bones, frames, scene, fps, traverse, advance, elevati
       edge: kind === 'hair' ? abs(id - 3) / 3 : 0,
       density: kind === 'hair' ? 1 + 0.22 * cos(id * 2.39) + 0.09 * sin(id * 1.15) : 1,
       n: list.length,
+      flowing: !!gust && (kind === 'hair' || kind === 'sleeve'),
       sleeve: kind === 'sleeve',
       hair: kind === 'hair',
       panel: kind === 'panel',
@@ -131,9 +145,9 @@ export function drape({ b, bones, frames, scene, fps, traverse, advance, elevati
         ? (122 - 31 * r.edge) / (mass * (0.16 + 0.99 * u * u))
         : (r.panel ? 386 : r.front ? 372 : 312) / (mass * (0.26 + 0.83 * u))
       const vel = dir(old[i], pts[i]).multiplyScalar(exp(-dt * drag))
-      const acc = dir(pts[i], rest[i]).multiplyScalar(stiffness)
+      const acc = dir(pts[i], rest[i]).multiplyScalar(r.flowing ? stiffness * 1.28 : stiffness)
       const wake = 0.57 + 0.35 * sin(id * 2.9 + 5.71 * t - u * 2.37)
-      acc.addScaledVector(wind, wake * (r.front ? 0.25 : r.hair ? 0.61 : 1))
+      acc.addScaledVector(wind, (r.flowing ? 0.43 : 1) * wake * (r.front ? 0.25 : r.hair ? 0.61 : 1))
       acc.y += (r.panel ? -5.2 : r.sleeve ? -6.1 : -3.1) + u * (spin * 16 + 2.5 * sin(t * 4.22 - id - u))
       if (r.hair) {
         // Air travels along the lock. Change the wake with height and
@@ -193,7 +207,17 @@ export function drape({ b, bones, frames, scene, fps, traverse, advance, elevati
         target.copy(tangent.applyQuaternion(limit(tangent, target, 0.31 + 0.41 * u)))
       }
       const turn = limit(axis, target, cone)
-      pts[k].copy(pts[k - 1]).add(axis.applyQuaternion(turn).setLength(length[k]))
+      const tangent = axis.applyQuaternion(turn).normalize()
+      if (r.flowing) {
+        // Keep the swing away from the antipode of the bind axis. A
+        // half-turn has no unique roll and would flip the hair cards.
+        const original = dir(r.base[k - 1], r.base[k]).normalize()
+        const guide = original.clone().applyQuaternion(limit(original, axis, r.hair ? 1.34 : 1.51))
+        tangent.copy(
+          guide.clone().applyQuaternion(limit(guide, tangent, r.hair ? 0.21 + 0.35 * u : 0.41)),
+        )
+      }
+      pts[k].copy(pts[k - 1]).add(tangent.setLength(length[k]))
     }
   }
   function apply(r) {
@@ -205,7 +229,7 @@ export function drape({ b, bones, frames, scene, fps, traverse, advance, elevati
         actual = dir(r.pts[i], r.pts[i + 1])
       // Swing the rest section without accumulating torsion from its
       // parents. Keep the baked roll of the ribbons and gold piping.
-      const swing = limit(axis, actual, r.sleeve ? 1.98 : r.hair ? 1.36 : 1.14)
+      const swing = limit(axis, actual, r.flowing ? 2.32 : r.sleeve ? 1.98 : r.hair ? 1.36 : 1.14)
       joint.quaternion.copy(p.invert().multiply(swing).multiply(original)).normalize()
     }
   }
@@ -222,6 +246,8 @@ export function drape({ b, bones, frames, scene, fps, traverse, advance, elevati
     scene.updateMatrixWorld(true)
     const facing = quat(b.Root)
     const spin = previous ? min(1, (previous.angleTo(facing) * fps) / 9) : 0
+    const turn = previous ? previous.clone().invert().multiply(facing) : q()
+    const yawRate = Math.tanh((2 * turn.y * Math.sign(turn.w) * fps) / 6.7)
     previous = facing
     const pulse = gust ? gust(t) : exp(-(((t - 11.93) * 5) ** 2)) + exp(-(((t - 14.16) * 5.4) ** 2))
     // During descent the outer locks and the train float up in the
@@ -232,7 +258,17 @@ export function drape({ b, bones, frames, scene, fps, traverse, advance, elevati
       2.3 + 17 * pulse,
       -6 - 18 * pulse,
     ).applyQuaternion(facing)
-    wind.y += fall * fall * 1.48
+    wind.y += gust ? 69 * Math.tanh((fall * fall) / 47) : fall * fall * 1.48
+    if (winter) {
+      const volley = Math.exp(-(((t - 11.91) * 5) ** 2)) + Math.exp(-(((t - 12.99) * 5) ** 2))
+      const thrust = Math.exp(-(((t - 6.35) * 5.6) ** 2))
+      const burst = Math.exp(-(((t - 17.4) * 3.61) ** 2))
+      const headwind =
+        T.MathUtils.smoothstep(t, 0.28, 1.61) * (1 - T.MathUtils.smoothstep(t, 19.14, 20.87))
+      wind.x += headwind * (8.5 * Math.cos(2.8 * t) + 5.1 * Math.sin(4.7 * t)) + 39 * volley
+      wind.y += 26 * volley + 54 * burst - 19 * thrust + 12 * spin
+      wind.z -= 16 * headwind + 24 * thrust + 25 * burst
+    }
     const arms = []
     const shields = [
       [point(b.Hips), point(b.Spine2), 0.173],
@@ -245,8 +281,10 @@ export function drape({ b, bones, frames, scene, fps, traverse, advance, elevati
       shields.push([point(b[side + 'Leg']), point(b[side + 'Foot']), 0.074])
     }
     for (const r of rods) {
+      if (r.flowing && r.sleeve) cuff(r, dt)
       prepare(r, spin)
       r.rotation = r.list.map(quat)
+      if (r.flowing) billow(r, t, dt, yawRate, wind, facing, pulse)
       advancePoints(r, t, dt, spin, wind, facing)
     }
     for (let it = 0; it < 5; it++) {
@@ -262,6 +300,7 @@ export function drape({ b, bones, frames, scene, fps, traverse, advance, elevati
   polish(frames, 2.55, (o) => changed.has(o) && o.name.includes('Skirt'))
   polish(frames, 2.76, (o) => changed.has(o) && /Sleeve|Drape/.test(o.name))
   polish(frames, 3.61, (o) => changed.has(o) && o.name.includes('Lock'))
+  if (gust) return followThrough(frames, bones, rods, polish)
   for (let i = 0; i < 5; i++) {
     // Spread a change of direction from nape to ends. Filter rotation
     // only so the scalp anchors stay in the current head pose.

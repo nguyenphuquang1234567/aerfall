@@ -3,13 +3,13 @@ import { smooth as s } from '../combat'
 import { gate } from './actor'
 import { rim } from '../rift/duel'
 import { TAU } from '../mesh'
-const { sin, cos, PI } = Math
+const { sin, cos, PI, exp } = Math
 // Reconstruct every filament from the flight score, including on a seek.
 // xyz, half-width and a transported side vector at every sample.
-export function iceSilk(ctx, kit) {
+export function iceSilk(ctx) {
   const { pipe, spark, gem, noise } = ctx
   const N = pipe.touch ? 42 : 76,
-    limit = 24
+    limit = pipe.touch ? 62 : 104
   const geom = new T.BufferGeometry()
   const vertices = 2 * (N + 1) * limit
   const position = new T.BufferAttribute(new Float32Array(vertices * 3), 3).setUsage(T.DynamicDrawUsage)
@@ -60,6 +60,29 @@ export function iceSilk(ctx, kit) {
       vec3 c=mix(vec3(.018,.085,.39),vec3(.17,.81,1.5),.45*soft+.3*ink.b+.25*split);
       c+=vec3(.58,1.19,1.64)*(core*.93+.16*line+.44*lace+.21*fleck+.29*split);
       float alpha=(soft*(.5+.31*ink.g+.14*line)+.42*lace+.21*split)*thread.z;
+      if(thread.w>=60.){
+        float periphery=exp(-abs(v-.46-.12*flow.y)*18.);
+        float stream=texture2D(frost,vec2(p.y*.86+thread.w*.08,u*.19-play*.98)).g;
+        float shaft=exp(-v*v*7.1);
+        c=vec3(.034,.39,.92)+vec3(.26,.71,1.92)*(.33+soft*stream+periphery);
+        c+=vec3(2.75,3.26,4.13)*shaft*(.69+.51*stream);
+        alpha=(.53+shaft+.31*stream)*soft*thread.z;
+      }else if(thread.w>=40.){
+        c=mix(vec3(.058,.32,1.18),vec3(2.18,3.51,4.28),.16+soft*.71);
+        alpha=thread.z*soft;
+      }else if(thread.w>=30.){
+        float rim=smoothstep(.27,.94,v);
+        c=vec3(.001,.004,.021)+vec3(.42,.93,1.74)*(rim*rim+.04*ink.g);
+        alpha=thread.z*(1.-smoothstep(.84,1.,v));
+      }else if(thread.w>=20.){
+        // Fast shutter streak with a bright shaft and torn parallel edges.
+        float slash=exp(-v*5.4);
+        float slit=exp(-abs(v-.49-.24*flow.y)*68.);
+        float run=texture2D(frost,vec2(p.y*.91,u*.17-play*2.11)).b;
+        c=vec3(.021,.23,.92)+vec3(.36,1.16,2.24)*(.23+soft*.46+slit+run*.62);
+        c+=vec3(2.71,3.4,4.1)*slash;
+        alpha=(.41*soft+.61*slash+run*.21+slit*.59)*(1.-v*v)*thread.z;
+      }
       alpha*=smoothstep(-.04,.18,gap)*smoothstep(.4,1.61,z);
       vec3 ray=normalize(vertex-cameraPosition+vec3(1.e-5));
       vec3 d=player-cameraPosition;
@@ -110,42 +133,7 @@ export function iceSilk(ctx, kit) {
     const d = t - m.time
     if (d < -0.62 || d > 0.8) return
     const bend = m.bend || 0
-    const life = gate(d, -0.62, -0.41, 0.04, 0.43)
     const angle = m.yaw
-    for (let side = -1; side <= 1; side += 2) {
-      const tip = s(glass ? -0.32 : -0.44, -0.073, d)
-      const length = 4.48 + side * 1.46
-      const reach = 12.6 * (1 - tip)
-      for (let i = 0; i <= N; i++) {
-        const u = i / N
-        const l = side * (reach + (1 - u) * length)
-        const b = bend * l * l
-        const x = m.x + m.c * b + m.s * l,
-          z = m.z - m.s * b + m.c * l
-        const y = 0.17 + reach * 0.41 + 1.69 * (1 - u) + 0.71 * sin(u * PI)
-        const w = (0.097 + 0.37 * sin(PI * u)) * life
-        point(i, u, x, y, z, w * m.c, w * 0.73, -w * m.s, u * life, side * 0.89)
-        if (i === N) {
-          const k = side * 3.55
-          kit.blade(
-            x,
-            y,
-            z,
-            -m.s * k,
-            -1.8,
-            -m.c * k,
-            glass ? 2.47 : 3.68,
-            glass ? 0.8 : 1.17,
-            angle + d * 3.2,
-            life,
-            0.62,
-            side,
-          )
-          spark(x, y, z, 0.94, 1, 0.04, life * (glass ? 0.69 : 1.31), t)
-        }
-      }
-      count++
-    }
     if (d < -0.093) return
     for (let edge = -1; edge <= 1; edge += 2) {
       for (let i = 0; i <= N; i++) {
@@ -167,7 +155,7 @@ export function iceSilk(ctx, kit) {
       const X = m.x + m.c * b + m.s * l,
         Z = m.z - m.s * b + m.c * l
       if (Math.hypot(X, Z) > 13.28) continue
-      const v = d - noise[k + 2] * 0.12
+      const v = d - noise[k + 2] * 0.077 - (glass ? 0 : 0.011 * Math.abs(l))
       if (v < 0) continue
       const h = v * (5 + noise[k + 3] * 7) - 16 * v * v
       if (h < 0) continue
@@ -234,41 +222,173 @@ export function iceSilk(ctx, kit) {
     }
   }
   // Wind shears start thin at the suspended point and follow the plunge.
-  function plunge(x, y, z, dir, l, age, j) {
+  function plunge(x, y, z, dir, l, age, j, heavy = false) {
     if (count >= limit) return
-    const alpha = gate(age, -0.28, -0.104, 0.016, 0.217)
+    const alpha = heavy ? gate(age, -0.175, -0.042, 0.017, 0.148) : gate(age, -0.28, -0.104, 0.016, 0.217)
     const k = sin(j * 2.1),
       m = cos(j * 2.1)
     for (let i = 0; i <= N; i++) {
       const u = i / N,
         d = u * (l + 3.6 + 1.04 * k)
-      const r = u * (0.07 + 0.19 * u)
-      const w = (0.028 + 0.26 * sin(PI * u) ** 2) * alpha
+      const r = u * (0.07 + 0.19 * u) * (heavy ? 0.29 : 1)
+      const w =
+        (heavy ? (0.14 + 0.74 * sin(PI * u)) * (0.41 + 0.16 * l) : 0.028 + 0.26 * sin(PI * u) ** 2) *
+        alpha
       point(
         i,
         u,
         x - dir.x * d + r * k,
-        y + d,
+        y - dir.y * d,
         z - dir.z * d + r * m,
         w * m,
         0.12 * w,
         w * k,
-        alpha * (1 - u) * 0.89,
-        j,
+        alpha * (1 - u) * (heavy ? 1.39 : 0.89),
+        heavy ? 20 + (j % 4) : j,
       )
     }
     count++
   }
+  const jet = new T.Vector3(),
+    lateral = new T.Vector3(),
+    above = new T.Vector3()
+  // Flame tongues travel along the extended jaw axis. Each widens briefly,
+  // tears away and disappears as soon as the trailing edge passes it.
+  function fire(source, target, age, front, back, power, budget) {
+    jet.subVectors(target, source)
+    lateral.set(-jet.z, 0, jet.x).normalize()
+    above.crossVectors(lateral, jet).normalize()
+    const n = pipe.touch ? 17 : 31
+    for (let j = 0; j < n * budget && count < limit; j++) {
+      const k = 742 + 8 * j
+      const speed = 2.74 + noise[k] * 1.6
+      const tip = ((noise[k + 1] + (age + 1) * speed) % 1) * 1.61
+      const length = 0.22 + 0.44 * noise[k + 2]
+      if (tip - length > front || tip < back) continue
+      for (let i = 0; i <= N; i++) {
+        const u = i / N,
+          f = tip - u * length
+        const theta = noise[k + 3] * TAU + f * 1.78 + 0.21 * sin(9 * u + j)
+        const along = Math.min(1, Math.max(0, f))
+        const A = cos(theta),
+          B = sin(theta)
+        const X = lateral.x * A + above.x * B,
+          Y = above.y * B,
+          Z = lateral.z * A + above.z * B
+        const shiver = 0.042 * cos(u * 19 + j + age * 36)
+        const radius = (0.21 + 0.54 * along) * (0.9 + 0.95 * noise[k + 4] + 0.53 * (1 - u) ** 2) + shiver
+        const w = (0.023 + 0.17 * noise[k + 5] ** 2) * sin(PI * u) * (1.16 - u)
+        const alpha =
+          power * gate(f, Math.max(-0.04, back - 0.08), back + 0.043, front - 0.057, front + 0.007)
+        point(
+          i,
+          u,
+          source.x + along * jet.x + X * radius,
+          source.y + along * jet.y + Y * radius,
+          source.z + along * jet.z + Z * radius,
+          w * X,
+          w * Y,
+          w * Z,
+          alpha * (0.21 + 0.48 * sin(PI * u)),
+          43 + (j % 6),
+        )
+      }
+      count++
+    }
+  }
+  // Rift in the air. Anisotropic ice facets close towards the palm.
+  // Light escapes through the centre last and throws the thin edges out
+  // into the sky. Widths are world-space, independent of the camera.
+  function fissure(a, x, y, z, t, size, budget, ground = false) {
+    if (t < -0.46 || t > 1.28) return
+    const spokes = ground ? 14 : 17
+    for (let j = 0; j < spokes && count < limit; j++) {
+      const k = 2754 + 9 * j
+      const age = t + 0.33 * noise[k + 1]
+      const weight = gate(age, -0.141, 0.017, 0.23, 0.38) * (1 - s(-0.03, 0.052, t))
+      if (weight <= 0) continue
+      const phi = (TAU * (j + 0.81 * noise[k])) / spokes
+      const dx = cos(phi),
+        dy = sin(phi)
+      const l = size * (0.37 + 0.67 * noise[k + 4])
+      const reach = s(-0.154, 0.086, age)
+      for (let i = 0; i <= N; i++) {
+        const u = i / N,
+          h = u * l * reach + 0.056
+        const q = u * 7,
+          lo = Math.floor(q)
+        const splinter = noise[k + lo] * (lo + 1 - q) + noise[k + lo + 1] * (q - lo) - 0.5
+        const bend =
+          l *
+          (0.126 * splinter + 0.032 * (Math.abs(q * 2 - Math.floor(q * 2) - 0.5) - 0.25)) *
+          sin(3.14 * u)
+        const off = h * dx + dy * bend
+        const up = h * dy - dx * bend
+        const w = (0.003 + 0.023 * noise[k + 6]) * size * 0.16 * (0.17 + sin(3.14 * u)) * (1 - u * 0.83)
+        const dep = ground ? up : -0.13 * h
+        const cross = ground ? w * dx : 0
+        point(
+          i,
+          u,
+          x + off * a.c + dep * a.s,
+          ground ? y : y + up,
+          z - off * a.s + dep * a.c,
+          -w * dy * a.c + cross * a.s,
+          ground ? 0 : w * dx,
+          w * dy * a.s + cross * a.c,
+          weight,
+          31 + (j % 6),
+        )
+      }
+      count++
+    }
+    if (t < -0.016) return
+    for (let j = 0; j < 66 * budget && count < limit; j++) {
+      const k = 5131 + j * 8
+      const delay = noise[k + 2] ** 2 * (ground ? 0.14 : 0.29)
+      const age = t - delay
+      if (age < 0) continue
+      const life = 1 - s(0.047, 0.32 + 0.39 * noise[k + 3], age)
+      if (life <= 0.001) continue
+      const theta = noise[k] * TAU
+      const pitch = ground ? 0.11 + noise[k + 1] ** 2 * 1.22 : noise[k + 1] * 2.39 - 0.87
+      const dx = cos(pitch) * sin(theta),
+        dz = cos(pitch) * cos(theta),
+        dy = sin(pitch)
+      const thrust = 1 - exp(-age * (5.67 + noise[k + 4] * 3))
+      const reach = thrust * size * (0.6 + 1.44 * noise[k + 5])
+      const length = (0.28 + 0.53 * noise[k + 6]) * (1 - 0.81 * thrust)
+      for (let i = 0; i <= N; i++) {
+        const u = i / N
+        const r = reach * (1 - length * u)
+        const width =
+          (0.002 + 0.026 * noise[k + 7] ** 2) * size * (0.04 + sin(u * PI) ** 0.84) * (1 - 0.86 * u)
+        point(
+          i,
+          u,
+          x + r * dx,
+          y + r * dy - 0.97 * age * age,
+          z + r * dz,
+          width * cos(theta),
+          width * 0.33,
+          -width * sin(theta),
+          life * (1 - 0.67 * u),
+          41 + (j % 6),
+        )
+      }
+      count++
+    }
+  }
   function beam(x, y, z, t, power) {
     if (power < 0.001) return
-    for (let j = 0; j < 5; j++) {
+    for (let j = 0; j < 9 && count < limit; j++) {
       const angle = j * 2.4
       for (let i = 0; i <= N; i++) {
         const u = i / N,
           q = sin(PI * u),
           phi = angle + u * 2.69 + t * 0.69
-        const w = (0.76 + 1.79 * q) * (1 - 0.58 * u) * power
-        const r = (0.14 + 1.96 * u) * power
+        const w = (j < 2 ? 1.57 + 0.31 * q : 0.049 + 0.196 * q) * (1 - 0.54 * u) * power
+        const r = (j < 2 ? 0.074 : 0.47 + 2.96 * u) * power
         point(
           i,
           u,
@@ -279,13 +399,15 @@ export function iceSilk(ctx, kit) {
           0,
           w * sin(angle),
           power * (1 - u * 0.53),
-          j,
+          j + 60,
         )
       }
       count++
     }
   }
   return {
+    fire,
+    fissure,
     plunge,
     wake,
     cut,
