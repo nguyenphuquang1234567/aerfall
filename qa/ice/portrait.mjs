@@ -16,7 +16,7 @@ const shots = [
   ['calve', 99, 71, 0.23],
   ['hurt', 0, 79, -0.12],
   ['ballet', 0, 72, null],
-  ['midnight', 0, 72, null],
+  ['wyrm', 0, 72, null],
   ['idle', 173, 102, 0.11],
 ]
 const report = {}
@@ -122,7 +122,7 @@ try {
   assert.ok(report.idle.lookRight > 0.4)
   assert.ok(report.hurt.browSoft > 0.9)
   assert.ok(report.ballet.eyeBlinkLeft > 0.99 && report.ballet.mouthSmileLeft > 0.84)
-  assert.ok(report.midnight.browDown > 0.8 && report.midnight.jawOpen > 0.42)
+  assert.ok(report.wyrm.browDown > 0.8 && report.wyrm.jawOpen > 0.42)
   for (const k of ['needles', 'calve', 'maw', 'bloom']) assert.ok(report[k].jawOpen > 0.24)
   assert.deepEqual(errors, [])
   assert.equal(await p.evaluate(() => document.querySelector('#game').getContext('webgl2').getError()), 0)

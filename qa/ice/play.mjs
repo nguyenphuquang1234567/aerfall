@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 const capture = !!process.env.VIDEO
 const target = url
 const { p, b, errors } = await create(!!process.env.TOUCH, 1280, 720, target)
-const dir = capture ? 'work/record/ice' : out + 'benchmark'
+const dir = capture ? process.env.ICE_TAKE || 'work/record/ice' : out + 'benchmark'
 fs.mkdirSync(dir, { recursive: true })
 try {
   const cdp = await p.context().newCDPSession(p),
@@ -54,7 +54,7 @@ try {
   if (capture)
     await cdp.send('Page.startScreencast', {
       format: 'jpeg',
-      quality: 90,
+      quality: 94,
       maxWidth: 1280,
       maxHeight: 720,
       everyNthFrame: 1,
@@ -226,8 +226,7 @@ try {
   }
   assert.deepEqual(errors, [])
   assert.equal(data.state, 'won')
-  for (const id of ['needles', 'maw', 'bloom', 'calve', 'ballet', 'midnight'])
-    assert.ok(data.metrics[id], id)
+  for (const id of ['needles', 'maw', 'bloom', 'calve', 'ballet', 'wyrm']) assert.ok(data.metrics[id], id)
 } finally {
   await b.close()
 }

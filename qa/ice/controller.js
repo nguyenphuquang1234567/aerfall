@@ -7,16 +7,8 @@ export function evade(g) {
   function danger(x, z) {
     const margin = 0.43
     return markers.some((m) => {
-      if (m.count) {
-        const r = Math.hypot(x - m.x, z - m.z)
-        const phase = (Math.atan2(x - m.x, z - m.z) - m.yaw - m.twist * r) * m.count
-        return (
-          (Math.abs(Math.atan2(Math.sin(phase), Math.cos(phase))) / m.count - m.half) * r <
-          Math.min(0.45, 0.18 * r)
-        )
-      }
       const y = (x - m.x) * m.s + (z - m.z) * m.c
-      const u = ((x - m.x) * m.c - (z - m.z) * m.s) / (m.w + margin)
+      const u = ((x - m.x) * m.c - (z - m.z) * m.s - (m.bend || 0) * y * y) / (m.w + margin)
       const v = y / (m.h + margin)
       return m.box ? Math.max(Math.abs(u), Math.abs(v)) <= 1 : u * u + v * v <= 1
     })

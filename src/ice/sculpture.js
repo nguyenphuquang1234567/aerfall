@@ -74,12 +74,6 @@ export function petal() {
     return [0.42 * r * x, u, 0.07 * r * sin(a) + 0.39 * u * u + 0.19 * x * x * r]
   })
 }
-export function fang() {
-  return surface(12, 8, (u, v) => {
-    const r = (1 - u) ** 0.68
-    return [0.24 * r * cos(v * TAU), u, 0.2 * r * sin(v * TAU) + 0.29 * u * u]
-  })
-}
 // Directional two-tone transmission + facet and polished edge lobes. The
 // internal fracture texture travels with the ice as the silhouette rotates.
 export function iceMaterial(u, kind) {

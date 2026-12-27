@@ -156,7 +156,7 @@ export function enamel(ctx, uniforms = {}, declarations = '', deformation = '', 
       float sheen=smoothstep(.68,.97,R.y*.75-R.x*.51+R.z*.42);
       float spec=pow(max(.0001,dot(R,vec3(-.54,.66,.52))),43.);
       float strand=sq(1.-abs(sin(R.y*7.+R.z*1.3+R.x*2.)));
-      vec3 edge=mix(vec3(.36,.92,1.09),vec3(.99,.54,.82),gilded);
+      vec3 edge=vec3(.36,.92,1.09);
       vec3 c=albedo*(light+.21*strand+.15*flake.b)+vec3(.009,.015,.052);
       c+=edge*(.36*fres+.15*sheen+1.5*spec);
       if(band.x>0.5 && band.x<1.5){
@@ -172,6 +172,7 @@ export function enamel(ctx, uniforms = {}, declarations = '', deformation = '', 
         c+=.14*min(base,vec3(1.2))+.31*edge*fres;
         c+=edge*(.24*pow(max(.0001,1.-flake.r),5.)+.27*strand);
       }
+      float coverage=1.;
       ${details}
       c+=edge*(.36+.3*flare)*(1.-smoothstep(.0,.17,gap));
       // Only reveal an actual foreground actor through a blocking summon.
@@ -181,7 +182,7 @@ export function enamel(ctx, uniforms = {}, declarations = '', deformation = '', 
         float dist=length((ray-hero.xy)*vec2(1.,.55));
         c=mix(c,texture2D(sceneMap,uv).rgb,.97*(1.-smoothstep(.43,.96,dist)));
       }
-      gl_FragColor=vec4(clamp(c,vec3(.0),vec3(4.6)),1.);
+      gl_FragColor=vec4(clamp(c,vec3(.0),vec3(4.6)),clamp(coverage,0.,1.));
     }`,
   })
 }

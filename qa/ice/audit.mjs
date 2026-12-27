@@ -31,7 +31,7 @@ for (const mobile of [false, true]) {
       muted: qa.sfx.muted,
       bed: qa.sfx.ambience.loop,
     }))
-    assert.deepEqual(data.sound, { clips: 27, context: 'running', muted: false, bed: true })
+    assert.deepEqual(data.sound, { clips: 23, context: 'running', muted: false, bed: true })
     data.actor = await p.evaluate(() => {
       const { g, frame, scene, pipe } = qa,
         f = g.field,
@@ -53,14 +53,14 @@ for (const mobile of [false, true]) {
       const moves = {}
       f.idle = 100
       f.yaw = 0
-      for (const id of ['needles', 'maw', 'bloom', 'calve', 'ballet', 'midnight']) {
+      for (const id of ['needles', 'maw', 'bloom', 'calve', 'ballet', 'wyrm']) {
         f.life = 18640
         f.conduct(g, id)
         let error = 0,
           delta = 0,
           frames = 0,
           fastest = ''
-        while (f.cast && frames < 760) {
+        while (f.cast && frames < 940) {
           frame(1 / 60, false)
           frames++
           for (const [i, b] of bones.entries()) {
@@ -79,8 +79,8 @@ for (const mobile of [false, true]) {
       return { bones: bones.length, moves }
     })
     assert.equal(data.actor.bones, 14)
-    for (const name of ['ballet', 'midnight'])
-      assert.ok(Math.abs(data.actor.moves[name].frames - 720) <= 1)
+    for (const name of ['ballet', 'wyrm'])
+      assert.ok(Math.abs(data.actor.moves[name].frames - (name === 'wyrm' ? 900 : 720)) <= 1)
     for (const m of Object.values(data.actor.moves)) {
       assert.ok(m.maxDriftMM < 0.1, JSON.stringify(m))
       assert.ok(m.maxDegreesPerFrame < 6, JSON.stringify(m))
@@ -90,16 +90,22 @@ for (const mobile of [false, true]) {
       ['idle', 0],
       ['needles', 0.86],
       ['needles', 1.53],
+      ['maw', 0.84],
       ['maw', 1.1],
       ['bloom', 1.09],
+      ['calve', 1.35],
       ['calve', 2.65],
       ['ballet', 1.31],
+      ['ballet', 3.64],
       ['ballet', 5.93],
       ['ballet', 10.91],
-      ['midnight', 1.75],
-      ['midnight', 4.18],
-      ['midnight', 6.78],
-      ['midnight', 10.92],
+      ['wyrm', 2.04],
+      ['wyrm', 4.46],
+      ['wyrm', 6.51],
+      ['wyrm', 7.16],
+      ['wyrm', 9.55],
+      ['wyrm', 12.23],
+      ['wyrm', 14.18],
     ]) {
       const key = id + time
       const m = await p.evaluate(
@@ -150,7 +156,7 @@ for (const mobile of [false, true]) {
         whitePixels: white / count,
       }
       assert.ok(data.metrics[key].sigma > 15 && white / count < 0.1)
-      if (id === 'calve' || id === 'ballet' || id === 'midnight') {
+      if (id === 'maw' || id === 'calve' || id === 'ballet' || id === 'wyrm') {
         await p.evaluate(() => {
           qa.pipe.bloom.value = 0
           qa.frame(0)

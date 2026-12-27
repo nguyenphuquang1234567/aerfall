@@ -32,25 +32,13 @@ test('Every mark is locked, has a unique hit, and uses the advertised orientatio
     for (let i = 0; i < a.beats.length; i++) {
       while (a.marked <= i) g.tick(1 / 60)
       const p = a.spots.find((m) => m.i === i)
-      if (p.count) {
-        const angle = p.yaw + p.twist * 5
-        assert.ok(inside(p, p.x + 5 * Math.sin(angle), p.z + 5 * Math.cos(angle)))
-        assert.ok(
-          !inside(
-            p,
-            p.x + 5 * Math.sin(angle + Math.PI / p.count),
-            p.z + 5 * Math.cos(angle + Math.PI / p.count),
-          ),
-        )
-      } else {
-        assert.ok(inside(p, p.x, p.z))
-        assert.ok(inside(p, p.x + p.c * p.w * 0.99, p.z - p.s * p.w * 0.99))
-        assert.ok(!inside(p, p.x + p.c * p.w * 1.01, p.z - p.s * p.w * 1.01))
-        assert.ok(!inside(p, p.x + p.s * p.h * 1.01, p.z + p.c * p.h * 1.01))
-      }
+      assert.ok(inside(p, p.x, p.z))
+      assert.ok(inside(p, p.x + p.c * p.w * 0.99, p.z - p.s * p.w * 0.99))
+      assert.ok(!inside(p, p.x + p.c * p.w * 1.01, p.z - p.s * p.w * 1.01))
+      assert.ok(!inside(p, p.x + p.s * p.h * 1.01, p.z + p.c * p.h * 1.01))
       const snapshot = { ...p }
-      g.x = p.x - f.ox + (p.count ? 5 * Math.sin(p.yaw + p.twist * 5) : 0)
-      g.z = p.z - f.oz + (p.count ? 5 * Math.cos(p.yaw + p.twist * 5) : 0)
+      g.x = p.x - f.ox
+      g.z = p.z - f.oz
       while (a.t < a.beats[i]) g.tick(1 / 60)
       assert.deepEqual(snapshot, p)
       life -= a.power[i]
@@ -68,7 +56,7 @@ test('All 12 weapon kits can avoid all six attacks with ordinary movement', () =
       const g = fight(kit),
         f = g.field
       f.conduct(g, id)
-      for (let i = 0; i < 750 && f.cast; i++) {
+      for (let i = 0; i < 960 && f.cast; i++) {
         const { x, z, stop } = evade(g)
         const d = Math.hypot(x, z)
         g.tick(1 / 60, d > stop ? x / d : 0, d > stop ? z / d : 0)
@@ -100,7 +88,7 @@ test('Normal phase gates, R lockout, final win and break recovery', () => {
   f.poise = 0
   g.tick(0.01)
   assert.ok(f.open)
-  for (const id of ['ballet', 'midnight']) {
+  for (const id of ['ballet', 'wyrm']) {
     g.damage(999999)
     for (let j = 0; j < 190 && !f.cast; j++) g.tick(1 / 60)
     assert.equal(f.cast.id, id)
@@ -166,57 +154,92 @@ test('The second volley predicts escape once, then stops tracking', () => {
     assert.equal(m.yaw, course)
   }
 })
-test('The wyrm revisits its last breach, catches a running flank and resurfaces twice at the finale', () => {
+test('Mirrorblade replays both cuts backwards before one triple hit', () => {
   const g = fight(),
     f = g.field
   f.conduct(g, 'ballet')
   const a = f.cast
   assert.equal(a.length, 12)
   while (a.marked < 6) g.tick(1 / 60)
+  for (const i of [3, 4]) {
+    const copy = a.spots.find((m) => m.i === i && m.reverse),
+      p = a.spots[6 - i]
+    for (const k of ['x', 'z', 'yaw', 'bend', 'hand']) assert.equal(p[k], copy[k])
+    for (const off of [-6, 6]) {
+      const u = p.bend * off * off
+      assert.ok(inside(copy, p.x + p.c * u + p.s * off, p.z - p.s * u + p.c * off))
+    }
+  }
+  assert.equal(a.spots.filter((m) => m.i === 5).length, 3)
+})
+test('Repeat casts never introduce an ultimate before its own health gate', () => {
+  const g = fight(),
+    f = g.field
+  assert.equal(iceMoves.ballet.name, 'Mirrorblade Ballet')
+  assert.deepEqual(iceMoves.ballet.beats, [3.48, 5.21, 6.45, 8.22, 9.34, 10.78])
+  for (const phase of [2, 3]) {
+    f.phase = phase
+    f.index = 8
+    f.idle = f.ultCycle = 0
+    f.cast = null
+    for (let j = 0; j < 90 && !f.cast; j++) g.tick(1 / 60)
+    assert.equal(f.cast.id, phase === 2 ? 'ballet' : 'wyrm')
+    assert.equal(f.phase, phase)
+    assert.equal(f.index, 0)
+  }
+})
+test('The ice dragon locks its breath and reopens the previous sites once per beat', () => {
+  const g = fight(),
+    f = g.field
+  f.conduct(g, 'wyrm')
+  const a = f.cast
+  assert.equal(a.length, 15)
+  assert.ok(a.tells[0] < a.beats[0] - 1.4)
+  while (a.marked < a.tells.length) g.tick(1 / 60)
   assert.deepEqual(
-    a.spots.filter((m) => m.bite).map((m) => m.i),
-    [0, 1, 2, 3, 4, 5],
+    a.spots.filter((p) => p.breath).map((p) => p.i),
+    [0, 1, 2],
   )
   for (const m of a.spots) {
     assert.ok(Math.hypot(m.x, m.z) < rim)
-    if (m.echo && !m.flank)
-      assert.ok(a.spots.some((p) => p.i < m.i && p.bite && p.x === m.x && p.z === m.z))
+    if (m.echo) assert.ok(a.spots.some((p) => p.breath && p.i < m.i && p.x === m.x && p.z === m.z))
   }
-  assert.deepEqual(
-    a.spots.filter((p) => p.flank).map((p) => p.i),
-    [2, 4],
-  )
-  assert.equal(a.spots.filter((p) => p.i === 5 && p.echo).length, 2)
-})
-test('Orchard blade and petal boundaries leave traversable gaps at every radius', () => {
-  const g = fight(),
-    f = g.field
-  f.move(g, 0, 0)
-  f.conduct(g, 'midnight')
-  const a = f.cast
-  assert.equal(a.length, 12)
-  while (a.marked < 6) g.tick(1 / 60)
-  assert.deepEqual(
-    a.spots.map((p) => p.count),
-    [5, 6, 2, 3, 6, 8],
-  )
-  for (const p of a.spots)
-    for (let j = 0; j < p.count; j++)
-      for (const r of [1.31, 4.7, 9, 13.49]) {
-        const theta = p.yaw + p.twist * r + (2 * Math.PI * j) / p.count
-        for (const offset of [0, -0.99, 0.99, 1.01, -1.01]) {
-          const angle = theta + p.half * offset
-          assert.equal(threatened(a, p.i, r * Math.sin(angle), r * Math.cos(angle)), Math.abs(offset) < 1)
-        }
-      }
+  assert.equal(a.spots.filter((m) => m.i === 2 && m.echo).length, 2)
 })
 test('Holding one direction takes punishment in every pattern without changing vitality', () => {
   for (const id in iceMoves) {
     const g = fight('skyweaver'),
       f = g.field
     f.conduct(g, id)
-    for (let i = 0; i < 750 && f.cast; i++) g.tick(1 / 60, 1, 0)
+    for (let i = 0; i < 960 && f.cast; i++) g.tick(1 / 60, 1, 0)
     assert.ok(f.life < vitality, id)
     assert.ok(f.life > 0)
+  }
+})
+test('The ice dragon reads both running directions at lock and leaves room to reverse', () => {
+  for (const direction of [1, -1]) {
+    const g = fight('skyweaver'),
+      f = g.field
+    f.conduct(g, 'wyrm')
+    const a = f.cast
+    let locked
+    while (a.t < a.beats[1]) {
+      g.tick(1 / 60, (direction * g.z) / g.distance, (-direction * g.x) / g.distance)
+      if (a.marked === 2 && !locked) {
+        const p = a.spots.find((m) => m.i === 1 && m.breath)
+        locked = { ...p }
+        const x = f.x - a.x,
+          z = f.z - a.z
+        assert.ok(direction * ((p.x - a.x) * z - (p.z - a.z) * x) > 0)
+        assert.ok(
+          !inside(p, f.x - (direction * 2 * z) / g.distance, f.z + (direction * 2 * x) / g.distance),
+        )
+      }
+    }
+    assert.deepEqual(
+      a.spots.find((m) => m.i === 1 && m.breath),
+      locked,
+    )
+    assert.equal(f.life, vitality - a.power[1])
   }
 })

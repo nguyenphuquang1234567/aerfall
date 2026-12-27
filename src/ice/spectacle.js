@@ -2,9 +2,10 @@ import * as T from 'three'
 import { rng, TAU } from '../mesh'
 import { smooth as s } from '../combat'
 import { gate } from './actor'
-import { blade, petal, fang, iceMaterial, reflection } from './sculpture'
+import { blade, petal, iceMaterial, reflection } from './sculpture'
 import { lance } from './quiver'
 import { royalActs } from './royal'
+import { jaws } from './maw'
 import { tectonics } from './fault'
 import { rim } from '../rift/duel'
 import { spray } from './spray'
@@ -60,7 +61,6 @@ export function spectacle(stage, effects, pipe, boss) {
       mesh.setMatrixAt(mesh.count++, temp.matrix)
     }
   }
-  const fangAt = pool(fang(), 256)
   const gem = pool(new T.OctahedronGeometry(1), small ? 330 : 990)
   const flower = pool(petal(), 160),
     spear = pool(blade(), 20, 'spear')
@@ -151,54 +151,6 @@ export function spectacle(stage, effects, pipe, boss) {
     }
     wake(a.x, 2.94, a.z, 0.49 * dart.size)
   }
-  function trap(m, t) {
-    const age = t - m.start,
-      d = t - m.time
-    const opening = s(0, 0.49, age) * (1 - s(0.07, 0.41, d))
-    const close = s(-0.32, 0.009, d)
-    if (d > 0.5) return
-    for (const side of [-1, 1]) {
-      for (let j = 0; j < 21; j++) {
-        const y = (j - 10) / 10,
-          b = y * 2.31
-        const profile = sqrt(1.03 - y * y)
-        const r = side * (3.03 - 1.47 * close) * profile
-        const X = m.x + r * m.c + b * m.s,
-          Z = m.z - r * m.s + b * m.c
-        const w = opening * (0.38 + 0.13 * profile)
-        const ht = opening * (0.5 + profile * 0.56)
-        const angle = side * (0.28 + 0.98 * close)
-        gem(X, 0.12, Z, w, ht, 0.52, 0.26 * y, m.yaw, side * 0.25, j % 4 ? deep : gold)
-        const l = (j % 4 === 1 ? 2.53 : 1.38 + 0.38 * noise[j + 14]) * opening * profile ** 0.6
-        fangAt(
-          X,
-          0.51 * opening,
-          Z,
-          1.13 * w * 2,
-          l,
-          1.1,
-          -0.21 * y,
-          m.yaw,
-          angle,
-          j % 4 === 1 ? pearl : mint,
-        )
-        const h = (1 - close) * (0.9 + noise[j]) * 0.76 * opening
-        fangAt(
-          X + side * m.c * 0.33,
-          0.1,
-          Z - side * m.s * 0.33,
-          0.92,
-          h,
-          1,
-          0,
-          m.yaw,
-          -0.39 * side,
-          iris,
-        )
-      }
-    }
-    breath(m.x, m.z, 2.8, age, opening)
-  }
   function rose(m, t) {
     const d = t - m.time,
       age = t - m.start
@@ -244,18 +196,21 @@ export function spectacle(stage, effects, pipe, boss) {
     }
     wake(m.x, 1.22, m.z, 1.35 * fade * s(0.41, 1.3, age), 0.42)
   }
-  const ctx = { root, stage, u, pipe, boss, spark, noise, wake, breath, shatter }
+  const ctx = { root, stage, u, pipe, boss, spark, noise, wake, breath, shatter, gem }
   const divide = tectonics(ctx)
+  const trap = jaws(ctx)
   const acts = royalActs(ctx)
   function update(f, reduced, cutaway) {
     const a = cutaway ? null : f.cast,
       t = a?.t || 0
     root.position.copy(stage.root.position)
     budget = (small ? 0.49 : 1) * (reduced ? 0.64 : 1)
-    brightness = reduced ? 0.54 : 1
+    // The two banks of teeth must still read as they meet at the bite.
+    brightness = (reduced ? 0.54 : 1) * (a?.id === 'maw' ? 0.4 : 1)
     for (const pool of pools) pool.count = 0
     u.player.value.set(f.x - f.ox, f.state === 'duel' && !f.cueing ? 1 : -80, f.z - f.oz)
     u.play.value = t
+    trap(a)
     divide(a, budget)
     acts(f, a, reduced, budget)
     if (a) {
@@ -266,7 +221,7 @@ export function spectacle(stage, effects, pipe, boss) {
       const X = palm.x + f.ox,
         Y = palm.y,
         Z = palm.z + f.oz
-      spark(X, Y, Z, 0.54, 2, a.id === 'midnight' ? 1 : 0.1, weight * 0.62)
+      spark(X, Y, Z, 0.54, 2, 0.1, weight * 0.62)
       spark(X, Y, Z, 0.38, 1, 0.19, weight * 0.89, t * 0.52)
       for (let i = 0; i < 48 * budget; i++) {
         const b = (noise[i + 39] + t * 0.94) % 1,
@@ -288,7 +243,6 @@ export function spectacle(stage, effects, pipe, boss) {
           const d = t - m.time
           if (d > 1.93 || m.i < a.clearedBeats) continue
           if (a.id === 'needles') quiver(a, m, t)
-          if (a.id === 'maw') trap(m, t)
           if (a.id === 'bloom') rose(m, t)
           const x = a.id === 'needles' ? a.x + m.s * (m.range - 0.4) : m.x
           const z = a.id === 'needles' ? a.z + m.c * (m.range - 0.4) : m.z

@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import fs from 'node:fs'
-export const out = 'qa/ice/'
+export const out = process.env.ICE_OUT || 'qa/ice/'
 fs.mkdirSync(out, { recursive: true })
 export const url = 'http://127.0.0.1:5197/?mode=icequeen'
 export async function create(touch = false, width = 1280, height = 720, target = url) {

@@ -16,8 +16,11 @@ export function iceLake(scene, assets, effects, pipe) {
       t = a?.t || 0,
       small = c.aspect < 1.12,
       reduced = cam.reduced
-    const night = a?.ultimate ? gate(t, 0.16, 1.89, a.length - 2.07, a.length - 0.3) : 0
-    const gilded = a?.id === 'midnight' ? gate(t, 0.86, 2.27, 10.88, 11.86) : 0
+    const night = a?.ultimate
+      ? gate(t, 0.16, 1.89, a.length - 1.12, a.length - 0.08)
+      : a?.id === 'calve'
+        ? 0.84 * gate(t, 0.0, 0.81, 2.94, 3.47)
+        : 0
     // Boss time stops in the weapon cutaway. Clear spent peaks and suppress
     // re-lighting the same frozen impact when returning to the duel.
     const cutaway = g.action?.id === 'r'
@@ -65,50 +68,69 @@ export function iceLake(scene, assets, effects, pipe) {
       const k = gate(t, 0, wide ? 1.81 : 0.66, a.length - (wide ? 1.59 : 0.74), a.length)
       const d = 2.4 * k
       if (wide) {
-        const court = a.id === 'midnight',
+        const dragon = a.id === 'wyrm',
           intro = a.tells[0]
-        const pulse = gate(t, 9.54, 10.36, 10.93, 11.89)
-        const X = g.x * 0.72,
-          Z = g.z * 0.72
+        const pulse = dragon ? gate(t, 8.77, 9.34, 12.28, 13.42) : gate(t, 9.54, 10.36, 10.93, 11.89)
+        const X = g.x * (dragon ? 0.48 : 0.72),
+          Z = g.z * (dragon ? 0.48 : 0.72)
         const distance =
-          (small ? min(31, 15 / c.aspect) : court ? 15.3 : 15.58) +
+          (small ? min(31, 15 / c.aspect) : dragon ? 11.89 : 15.58) +
           max(0, g.distance - 7) * 0.39 +
           1.03 * pulse
-        const y = (court ? 8.23 : 8.32) + 0.24 * max(0, g.distance - 7) + 0.94 * pulse
+        const y = (dragon ? 5.81 : 8.32) + 0.24 * max(0, g.distance - 7) + 0.91 * pulse
         shot(
           X + sin(cam.yaw) * distance,
           y,
           Z + cos(cam.yaw) * distance,
           X,
-          court ? 3.37 : 2.85 + 0.67 * pulse,
+          dragon ? 2.56 : 2.85 + 0.67 * pulse,
           Z,
           small ? 64 : 55,
           k,
         )
         if (!reduced && t < intro) {
-          const h = boss.face,
-            hand = boss.left
-          const drift = court ? -0.88 + 0.61 * t : 0.49 - 0.28 * t
-          const reveal = s(court ? 0.62 : 0.39, intro - 0.36, t)
-          const reach = lerp(court ? 1.44 : 1.58, court ? 12.34 : 13.91, reveal)
-          const swing = a.yaw + drift * (1 - reveal)
-          shot(
-            h.x * (1 - reveal) + reach * sin(swing),
-            lerp(
-              h.y + (court ? -0.34 + 0.34 * t : -0.15 + 0.61 * s(0.39, 0.94, t)),
-              court ? 1.24 : 2.83,
-              reveal,
-            ),
-            h.z * (1 - reveal) + reach * cos(swing),
-            lerp(h.x, hand.x, 0.31) * (1 - reveal),
-            lerp(lerp(h.y, hand.y, 0.31), court ? 4.51 : 3.48, reveal) +
-              (court ? 0 : 0.56 * gate(t, 0.42, 0.82, 0.91, 1.34)),
-            lerp(h.z, hand.z, 0.31) * (1 - reveal),
-            lerp(42, court ? 59 : 51, reveal),
-            1 - s(intro - 0.56, intro, t),
-          )
+          if (dragon) {
+            const reveal = s(2.12, 4.01, t),
+              spread = s(4.83, 6.55, t)
+            const focus = 0.88 + 0.45 * reveal
+            const reach = 4.29 + 3.24 * reveal + 2.53 * spread
+            const swing = a.yaw - 0.14 + 0.21 * spread
+            const x = focus * a.c,
+              z = -focus * a.s
+            shot(
+              x + reach * sin(swing),
+              1.26 + 0.48 * reveal,
+              z + reach * cos(swing),
+              x,
+              1.13 + 1.18 * reveal + 1.12 * spread,
+              z,
+              small ? 56 : 40 + 3 * spread,
+              1 - s(7.2, intro, t),
+            )
+          } else {
+            const h = boss.face,
+              hand = boss.left
+            const reveal = s(0.53, intro - 0.36, t)
+            const reach = lerp(1.58, 10.72, reveal)
+            const swing = a.yaw + (0.49 - 0.28 * t) * (1 - reveal)
+            shot(
+              h.x * (1 - reveal) + reach * sin(swing),
+              lerp(h.y - 0.15, 1.72, reveal),
+              h.z * (1 - reveal) + reach * cos(swing),
+              lerp(h.x, hand.x, 0.31) * (1 - reveal),
+              lerp(lerp(h.y, hand.y, 0.31), 3.04, reveal),
+              lerp(h.z, hand.z, 0.31) * (1 - reveal),
+              lerp(42, 51, reveal),
+              1 - s(intro - 0.56, intro, t),
+            )
+          }
         }
       } else {
+        // From above the fault the second tell stays visible behind the ice.
+        if (a.id === 'calve') {
+          c.position.y += 1.62 * k
+          c.rotateX(-0.091 * k)
+        }
         c.translateZ(d)
         c.position.y += 0.32 * k
         c.fov += k * 4
@@ -117,7 +139,7 @@ export function iceLake(scene, assets, effects, pipe) {
     c.updateProjectionMatrix()
     c.updateMatrixWorld()
     if (cam.reverseAngle) boss.root.visible = false
-    stage.update(f, c, night, flash, gilded, cutaway)
+    stage.update(f, c, night, flash, cutaway)
     pipe.resetPulse()
     fx.update(f, reduced, cutaway)
   }

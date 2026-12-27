@@ -28,7 +28,7 @@ function screen(src, uniforms) {
     }),
   )
 }
-export function pipeline(renderer, scene, effects, camera) {
+export function pipeline(renderer, scene, effects, camera, effectSamples = 0) {
   const half = renderer.extensions.has('EXT_color_buffer_float') ? T.HalfFloatType : T.UnsignedByteType
   const target = (opt = {}) => new T.WebGLRenderTarget(2, 2, { type: half, depthBuffer: false, ...opt })
   const touch = matchMedia('(pointer: coarse)').matches
@@ -38,7 +38,7 @@ export function pipeline(renderer, scene, effects, camera) {
     samples: touch ? 0 : 2,
   })
   // A private depth buffer lets translucent summons self-occlude without writing into scene depth.
-  const combined = target({ depthBuffer: true }),
+  const combined = target({ depthBuffer: true, samples: touch ? 0 : effectSamples }),
     a = target(),
     b = target(),
     c = target()

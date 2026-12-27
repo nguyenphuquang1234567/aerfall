@@ -9,10 +9,19 @@ try {
     const { g, frame, effects, cam } = qa,
       f = g.field
     const { sin, cos, hypot, max } = Math
-    const wyrm = effects.getObjectByName('Rime · the wyrm below')
-    const fountain = effects.getObjectByName('Rime · calving spray')
-    const swords = effects.getObjectByName('Rime · winter thorns')
-    const trunk = effects.getObjectByName('Rime · weeping cherry')
+    const panes = effects.getObjectByName('Mirrorblade · gallery')
+    const swords = effects.getObjectByName('Mirrorblade · sabres')
+    const tails = effects.getObjectByName('Polar night · skate silks')
+    const skaters = [0, 1].map((i) => qa.scene.getObjectByName('Mirrorblade · skater ' + i))
+    const boots = skaters.map((skater, i) =>
+      skater.getObjectByName(i ? 'mixamorigLeftToeBase' : 'mixamorigRightToeBase'),
+    )
+    const wyrm = effects.getObjectByName('Ice dragon · sovereign')
+    const beam = effects.getObjectByName('Ice dragon · breath')
+    const crown = effects.getObjectByName('Polar night · breath finale 0')
+    const banks = Array.from({ length: 6 }, (_, i) =>
+      effects.getObjectByName('Polar night · frozen breath ' + i),
+    )
     const faults = Array.from({ length: 3 }, (_, i) =>
       effects.getObjectByName('Polar night · thrust fault ' + i),
     )
@@ -23,7 +32,7 @@ try {
       [1.45, -0.78, 1.42, 10.71],
       [-0.34, 0.42, -1.2, 3.08],
     ]) {
-      for (const id of ['calve', 'ballet', 'midnight']) {
+      for (const id of ['calve', 'ballet', 'wyrm']) {
         f.cast = null
         f.idle = 100
         f.life = 18640
@@ -57,6 +66,48 @@ try {
           matched++
         }
         for (const [i, time] of a.beats.entries()) {
+          if (id === 'ballet') {
+            // At the halfway point each supporting skate, silk and floor
+            // engraving must share the same world-space point.
+            const mid = (a.tells[i] + time) * 0.5
+            while (a.t < mid - 1e-7) step(Math.min(1 / 60, mid - a.t))
+            frame(0)
+            const marks = a.spots.filter((m) => m.i === i)
+            if (!panes.visible || panes.count !== 6 - i || !swords.visible) throw Error('mirror count')
+            if (tails.count !== marks.length) throw Error('wrong number of ribbons')
+            for (const [j, m] of marks.entries()) {
+              const l = (m.lo + m.hi) * 0.5
+              const u = l * l * m.bend
+              const gl = panes.material.uniforms
+              const track = gl.cuts.value[j],
+                axis = gl.warn.value[j]
+              worst = max(
+                worst,
+                hypot(
+                  track.z - l,
+                  track.x - m.bend,
+                  axis.x - m.x,
+                  axis.y - m.z,
+                  axis.z - m.c,
+                  axis.w - m.s,
+                ),
+              )
+              const v = tails.geometry.getAttribute('stroke')
+              worst = max(worst, Math.abs(v.getY(j) - l), Math.abs(v.getX(j) - m.bend))
+              check(tails, j, m.x, m.z)
+              if (m.hand === 2) continue
+              if (!skaters[m.hand].visible) throw Error('missing skater')
+              const foot = boots[m.hand].matrixWorld.elements
+              worst = max(
+                worst,
+                hypot(
+                  foot[12] + f.ox - (m.x + u * m.c + l * m.s),
+                  foot[14] + f.oz - (m.z - u * m.s + l * m.c),
+                ),
+              )
+              matched++
+            }
+          }
           while (a.t < time + 0.002) step(Math.min(1 / 60, time + 0.002 - a.t))
           frame(0)
           const group = a.spots.filter((m) => m.i === i)
@@ -72,22 +123,48 @@ try {
               matched++
             }
           } else if (id === 'ballet') {
-            if (!wyrm.visible || fountain.count !== group.length) throw Error('wrong number of breaches')
-            const bones = wyrm.material.uniforms.spine.value
-            if (!bones.every((b) => b.elements.every(Number.isFinite))) throw Error('invalid spine')
-            for (const [j, m] of group.entries()) check(fountain, j, m.x, m.z)
+            if (!panes.visible || panes.count !== 6 - i || wyrm.visible) throw Error('incorrect mirrors')
           } else {
-            const [m] = group
-            if (!trunk.visible || swords.count !== m.count) throw Error('wrong number of swords')
-            for (let j = 0; j < m.count; j++) {
-              const angle = m.yaw + m.radius * m.twist + (2 * Math.PI * j) / m.count
-              check(swords, j, m.x + m.radius * sin(angle), m.z + m.radius * cos(angle))
+            const bones = wyrm.material.uniforms.spine.value
+            if (!wyrm.visible || !beam.visible || !bones.every((b) => b.elements.every(Number.isFinite)))
+              throw Error('bad skeleton')
+            const m = group[0]
+            const tip = beam.position.clone().set(0, 0, 1).applyMatrix4(beam.matrixWorld)
+            worst = max(worst, hypot(tip.x + f.ox - m.x, tip.z + f.oz - m.z, tip.y - 0.14))
+            matched++
+            // Verify the mouth socket, source and endpoint independently.
+            const jaw = bones[1].clone().premultiply(bones[0].clone().invert())
+            const angle = Math.atan2(jaw.elements[6], jaw.elements[5])
+            const source = beam.position
+              .clone()
+              .set(0, -0.24 - 0.32 * angle, 1.37)
+              .applyMatrix4(bones[0])
+              .applyMatrix4(wyrm.matrixWorld)
+            worst = max(
+              worst,
+              source.distanceTo(beam.position.clone().setFromMatrixPosition(beam.matrixWorld)),
+            )
+            matched++
+            let k = 0
+            for (const patch of group) {
+              const o = patch.breath && i === 2 ? crown : banks[k++]
+              if (!o.visible) throw Error('frozen patch missing')
+              worst = max(
+                worst,
+                hypot(o.position.x - patch.x, o.position.z - patch.z),
+                Math.abs(o.rotation.y - patch.yaw),
+              )
+              matched++
             }
           }
         }
         while (f.cast) step(1 / 60)
         frame(0)
-        if ([wyrm, fountain, swords, trunk, ...faults].some((o) => o.visible))
+        if (
+          [panes, swords, tails, ...skaters, wyrm, beam, crown, ...banks, ...faults].some(
+            (o) => o.visible,
+          )
+        )
           throw Error('summon survived cast')
         rows.push({ id, ox, oz, bearing, r, matched, maxError: worst })
       }

@@ -1,9 +1,10 @@
 import { BossRift, Theatre, rim } from '../rift/duel.js'
+import { traceCut } from './track.js'
 import { smooth, turn } from '../combat.js'
 
 const { sin, cos, atan2, abs, hypot, max, min } = Math
 export const iceClips =
-  'field needles strike snap maw bloom petal calve grip dust porcelain mirror abyss flurry cutglass ruin wyrm breach dive undertow riven root bough unsheathe verdict petalfall requiem'
+  'field needles strike snap maw bloom petal calve grip dust porcelain pinion glide skate pirouette scythe mirror flurry cutglass ruin dragon crown riven'
     .split(' ')
     .map((k) => 'iq_' + k)
 const cue = (g, k, volume, rate = 1, pan = 0) => g.emit('cue', ['iq_' + k, volume, rate, pan])
@@ -53,68 +54,51 @@ export const iceMoves = {
     cast: 'grip',
     sounds: [
       [0.84, 'riven', 0.32, 1.36],
-      [1.24, 'riven', 0.54, 1.08],
-      [2.39, 'riven', 0.7, 0.88],
+      [1.09, 'crown', 0.79],
     ],
   },
-  // Slot keys are stable for saved practice links and the animation viewer.
   ballet: {
-    name: 'The Wyrm Below',
+    name: 'Mirrorblade Ballet',
     ultimate: true,
-    cue: 'Escape the jaws',
-    tells: [2.08, 3.56, 5.01, 6.39, 7.84, 9.24],
-    beats: [3.53, 4.98, 6.36, 7.81, 9.21, 10.79],
+    cue: 'Dodge the skate cuts',
+    tells: [2.06, 3.51, 5.24, 6.48, 8.25, 9.37],
+    beats: [3.48, 5.21, 6.45, 8.22, 9.34, 10.78],
     length: 12,
-    power: [1720, 1790, 2010, 2070, 2140, 3110],
-    forces: [0.54, 0.59, 0.64, 0.7, 0.77, 1.04],
+    power: [1630, 1590, 1980, 1810, 1880, 2860],
+    forces: [0.43, 0.5, 0.68, 0.52, 0.64, 0.98],
     cast: 'porcelain',
-    hit: ['breach', 'riven', 'breach', 'riven', 'breach', 'ruin'],
+    hit: ['scythe', 'cutglass', 'mirror', 'scythe', 'cutglass', 'mirror'],
     sounds: [
-      [0.34, 'undertow', 0.64, 1.19],
-      [0.76, 'wyrm', 0.82, 1.12],
-      [2.92, 'dive', 0.67, 1.23, -0.43],
-      [4.42, 'dive', 0.63, 1.28, 0.43],
-      [5.16, 'undertow', 0.59, 1.14],
-      [5.78, 'dive', 0.53, 1.07, -0.41],
-      [6.36, 'mirror', 0.43, 1.3],
-      [7.2, 'dive', 0.6, 1.05, 0.45],
-      [8.24, 'wyrm', 0.75, 0.87],
-      [8.64, 'dive', 0.58, 1.05, -0.3],
-      [10.12, 'dive', 0.82, 0.97],
-      [10.79, 'breach', 0.72, 0.81],
-      [11.04, 'dust', 0.53, 1.28],
+      [0.61, 'pinion', 0.77],
+      [1.42, 'porcelain', 0.52, 1.42],
+      [2.18, 'glide', 0.52, 0.9, -0.65],
+      [2.73, 'flurry', 0.44, 0.86, -0.26],
+      [3.75, 'glide', 0.56, 1.03, 0.65],
+      [4.53, 'skate', 0.4, 1.24, 0.45],
+      [5.18, 'pirouette', 0.34, 1.02],
+      [6.08, 'skate', 0.57, 1.29],
+      [6.71, 'glide', 0.49, 1.1, 0.53],
+      [7.27, 'flurry', 0.41, 1.17, 0.28],
+      [8.4, 'glide', 0.56, 1.36, -0.53],
+      [8.84, 'skate', 0.36, 1.41, -0.2],
+      [9.43, 'pinion', 0.63, 1.42],
+      [9.52, 'pirouette', 0.35, 1.22],
+      [10.18, 'flurry', 0.5, 0.78],
+      [10.81, 'calve', 0.49, 1.32],
+      [11.13, 'porcelain', 0.58, 0.89],
     ],
   },
-  midnight: {
-    name: 'Winter’s Last Orchard',
+  wyrm: {
+    name: 'Crown of the Ice Dragon',
     ultimate: true,
-    cue: 'Stand between the petals',
-    tells: [2.31, 4.09, 5.55, 6.98, 8.28, 9.58],
-    beats: [4.06, 5.52, 6.95, 8.25, 9.55, 10.89],
-    length: 12,
-    power: [1920, 1890, 1960, 1990, 2110, 3390],
-    forces: [0.52, 0.54, 0.63, 0.64, 0.76, 1.03],
-    cast: 'bough',
-    hit: ['verdict', 'verdict', 'verdict', 'verdict', 'verdict', 'requiem'],
-    sounds: [
-      [0.26, 'unsheathe', 0.46, 0.92],
-      [0.68, 'root', 0.76, 1.22],
-      [1.38, 'petalfall', 0.61, 1.06],
-      [2.31, 'unsheathe', 0.57, 1.16],
-      [3.66, 'flurry', 0.43, 1.42, -0.34],
-      [4.24, 'bough', 0.49, 1.37],
-      [5.21, 'cutglass', 0.55, 0.85, 0.29],
-      [5.9, 'unsheathe', 0.48, 1.19, -0.36],
-      [6.95, 'mirror', 0.41, 1.18],
-      [7.17, 'petalfall', 0.61, 1.19],
-      [7.92, 'cutglass', 0.49, 1.12, -0.43],
-      [8.43, 'unsheathe', 0.54, 0.93, 0.32],
-      [9.62, 'abyss', 0.61, 1.48],
-      [10.14, 'unsheathe', 0.61, 0.86],
-      [10.88, 'ruin', 0.68, 1.24],
-      [11.04, 'petalfall', 0.52, 0.91],
-      [11.33, 'porcelain', 0.5, 1.4],
-    ],
+    cue: 'Sidestep the frost breath',
+    tells: [7.92, 9.61, 10.81],
+    beats: [9.57, 10.77, 11.99],
+    length: 15,
+    power: [3740, 4190, 5330],
+    forces: [0.56, 0.71, 0.97],
+    cast: 'dragon',
+    hit: ['riven', 'cutglass', 'ruin'],
   },
 }
 const decks = [
@@ -122,23 +106,13 @@ const decks = [
   ['bloom', 'calve', 'needles', 'maw'],
   ['calve', 'maw', 'needles', 'bloom'],
 ]
-// Rotate into one petal. The angle and taper are identical in the lake shader.
-export function petalDistance(p, x, z) {
-  const dx = x - p.x,
-    dz = z - p.z,
-    r = hypot(dx, dz)
-  const phase = (atan2(dx, dz) - p.yaw - p.twist * r) * p.count
-  const theta = abs(atan2(sin(phase), cos(phase))) / p.count
-  return (theta - p.half) * r
-}
 export function inside(p, x, z) {
-  if (p.count) return hypot(x, z) <= rim + 1e-6 && petalDistance(p, x, z) <= 0
   const dx = x - p.x,
     dz = z - p.z
   const along = dx * p.s + dz * p.c
-  const u = (dx * p.c - dz * p.s) / p.w,
+  const u = (dx * p.c - dz * p.s - (p.bend || 0) * along * along) / p.w,
     v = along / p.h
-  if ((p.range || p.bite) && hypot(x, z) > rim + 1e-6) return false
+  if ((p.range || p.breath || p.bend) && hypot(x, z) > rim + 1e-6) return false
   return p.box ? max(abs(u), abs(v)) <= 1 : u * u + v * v <= 1
 }
 export function threatened(a, i, x, z) {
@@ -211,57 +185,52 @@ function mark(g, a, i) {
     if (i) area(x, z, 1.88, 10.4, true, bearing + Math.PI * 0.5)
   }
   if (id === 'ballet') {
-    // The mouth leads a moving target. On later beats the pressure under
-    // the previous punctures erupts again, closing off the way back.
-    const side = (i + a.serial) % 2 ? 1 : -1
-    const lead = speed > 1 ? (i === 5 ? 1.63 : 1.17) : 0
-    const X = x + lead * sin(dir),
-      Z = z + lead * cos(dir)
-    const k = min(1, 12.48 / max(0.01, hypot(X, Z)))
-    const angle = speed > 1 ? dir + side * 0.28 : yaw + side * 0.6
-    area(
-      X * k,
-      Z * k,
-      i === 5 ? 3.52 : 2.6 + i * 0.093,
-      i === 5 ? 5.1 : i === 1 || i === 4 ? 5.55 : 4.1,
-      false,
-      angle,
-    )
-    Object.assign(a.spots.at(-1), { bite: true, side })
-    if (i === 2 || i === 4) {
-      const r = hypot(x - a.x, z - a.z)
-      const arc = yaw + (sin(dir - yaw) > 0 ? 1 : -1) * min(1.65, 7.9 / max(1, r))
-      const ex = a.x + sin(arc) * r,
-        ez = a.z + cos(arc) * r
-      const k = min(1, 12.55 / max(1, hypot(ex, ez)))
-      area(ex * k, ez * k, 2.37, 3.48, false, arc + Math.PI / 2)
-      Object.assign(a.spots.at(-1), { echo: true, flank: true })
+    // A pair of skaters cross, then return over the same grooves in reverse
+    // order. The final cut catches a player who camped between the two.
+    function stroke(angle, bend, hand, width) {
+      area(x, z, width, 10.4, true, angle)
+      traceCut(a.spots.at(-1), bend, hand)
     }
-    if (i >= 2) {
-      for (let j = 1; j <= (i === 5 ? 2 : 1); j++) {
-        const old = a.spots.find((m) => m.i === i - j)
-        area(old.x, old.z, 2.45, 2.9, false, old.yaw)
-        a.spots.at(-1).echo = true
-      }
+    const bias = a.serial % 2 ? 1 : -1
+    if (i === 0) stroke(a.yaw + 1.14 * bias, 0.055 * bias, 0, 1.83)
+    if (i === 1) {
+      // An arc tangent to a running player's path counters constant circling.
+      const turnIn = sin(atan2(-x, -z) - dir) >= 0 ? 1 : -1
+      const hook = turnIn * min(0.12, 0.68 / max(4, hypot(x, z)))
+      stroke(speed > 1 ? dir : a.yaw - 1.13 * bias, speed > 1 ? hook : -0.06 * bias, 1, 1.88)
+    }
+    if (i === 2 || i === 5) {
+      const aim = (speed > 0.2 ? dir : yaw) + 0.38 * bias
+      stroke(aim, 0.063, 0, i === 2 ? 1.78 : 2.14)
+      stroke(aim + 1.52, -0.062, 1, i === 2 ? 1.78 : 2.14)
+      if (i === 5) stroke(aim - 0.74, 0.036, 2, 1.97)
+    }
+    if (i === 3 || i === 4) {
+      const p = a.spots[6 - i]
+      a.spots.push({ ...p, i, start: a.tells[i], time: a.beats[i], reverse: true })
+      stroke((speed > 0.2 ? dir : yaw) + 0.34 * bias, -p.bend, 1 - p.hand, 1.57)
     }
   }
-  if (id === 'midnight') {
-    // Curved fans start at the queen. A fixed gap angle gives a player
-    // close to her less ground to cover, but less room for overshoot.
-    const count = [5, 6, 2, 3, 6, 8][i]
-    const sign = (a.serial + i) % 2 ? 1 : -1
-    const twist = sign * [0.023, 0.052, 0.129, 0.108, 0.042, 0.014][i]
-    const r = hypot(x - a.x, z - a.z)
-    const half = [0.292, 0.276, 0.486, 0.392, 0.298, 0.238][i]
-    const anticipate = speed > 1 ? min(0.15, 1.2 / max(r, 2)) * sin(dir - yaw) : 0
-    const angle = yaw - twist * r + (i === 1 || i === 4 ? -anticipate : anticipate)
-    area(a.x, a.z, 0, 0, false, angle)
-    Object.assign(a.spots.at(-1), {
-      count,
-      twist,
-      half,
-      radius: max(i === 5 ? 6.4 : count <= 3 ? 4.3 : 5.2, min(10.3, r)),
-    })
+  if (id === 'wyrm') {
+    // The muzzle aims at a locked patch of ice. Each new breath also
+    // fractures the preceding patch, so a return dodge needs a new angle.
+    const moving = i > 0 && speed > 1
+    const orbit = moving && abs(cos(dir - yaw)) < 0.44
+    const range = hypot(x - a.x, z - a.z)
+    // Lead tangential runs along the arc, not along a chord that leaves
+    // the lake. Once the ellipse is visible the player can cut back.
+    const turn = orbit ? Math.sign(sin(dir - yaw)) * min(1.12, 3.82 / max(1, range)) : 0
+    const lead = moving ? 1.24 : 0
+    const X = orbit ? a.x + range * sin(yaw + turn) : x + lead * sin(dir),
+      Z = orbit ? a.z + range * cos(yaw + turn) : z + lead * cos(dir)
+    const k = min(1, 12.85 / max(0.01, hypot(X, Z)))
+    area(X * k, Z * k, 2.66 + i * 0.21, 4.05 + i * 0.53, false, moving ? dir + turn : yaw)
+    a.spots.at(-1).breath = true
+    for (let j = 0; j < i; j++) {
+      const prev = a.spots.find((p) => p.i === j && p.breath)
+      area(prev.x, prev.z, 1.92, 2.44, false, prev.yaw)
+      a.spots.at(-1).echo = true
+    }
   }
 }
 export class IceQueen extends BossRift {
@@ -286,7 +255,7 @@ export class IceCourt extends Theatre {
   }
   get shelter() {
     const a = this.cast
-    return a?.id === 'midnight' && a.marked > a.fired && !threatened(a, a.fired, this.x, this.z)
+    return a?.id === 'wyrm' && a.marked > a.fired && !threatened(a, a.fired, this.x, this.z)
   }
   get hint() {
     const a = this.cast
@@ -297,19 +266,25 @@ export class IceCourt extends Theatre {
     if (a.id === 'calve' && a.fired) return 'Escape the crossing'
     if (a.id === 'bloom' && a.fired === 2) return 'All flowers burst together'
     if (a.id === 'ballet')
-      return a.fired === 5
-        ? 'Clear all three fractures'
-        : a.fired >= 2
-          ? 'Avoid the old breach too'
-          : 'Sidestep the bite'
-    if (a.id === 'midnight')
+      return [
+        'Leave the curved cut',
+        'Watch the opposite blade',
+        'Slip between both skaters',
+        'They retrace the ice',
+        'Watch the return cut',
+        'Escape the triple cut',
+      ][a.fired]
+    if (a.id === 'wyrm')
       return this.shelter
         ? 'Hold on clear ice'
-        : a.fired === 5
-          ? 'Escape the last eight blades'
-          : a.fired === 2 || a.fired === 3
-            ? 'Cross the hooked blades'
-            : 'Slip between the pink petals'
+        : a.fired
+          ? 'Leave the frozen ground'
+          : 'Sidestep the frost breath'
+  }
+  reprise() {
+    if (this.phase < 2 || !this.index || this.index % 8 !== 0) return
+    if (this.phase === 2) return 'ballet'
+    return this.ultCycle++ % 2 ? 'ballet' : 'wyrm'
   }
   conduct(g, id) {
     const yaw = atan2(g.x, g.z)
@@ -328,7 +303,11 @@ export class IceCourt extends Theatre {
       marked: 0,
     })
     if (a.ultimate) {
-      this.phase = max(this.phase, id === 'ballet' ? 2 : 3)
+      const phase = id === 'wyrm' ? 3 : 2
+      if (phase > this.phase) {
+        this.phase = phase
+        this.ultCycle = 0
+      }
       this.index = 0
       this.hpGate = false
       this.poise = 10300
@@ -379,8 +358,8 @@ export class IceCourt extends Theatre {
       const id = this.hpGate
         ? this.phase === 1
           ? 'ballet'
-          : 'midnight'
-        : this.repeatUlt(g, 'ballet', 'midnight') || decks[this.phase - 1][this.index % 4]
+          : 'wyrm'
+        : this.reprise() || decks[this.phase - 1][this.index % 4]
       this.index++
       const ult = iceMoves[id].ultimate
       if (ult || this.index % 3 === 0) {
@@ -418,8 +397,8 @@ export class IceCourt extends Theatre {
         cue(
           g,
           sound,
-          a.ultimate ? 0.73 : 0.58,
-          a.ultimate ? (i === 5 ? 0.93 : 0.91 + i * 0.072) : 1 + 0.08 * (i - 1),
+          a.id === 'wyrm' ? 0.35 : a.ultimate ? 0.73 : 0.58,
+          a.ultimate ? (i === a.beats.length - 1 ? 0.93 : 0.91 + i * 0.072) : 1 + 0.08 * (i - 1),
         )
         g.emit('accent', { a, i })
         if (threatened(a, i, this.x, this.z)) this.wound(g, a.power[i])

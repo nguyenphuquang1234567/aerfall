@@ -1,155 +1,350 @@
 import * as T from 'three'
-import { rng } from '../mesh'
+import { rng, TAU } from '../mesh'
 import { smooth as s } from '../combat'
-import { atelier, enamel, exhibit } from './enamel'
-const { sin, cos, abs, PI, exp, max, min } = Math
+import { gate } from './actor'
+import { enamel, exhibit } from './enamel'
+const { sin, cos, max, hypot } = Math
 
-// Matched fracture faces run the entire length of a shelf. Every sample
-// at a panel boundary uses the same rest-space cut on the opposite side.
-function shelf(small) {
-  const { grid, finish } = atelier(small)
-  const random = rng(87616)
-  for (const side of [-1, 1]) {
-    let start = -10.4
-    for (let j = 0; j < 10; j++) {
-      const end = j === 9 ? 10.4 : -10.4 + 2.08 * (j + 1) + 0.99 * (random() - 0.5)
-      const phase = random() * 6,
-        crest = 1.26 + random() * 1.68,
-        tilt = (random() - 0.5) * 0.53
-      grid(21, 44, 0x47ddeb, 5, (u, a, c, b, v) => {
-        // A rounded superellipse cross section, leaning outwards at the cornice.
-        const e = Math.sign(c) * abs(c) ** 0.34,
-          level = 0.5 + 0.5 * Math.sign(b) * abs(b) ** 0.43
-        const z0 = start + (end - start) * u
-        const cut = 0.135 * sin(5.2 * level + z0 * 2.33) + 0.098 * sin(level * 1.3 + 2.4 * e + z0)
-        const z = z0 + cut + level * tilt
-        const ripple = sin(2.11 * z0 + 0.37 * sin(z0 * 4.1) + 0.5 * level)
-        const top =
-          crest +
-          0.35 * cos(z0 * 1.93) +
-          0.2 * ripple +
-          0.087 * sin(z0 * 5.7 + e * 0.63) +
-          0.08 * cos(13 * z0 + phase)
-        const x =
-          0.76 +
-          0.59 * e +
-          0.2 * level +
-          0.236 * level ** 4 +
-          0.112 * ripple +
-          0.049 * sin(z0 * 8.6 + level * 0.87) +
-          0.051 * sin(e * 2 + level * 11.8 + phase)
-        return [side * x, level * (top + 0.24 * e) - 0.41, z, undefined, level, phase]
-      })
-      // Slender frozen runnels below the top lip.
-      for (let k = 0; k < 9; k++) {
-        const offset = start + (end - start) * random(),
-          l = 0.17 + 0.62 * random()
-        const x = side * (1.67 + 0.1 * sin(offset * 2.11))
-        grid(7, 7, 0xddffff, 1, (u, a, c, b) => {
-          const r = 0.068 * (1 - u) ** 0.72
-          return [
-            x + r * c - side * u * 0.08,
-            crest - 0.16 - l * u + 0.25 * cos(offset * 1.93),
-            offset + r * b,
-            undefined,
-            0.94 - 0.29 * u,
-            phase,
-          ]
-        })
+// Each blade has a long shaft, a fractured shoulder, an oblique crown and
+// a sharp point. The far faces are projected through the near ones in ice.
+function formation(small, kind) {
+  const pos = [],
+    paint = [],
+    tag = [],
+    roots = [],
+    indices = []
+  const rand = rng(kind === 'crown' ? 51863 : kind === 'bank' ? 15527 : 80773)
+  function spire(x, z, X, Y, Z, w, delay = 0) {
+    const n = small ? 6 : 8,
+      seed = rand(),
+      phase = TAU * rand()
+    const H = hypot(X, Y, Z),
+      dx = X / H,
+      dy = Y / H,
+      dz = Z / H
+    const length = hypot(dy, dx),
+      ca = dy / length,
+      sa = -dx / length
+    const ring = (level, r, cut, rot, twist) => {
+      const start = pos.length / 3
+      for (let j = 0; j <= n; j++) {
+        const a = phase + (TAU * j) / n + rot
+        const v = level + cut * (0.74 * cos(a + twist) + 0.26 * sin(3 * a + twist))
+        const u = cos(a) * w * r * (1 + 0.081 * sin(3 * a + seed * 34))
+        const b = sin(a) * w * r * (0.81 + 0.12 * sin(2 * a))
+        pos.push(
+          x + X * v + u * ca - (b * dz * dx) / length,
+          Y * v + u * sa - (b * dz * dy) / length,
+          z + Z * v + b * length,
+        )
+        paint.push((1 + cos(a)) * 0.5, (1 + sin(a)) * 0.5, seed)
+        tag.push(j / n, v, delay, w)
+        roots.push(x, z, Y, H)
+        if (level > 0 && j < n) {
+          const k = start + j
+          indices.push(k - n - 1, k - n, k + 1, k - n - 1, k + 1, k)
+        }
       }
-      start = end
     }
+    ring(-0.22, 0.56, 0.02, 0, 0)
+    ring(0.17, 0.84, 0.12, 0.03, 0)
+    ring(0.54, 1, 0.11, -0.063, 1)
+    ring(0.76, 0.88, 0.087, 0.036, 2 + seed * 5)
+    ring(0.86, 0.73, 0.071, 0.19, 1 + seed)
+    ring(1, 0, 0, 0.28, 1)
   }
-  return finish()
-}
-export function tectonics(ctx) {
-  const { pipe, spark, noise } = ctx
-  const geo = shelf(pipe.touch)
-  const walls = Array.from({ length: 3 }, (_, i) => {
-    const age = { value: 0 }
-    const material = enamel(
-      ctx,
-      { age },
-      'uniform float age;',
-      `
-     float lag=.043*abs(sin(carve.y))+.007*abs(position.z);
-     float t=age-lag;
-     float rise=1.-pow(max(.0001,1.-smoothstep(-.083,.17,t)),2.);
-     float melt=smoothstep(.17,.58+lag,t);
-     float load=smoothstep(-.91,-.14,age);
-     float f=rise*(1.-melt);
-     float side=sign(p.x);
-     float lean=side*(.19*sin(carve.y+.6)+.24)*f;
-     float slide=side*(.42*melt+.13*sin(carve.y));
-     p.x+=f*slide+lean*p.y*.51;
-     p.y=-.21+.128*load+(.018*load+f)*p.y-.63*melt;
-     p.z+=f*slide*.53;
-     n=vec3(n.x-lean*n.y*.51,n.y/max(.15,f),n.z);
-   `,
-      `
-     if(length(wp.xz+offset)>13.5)discard;
-     vec3 N=normalize(cross(dFdx(wp),dFdy(wp))+vec3(1.e-8));
-     if(dot(N,v)<0.)N=-N;
-     vec3 face=normalize(mix(n,N,.37)+vec3(.00001));
-     vec2 p=vec2(model.z+.4*model.x,model.y);
-     float snow=smoothstep(.916,.997,band.x+.036*noise(p*6.)+.023*sin(p.x*5.));
-     float marble=cloud(p*.88+band.y*.013);
-     float fold=p.y+.19*sin(p.x*1.45+band.y*.22)+.115*marble+.14*sin(1.7*p.x+p.y*1.43);
-     float strata=sin(fold*21.+sin(fold*9.));
-     float fiber=texture2D(frost,vec2(p.x*.9+fold*.031,p.y*.024)).g;
-     float fine=texture2D(frost,vec2(p.x*1.24,p.y*.186)+.049*marble).r;
-     float seam=texture2D(frost,vec2(p.x*.16,p.y*.066)+.041*marble).r;
-     float fracture=pow(max(.0001,1.-seam),7.)+.38*pow(max(.0001,1.-fine),5.);
-     float l=.51+.49*dot(face,vec3(-.673,.603,.425));
-     float lightPath=band.x*.76+.26*l+.17*marble-.095*fiber+.04*strata;
-     c=mix(vec3(.006,.023,.12),vec3(.009,.23,.39),smoothstep(.03,.67,lightPath));
-     c=mix(c,vec3(.068,.66,.77),smoothstep(.62,1.14,lightPath));
-     c*=.44+.36*l+.32*marble+.17*fiber;
-     c+=vec3(.085,.41,.53)*(fracture*(.11+.65*marble)+.29*pow(max(.0001,strata),7.));
-     c+=vec3(.11,.33,.48)*(.33*fres+.57*sheen+.9*spec+.4*strand);
-     c+=vec3(.19,.34,.51)*smoothstep(.81,.98,band.x)*(.42+.6*fiber);
-     c=mix(c,vec3(.58,.77,.83)*(.53+.51*l+.15*fiber+.19*marble),snow);
-     c=c*.78+vec3(.14,.51,.75)*exp(-max(0.,wp.y)*3.2)*(.43+.79*flare);
-   `,
+  // Measured tip positions in the fan at 8.75s, normalised by fan height.
+  if (kind === 'crown') {
+    spire(0, -0.06, 0, 5.75, 0, 0.48, 0.014)
+    for (const side of [-1, 1]) {
+      for (const [x, h, w] of [
+        [0.18, 0.81, 0.28],
+        [0.214, 0.901, 0.32],
+        [0.33, 0.74, 0.38],
+        [0.435, 0.88, 0.415],
+        [0.586, 0.74, 0.38],
+        [0.77, 0.603, 0.394],
+        [0.771, 0.334, 0.29],
+        [0.49, 0.273, 0.282],
+        [0.756, 0.153, 0.215],
+      ]) {
+        const base = side * (x * 2.46 + 0.18)
+        spire(base, rand() * 0.56, side * x * 5.73 - base, h * 5.73, rand() - 0.4, w, x * 0.052)
+      }
+      for (let j = 0; j < (small ? 14 : 31); j++) {
+        const x = rand(),
+          base = 0.27 + 2.79 * x
+        const h = (0.73 + 0.27 * rand()) * (4.91 - 3.18 * x * x)
+        spire(
+          side * base,
+          -0.62 + rand() * 0.81,
+          side * x * (1.18 + rand() * 0.68),
+          h,
+          -0.24 - rand(),
+          0.13 + 0.21 * rand(),
+          0.024 + rand() * 0.071,
+        )
+      }
+      for (let j = 0; j < 12; j++) {
+        const angle = ((j + 0.26) / 12) * 1.19
+        spire(
+          side * (1.23 * sin(angle)),
+          0.37,
+          side * 3.07 * sin(angle),
+          3.84 * cos(angle),
+          0.56 + rand() * 0.33,
+          0.17 + 0.14 * rand(),
+          0.04 + 0.05 * rand(),
+        )
+      }
+    }
+  } else {
+    // Roots are distributed along the actual fault. Each kit of large and
+    // small crystals splays mostly down its length, with a little cross-rake.
+    function outcrop(z, size, side, yaw) {
+      const c = cos(yaw),
+        b = sin(yaw)
+      function shard(x, q, X, Y, Z, w, d) {
+        x *= size * side
+        q *= size
+        X *= size * side
+        Z *= size
+        spire(c * x + b * q, z + c * q - b * x, c * X + b * Z, size * Y, c * Z - b * X, w * size, d)
+      }
+      for (const [x, v, X, Y, Z, w] of [
+        [0.17, -0.08, 1.43, 4.48, 0.18, 0.539],
+        [-0.23, -0.21, -0.17, 3.29, 0.19, 0.316],
+        [-0.6, -0.13, -1.09, 2.35, -0.35, 0.283],
+        [0.56, 0.23, 1.4, 2.16, -0.21, 0.301],
+        [0.19, 0.39, 0.63, 1.72, 0.74, 0.394],
+        [-0.24, 0.46, -0.49, 1.56, 0.75, 0.29],
+        [0.57, -0.38, 0.81, 2.78, -0.63, 0.31],
+        [-0.71, 0.28, -1.48, 1.24, 0.31, 0.257],
+      ])
+        shard(x, v, X, Y * (0.89 + 0.22 * rand()), Z, w, 0.043 * rand())
+      for (let j = 0; j < (small ? 7 : 17); j++) {
+        const a = j * 2.4,
+          h = 0.7 + rand() ** 2 * 1.56
+        shard(
+          0.66 * sin(a),
+          0.35 * cos(a),
+          sin(a) * h * 0.65,
+          h,
+          cos(a) * h * 0.56,
+          0.11 + 0.164 * rand(),
+          0.02 + 0.064 * rand(),
+        )
+      }
+    }
+    if (kind === 'lane') {
+      outcrop(-8.68, 0.51, -1, 1.92)
+      outcrop(-5.39, 1.03, 1, 1.17)
+      outcrop(-2.39, 0.42, -1, 1.75)
+      outcrop(0.06, 0.82, -1, 1.32)
+      outcrop(3.15, 0.53, 1, 2.09)
+      outcrop(5.82, 0.92, -1, 1.12)
+      outcrop(8.87, 0.44, 1, 1.86)
+      for (let j = 0; j < (small ? 71 : 149); j++) {
+        const sign = j % 2 ? 1 : -1,
+          z = rand() * 20.45 - 10.22
+        const h = 0.24 + rand() ** 2 * (0.45 + 0.54 * sin(z) ** 2)
+        spire(
+          (rand() - 0.5) * 1.68,
+          z,
+          sign * (0.1 + 0.45 * rand()),
+          h,
+          0.52 * (rand() - 0.44),
+          0.076 + rand() * 0.137,
+          rand() * 0.055,
+        )
+      }
+    } else outcrop(0, 1, 1, 0.12)
+  }
+  for (let j = 0; j < (small ? 49 : 124); j++) {
+    const a = j * 2.3999,
+      d = rand() ** 0.6,
+      r = 0.056 + 0.15 * rand()
+    const x = sin(a) * (kind === 'crown' ? 4.33 : 1.43),
+      z = cos(a) * 1.07
+    spire(
+      x * d,
+      kind === 'lane' ? rand() * 20 - 10 : z * d,
+      (x * 0.23 + 0.11) * r * 1.6,
+      r * (2.55 - d * 1.67),
+      z * r,
+      r,
+      0.16 * rand() - 0.055,
     )
-    return { age, mesh: exhibit(ctx, 'Polar night · thrust fault ' + i, geo, material) }
+  }
+  const geo = new T.BufferGeometry()
+  geo.setIndex(indices)
+  for (const [name, data, n] of [
+    ['position', pos, 3],
+    ['color', paint, 3],
+    ['carve', tag, 4],
+    ['origin', roots, 4],
+  ])
+    geo.setAttribute(name, new T.Float32BufferAttribute(data, n))
+  geo.computeVertexNormals()
+  return geo
+}
+const grow = `
+  float local=elapsed-carve.z;
+  float lift=smoothstep(-.105,.244,local);
+  float decay=smoothstep(-.03,.39,elapsed-settle-.098*color.b);
+  float rise=1.-pow(max(.0001,1.-lift),2.);
+  float h=1.0-(1.0-rise)*1.35-1.25*decay;
+  vec3 axis=vec3(origin.x,0.,origin.y);
+  vec3 arm=p-axis;
+  p.y-=origin.z*(1.-h);
+  p.xz-=arm.xz*(1.-rise)*.72;
+  p.xz+=arm.xz*decay*.39;
+  p.y-=.046;
+  band.z=decay;
+`
+const facets = `
+  if(length(wp.xz+offset)>13.52)discard;
+  vec3 N=normalize(cross(dFdx(wp),dFdy(wp))+vec3(1.e-9));
+  if(dot(N,v)<0.)N=-N;
+  vec3 mirror=reflect(-v,N);
+  float height=band.y, seed=albedo.b;
+  vec2 xy=vec2(band.x*1.7+seed*4.,height*1.48);
+  float angle=dot(N,vec3(-.56,.74,.37));
+  float facet=smoothstep(-.71,.8,angle);
+  float glancing=sq(1.-abs(dot(v,N)));
+  vec4 bubbles=texture2D(frost,xy*vec2(.38,.63)+vec2(.04,.11)*mirror.xy);
+  vec4 strata=texture2D(frost,xy*vec2(.43,.116)+.03*bubbles.gb);
+  // Two internal reflections with a blue absorption path between them.
+  vec2 uv2=uv+mirror.xy*.032*(.4+height)+.008*(strata.bg-.5);
+  vec3 world=min(texture2D(sceneMap,clamp(uv2,.002,.998)).rgb,vec3(1.));
+  float bounce=sin(11.*band.x+4.*height-.49*mirror.y+2.6*strata.b);
+  float internal=.5+.5*cos(26.*band.x+2.*height+.43*bounce+2.82*mirror.x);
+  float focus=exp(-abs(.63-height+.114*bounce)*9.);
+  float seam=pow(max(.0001,1.-bubbles.r),12.);
+  float ray=pow(max(.0001,1.-strata.r),8.);
+  float crack=seam*smoothstep(.21,.77,bubbles.g);
+  float streak=pow(max(.0001,1.-abs(mirror.y-.24*mirror.x-.32)),11.);
+  float chip=smoothstep(.71,.89,height+.058*bounce);
+  vec3 dark=vec3(.009,.036,.166), lapis=vec3(.039,.19,.52);
+  vec3 glass=vec3(.264,.591,.998), snow=vec3(.91,1.14,1.42);
+  c=mix(dark,lapis,.16+.68*facet+.13*bounce);
+  c=mix(c,glass,.035+.38*internal*facet+.22*strata.b+.21*height);
+  c*=.49+.34*facet+.46*internal+.27*height;
+  c+=vec3(.032,.364,.66)*focus*(.12+.76*internal+.2*ray);
+  c+=world*vec3(.29,.32,.46)*(.27+.51*facet);
+  c+=glass*(.27*streak+.42*glancing+.047*ray+.098*seam);
+  float cap=smoothstep(.835,1.024,height+.063*facet+.04*internal+.021*bounce);
+  c=mix(c,snow,.61*cap+.23*chip*facet);
+  c+=snow*(.16*crack+.069*ray)*(.16+cap+smoothstep(.52,.68,height));
+  c+=snow*(.085+.32*glancing+.31*chip)*smoothstep(.72,.94,facet);
+  c+=snow*pow(max(.0001,1.-abs(mirror.z+.52*mirror.y-.26)),28.)*(.23+.66*height);
+  float dust=smoothstep(.79,.98,bubbles.a)*smoothstep(.78,.92,strata.b);
+  c+=snow*dust*(.45+.62*height);
+  c+=vec3(.054,.35,.57)*exp(-wp.y*2.1)*(.6+flare);
+  // Most facets stay below the bloom knee, including overlapping spray.
+  c*=vec3(.28,.37,.48)*(.31+.6*facet+.25*internal);
+  c+=vec3(.044,.36,.61)*focus*pow(max(.0001,internal),3.)*(.35+seed);
+  c+=snow*cap*(.022+.19*facet);
+  c+=snow*(.019+.09*chip)*pow(max(.0001,1.-strata.g),5.);
+  if(band.w<.25)c+=vec3(.013,.028,.047)*(.35+.61*facet);
+  if(band.z>.0){
+    float d=band.z*1.59-bubbles.b*.55-height*.42;
+    if(d>.13)discard;
+    c+=snow*exp(-abs(d-.13)*38.)*.58;
+  }
+`
+export function iceField(ctx, kind, n, label) {
+  const geo = formation(ctx.pipe.touch, kind)
+  const sets = Array.from({ length: n }, (_, i) => {
+    const elapsed = { value: 0 },
+      settle = { value: 0 }
+    const mat = enamel(
+      ctx,
+      { elapsed, settle },
+      'attribute vec4 origin; uniform float elapsed,settle;',
+      grow,
+      facets,
+    )
+    const mesh = exhibit(ctx, 'Polar night · ' + label + ' ' + i, geo, mat)
+    return { mesh, elapsed, settle }
   })
+  let count = 0
+  return {
+    reset() {
+      count = 0
+      for (const entry of sets) entry.mesh.visible = false
+    },
+    plant(x, z, yaw, size, age, hold, side = 1) {
+      if (age < -0.26 || age > hold + 0.49) return
+      const { mesh, elapsed, settle } = sets[count++]
+      mesh.visible = true
+      mesh.position.set(x, 0, z)
+      mesh.rotation.y = yaw
+      mesh.scale.set(size * side, size, size)
+      elapsed.value = age
+      settle.value = hold
+    },
+  }
+}
+
+// A frozen spray separates from the spires, rises and falls under gravity.
+export function powder(ctx, x, z, r, age, amount, seed, force = 1) {
+  const { noise, gem, spark } = ctx
+  if (age < -0.23 || age > 1.25) return
+  for (let j = 0; j < 119 * amount; j++) {
+    const i = seed + 4 * j,
+      a = noise[i] * TAU,
+      k = noise[i + 1],
+      v = noise[i + 2],
+      w = noise[i + 3]
+    const t = age - 0.124 * w
+    const d = (0.31 + 0.62 * k + max(0, t) * (0.69 + v * 0.57)) * r
+    const X = x + cos(a) * d,
+      Z = z + sin(a) * d
+    if (X * X + Z * Z > 180) continue
+    const h = 0.14 + max(0, t * (4.3 + 9.2 * v) * force - 13 * t * t)
+    if (j % 4 === 0)
+      spark(
+        X,
+        0.19 + h * 0.24,
+        Z,
+        (0.84 + k + 0.61 * t) * r * 0.72,
+        0,
+        0.17,
+        0.047 * gate(t, -0.21, 0.01, 0.16, 0.72),
+        a,
+      )
+    if (t < 0 || h <= 0.14) continue
+    const size = (0.013 + 0.145 * k ** 4) * (1 - s(0.32, 1.12, t))
+    gem(
+      X,
+      h,
+      Z,
+      size,
+      size * (1.28 + w),
+      size * 0.87,
+      t * 7 + a,
+      v * 4,
+      t * 11,
+      w > 0.46 ? 0xd6f6ff : 0x75abd9,
+    )
+    if (j % 3 === 1)
+      spark(X, h, Z, size * 3.24 + 0.075, 1, 0.16, 0.31 * (1 - s(0.07, 0.71, t)), a + 0.28 * t)
+  }
+}
+
+export function tectonics(ctx) {
+  const lanes = iceField(ctx, 'lane', 3, 'thrust fault')
   return (a, budget) => {
-    let j = 0
-    for (const wall of walls) wall.mesh.visible = false
+    lanes.reset()
     if (a?.id !== 'calve') return
     for (const m of a.spots) {
+      if (m.i < (a.clearedBeats || 0)) continue
       const d = a.t - m.time
-      if (d > 0.96 || m.i < a.clearedBeats) continue
-      const { age, mesh } = walls[j++]
-      mesh.position.set(m.x, 0, m.z)
-      mesh.rotation.y = m.yaw
-      mesh.visible = true
-      age.value = d
-      const load = s(-1.1, -0.22, d) * (1 - s(0.15, 0.85, d))
-      for (let k = 0; k < 128 * budget; k++) {
-        const i = 3 * k + 91,
-          b = (noise[i] - 0.5) * 20.5,
-          side = k % 2 ? 1 : -1,
-          v = noise[i + 2]
-        const t = d - 0.074 * noise[i + 1] - 0.006 * abs(b)
-        const u = side * (0.22 + 0.34 * v + max(0, t) * 3.96)
-        const x = m.x + b * m.s + u * m.c,
-          z = m.z + b * m.c - u * m.s
-        if (x * x + z * z > 178) continue
-        const y = 0.13 + max(0, t * (5 + 6 * v) - t * t * 10)
-        spark(
-          x,
-          y,
-          z,
-          0.36 + 0.39 * v + s(-0.08, 0.19, t) * 0.75,
-          0,
-          0,
-          (0.037 + 0.072 * v) * load,
-          5 * v,
-        )
-        if (t > -0.04 && t < 0.21)
-          spark(x, y + 0.14, z, 0.34 + v * 0.59, 1, 0.02, 0.81 * load * (1 - s(0.03, 0.21, t)), 0.48 + v)
+      lanes.plant(m.x, m.z, m.yaw, 1, d, m.i ? 0.53 : 0.24)
+      for (let k = -2; k <= 2; k++) {
+        const b = k * 3.85
+        powder(ctx, m.x + m.s * b, m.z + m.c * b, 1.73, d, 0.56 * budget, 91 + 541 * (k + 2), 0.81)
       }
     }
   }

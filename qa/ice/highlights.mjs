@@ -3,15 +3,15 @@
 import fs from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import sharp from 'sharp'
-const dir = 'work/record/ice/'
+const dir = (process.env.ICE_TAKE || 'work/record/ice') + '/'
 const offset = Number(fs.readFileSync(dir + 'offset.txt', 'utf8'))
 const r = JSON.parse(fs.readFileSync(dir + 'report.json', 'utf8'))
-const keys = ['needles', 'maw', 'bloom', 'calve', 'ballet', 'midnight']
+const keys = ['needles', 'maw', 'bloom', 'calve', 'ballet', 'wyrm']
 const takes = keys.map((name) => {
   const i = r.log.findIndex((row) => row[1] === name)
   if (i === -1 || !r.log[i + 1]) throw Error('Missing ' + name)
   const start = r.log[i][0] - offset
-  const length = name === 'calve' ? 3.05 : r.log[i + 1][0] - r.log[i][0]
+  const length = r.log[i + 1][0] - r.log[i][0]
   return { name, start, length }
 })
 const metrics = Object.fromEntries(
@@ -47,7 +47,7 @@ for (const dt of frames) {
 }
 for (const { name, start, length } of takes) {
   const shots = []
-  const n = name === 'ballet' || name === 'midnight' ? 30 : 15
+  const n = name === 'ballet' || name === 'wyrm' ? 30 : 15
   for (let j = 0; j < n; j++) {
     const frame = times.findIndex((t) => t >= start + ((j + 0.25) * length) / n)
     shots.push({
@@ -66,7 +66,7 @@ for (const { name, start, length } of takes) {
 }
 console.log({ gpu, life, state, metrics, takes })
 if (process.env.ONLY_SHEETS) process.exit()
-const src = 'Aerfall-Ice-Queen.mp4'
+const src = process.env.ICE_FILM || 'Aerfall-Ice-Queen.mp4'
 const parts = []
 for (const { name, start, length } of takes) {
   const clip = dir + name + '.mp4'
@@ -123,7 +123,7 @@ function assemble(list, destination, sources) {
 assemble('takes.txt', 'Six', parts)
 assemble('duo.txt', 'Ultimates', parts.slice(-2))
 assemble(
-  'winter.txt',
-  'Winter',
-  ['ballet', 'midnight', 'calve'].map((name) => parts[keys.indexOf(name)]),
+  'reprise.txt',
+  'Reprise',
+  ['calve', 'ballet', 'wyrm', 'maw'].map((name) => parts[keys.indexOf(name)]),
 )

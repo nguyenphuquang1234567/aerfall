@@ -53,6 +53,9 @@ try {
       spent: a?.clearedBeats,
       fired: a?.fired,
       left: a ? a.beats[1] - a.t : 0,
+      warned: qa.scene
+        .getObjectByName('Mirror Sea')
+        .children.some((o) => o.material?.uniforms?.bounds?.value?.filter((b) => b.z > 0).length === 2),
       peaks: peaks(),
     }
   })
@@ -60,7 +63,7 @@ try {
   console.log(result)
   assert.equal(result.returned.cast, 'calve')
   assert.equal(result.returned.spent, 1)
-  assert.ok(result.returned.left > 0.55 && result.returned.peaks > 0)
+  assert.ok(result.returned.left > 0.55 && result.returned.peaks === 0 && result.returned.warned)
   assert.deepEqual(errors, [])
   writeFileSync(out + 'interrupt.json', JSON.stringify(result, null, 2))
 } finally {

@@ -35,6 +35,10 @@ export function queen(scene, model, mask = false) {
     right = new T.Vector3(),
     face = new T.Vector3()
   const sides = ['Left', 'Right']
+  const digits = ['Index', 'Middle', 'Ring', 'Pinky'].map((digit) =>
+    sides.flatMap((side) => [1, 2, 3].map((j) => bones[side + 'Hand' + digit + j])),
+  )
+  const rests = digits.flat().map((o) => o?.quaternion.clone())
   let l = 0,
     r = 0,
     lead = 0,
@@ -47,6 +51,12 @@ export function queen(scene, model, mask = false) {
     const a = f.cast,
       t = a?.t || 0,
       id = a?.id
+    let n = 0
+    for (const pair of digits)
+      for (const finger of pair) {
+        if (finger) finger.quaternion.copy(rests[n])
+        n++
+      }
     for (const track of tracks) track.prop.fromArray(track.curve.evaluate(f.clock % clip.duration))
     const broken = f.open > 0 ? s(0.05, 0.52, f.open) : 0
     const fallen = f.state === 'won' ? s(0, 1.62, f.result) : 0
@@ -65,27 +75,29 @@ export function queen(scene, model, mask = false) {
       for (const at of a.beats) stroke += gate(t, at - 0.26, at + 0.045, at + 0.08, at + 0.57)
       const alt = 1 - 2 * s(a.beats[0] - 0.06, a.beats[0] + 0.55, t)
       if (id === 'ballet') {
-        const call = gate(t, 0, 0.72, 1.14, 1.93)
-        const breath = gate(t, 0.36, 1.76, 10.37, 11.65)
-        const coil = sin(2.14 * (t - 0.89))
-        const command = gate(t, 9.06, 10.3, 10.45, 11.02)
-        L = 0.81 * tension + 0.38 * call + 0.17 * coil * breath - 0.68 * stroke
-        R = 0.62 * breath - 0.27 * coil * breath + 0.79 * command - 0.32 * stroke
-        A = 0.41 * tension + 0.31 * stroke + 0.18 * call
-        B = 0.28 * breath + 0.2 * call
-        Y = tension * (0.31 * coil + 0.13 * command)
-        H = 0.79 * breath + 0.19 * coil * breath + 1.54 * command - 0.2 * stroke
-        P = -0.11 * tension + 0.34 * stroke
-      } else if (id === 'midnight') {
-        const flower = gate(t, 0.44, 1.54, 10.7, 11.48)
-        const cut = gate(t, 9.31, 10.21, 10.44, 10.93)
-        L = 0.86 * tension + 0.33 * flower - 0.55 * stroke - 0.44 * cut
-        R = 0.82 * flower + 0.77 * cut - 0.58 * stroke
-        B = 0.31 * tension + 0.22 * cut
-        Y = (0.16 * sin(2.59 * t) - 0.37 * cut) * flower
-        A = 0.51 * tension - 0.31 * flower + 0.35 * stroke
-        H = flower * (1.85 + 0.34 * sin(3.1 * t)) - 0.36 * stroke + 1.08 * cut
-        P = -0.13 * flower + 0.28 * stroke
+        const fan = gate(t, 0.45, 1.33, 9.06, 9.78)
+        const jump = gate(t, 8.8, 10.29, 10.43, 10.99)
+        const swish = sin(3.72 * t - 0.84)
+        L = 0.67 * tension + 0.28 * fan + 0.19 * swish * fan - 0.31 * stroke
+        R = 0.21 * tension + 0.71 * fan - 0.19 * swish * fan + 0.86 * jump - 0.22 * stroke
+        A = 0.34 * tension + 0.26 * stroke
+        B = 0.29 * tension
+        Y = tension * (0.27 * swish + 0.21 * jump)
+        H = 0.64 * fan + 0.48 * tension + 0.22 * swish * fan + 2.51 * jump
+        P = -0.12 * tension + 0.23 * stroke
+      } else if (id === 'wyrm') {
+        const salute = gate(t, 0.28, 1.13, 1.33, 2.39)
+        const touch = gate(t, 1.19, 2.11, 2.38, 3.29)
+        const turn = gate(t, 1.98, 3.14, 4.17, 5.31)
+        const order = gate(t, 5.02, 6.48, 12.32, 13.67)
+        const release = gate(t, 12.39, 13.77, 14.3, 15)
+        L = 0.52 * salute + 0.87 * touch + 0.59 * turn + 0.7 * order - 0.17 * stroke + 0.6 * release
+        R = 0.64 * salute + 0.29 * touch + 0.4 * turn + 0.21 * order + 0.44 * release
+        A = 0.63 * touch + 0.74 * turn + 0.39 * order + 0.21 * stroke
+        B = 0.29 * salute + 0.21 * touch + 0.06 * order
+        Y = 0.28 * salute + 0.2 * touch + 0.35 * turn - 0.27 * order
+        H = 0.17 * salute + 0.18 * turn + 0.12 * order
+        P = 0.11 * salute - 0.14 * turn - 0.083 * order + 0.154 * stroke
       } else if (id === 'needles') {
         L = 0.82 * tension - 0.32 * stroke
         R = 0.22 * tension + 0.28 * stroke
@@ -141,7 +153,7 @@ export function queen(scene, model, mask = false) {
         sign * 0.23 * sin(f.clock * 3.1) * w,
       )
     }
-    if (a?.ultimate) {
+    if (id === 'ballet') {
       const turn =
         gate(t, 1.04, 1.62, 2.2, 2.74) +
         gate(t, 4.95, 5.67, 6.23, 6.78) +
@@ -154,7 +166,30 @@ export function queen(scene, model, mask = false) {
       rotate('RightLeg', 0.43 * tuck, 0, 0)
       rotate('RightFoot', 0.19 * turn + 0.11 * tuck, 0, 0)
     }
-    root.rotation.y = f.yaw
+    if (id === 'ballet') {
+      const hold = gate(t, 0.03, 0.51, 9.2, 9.62)
+      const sweep = sin(2.89 * t + 0.78) * s(0.94, 1.7, t)
+      bones.LeftHand.rotateY(hold * (-1.06 + 0.56 * sweep))
+      bones.RightHand.rotateY(hold * (1.06 - 0.56 * sweep))
+      for (const side of sides) {
+        for (const digit of digits) {
+          for (let j = 0; j < 3; j++) {
+            const finger = digit[j + (side === 'Right' ? 3 : 0)]
+            if (finger)
+              finger.rotateZ(
+                (side === 'Right' ? -1 : 1) * hold * (j === 1 ? 1.16 : j === 0 ? 0.92 : 0.59),
+              )
+          }
+        }
+      }
+    }
+    const pirouette = id === 'ballet' ? s(1.32, 2.46, t) + s(5.36, 6.51, t) + s(9.33, 10.62, t) : 0
+    root.rotation.y =
+      f.yaw +
+      2 * PI * pirouette +
+      (id === 'wyrm'
+        ? 0.71 * gate(t, 0.02, 2.92, 4.17, 5.29) + 0.44 * gate(t, 5.41, 6.42, 12.18, 13.52)
+        : 0)
     root.position.y = hover + 0.57 * lift + 0.025 * (1 + sin(f.clock * 2.7)) * (hover + lift)
     root.visible = !cam.reverseAngle && fallen < 0.999
     root.updateMatrixWorld(true)

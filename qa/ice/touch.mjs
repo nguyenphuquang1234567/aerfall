@@ -9,7 +9,7 @@ try {
   const rows = await p.evaluate(async () => {
     const { pipe, cam, g } = qa,
       f = g.field,
-      names = ['needles', 'maw', 'bloom', 'calve', 'ballet', 'midnight'],
+      names = ['needles', 'maw', 'bloom', 'calve', 'ballet', 'wyrm'],
       rows = {}
     cam.reduce(true)
     pipe.reduce(true)
@@ -23,6 +23,7 @@ try {
       const times = []
       let last = performance.now(),
         calls = 0,
+        fx = 0,
         total = 0
       await new Promise((resolve) => {
         function watch(t) {
@@ -36,6 +37,7 @@ try {
           }
           last = t
           calls = Math.max(calls, pipe.stats.calls)
+          fx = Math.max(fx, pipe.stats.fx)
           requestAnimationFrame(watch)
         }
         requestAnimationFrame(watch)
@@ -46,6 +48,7 @@ try {
         fps: (1000 * times.length) / total,
         p95: times[Math.floor(times.length * 0.95)],
         calls,
+        fx,
         life: f.life,
       }
     }
