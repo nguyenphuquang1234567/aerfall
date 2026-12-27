@@ -9,7 +9,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { queen } from '../../../src/ice/actor.js'
-import { hardIce, mirrorSteps } from '../../../src/ice/polar.js'
+import { hardIce, mirrorSteps, mirrorX, mirrorZ, mirrorYaw } from '../../../src/ice/polar.js'
 
 globalThis.self = globalThis
 globalThis.createImageBitmap = async () => ({ width: 4096, height: 4096 })
@@ -73,6 +73,53 @@ for (const name of ['Body', 'Head', 'Hair']) {
 }
 const xyz = new Float32Array(3 * count)
 const samples = []
+// Compare the rotations that actually deform the sleeve. Local bone axes
+// differ between the arm and the cloth helpers even in the bind pose.
+function skinRotation(bone) {
+  const { bones, boneInverses } = body.skeleton
+  const bind = boneInverses[bones.indexOf(bone)]
+  return bone
+    .getWorldQuaternion(new T.Quaternion())
+    .multiply(new T.Quaternion().setFromRotationMatrix(bind))
+}
+const degrees = T.MathUtils.radToDeg
+function checkDrive(step, side, offset, cast, reach, flex, where) {
+  const normal = new T.Vector3(step.side * Math.sin(mirrorYaw), 0, -Math.cos(mirrorYaw))
+  const delta = joints[step.joint].getWorldPosition(new T.Vector3())
+  delta.x += cast.side(cast.t) - step.side * mirrorX
+  delta.y -= step.height
+  delta.z += cast.front(cast.t) - mirrorZ
+  const offAxisMM = 1000 * delta.addScaledVector(normal, -delta.dot(normal)).length()
+  assert.ok(offAxisMM < 8, where + ' fist sweeps sideways or vertically on approach')
+
+  if (offset === -6) {
+    // With 100 ms left the hips should already lead the chest into the turn.
+    const tangent = new T.Vector3(-step.side * Math.cos(mirrorYaw), 0, -Math.sin(mirrorYaw))
+    const yaw = (bone) => {
+      const front = new T.Vector3(0, 0, 1).applyQuaternion(bone.getWorldQuaternion(new T.Quaternion()))
+      return degrees(Math.atan2(front.dot(tangent), front.dot(normal)))
+    }
+    assert.ok(
+      Math.abs(yaw(joints.Hips)) < 8 && yaw(joints.Spine2) > yaw(joints.Hips) + 4,
+      where + ' hips must lead the shoulders',
+    )
+  }
+  if (offset !== 0) return
+  const forward = degrees(reach.angleTo(new T.Vector3(0, 0, 1)))
+  const sideways = degrees(Math.atan2(reach.x, reach.z))
+  assert.ok(flex < 5 && forward < 16 && Math.abs(sideways) < 6, where + ' arm must extend straight ahead')
+  const arm = skinRotation(joints[side + 'Arm'])
+  const band = skinRotation(joints[side + 'Drape0'])
+  const relative = skinRotation(joints[side + 'Shoulder'])
+    .invert()
+    .multiply(arm)
+  // In bind space the upper arm runs along X on both sides.
+  const roll = degrees(2 * Math.atan2(Math.abs(relative.x), Math.abs(relative.w)))
+  const seam = degrees(arm.angleTo(band))
+  const cuff = degrees(band.angleTo(skinRotation(joints[side + 'Drape1'])))
+  assert.ok(roll < 40 && seam < 25 && cuff < 20, where + ' twisted arm or sleeve')
+  console.log(side + ' impact (degrees)', { flex, forward, sideways, roll, seam, cuff })
+}
 function sample(fd, step, offset) {
   const t = step.at + offset / 60
   const side = step.joint.split('Hand')[0]
@@ -99,6 +146,8 @@ function sample(fd, step, offset) {
     assert.ok(step.side * wrist.x > 0.22 && flex > 115 && flex < 150, where + ' invalid guard')
   }
   if (offset >= -12 && offset <= step.hold * 60) assert.ok(wristAngle < 14, where + ' bent wrist')
+  if (offset >= -6 && offset <= 0)
+    checkDrive(step, side, offset, cast, local('HandMiddle1').sub(shoulder), flex, where)
   if (offset === -9)
     console.log(side, {
       flex,

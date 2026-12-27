@@ -104,6 +104,8 @@ const CAM_PRESETS = {
 }
 const focus = new T.Vector3()
 const travel = new T.Vector3()
+const torsoOffset = new T.Vector3()
+let chest
 function setCam(preset) {
   const p = CAM_PRESETS[preset]
   if (!p) return
@@ -228,6 +230,13 @@ function stepFrame(dt) {
   const fall = active.id === 'fallen' ? smooth(.35, 1.56, t) * room : 0
   const down = fall * smooth(2.32, 2.94, t)
   travel.set(pos.x * follow + fall*.68, pos.y - fall*.13 - down*.23, pos.z * follow + fall*.94 + down*.23).sub(focus)
+  if (active.id === 'palace') {
+    // The leap off the last pane travels inside the skeleton as well as
+    // on the root. Follow the baked offset, retaining some sway on wide shots.
+    chest.getWorldPosition(torsoOffset).sub(pos)
+    torsoOffset.y -= 1.70 // rest height of Spine2 in the viewer
+    travel.addScaledVector(torsoOffset, 1 - .16 * room)
+  }
   camera.position.add(travel)
   controls.target.add(travel)
   focus.add(travel)
@@ -282,6 +291,7 @@ addEventListener('resize', () => {
 
 function startViewer(gltf, polarAnims) {
     actor = queen(scene, gltf, false, polarAnims)
+    chest = actor.root.getObjectByName('mixamorigSpine2')
     document.getElementById('joint-count').textContent = actor.root.getObjectByName('Body').skeleton.bones.length
     skeletonHelper = new T.SkeletonHelper(actor.root)
     skeletonHelper.visible = showBones

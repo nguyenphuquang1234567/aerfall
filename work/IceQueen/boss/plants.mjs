@@ -231,7 +231,14 @@ export function fitContacts({ id, move, fps, bones, b, body, frames, position, m
       const i = c.first + j
       const [pull, drop] = drive(j)
       const point = pelvis[i].clone().addScaledVector(normal, pull * (sign > 0 ? 1 : 1.22))
-      point.y += drop
+      const straighten = T.MathUtils.smoothstep(j, -20, -6)
+      point.y += drop * (1 - straighten)
+      // Align the wrist with the target before extension. The airborne
+      // approach can still accelerate along the glass normal.
+      position(i)
+      const guide = c.anchor.clone().sub(c.joint.getWorldPosition(v))
+      guide.addScaledVector(normal, -guide.dot(normal))
+      point.addScaledVector(guide, straighten)
       place(i, point)
     }
   }

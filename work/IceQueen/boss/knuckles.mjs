@@ -15,6 +15,14 @@ const y = v(0, 1, 0),
 const hinge = (bend) => q().setFromAxisAngle(x, -bend * deg)
 const roll = (angle) => q().setFromAxisAngle(y, angle * deg)
 
+// Share pronation with the forearm as the fist turns over. This correction
+// peaks with a straight arm and relaxes as the elbow absorbs the impact.
+const armRoll = (side, offset, after, flex) =>
+  -side *
+  smoothstep(offset, -10, 0) *
+  (1 - smoothstep(after, 1, 23)) *
+  (51 - 15 * smoothstep(flex, 15, 90))
+
 // The elbow closes about local -X. Y follows the humerus and -Z
 // points into the crook. Derive the roll *before* bending the elbow.
 function frame(along, away) {
@@ -36,45 +44,60 @@ export function punches(b, bones, frames, position, fps) {
     // pronation of the radius. Rows are 60 Hz frames relative to contact.
     const guard = phrase([
       [-30, 0.69, -0.26, 0.66, 0.17, 0.53, 0.85, 57],
-      [-22, 0.68, -0.61, 0.4, 0.06, 0.55, 0.83, 42],
-      [-16, 0.71, -0.65, -0.23, -0.1, 0.47, 0.88, 26],
-      [-11, 0.71, -0.57, -0.42, -0.15, 0.39, 0.92, 16],
-      [
-        -7,
-        first ? 0.69 : 0.73,
-        first ? -0.51 : -0.39,
-        first ? -0.52 : -0.56,
-        -0.13,
-        first ? 0.38 : 0.46,
-        0.9,
-        19,
-      ],
-      [-4, 0.84, -0.52, -0.22, 0.25, 0.35, 0.91, 38],
-      [0, 1, -0.13, 0.03, 0.84, 0.29, 0.44, 52],
+      [-22, 0.6, -0.68, 0.41, -0.04, 0.55, 0.83, 44],
+      [-16, 0.57, -0.8, -0.2, -0.16, 0.47, 0.88, 30],
+      [-11, 0.59, -0.7, -0.4, -0.18, 0.24, 0.95, 20],
+      [-7, 0.6, -0.62, -0.52, -0.19, 0.19, 0.96, 17],
+      [-5, 0.52, -0.79, 0.3, -0.21, 0.47, 0.857, 36],
+      [0, 0.1, -0.06, 1, -0.02, 0.04, 0.99, 56],
     ])
-    // The plane fixes the fist only for the extension and rebound.
-    // Drop the elbow as the shoulder closes in. An outward offset
-    // lets the sleeve hang clear when the arm takes the body's weight.
+    // Switch from chest space to the glass normal during extension.
     const phi = (first ? 24 : 26) * deg
     const axis = frame(v(0, 0, -1), v(s * Math.sin(phi), -Math.cos(phi), 0))
     const plane = roll((s * mirrorYaw) / deg).multiply(axis)
     const twist = s * (phi / deg - 90 + 6)
     const reach = phrase([
-      [-8, 76, -43],
-      [-5, 61, -40],
-      [-4, 58, -37],
-      [-3, 49, -31],
-      [-2, 40, -26],
-      [-1, 23, -16],
-      [0, 5, -6],
-      [1, 13, -7],
-      [3, first ? 55 : 47, -12],
-      [first ? 4 : 5, first ? 60 : 68, -16],
-      [hold - 2, 45, -11],
-      [hold, 8, -6],
-      [hold + 4, 18, -13],
-      [hold + 14, 44, -21],
+      [-9, 98, -38],
+      [-7, 89, -42],
+      [-6, 81, -42],
+      [-5, 70, -40],
+      [-4, 60, -39],
+      [-3, 50, -32],
+      [-2, 34, -23],
+      [-1, 17, -12],
+      [0, 1.7, -1.2],
+      [1, 2.5, -2],
+      [2, first ? 19 : 12, -7],
+      [3, first ? 43 : 32, -10],
+      [first ? 4.6 : 5.6, first ? 61 : 66, -16],
+      [hold - 1, 28, -10],
+      [hold, 9, -5],
+      [hold + 4, 26, -17],
+      [hold + 12, 52, -24],
     ])
+    // Load the clavicle, drive the shoulder through the strike and let
+    // it recoil as the elbow bends against the pane.
+    const lead = phrase([
+      [-28, 0],
+      [-16, -10],
+      [-10, -15],
+      [-7, -8],
+      [-2, 14],
+      [1, 21],
+      [5, 14],
+      [hold, 11],
+      [hold + 11, 0],
+    ])
+    const collar = b[side + 'Shoulder']
+    for (let j = -28; j <= hold + 11; j++) {
+      const i = start + j
+      position(i)
+      const axis = y
+        .clone()
+        .applyQuaternion(b.Spine2.getWorldQuaternion(q()))
+        .applyQuaternion(collar.parent.getWorldQuaternion(q()).invert())
+      frames[i][bones.indexOf(collar)].q.premultiply(q().setFromAxisAngle(axis, s * lead(j)[0] * deg))
+    }
     const shoulder = b[side + 'Arm'].parent
     position(start + hold)
     const releaseInverse = shoulder.getWorldQuaternion(q()).invert()
@@ -134,7 +157,7 @@ export function punches(b, bones, frames, position, fps) {
         foreDir = v(-s * vx, vy, vz).normalize()
       const cocked = b.Spine2.getWorldQuaternion(q()).multiply(frame(upperDir, foreDir.clone().negate()))
       const [lift, bend] = reach(t)
-      const drive = smoothstep(t, -7, -1)
+      const drive = smoothstep(t, -8, -3)
       const joint = shoulder.getWorldQuaternion(q())
       const world = plane.clone().multiply(hinge(-lift))
       if (after > 0)
@@ -147,7 +170,11 @@ export function punches(b, bones, frames, position, fps) {
       const upper = cocked.slerp(world, drive)
       const angle = T.MathUtils.lerp(upperDir.angleTo(foreDir) / deg, lift - bend, drive)
       const swivel = T.MathUtils.lerp(-s * turn, twist, drive)
-      const lower = hinge(angle).multiply(roll(swivel))
+      // Split axial roll between the humerus and radius. The elbow
+      // still bends about its anatomical hinge before this redistribution.
+      const untwist = armRoll(s, t, after, angle)
+      upper.multiply(roll(untwist))
+      const lower = roll(-untwist).multiply(hinge(angle)).multiply(roll(swivel))
       // Cancel the forearm's changing slope against the glass in the
       // hinge plane, independent of pronation. Allow 3 degrees of wrist roll.
       const align = (bend + 5) * smoothstep(t, -3, 0) * (1 - smoothstep(after, 0, 6))
@@ -206,11 +233,11 @@ export function fitPunchCostume(b, bones, frames, position, fps) {
         ? [
             [-33, 0],
             [-20, 12],
-            [-11, 28],
-            [-7, 30],
-            [-2, 15],
-            [0, 14],
-            [4, 21],
+            [-11, 56],
+            [-7, 68],
+            [-2, 32],
+            [0, 23],
+            [4, 25],
             [8, 9],
             [19, 0],
           ]
@@ -218,31 +245,50 @@ export function fitPunchCostume(b, bones, frames, position, fps) {
             [-43, 0],
             [-33, 12],
             [-25, 29],
-            [-15, 34],
-            [-7, 16],
-            [0, 17],
-            [5, 24],
-            [10, 13],
+            [-15, 51],
+            [-7, 56],
+            [0, 32],
+            [5, 35],
+            [10, 22],
             [21, 0],
           ],
     )
-    for (let j = -43; j <= 21; j++) {
+    for (let j = -43; j <= 39; j++) {
       const i = Math.round(step.at * fps) + j
       position(i)
       // Let the gusset fold around the point of the elbow, away from
       // the inside of the bend. Both helpers pivot at the elbow.
       const row = frames[i]
       const fore = row[forearm].q
+      const release = j - Math.round(step.hold * fps)
+      const fold = smoothstep(j, -30, -14) * (1 - smoothstep(release, 5, 28))
+      const extend = smoothstep(j, -11, -1) * (1 - smoothstep(release, 2, 19))
       const flex = y.angleTo(y.clone().applyQuaternion(fore)) / deg
       const tuck = smoothstep(flex, 89, 141) * smoothstep(j, -27, -16) * (1 - smoothstep(j, -6, 0))
-      row[upper].q.premultiply(hinge((s < 0 ? 23 : 27) * tuck))
+      // Counter the upper arm roll at the fabric seam. The two sleeve
+      // sections can now fold without winding the blue band around the arm.
+      const delta = roll(armRoll(s, j, release, flex))
+        .multiply(hinge(24 * tuck))
+        .multiply(roll(s * (40 + 25 * extend)))
+      row[upper].q.slerp(delta, fold)
+      row[inner].q.slerp(roll(s * (22 - 12 * extend)), fold)
       row[upper].p.y += (0.003 * tuck) / queenScale
-      row[upper].p.z += ((s < 0 ? 0.013 : 0.017) * tuck) / queenScale
+      row[upper].p.z += ((s < 0 ? 0.018 : 0.019) * tuck) / queenScale
       row[inner].p.add(
-        v(0, 0, (0.008 * tuck) / queenScale)
+        v(0, 0, (0.011 * tuck) / queenScale)
           .applyQuaternion(hinge(flex))
           .applyQuaternion(fore.clone().invert()),
       )
+      // Swing the free sleeve clear of the ribs on the second punch.
+      if (side === 'Left') {
+        const other = b.RightSleeve1
+        const direction = z
+          .clone()
+          .applyQuaternion(b.Spine2.getWorldQuaternion(q()))
+          .applyQuaternion(other.parent.getWorldQuaternion(q()).invert())
+        const open = smoothstep(j, -23, -11) * (1 - smoothstep(j, 2, 14))
+        row[bones.indexOf(other)].q.premultiply(q().setFromAxisAngle(direction, -open * 23 * deg))
+      }
       // Let the short front locks skim the inside of the shoulder.
       // Only the right side has the bow next to the ear.
       const turn = fringe(j)[0]
