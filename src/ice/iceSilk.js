@@ -24,7 +24,7 @@ export function iceSilk(ctx) {
   geom.setAttribute('silk', uv)
   geom.setIndex(index)
   const mat = new T.ShaderMaterial({
-    uniforms: { ...ctx.u, depthMap: pipe.depth, size: pipe.size },
+    uniforms: { ...ctx.u, depthMap: pipe.depth, size: pipe.size, face: { value: ctx.boss.face } },
     transparent: true,
     depthWrite: false,
     side: T.DoubleSide,
@@ -37,7 +37,7 @@ export function iceSilk(ctx) {
       }`,
     fragmentShader: `
     uniform sampler2D depthMap,frost; uniform vec2 size;
-    uniform float play; uniform vec3 player;
+    uniform float play; uniform vec3 player,face;
     varying vec4 thread; varying vec3 vertex;
     void main(){
       float z=1./max(.00001,gl_FragCoord.w);
@@ -87,6 +87,10 @@ export function iceSilk(ctx) {
       vec3 ray=normalize(vertex-cameraPosition+vec3(1.e-5));
       vec3 d=player-cameraPosition;
       alpha*=.15+.85*smoothstep(.34,1.13,length(d-ray*dot(ray,d)));
+      if(thread.w>=10. && thread.w<13.){
+        vec3 head=face-cameraPosition;
+        alpha*=.08+.92*smoothstep(.135,.37,length(head-ray*dot(ray,head)));
+      }
       gl_FragColor=vec4(min(c,vec3(4.)),min(1.,alpha));
     }`,
   })
@@ -164,7 +168,57 @@ export function iceSilk(ctx) {
       spark(X, h, Z, w * 3.46, 1, 0.03, 0.61, l)
     }
   }
-  function whirl(a, t, from, to, life, scale, vertical) {
+  // The frost starts on a fingertip or the kicking toe. Read the same
+  // time-sampled bone positions on a seek as during continuous playback.
+  function trace(a, j, life) {
+    const take = ctx.boss.frost
+    if (!take || life < 0.001 || count >= limit) return
+    const src = take.paths[j],
+      stride = j === 2 ? 0.32 : 0.43
+    let lastX = 0,
+      lastY = 0,
+      lastZ = 0
+    for (let i = 0; i <= N; i++) {
+      const u = i / N,
+        f = Math.max(0, (a.t - take.start - stride * u) * take.fps)
+      const k = Math.floor(f),
+        mix = f - k,
+        o = k * 3
+      const x = 0.001 * (src[o] + mix * (src[o + 3] - src[o]))
+      const y = 0.001 * (src[o + 1] + mix * (src[o + 4] - src[o + 1]))
+      const z = 0.001 * (src[o + 2] + mix * (src[o + 5] - src[o + 2]))
+      const X = a.x + x * a.c + z * a.s,
+        Z = a.z - x * a.s + z * a.c
+      const speed = i ? s(0.12, 2.83, (Math.hypot(X - lastX, y - lastY, Z - lastZ) * N) / stride) : 1
+      const drift = u * u
+      const w = (j === 2 ? 0.16 : 0.084) * (0.21 + 0.79 * speed) * sin(PI * (0.08 + 0.92 * u))
+      const roll = 2.8 * u + 1.65 * j + a.t * 1.7
+      const alpha = life * (1 - drift) * (0.17 + 0.83 * speed)
+      point(
+        i,
+        u,
+        X + 0.13 * drift * sin(roll),
+        y + drift * 0.29,
+        Z - 0.18 * drift,
+        w * cos(roll),
+        w * 0.89,
+        w * sin(roll),
+        alpha,
+        10 + j,
+      )
+      if (i % 7 === 0 && speed > 0.28) {
+        const r = noise[909 + i + j]
+        spark(X, y + u * r * 0.23, Z, 0.047 + 0.12 * r, 1, 0.04, alpha * 0.72, roll)
+        if (i && j === 2)
+          gem(X, y + 0.13 * drift, Z, w * 0.18, w * 0.48, w * 0.12, roll, u * 7, a.t, 0xb4faff)
+      }
+      lastX = X
+      lastY = y
+      lastZ = Z
+    }
+    count++
+  }
+  function whirl(a, t, from, to, life, scale) {
     if (life < 0.001) return
     for (let j = 0; j < 3; j++) {
       for (let i = 0; i <= N; i++) {
@@ -175,19 +229,14 @@ export function iceSilk(ctx) {
         const radius = (0.32 + head * 0.31 + u * 0.71) * scale * (1 + 0.14 * sin(5 * u + 3 * t + j))
         const x = radius * cos(phase),
           y = radius * sin(phase)
-        const z = vertical ? -0.76 + x * 0.21 + 0.89 * sin(2 * phase) + 1.38 * (u - 0.5) : y
-        const Y =
-          a.height(t) +
-          1.14 +
-          (vertical
-            ? y + scale * 0.22 * sin(4 * u + t + j)
-            : 0.31 * sin(phase * 2 + 0.7) + 1.78 * (u - 0.5) + 0.26 * sin(j * 7 + t))
+        const z = -0.76 + x * 0.21 + 0.89 * sin(2 * phase) + 1.38 * (u - 0.5)
+        const Y = a.height(t) + 1.14 + y + scale * 0.22 * sin(4 * u + t + j)
         const X = a.x + (a.side(t) + x) * a.c + (a.front(t) + z) * a.s
         const Z = a.z - (a.side(t) + x) * a.s + (a.front(t) + z) * a.c
         const w = (0.043 + 0.22 * scale) * h * h * (1.39 - u) * (0.81 + 0.24 * sin(7 * u + 4 * t + j))
         const twist = 1.09 * sin(6.23 * u - 5.13 * t + j)
-        const lateral = w * (vertical ? cos(phase) : sin(twist))
-        const depth = w * (vertical ? 0.74 * sin(twist) : cos(twist))
+        const lateral = w * cos(phase)
+        const depth = w * 0.74 * sin(twist)
         point(
           i,
           u,
@@ -195,7 +244,7 @@ export function iceSilk(ctx) {
           Y,
           Z,
           lateral * a.c + depth * a.s,
-          w * (vertical ? sin(phase) : 0.82),
+          w * sin(phase),
           -lateral * a.s + depth * a.c,
           h ** 0.5 * life,
           j,
@@ -412,6 +461,7 @@ export function iceSilk(ctx) {
     wake,
     cut,
     whirl,
+    trace,
     beam,
     reset() {
       count = 0

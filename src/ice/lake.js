@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { rng, TAU } from '../mesh'
+import { palaceSteps, solsticeSteps } from './polar'
 import { rim } from '../rift/duel'
 const { sin, cos, pow } = Math
 // One tile of periodic, cellular pressure cracks. Red measures the distance to a
@@ -77,13 +78,14 @@ const vertexShader = `varying vec3 wp,local;void main(){
  vec4 p=modelMatrix*vec4(position,1.);
  wp=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;
 }`
-export function lake(scene, touch) {
+export function lake(scene, touch, boss) {
   const root = new T.Group()
   root.name = 'Mirror Sea'
   scene.add(root)
   const u = {
     hour: { value: 0 },
     heel: { value: new T.Vector4() },
+    sole: { value: new T.Vector4() },
     polar: { value: new T.Vector4() },
     night: { value: 0 },
     flare: { value: 0 },
@@ -300,7 +302,7 @@ export function lake(scene, touch) {
  uniform vec2 origin;
  uniform float mode;
  uniform vec4 cuts[3],faults[3];
- uniform vec4 heel;
+ uniform vec4 heel,sole;
  uniform vec3 faultAge;
  uniform vec4 imprint[3],imprintCut[3];
 
@@ -465,6 +467,15 @@ export function lake(scene, touch) {
     }
  }
  if(mode==6. && r<=13.5) {
+   // Contact shadow under the boot, including the rising heel of a turn.
+   if(sole.x<30.){
+     vec2 d=p-sole.xy, axis=sole.zw-sole.xy;
+     float k=clamp(dot(axis,d)/max(.00001,dot(axis,axis)),0.,1.);
+     vec2 delta=d-k*axis;
+     float r2=dot(delta,delta);
+     c*=1.-.69*exp(-r2*73.)-.2*exp(-r2*11.);
+     c+=vec3(.08,.28,.49)*exp(-abs(r2-.028)*96.)*(.13+grain.b*.23);
+   }
    // A heel plants a star crack at a fixed location. First the major
    // faults race ahead, then the fine branches freeze in the open gaps.
    if(heel.w>.001){
@@ -666,6 +677,18 @@ export function lake(scene, touch) {
     for (const b of u.bounds.value) b.z = 0
     const a = f.cast
     u.heel.value.w = 0
+    u.sole.value.x = 50
+    if (a?.hardOnly && !cutaway) {
+      const steps = a.id === 'palace' ? palaceSteps : solsticeSteps
+      for (const step of steps) {
+        if (a.t < step[1] || a.t > step[2]) continue
+        const foot = step[0] === 'Left' ? boss.toe : boss.rightToe
+        const tip = foot.matrixWorld.elements,
+          ankle = foot.parent.matrixWorld.elements
+        u.sole.value.set(f.ox + tip[12], f.oz + tip[14], f.ox + ankle[12], f.oz + ankle[14])
+        break
+      }
+    }
     if (a?.id === 'palace' && !cutaway) {
       const at = a.t < 7.78 ? 1.93 : a.t < 13.96 ? 7.78 : 13.96
       if (a.t >= at && a.t < at + 1.24)

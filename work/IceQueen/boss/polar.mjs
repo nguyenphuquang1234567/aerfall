@@ -9,15 +9,8 @@ import { pose } from './phrase.mjs'
 import * as poses from './polarPose.mjs'
 import { drape } from './drape.mjs'
 import { addClip, polishPose } from './bake.mjs'
-import {
-  hardIce,
-  solsticeSteps,
-  palaceSteps,
-  mirrorSteps,
-  mirrorYaw,
-  mirrorX,
-  mirrorZ,
-} from '../../../src/ice/polar.js'
+import { hardIce, mirrorSteps } from '../../../src/ice/polar.js'
+import { fitContacts } from './plants.mjs'
 import { queenScale } from '../../../src/ice/ascent.js'
 
 globalThis.self = globalThis
@@ -39,12 +32,8 @@ const tracks = idle.tracks.map((tr) => {
   const [node, p] = tr.name.split('.')
   return [scene.getObjectByName(node)[p], tr.createInterpolant()]
 })
-const shoes = []
-const skin = body.geometry.attributes.skinIndex
-for (let i = 0; i < skin.count; i++) if (/(Foot|ToeBase)$/.test(bones[skin.getX(i)].name)) shoes.push(i)
 const fps = 60,
   polish = polishPose.bind(null, bones)
-const v = new T.Vector3()
 for (const [id, move] of Object.entries(hardIce)) {
   const { side: traverse, front: advance, height: elevation } = move
   const frames = []
@@ -83,107 +72,42 @@ for (const [id, move] of Object.entries(hardIce)) {
     }
   }
   polish(frames, 1.45, limbs, 0, true)
-  // Travel is relative to the boss. Fit the pelvis in world space, then
-  // rotate its offset back into the parent frame to keep all limbs rigid.
-  const pivot = bones.indexOf(b.Root),
-    hip = bones.indexOf(b.Hips)
-  const landings = id === 'solstice' ? solsticeSteps : palaceSteps
-  function position(i) {
+  const interpolated = new T.Vector3(),
+    rotation = new T.Quaternion()
+  function position(i, u = 0, weight = 1) {
+    const t = (i + u) / fps
+    if (weight < 1) for (const [prop, curve] of tracks) prop.fromArray(curve.evaluate(t % idle.duration))
     for (const [j, bone] of bones.entries()) {
-      bone.position.copy(frames[i][j].p)
-      bone.quaternion.copy(frames[i][j].q)
+      const current = frames[i][j]
+      interpolated.copy(current.p)
+      rotation.copy(current.q)
+      if (u) {
+        interpolated.lerp(frames[i + 1][j].p, u)
+        rotation.slerp(frames[i + 1][j].q, u)
+      }
+      if (weight < 1) {
+        bone.position.lerp(interpolated, weight)
+        bone.quaternion.slerp(rotation, weight)
+      } else {
+        bone.position.copy(interpolated)
+        bone.quaternion.copy(rotation)
+      }
     }
-    scene.position.set(traverse(i / fps), 0, advance(i / fps))
+    scene.position.set(traverse(t), 0, advance(t))
     scene.updateMatrixWorld(true)
   }
-  const plants = landings.map(([side, start, end, at]) => {
-    position(Math.round(fps * at))
-    const joint = b[side + 'ToeBase']
-    return {
-      start,
-      end,
-      joint,
-      sole: shoes.filter((j) => bones[skin.getX(j)].name.includes(side)),
-      anchor: joint.getWorldPosition(new T.Vector3()),
-    }
-  })
-  for (const [i, row] of frames.entries()) {
-    const t = i / fps
-    const height = elevation(t)
-    if (height > 0.82) continue
-    position(i)
-    let low = Infinity
-    for (const j of shoes)
-      low = Math.min(low, body.getVertexPosition(j, v).applyMatrix4(body.matrixWorld).y)
-    for (const { start, end, sole } of plants) {
-      if (t < start || t > end) continue
-      // The other boot can touch down too early and lift the planted leg.
-      // Check the actual skin, independently of the horizontal toe lock.
-      let support = Infinity
-      for (const j of sole)
-        support = Math.min(support, body.getVertexPosition(j, v).applyMatrix4(body.matrixWorld).y)
-      if (support - low > 0.001)
-        throw Error('Sole lost contact at ' + t + ' s by ' + (support - low) + ' m')
-    }
-    const correction = new T.Vector3()
-    for (const { start, end, joint, anchor } of plants) {
-      const span = 0.21
-      const w = 1 - T.MathUtils.smoothstep(Math.max(0, start - t, t - end), 0, span)
-      if (w) correction.addScaledVector(joint.getWorldPosition(v).sub(anchor), -w)
-    }
-    correction.y = (height - low) * (1 - T.MathUtils.smoothstep(height, 0.17, 0.82))
-    row[hip].p.add(correction.applyQuaternion(row[pivot].q.clone().invert()).divideScalar(queenScale))
-  }
-  // Anchor the leading knuckles or boot to the tilted pane during
-  // compression. Move the pelvis in the root frame, never stretch a limb.
-  if (id === 'palace') {
-    const pelvis = frames.map((_, i) => {
-      position(i)
-      return b.Hips.getWorldPosition(new T.Vector3())
-    })
-    function offset(i, delta) {
-      const row = frames[i]
-      row[hip].p.add(
-        delta.clone().applyQuaternion(row[pivot].q.clone().invert()).divideScalar(queenScale),
-      )
-      pelvis[i].add(delta)
-    }
-    // Match entry and exit velocity in world space. Blending a pinned
-    // joint into an already-fast crossing used to double the takeoff speed.
-    function bridge(from, to) {
-      const n = to - from
-      const v0 = pelvis[from]
-        .clone()
-        .sub(pelvis[from - 1])
-        .multiplyScalar(n)
-      const v1 = pelvis[to + 1].clone().sub(pelvis[to]).multiplyScalar(n)
-      for (let i = from + 1; i < to; i++) {
-        const u = (i - from) / n
-        const target = pelvis[from].clone().lerp(pelvis[to], u * u * (3 - 2 * u))
-        target.addScaledVector(v0, u * (1 - u) ** 2).addScaledVector(v1, -u * u * (1 - u))
-        offset(i, target.sub(pelvis[i]))
+  const pin = fitContacts({ id, move, fps, bones, b, body, frames, position, maxTurn })
+  const gust = (t) => {
+    let pressure = Math.max(
+      ...move.beats.map((at, i) => move.forces[i] * Math.exp(-(((at - t) * 5) ** 2))),
+    )
+    if (id === 'palace')
+      for (const step of mirrorSteps) {
+        const delay = t - step.at - step.hold
+        if (delay > 0) pressure = Math.max(pressure, 1.24 * Math.exp(-((delay - 0.06) ** 2) * 106))
       }
-    }
-    for (const m of mirrorSteps) {
-      const pt = new T.Vector3(m.side * mirrorX, m.height, mirrorZ)
-      const normal = new T.Vector3(-m.side * Math.sin(mirrorYaw), 0, Math.cos(mirrorYaw))
-      pt.addScaledVector(normal, m.joint.endsWith('ToeBase') ? 0.09 : 0.068)
-      const arrival = Math.floor(m.at * fps) - 1,
-        release = Math.ceil((m.at + m.hold) * fps)
-      for (let i = arrival; i <= release; i++) {
-        position(i)
-        offset(i, pt.clone().sub(b[m.joint].getWorldPosition(v)))
-      }
-      bridge(arrival - 17, arrival)
-      bridge(release, release + 18)
-    }
-    bridge(116, 136)
-    bridge(445, 466)
-    bridge(498, 517)
-    bridge(817, 837)
+    return pressure
   }
-  const gust = (t) =>
-    Math.max(...move.beats.map((at, i) => move.forces[i] * Math.exp(-(((at - t) * 5) ** 2))))
   drape({
     b,
     bones,
@@ -199,6 +123,24 @@ for (const [id, move] of Object.entries(hardIce)) {
   })
   rollSleeves(bones, frames)
   const clip = addClip(doc, id, frames, bones, fps)
+  pin(doc, clip)
+  // Socket history belongs to this take. Keep paths in millimetres in
+  // the cast frame so a skipped frame, pause or seek draws the same silk.
+  if (id === 'solstice') {
+    const start = 1.8,
+      end = 5.8,
+      paths = [[], [], []]
+    const joints = [b.RightHandIndex3, b.LeftHandIndex3, b.LeftToeBase]
+    const socket = new T.Vector3()
+    for (let i = start * fps; i <= end * fps; i++) {
+      position(i)
+      for (const [k, joint] of joints.entries()) {
+        joint.getWorldPosition(socket).multiplyScalar(1000).round()
+        paths[k].push(socket.x, socket.y, socket.z)
+      }
+    }
+    clip.setExtras({ frost: { start, fps, paths } })
+  }
   console.log(id, frames.length, clip.listChannels().length)
 }
 await new NodeIO().write('public/assets/ice-polar.glb', doc)

@@ -607,6 +607,28 @@ test('Every kit can read and walk out of both Hard attacks at 30, 60 and 120 Hz'
         assert.equal(cues.length, 1 + a.sounds.length + a.beats.length)
       }
 })
+test('Skyweaver can return to all four Palace diamonds with a 350 ms reaction delay', () => {
+  const g = winter('skyweaver')
+  g.z = 9
+  const f = g.field
+  f.resolve(g)
+  f.conduct(g, 'palace')
+  const a = f.cast
+  assert.ok(a.beats.every((at, i) => at - a.tells[i] >= 0.979))
+  let steer = { x: 0, z: 0, stop: 0 }
+  for (let i = 0; i <= 60 * a.length + 2 && f.cast; i++) {
+    // Maintain the old input during the delay, including on a reversal.
+    const mark = a.spots.at(-1)
+    if (mark && a.t >= mark.start + 0.35) steer = evade(g)
+    const { x, z, stop } = steer,
+      d = Math.hypot(x, z)
+    g.tick(1 / 60, d > stop ? x / d : 0, d > stop ? z / d : 0)
+    assert.equal(f.life, vitality, 'Palace beat ' + a.fired)
+  }
+  assert.equal(a.fired, 9)
+  assert.equal(f.cast, null)
+})
+
 test('Each blue refuge reuses a locked mark. Only the interior of the rotated diamond is safe', () => {
   for (const id of ['palace', 'solstice']) {
     const g = winter(),
@@ -618,7 +640,7 @@ test('Each blue refuge reuses a locked mark. Only the interior of the rotated di
     assert.equal(spots.length, id === 'palace' ? 4 : 2)
     assert.deepEqual(
       spots.map((m) => Math.round(1000 * m.w)),
-      id === 'palace' ? [2205, 2075, 1945, 1815] : [2030, 1880],
+      id === 'palace' ? [2750, 2650, 2550, 2450] : [2030, 1880],
     )
     for (const m of spots) {
       assert.ok(Math.abs(m.h - m.w * 1.16) < 1e-8)

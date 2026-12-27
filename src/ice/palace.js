@@ -19,9 +19,9 @@ function pane(small) {
       const y = t * 2 - 1,
         x = 2 * u - 1
       return [
-        x * half(y),
+        x * half(y) + 0.029 * sin(141 * u - 89 * t) * (1 - x * x) * (1 - y * y),
         y + 0.024 * sin(53 * u + 93 * t) * (1 - x * x) * (1 - y * y),
-        0.011 * (1 - x * x),
+        0,
       ]
     },
     0,
@@ -108,8 +108,32 @@ function pane(small) {
   g.setAttribute('shard', new T.BufferAttribute(shard, 4))
   return g
 }
+// Both shader stages use the same contact in pane space. The boot
+// stays on the flat patch while the surrounding glass flexes backwards.
+const paneStrike = (step) => `vec3(${step.at},${step.height},${step.hold})`
+const contact = `
+  vec3 strike = albedo.z>=3.
+    ? (play<${(mirrorSteps[1].at + mirrorSteps[3].at) / 2} ? ${paneStrike(mirrorSteps[1])} : ${paneStrike(mirrorSteps[3])})
+    : (play<${(mirrorSteps[0].at + mirrorSteps[2].at) / 2} ? ${paneStrike(mirrorSteps[0])} : ${paneStrike(mirrorSteps[2])});
+  float age=albedo.z>1.5 ? play-strike.x : -1.;
+  float seed=fract(albedo.z);
+  float kick=step(.2,strike.z);
+  vec2 fault=model.xy-vec2(0.,(strike.y-3.83)/(2.94+.41*seed));
+`
 const fracture = `
   albedo=instanceColor;
+  ${contact}
+  if(age>0. && age<.82 && kick>.5){
+    float radius=length(fault);
+    float edge=smoothstep(.085,.42,radius);
+    float load=max(0.,age-.093*radius);
+    float bend=smoothstep(0.,.046,load)*(1.-smoothstep(.054,.21,load));
+    float recoil=load-strike.z;
+    float lift=smoothstep(-.04,.04,recoil)*(1.-smoothstep(.04,.31,recoil));
+    float fleck=smoothstep(.0,.05,recoil)*(1.-smoothstep(.071,.29,recoil))*(shard.z-.5);
+    p.z+=edge*(-.073*bend+.034*lift+.089*fleck);
+    p.xy+=edge*(.042*bend-.013*lift+.09*fleck)*fault;
+  }
   float crack=albedo.y;
   if(crack>.001){
     float phase=clamp((crack-.15*shard.z)*1.18,0.,1.);
@@ -126,9 +150,7 @@ const fracture = `
 const lookingGlass = `
   if(band.y>.97)discard;
   float burst=albedo.y;
-  float age=-1.;
-  if(albedo.z>1.5)age=play-(albedo.z>2.5?(play<5.24?3.96:6.36):(play<4.06?2.99:5.24));
-  float seed=fract(albedo.z);
+  ${contact}
   float face=albedo.x;
   vec2 q=model.xy;
   vec4 mist=texture2D(frost,q*.19+vec2(.01*play,seed));
@@ -154,18 +176,21 @@ const lookingGlass = `
     c*=vec3(.31,.41,.54);
     // The pane takes a star-shaped pressure fracture where she turns.
     // Short radial cuts split into facets; the next pass erases them.
-    if(age>-.073 && age<1.03){
-      float edgeAge=age+.073-r*.39;
-      vec2 crackUV=q;
-      float origin=albedo.z>2.5?(play<5.24?${mirrorSteps[1].height}:${mirrorSteps[3].height}):(play<4.06?${mirrorSteps[0].height}:${mirrorSteps[2].height});
-      crackUV.y-=(origin-3.83)/(2.94+.41*seed);
-      float spread=length(crackUV);
-      edgeAge=age+.022-spread*.36;
-      float phase=atan(crackUV.x,crackUV.y+.00001)*2.39+.14*mist.b+.033*cos(46.*spread);
+    if(age>=0. && age<1.03){
+      float spread=length(fault);
+      float edgeAge=age-spread*mix(.32,.14,kick);
+      float phase=atan(fault.x,fault.y+.00001)*2.39+.14*mist.b+.033*cos(46.*spread);
       float limb=abs(fract(phase)-.5)*spread;
       float scar=min(limb,.018+abs(fract(21.*spread-9.1*limb)-.5)*.16);
       float vein=exp(-136.*scar)+.66*exp(-abs(limb-.081*abs(fract(9.7*spread)-.5))*267.);
-      c+=vec3(.39,.97,1.52)*smoothstep(.0,.06,edgeAge)*(1.-smoothstep(.34,.96,age))*(vein+ice*.67+.62*exp(-abs(edgeAge)*47.));
+      float loaded=smoothstep(.0,.026,edgeAge)*(1.-smoothstep(.41,.96,age));
+      float heat=exp(-abs(edgeAge-.018)*39.);
+      float peel=kick*exp(-abs(edgeAge-strike.z)*23.);
+      // Alternating dark and silver facets retain a sharp fracture in bloom.
+      float wedge=step(.5,fract(phase))*smoothstep(.0,.05,spread);
+      c*=1.-kick*loaded*(.23+.49*wedge);
+      c+=vec3(.39,.97,1.52)*loaded*(vein*(1.+kick*.52)+ice*.67+.46*heat);
+      c+=vec3(.83,1.29,1.97)*kick*(heat+peel)*(.11+.87*vein+.33*wedge)*exp(-spread*1.23);
     }
     // Splayed leaves of frost grow inward from both carved edges.
     float rim=abs(q.x)/(.43*sqrt(max(.0001,1.-pow(max(.0001,abs(q.y)),8.)))*(1.-.21*q.y*q.y)+.001);
@@ -205,7 +230,7 @@ export function palace(ctx) {
   const mat = enamel(
     ctx,
     { queenMap: { value: target.texture } },
-    'attribute vec4 shard;',
+    'attribute vec4 shard; uniform float play;',
     fracture,
     lookingGlass,
   )
@@ -309,18 +334,58 @@ export function palace(ctx) {
       const Z = a.z - step.side * mirrorX * a.s + mirrorZ * a.c
       const Y = step.height
       const dir = a.yaw - step.side * mirrorYaw
-      const pulse = gate(age, -0.115, 0.009, 0.051, 0.22)
-      spark(X, Y, Z, 1.05, 1, 0.034, pulse * 0.63, dir + age)
+      const kick = step.joint.endsWith('ToeBase')
+      const release = age - step.hold
+      const pulse = gate(age, -0.062, 0.009, 0.053, 0.18)
+      spark(X, Y, Z, kick ? 1.63 : 1.05, 1, 0.034, pulse * (kick ? 0.91 : 0.63), dir + age)
       if (age < 0) continue
-      // Crystal needles peel out on the rebound. Their forward velocity
-      // follows the pane normal and the gathering air fans out behind them.
+      if (kick) {
+        const force = n === 2 ? 1 : 0.84
+        const echo = gate(release, -0.036, 0.016, 0.055, 0.17)
+        if (age < 0.22 && !pipe.reduced)
+          pipe.focusImpact(X - f.ox, Y, Z - f.oz, age, force * Math.exp(-age * 9), false)
+        spark(X, Y, Z, 2.04, 3, 0.05, (pulse + 0.82 * echo) * force, 0)
+        spark(X, Y, Z, 1.7, 0, 0.04, gate(age, 0, 0.084, 0.13, 0.39) * 0.36, dir)
+        // Blow chips sideways on contact. On extension, the large
+        // wedges peel away and trail behind the foot along the normal.
+        for (let k = 0; k < 49 * budget; k++) {
+          const j = 1349 + 6 * k
+          const launch = k % 3 === 0
+          const u = (launch ? release : age) - noise[j] * 0.024
+          if (u <= 0 || u > 0.53) continue
+          const a = k * 2.4 + n + 0.4 * noise[j + 2]
+          const d =
+            (launch ? 0.46 : 0.08) + u * (launch ? 2 : 6.1) * (noise[j + 1] + 0.65) * (1 - u * 0.9)
+          const off = cos(a) * d
+          const depth = 0.09 + (launch ? 11.7 : 2.35) * u * (1.1 - noise[j + 3] * 0.42) * (1 - u * 0.86)
+          const x = X + depth * sin(dir) + off * cos(dir)
+          const y = Y + sin(a) * d + u * (1.33 - 7.3 * u)
+          const z = Z + depth * cos(dir) - off * sin(dir)
+          const life = gate(u, 0, 0.028, 0.087, 0.48)
+          const w = life * (launch ? 0.109 : 0.062) * (0.44 + noise[j + 4])
+          ctx.gem(
+            x,
+            y,
+            z,
+            w,
+            w * (launch ? 2.9 : 2.18),
+            w * 0.33,
+            launch ? 1.49 + u * 5.1 : u * 4,
+            dir,
+            a - 1.57 + u * 2.7,
+            k % 3 ? 0x86cfff : 0xceeaff,
+          )
+          if (k % 4 === 0) spark(x, y, z, 0.42 + u * 0.6, 0, 0.02, life * 0.32, a)
+        }
+      }
+      // Smaller needles travel with the return stroke.
       for (let k = 0; k < 58 * budget; k++) {
         const j = 503 + 6 * k + 357 * n
-        const u = age - 0.062 * noise[j + 1]
+        const u = (kick ? release : age) - 0.062 * noise[j + 1]
         const life = gate(u, 0, 0.05, 0.17, 0.68)
         if (life <= 0.001) continue
         const theta = dir + (noise[j] - 0.5) * 2.32
-        const r = u * (1.4 + noise[j + 2] * 6.98)
+        const r = u * (1.4 + noise[j + 2] * 6.98) * (kick ? 1.47 : 1)
         const x = X + r * sin(theta),
           z = Z + r * cos(theta),
           y = Y + u * (noise[j + 3] * 7.3 - 3.19 - 4.47 * u)

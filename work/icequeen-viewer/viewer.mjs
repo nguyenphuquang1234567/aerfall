@@ -78,7 +78,7 @@ const fill = new T.DirectionalLight('#b9d4ff', 0.6)
 fill.position.set(0, 1.5, -2.5)
 scene.add(fill)
 
-const grid = new T.GridHelper(12, 24, '#2f4566', '#182438')
+const grid = new T.GridHelper(20, 40, '#2f4566', '#182438')
 scene.add(grid)
 
 const loader = new GLTFLoader()
@@ -101,17 +101,13 @@ const CAM_PRESETS = {
   top: { pos: [0, 5.2, 1.4], tgt: [0, 1.0, 0] },
   close: { pos: [0.55, 1.88, 1.65], tgt: [0, 1.72, 0] },
 }
-let baseCamY = 1.65
-let baseTgtY = 1.0
-let lastRootY = 0
+const focus = new T.Vector3()
+const travel = new T.Vector3()
 function setCam(preset) {
   const p = CAM_PRESETS[preset]
   if (!p) return
-  lastRootY = actor ? actor.root.position.y : 0
-  baseCamY = p.pos[1]
-  baseTgtY = p.tgt[1]
-  camera.position.set(p.pos[0], p.pos[1] + lastRootY, p.pos[2])
-  controls.target.set(p.tgt[0], p.tgt[1] + lastRootY, p.tgt[2])
+  camera.position.fromArray(p.pos).add(focus)
+  controls.target.fromArray(p.tgt).add(focus)
   controls.update()
   document.querySelectorAll('#top button[data-cam]').forEach((b) =>
     b.classList.toggle('active', b.dataset.cam === preset),
@@ -211,12 +207,22 @@ function stepFrame(dt) {
     f.cast = castObj
   }
   actor.pose(f, { reverseAngle: false }, Math.max(dt, 1 / 120), active.castDef?.ultimate ? 0.35 : 0, active.castDef?.ultimate ? 0.45 : 0)
-  const dy = actor.root.position.y - lastRootY
-  if (Math.abs(dy) > 1e-4) {
-    camera.position.y += dy
-    controls.target.y += dy
-    lastRootY = actor.root.position.y
+  // The game moves the lake relative to the boss. In the viewer the
+  // grid is stationary, so restore that travel on the character instead.
+  const move = hardIce[active.id]
+  const pos = actor.root.position
+  if (move) {
+    pos.x += move.side(t)
+    pos.z += move.front(t)
+    actor.root.updateMatrixWorld(true)
   }
+  // Keep a little horizontal travel in a wide shot and preserve user pan.
+  const room = smooth(2.3, 4.5, controls.getDistance())
+  const follow = active.id === 'solstice' ? 1 - .34 * room : 1 - .066 * room
+  travel.set(pos.x * follow, pos.y, pos.z * follow).sub(focus)
+  camera.position.add(travel)
+  controls.target.add(travel)
+  focus.add(travel)
   const hitting = active.beats.some((bt) => Math.abs(t - bt) < 0.09)
   hitPill.textContent = hitting ? 'BEAT / HIT' : active.beats.length ? `${active.beats.length} hits` : 'POSE / LOOP'
   hitPill.classList.toggle('on', hitting)

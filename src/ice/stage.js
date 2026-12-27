@@ -8,7 +8,7 @@ import { elevation, release } from './ascent'
 const { sin, cos, max, min, exp } = Math
 export function iceLake(scene, assets, effects, pipe) {
   const boss = queen(scene, assets.icequeen, true, assets['ice-polar'].animations),
-    stage = lake(scene, pipe.touch)
+    stage = lake(scene, pipe.touch, boss)
   const fx = spectacle(stage, effects, pipe, boss)
   const old = new T.Vector3(),
     q = new T.Quaternion()

@@ -1,3 +1,4 @@
+import { mirrorSteps } from './polar'
 import { smooth as s } from '../combat'
 const { sin, cos, min, max, hypot } = Math
 // Only the pickup cuts to the queen. On returning control, hold the input
@@ -28,6 +29,12 @@ export function polarShot(shot, a, g, boss, cam, aspect) {
             0.25 * (s(-0.075, -0.014, elapsed) - s(-0.014, 0.026, elapsed)))
         break
       }
+    }
+  if (glass && !reduced)
+    for (const contact of mirrorSteps) {
+      if (!contact.joint.endsWith('ToeBase')) continue
+      const u = t - contact.at
+      if (u >= 0 && u < 0.2) kick += 0.37 * (s(0, 0.04, u) - s(0.04, 0.2, u))
     }
   const d = small ? max(reach, min(30, 15 / aspect)) : reach + 0.38 * kick
   const px = f.x * 0.61 + a.x * 0.39 - f.ox,
@@ -88,15 +95,18 @@ export function polarShot(shot, a, g, boss, cam, aspect) {
     } else {
       const arc = s(2.34, 4.19, t),
         stomp = s(5.05, 5.77, t)
-      const drift = 0.74 * (s(2.34, 2.69, t) - s(5.11, 5.69, t))
+      // The horizon holds through the supporting turn. Leave room above
+      // the lifted hands on the last jump and return control on the tell.
+      const drift = 0.88 * (s(2.34, 2.58, t) - s(5.16, 5.73, t))
+      const leap = s(4.81, 5.32, t) - s(5.44, 5.82, t)
       const lockX = -drift * a.side(t),
         lockZ = -drift * a.front(t)
       front(
         -0.64 + 0.99 * arc + lockX,
         1.35 - 0.74 * arc,
-        3.46 + 2.87 * arc - 2.16 * stomp + lockZ,
+        3.97 + 2.06 * arc - 1.57 * stomp + lockZ + 0.58 * leap,
         lockX,
-        1.29 - 0.18 * arc - 0.07 * stomp + 0.28 * a.height(t),
+        1.31 - 0.14 * arc - 0.036 * stomp + 0.41 * a.height(t) + 0.13 * leap,
         lockZ,
         39 + 3 * arc,
         enter,

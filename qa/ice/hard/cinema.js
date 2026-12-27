@@ -35,6 +35,11 @@ export function cinema() {
         if (t >= beat - 0.03 && t < beat + 0.27)
           hit = rise(beat - 0.02, beat + 0.035) - rise(beat + 0.035, beat + 0.26)
       }
+      if (a.id === 'palace') {
+        for (const at of [3.96, 5.24]) {
+          hit += 0.64 * (rise(at, at + 0.04) - rise(at + 0.04, at + 0.197))
+        }
+      }
       camera.translateZ(0.29 * hit)
       camera.fov = lens + 1.24 * hit
       camera.updateProjectionMatrix()
@@ -58,15 +63,30 @@ export function cinema() {
         const X = a.spots[0].x - f.ox,
           Z = a.spots[0].z - f.oz
         shot(X + 2.54, 2.13 + 0.64 * u, Z + 10.54, X - 2.11, 3.67 - 1.85 * u, Z - 0.81, 50, -0.054)
-      } else if (t < 4.54) {
-        const u = rise(3.68, 4.54)
-        shot(1.9 + 0.6 * u, h + 1.56, 3.67, 0.18, h + 1.32, 0, 39, 0.075)
-      } else if (t < 5.412) {
-        const u = rise(4.54, 5.412)
-        shot(-2.26 + 0.42 * u, h + 1.77, 3.43, -0.13, h + 1.19, 0, 41, -0.128)
+      } else if (t < 5.699) {
+        // Frame the transfer against the fixed glass instead of keeping
+        // her hip at screen centre through takeoff.
+        const right = t < 4.56,
+          side = right ? 1 : -1
+        const at = right ? 3.96 : 5.24
+        const lock = rise(at - 0.18, at - 0.07) - rise(at + 0.35, at + 0.54)
+        const dx = lock * 0.68 * (a.side(at) - a.side(t))
+        const dz = lock * 0.68 * (a.front(at) - a.front(t))
+        const y = h + lock * (a.height(at) - h) * 0.64
+        const approach = rise(at - 0.36, at + 0.17)
+        shot(
+          side * (2.29 - 0.38 * approach) + dx,
+          y + 1.5,
+          3.81 + dz,
+          side * 0.07 + dx,
+          y + 1.24,
+          dz,
+          40,
+          -side * 0.023,
+        )
       } else if (t < 6.07) {
         const m = a.spots.find((m) => m.i === 2)
-        const u = rise(5.412, 6.07),
+        const u = rise(5.699, 6.07),
           X = m.x - f.ox,
           Z = m.z - f.oz
         shot(X - 4.68, 1.34 + 2.96 * u, Z + 9.48, X, 3.89 - 2.54 * u, Z - 0.28, 54, 0.029)
@@ -107,28 +127,28 @@ export function cinema() {
       shot(
         -1.04 + 0.38 * u,
         0.81 + 0.42 * u,
-        4.32 - 0.62 * u,
+        4.4 - 0.22 * u,
         0,
-        1.17 + 0.29 * u + 0.44 * h,
+        1.22 + 0.11 * u + 0.44 * h,
         0,
         40,
         -0.031,
       )
     } else if (t >= 3.82 && t < 4.66) {
       const u = rise(3.82, 4.66)
-      shot(-0.57, 0.44 + 0.27 * u, 5.21 + 0.94 * u, 0, 0.89, 0, 39, 0.036)
+      shot(-0.57, 0.44 + 0.27 * u, 5.31 + 0.79 * u, 0, 1.17, 0, 39, 0.036)
     } else if (t >= 4.66 && t < 5.48) {
       const u = rise(4.66, 5.48)
-      shot(1.02 - 0.94 * u, h + 1.66, 2.29 + 0.42 * u, 0, h + 1.59, 0, 37)
+      shot(0.78 - 0.61 * u, h + 1.69, 2.99 + 0.24 * u, 0, h + 1.72, 0, 37)
     } else if (t >= 5.48 && t < 6.82) {
       const u = rise(5.48, 5.83),
         v = rise(6.13, 6.82)
       shot(
         0.54 - 0.74 * u,
         0.62 + 0.61 * u + 0.16 * v,
-        4.81 - 0.84 * u + 2.72 * v,
+        5.13 - 0.82 * u + 2.72 * v,
         0,
-        1.32 - 0.27 * u + 2.5 * v,
+        1.54 - 0.32 * u + 2.5 * v,
         0,
         39 + 10 * v,
       )

@@ -305,7 +305,8 @@ function arms(b, t, sign, torso, score) {
     }
   b[side + 'HandThumb1'].rotateY(sign * deg * (17 * curl - 9 * hand))
 }
-function feet(b, t, { legs, swapAt, skate }) {
+function feet(b, t, { legs, swapAt, skate, turnout }) {
+  const spread = turnout?.(t)
   const action = skate?.(t)
   const [tuck, load, bias] = legs(t)
   const swap = swapAt ? swapAt(t) : hold(5.125, 5.505, 8.81, 9.15, t)
@@ -331,16 +332,21 @@ function feet(b, t, { legs, swapAt, skate }) {
       fold += (kneeAngle - action[k] * deg - fold) * action[0]
       pitch += (action[k + 2] * deg - fold - pitch) * action[0]
     }
-    // The feet pass in depth while the knees stay close together.
+    // Open a working leg from the hip. Carry its knee and instep
+    // through the same swing so the foot never twists independently.
+    const arc = (spread?.[sign === 1 ? 0 : 1] || 0) * deg * sign
+    const lift = (dir) => (arc ? dir.applyAxisAngle(v(0, 0, 1), arc) : dir)
     aim(
       b[side + 'UpLeg'],
-      v(-sign * (0.013 + (0.044 + 0.007 * knee - 0.005 * load) * stance), -cos(flex), sin(flex)),
+      lift(v(-sign * (0.013 + (0.044 + 0.007 * knee - 0.005 * load) * stance), -cos(flex), sin(flex))),
     )
     aim(
       b[side + 'Leg'],
-      v(sign * (-0.029 + 0.052 * sin(PI * swap) ** 2 + 0.005 * knee) * stance, -cos(fold), -sin(fold)),
+      lift(
+        v(sign * (-0.029 + 0.052 * sin(PI * swap) ** 2 + 0.005 * knee) * stance, -cos(fold), -sin(fold)),
+      ),
     )
-    aim(b[side + 'Foot'], v(sign * 0.032, -cos(pitch), sin(pitch)))
+    aim(b[side + 'Foot'], lift(v(sign * 0.032, -cos(pitch), sin(pitch))))
   }
   const x = bias * 0.079,
     y = 0.056 - 0.119 * load - 0.027 * load * load
@@ -353,6 +359,7 @@ export function pose(b, t, score = rime) {
   const [heading, bank, lean, twist, tilt, aimYaw, aimPitch, aimRoll] = line(t)
   const shift = feet(b, t, score)
   const body = quat(0, 0, bank).multiply(quat(0, heading, 0))
+  if (score.recline) body.multiply(quat(-score.recline(t)[0], 0, 0))
   // Pivot the roll about the pelvic girdle. Project the weight over
   // the planted ankle before uncoiling into the next turn.
   const pivot = v(0, 1.34, 0)

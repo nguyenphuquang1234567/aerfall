@@ -141,8 +141,18 @@ export function solstice(ctx, kit, stream) {
         )
       }
     }
-    stream.whirl(a, t, 2.05, 5.39, gate(t, 2.05, 2.89, 4.71, 5.39), 1.78, false)
-    stream.whirl(a, t, 6.24, 9.22, gate(t, 6.24, 7.24, 8.61, 9.22), 2.43, true)
+    if (t > 2.1 && t < 5.78) {
+      stream.trace(
+        a,
+        0,
+        gate(t, 2.1, 2.48, 3.13, 3.47) +
+          gate(t, 3.52, 3.84, 4.17, 4.57) +
+          gate(t, 4.72, 5.07, 5.41, 5.73),
+      )
+      stream.trace(a, 1, gate(t, 2.57, 3.09, 3.54, 3.94) + gate(t, 4.33, 4.86, 5.33, 5.78))
+      stream.trace(a, 2, gate(t, 3.46, 3.77, 4.02, 4.48))
+    }
+    stream.whirl(a, t, 6.24, 9.22, gate(t, 6.24, 7.24, 8.61, 9.22), 2.43)
 
     const seal = gate(t, 8.92, 9.81, 12.95, 13.61)
     if (seal > 0) kit.flake(a.x - a.s, 9.06, a.z - a.c, a.yaw, 0.11 * sin(t), -1.35, 6.38, seal, 0.86)
@@ -154,8 +164,8 @@ export function solstice(ctx, kit, stream) {
         const u = t - age
         const life =
           gate(u, 2.49, 2.55, 2.64, 2.91) +
-          gate(u, 3.46, 3.51, 3.56, 3.72) +
-          gate(u, 4.48, 4.56, 4.69, 4.91)
+          gate(u, 3.57, 3.61, 3.67, 3.79) +
+          gate(u, 5.08, 5.15, 5.21, 5.42)
         const dx = a.side(u) + age * (noise[k + 1] - 0.5) * 1.83
         const dz = a.front(u) + age * (noise[k + 2] - 0.5) * 1.3
         const y = 0.054 + age * (1.31 + 2.31 * noise[k + 3]) - 8.3 * age * age

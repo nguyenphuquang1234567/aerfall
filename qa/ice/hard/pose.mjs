@@ -7,6 +7,7 @@ import {
   mirrorYaw,
   mirrorX,
   mirrorZ,
+  toeDepth,
 } from '../../../src/ice/polar.js'
 import { evade } from '../controller.js'
 import fs from 'node:fs'
@@ -15,7 +16,7 @@ const { b, p, errors } = await create(false, 1280, 720, url + '&difficulty=hard'
 try {
   await p.evaluate('window.evade=' + evade.toString())
   const result = await p.evaluate(
-    ({ palaceSteps, solsticeSteps, mirrorSteps, mirrorYaw, mirrorX, mirrorZ }) => {
+    ({ palaceSteps, solsticeSteps, mirrorSteps, mirrorYaw, mirrorX, mirrorZ, toeDepth }) => {
       const root = qa.scene.getObjectByName('Ice Queen')
       const list = []
       root.traverse((o) => {
@@ -41,6 +42,24 @@ try {
       const reference = list.map(length),
         before = list.map((o) => o.quaternion.clone())
       const report = { bones: list.length, contactsMM: {}, contactFrames: {}, plantedMM: [] }
+      // A pinned toe alone can hide a sliding heel. Check the ankle and the
+      // actual skinned sole as well as the weight shift into the wall.
+      const body = root.getObjectByName('Body')
+      const skin = body.geometry.attributes.skinIndex
+      const indices = { Left: [], Right: [] }
+      for (let i = 0; i < skin.count; i++) {
+        const name = body.skeleton.bones[skin.getX(i)].name
+        const part = name.match(/(Left|Right)(Foot|ToeBase)$/)
+        if (part) indices[part[1]].push(i)
+      }
+      const world = () => root.position.clone()
+      const vertex = world(),
+        hip = world(),
+        ankle = world(),
+        thigh = world(),
+        calf = world()
+      const contact = {}
+      report.pushes = {}
       const strips = []
       root.traverse((o) => {
         if (o.isBone && /^(Hair[0-6][1-5]|(Left|Right)(Drape1|Sleeve[1-4]))$/.test(o.name)) strips.push(o)
@@ -67,13 +86,17 @@ try {
           drift = 0
         const cloth = { count: strips.length, hair: 0, sleeve: 0, cuff: 0, world: 0, spread: -Infinity }
         const frames = a.length * 60
-        for (let i = 0; i < frames; i++) {
+        // Inspect the interpolated soles between baked keys. Keep the rotation
+        // limits and contact frame counts in their original 60 Hz units.
+        for (let sample = 0; sample < frames * 4; sample++) {
+          const i = sample / 4
+          const baked = sample % 4 === 0
           const { x, z, stop } = evade(g),
             d = Math.hypot(x, z)
           qa.input.read = () => (d > stop ? [x / d, z / d, false] : [0, 0, false])
-          frame(i ? 1 / 60 : 0, false)
+          frame(sample ? 1 / 240 : 0, false)
           if (!f.cast || f.life !== 18640) throw Error('Lost cast ' + id + ' ' + a.t)
-          if (i && i < frames - 1)
+          if (baked && i && i < frames - 1)
             strips.forEach((o, j) => {
               const angle = (o.quaternion.angleTo(local[j]) * 180) / Math.PI
               const key = o.name.includes('Drape')
@@ -98,9 +121,47 @@ try {
             })
           if (id === 'palace') {
             for (const m of mirrorSteps) {
-              if (a.t < m.at - 1 / 60 || a.t > m.at + m.hold) continue
-              report.contactFrames[m.joint] = (report.contactFrames[m.joint] || 0) + 1
-              const clearance = m.joint.endsWith('ToeBase') ? 0.09 : 0.068
+              if (a.t < m.at - (baked ? 1 / 60 : 0) || a.t > m.at + m.hold) continue
+              if (baked) report.contactFrames[m.joint] = (report.contactFrames[m.joint] || 0) + 1
+              if (m.joint.endsWith('ToeBase')) {
+                const side = m.side === 1 ? 'Left' : 'Right'
+                const foot = joint(side + 'Foot')
+                const pane = world().set(
+                  a.x + m.side * mirrorX * a.c + mirrorZ * a.s - f.ox,
+                  m.height,
+                  a.z - m.side * mirrorX * a.s + mirrorZ * a.c - f.oz,
+                )
+                const yaw = a.yaw - m.side * mirrorYaw
+                const normal = world().set(Math.sin(yaw), 0, Math.cos(yaw))
+                foot.getWorldPosition(ankle)
+                joint(side + 'UpLeg').getWorldPosition(thigh)
+                joint(side + 'Leg').getWorldPosition(calf)
+                thigh.sub(calf)
+                calf.sub(ankle)
+                const knee = (thigh.angleTo(calf) * 180) / Math.PI
+                ankle.sub(pane)
+                contact[side] ??= ankle.clone()
+                const depth = joint('Hips').getWorldPosition(hip).sub(pane).dot(normal)
+                const push = (report.pushes[side] ??= {
+                  ankleMM: 0,
+                  minGapMM: Infinity,
+                  maxGapMM: -Infinity,
+                  entry: depth,
+                  travel: 0,
+                  knee: 0,
+                })
+                push.travel = Math.max(push.travel, push.entry - depth)
+                push.knee = Math.max(push.knee, knee)
+                push.ankleMM = Math.max(push.ankleMM, ankle.distanceTo(contact[side]) * 1000)
+                let gap = Infinity
+                for (const j of indices[side]) {
+                  body.getVertexPosition(j, vertex).applyMatrix4(body.matrixWorld)
+                  gap = Math.min(gap, vertex.sub(pane).dot(normal))
+                }
+                push.minGapMM = Math.min(push.minGapMM, gap * 1000)
+                push.maxGapMM = Math.max(push.maxGapMM, gap * 1000)
+              }
+              const clearance = m.joint.endsWith('ToeBase') ? toeDepth : 0.068
               const side = m.side * (mirrorX - clearance * Math.sin(mirrorYaw))
               const front = mirrorZ + clearance * Math.cos(mirrorYaw)
               const point = joint(m.joint).matrixWorld.elements
@@ -127,6 +188,7 @@ try {
               1000 * Math.hypot(x - boots[j][0], z - boots[j][1]),
             )
           })
+          if (!baked) continue
           if (a.height(a.t) > 0.42) {
             feet = Math.min(feet, axis(left, right))
             knees = Math.min(knees, axis(L, R))
@@ -146,11 +208,16 @@ try {
       }
       return report
     },
-    { palaceSteps, solsticeSteps, mirrorSteps, mirrorYaw, mirrorX, mirrorZ },
+    { palaceSteps, solsticeSteps, mirrorSteps, mirrorYaw, mirrorX, mirrorZ, toeDepth },
   )
   console.log(result)
   assert.deepEqual(errors, [])
   assert.equal(result.bones, 14)
+  assert.equal(Object.keys(result.pushes).length, 2)
+  for (const p of Object.values(result.pushes)) {
+    assert.ok(p.ankleMM < 1 && p.minGapMM >= 0 && p.maxGapMM < 1)
+    assert.ok(p.travel > 0.15 && p.knee > 72)
+  }
   assert.equal(Object.keys(result.contactsMM).length, 4)
   for (const d of Object.values(result.contactsMM)) assert.ok(d < 5)
   assert.equal(result.plantedMM.length, solsticeSteps.length + palaceSteps.length)
