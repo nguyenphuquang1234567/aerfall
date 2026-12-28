@@ -1,7 +1,8 @@
 import { Vector3, Group } from 'three'
 import { smooth, clamp, lerp } from '../combat'
 import { volleyRelease } from './duel'
-import { batches, seals, wisps, glimmers, trails } from './witchfireArt'
+import { batches, seals, glimmers, trails } from './witchfireArt'
+import { ghostFire, palmLight, turbulence } from './witchfireVolume'
 import { explosions } from './witchfireImpact'
 
 const { sin, cos, exp, max } = Math
@@ -15,13 +16,15 @@ export function witchfire(effects, draw, boss, pipe, small) {
   const group = new Group()
   group.name = 'Witchfire Volley'
   effects.add(group)
-  const u = { ...draw.uniforms, clockFire: { value: 0 } }
+  const gas = turbulence(small)
+  const u = { ...draw.uniforms, clockFire: { value: 0 }, gasField:{value:gas} }
   const pool = batches(group, u)
   const impact = explosions(pool.layer, small)
-  const seal = seals(pool.layer),
+  const seal = seals(pool.layer, small),
     wake = trails(pool.layer, small),
-    flame = wisps(pool.layer),
-    glow = glimmers(pool.layer)
+    flame = ghostFire(pool.layer, small),
+    light = palmLight(pool.layer, small),
+    mote = glimmers(pool.layer)
   const hands = ['RightHand', 'LeftHand'].map((key) => ({
     wrist: boss.bones[key],
     finger: boss.bones[key + 'Middle1'],
@@ -75,23 +78,9 @@ export function witchfire(effects, draw, boss, pipe, small) {
             open,
             0.06 + strike * 0.59,
             k,
-            t,
             a.yaw + k * (0.19 - 0.14 * press),
           )
-        glow(
-          x + 0.012 * S,
-          y,
-          z + 0.012 * C,
-          0.26 + 0.076 * strike,
-          charge * (0.42 + 0.47 * strike),
-          0,
-          0.28,
-          0,
-          0,
-          0,
-          0,
-          k * 0.16,
-        )
+        light(x,y,z,.235+.094*strike,charge*(.84+.31*strike),k,0,0)
       }
     }
     for (let i = 0; i < volleyRelease.length; i++) {
@@ -125,13 +114,12 @@ export function witchfire(effects, draw, boss, pipe, small) {
           const across = span * sign * (cos(phi) + 0.08)
           const up =
             span * (0.91 * sin(phi) - 0.1 + 0.078 * sin(id * 4.4 + 7 * t)) - 0.127 * press * (1 - fall)
-          const front = span * (0.19 + 0.25 * cos(id * 3.2 + 3 * t))
+          const front = span * (0.22 + 0.52 * cos(index * 2.84 + 1.7 * t + hand * 0.81))
           const x = h.at.x + across * C + front * S,
             y = h.at.y + up,
             z = h.at.z - across * S + front * C
           const r = 0.17 * (0.96 + 0.062 * sin(t * 11 + k)) * lit * (1 - 0.59 * fall)
           flame(x, y, z, r, lit, k, 0, fall, C * 0.21, 1, -S * 0.21)
-          glow(x, y, z, r * 1.58, lit * 0.185, 0, 0.03, 0)
           continue
         }
         if (!p) continue
@@ -164,13 +152,12 @@ export function witchfire(effects, draw, boss, pipe, small) {
             vz = z - Z - bz * (1 - 2 * v)
           if (age < 0) {
             flame(px, py, pz, r, 1, k, 1, speed, vx, vy, vz)
-            glow(px, py, pz, 2.37 * r, 0.42 + 0.09 * speed, 0, 0.116, 0)
           }
           // Let the trailing plasma catch the impact over seven frames.
           const tail = 1 - smooth(0, 0.118, age)
           wake(x, base.y, z, r * 0.87 * tail, v, bz, 0.235 * tail, bx, X, 0.09, Z, by)
         }
-        impact(n, p, X, Z, age, a.tells[i], hit, t, glow)
+        impact(n, p, X, Z, age, a.tells[i], hit, t)
         if (!j && age > -0.095 && age < 0.19 && !reduced)
           pipe.focusImpact(X, 0.21, Z, age, a.forces[i], true)
       }
@@ -187,20 +174,8 @@ export function witchfire(effects, draw, boss, pipe, small) {
         const d = size * (cos(theta) + 0.39) * k
         const ahead = 0.13 * sin(3 * theta) + 0.23 * u
         const brightness = sin(Math.PI * u) * charge
-        glow(
-          hand.x + d * C + ahead * S,
-          hand.y + size * sin(theta) + 0.15 * u,
-          hand.z - d * S + ahead * C,
-          j % 5 ? 0.024 : 0.047,
-          brightness * 0.81,
-          0.12,
-          0.76,
-          0,
-          0,
-          0,
-          0,
-          0.54 * k,
-        )
+        mote(hand.x+d*C+ahead*S,hand.y+size*sin(theta)+.15*u,hand.z-d*S+ahead*C,
+          j%5?.011:.021,brightness*.85,k,j*.82,0)
       }
     }
     if (!reduced && t > 1.35 && t < 1.61)
@@ -212,6 +187,7 @@ export function witchfire(effects, draw, boss, pipe, small) {
   evaluateAt.dispose = () => {
     effects.remove(group)
     pool.dispose()
+    gas.dispose()
   }
   return evaluateAt
 }
