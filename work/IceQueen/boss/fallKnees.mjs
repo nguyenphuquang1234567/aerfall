@@ -7,7 +7,7 @@ import { phrase } from './phrase.mjs'
 const { sin, cos, sqrt, PI } = Math
 const deg = PI / 180
 const v = (...xyz) => new Vector3(...xyz)
-const { smoothstep, lerp } = MathUtils
+const { smoothstep, lerp, clamp } = MathUtils
 const descent = phrase([
   // hip centre in the floor frame
   [0, 0, 1.026, 0.012],
@@ -32,18 +32,21 @@ const rocker = phrase([
   [2.19, -17],
   [2.34, 1],
   [2.48, 23],
-  [2.59, 53],
-  [chestDrop, 78],
-  [2.721, 80.6],
-  [2.83, 78.8],
-  [3.12, 80],
+  [2.59, 50],
+  [chestDrop, 74.5],
+  [2.721, 76.75],
+  [2.83, 75.3],
+  [3.12, 76.5],
 ])
 
 export function kneel(legs, b, { rot, delta, tip, align, point, world }) {
   const line = rot(0, -5)
-  const centre = v(0.008, 0.064, 0.472)
+  const centre = v(0.008, 0.0385, 0.472)
   const middle = b.LeftUpLeg.position.clone().lerp(b.RightUpLeg.position, 0.5)
-  const stance = 0.109
+  // Width to the centre of each kneecap, allowing for the thickness
+  // of the stockings when the thigh folds over the shin.
+  const across = v(1, 0, 0).applyQuaternion(line)
+  const stance = 0.05
   const span = b.LeftLeg.position.length()
   const weight = phrase([
     [1.21, 0],
@@ -79,37 +82,61 @@ export function kneel(legs, b, { rot, delta, tip, align, point, world }) {
         anchor = anchors[i]
       const lower = foot.position.length()
       const rollOver = smoothstep(t, end - (i ? 0.52 : 0.59), end + 0.044)
-      const release = smoothstep(t, 2.38, 2.83 + 0.04 * sign)
-      const flick = sin(PI * smoothstep(t, 2.51, 2.98 + 0.057 * sign))
+      // The trailing foot lifts later and higher. Roll both insteps
+      // towards the same side once the chest has taken the weight.
+      const release = smoothstep(t, 2.4, 2.85 + 0.07 * sign)
+      const settle = smoothstep(t, chestDrop - 0.065 + 0.024 * sign, 3.03 + 0.085 * sign)
+      const flick = sin(PI * smoothstep(t, chestDrop - 0.09 + 0.022 * sign, 2.97 + 0.078 * sign))
       const ankle = rot(
-        125 * rollOver - 8 * flick,
-        sign * (6 + 7 * rollOver),
-        sign * rollOver * (6 + 10 * release),
+        (120 - settle * (6.25 - sign * 2.75)) * rollOver - 5 * flick,
+        lerp(6 * sign, -5 + sign * (4 - 2.8 * settle) - 3 * settle, rollOver),
+        rollOver * (sign * (6 - 2 * settle) + 3 * release),
       )
+      ankle.premultiply(rot(0, 0, (25 - 4 * sign) * settle + 4 * flick))
       const up = v(0, -1, 0).applyQuaternion(ankle.clone().invert())
       let floor = 0
       for (const p of shoe) floor = Math.max(floor, p.dot(up))
       const rise = floor + 0.003 + flick * (0.046 + 0.021 * sign)
-      const spread = sign * (0.046 * rollOver + 0.042 * release)
-      const dz = sqrt(lower ** 2 - (rise - anchor.y) ** 2 - spread ** 2)
-      const heel = anchor.clone().add(v(spread, rise - anchor.y, -dz))
+      // Keep the initial support under each hip. Gather the heels on
+      // the turn over the toes, then let them trail the same oblique line.
+      const gather = smoothstep(t, end - 0.55, end)
+      const sweep = 0.023 + release * 0.029
+      const splay = 0.012 - 0.0035 * release
+      const heelX = sweep + sign * splay
+      const dz = sqrt(lower ** 2 - (rise - anchor.y) ** 2 - heelX ** 2)
+      const heel = anchor.clone().add(v(heelX, rise - anchor.y, -dz))
       // Until the transfer, solve the thigh and shin together from the
       // planted shoe. Once down, rotate the calf around the fixed knee.
       let knee = anchor
       if (t < end) {
+        // Keep the original standing footprint until the heel peels up.
+        const supportX = centre.x + sign * (0.109 * across.x - 0.025)
+        const supportZ = centre.z + sign * 0.109 * across.z - sqrt(lower ** 2 - (rise - 0.064) ** 2)
+        heel.x = lerp(supportX, heel.x, gather)
+        heel.z = lerp(supportZ, heel.z, gather)
         heel.z += (-0.028 + 0.014 * sign - 0.042 * sin(PI * rollOver)) * (1 - rollOver)
-        heel.x -= sign * 0.025 * (1 - rollOver)
+
         const direction = heel.clone().sub(hip)
         const reach = direction.length()
         const axial = (span ** 2 + reach ** 2 - lower ** 2) / (2 * reach)
         const height = sqrt(Math.max(0, span ** 2 - axial ** 2))
         direction.normalize()
-        const pole = v(0.146 * sign, 0, 1).lerp(
-          anchor.clone().sub(hip).normalize(),
-          smoothstep(t, end - 0.29, end),
-        )
+        // The knee moves on a circle around the hip-to-ankle axis.
+        // Guide its inside edge to the landing without pulling the toe
+        // along or changing the lengths of the two leg segments.
+        const center = hip.clone().addScaledVector(direction, axial)
+        const outward = across.clone().addScaledVector(direction, -across.dot(direction))
+        const offset = anchor.clone().sub(center).dot(across) + sign * 0.005 * (1 - gather)
+        const side = clamp(offset / Math.max(1e-6, height * outward.length()), -0.98, 0.98)
+        const guide = direction
+          .clone()
+          .cross(across)
+          .setLength(sqrt(1 - side * side))
+          .addScaledVector(outward.normalize(), side)
+        const pole = v(0.146 * sign, 0, 1)
         pole.addScaledVector(direction, -pole.dot(direction)).normalize()
-        knee = hip.clone().addScaledVector(direction, axial).addScaledVector(pole, height)
+        pole.lerp(guide, smoothstep(t, 0.7, end - 0.39)).normalize()
+        knee = center.addScaledVector(pole, height)
       }
       delta(thigh, rot(0))
       tip(thigh, knee.clone().sub(hip))

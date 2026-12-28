@@ -51,11 +51,19 @@ function slot(k) {
 }
 const cloth = [],
   legs = [],
+  left = [],
+  right = [],
   lining = []
 for (let i = 0; i < index.count; i += 3) {
   const f = [index.getX(i), index.getX(i + 1), index.getX(i + 2)]
   const names = f.map((k) => bones[skinIndex.getX(k)].name)
   const heights = f.map((k) => position.getY(k))
+  // Below the joined waist the two legs are separate surfaces. Keep
+  // the boot ornaments and stocking bands in this contact check.
+  if (Math.max(...heights) < 0.94 && names.some((n) => /Leg$|Foot$|ToeBase$/.test(n))) {
+    const side = position.getX(f[0]) > 0 ? left : right
+    side.push(f.map(slot))
+  }
   // The attachment to the belt is intentional. Test the moving panels
   // against both legs, the settings, and the free part of the underlayer.
   if (f.every(inside)) {
@@ -65,6 +73,7 @@ for (let i = 0; i < index.count; i += 3) {
     cloth.push(f.map(slot))
 }
 assert.ok(cloth.length > 1000 && legs.length > 500 && lining.length > 3000)
+assert.ok(left.length > 500 && right.length > 500)
 const coordinates = new Float32Array(3 * verts.size)
 const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'aerfall-garment-'))
 const fps = 60
@@ -113,7 +122,7 @@ try {
   assert.ok(drift < 0.001)
   fs.writeFileSync(
     path.join(folder, 'skin.json'),
-    JSON.stringify({ casts, verts: verts.size, cloth, legs, lining }),
+    JSON.stringify({ casts, verts: verts.size, cloth, legs, lining, left, right }),
   )
   const blender =
     process.env.BLENDER ||

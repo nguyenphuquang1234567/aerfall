@@ -27,19 +27,30 @@ try {
         f.result = t
         qa.frame(0, false)
       }
-      const point = (name) => root.getObjectByName(name).getWorldPosition(new T.Vector3())
+      const point = (name) => root.getObjectByName('mixamorig' + name).getWorldPosition(new T.Vector3())
+      const anchors = new Map()
+      const widths = { approach: 0, knee: 0, ankle: 0, toe: 0 }
+      const span = (a, b) => 1000 * Math.hypot(a.x - b.x, a.z - b.z)
       let drift = 0
-      for (const [side, at] of [
-        ['Left', firstKnee],
-        ['Right', lastKnee],
-      ]) {
-        const key = 'mixamorig' + side + 'Leg'
-        pose(at)
-        const anchor = point(key)
-        for (let i = Math.round(at * 240); i <= 4 * 240; i++) {
-          pose(i / 240)
-          drift = Math.max(drift, anchor.distanceTo(point(key)))
+      // Measure across the ice, allowing the two heels to lift in sequence.
+      for (let i = Math.round((firstKnee - 0.2) * 240); i <= 4 * 240; i++) {
+        const t = i / 240
+        pose(t)
+        const left = point('LeftLeg')
+        const right = point('RightLeg')
+        for (const [knee, at] of [
+          [left, firstKnee],
+          [right, lastKnee],
+        ]) {
+          if (t < at) continue
+          if (!anchors.has(at)) anchors.set(at, knee)
+          drift = Math.max(drift, anchors.get(at).distanceTo(knee))
         }
+        widths.approach = Math.max(widths.approach, span(left, right))
+        if (t < lastKnee) continue
+        widths.knee = Math.max(widths.knee, span(left, right))
+        widths.ankle = Math.max(widths.ankle, span(point('LeftFoot'), point('RightFoot')))
+        widths.toe = Math.max(widths.toe, span(point('LeftToeBase'), point('RightToeBase')))
       }
       // Draw one point per skinned vertex into a float target. Only the
       // projection changes. Keep the same rig, weights and floor response.
@@ -107,7 +118,7 @@ try {
       geometry.dispose()
       material.dispose()
       renderer.dispose()
-      return { kneeMM: 1000 * drift, rest, lift, bounce, repeat, gl }
+      return { kneeMM: 1000 * drift, widths, rest, lift, bounce, repeat, gl }
     },
     { firstKnee, lastKnee, headDrop },
   )
@@ -115,6 +126,8 @@ try {
   assert.equal(report.gl, 0)
   assert.deepEqual(errors, [])
   assert.ok(report.kneeMM < 1)
+  assert.ok(report.widths.approach < 160 && report.widths.knee < 140)
+  assert.ok(report.widths.ankle < 175 && report.widths.toe < 175)
   assert.ok(report.rest.count > 500)
   assert.ok(report.lift.median > 400 && report.bounce.median > report.rest.median + 10)
   assert.ok(report.rest.min >= 0 && report.rest.median < 25 && report.rest.p95 < 50)
