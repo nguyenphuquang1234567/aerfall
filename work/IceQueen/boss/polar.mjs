@@ -135,20 +135,23 @@ for (const [id, move] of Object.entries(hardIce)) {
   pin(doc, clip)
   // Socket history belongs to this take. Keep paths in millimetres in
   // the cast frame so a skipped frame, pause or seek draws the same silk.
-  if (id === 'solstice') {
-    const start = 1.8,
-      end = 5.8,
-      paths = [[], [], []]
-    const joints = [b.RightHandIndex3, b.LeftHandIndex3, b.LeftToeBase]
+  function sockets(start, end, joints) {
+    const paths = joints.map(() => [])
     const socket = new T.Vector3()
-    for (let i = start * fps; i <= end * fps; i++) {
+    for (let i = Math.round(start * fps); i <= Math.round(end * fps); i++) {
       position(i)
       for (const [k, joint] of joints.entries()) {
         joint.getWorldPosition(socket).multiplyScalar(1000).round()
         paths[k].push(socket.x, socket.y, socket.z)
       }
     }
-    clip.setExtras({ frost: { start, fps, paths } })
+    return { start, fps, paths }
+  }
+  if (id === 'palace') {
+    // Include the full 610 ms of history before the wake appears at 1.83 s.
+    clip.setExtras({ wake: sockets(1.2, 8.8, [b.Hips]) })
+  } else if (id === 'solstice') {
+    clip.setExtras({ frost: sockets(1.8, 5.8, [b.RightHandIndex3, b.LeftHandIndex3, b.LeftToeBase]) })
   }
   console.log(id, frames.length, clip.listChannels().length)
 }

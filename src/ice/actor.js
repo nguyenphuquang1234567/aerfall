@@ -534,6 +534,7 @@ export function queen(scene, model, mask = false, polar = [], touch = false) {
     finger: bones.RightHandIndex3,
     toe: bones.LeftToeBase,
     rightToe: bones.RightToeBase,
+    wake: polar.find((clip) => clip.name === 'palace')?.userData?.wake,
     frost: polar.find((clip) => clip.name === 'solstice')?.userData?.frost,
   }
 }

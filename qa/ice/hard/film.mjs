@@ -14,7 +14,7 @@ fs.mkdirSync(dir, { recursive: true })
 const { p, b, errors } = await create(false, 1920, 1080, url + '&difficulty=hard&style=nightbloom')
 try {
   await p.evaluate('window.evade=' + evade.toString())
-  if (!ending) await p.evaluate(cinema)
+  if (!ending) await cinema(p)
   await p.evaluate(
     async ({ ending, duration }) => {
       const { sfx } = qa

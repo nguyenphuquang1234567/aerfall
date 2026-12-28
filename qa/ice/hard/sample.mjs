@@ -36,7 +36,7 @@ try {
         draw(dt, g)
       }
     })
-  if (process.env.CINEMA) await p.evaluate(cinema)
+  if (process.env.CINEMA) await cinema(p)
   for (const id of (process.env.MOVES || 'palace solstice').split(' ')) {
     const shots = []
     await p.evaluate((id) => {

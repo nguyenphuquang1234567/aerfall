@@ -97,6 +97,7 @@ export function fitContacts({ id, move, fps, bones, b, body, frames, position, m
         const target = vec().set(m.side * mirrorX, m.height, mirrorZ)
         return {
           joint: b[m.joint],
+          normal,
           first: Math.floor(m.at * fps),
           last: Math.ceil((m.at + m.hold) * fps),
           side: m.joint.startsWith('Left') ? 'Left' : 'Right',
@@ -212,33 +213,38 @@ export function fitContacts({ id, move, fps, bones, b, body, frames, position, m
         [0.614, 0.07, 0.74],
       ]
   arcs.forEach((arc, j) => leap(contacts[j].last, contacts[j + 1].first, ...arc))
-  // Let the pelvis hang back until the final drive. Match the incoming
-  // velocity of a body hitting a wall, then load and rebound on the arm.
-  // Curve the last part of the dive toward the normal of each pane.
-  for (const c of wall) {
-    if (c.angles) continue
-    const sign = c.side === 'Right' ? 1 : -1
-    const normal = vec().set(sign * sin(mirrorYaw), 0, cos(mirrorYaw))
-    const drive = phrase([
-      [-21, 0, 0],
-      [-9, 0.16, -0.14],
-      [-5, 0.24, -0.11],
-      [-3, 0.212, -0.08],
-      [-1, 0.089, -0.038],
-      [0, 0, 0],
+  // As the elbow pulls back, brake the leap for a few frames. The
+  // final thrust accelerates out of the coil without a second windup.
+  const strikes = wall.filter((c) => !c.angles)
+  for (const c of strikes) {
+    const first = c.side === 'Right'
+    const { normal } = c
+    const load = phrase([
+      // Frames before contact, distance from pane, height relative to mark.
+      [-30, first ? 3.45 : 6.3, 0.42],
+      [-22, first ? 2.65 : 4.42, -0.08],
+      [-17, first ? 2.49 : 3.35, -0.27],
+      [-11, first ? 2.52 : 3.3, -0.31],
+      [-8, first ? 2.44 : 3.2, -0.32],
+      [-6, first ? 2.2 : 2.98, -0.34],
+      [-4, first ? 1.92 : 2.49, -0.365],
+      [-2, first ? 1.51 : 1.78, -0.36],
+      [0, pelvis[c.first].clone().sub(c.anchor).dot(normal), pelvis[c.first].y - c.anchor.y],
+      [2, 0.66, -0.32],
     ])
-    for (let j = -20; j < 0; j++) {
+    for (let j = -31; j < 0; j++) {
       const i = c.first + j
-      const [pull, drop] = drive(j)
-      const point = pelvis[i].clone().addScaledVector(normal, pull * (sign > 0 ? 1 : 1.22))
-      const straighten = T.MathUtils.smoothstep(j, -20, -6)
-      point.y += drop * (1 - straighten)
-      // Align the wrist with the target before extension. The airborne
-      // approach can still accelerate along the glass normal.
       position(i)
-      const guide = c.anchor.clone().sub(c.joint.getWorldPosition(v))
+      const point = pelvis[i].clone()
+      const [distance, height] = load(j)
+      const weight = T.MathUtils.smoothstep(j, -32, -17)
+      const to = c.anchor.clone().sub(point)
+      point.addScaledVector(normal, weight * (distance + to.dot(normal)))
+      point.y += weight * (to.y + height)
+      // Keep the tip on the pane normal only as the fist leaves guard.
+      const guide = c.anchor.clone().sub(c.joint.getWorldPosition(v)).sub(point).add(pelvis[i])
       guide.addScaledVector(normal, -guide.dot(normal))
-      point.addScaledVector(guide, straighten)
+      point.addScaledVector(guide, T.MathUtils.smoothstep(j, -29, -9))
       place(i, point)
     }
   }
@@ -287,7 +293,8 @@ export function fitContacts({ id, move, fps, bones, b, body, frames, position, m
       points = []
     for (let i = 0; i < frames.length; i++) {
       const contact = contacts.find((c) => i >= c.first && i < c.last)
-      const divisions = contact ? 4 : 1
+      const approach = strikes.find((c) => i >= c.first - 6 && i < c.first)
+      const divisions = contact || approach ? 4 : 1
       for (let k = 0; k < divisions; k++) {
         const u = k / divisions,
           t = (i + u) / fps
@@ -301,6 +308,9 @@ export function fitContacts({ id, move, fps, bones, b, body, frames, position, m
           if (blend < 1) {
             // Fit the boot to the lake after the blend into the idle stance.
             delta.y = -Math.min(sole('Left'), sole('Right'))
+          } else if (approach) {
+            delta.copy(approach.anchor).sub(approach.joint.getWorldPosition(v))
+            delta.addScaledVector(approach.normal, -delta.dot(approach.normal))
           } else {
             delta.copy(contact.anchor).sub(contact.joint.getWorldPosition(v))
             if (floor.includes(contact)) delta.y = -sole(contact.side)

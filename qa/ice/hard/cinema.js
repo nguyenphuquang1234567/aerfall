@@ -1,6 +1,12 @@
+import { mirrorX, mirrorZ, mirrorYaw } from '../../../src/ice/polar.js'
+
 // Alternate lens for the local showcase. All characters, cloth, VFX, contacts
 // and lights are taken straight from the running WebGL encounter.
-export function cinema() {
+export function cinema(page) {
+  return page.evaluate(setupCamera, { mirrorX, mirrorZ, mirrorYaw })
+}
+
+function setupCamera({ mirrorX, mirrorZ, mirrorYaw }) {
   const { scene, camera, pipe, hero } = window.qa
   const root = scene.getObjectByName('Ice Queen')
   const sea = scene.getObjectByName('Mirror Sea')
@@ -48,15 +54,27 @@ export function cinema() {
       camera.updateProjectionMatrix()
       camera.updateMatrixWorld()
     }
-    // Keep the pane still while the elbow folds. Let her leave the
-    // frame before cutting to the floor so the release has a direction.
+    // See the rear elbow past the torso. Settle on the pane through
+    // compression, then let the queen leave the frame on release.
     function punch(side, at, height, release) {
-      const lock = rise(at - 0.14, at - 0.047) - rise(release, release + 0.13)
-      const x = lock * (a.x - f.ox + side * 4.93)
-      const z = lock * (a.z - f.oz - 1.72)
-      const y = h + 1.49 + lock * (height - 0.24 - h - 1.49)
-      const arc = rise(at - 0.43, release + 0.13)
-      shot(x + side * (2.6 - 0.32 * arc), y + 0.31, z + 3.46, x, y, z, 38, -side * 0.032)
+      const load = rise(at - 0.39, at - 0.22)
+      const unlock = rise(release + 0.042, release + 0.276)
+      const lock = load * (1 - unlock)
+      const depth = (side < 0 ? 1.77 : 2.3) - (side < 0 ? 0.8 : 1.32) * rise(at - 0.092, at + 0.065)
+      const x = lock * (a.x - f.ox + side * (mirrorX - Math.sin(mirrorYaw) * depth))
+      const z = lock * (a.z - f.oz + mirrorZ + Math.cos(mirrorYaw) * depth)
+      const y = h + 1.45 + lock * (height - 0.21 - h - 1.45)
+      const arc = rise(at - 0.42, release + 0.18)
+      shot(
+        x - side * (2.93 + 0.17 * arc),
+        y + 0.76 + 0.4 * (1 - arc),
+        z - 2.53,
+        x,
+        y,
+        z,
+        39,
+        side * 0.021,
+      )
     }
     if (a.id === 'palace') {
       if (t < 1.12) {
@@ -96,9 +114,9 @@ export function cinema() {
           40,
           -side * 0.023,
         )
-      } else if (t < 6.07) {
+      } else if (t < 5.915) {
         const m = a.spots.find((m) => m.i === 2)
-        const u = rise(5.699, 6.07),
+        const u = rise(5.699, 5.915),
           X = m.x - f.ox,
           Z = m.z - f.oz
         shot(X - 4.68, 1.34 + 2.96 * u, Z + 9.48, X, 3.89 - 2.54 * u, Z - 0.28, 54, 0.029)

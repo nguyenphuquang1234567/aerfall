@@ -108,15 +108,28 @@ export function iceSilk(ctx) {
     uv.setXYZW(j + 1, u, 1, life, seed)
   }
   function wake(a, t, life) {
+    // The torso stops to load the punch while the encounter root keeps
+    // travelling. Shed frost from the baked hip path, fading as it brakes.
+    const take = ctx.boss.wake
+    if (!take) return
+    const src = take.paths[0]
     for (let side = -1; side <= 1; side += 2) {
       for (let i = 0; i <= N; i++) {
         const u = i / N,
-          p = t - (1 - u) * 0.61,
-          d = side * 0.31 * sin(5.1 * p) * u
-        const x = a.side(p) + d,
-          z = a.front(p) - 0.48 * (1 - u)
-        const y = a.height(p) + 0.97 + side * 0.34 * cos(7 * p)
-        const w = 0.28 * (1.4 - u) * (0.34 + 0.91 * sin(PI * u))
+          p = t - (1 - u) * 0.61
+        const f = T.MathUtils.clamp((p - take.start) * take.fps, 0, src.length / 3 - 1),
+          k = Math.min(Math.floor(f), src.length / 3 - 2),
+          j = 3 * k,
+          mix = f - k
+        const dx = src[j + 3] - src[j],
+          dy = src[j + 4] - src[j + 1],
+          dz = src[j + 5] - src[j + 2]
+        const speed = s(1.5, 12, 0.001 * take.fps * Math.hypot(dx, dy, dz))
+        const drift = 1 - u
+        const x = 0.001 * (src[j] + mix * dx) + side * 0.31 * sin(5.1 * p) * drift
+        const y = 0.001 * (src[j + 1] + mix * dy) + drift * (side * 0.38 * cos(7 * p) - 0.43)
+        const z = 0.001 * (src[j + 2] + mix * dz) - 0.48 * drift
+        const w = 0.26 * (1.4 - u) * (0.34 + 0.91 * sin(PI * u)) * (0.42 + 0.58 * speed)
         point(
           i,
           u,
@@ -126,7 +139,7 @@ export function iceSilk(ctx) {
           w * sin(p * 6),
           w,
           w * 0.17,
-          life * u * (1 - s(0.8, 1, u)) * 0.74,
+          life * u * (1 - s(0.73, 1, u)) * (0.1 + 0.65 * speed),
           side,
         )
       }

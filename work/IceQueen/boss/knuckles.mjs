@@ -44,11 +44,12 @@ export function punches(b, bones, frames, position, fps) {
     // pronation of the radius. Rows are 60 Hz frames relative to contact.
     const guard = phrase([
       [-30, 0.69, -0.26, 0.66, 0.17, 0.53, 0.85, 57],
-      [-22, 0.6, -0.68, 0.41, -0.04, 0.55, 0.83, 44],
-      [-16, 0.57, -0.8, -0.2, -0.16, 0.47, 0.88, 30],
-      [-11, 0.59, -0.7, -0.4, -0.18, 0.24, 0.95, 20],
-      [-7, 0.6, -0.62, -0.52, -0.19, 0.19, 0.96, 17],
-      [-5, 0.52, -0.79, 0.3, -0.21, 0.47, 0.857, 36],
+      [-25, 0.6, -0.47, 0.64, -0.03, 0.48, 0.88, 46],
+      [-20, 0.58, -0.67, -0.46, -0.15, 0.36, 0.92, 28],
+      [-16, 0.55, -0.54, -0.68, -0.11, 0.21, 0.98, 17],
+      [-10, 0.57, -0.66, -0.64, -0.11, 0.18, 0.99, 13],
+      [-7, 0.6, -0.67, -0.55, -0.1, 0.175, 0.99, 16],
+      [-5, 0.58, -0.79, -0.09, -0.2, 0.49, 0.86, 29],
       [0, 0.1, -0.06, 1, -0.02, 0.04, 0.99, 56],
     ])
     // Switch from chest space to the glass normal during extension.
@@ -57,19 +58,19 @@ export function punches(b, bones, frames, position, fps) {
     const plane = roll((s * mirrorYaw) / deg).multiply(axis)
     const twist = s * (phi / deg - 90 + 6)
     const reach = phrase([
-      [-9, 98, -38],
-      [-7, 89, -42],
-      [-6, 81, -42],
-      [-5, 70, -40],
-      [-4, 60, -39],
-      [-3, 50, -32],
-      [-2, 34, -23],
-      [-1, 17, -12],
+      [-9, 106, -34],
+      [-7, 99, -36],
+      [-6, 94, -36],
+      [-5, 82, -36],
+      [-4, 72, -36],
+      [-3, 56, -34],
+      [-2, 38, -24],
+      [-1, 18, -13],
       [0, 1.7, -1.2],
-      [1, 2.5, -2],
-      [2, first ? 19 : 12, -7],
-      [3, first ? 43 : 32, -10],
-      [first ? 4.6 : 5.6, first ? 61 : 66, -16],
+      [1, 3, -1.6],
+      [2, first ? 13 : 10, -5],
+      [3, first ? 34 : 26, -11],
+      [first ? 5.15 : 6.2, first ? 63 : 68, -17],
       [hold - 1, 28, -10],
       [hold, 9, -5],
       [hold + 4, 26, -17],
@@ -79,11 +80,13 @@ export function punches(b, bones, frames, position, fps) {
     // it recoil as the elbow bends against the pane.
     const lead = phrase([
       [-28, 0],
-      [-16, -10],
-      [-10, -15],
-      [-7, -8],
-      [-2, 14],
-      [1, 21],
+      [-17, -15],
+      [-11, -25],
+      [-7, -23],
+      [-4, -6],
+      [-2, 17],
+      [0, 30],
+      [2, 19],
       [5, 14],
       [hold, 11],
       [hold + 11, 0],
@@ -157,7 +160,7 @@ export function punches(b, bones, frames, position, fps) {
         foreDir = v(-s * vx, vy, vz).normalize()
       const cocked = b.Spine2.getWorldQuaternion(q()).multiply(frame(upperDir, foreDir.clone().negate()))
       const [lift, bend] = reach(t)
-      const drive = smoothstep(t, -8, -3)
+      const drive = smoothstep(t, -8.85, -2.4)
       const joint = shoulder.getWorldQuaternion(q())
       const world = plane.clone().multiply(hinge(-lift))
       if (after > 0)
@@ -216,8 +219,8 @@ export function fitPunchCostume(b, bones, frames, position, fps) {
       [-20, 0],
       [-12, 4],
       [-5, 13],
-      [-3, 14],
-      [2, 6],
+      [-3, 23],
+      [2, 21],
       [13, 0],
     ])
     const bow = phrase([
@@ -232,8 +235,8 @@ export function fitPunchCostume(b, bones, frames, position, fps) {
       s < 0
         ? [
             [-33, 0],
-            [-20, 12],
-            [-11, 56],
+            [-20, 26],
+            [-11, 63],
             [-7, 68],
             [-2, 32],
             [0, 23],
@@ -287,7 +290,7 @@ export function fitPunchCostume(b, bones, frames, position, fps) {
           .applyQuaternion(b.Spine2.getWorldQuaternion(q()))
           .applyQuaternion(other.parent.getWorldQuaternion(q()).invert())
         const open = smoothstep(j, -23, -11) * (1 - smoothstep(j, 2, 14))
-        row[bones.indexOf(other)].q.premultiply(q().setFromAxisAngle(direction, -open * 23 * deg))
+        row[bones.indexOf(other)].q.premultiply(q().setFromAxisAngle(direction, -open * 51 * deg))
       }
       // Let the short front locks skim the inside of the shoulder.
       // Only the right side has the bow next to the ear.

@@ -83,27 +83,45 @@ function skinRotation(bone) {
     .multiply(new T.Quaternion().setFromRotationMatrix(bind))
 }
 const degrees = T.MathUtils.radToDeg
+function wakePosition(t) {
+  const { start, fps, paths } = actor.wake
+  return new T.Vector3().fromArray(paths[0], 3 * Math.round((t - start) * fps)).multiplyScalar(0.001)
+}
 function checkDrive(step, side, offset, cast, reach, flex, where) {
   const normal = new T.Vector3(step.side * Math.sin(mirrorYaw), 0, -Math.cos(mirrorYaw))
-  const delta = joints[step.joint].getWorldPosition(new T.Vector3())
-  delta.x += cast.side(cast.t) - step.side * mirrorX
-  delta.y -= step.height
-  delta.z += cast.front(cast.t) - mirrorZ
-  const offAxisMM = 1000 * delta.addScaledVector(normal, -delta.dot(normal)).length()
-  assert.ok(offAxisMM < 8, where + ' fist sweeps sideways or vertically on approach')
-
-  if (offset === -6) {
-    // With 100 ms left the hips should already lead the chest into the turn.
+  if (offset === -11 || offset === -6) {
     const tangent = new T.Vector3(-step.side * Math.cos(mirrorYaw), 0, -Math.sin(mirrorYaw))
     const yaw = (bone) => {
       const front = new T.Vector3(0, 0, 1).applyQuaternion(bone.getWorldQuaternion(new T.Quaternion()))
       return degrees(Math.atan2(front.dot(tangent), front.dot(normal)))
     }
-    assert.ok(
-      Math.abs(yaw(joints.Hips)) < 8 && yaw(joints.Spine2) > yaw(joints.Hips) + 4,
-      where + ' hips must lead the shoulders',
-    )
+    const turn = yaw(joints.Spine2) - yaw(joints.Hips)
+    if (offset === -11) {
+      // Brake in the pane's frame with the fist behind the waist and the opposite knee up.
+      const other = side === 'Right' ? 'Left' : 'Right'
+      const waist = joints.Hips.getWorldPosition(new T.Vector3())
+      const fist = joints[step.joint].getWorldPosition(new T.Vector3())
+      const lead = joints[other + 'HandMiddle1'].getWorldPosition(new T.Vector3())
+      const knee = joints[other + 'Leg'].getWorldPosition(new T.Vector3())
+      const travel = wakePosition(cast.t)
+        .sub(wakePosition(cast.t - 0.1))
+        .dot(normal)
+      const pull = waist.dot(normal) - fist.dot(normal)
+      const spread = lead.dot(normal) - fist.dot(normal)
+      assert.ok(Math.abs(travel) < 0.08, where + ' hip must brake before release')
+      assert.ok(turn > 25 && pull > 0.16 && spread > 0.8 && knee.y > waist.y, where + ' shallow windup')
+      console.log(side + ' windup (degrees, metres)', { turn, travel, pull, spread })
+      return
+    }
+    // Hips have turned into the punch with the arm still folded.
+    assert.ok(Math.abs(yaw(joints.Hips)) < 8 && turn > 24 && flex > 125, where + ' hips must lead')
   }
+  const delta = joints[step.joint].getWorldPosition(new T.Vector3())
+  delta.x += cast.side(cast.t) - step.side * mirrorX
+  delta.y -= step.height
+  delta.z += cast.front(cast.t) - mirrorZ
+  const offAxisMM = 1000 * delta.addScaledVector(normal, -delta.dot(normal)).length()
+  assert.ok(offAxisMM < 1, where + ' fist sweeps sideways or vertically on approach')
   if (offset !== 0) return
   const forward = degrees(reach.angleTo(new T.Vector3(0, 0, 1)))
   const sideways = degrees(Math.atan2(reach.x, reach.z))
@@ -138,6 +156,12 @@ function sample(fd, step, offset) {
   const flex = T.MathUtils.radToDeg(upper.angleTo(lower))
   const wristAngle = T.MathUtils.radToDeg(lower.angleTo(local('HandMiddle1').sub(wrist)))
   const where = side + ' at ' + t.toFixed(4) + ' s'
+  if (Number.isInteger(offset)) {
+    const hip = joints.Hips.getWorldPosition(new T.Vector3())
+    hip.x += cast.side(t)
+    hip.z += cast.front(t)
+    assert.ok(hip.distanceTo(wakePosition(t)) < 0.001, where + ' frost detached from hips')
+  }
   if (offset >= -12 && offset <= -7) {
     assert.ok(
       step.side * upper.x > 0.13 && upper.z < -0.075,
@@ -146,7 +170,7 @@ function sample(fd, step, offset) {
     assert.ok(step.side * wrist.x > 0.22 && flex > 115 && flex < 150, where + ' invalid guard')
   }
   if (offset >= -12 && offset <= step.hold * 60) assert.ok(wristAngle < 14, where + ' bent wrist')
-  if (offset >= -6 && offset <= 0)
+  if (offset === -11 || (offset >= -6 && offset <= 0))
     checkDrive(step, side, offset, cast, local('HandMiddle1').sub(shoulder), flex, where)
   if (offset === -9)
     console.log(side, {
