@@ -74,13 +74,17 @@ try {
   let drift = 0
   const other = new T.Vector3()
   try {
-    for (const [id, move] of Object.entries(hardIce)) {
+    for (const [id, move] of Object.entries({ ...hardIce, fallen: { length: 4 } })) {
+      const fallen = id === 'fallen'
+      if (fallen) actor.pose({ clock: 0, yaw: 0, hitAt: -10, state: 'ready' }, {}, 0, 0, 0)
       const count = 1 + Math.round(move.length * fps)
       casts.push({ id, count })
       for (let i = 0; i < count; i++) {
         const t = i / fps
         actor.pose(
-          { clock: t, cast: { ...move, id, t }, yaw: 0, hitAt: -10, state: 'fight' },
+          fallen
+            ? { clock: t, result: t, yaw: 0, hitAt: 0, state: 'won' }
+            : { clock: t, cast: { ...move, id, t }, yaw: 0, hitAt: -10, state: 'fight' },
           { reverseAngle: false },
           1 / fps,
           0,

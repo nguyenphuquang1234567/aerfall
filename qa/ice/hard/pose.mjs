@@ -262,8 +262,8 @@ try {
   assert.equal(Object.keys(result.punches).length, 2)
   for (const p of Object.values(result.punches)) {
     assert.ok(p.minGapMM >= 0 && p.maxGapMM < 1 && p.driftMM < 1)
-    assert.ok(p.entryAngle < 16 && p.bend > 75 && p.exitAngle < 21)
-    assert.ok(p.travel > 0.15 && p.impactSpeed > 18)
+    assert.ok(p.bend < 4 && p.travel < 0.001)
+    assert.ok(p.impactSpeed > 18)
   }
   assert.ok(result.palace.swing < 36 && result.palace.wrist < 11)
   assert.equal(Object.keys(result.contactsMM).length, 4)

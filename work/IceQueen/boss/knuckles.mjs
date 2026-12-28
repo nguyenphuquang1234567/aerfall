@@ -16,7 +16,7 @@ const hinge = (bend) => q().setFromAxisAngle(x, -bend * deg)
 const roll = (angle) => q().setFromAxisAngle(y, angle * deg)
 
 // Share pronation with the forearm as the fist turns over. This correction
-// peaks with a straight arm and relaxes as the elbow absorbs the impact.
+// peaks with a straight arm and relaxes as the hand opens in flight.
 const armRoll = (side, offset, after, flex) =>
   -side *
   smoothstep(offset, -10, 0) *
@@ -57,19 +57,14 @@ export function punches(b, bones, frames, position, fps) {
     const axis = frame(v(0, 0, -1), v(s * Math.sin(phi), -Math.cos(phi), 0))
     const plane = roll((s * mirrorYaw) / deg).multiply(axis)
     const twist = s * (phi / deg - 90 + 6)
-    const reach = phrase([
-      [0, 1.7, -1.2],
-      [1, 1.7, -1.2],
-      [2, 4, -2],
-      [3, first ? 27 : 19, -9],
-      [first ? 5.15 : 6.2, first ? 63 : 68, -17],
-      [hold - 1, 28, -10],
-      [hold, 9, -5],
-      [hold + 4, 26, -17],
-      [hold + 12, 52, -24],
+    // Keep the elbow just shy of lockout against the glass and through
+    // takeoff. The clavicle yields while the wrist and shoulder stay in line.
+    const liftOff = phrase([
+      [0, 1.7],
+      [6, 2.3],
+      [12, 9],
+      [21, 28],
     ])
-    // Load the clavicle, drive the shoulder through the strike and let
-    // it recoil as the elbow bends against the pane.
     const lead = phrase([
       [-28, 0],
       [-17, -15],
@@ -82,9 +77,9 @@ export function punches(b, bones, frames, position, fps) {
       [-1, 1],
       [0, 30],
       [1, 30],
-      [2, 25],
-      [5, 14],
-      [hold, 11],
+      [3, 21],
+      [hold - 2, 17],
+      [hold, 19],
       [hold + 11, 0],
     ])
     // Shoulder to knuckles in the fixed frame of the target pane.
@@ -184,7 +179,7 @@ export function punches(b, bones, frames, position, fps) {
     for (let i = start - 30; i <= start + hold + 30; i++) {
       const t = i - start,
         after = t - hold
-      const blend = smoothstep(t, -29, -15) * (1 - smoothstep(after, 3, 29))
+      const blend = smoothstep(t, -29, -15) * (1 - smoothstep(after, 9, 29))
       // The thumb wraps last, and lifts first so it never crosses the curled fingers.
       const squeeze = smoothstep(t, -27, -11) * (1 - smoothstep(after, 7, 22))
       const oppose = smoothstep(t, -20, -9) * (1 - smoothstep(after, 2, 12))
@@ -192,7 +187,7 @@ export function punches(b, bones, frames, position, fps) {
       position(i)
       const [ux, uy, uz, vx, vy, vz, turn] = guard(t)
       const joint = shoulder.getWorldQuaternion(q())
-      const [lift, bend] = reach(t)
+      const [lift] = liftOff(after)
       let upper, angle
       if (t < 0) {
         const upperDir = v(-s * ux, uy, uz).normalize()
@@ -208,7 +203,7 @@ export function punches(b, bones, frames, position, fps) {
         }
       } else {
         upper = plane.clone().multiply(hinge(-lift))
-        angle = lift - bend
+        angle = 2.9 + 14 * smoothstep(after, 11, 23)
         if (after > 0)
           upper.premultiply(
             joint
@@ -225,7 +220,7 @@ export function punches(b, bones, frames, position, fps) {
       const lower = roll(-untwist).multiply(hinge(angle)).multiply(roll(swivel))
       // Cancel the forearm's changing slope against the glass in the
       // hinge plane, independent of pronation. Allow 3 degrees of wrist roll.
-      const align = (bend + 5) * smoothstep(t, -3, 0) * (1 - smoothstep(after, 0, 6))
+      const align = 3.8 * smoothstep(t, -3, 0) * (1 - smoothstep(after, 5, 15))
       const wrist = roll(-swivel)
         .multiply(hinge(align))
         .multiply(roll(swivel + 3 * s))
@@ -298,8 +293,9 @@ export function fitPunchCostume(b, bones, frames, position, fps) {
             [-7, 56],
             [0, 32],
             [5, 35],
-            [10, 22],
-            [21, 0],
+            [10, 30],
+            [15, 27],
+            [26, 0],
           ],
     )
     for (let j = -43; j <= 39; j++) {

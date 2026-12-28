@@ -38,6 +38,7 @@ export function portrait(body, mask, palmPlane) {
     if (!o.isMesh) return
     const face = o.morphTargetDictionary?.jawOpen !== undefined
     const hands = o.name === 'Body'
+    const hair = o.name === 'Hair'
     if (face) head = o
     o.frustumCulled = false
     // Gentle exports KHR_materials_unlit. Light, blush and fabric shadows
@@ -46,7 +47,8 @@ export function portrait(body, mask, palmPlane) {
     m.toneMapped = false
     m.fog = false
     m.map.anisotropy = 8
-    m.customProgramCacheKey = () => 'icePaint' + Number(face) + Number(mask) + Number(hands)
+    m.customProgramCacheKey = () =>
+      'icePaint' + Number(face) + Number(mask) + Number(hands) + Number(hair)
     m.onBeforeCompile = (shader) => {
       shader.uniforms.iceHit = hit
       shader.uniforms.finalPose = finalPose
@@ -56,13 +58,32 @@ export function portrait(body, mask, palmPlane) {
         shader.vertexShader.replace(
           '#include <project_vertex>',
           `cloth=position;
-          // Fold the last few centimetres of the layered silk and loose
-          // locks along the ice, with a small offset for each layer.
           if(finalPose>.4) {
+            ${
+              hair
+                ? `
+            // The bones guide the middle of each lock. Let the loose
+            // fibres spread as their sculpted volume comes to rest.
+            float lengthMask=1.-smoothstep(1.195,1.424,position.y);
+            float tip=1.-smoothstep(.89,1.28,position.y);
+            float h=transformed.y;
+            float lag=.34*tip+.08*sin(18.*position.x+6.*position.z);
+            float settle=smoothstep(${headDrop}-.08+lag*.22,${headDrop}+.53+lag,finalPose);
+            float load=lengthMask*settle*(1.-smoothstep(.16,.34,h));
+            float thickness=.0045+max(h,0.)*(.28-.11*tip);
+            float height=mix(max(.004,h),thickness,load);
+            float spread=lengthMask*max(0.,height-h)+.3*max(0.,h-height);
+            transformed.xz+=spread*vec2(.47*clamp(5.*position.x,-1.,1.),-.38);
+            transformed.y=height;
+            `
+                : `
+            // Fold the last few centimetres of the layered silk on the ice.
             float fold=max(.009-transformed.y,0.);
             transformed.xz+=fold*vec2(.62*sign(position.x),-.34);
             transformed.y=max(.003,transformed.y+.97*fold);
             transformed.y*=.56+.44*smoothstep(.006,.109,transformed.y);
+            `
+            }
           }
           ground=transformed.y;
           #include <project_vertex>
@@ -81,7 +102,7 @@ export function portrait(body, mask, palmPlane) {
         if(finalPose>0.) {
           float fade=smoothstep(0.,1.34,finalPose);
           outgoingLight*=mix(vec3(1.),vec3(.47,.58,.83)+.19*bounce,fade);
-          outgoingLight*=mix(.32,1.,smoothstep(.0,.136,ground));
+          outgoingLight*=mix(.32,1.,smoothstep(.0,${hair ? '.059' : '.136'},ground));
           ${
             hands
               ? `

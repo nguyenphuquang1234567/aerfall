@@ -1,13 +1,15 @@
 // Bake the last hit in the Queen's floor frame. The head, fringe, train,
 // gloves and boots use the same skin and bind transforms as the combat rig.
 import * as T from 'three'
+import { kneel } from './fallKnees.mjs'
+import { fallingHair } from './fallHair.mjs'
 import { phrase } from './phrase.mjs'
 import { rollSleeves } from './wrists.mjs'
 import { addClip, polishPose } from './bake.mjs'
 import { queenScale } from '../../../src/ice/ascent.js'
 import { sever, headDrop, bounce, firstKnee, lastKnee, chestDrop } from '../../../src/ice/ending.js'
 
-const { sin, cos, sqrt, exp, PI, max, min } = Math
+const { sin, cos, exp, PI, max } = Math
 const deg = PI / 180
 const v = (...a) => new T.Vector3(...a)
 const q = () => new T.Quaternion()
@@ -36,39 +38,62 @@ const trunk = phrase([
   [0.37, 12, 5, -4, -8, -9],
   [0.55, -4, -6, 3, -5, 2],
   [sever, -6, -7, 3, 0, 0],
-  [0.74, -16, -22, 11, 0, 0],
-  [1.03, -8, -13, 6, 0, 0],
-  [1.21, -10, -10, 9, 0, 0],
-  [1.46, 2, 4, -9, 0, 0],
-  [firstKnee, 9, 8, -11, 0, 0],
-  [lastKnee, 18, -5, 6, 0, 0],
-  [1.77, 24, -12, 8, 0, 0],
-  [1.99, 5, -6, 4, 0, 0],
-  [2.18, 9, 2, 5, 0, 0],
-  [2.4, 28, 10, 7, 0, 0],
-  [2.61, 75, 4, 2, 0, 0],
-  [chestDrop, 101, 3, -1, 0, 0],
-  [2.73, 94, 2, -2, 0, 0],
-  [2.83, 100, 1, -1, 0, 0],
-  [3.16, 98.5, 1, -1, 0, 0],
+  [0.79, -18, -24, 12, 0, 0],
+  [1.05, -10, -17, 6, 0, 0],
+  [1.26, -4, -8, 2, 0, 0],
+  [1.44, 7, 4, -8, 0, 0],
+  [firstKnee, 14, 6, -13, 0, 0],
+  [lastKnee, 24, -1, -5, 0, 0],
+  [1.81, 29, -11, 5, 0, 0],
+  [2.066, 19, -14, 11, 0, 0],
+  [2.19, 21, -10, 10, 0, 0],
+  [2.38, 36, 2, 6, 0, 0],
+  [2.54, 65, 9, 2, 0, 0],
+  [2.62, 88, 7, 1, 0, 0],
+  [chestDrop, 104, 5, -2, 0, 0],
+  [2.76, 98, 3, -3, 0, 0],
+  [2.93, 101, 1, -2, 0, 0],
+  [3.28, 100, 1, -1, 0, 0],
 ])
-// Arm directions in the lake frame. Wrists continue independently of
-// the torso, and neither palm reaches the ice in time to break the fall.
-const limp = phrase([
-  [0, 29, 10, 18, 36, 0],
-  [0.17, 18, 23, 13, 76, 0.44],
-  [0.48, 28, -13, 25, 16, 0.62],
-  [0.65, 21, -21, 26, -8, 0.38],
-  [0.85, 47, -33, 34, -24, 0.1],
-  [1.22, 17, -8, 17, 11, 0.28],
-  [1.53, 42, -18, 47, -5, 0.14],
-  [1.8, 24, 1, 18, 23, 0.12],
-  [2.11, 12, -8, 19, 0, 0.21],
-  [2.38, 24, -22, 32, -12, 0.17],
-  [2.54, 39, -29, 55, -26, 0.13],
-  [chestDrop, 48, -74, 72, -65, 0.05],
-  [2.77, 49, -83, 75, -85, 0.07],
-  [3.08, 47, -83, 74, -81, 0.06],
+// Each arm swings from the shoulder under its own weight. The left
+// trails behind the hip while the right unwinds along the ice.
+// Upper arm spread and swing, forearm spread and swing, wrist, roll, curl.
+const trail = phrase([
+  [0, 28, 10, 19, 31, -7, 5, 0.08],
+  [0.23, 21, 18, 8, 62, 14, 31, 0.43],
+  [0.46, 31, -11, 17, 29, 16, 15, 0.52],
+  [0.68, 25, -23, 22, -4, -10, 7, 0.32],
+  [0.94, 49, -39, 36, -26, 7, -10, 0.09],
+  [1.28, 24, -24, 17, -9, -8, 5, 0.23],
+  [1.56, 37, -31, 30, -23, -14, 14, 0.08],
+  [1.72, 31, -19, 38, -8, -9, 12, 0.09],
+  [1.92, 14, -7, 24, 16, 9, 17, 0.18],
+  [2.13, 21, -20, 12, -6, 11, 7, 0.23],
+  [2.41, 34, -36, 26, -32, -12, -4, 0.12],
+  [2.58, 43, -54, 35, -59, -15, -17, 0.08],
+  [chestDrop, 51, -75, 32, -82, -7, -28, 0.08],
+  [2.74, 53, -71, 28, -77, -3, -21, 0.16],
+  [2.92, 49, -69, 23, -79, -6, -16, 0.14],
+  [3.27, 47, -70, 21, -78, -5, -18, 0.13],
+])
+const reach = phrase([
+  [0, 27, 8, 17, 32, -4, 7, 0.12],
+  [0.21, 19, 32, -32, 88, -14, 36, 0.58],
+  [0.43, 27, 31, -28, 67, -23, 25, 0.52],
+  [0.66, 18, 34, -21, 61, -16, 14, 0.37],
+  [0.91, 41, 14, 9, 42, -12, -2, 0.13],
+  [1.21, 29, 20, 6, 51, -18, -11, 0.21],
+  [1.46, 21, 29, -14, 56, -14, 2, 0.15],
+  [1.72, 26, 44, -24, 74, -21, 21, 0.05],
+  [1.91, 20, 37, -19, 51, -18, 29, 0.19],
+  [2.13, 17, 31, -7, 41, -8, 22, 0.19],
+  [2.34, 22, 39, 6, 56, -19, 8, 0.08],
+  [2.51, 34, 23, 7, 47, -19, -6, 0.04],
+  [2.61, 46, 47, 4, 69, -18, -12, 0.03],
+  [chestDrop, 49, 69, 5, 80, -4, -17, 0.08],
+  [2.73, 46, 68, 3, 82, 4, -23, 0.12],
+  [2.89, 44, 70, -3, 80, 1, -15, 0.13],
+  [3.17, 42, 71, -6, 79, 4, -12, 0.17],
 ])
 
 export function bakeFall(doc, scene, body, bones, b, bind) {
@@ -104,36 +129,8 @@ export function bakeFall(doc, scene, body, bones, b, bind) {
     return { thigh, shin, foot, shoe, end: i ? lastKnee : firstKnee, sign: i ? -1 : 1 }
   })
 
-  const locks = []
-  for (const [j, name] of [
-    ...Array.from({ length: 7 }, (_, i) => 'Hair' + i),
-    'LeftLock',
-    'RightLock',
-  ].entries()) {
-    const fringe = j >= 7
-    const list = Array.from({ length: fringe ? 3 : 5 }, (_, k) => b[name + (k + 1)])
-    const starts = list.map(point)
-    starts.push(
-      starts
-        .at(-1)
-        .clone()
-        .add(
-          starts
-            .at(-1)
-            .clone()
-            .sub(starts.at(-2))
-            .setLength(fringe ? 0.078 : 0.094),
-        ),
-    )
-    locks.push({
-      list,
-      j,
-      fringe,
-      starts,
-      old: starts.map((p) => p.clone()),
-      pts: starts.map((p) => p.clone()),
-    })
-  }
+  const knees = kneel(legs, b, { rot, delta, tip, align, point, world })
+  const hair = fallingHair(b, centre, fps)
 
   // Sweep the real crown against the ice as it turns. Only the rigid
   // cap participates in this support radius, the free lengths have their
@@ -174,87 +171,24 @@ export function bakeFall(doc, scene, body, bones, b, bind) {
     orient(b.Head, tilt)
     align(b.Head, centreNow.sub(origin.clone().applyQuaternion(tilt)))
   }
-  function hair(t) {
-    const rotation = world(b.Head)
-    const center = b.Head.localToWorld(origin.clone())
-    for (const { j, list, pts, old, starts, fringe } of locks) {
-      const pivot = starts[0].clone().sub(centre).applyQuaternion(rotation).add(center)
-      const carry = pivot.clone().sub(pts[0])
-      align(list[0], pivot)
-      pts[0].copy(pivot)
-      const fall = smooth(sever, headDrop, t)
-      for (let i = 1; i < pts.length; i++) {
-        const fraction = i / list.length
-        const at = pts[i],
-          last = pts[i - 1]
-        const velocity = at
-          .clone()
-          .sub(old[i])
-          .multiplyScalar(t > headDrop ? 0.82 : 0.917)
-        old[i].copy(at)
-        at.add(velocity).addScaledVector(carry, (0.37 - 0.31 * fraction) * fall)
-        at.y -= 0.0031
-        const def = starts[i].clone().sub(starts[i - 1])
-        const length = def.length()
-        const dir = def.clone().applyQuaternion(rotation)
-        const flung = smooth(sever - 0.02, sever + 0.33, t)
-        const spread = fringe ? (j === 7 ? 1 : -1) : (j - 3) / 3
-        const sweep = smooth(0.84, 1.36, t)
-        const train = v(
-          -0.94 + 1.68 * sweep + 0.52 * spread,
-          -0.82 + 0.78 * sweep,
-          fringe ? 0.75 : -1.51 + 0.59 * spread,
-        )
-        dir.lerp(train.normalize().multiplyScalar(length), flung * (0.56 + 0.38 * fraction))
-        const target = last.clone().add(dir.normalize().multiplyScalar(length))
-        at.lerp(target, (0.19 - 0.078 * fraction) * (1 - 0.46 * fall))
-        // Redirect a falling strand along the floor before a hard contact.
-        // Without this turn the final projection can fold a lock backwards.
-        const brush = 1 - smooth(0.0, 0.37, at.y)
-        if (brush > 0) {
-          const glide = v(0.64 + 0.57 * spread, 0.0, fringe ? 0.85 : -1.02).normalize()
-          const tangent = last.clone().addScaledVector(glide, length)
-          tangent.y = at.y
-          at.lerp(tangent, 0.53 * brush)
-        }
-        const ground = (fringe ? 0.026 : 0.057) + 0.012 * sin(j * 2.1) ** 2
-        for (let k = 0; k < 4; k++) {
-          const away = at.clone().sub(center)
-          if (away.length() < 0.15) at.copy(center).addScaledVector(away.normalize(), 0.15)
-          if (at.y < ground) {
-            at.y = ground
-            old[i].lerp(at, 0.42)
-          }
-          at.sub(last).setLength(length).add(last)
-        }
-        const bone = list[i - 1]
-        // Transport the orientation along the strand without a 180° roll
-        // at a ground contact.
-        const swing = q().setFromUnitVectors(
-          def.clone().applyQuaternion(rotation).normalize(),
-          at.clone().sub(last).normalize(),
-        )
-        delta(bone, swing.multiply(rotation))
-      }
-    }
-  }
   const fallAngle = phrase([
     [0, 4],
     [0.2, 14],
     [0.61, 2],
     [0.87, -6],
-    [1.21, -3],
-    [1.5, 11],
-    [1.7, 18],
-    [1.86, 5],
-    [2.16, 9],
-    [2.37, 18],
-    [2.59, 56],
-    [chestDrop, 80],
-    [2.71, 83],
-    [2.78, 79],
-    [2.92, 82],
-    [3.2, 81],
+    [1.18, -2],
+    [1.38, 8],
+    [firstKnee, 15],
+    [1.71, 21],
+    [1.94, 8],
+    [2.14, 11],
+    [2.34, 21],
+    [2.53, 49],
+    [2.62, 68],
+    [chestDrop, 78],
+    [2.725, 81],
+    [2.85, 79],
+    [3.12, 80],
   ])
   for (let frame = 0; frame <= fps * 4; frame++) {
     reset()
@@ -264,76 +198,9 @@ export function bakeFall(doc, scene, body, bones, b, bind) {
     const prone = smooth(2.22, chestDrop, t)
     const load = smooth(1.17, 1.67, t)
     const recoil = sin(PI * unit(sever, 0.93, t))
-    const thighs = []
-    for (const { thigh, shin, foot, shoe, end, sign } of legs) {
-      // Roll over the toe. Measure the rotated boot to find the ankle
-      // height, then hinge around the knee once the kneecap hits the ice.
-      const lose = unit(end - 0.46, end, t)
-      const down = lose ** (sign < 0 ? 1.2 : 1.42)
-      const spring = max(0, t - end)
-      const thump = 0.022 * sin(31 * spring) * exp(-12 * spring)
-      const kneeY = 0.056 + thump
-      const lock = smooth(0.48, 1, down)
-      const punt = sin(PI * unit(2.55, 2.98 + sign * 0.045, t))
-      const ankle = rot(
-        144 * down - 13 * punt + 3 * recoil,
-        sign * (7 + 9 * down),
-        sign * down * (7 + 9 * prone),
-      )
-      const up = v(0, -1, 0).applyQuaternion(ankle.clone().invert())
-      let floor = 0
-      for (const p of shoe) floor = max(floor, p.dot(up))
-      const rise = Math.max(floor + 0.003, 0.046 * down) + punt * (0.12 + 0.04 * sign)
-      const a = shin.position.length(),
-        length = foot.position.length()
-      const flex = 0.15 + 0.14 * sin(PI * unit(0.02, 0.55, t)) + 0.09 * recoil
-      const heel = Math.acos(T.MathUtils.clamp((kneeY - rise) / length, -1, 1))
-      const bend = flex + (heel - flex) * down
-      const knee = rise + length * cos(bend)
-      const fold = 0.13 + 0.38 * sin(PI * lose) + 0.13 * sin(PI * unit(0, 0.55, t))
-      const tilt = T.MathUtils.lerp(-fold, (pitch - 24 * (1 - prone)) * deg, lock)
-      thighs.push({
-        thigh,
-        shin,
-        foot,
-        sign,
-        ankle,
-        bend,
-        knee,
-        a,
-        tilt,
-        down,
-        h: knee + a * cos(tilt),
-        z: 0.01 + length * sin(bend) + a * sin(tilt),
-      })
-    }
-    const [L, R] = thighs
+    knees(t, pitch, yaw, bank)
     const drop = max(0, t - chestDrop)
     const land = exp(-16 * drop) * sin(35 * drop)
-    const yShift = L.h + 0.016 * prone
-    // The planted knee bears the weight before the second one folds.
-    const pivot = v(-0.042 * recoil + 0.038 * (L.down - R.down), yShift, L.z)
-    const pelvis = rot(pitch, yaw * 0.23, bank * 0.19 * (1 - load))
-    delta(b.Hips, pelvis)
-    const middle = b.LeftUpLeg.position
-      .clone()
-      .lerp(b.RightUpLeg.position, 0.5)
-      .applyQuaternion(world(b.Hips))
-    align(b.Hips, pivot.sub(middle))
-    for (const { thigh, shin, foot, sign, ankle, bend, knee, a, tilt, down } of thighs) {
-      const side = sign * (0.032 + 0.034 * down)
-      const vY = T.MathUtils.clamp((knee - point(thigh).y) / a, -1, 1)
-      const reach = -sin(tilt)
-      const stagger = sign < 0 ? smooth(1.17, 1.39, t) * (1 - smooth(1.63, 1.72, t)) : 0
-      const flex = Math.acos(T.MathUtils.clamp(-vY, 0.69, 1))
-      tip(
-        thigh,
-        v(side, T.MathUtils.lerp(-cos(tilt), vY, stagger), T.MathUtils.lerp(reach, sin(flex), stagger)),
-      )
-      delta(shin, rot(0))
-      tip(shin, v(0, -cos(bend), -sin(bend)))
-      delta(foot, ankle)
-    }
     // Split trunk flexion over all three lumbar links. Root action stays
     // in the pelvis to avoid a floating, rigid rotation about the feet.
     for (const [k, x] of [
@@ -349,68 +216,106 @@ export function bakeFall(doc, scene, body, bones, b, bind) {
       const palm = side + 'Hand',
         arm = b[side + 'Arm'],
         fore = b[side + 'ForeArm']
-      const [a, p, h, l, flex] = limp(t - (i ? 0 : 0.052) * smooth(0, 0.38, t))
-      const forward = smooth(2.39, 2.72, t)
+      const score = i ? reach : trail
+      const [a, p, h, l, bend, roll] = score(t)
+      const forward = smooth(2.32, 2.78, t)
       const axis = (out, lean) =>
         v(sign * sin(out * deg), -cos(out * deg) * cos(lean * deg), cos(out * deg) * sin(lean * deg))
-      const drag = sign > 0
-      const elbow = axis(a + sign * 6, p + sign * 6)
-      const wrist = axis(h + sign * 3, l + sign * 12)
-      elbow.lerp(drag ? v(0.76, -0.22 - 0.08 * land, -0.62) : v(-0.81, -0.24, 0.56), forward)
-      wrist.lerp(drag ? v(0.44, -0.142, -0.89) : v(-0.09, -0.142, 0.99), forward)
+      // The first sweep clears the train. Open the trailing shoulder a
+      // little more as the left hip rolls under the ribs.
+      const open = (1 - smooth(2.32, 2.54, t)) * (0.72 + 0.28 * smooth(0.22, 0.5, t))
+      const flutter = smooth(0.35, 0.64, t) * (1 - smooth(0.86, 1.29, t))
+      const avoid = smooth(1.52, 1.86, t) * (1 - smooth(2.14, 2.38, t))
+      const out = i ? 3 * open : 15 * open + 8 * smooth(2.3, 2.61, t)
+      const swing = i ? 0 : 16 * flutter
+      const elbow = axis(
+        a + open * (i ? 16 + 5 * flutter + 7 * sin(PI * smooth(1.08, 1.72, t)) : 17 + 22 * avoid),
+        p + (i ? 0 : 31) * flutter,
+      )
+      const wrist = axis(h + out, l + swing)
+      const shrug =
+        -5 * sin(PI * smooth(0.12, 0.53, t)) +
+        9 * sin(PI * smooth(0.64, 1.09, t)) -
+        7 * sin(PI * smooth(1.49, 2.2, t)) +
+        8 * sin(PI * smooth(2.25, 2.85, t))
+      const collar = b[side + 'Shoulder']
+      collar.quaternion.premultiply(rot(0, -sign * (p * 0.16 + 5) * (1 - forward), sign * shrug))
       const turn = (o, d, roll) => {
         const r = q().setFromUnitVectors(v(sign, 0, 0), d.clone().normalize())
         delta(o, r.multiply(rot(roll * sign)))
         tip(o, d)
       }
-      turn(arm, elbow, -5 - 25 * forward)
-      turn(fore, wrist, 9 - 19 * forward)
-      turn(b[palm], wrist.clone().add(v(0, -0.22 * (1 - forward), 0.07)), 18 - 32 * forward)
-      for (const digit of ['Index', 'Middle', 'Ring', 'Pinky']) {
-        for (let j = 1; j <= 3; j++) b[palm + digit + j].rotateZ(sign * (0.12 + flex * 0.84 + 0.08 * j))
+      turn(arm, elbow, -0.19 * p - 22 * forward)
+      turn(fore, wrist, roll * 0.74)
+      turn(b[palm], axis(h + sign * 3 * (1 - forward) + out, l + bend + swing), roll)
+      for (const [finger, digit] of ['Index', 'Middle', 'Ring', 'Pinky'].entries()) {
+        for (let j = 1; j <= 3; j++) {
+          const curl = score(t - 0.028 - 0.021 * finger - 0.014 * j)[6]
+          const phalanx = b[palm + digit + j]
+          phalanx.rotateZ(sign * (0.06 + curl * (0.76 + 0.09 * finger) + 0.032 * j))
+          if (j === 1) phalanx.rotateX(sign * (finger - 1.5) * (0.048 - 0.032 * curl))
+        }
       }
-      const lag = 0.24 * sin(11 * t + sign) * exp(-0.11 * t)
+      b[palm + 'Thumb1'].rotateY(sign * (0.29 * score(t - 0.07)[6] - 0.08))
+      const quiet = 1 - smooth(2.59, 3.42, t)
+      const lag = 0.24 * sin(11 * t + sign) * exp(-0.11 * t) * quiet
       for (let j = 1; j <= 4; j++) {
         const sleeve = b[side + 'Sleeve' + j]
         delta(sleeve, rot(12 + lag * 45))
-        const drape = v(sign * (0.25 + 0.12 * lag), -1, -0.26 - lag - 0.43 * recoil)
-        drape.lerp(v(sign * 0.83, -0.04, -0.53), smooth(2.27, 2.68 + 0.024 * j, t))
+        const drift = score(t - 0.048 * j)[3] - l
+        const drape = v(
+          sign * (i ? 0.87 : 0.63 + 0.18 * lag),
+          -1,
+          (i ? -0.24 : -0.84) - lag - 0.22 * recoil + drift * 0.014,
+        )
+        const brush = smooth(1.02, 1.64, t)
+        if (i)
+          drape.z += 0.68 * open + 0.54 * recoil + 0.31 * flutter + 0.88 * sin(PI * smooth(1.08, 1.71, t))
+        else {
+          drape.lerp(v(0.47, -0.97, 0.53 + 0.16 * lag + drift * 0.009 + 0.51 * avoid), brush)
+          drape.x += 1.3 * sin(PI * brush) + 0.2 * avoid
+        }
+        // Keep a gap along the palm as the sleeve swings past the glove.
+        const excess = Math.max(0, drape.dot(wrist) - 0.26)
+        drape.addScaledVector(wrist, -excess)
+        const touch = smooth(i ? 2.32 : 2.17, 2.66 + 0.028 * j, t)
+        drape.lerp(
+          v(sign * 0.89, -0.05 - 0.13 * land, (i ? -0.53 : 0.22) + quiet * 0.12 * sin(12 * t - j)),
+          touch,
+        )
         tip(sleeve, drape)
       }
     }
+    // Let the inner edge of the pleats follow the thighs as they fold
+    // under the queen. The train keeps travelling past the pelvis.
+    const pelvis = world(b.Hips).multiply(rest.get(b.Hips).q.clone().invert())
+    const folds = legs.map(({ thigh, shin }) => {
+      const d = point(shin).sub(point(thigh)).applyQuaternion(pelvis.clone().invert())
+      return Math.max(0, Math.atan2(d.z, -d.y) / deg)
+    })
     for (let i = 0; i < 12; i++) {
       const a = (i * PI) / 6,
         side = sin(a),
         front = cos(a)
-      const hem = b['Skirt' + String(i).padStart(2, '0') + '1']
-      const flare = load * 0.11 + prone * 0.17
-      const sweep = 0.065 * sin(t * 7 + front) + 0.14 * recoil + 0.19 * land
+      const lift = front > 0.01 ? (i === 0 ? Math.max(...folds) : folds[side > 0 ? 0 : 1]) : 0
       const back = max(0, -front)
       const gather = load * (1 - prone)
-      const flip = back * (gather * 24 - prone * 28)
-      delta(
-        hem,
-        rot(pitch - (sweep * front) / deg + flip, side * 3, -bank * 0.31 + (side * (0.05 + flare)) / deg),
-      )
-      for (let j = 2; j <= 5; j++) {
+      for (let j = 1; j <= 5; j++) {
         const panel = b['Skirt' + String(i).padStart(2, '0') + j]
         if (!panel) continue
-        // The rear train unrolls over the calves. The shorter apron
-        // wrinkles on contact and the two side panels fan out.
-        const lag = smooth(2.47, 2.66 + 0.056 * j, t)
-        const change = -lag * (j === 2 ? 13 : 8) + 9 * (prone - lag)
-        delta(
-          panel,
-          rot(
-            pitch - (sweep * front) / deg + flip + back * (gather * 7 + change),
-            side * 11,
-            side * (load * 11 + prone * 12),
-          ),
-        )
+        const lag = smooth(2.4, 2.58 + 0.068 * j, t)
+        const sweep =
+          3 * sin(7 * t + front - 0.34 * j) * (1 - smooth(2.66, 3.36, t)) + 6 * recoil + 10 * land
+        const flare =
+          5 + 11 * smooth(1.02, 1.24, t) * (1 - smooth(1.65, 1.86, t)) + (j > 1 ? 2 : 0) + 2 * prone
+        const pleat = front > 0.01 ? -(lift * 0.97 + 6) * Math.sqrt(front) : 0
+        const drape = back * (7 + 19 * gather + 9 * (prone - lag) - lag * [0, 6, 15, 34, 65, 82][j])
+        const roll = rot(pleat + drape - sweep * front, side * 4, side * flare)
+        delta(panel, pelvis.clone().multiply(roll))
       }
     }
     skull(t)
-    hair(t)
+    hair.advance(t)
     const pack = (p) =>
       p
         .multiplyScalar(1000 * queenScale)
@@ -421,9 +326,7 @@ export function bakeFall(doc, scene, body, bones, b, bind) {
     frames.push(bones.map((o) => ({ q: o.quaternion.clone(), p: o.position.clone() })))
   }
   polishPose(bones, frames, 1.05, (o) => /Sleeve|Skirt/.test(o.name), 0, true)
-  // Preserve the rigid roots while distributing the tip impulse over
-  // neighbouring samples. This keeps the scalp attached on the bounce.
-  polishPose(bones, frames, 1.86, (o) => /^Hair|Lock/.test(o.name), 0, true)
+  hair.finish(frames, bones)
   rollSleeves(bones, frames)
   addClip(doc, 'fallen', frames, bones, fps).setExtras({
     fall: { fps, paths, heads, collar: collar.toArray(), jaw: socket(b.Head, throat).toArray() },

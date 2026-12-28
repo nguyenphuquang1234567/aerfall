@@ -188,7 +188,9 @@ function sample(fd, step, offset, thrust) {
     assert.ok(step.side * wrist.x > 0.22 && flex > 115 && flex < 150, where + ' invalid guard')
   }
   if (offset >= -12 && offset <= step.hold * 60) assert.ok(wristAngle < 14, where + ' bent wrist')
-  if (offset >= 0 && offset <= 2) assert.ok(flex < 8, where + ' elbow buckled on contact')
+  if (offset >= 0 && offset <= step.hold * 60 + 9) {
+    assert.ok(flex < 4 && wristAngle < 8, where + ' arm folded during contact or takeoff')
+  }
   if (offset === -11 || (offset >= -6 && offset <= 0))
     checkDrive(step, side, offset, cast, local('HandMiddle1').sub(shoulder), flex, where, thrust)
   if (offset === -9)
@@ -216,7 +218,7 @@ try {
     const punches = mirrorSteps.filter((step) => step.joint.includes('Hand'))
     assert.equal(punches.length, 2)
     for (const step of punches) {
-      // Quarter frames cover closure, impact, compression and release.
+      // Quarter frames cover closure, impact, the straight hold and release.
       const thrust = []
       for (let n = -27 * 4; n < 39 * 4; n++) sample(fd, step, n / 4, thrust)
     }
