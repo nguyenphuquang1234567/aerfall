@@ -1,3 +1,5 @@
+import { tempestArt } from './tempestArt'
+import { turbulence } from './witchfireVolume'
 import { darkFlame } from './dirge'
 import { midnight } from './orrery'
 import { sever } from './seam'
@@ -594,213 +596,6 @@ export function sorcery(scene, effects, pipe, boss, fracture) {
       }
     }
   }
-  function procession(a) {
-    const t = a.t,
-      k = fade(t, 0.08, 1.16, 5.69, 6.86),
-      N = small ? 13 : 19
-    basis(0, 0, a.yaw)
-    for (let side = -1; side <= 1; side += 2) {
-      let hit = 0,
-        lift = 0
-      for (let j = 0; j < 3; j++) {
-        if (j !== 2 && side !== (j ? 1 : -1) * a.side) continue
-        const d = t - a.beats[j]
-        hit = max(hit, fade(d, -0.265, 0.015, 0.093, 0.83))
-        lift = max(lift, fade(d, -1.29, -0.49, -0.29, -0.075))
-      }
-      const shoulder = 1.48 + boss.root.position.y
-      // Each row articulates outwards from the wrist of the wing. Tips lag
-      // behind the joint and rake across the floor on that side's beat.
-      for (let row = 0; row < 3; row++) {
-        const amount = row === 0 ? N : row === 1 ? N - 3 : N - 6
-        for (let j = 0; j < amount; j++) {
-          const u = j / (amount - 1),
-            scallop = sin(PI * u),
-            sway = sin(4 * t - 4 * u)
-          const open = smooth(0.06 + 0.42 * u, 0.99 + 0.34 * u, t) * k
-          const x = side * open * (1.86 + u * 4.74),
-            y = shoulder + open * (0.17 + 1.44 * scallop + 0.83 * u + lift * (1.2 + u) - hit * (0.9 + u)),
-            z = -1.85 * open * scallop
-          const dx = side * open * ((1.59 + u * 10.3 + 1.31 * seed(j)) * (1 - row * 0.126))
-          const dy =
-            shoulder +
-            open *
-              (-2.39 +
-                6.09 * u ** 2.61 -
-                0.84 * scallop +
-                0.32 * sway +
-                0.61 * seed(j + 3) +
-                lift * (2.7 + u) -
-                hit * (1.38 + 5.6 * u) +
-                row * 0.76)
-          const dz =
-            open * (1.65 - 3.39 * u + 0.82 * seed(j) + hit * (4.1 + 2.15 * u) + 0.45 * sway + row * 0.61)
-          const root = side * (0.28 + 0.36 * row * open)
-          const width = (0.49 + 0.24 * scallop - 0.068 * row) * open
-          line(
-            QUILL,
-            row === 0 ? 0x318bff : row === 1 ? 0x4928c3 : 0x653edf,
-            (row ? 0.85 : 1.4) + 0.41 * hit,
-            k,
-            width,
-            j + row * 3,
-            root,
-            shoulder - 0.26 * row,
-            -0.13,
-            x,
-            y + 1.25,
-            z,
-            (dx + x) * 0.48,
-            y + 1.16 + lift - 0.96 * hit,
-            z - 0.98 + 0.58 * row,
-            dx,
-            dy,
-            dz,
-            -0.39 * side,
-            1,
-            0.48,
-            0.59 * side,
-          )
-        }
-      }
-      // The two pale spines stay legible at the steep combat camera angle.
-      for (let j = 0; j < 3; j++) {
-        const top = k * (2.24 + 1.81 * lift - 2.9 * hit),
-          tip = side * k * (9.65 + j * 0.75)
-        line(
-          BLADE,
-          j === 0 ? ice : plum,
-          1.41 - j * 0.34,
-          k,
-          k * (0.14 + 0.061 * j),
-          j,
-          side * 0.24,
-          shoulder,
-          0,
-          side * 2.9 * k,
-          shoulder + top * 1.07,
-          -0.37,
-          side * 5.85 * k,
-          shoulder + top + 0.22 * j,
-          -3,
-          tip,
-          shoulder + top * 1.23 + 0.32 * j,
-          -0.82 + 4.51 * hit,
-        )
-      }
-    }
-    for (let j = 0; j < 3; j++) {
-      const d = t - a.beats[j]
-      if (d < -0.91 || d > 1.23) continue
-      const side = (j ? 1 : -1) * a.side,
-        wave = fade(d, -0.104, 0.028, 0.19, 0.83),
-        hot = fade(d, -0.07, 0.01, 0.074, 0.52)
-      const start = j === 2 ? 2.65 : -0.8
-      const count = small ? 15 : 24
-      for (let dir = -1; dir <= 1; dir += 2) {
-        if (j < 2 && dir !== side) continue
-        for (let m = 0; m < count; m++) {
-          const z = 23.91 * ((m + 0.36 * seed(m)) / (count - 1) - 0.5),
-            r = sqrt(max(0.01, 180 - z * z))
-          const shift = seed(m + 32)
-          const h = (2.14 + 3.78 * shift) * wave
-          const end = dir * r,
-            x = dir * (start + 0.32 + shift * 1.49)
-          const crest =
-            dir * (start + (r - start) * (0.34 + 0.54 * smooth(-0.22, 0.49, d) + 0.18 * sin(m * 6.91)))
-          const hue = m % 3 ? blue : 0x964dff
-          plume(
-            c * crest + s * z,
-            0.045,
-            c * z - s * crest,
-            -0.21 - 0.62 * shift,
-            a.yaw + dir * 1.32,
-            -0.31,
-            1.57 * wave,
-            h * 1.12,
-            3.42,
-            hue,
-            wave,
-            0.94,
-            m,
-          )
-          line(
-            FIRE,
-            hue,
-            0.96,
-            wave,
-            (0.64 + shift) * wave,
-            m,
-            x,
-            0.08,
-            z,
-            crest * 0.46,
-            h * 0.6,
-            z - 1.59,
-            crest,
-            h * 0.88,
-            z + 0.37,
-            end,
-            0.17,
-            z + 0.97,
-            0,
-            1,
-            0.39,
-            dir * 0.97,
-          )
-          if (m % 5 === 1) splashes(c * crest + s * z, 0.08, c * z - s * crest, d, 3.94, 6, ice)
-          if (m % 3 === 1) {
-            const rake = dir * (0.75 + 4.13 * seed(m + 3))
-            line(
-              BOLT,
-              m % 2 ? ice : 0xab6aff,
-              1.54,
-              hot,
-              0.094 * wave,
-              m,
-              x,
-              0.09,
-              z,
-              crest * 0.53,
-              h * 0.39,
-              z - rake * 0.45,
-              crest,
-              h * 0.84,
-              z + rake * 0.57,
-              end,
-              0.14,
-              z + 1.49,
-            )
-          }
-          const launch = fade(d, -0.17 - 0.41 * shift, 0.016, 0.36, 0.99 + 0.22 * shift)
-          const x1 = dir * (start + (r - start) * seed(m)),
-            y1 = 1.22 * launch + max(d, 0) * (3.17 + 3 * shift)
-          line(
-            QUILL,
-            m % 3 ? 0x5b60ef : ice,
-            1,
-            launch,
-            0.26 * launch,
-            m,
-            x1,
-            y1,
-            z,
-            x1 + 0.2,
-            y1 + 0.6,
-            z + 0.58,
-            x1 + dir,
-            y1 + 0.96,
-            z + 0.29,
-            x1 + dir * (0.83 + shift),
-            y1 + 0.93 + sin(time * 4 + m),
-            z + 0.02,
-          )
-          if (m % 3 === 0) chips(c * x1 + s * z, 0.16, c * z - s * x1, d, 2.93, 3.51, 11, lilac)
-        }
-      }
-      pipe.focusImpact(j === 2 ? 0 : side * c * 4, 1, j === 2 ? 0 : -side * s * 4, d, 0.9, false)
-    }
-  }
   function eclipseLids(y, yaw, d) {
     const form = fade(d, -5.18, -3.38, -0.205, 0.018)
     if (!form) return
@@ -1183,7 +978,9 @@ export function sorcery(scene, effects, pipe, boss, fracture) {
   }
   const dirge = darkFlame(effects, draw, boss, pipe, small)
   const ritual = midnight(effects, draw, boss, pipe, small, fracture)
-  const volley = witchfire(effects, draw, boss, pipe, small)
+  const gas = turbulence(small)
+  const volley = witchfire(effects, draw, boss, pipe, small, gas)
+  const storm = tempestArt(effects, draw, boss, pipe, small, gas)
   function update(g, camera, cam) {
     const f = g.field,
       a = f.cast
@@ -1211,6 +1008,7 @@ export function sorcery(scene, effects, pipe, boss, fracture) {
       const charge = fade(a.t, 0.25, 0.95, 2.14, 2.63)
       boss.castLight.value.multiplyScalar(1 + 1.84 * charge)
     }
+    storm(f, quiet)
     print(f, a)
     if (f.state === 'intro') {
       const k = fade(f.intro, 3.94, 4.92, 6.37, 7.22)
@@ -1233,10 +1031,9 @@ export function sorcery(scene, effects, pipe, boss, fracture) {
     }
     if (f.state === 'won') chips(f.ox, 1.17, f.oz, f.result - 0.87, 1.91, 2.27, 55, lilac)
     if (f.open) chips(f.ox, 1.26, f.oz, 2.75 - f.open, 1.37, 1.14, 24, white)
-    if (a && a.id !== 'dirge' && a.id !== 'orrery' && a.id !== 'trace') {
+    if (a && a.id !== 'vesperal' && a.id !== 'dirge' && a.id !== 'orrery' && a.id !== 'trace') {
       if (!cam.reverseAngle) focus(f, a, beat)
-      if (a.id === 'vesperal') procession(a)
-      else if (a.id === 'witness') witness(a, cam, camera, f)
+      if (a.id === 'witness') witness(a, cam, camera, f)
       else
         for (let i = 0; i < a.beats.length; i++) {
           const d = a.t - a.beats[i],
@@ -1258,7 +1055,9 @@ export function sorcery(scene, effects, pipe, boss, fracture) {
     draw.end()
   }
   update.dispose = () => {
+    storm.dispose()
     volley.dispose()
+    gas.dispose()
     dirge.dispose()
     ritual.dispose()
     draw.dispose()

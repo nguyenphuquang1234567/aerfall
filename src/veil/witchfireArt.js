@@ -38,7 +38,7 @@ export function batches(group,uniforms){
       return a
     })
     const material=new T.ShaderMaterial({
-      uniforms,transparent:true,depthTest:false,depthWrite:false,
+      uniforms,transparent:true,depthTest:!!options.solid,depthWrite:!!options.solid,
       side:options.side??T.FrontSide,forceSinglePass:true,
       blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,
       vertexShader:vertex+(options.declarations??'')+`
@@ -52,7 +52,7 @@ export function batches(group,uniforms){
       fragmentShader:fragment+shade,
     })
     const o=new T.Mesh(geometry,material)
-    o.name='Witchfire · '+name
+    o.name=(group.name==='Witchfire Volley'?'Witchfire':group.name)+' · '+name
     o.frustumCulled=false
     o.renderOrder=3+list.length
     group.add(o)

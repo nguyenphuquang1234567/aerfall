@@ -282,10 +282,15 @@ export function phantoms(effects, pipe, small) {
       brushStroke.start()
       uniforms.activeShelters.value = 0
       const a = f.cast
-      if (a?.ultimate && a.id !== 'orrery' && a.id !== 'dirge') {
-        let i = 0
-        while (i < a.beats.length - 1 && a.t > a.beats[i] + 0.79) i++
-        const list = a.marks[i]
+      // Keep the cutout through the visible aftershock, even once the
+      // simulation has advanced its cursor past the damage check.
+      let shelter = a?.id === 'witness' ? 0 : -1
+      if (a?.id === 'vesperal') {
+        for (let i = 0; i < a.beats.length; i++)
+          if (a.invert[i] && a.t >= a.tells[i] && a.t < a.beats[i] + 0.52) shelter = i
+      }
+      if (shelter >= 0) {
+        const list = a.marks[shelter]
         uniforms.activeShelters.value = list.length
         for (let j = 0; j < list.length; j++) {
           const p = list[j]

@@ -161,6 +161,7 @@ export function director(camera) {
         (field?.athy && field.cast?.ultimate && field.cast.t < field.cast.length - 1.5) ||
         // Keep lock-on from swinging through a summon during its last impact.
         // Manual look still goes through. Return control as the summon dissolves.
+        (field?.veil && field.cast?.id === 'vesperal' && field.cast.t < 16.73) ||
         (field?.veil && field.cast?.id === 'orrery' && field.cast.t < 16.65) ||
         (field?.veil && field.cast?.id === 'dirge' && field.cast.t < 17.38) ||
         (field?.ice && (field.cast?.ultimate || field.cast?.hardOnly) && field.cast.t < field.cast.length - 0.54)

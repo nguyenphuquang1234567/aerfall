@@ -3,7 +3,14 @@ import { chromium } from 'playwright'
 import fs from 'node:fs'
 const hard = process.argv.includes('--hard')
 const seam = process.argv.includes('--seam')
-const dir = seam ? 'work/record/veyra/seam/' : hard ? 'work/record/veyra/totality/' : 'work/record/veyra/'
+const tempest = process.argv.includes('--tempest')
+const dir = tempest
+  ? 'work/record/veyra/tempest/'
+  : seam
+    ? 'work/record/veyra/seam/'
+    : hard
+      ? 'work/record/veyra/totality/'
+      : 'work/record/veyra/'
 const interrupts = process.argv.includes('--interrupts')
 fs.mkdirSync(dir, { recursive: true })
 const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal'] })
@@ -21,7 +28,7 @@ try {
   await p.waitForFunction(() => window.qa && !document.querySelector('#load'))
   await p.evaluate('window.dodge=' + dodge.toString())
   const sample = await p.evaluate(
-    async ({ interrupts, seam }) => {
+    async ({ interrupts, seam, tempest }) => {
       await qa.sfx.ready
       if (
         qa.hero.yozora ||
@@ -69,24 +76,26 @@ try {
       const stats = {},
         frames = []
       const hard = qa.g.hard
-      const clips = seam
-        ? ['seam']
-        : hard
-          ? ['trace', 'orrery', 'dirge']
-          : [
-              'idle',
-              'intro',
-              'jump',
-              'hex',
-              'flockfall',
-              'seam',
-              'maw',
-              'vesperal',
-              'witness',
-              'broken',
-              'defeat',
-              'turn',
-            ]
+      const clips = tempest
+        ? ['vesperal']
+        : seam
+          ? ['seam']
+          : hard
+            ? ['trace', 'orrery', 'dirge']
+            : [
+                'idle',
+                'intro',
+                'jump',
+                'hex',
+                'flockfall',
+                'seam',
+                'maw',
+                'vesperal',
+                'witness',
+                'broken',
+                'defeat',
+                'turn',
+              ]
       // Interrupt near each wind-up, strike and recovery. Only the last ultimate
       // can be lethal to Veyra. Ultimates cannot be staggered.
       const cuts = []
@@ -115,7 +124,7 @@ try {
         else if (id === 'defeat') f.end(g, true)
         else if (!['intro', 'turn', 'idle'].includes(id)) f.conduct(g, id)
         qa.input.read = () => {
-          if (!['dirge', 'orrery'].includes(f.cast?.id)) return [0, 0]
+          if (!['dirge', 'orrery', 'vesperal'].includes(f.cast?.id)) return [0, 0]
           const [x, z] = window.dodge(f),
             d = Math.hypot(x, z)
           return d > 0.17 ? [x / d, z / d] : [0, 0]
@@ -159,7 +168,9 @@ try {
                   ? f.cast?.t > 4.11
                   : id === 'orrery'
                     ? f.cast?.t > 17.5
-                    : id !== 'dirge' || f.cast?.t > 17.9) &&
+                    : id === 'vesperal'
+                      ? f.cast?.t > 17.34
+                      : id !== 'dirge' || f.cast?.t > 17.9) &&
               bone.quaternion.angleTo(rest) > 1e-5
             )
               throw Error('Drape did not settle on ' + label + ' at ' + k + ' ' + bone.name)
@@ -225,7 +236,7 @@ try {
         faces: [...skin.geometry.index.array],
       }
     },
-    { interrupts, seam },
+    { interrupts, seam, tempest },
   )
   if (unwanted.length) throw Error('Inactive asset requests: ' + unwanted)
   console.table(sample.stats)

@@ -15,6 +15,7 @@ export const fieldCues =
   'meadow rapids pine basalt bells grunt clack flap cap owl snarl stormcall rift fault vaelcast bruise evade clear'
 // Lengthy cues follow simulation time, even through a player ultimate.
 const scores = new Map([
+  ['v_vt_music', ['vesperal', 0]],
   ['iq_dragon', ['wyrm', 0]],
   ['iq_crown', ['calve', 1.09]],
   ['at_lullaby', ['swan', 0]],
@@ -90,7 +91,7 @@ export class Sound {
           : ice ? ' ' + iceClips.join(' ') : athy ? ' ' + courtClips.join(' ') : ferry
             ? ' k_bank ' + puppetSounds.join(' ')
             : veil
-              ? ' v_bite v_bone v_cave v_crash v_doom v_draw v_dust v_flutter v_gaze v_mirror v_palace v_sever v_shard v_shriek v_thread v_toll v_veil v_wings v_wf_silk v_wf_wisps v_wf_seal v_wf_draw v_wf_cast v_wf_fly v_wf_pass v_wf_burst v_wf_crush v_wf_ash v_orb_silk v_orb_snap v_orb_fault v_orb_rush v_orb_rip v_orb_wind v_orb_tide v_orb_pull v_orb_crush v_orb_pawl v_orb_tick v_orb_turn v_orb_break v_orb_land v_updraft v_sparks v_firmament v_awaken v_split v_streak v_meteor v_quarry v_collapse v_rubble v_embers v_landslide v_breakair v_sear'
+              ? ' v_bite v_bone v_cave v_crash v_doom v_draw v_dust v_flutter v_gaze v_mirror v_palace v_sever v_shard v_shriek v_thread v_toll v_veil v_wings v_vt_music v_vt_sleeve v_vt_return v_vt_arc v_vt_thunder v_vt_glass v_vt_chime v_vt_hail v_vt_shear v_vt_crush v_vt_freeze v_vt_grind v_vt_gale v_vt_splinter v_vt_break v_vt_draw v_vt_fall v_vt_quake v_vt_stone v_vt_wake v_vt_burst v_wf_silk v_wf_wisps v_wf_seal v_wf_draw v_wf_cast v_wf_fly v_wf_pass v_wf_burst v_wf_crush v_wf_ash v_orb_silk v_orb_snap v_orb_fault v_orb_rush v_orb_rip v_orb_wind v_orb_tide v_orb_pull v_orb_crush v_orb_pawl v_orb_tick v_orb_turn v_orb_break v_orb_land v_updraft v_sparks v_firmament v_awaken v_split v_streak v_meteor v_quarry v_collapse v_rubble v_embers v_landslide v_breakair v_sear'
               : folio
                 ? ' n_library n_stamp n_open n_turn n_hop n_quill n_splash n_unfold n_slam n_crank n_tower n_song n_surf n_surge n_ward n_fable n_inscribe n_flight n_constellation n_feather n_stardrop n_wingspan n_drawin n_sunrise n_leafturn n_bell n_shimmer n_glide'
                 : rooftop
@@ -176,6 +177,7 @@ export class Sound {
     if (loop) src.level = gain.gain
     gain.gain.value = vol
     const dry =
+      k.startsWith('v_vt_') ||
       k.startsWith('tx_') ||
       k.startsWith('ln_') ||
       k === 'kn_mh_pin' ||
@@ -237,7 +239,7 @@ export class Sound {
     }
     // The player can start an ultimate during either spoken line. Hold the
     // phrase at its current sample instead of playing the onset repeatedly.
-    if (music.id === 'calve' || music.id === 'wyrm' || music.id === 'heir' || cast?.moth || music.k === 'kn_fw_wake') {
+    if (music.id === 'vesperal' || music.id === 'calve' || music.id === 'wyrm' || music.id === 'heir' || cast?.moth || music.k === 'kn_fw_wake') {
       const stalled = music.position === cast.t
       if (stalled !== !!music.held) {
         music.src.playbackRate.value = stalled ? 0 : 1

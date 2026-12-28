@@ -1,3 +1,16 @@
+import {
+  aimWind,
+  advanceWind,
+  iceBeat,
+  windBeat,
+  meteorBeat,
+  sealBeat,
+  portrait,
+  warnings,
+  stormHits,
+  tempestEnd,
+  score,
+} from './tempest.js'
 import { BossRift, Theatre } from '../rift/duel.js'
 import { smooth, turn } from '../combat.js'
 
@@ -31,22 +44,32 @@ export const spells = {
     [0, 'bone'],
     [1.38, 'bone', 1.23],
   ]),
-  vesperal: spell(
-    'Night Unfurled',
-    'Change sides with her wings',
-    [2.46, 3.96, 5.47],
-    7.16,
-    3220,
-    'crash',
-    [
-      [0, 'cave'],
-      [0.79, 'shriek', 0.63],
-      [1.94, 'wings'],
-      [3.46, 'wings', 1.1],
-      [4.82, 'wings', 0.84],
+  vesperal: {
+    ...spell(
+      'Vesper Tempest',
+      'Avoid the strikes · sidestep the vortex',
+      stormHits,
+      tempestEnd,
+      2820,
+      'vt_break',
+      score,
+      true,
+    ),
+    tells: warnings,
+    hits: [
+      'vt_thunder',
+      'vt_return',
+      'vt_shear',
+      'vt_crush',
+      'vt_freeze',
+      'vt_break',
+      'vt_quake',
+      'vt_burst',
     ],
-    true,
-  ),
+    rates: stormHits.map(() => 1),
+    powers: [1320, 1560, 1560, 2140, 2530, 2290, 3450, 3050],
+    forces: [0.61, 0.79, 0.69, 0.84, 1.04, 0.25, 1.12, 0.75],
+  },
   witness: spell(
     'Eye of the Eclipse',
     'Hide in a mirror’s shadow',
@@ -319,6 +342,46 @@ function lance(f, a, g, i) {
     plant(prev.x, prev.z, 2.51)
   }
 }
+// Freeze the target on the warning, including at the arena rim. Each
+// leader's endpoint and each sword tip read these same court coordinates.
+function stormAim(f, a, i) {
+  const list = a.marks[i]
+  const angle = hypot(f.x, f.z) > 0.1 ? atan2(f.x, f.z) : a.yaw
+  const c = cos(angle),
+    s = sin(angle)
+  function plant(x, z, r) {
+    const k = min(1, 13.38 / max(0.001, hypot(x, z)))
+    x *= k
+    z *= k
+    if (list.some((p) => hypot(x - p.x, z - p.z) < 3.21)) return
+    list.push(footprint(4, x, z, angle, r, 0))
+  }
+  if (i < iceBeat) {
+    // The first fork straddles her target. The second turns the fork
+    // through a quarter turn and reads the player's new position once.
+    plant(f.x, f.z, (i === 0 ? 1.94 : 2.12) + (a.hard ? 0.21 : 0))
+    for (const side of [-1, 1]) {
+      const u = side * (i ? 0.76 : 5.44),
+        v = i ? side * 5.05 : -1.04
+      plant(f.x + u * c + v * s, f.z - u * s + v * c, a.hard ? 1.93 : 1.74)
+    }
+    return
+  }
+  // The back line breaks first. Advancing rows occupy distinct patches
+  // and have separate warnings and damage checks. Leave real lateral gaps.
+  const reach = hypot(f.x, f.z)
+  const middle = reach > 8.53 ? reach - 4.72 : reach
+  for (let rank = 0; rank < 3; rank++) {
+    const depth = middle + (rank - 1) * 4.72
+    const row = a.marks[iceBeat + rank]
+    const size = (a.hard ? 1.83 : 1.56) + rank * 0.125
+    for (const side of [0, -1, 1]) {
+      const u = side * (rank === 2 ? 5.37 : 5.14)
+      const k = min(1, 13.45 / max(0.001, hypot(u, depth)))
+      row.push(footprint(4, k * (u * c + depth * s), k * (depth * c - u * s), angle, size, 0))
+    }
+  }
+}
 function lock(f, a, i) {
   const { x, z, yaw, id } = a,
     parts = a.marks[i]
@@ -375,11 +438,6 @@ function lock(f, a, i) {
     place(0, 0, i ? 4.85 : 4.35, 0, 0, 3)
     a.invert[i] = !!i
   }
-  if (id === 'vesperal') {
-    if (i < 2) place((i ? -1 : 1) * a.side * 7.6, 0, 6.8, 17)
-    else place(0, 0, 2.65, 17)
-    a.invert[i] = true
-  }
   if (id === 'witness') {
     for (let j = 0; j < 3; j++) place(0, 0, 0.19, 4.65, 0.63 + (j * 2 * PI) / 3, 2, 0.285)
     a.invert[i] = true
@@ -401,6 +459,11 @@ class Palace extends Theatre {
     [6.91, 'v_shard', 0.4],
   ]
   begin(g) {
+    if (this.startWithTempest) {
+      g.hp = g.gateHP
+      this.hpGate = true
+      this.idle = 0
+    }
     if (g.hard && (this.startWithFlame || this.startWithOrrery)) {
       this.phase = 2
       this.encore = !!this.startWithFlame
@@ -416,20 +479,30 @@ class Palace extends Theatre {
   }
   get curtainCall() {
     const a = this.cast
+    if (a?.id === 'vesperal') return !a.skipBow && a.t >= 16.23 && a.t < 17.36
     return a?.id === 'orrery' && !a.skipBow && a.t >= 16.01 && a.t < 17.94
   }
   get cueing() {
+    if (this.cast?.id === 'vesperal') return portrait(this.cast.t)
     if (this.cast?.id === 'trace') return this.cast.closeup && this.cast.t < volleyReturn
     if (this.cast?.id === 'orrery') return this.cast.t < handoff
     return this.cast?.id === 'dirge' && this.cast.t < locks[0]
   }
   get airborne() {
+    if (this.cast?.id === 'vesperal') return this.cast.t > 0.86 && this.cast.t < 16.71
     if (this.cast?.id === 'trace') return this.cast.t > 0.5 && this.cast.t < 3.64
     if (this.cast?.id === 'orrery') return this.cast.t > 2.3 && this.cast.t < 16.78
     return this.cast?.id === 'dirge' && this.cast.t > 0.65 && this.cast.t < 17.4
   }
   get shelter() {
     const a = this.cast
+    if (a?.id === 'vesperal')
+      return (
+        !this.cueing &&
+        a.fired !== windBeat &&
+        a.t >= a.tells[a.fired] &&
+        !danger(a, a.fired, this.x, this.z)
+      )
     if (a?.id === 'orrery') return !this.cueing && a.fired < 5 && !danger(a, a.fired, this.x, this.z)
     if (a?.id === 'dirge') return a.fired === 6 && a.marks[6].length > 0 && !danger(a, 6, this.x, this.z)
     if (a?.id === 'seam') return !!a.reflected
@@ -461,7 +534,23 @@ class Palace extends Theatre {
     }
     if (a?.id === 'witness') return this.shelter ? 'In shadow · hold here' : 'Hide behind a mirror'
     if (a?.id === 'maw' && a.fired) return 'Inside the teeth'
-    if (a?.id === 'vesperal') return a.fired >= 2 ? 'Return to the centre' : 'Find the silver aisle'
+    if (a?.id === 'vesperal') {
+      if (a.fired === a.beats.length) return 'The storm breaks'
+      if (a.fired < iceBeat) return 'Dodge lightning · ' + (a.fired + 1) + '/2'
+      if (a.fired < windBeat) return 'Ice swords · wave ' + (a.fired - iceBeat + 1) + '/3'
+      if (a.fired === windBeat) return a.windCaught ? 'Vortex passing' : 'Sidestep the vortex!'
+      if (a.fired === meteorBeat)
+        return a.t < warnings[meteorBeat]
+          ? 'Meteor incoming'
+          : this.shelter
+            ? 'Stay outside'
+            : 'Run out of the blast!'
+      return a.t < warnings[sealBeat]
+        ? 'Prepare to return'
+        : this.shelter
+          ? 'Hold inside the crater'
+          : 'Back into the silver crater!'
+    }
   }
   approach(g, id) {
     if (!g.hard && hardSpells[id]) return
@@ -502,8 +591,10 @@ class Palace extends Theatre {
       invert: [],
       fired: 0,
     })
-    if (id === 'seam') a.hard = g.hard
-    if (id === 'orrery') lock(this, a, 0)
+    if (id === 'vesperal' || id === 'seam') a.hard = g.hard
+    if (id === 'vesperal') {
+      a.invert[sealBeat] = true
+    } else if (id === 'orrery') lock(this, a, 0)
     else if (id === 'trace') {
       // The portrait plays once per fight. On recasts the player keeps
       // control throughout the windup, even while attacking up close.
@@ -515,6 +606,7 @@ class Palace extends Theatre {
     else
       for (let j = 0; j < b.beats.length; j++) if (!j || (id !== 'hex' && id !== 'seam')) lock(this, a, j)
     if (b.ultimate) {
+      if (id === 'vesperal') g.emit('hush', true)
       if (id === 'orrery') {
         if (!this.encore) this.ultCycle = 0
         this.encore = true
@@ -595,6 +687,26 @@ class Palace extends Theatre {
     const a = this.cast,
       prev = a.t
     a.t += dt
+    if (a.id === 'vesperal') {
+      if (prev < warnings[0] && a.t >= warnings[0]) stormAim(this, a, 0)
+      if (prev < warnings[1] && a.t >= warnings[1]) stormAim(this, a, 1)
+      // Form the blades above the hand during the portrait. The player
+      // is still held here, then has the full visible warning to move.
+      if (prev < 4.04 && a.t >= 4.04) stormAim(this, a, iceBeat)
+      if (prev < warnings[windBeat] && a.t >= warnings[windBeat]) {
+        aimWind(a, this.ox, this.oz, this.x, this.z)
+        a.marks[windBeat].push(footprint(4, a.track.x, a.track.z, a.yaw, a.hard ? 1.94 : 1.64, 0))
+      }
+      if (a.track && prev < a.beats[windBeat]) {
+        const foot = a.marks[windBeat][0]
+        if (advanceWind(a, foot, this.x, this.z, prev)) {
+          const life = this.life
+          this.wound(g, a.powers[windBeat], true)
+          if (this.life < life) cue(g, 'vt_grind', 0.79)
+          if (!this.life) return
+        }
+      }
+    }
     if (a.id === 'dirge') {
       while (a.locked < locks.length && a.t >= locks[a.locked]) lance(this, a, g, a.locked++)
     }
@@ -609,6 +721,12 @@ class Palace extends Theatre {
     for (const [mark, name, rate] of a.wind) if (prev < mark && a.t >= mark) cue(g, name, 0.56, rate)
     while (a.fired < a.beats.length && a.t >= a.beats[a.fired]) {
       const i = a.fired++
+      if (a.id === 'vesperal' && i === windBeat) {
+        // The storm remembers the player's actual position, even on a miss.
+        // Never re-aim during the cut. The cooled impact becomes cover.
+        a.marks[meteorBeat].push(footprint(4, this.x, this.z, a.yaw, a.hard ? 4.84 : 4.38, 0))
+        a.marks[sealBeat].push(footprint(4, this.x, this.z, a.yaw, a.hard ? 3.16 : 3.68, 0))
+      }
       if (a.id === 'orrery' && !i) {
         // Liora chooses which way the mechanism runs with her first step.
         // A dead zone at the centre keeps tiny joystick drift out of the choice.
@@ -630,16 +748,17 @@ class Palace extends Theatre {
         a.rates?.[i] ?? [1, 1.13, 0.79][i],
         a.id === 'orrery' ? (i === 5 ? 0 : 0.18 * a.side * (i < 3 ? 1 : -1)) : i % 2 ? 0.21 : -0.21,
       )
-      if (a.ultimate && a.id !== 'orrery' && a.id !== 'dirge') cue(g, 'shard', 0.56, 0.67 + i * 0.2)
-      if (danger(a, i, this.x, this.z))
+      if (a.id === 'witness') cue(g, 'shard', 0.56, 0.67 + i * 0.2)
+      if (!(a.id === 'vesperal' && i === windBeat) && danger(a, i, this.x, this.z))
         this.wound(
           g,
           a.powers?.[i] ?? (i && a.finalPower ? a.finalPower : a.power),
-          a.id !== 'witness' && a.id !== 'orrery' && a.id !== 'dirge',
+          !a.ultimate || (a.id === 'vesperal' && !a.invert[i]),
         )
       if (!this.life) return
     }
     if (a.t >= a.length) {
+      if (a.id === 'vesperal') g.emit('hush', false)
       this.cast = null
       this.idle = a.ultimate
         ? 0.85

@@ -4,7 +4,7 @@ from mathutils.bvhtree import BVHTree
 from collections import defaultdict
 folder='work/record/veyra/'
 cuts='--interrupts' in sys.argv
-samples=folder+('seam/' if '--seam' in sys.argv else 'totality/' if '--hard' in sys.argv else '')
+samples=folder+('tempest/' if '--tempest' in sys.argv else 'seam/' if '--seam' in sys.argv else 'totality/' if '--hard' in sys.argv else '')
 data=json.load(open(samples+('interrupts' if cuts else 'motion')+'.json'))
 pos=np.array(data['p']).reshape(-1,3)
 tri=np.array(data['faces']).reshape(-1,3)

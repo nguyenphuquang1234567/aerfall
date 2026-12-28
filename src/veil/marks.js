@@ -1,3 +1,4 @@
+import { windBeat } from './tempest'
 import * as T from 'three'
 import { mesh } from '../mesh'
 import { brush, markDistance } from './filigree'
@@ -180,7 +181,7 @@ export const hues = {
   witness: 0xff6a18,
 }
 export function marks(scene, shared) {
-  const batch = Array.from({ length: 2 }, () => {
+  const batch = Array.from({ length: 3 }, () => {
     const u = {
       flame: { value: 0 },
       orrery: { value: 0 },
@@ -212,42 +213,47 @@ export function marks(scene, shared) {
     return { u, o }
   })
   function update(f, a) {
-    batch[0].o.visible = batch[1].o.visible = false
+    for (const b of batch) b.o.visible = false
     if (!a || a.id === 'trace') return
     let slot = 0
     for (let i = 0; i < a.beats.length; i++) {
       const list = a.marks[i],
         start =
-          a.id === 'orrery'
-            ? i
-              ? a.beats[i - 1] + 0.04
-              : handoff
-            : a.id === 'dirge'
-              ? locks[i]
-              : i
-                ? a.id === 'hex'
-                  ? i === 1
-                    ? 0.9
-                    : 1.7
-                  : a.beats[i - 1] + (a.id === 'seam' ? 0 : 0.13)
-                : 0,
+          a.id === 'vesperal'
+            ? a.tells[i]
+            : a.id === 'orrery'
+              ? i
+                ? a.beats[i - 1] + 0.04
+                : handoff
+              : a.id === 'dirge'
+                ? locks[i]
+                : i
+                  ? a.id === 'hex'
+                    ? i === 1
+                      ? 0.9
+                      : 1.7
+                    : a.beats[i - 1] + (a.id === 'seam' ? 0 : 0.13)
+                  : 0,
         age = a.t - a.beats[i]
       const bank = a.id === 'seam' && !i && a.bank
       const life =
-        a.id === 'orrery'
-          ? 0.076
-          : a.id === 'dirge'
-            ? i === 7
-              ? 0.71
-              : 0.245
-            : bank
-              ? a.beats[1] - a.beats[0]
-              : a.id === 'witness'
-                ? 1.69
-                : i === a.beats.length - 1
-                  ? 0.79
-                  : 0.48
+        a.id === 'vesperal' && i <= windBeat
+          ? 0.21
+          : a.id === 'orrery'
+            ? 0.076
+            : a.id === 'dirge'
+              ? i === 7
+                ? 0.71
+                : 0.245
+              : bank
+                ? a.beats[1] - a.beats[0]
+                : a.id === 'witness'
+                  ? 1.69
+                  : i === a.beats.length - 1
+                    ? 0.79
+                    : 0.48
       if (!list.length || a.t < start || age > life) continue
+      if (a.id === 'vesperal' && i === windBeat && (a.windCaught || age > 0)) continue
       const { o, u } = batch[slot++]
       o.visible = true
       o.position.set(-f.ox, 0.013 + 0.002 * i, -f.oz)
@@ -270,7 +276,7 @@ export function marks(scene, shared) {
       u.progress.value = Math.min(1, (a.t - start) / (a.beats[i] - start))
       u.ultimate.value = +!!a.ultimate
       u.inverseMark.value = +!!a.invert[i]
-      u.flame.value = +(a.id === 'dirge')
+      u.flame.value = +(a.id === 'dirge' || a.id === 'vesperal')
       u.orrery.value = +(a.id === 'orrery')
       u.totality.value = +(a.id === 'witness')
       u.teeth.value = +(a.id === 'maw')

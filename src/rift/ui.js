@@ -97,7 +97,7 @@ export function riftUI(state, input, cam) {
     ice ? '<br>Follow the silver aisle. Step between the sword cracks and dodge the dragon.<br>Hard · Exit red, return to the blue diamond. Dashing outside it won’t save you.<br>Remember both breath marks. Return to I, then II. Escape between the petals.' : athy ? '<br>Evade crimson. Lure falling towers. Hide in their blue shadows.<br>In Hard, dodge the feathers, then retrace them in blue.<br>Stand on a gold clasp until the blade locks, then dash out.<br>Sever two chains. Tap attack once at the flash.' : ferry
       ? '<br>Requiem · Step across red. Parry on contact.<br>Centipede · Cross red spines. Watch the fork.<br>Room for One · Take three ivory aisles, then get out.<br>Read the strings and follow the ivory dancer.<br>Hard · Slip into ivory, then leave as it turns red.<br>Escape the moth or attack on landing to parry.<br>Lead Akame’s blade through the rose, then<br>sidestep on the click. Each cut widens the white petals.'
       : veil
-        ? '<br>Sever the Seam reads your escape. Turn out of the second cut<br>or cross the silver scar to reflect it and damage her guard.<span id="veil-guide" hidden><br>Witchfire Volley · Dodge four bursts of violet flame.<br>Midnight Orrery · Stand in the silver overlap.<br>Follow it three times, rewind twice, then leave both moons.<br>Dark Flame · Dodge six volleys. Enter the silver scar, then get out.</span>'
+        ? '<br>Sever the Seam reads your escape. Turn out of the second cut<br>or cross the silver scar to reflect it and damage her guard.<br>Vesper Tempest · Dodge lightning and three ice waves.<br>Sidestep the tornado, flee the meteor and return to the crater.<span id="veil-guide" hidden><br>Witchfire Volley · Dodge four bursts of violet flame.<br>Midnight Orrery · Stand in the silver overlap.<br>Follow it three times, rewind twice, then leave both moons.<br>Dark Flame · Dodge six volleys. Enter the silver scar, then get out.</span>'
         : folio
           ? '<br>Avoid coral ink. Enter the blue star. Leave it when it turns coral.'
           : night
@@ -157,6 +157,7 @@ export function riftUI(state, input, cam) {
         ? '+50% HP  ·  +30% DMG  ·  3 ultimates'
         : '+50% HP  ·  +30% DMG  ·  2 new moves'
       : '4 abilities  ·  2 ultimates'
+    if (state.g.field.startWithTempest) $('#risk').textContent = 'Vesper Tempest  ·  68% HP' + (hard ? '  ·  Hard' : '')
     if (hard && state.g.field.startWithOrrery) $('#risk').textContent = 'Midnight Orrery  ·  51% HP  ·  Hard'
     if (hard && state.g.field.startWithSolstice) $('#risk').textContent = 'Winter Solstice  ·  18% HP  ·  Hard'
     if (hard && state.g.field.startWithSwan) $('#risk').textContent = 'The Name He Forgot  ·  Act II  ·  Hard'
@@ -227,7 +228,7 @@ export function riftUI(state, input, cam) {
       f = g.field
     if (f.state === 'ready') {
       input.release()
-      if (f.startWithBow || f.startWithAlibi || (g.hard && (f.startWithSwan || f.startWithSolstice || f.startWithOrrery || f.startWithVolley))) f.begin(g)
+      if (f.startWithTempest || f.startWithBow || f.startWithAlibi || (g.hard && (f.startWithSwan || f.startWithSolstice || f.startWithOrrery || f.startWithVolley))) f.begin(g)
       else f.enter(g)
     } else if (f.state === 'intro') f.begin(g)
     else if (f.result > resultDelay(f)) {

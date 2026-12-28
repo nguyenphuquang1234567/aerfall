@@ -1,3 +1,4 @@
+import { tempestCamera } from './tempestShots'
 import * as T from 'three'
 import { smooth, lerp } from '../combat'
 import { handoff } from './duel'
@@ -8,6 +9,7 @@ import { sorcery } from './sorcery'
 const { max, abs, sin, cos, exp } = Math
 
 function director(boss) {
+  const tempest = tempestCamera(boss)
   const gameplay = new T.Vector3(),
     pos = new T.Vector3(),
     rot = new T.Quaternion(),
@@ -100,6 +102,8 @@ function director(boss) {
         h = f.yaw + 0.48 + 0.29 * u,
         d = 1.96 + 2.7 * u
       cut(d * sin(h), 1.42 + 0.4 * u, d * cos(h), 0, boss.focus.y - 0.15 - 0.39 * u, 0, small ? 58 : 39)
+    } else if (a?.id === 'vesperal') {
+      tempest(g, c, cam, a)
     } else if (a?.id === 'trace' && g.action?.id !== 'r') {
       const t = a.t
       const high = boss.root.position.y
@@ -334,6 +338,11 @@ export function mirrorCourt(scene, assets, effects, pipe) {
         const d = a.t - a.beats[j]
         if (d >= 0) impact = max(impact, exp(-d * 9))
       }
+    if (a?.id === 'vesperal') {
+      const st = a.t
+      const flash = (at) => exp(-(((st - at) / 0.086) ** 2))
+      impact = max(impact, 0.64 * flash(1.32), 0.31 * flash(1.91), 0.62 * flash(14.91))
+    }
     if (cam.reduced) impact *= 0.32
     const u = a?.ultimate ? smooth(0, 1.4, a.t) * (1 - smooth(a.length - 1.4, a.length, a.t)) : 0
     light.intensity = 1.75 - 0.65 * u
@@ -345,6 +354,9 @@ export function mirrorCourt(scene, assets, effects, pipe) {
     pipe.resetPulse()
     fx(g, c, cam)
   }
-  update.dispose = fx.dispose
+  update.dispose = () => {
+    fx.dispose()
+    stage.dispose()
+  }
   return update
 }

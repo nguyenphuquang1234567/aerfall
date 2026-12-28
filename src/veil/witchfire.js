@@ -2,7 +2,7 @@ import { Vector3, Group } from 'three'
 import { smooth, clamp, lerp } from '../combat'
 import { volleyRelease } from './duel'
 import { batches, seals, glimmers, trails } from './witchfireArt'
-import { ghostFire, palmLight, turbulence } from './witchfireVolume'
+import { ghostFire, palmLight } from './witchfireVolume'
 import { explosions } from './witchfireImpact'
 
 const { sin, cos, exp, max } = Math
@@ -12,11 +12,10 @@ const pulse = (t, c, w) => exp(-(((t - c) / w) ** 2))
 // Launch a trio at a time, alternating the hand that fires twice.
 // The two curling fans of six disappear one spark at a time.
 const order = [3, 1, 7, 9, 2, 8, 4, 0, 10, 5, 11, 6]
-export function witchfire(effects, draw, boss, pipe, small) {
+export function witchfire(effects, draw, boss, pipe, small, gas) {
   const group = new Group()
   group.name = 'Witchfire Volley'
   effects.add(group)
-  const gas = turbulence(small)
   const u = { ...draw.uniforms, clockFire: { value: 0 }, gasField:{value:gas} }
   const pool = batches(group, u)
   const impact = explosions(pool.layer, small)
@@ -187,7 +186,6 @@ export function witchfire(effects, draw, boss, pipe, small) {
   evaluateAt.dispose = () => {
     effects.remove(group)
     pool.dispose()
-    gas.dispose()
   }
   return evaluateAt
 }

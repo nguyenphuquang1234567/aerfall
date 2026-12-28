@@ -1,3 +1,13 @@
+import {
+  iceBeat,
+  windBeat,
+  meteorBeat,
+  sealBeat,
+  windLive,
+  advanceWind,
+  windTime,
+  windPoint,
+} from '../src/veil/tempest.js'
 import { dodge } from './veyra/dodge.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -73,7 +83,7 @@ test('Velvet Brood still fires in Phase 1 on Hard mode instead of being overwrit
   assert.ok(order.includes('trace'))
   assert.ok(order.includes('flockfall'))
 })
-test('Maw, wings and eclipse have valid safe spots at every orientation', () => {
+test('Maw, tempest and eclipse have valid safe spots at every orientation', () => {
   for (let i = 0; i < 40; i++) {
     const g = duel(),
       f = g.field
@@ -85,9 +95,24 @@ test('Maw, wings and eclipse have valid safe spots at every orientation', () => 
     assert.ok(danger(f.cast, 0, 0, 0) && !danger(f.cast, 1, 0, 0))
     assert.ok(!danger(f.cast, 0, 0, -7) && danger(f.cast, 1, 0, -7))
     f.conduct(g, 'vesperal')
-    for (const [j, [p]] of f.cast.marks.entries()) {
-      assert.ok(!danger(f.cast, j, p.x, p.z))
-      assert.ok(danger(f.cast, j, p.x + p.c * (p.w + 0.01), p.z - p.s * (p.w + 0.01)))
+    const storm = f.cast
+    assert.equal(storm.marks.flat().length, 0)
+    while (storm.fired < meteorBeat) f.step(g, 1 / 60)
+    assert.equal(storm.marks[windBeat].length, 1)
+    assert.equal(storm.marks[meteorBeat][0].x, f.x)
+    assert.equal(storm.marks[meteorBeat][0].z, f.z)
+    for (const [j, list] of storm.marks.entries()) {
+      assert.ok(list.length > 0 && list.length <= 9)
+      for (const p of list) {
+        assert.equal(danger(storm, j, p.x, p.z), !storm.invert[j])
+        // At least one direction out of each disc must remain open.
+        const beyond = [-1, 1].some(
+          (sign) =>
+            danger(storm, j, p.x + sign * p.c * (p.w + 0.01), p.z - sign * p.s * (p.w + 0.01)) ===
+            !!storm.invert[j],
+        )
+        assert.ok(beyond)
+      }
     }
     f.conduct(g, 'witness')
     for (const p of f.cast.marks[0]) {
@@ -141,21 +166,16 @@ for (const hard of [false, true])
           stop = 2.34
         if (a?.ultimate && a.fired < a.beats.length) {
           const p = a.marks[a.fired][0]
-          if (a.id === 'dirge') {
-            ;[x, z] = dodge(f)
-          } else if (a.id === 'orrery') {
-            ;[x, z] = dodge(f)
-          } else if (a.id === 'witness') {
+          if (a.id === 'witness') {
             x = p.s * 7 - f.x
             z = p.c * 7 - f.z
           } else {
-            const u = a.fired < 2 ? Math.sign(p.x * p.c - p.z * p.s) * 2.54 : 0
-            x = p.c * u + 3.9 * p.s - f.x
-            z = -p.s * u + 3.9 * p.c - f.z
+            ;[x, z] = dodge(f)
           }
           stop = 0.16
         } else if (a?.id === 'trace' && a.fired < 4) {
-          const p = a.marks[0][0]
+          // The last trio re-aims. Read the new gap once the first rank clears.
+          const p = a.fired ? a.marks[3][0] : a.marks[0][0]
           x = p ? p.x + 2.36 * p.c - f.x : 0
           z = p ? p.z - 2.36 * p.s - f.z : 0
           stop = 0.17
@@ -678,4 +698,149 @@ test('The Dark Flame practice link enters the Hard gate only', () => {
     for (let i = 0; i < 150 && !f.cast; i++) g.tick(1 / 60)
     assert.equal(f.cast?.id, hard ? 'dirge' : 'hex')
   }
+})
+
+test('Vesper Tempest uses the real first HP gate. Both sword gaps and a vortex sidestep work from centre to rim with every kit', () => {
+  for (const hard of [false, true])
+    for (const kit of kits)
+      for (const fps of [20, 60, 144])
+        for (const side of [-1, 1]) {
+          const g = new Veil(() => {}, kit),
+            f = g.field
+          g.setHard(hard)
+          f.startWithTempest = true
+          f.begin(g)
+          assert.equal(g.hp, Math.round(0.68 * g.maxLife))
+          while (!f.cast) g.tick(1 / fps)
+          const a = f.cast
+          assert.equal(a.id, 'vesperal')
+          const start = fps === 20 ? 1.3 : fps === 60 ? 6 : rim - 0.02
+          g.x = Math.sin(0.763) * start
+          g.z = Math.cos(0.763) * start
+          f.resolve(g)
+          f.conduct(g, 'vesperal')
+          const b = f.cast
+          f.escapeSide = side
+          let n = 0
+          while (f.cast) {
+            const i = b.fired
+            const [x, z] = dodge(f)
+            const length = Math.hypot(x, z)
+            const moving = length > 0.19 && b.t > b.tells[i] + 0.16
+            const wasHeld = f.cueing
+            g.tick(1 / fps, moving ? x / length : 0, moving ? z / length : 0)
+            if (i !== b.fired) {
+              assert.equal(wasHeld, false)
+              assert.equal(f.life, 18640, [kit, hard, fps, side, i, f.x, f.z].join(' '))
+              n++
+            }
+          }
+          assert.equal(n, 8)
+          assert.equal(f.phase, 2)
+          assert.equal(f.airborne, false)
+          assert.equal(f.cueing, false)
+        }
+})
+
+test('Every sword rank and lightning fork hits its own red marks only on impact', () => {
+  for (const hard of [false, true])
+    for (const fps of [20, 60, 144]) {
+      const wounds = []
+      const g = duel(
+        'viridia',
+        (e, n) => {
+          if (e === 'wound') wounds.push([g.field.cast.t, n])
+        },
+        hard,
+      )
+      const f = g.field
+      f.move(g, 0, 0)
+      f.resolve(g)
+      f.conduct(g, 'vesperal')
+      const a = f.cast
+      for (let i = 0; i < windBeat; i++) {
+        while (a.t < a.tells[i]) g.tick(1 / fps)
+        assert.equal(f.cueing, false)
+        assert.ok(a.beats[i] - a.tells[i] >= 0.75)
+        if (i <= iceBeat) assert.ok(a.beats[i] - a.t >= 0.71)
+        assert.equal(wounds.length, i)
+        const p = a.marks[i][0]
+        assert.equal(a.marks[i].length, 3)
+        assert.ok(danger(a, i, p.x, p.z))
+        if (i >= iceBeat) {
+          for (let j = iceBeat; j < windBeat; j++) assert.equal(danger(a, j, p.x, p.z), i === j)
+        }
+        g.x = p.x - f.ox
+        g.z = p.z - f.oz
+        f.resolve(g)
+        while (a.fired === i) g.tick(1 / fps)
+        assert.equal(wounds.length, i + 1)
+        assert.ok(wounds[i][0] >= a.beats[i] && wounds[i][0] - a.beats[i] <= 1 / fps + 1e-6)
+        assert.equal(wounds[i][1], Math.round(a.powers[i] * (hard ? 1.3 : 1)))
+      }
+    }
+})
+
+test('Vortex damage is local, once per pass, and follows contact time, including a dash through the foot', () => {
+  for (const hard of [false, true])
+    for (const fps of [20, 60, 144])
+      for (const route of ['hold', 'away', 'dash', 'cross']) {
+        const hits = []
+        const g = duel(
+          'viridia',
+          (e, n) => {
+            if (e === 'wound' && g.field.cast.fired === windBeat) hits.push([g.field.cast.t, n])
+          },
+          hard,
+        )
+        const f = g.field
+        f.move(g, 0, 0)
+        f.resolve(g)
+        f.conduct(g, 'vesperal')
+        const a = f.cast
+        while (!a.track) g.tick(1 / fps)
+        const foot = a.marks[windBeat][0]
+        const { x, z, dx, dz } = a.track
+        assert.ok(Math.hypot(x + dx - f.x, z + dz - f.z) < 0.001)
+        assert.equal(a.invert[windBeat], undefined)
+        assert.ok(a.invert[sealBeat])
+        let dash = false
+        while (a.t < a.beats[windBeat]) {
+          if (route === 'dash' && !dash && a.t >= 8.81) {
+            g.press('dash')
+            dash = true
+          }
+          if (route === 'cross' && a.t > 8.64 && a.t < 8.98) {
+            const point = windPoint({}, a.track, windTime(a.t))
+            g.x = point.x - f.ox
+            g.z = point.z - f.oz
+            f.resolve(g)
+          }
+          g.tick(1 / fps, dash ? -1 : 0, route === 'away' ? 1 : 0)
+          const point = windPoint({}, a.track, windTime(Math.min(a.t, a.beats[windBeat])))
+          assert.ok(Math.hypot(point.x - foot.x, point.z - foot.z) < 0.0001)
+          if (a.t < windLive) assert.equal(hits.length, 0)
+        }
+        const contact = route === 'hold' || route === 'cross'
+        assert.equal(hits.length, +contact, route + ' ' + fps)
+        if (contact) {
+          assert.ok(hits[0][0] >= windLive && hits[0][0] < 9.13)
+          assert.equal(hits[0][1], hard ? 2977 : 2290)
+        }
+        if (route === 'dash') assert.ok(f.dodge > 0)
+        assert.equal(a.marks[meteorBeat][0].x, f.x)
+        assert.equal(a.marks[meteorBeat][0].z, f.z)
+      }
+})
+test('A fast crossing between samples cannot tunnel through a live vortex', () => {
+  const a = {
+    t: 8.77,
+    track: { x: 0, z: 0, dx: 0, dz: 0, bx: 0, bz: 0 },
+    windPlayerX: -2,
+    windPlayerZ: 0,
+  }
+  const foot = { w: 1.64 }
+  assert.ok(advanceWind(a, foot, 2, 0, 8.72))
+  a.t += 0.05
+  assert.ok(!advanceWind(a, foot, -2, 0, 8.77))
 })

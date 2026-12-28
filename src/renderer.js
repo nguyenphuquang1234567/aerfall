@@ -503,7 +503,7 @@ export function pipeline(renderer, scene, effects, camera, effectSamples = 0) {
     // Compilation alone leaves VAO uploads and the first blend pipeline
     // creation for combat. Draw one instance per effect into a tiny viewport
     // with the real depth and HDR attachments while the loading screen is up.
-    primeEffects() {
+    primeEffects(group = effects) {
       const prior = renderer.getRenderTarget()
       const view = combined.viewport.clone()
       try {
@@ -511,7 +511,7 @@ export function pipeline(renderer, scene, effects, camera, effectSamples = 0) {
         renderer.clear()
         combined.viewport.set(0, 0, 2, 2)
         renderer.setRenderTarget(combined)
-        renderer.render(effects, camera)
+        renderer.render(group, camera)
       } finally {
         combined.viewport.copy(view)
         renderer.setRenderTarget(prior)

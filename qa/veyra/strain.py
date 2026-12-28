@@ -7,7 +7,9 @@ from pathlib import Path
 import numpy as np
 
 folder = Path('work/record/veyra')
-if '--seam' in sys.argv:
+if '--tempest' in sys.argv:
+    folder /= 'tempest'
+elif '--seam' in sys.argv:
     folder /= 'seam'
 elif '--hard' in sys.argv:
     folder /= 'totality'

@@ -1,3 +1,6 @@
+import { meteorBeat } from './tempest'
+import { floodplain } from './tempestField'
+import { tempestSky } from './tempestSky'
 import { cut } from './fault'
 import { nightSky, obsidian } from './nightSky'
 import { rooftops } from './rooftops'
@@ -21,8 +24,10 @@ float cloud(vec2 p){
  return v;
 }
 ${nightSky}
+${tempestSky}
 vec3 heavens(vec3 ray){
  vec3 rd=normalize(ray+vec3(.00001));
+ if(storm.y>=1.)return stormLight(rd);
  if(midnight.y>=1.)return firmament(rd,vec3(0.));
  float h=max(.0,rd.y);
  vec3 sky=mix(vec3(.91,.299,.29),vec3(.236,.076,.32),smoothstep(.0,.26,h));
@@ -70,6 +75,7 @@ vec3 heavens(vec3 ray){
    sky=mix(sky,sky*vec3(.46,.49,.69)+firelight,salvo);
  }
  sky=mix(sky,vec3(.06,.013,.11),smoothstep(.0,.4,-rd.y));
+ if(storm.y>0.)sky=mix(sky,stormLight(rd),storm.y);
  return midnight.y>.0?firmament(rd,sky):sky;
 }`
 const vert = `varying vec3 p,world;
@@ -79,6 +85,7 @@ const pavement =
   `
 ${cut}
 uniform vec2 hero,boss;
+uniform vec4 stormGlow[3];
 uniform sampler2D stone;
 uniform float altitude;
 
@@ -124,6 +131,33 @@ void main(){
  vec3 col=mix(stoneColor,vec3(.69,.359,.184)*(.41+.74*fleck),clamp(gold,0.,1.)*.82);
  col+=impact*.24*vec3(.69,.13,.32)*gold+magic*(.085+.35*gold+.04*fleck);
  col*=1.-.51*salvo;
+ if(storm.y>.001){
+   vec2 broken=cleavage(.37*x+.31*grain.rg);
+   float gloss=smoothstep(.21,.53,fleck+.04*tileId);
+   float damp=1.-smoothstep(.37,.49,fleck+.11*broken.y);
+   float mortar=1.-smoothstep(.003,.036,broken.x);
+   float puddle=smoothstep(.45,.68,cloud(x*.005+grain.rg*.008)+.11*grain.r);
+   vec3 wet=vec3(.008,.003,.017)+vec3(.09,.041,.036)*fleck*gloss+.017*gold;
+   wet*=1.-.71*mortar;
+   wet+=vec3(.32,.147,.089)*mortar*smoothstep(.32,.68,grain.b)*gloss;
+
+   wet+=sky*(.023+1.23*exp(-abs(reflection.y)*3.6))*(.12+.74*damp+.78*puddle);
+   for(int i=0;i<3;i++){
+     vec4 site=stormGlow[i];
+     if(site.z>.001){
+       vec2 delta=x-site.xy;
+       vec2 line=normalize(cameraPosition.xz-world.xz+vec2(.00001));
+       float along=dot(delta,line);
+       float across=length(delta-along*line);
+       float dist=length(delta)/(1.+site.w*1.7);
+       float sheen=exp(-across*2.2-.39*abs(along))*smoothstep(-.6,.4,along);
+       vec3 hot=mix(vec3(.79,.21,1.89),vec3(1.42,.29,.077),site.w);
+       wet+=site.z*hot*(.62*exp(-.77*dist)+sheen*(damp+.47*puddle))*(.21+1.53*fleck);
+     }
+   }
+   wet+=vec3(.105,.042,.134)*impact;
+   col=mix(col,wet,storm.y);
+ }
  ${obsidian}
  col*=1.-.72*occlusion(x-hero,vec2(.57,.41));
  col*=1.-.79*occlusion(x-boss,vec2(.51,.36))*(1.-.33*min(2.,altitude));
@@ -414,6 +448,9 @@ export function court(scene, assets, fracture) {
     stone: { value: stone },
     twilight: { value: 0 },
     salvo: { value: 0 },
+    storm: { value: new T.Vector4() },
+    stormFlash: { value: 0 },
+    stormGlow: { value: Array.from({ length: 3 }, () => new T.Vector4()) },
     time: { value: 0 },
     impact: { value: 0 },
     magic: { value: new T.Color(0) },
@@ -424,6 +461,7 @@ export function court(scene, assets, fracture) {
     hero: { value: new T.Vector2() },
     boss: { value: new T.Vector2() },
   }
+  const hills = floodplain(stage, u, matchMedia('(pointer: coarse)').matches)
   const districts = rooftops(stage, u)
   const dome = mesh(
     new T.SphereGeometry(119, 60, 36),
@@ -461,7 +499,7 @@ export function court(scene, assets, fracture) {
   stage.add(debris, glow)
   const pose = new T.Object3D()
   const clouds = [debris, glow]
-  return (g, c, dark, impact, alt, reduced) => {
+  function update(g, c, dark, impact, alt, reduced) {
     const f = g.field,
       t = f.clock
     stage.position.set(-f.ox, 0, -f.oz)
@@ -480,9 +518,35 @@ export function court(scene, assets, fracture) {
     const seam = f.cast?.id === 'seam'
     const age = orrery ? f.cast.t : 0
     const night = smooth(0.49, 1.16, age) * (1 - smooth(17.28, 18.1, age))
+    const st = f.cast?.id === 'vesperal' ? f.cast.t : 0
+    const shift = smooth(0, 0.68, st) * (1 - smooth(16.86, 17.39, st))
+    const cloud =
+      smooth(0.52, 1.23, st) * (1 - smooth(3.25, 3.82, st)) +
+      smooth(9.38, 10.33, st) * (1 - smooth(11.95, 13.36, st))
+    u.storm.value.set(st, shift, cloud, st ? f.cast.yaw : 0)
+    u.stormFlash.value =
+      st > 0 && st < 3.6
+        ? (reduced ? 0.19 : 1) * (impact + 0.16 + 0.14 * sin(24 * st + 3 * cos(st * 8)))
+        : 0
+    // Light the wet ground from the actual three strikes, then the falling rock.
+    if (st > 0) {
+      const index = st < 2.72 ? 0 : st < 3.8 ? 1 : meteorBeat
+      const targets = f.cast.marks[index]
+      const age = st - f.cast.beats[index]
+      const energy =
+        smooth(index === meteorBeat ? -0.74 : -0.23, 0.01, age) *
+        (1 - smooth(0.04, index === meteorBeat ? 1.12 : 0.38, age))
+      for (let i = 0; i < 3; i++) {
+        const p = targets[i]
+        const light = u.stormGlow.value[i]
+        if (!p) light.z = 0
+        else light.set(p.x, p.z, (reduced ? 0.41 : 1) * energy, +(index === meteorBeat))
+      }
+    }
+    hills(f.cast)
     u.salvo.value = volley
     u.midnight.value.set(age, night, orrery ? f.cast.yaw : 0)
-    bays.visible = skyline.visible = glow.visible = debris.visible = night < 0.995
+    bays.visible = skyline.visible = glow.visible = debris.visible = night < 0.995 && shift < 0.995
     const d = eye ? f.cast.t - f.cast.beats[0] : -1
     const occlusion = orrery
       ? night
@@ -505,11 +569,9 @@ export function court(scene, assets, fracture) {
       : volley
     // Raise the dais out of the arcade. The arena plane and its marks
     // remain in palace coordinates through the entire camera move.
-    const lift = orrery
-      ? night
-      : dirge
-        ? smooth(0.22, 2.24, f.cast.t) * (1 - smooth(16.75, 18.44, f.cast.t))
-        : 0
+    const lift =
+      shift ||
+      (orrery ? night : dirge ? smooth(0.22, 2.24, f.cast.t) * (1 - smooth(16.75, 18.44, f.cast.t)) : 0)
     bays.position.y = -19.8 * lift - 17.3 * volley
     skyline.position.y = -24 * lift - 21.5 * volley
     u.totality.value = eclipse
@@ -551,4 +613,6 @@ export function court(scene, assets, fracture) {
       o.instanceMatrix.needsUpdate = true
     }
   }
+  update.dispose = hills.dispose
+  return update
 }

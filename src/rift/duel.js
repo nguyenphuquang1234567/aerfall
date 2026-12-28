@@ -219,6 +219,7 @@ export class BossRift extends Combat {
     }
     // The closing portrait is optional and never holds the recovery window.
     const closing =
+      (f.veil && f.cast?.id === 'vesperal' && f.cast.t >= 16.16) ||
       (f.veil && f.cast?.id === 'orrery' && f.cast.t >= 15.96) ||
       (f.cast?.id === 'lastBow' && f.cast.t >= 7.76) || (f.cast?.id === 'alibi' && f.cast.t >= 11.93)
     if (closing && (dx || dz || auto || this.action)) f.cast.skipBow = true

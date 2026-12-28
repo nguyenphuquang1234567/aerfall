@@ -8,8 +8,49 @@ Floor attacks read the damage marks in court coordinates. Silver marks shelter d
 | Velvet Brood | A blue-black flock with peacock wakes and silver leading edges | Three flights gather on the glass, dive into separate lanes | 1.39 | Wake forks for 0.28, the last bats scatter by 2.29 |
 | Sever the Seam | Red satin stitches and violet ink. Black feather shadows fan out beneath the crescent, with a gold clasp at the aim point. | The hand tightens the threads. Light dips 118 ms before contact. | 1.16, 2.07 | The ink opens over 152 ms and recedes from the tips. A sidestep leaves a silver line to cross. |
 | Grinning Dark | An eight-sided throat, ink roots, crimson enamel and bone | Fangs push up inside, then turn out beyond the shelter | 1.26, 2.48 | Jaws lock for 0.14, trailing tendrils recede for 0.71 |
-| Night Unfurled | Jointed raven pinions, midnight to indigo, opal barbs | Left and right wings lift independently, both fold for the centre refuge | 2.46, 3.96, 5.47 | Crests sweep the unsafe floor for 0.34 and shed feathers for 0.82 |
+| Vesper Tempest | Violet lightning, ice swords, storm funnel, burning basalt and eight engraved seals | The right hand draws lightning and the left opens the ice gates. The raised index calls down the meteor. | 2.44, 3.29, 5.67, 9.45, 12.80, 16.06 | The seals discharge and the court returns at 17.4. |
 | Eye of the Eclipse | A black lens with a vermilion pupil, a white bead of sunlight and three fluted glass fronts | Three mirror shadows lock. The lids compress into a single light cut at 5.15 | 5.24 | The corona expands by 5.46. The cut sweeps away by 5.73. The pupil goes dark by 5.98 and the last glint dies at 6.57. |
+
+## Vesper Tempest
+
+[Practice](../../Aerfall-Veyra-Vesper-Tempest.html) · [Keyboard run](../../Aerfall-Veyra-Vesper-Tempest.mp4) · [Standing still on Hard](../../Aerfall-Veyra-Vesper-Tempest-Hits.mp4) · [1080p camera pass](../../Aerfall-Veyra-Vesper-Tempest-Clean.mp4)
+
+The first gate keeps the replay key `vesperal` on Normal and Hard. The cast starts on Veyra’s face and lifted sleeve. Its clock runs for 17.4 s. Every damage check occurs with the controls live. Times below count from the start of the cast.
+
+| Move | Warning | Contact | Normal | Hard | Response |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Forked lightning | 1.52 | 2.44 | 1,320 | 1,716 | Step clear of the first red row. |
+| Return strike | 2.48 | 3.29 | 1,560 | 2,028 | Change direction when she aims again. |
+| Ice swords | 4.49 | 5.67 | 2,140 | 2,782 | Find a gap. Each red patch receives three swords. The volley can wound once. |
+| Cyclone | 7.97 | 9.45 | 2,290 | 2,977 | Stand by either surviving silver bloom. |
+| Meteor | 11.39 | 12.80 | 3,450 | 4,485 | Leave the position recorded at the cyclone strike. |
+| Eight seals | 14.98 | 16.06 | 3,050 | 3,965 | Return to the cooled crater before the final flash. |
+
+Lightning endpoints, blade tips and the HUD use the same fixed court coordinates as the damage test. Both flank swords become cover at their planted positions. Standing still on Hard takes 18,640 HP to 16,924, 14,896 and 12,114 on the first three contacts. The A/D keyboard run finishes all six checks at full health.
+
+The 3D work uses swept lightning sections, faceted swords with crossguards, branching ice, a density field for the tornado, turbulent fire around fractured basalt and engraved, extruded seals. The shared Witchfire noise volume and the court’s existing opaque depth, half-float HDR, selective bloom and impact pass handle scene contact and refraction. There are no camera-facing sprites, video textures or new point lights. The silhouette was also checked from the side and above. Reduced motion holds a wide shot, softens flashes and disables impact distortion. Touch uses a smaller 3D noise texture and fewer volume samples.
+
+The [Stable Audio 3 Medium sources](../../work/sound/veyra/tempest/generate.py) use local MLX, SAME-L, ten steps and seeds 831903–831917. The [mix](../../work/sound/veyra/tempest/mix.py) yields 16 stereo 32 kHz cues. The cast triggers 28 one-shots on simulation crossings. The [camera pass](tempest.mjs) follows the same spell with the player and floor warnings hidden, extra camera angles during dodge windows and sound from the keyboard run.
+
+**Checks**
+
+The 1280 × 720 desktop keyboard run recorded 1,045 animation frames over 17.4 seconds. The renderer went from 19 calls at idle to 26 peak, with at most 9 effect calls and 263,588 triangles in a frame. The emulated touch check with reduced motion and bloom off sampled 70 frames and reached 23 calls including 9 effect calls. It retained opaque depth and HDR. The 60 Hz pose sweep reached 5.14° of wrist change in one frame and 56.99 mm maximum edge extension. Blender found no crossings in the tested garment and body pairs over 1,043 poses. These samples cover the full cast on the tested rig, without arbitrary mid-combat interruptions.
+
+Run `npm test`, `npm run offline`, then `node qa/veyra/tempest-offline.mjs` for both difficulties without network access. Run the following with Vite on port 5196. The MP4 files are local review exports and follow the repository’s video ignore rule.
+
+```sh
+export VEYRA_URL='http://127.0.0.1:5196/?mode=veyra'
+OUT=work/record/umbra/actual WIDTH=1280 LIVE=1 HARD=1 node qa/veyra/tempest.mjs
+OUT=work/record/umbra/standing WIDTH=1280 LIVE=1 HARD=1 STAND=1 node qa/veyra/tempest.mjs
+OUT=work/record/umbra/feature WIDTH=1920 RAW=film ALL=1 HARD=1 node qa/veyra/tempest.mjs
+OUT=work/record/umbra/reduced WIDTH=848 MOBILE=1 STILL=1 NB=1 HARD=1 node qa/veyra/tempest.mjs
+python3 qa/veyra/tempest-video.py
+python3 qa/veyra/tempest-video.py --stand
+python3 qa/veyra/tempest-video.py --film
+node qa/veyra/motion.mjs --tempest
+python3 qa/veyra/strain.py --tempest
+blender -b --factory-startup --python-exit-code 1 --python qa/veyra/overlap.py -- --tempest
+```
 
 ## Witchfire Volley
 
