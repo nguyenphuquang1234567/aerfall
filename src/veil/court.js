@@ -1,3 +1,4 @@
+import { cut } from './fault'
 import { nightSky, obsidian } from './nightSky'
 import { rooftops } from './rooftops'
 import * as T from 'three'
@@ -69,6 +70,7 @@ const vert = `varying vec3 p,world;
 const pavement =
   sky +
   `
+${cut}
 uniform vec2 hero,boss;
 uniform sampler2D stone;
 uniform float altitude;
@@ -381,7 +383,7 @@ function courtyard(stage) {
   batch(1, lit).setMatrixAt(0, new T.Matrix4())
   return { lit, bays, skyline }
 }
-export function court(scene, assets) {
+export function court(scene, assets, fracture) {
   const random = rng(99),
     stage = new T.Group()
   stage.name = 'Mirror Court'
@@ -399,6 +401,7 @@ export function court(scene, assets) {
   stone.wrapS = stone.wrapT = T.RepeatWrapping
   stone.anisotropy = 4
   const u = {
+    ...fracture,
     mist: { value: tex },
     stone: { value: stone },
     twilight: { value: 0 },

@@ -216,7 +216,7 @@ export function clockwork(group, u, small) {
         spin * 1.9 - drop,
       )
     }
-    const play = gate(t, 8, 8.37, 15.51, 16.47)
+    const play = gate(t, 8.31, 8.91, 15.51, 16.47)
     if (play > 0) {
       let tick = 0
       for (let j = 0; j < a.beats.length; j++)
@@ -226,7 +226,8 @@ export function clockwork(group, u, small) {
       for (let i = -1; i <= 1; i += 2)
         place(i * 13.74, 3.13, -11.4, 4.06 * play, 0.41 * i, 0.49 * i, -0.16 * t, hand * i)
       // Vast open armillary races frame the arena from outside the play space.
-      place(0, -1.48, -0.26, 15.38 * play, 1.54, 0, 0.08 * t, hand * 0.5)
+      // Drop the lower race beneath the exposed fault before it contracts.
+      place(0, -1.48 - 2.65 * smooth(15.37, 15.62, t), -0.26, 15.38 * play, 1.54, 0, 0.08 * t, hand * 0.5)
     }
     rim.count = pin.count = n
     rim.visible = pin.visible = n > 0

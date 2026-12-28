@@ -1,57 +1,8 @@
 import * as T from 'three'
-import { buffer, rng, TAU, cos, sin } from '../mesh'
-import { smooth } from '../combat'
+import { rng, TAU, cos, sin } from '../mesh'
+import { basalt, slate } from './basalt'
 import { art, gate, solid } from './orbitArt'
 
-// Asymmetrical cut glass. Every splinter has an opaque ink side, one bright
-// edge, a break in the middle of the bevel and a dark chipped underside.
-function knife() {
-  const p = [],
-    uv = []
-  function face(a, b, c, k) {
-    p.push(...a, ...b, ...c)
-    uv.push(k, 0, k, 0, k, 0)
-  }
-  const point = [0.13, 1, 0.03],
-    base = [-0.21, -0.32, 0.06]
-  const ring = [
-    [0, 0.22, 0.29],
-    [0.63, -0.02, 0.01],
-    [0.51, 0.25, -0.22],
-    [-0.49, 0.06, -0.18],
-    [-0.56, 0.28, 0.01],
-  ]
-  for (let i = 0; i < 5; i++) {
-    const a = ring[i],
-      b = ring[(i + 1) % 5]
-    face(a, b, point, [0.28, 0.95, 0.04, 0.7, 0.11][i])
-    face(b, a, base, 0.03 + i * 0.063)
-  }
-  return buffer(p, null, uv)
-}
-
-const crystal = `
-varying vec3 normalW,point;
-varying vec2 st;
-uniform vec4 sanctuary;
-uniform vec2 bearing;
-void main(){
- float sep=separation();
- if(sep<0. || world.y<.0)discard;
- vec2 offset=world.xz-sanctuary.xy;
- float edge=length(vec2(abs(dot(offset,bearing))+sanctuary.w,dot(offset,vec2(-bearing.y,bearing.x))))-sanctuary.z;
- if(edge<0. && world.y<1.9)discard;
- float h=clamp(point.y,.0,1.);
- vec3 N=normalize(normalW+vec3(.00001));
- float v=.5+.5*dot(N,normalize(cameraPosition-world+vec3(.00001)));
- float sheen=.5+.5*sin(11.*v+world.y*1.8+age*5.);
- float cut=st.x+sheen*.14;
- float vein=smoothstep(.93,1.05,cut);
- vec3 c=mix(vec3(.009,.002,.026),vec3(.17,.044,.45),cut*cut);
- c+=vec3(.69,.47,1.32)*(.49*h*h+step(.66,cut)*.19*hit);
- c+=vec3(2.24,1.65,2.91)*(vein+.41*exp(-14.*sep));
- gl_FragColor=vec4(c,sightline(world)*smoothstep(.0,.046,sep));
-}`
 const firefly = `
 varying vec2 q;
 varying float tint;
@@ -79,23 +30,11 @@ void main(){
   c*=.32*f+glint*2.3;
   c+=vec3(2.37,1.85,1.48)*exp(-58.*d*d);
   float a=(1.-smoothstep(.45,1.,d))*smoothstep(.0,.049,gap);
-  gl_FragColor=vec4(c,a);
+  gl_FragColor=vec4(c,a*actorMask(gap));
 }`
 
 export function splinterfall(group, u, small, boss, pipe) {
-  const sanctuary = { value: new T.Vector4() },
-    bearing = { value: new T.Vector2() }
-  const crystalBatch = art(
-    group,
-    'Obsidian wake',
-    knife(),
-    { ...u, sanctuary, bearing },
-    solid,
-    crystal,
-    6,
-    small ? 214 : 428,
-    true,
-  )
+  const crystalBatch = art(group, 'Obsidian wake', basalt(), u, solid, slate, 6, small ? 36 : 68, true)
   const glints = art(
     group,
     'Afterlight',
@@ -110,7 +49,6 @@ export function splinterfall(group, u, small, boss, pipe) {
   )
   const random = rng(79634),
     pose = new T.Object3D(),
-    local = new T.Vector3(),
     axis = new T.Vector3(0, 1, 0)
   const lookup = Float32Array.from({ length: 4096 }, random)
   const noise = (i) => lookup[i & 4095]
@@ -166,64 +104,11 @@ export function splinterfall(group, u, small, boss, pipe) {
       )
     }
   }
-  // Deposit inclined plates just outside the silver lens. At the last
-  // strike their roots fill BOTH discs and splinter towards the escape.
-  function impact(a, f, i, t) {
-    const dt = t - a.beats[i]
-    if (dt < 0 || dt > 1.1) return
-    const p = a.marks[i][0],
-      last = i === 5
-    const volume = last ? 1.92 : 1
-    if (!last && dt < 0.57) {
-      sanctuary.value.set(p.x - f.ox, p.z - f.oz, p.w, p.d)
-      bearing.value.set(p.c, -p.s)
-    }
-    for (let j = 0; j < (last ? 232 : 108) * rate; j++) {
-      const angle = TAU * noise(j + 548),
-        dist = noise(j + 231)
-      const delay = dist * 0.095
-      const seed = noise(j + 77),
-        lift = noise(j + 147),
-        scatter = noise(j + 779)
-      const v = dt - delay
-      if (v < 0) continue
-      const d = j % 2 ? 1 : -1,
-        c = last ? a.marks[i][j % 2] : p
-      const x = c.x - f.ox + (last ? 0 : d * p.c * p.d)
-      const z = c.z - f.oz - (last ? 0 : d * p.s * p.d)
-      const away = 1 - Math.exp(-7 * v)
-      const r = (0.04 + 0.98 * dist) * c.w * away
-      const X = x + r * sin(angle),
-        Z = z + r * cos(angle)
-      const D = (X - p.x + f.ox) * p.c - (Z - p.z + f.oz) * p.s
-      if (!last && d * D < 0.43) continue
-      local.set(X, 0, Z).applyAxisAngle(axis, -a.yaw)
-      const fire = gate(v, 0, 0.053, 0.12, 0.46 + 0.18 * lift)
-      const fling = j % 3 === 0
-      const h = volume * (fling ? 0.13 + 0.34 * scatter : 0.44 + 1.57 * lift) * fire
-      const y = fling ? Math.max(0, v * (7 + 8 * lift) * volume - 21 * v * v) : -0.028
-      rock(
-        local.x,
-        y,
-        local.z,
-        h * (fling ? 0.42 : 0.15 + 0.21 * seed),
-        h,
-        angle - a.yaw,
-        0.45 + 0.7 * scatter + (fling ? 4 * v : 0),
-        0.42 * seed,
-      )
-      const fly = dt * (4.9 + 7.4 * seed) * volume - 14 * dt * dt
-      const size = (0.035 + 0.167 * seed * seed) * gate(v, 0, 0.09, 0.19, 0.49 + 0.21 * lift)
-      star(local.x, Math.max(0.1, fly), local.z, size, size * (1 + 3 * fire), j % 2)
-      if (j % 6 === 0) star(local.x, 0.15 + 0.27 * lift, local.z, 1.09 * fire, 0.31 * fire, 0.08)
-    }
-  }
   return (a, f, camera, reduced) => {
     g = n = 0
     rate = (small ? 0.5 : 1) * (reduced ? 0.71 : 1)
     flare = reduced ? 0.54 : 1
     const t = a.t
-    sanctuary.value.set(0, 0, -1, 0)
     gather(t, a, reduced)
     const kick = t - 6.4
     if (kick > 0 && kick < 0.52) {
@@ -257,19 +142,19 @@ export function splinterfall(group, u, small, boss, pipe) {
         const R = t < 6 ? 0.67 + 2.94 * b : t < 12 ? 3.23 + 10.9 * b : 0.96 + 8.14 * b
         const x = R * sin(theta),
           z = R * cos(theta)
-        const h = (s * 0.48 + 0.038) * weight
+        const h = (s * s * 0.32 + 0.034) * weight
         const y =
           t < 6
             ? (0.27 + 1.12 * release) * d
             : t < 12
               ? d * (0.15 + release * 17.2)
               : (0.24 + 4.61 * d) * weight
-        if (z > 1.4 && t < 6) continue
-        if (i % 2 === 0) rock(x, y, z, h * 0.41, h, theta, d * 7 + release * 1.27, s * 5 + release * 1.8)
+        if ((z > 0.62 && t < 6) || (t > 15 && z > 0 && Math.abs(x) < 0.91)) continue
+        if (i % 2 === 0)
+          rock(x, y, z, h * 0.57, h * 0.72, theta, d * 7 + release * 1.27, s * 5 + release * 1.8)
         star(x, y + 0.06, z, 0.23 * h, 0.34 * h, b)
       }
     }
-    for (let i = 0; i < a.fired; i++) impact(a, f, i, t)
     const gleam = gate(t, 2.47, 3.82, 6.19, 6.85) + gate(t, 8.05, 8.56, 15.43, 16.31)
     if (gleam > 0) {
       const width = t < 7 ? 3.6 : 12

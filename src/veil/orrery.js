@@ -1,3 +1,5 @@
+import { observatory } from './observatory'
+import { rupture } from './rupture'
 import { skyMap } from './armillary'
 import { splinterfall } from './splinterfall'
 import { starfall } from './starfall'
@@ -9,7 +11,7 @@ import { smooth } from '../combat'
 
 // The witch, her engine and its satellites live in cast space (+Z toward
 // Liora at takeoff). Shadows stay in palace space even across a camera cut.
-export function midnight(effects, draw, boss, pipe, small) {
+export function midnight(effects, draw, boss, pipe, small, fracture) {
   const group = new T.Group()
   group.name = 'Midnight Orrery'
   effects.add(group)
@@ -21,11 +23,13 @@ export function midnight(effects, draw, boss, pipe, small) {
   }
   const parts = [
     islands(group, u, small),
+    observatory(group, u, small),
     skyMap(group, u, small),
     clockwork(group, u, small),
     syzygy(group, u, small, boss),
     starfall(group, u, small, boss),
     splinterfall(group, u, small, boss, pipe),
+    rupture(group, { ...u, ...fracture }, small),
   ]
   function evaluateAt(f, camera, reduced) {
     const a = f.cast

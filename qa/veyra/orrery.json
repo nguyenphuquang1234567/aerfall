@@ -25,10 +25,10 @@
     "movement": "automated directional input",
     "life": 18640,
     "frames": 1088,
-    "calls": 29,
-    "fx": 12,
-    "tris": 208252,
-    "first": 0.7599999904632568
+    "calls": 34,
+    "fx": 19,
+    "tris": 256548,
+    "first": 0.7579998970031738
   },
   "render": {
     "desktop": {
@@ -42,65 +42,71 @@
         "hdr": true
       },
       "peak": {
-        "calls": 29,
-        "fx": 12,
+        "calls": 34,
+        "fx": 19,
         "tris": 263216,
         "pool": 0.45,
         "hero": 27,
         "anchorSamples": 34,
         "anchorDistance": 0.0039999999999995595,
         "contacts": 12,
+        "breaches": 6,
         "maxBatches": {
-          "Afterlight": 560,
-          "Obsidian wake": 295,
+          "Afterlight": 343,
+          "Obsidian wake": 63,
           "The underside of the court": 37,
           "Broken gravity": 156,
+          "Suspended strata": 290,
           "Four broken meridians": 8,
           "Milled hour wheels": 5,
-          "Blued escapements": 5
+          "Blued escapements": 5,
+          "Meridian colonnade": 24,
+          "Split basalt": 216,
+          "Light wells": 4,
+          "Unwound hours": 2
         },
         "life": 18640
       },
       "list": {
         "trace": {
-          "frames": 234,
+          "frames": 231,
           "samples": [
             0.65,
             1.683,
             2.617,
             2.967
           ],
-          "maxStep": 0.0334
+          "maxStep": 0.05
         },
         "orrery": {
-          "frames": 1088,
+          "frames": 1081,
           "samples": [
             0.833,
             1.533,
             2.633,
             3.316,
             3.75,
-            4.433,
+            4.466,
             5.2,
             5.85,
             6.5,
             7.433,
             7.883,
-            8.3,
+            8.283,
             9.416,
-            10.116,
+            10.183,
             11.233,
-            12.366,
-            13.149,
-            14.383,
-            14.983,
-            15.516,
-            15.666,
-            16.333,
-            17.466,
-            17.816
+            12.466,
+            13.483,
+            14.483,
+            15.333,
+            15.566,
+            15.816,
+            16.049,
+            16.666,
+            17.466
           ],
-          "maxStep": 0.0168
+          "maxStep": 0.05
         }
       },
       "reset": {
@@ -108,7 +114,7 @@
         "tris": 197517,
         "fx": 0,
         "depth": true,
-        "geo": 152,
+        "geo": 159,
         "textures": 24,
         "hdr": true
       },
@@ -126,201 +132,39 @@
         "hdr": true
       },
       "peak": {
-        "calls": 26,
-        "fx": 12,
+        "calls": 31,
+        "fx": 19,
         "tris": 263213,
         "pool": 0.45,
         "hero": 27,
         "anchorSamples": 34,
         "anchorDistance": 0.0039999999999995595,
         "contacts": 12,
+        "breaches": 6,
         "maxBatches": {
-          "Afterlight": 560,
-          "Obsidian wake": 295,
+          "Afterlight": 343,
+          "Obsidian wake": 63,
           "The underside of the court": 37,
           "Broken gravity": 156,
+          "Suspended strata": 290,
           "Four broken meridians": 8,
           "Milled hour wheels": 5,
-          "Blued escapements": 5
+          "Blued escapements": 5,
+          "Meridian colonnade": 24,
+          "Split basalt": 216,
+          "Light wells": 4,
+          "Unwound hours": 2
         },
         "life": 18640
       },
       "list": {
         "trace": {
-          "frames": 234,
+          "frames": 236,
           "samples": [
             0.65,
             1.683,
-            2.616,
+            2.617,
             2.967
-          ],
-          "maxStep": 0.0333
-        },
-        "orrery": {
-          "frames": 1088,
-          "samples": [
-            0.833,
-            1.533,
-            2.633,
-            3.316,
-            3.75,
-            4.433,
-            5.2,
-            5.85,
-            6.5,
-            7.433,
-            7.883,
-            8.3,
-            9.416,
-            10.116,
-            11.233,
-            12.366,
-            13.149,
-            14.383,
-            14.983,
-            15.516,
-            15.666,
-            16.333,
-            17.466,
-            17.816
-          ],
-          "maxStep": 0.0168
-        }
-      },
-      "reset": {
-        "calls": 15,
-        "tris": 197514,
-        "fx": 0,
-        "depth": true,
-        "geo": 152,
-        "textures": 24,
-        "hdr": true
-      },
-      "bloom": 0,
-      "reduced": false
-    },
-    "touch": {
-      "idle": {
-        "calls": 18,
-        "tris": 197517,
-        "fx": 0,
-        "depth": true,
-        "geo": 139,
-        "textures": 23,
-        "hdr": true
-      },
-      "peak": {
-        "calls": 29,
-        "fx": 12,
-        "tris": 255332,
-        "pool": 0.45,
-        "hero": 27,
-        "anchorSamples": 34,
-        "anchorDistance": 0.0039999999999995595,
-        "contacts": 12,
-        "maxBatches": {
-          "Afterlight": 200,
-          "Obsidian wake": 106,
-          "The underside of the court": 19,
-          "Broken gravity": 80,
-          "Four broken meridians": 8,
-          "Milled hour wheels": 5,
-          "Blued escapements": 5
-        },
-        "life": 5926
-      },
-      "list": {
-        "trace": {
-          "frames": 235,
-          "samples": [
-            0.65,
-            1.683,
-            2.616,
-            2.967
-          ],
-          "maxStep": 0.0168
-        },
-        "orrery": {
-          "frames": 1088,
-          "samples": [
-            0.833,
-            1.533,
-            2.633,
-            3.316,
-            3.75,
-            4.433,
-            5.2,
-            5.85,
-            6.5,
-            7.433,
-            7.883,
-            8.3,
-            9.416,
-            10.116,
-            11.233,
-            12.366,
-            13.149,
-            14.383,
-            14.983,
-            15.516,
-            15.666,
-            16.333,
-            17.466,
-            17.816
-          ],
-          "maxStep": 0.0168
-        }
-      },
-      "reset": {
-        "calls": 18,
-        "tris": 197517,
-        "fx": 0,
-        "depth": true,
-        "geo": 152,
-        "textures": 24,
-        "hdr": true
-      },
-      "bloom": 1,
-      "reduced": true
-    },
-    "touch-raw": {
-      "idle": {
-        "calls": 15,
-        "tris": 197514,
-        "fx": 0,
-        "depth": true,
-        "geo": 139,
-        "textures": 23,
-        "hdr": true
-      },
-      "peak": {
-        "calls": 26,
-        "fx": 12,
-        "tris": 255329,
-        "pool": 0.45,
-        "hero": 27,
-        "anchorSamples": 34,
-        "anchorDistance": 0.0039999999999995595,
-        "contacts": 12,
-        "maxBatches": {
-          "Afterlight": 200,
-          "Obsidian wake": 106,
-          "The underside of the court": 19,
-          "Broken gravity": 80,
-          "Four broken meridians": 8,
-          "Milled hour wheels": 5,
-          "Blued escapements": 5
-        },
-        "life": 5926
-      },
-      "list": {
-        "trace": {
-          "frames": 235,
-          "samples": [
-            0.65,
-            1.683,
-            2.616,
-            2.966
           ],
           "maxStep": 0.0168
         },
@@ -338,19 +182,19 @@
             6.5,
             7.433,
             7.883,
-            8.3,
+            8.283,
             9.416,
-            10.116,
+            10.183,
             11.233,
-            12.366,
-            13.149,
-            14.383,
-            14.983,
-            15.516,
-            15.666,
-            16.333,
-            17.466,
-            17.816
+            12.466,
+            13.483,
+            14.483,
+            15.333,
+            15.566,
+            15.816,
+            16.049,
+            16.666,
+            17.466
           ],
           "maxStep": 0.0168
         }
@@ -360,7 +204,187 @@
         "tris": 197514,
         "fx": 0,
         "depth": true,
-        "geo": 152,
+        "geo": 159,
+        "textures": 24,
+        "hdr": true
+      },
+      "bloom": 0,
+      "reduced": false
+    },
+    "touch": {
+      "idle": {
+        "calls": 18,
+        "tris": 197517,
+        "fx": 0,
+        "depth": true,
+        "geo": 139,
+        "textures": 23,
+        "hdr": true
+      },
+      "peak": {
+        "calls": 34,
+        "fx": 19,
+        "tris": 255332,
+        "pool": 0.45,
+        "hero": 27,
+        "anchorSamples": 34,
+        "anchorDistance": 0.0039999999999995595,
+        "contacts": 12,
+        "breaches": 6,
+        "maxBatches": {
+          "Afterlight": 129,
+          "Obsidian wake": 23,
+          "The underside of the court": 19,
+          "Broken gravity": 80,
+          "Suspended strata": 114,
+          "Four broken meridians": 8,
+          "Milled hour wheels": 5,
+          "Blued escapements": 5,
+          "Meridian colonnade": 16,
+          "Split basalt": 116,
+          "Light wells": 4,
+          "Unwound hours": 2
+        },
+        "life": 5926
+      },
+      "list": {
+        "trace": {
+          "frames": 235,
+          "samples": [
+            0.65,
+            1.683,
+            2.617,
+            2.967
+          ],
+          "maxStep": 0.0168
+        },
+        "orrery": {
+          "frames": 1088,
+          "samples": [
+            0.833,
+            1.533,
+            2.633,
+            3.316,
+            3.75,
+            4.433,
+            5.2,
+            5.85,
+            6.5,
+            7.433,
+            7.883,
+            8.283,
+            9.416,
+            10.183,
+            11.233,
+            12.466,
+            13.483,
+            14.483,
+            15.333,
+            15.566,
+            15.816,
+            16.049,
+            16.666,
+            17.466
+          ],
+          "maxStep": 0.0168
+        }
+      },
+      "reset": {
+        "calls": 18,
+        "tris": 197517,
+        "fx": 0,
+        "depth": true,
+        "geo": 158,
+        "textures": 24,
+        "hdr": true
+      },
+      "bloom": 1,
+      "reduced": true
+    },
+    "touch-raw": {
+      "idle": {
+        "calls": 15,
+        "tris": 197514,
+        "fx": 0,
+        "depth": true,
+        "geo": 139,
+        "textures": 23,
+        "hdr": true
+      },
+      "peak": {
+        "calls": 31,
+        "fx": 19,
+        "tris": 255329,
+        "pool": 0.45,
+        "hero": 27,
+        "anchorSamples": 34,
+        "anchorDistance": 0.0039999999999995595,
+        "contacts": 12,
+        "breaches": 6,
+        "maxBatches": {
+          "Afterlight": 129,
+          "Obsidian wake": 23,
+          "The underside of the court": 19,
+          "Broken gravity": 80,
+          "Suspended strata": 114,
+          "Four broken meridians": 8,
+          "Milled hour wheels": 5,
+          "Blued escapements": 5,
+          "Meridian colonnade": 16,
+          "Split basalt": 116,
+          "Light wells": 4,
+          "Unwound hours": 2
+        },
+        "life": 5926
+      },
+      "list": {
+        "trace": {
+          "frames": 232,
+          "samples": [
+            0.65,
+            1.683,
+            2.617,
+            2.967
+          ],
+          "maxStep": 0.05
+        },
+        "orrery": {
+          "frames": 1086,
+          "samples": [
+            0.833,
+            1.533,
+            2.633,
+            3.316,
+            3.75,
+            4.433,
+            5.2,
+            5.85,
+            6.5,
+            7.433,
+            7.883,
+            8.283,
+            9.416,
+            10.183,
+            11.233,
+            12.466,
+            13.483,
+            14.483,
+            15.333,
+            15.566,
+            15.816,
+            16.049,
+            16.666,
+            17.466
+          ],
+          "maxStep": 0.05
+        }
+      },
+      "reset": {
+        "calls": 15,
+        "tris": 197514,
+        "fx": 0,
+        "depth": true,
+        "geo": 158,
         "textures": 24,
         "hdr": true
       },

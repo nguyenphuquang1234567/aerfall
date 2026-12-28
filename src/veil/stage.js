@@ -2,6 +2,7 @@ import * as T from 'three'
 import { smooth, lerp } from '../combat'
 import { handoff } from './duel'
 import { sorceress } from './actor'
+import { fault } from './fault'
 import { court } from './court'
 import { sorcery } from './sorcery'
 const { max, abs, sin, cos, exp } = Math
@@ -120,7 +121,7 @@ function director(boss) {
         )
       }
       const weight = smooth(0, 0.32, t) * (1 - smooth(16.57, 17.87, t))
-      const finale = f.curtainCall && !still
+      const finale = f.curtainCall && !still && t >= 16.16
       if ((t >= handoff || still) && !finale) {
         // Handoff is complete before Liora can move. Keep the player's yaw
         // and hold it through the rewind, including lock-on and the detonation.
@@ -129,12 +130,24 @@ function director(boss) {
           z = g.z * follow
         const distance = small ? 14.6 : 16.6
         const near = smooth(6, 13, g.x * sin(cam.yaw) + g.z * cos(cam.yaw))
-        const d = distance + near * 3.8
-        const high = 13.77 + near * 1.44
-        cut(x + d * sin(cam.yaw), high, z + d * cos(cam.yaw), x, 1.83 - near * 0.83, z, small ? 76 : 58)
+        // Hold yaw through impact. Pull straight back for the near end of
+        // the breach, then cut to the landing as the pupil collapses.
+        const dt = t - a.beats[5]
+        const clear = still ? 0 : smooth(-0.04, 0.232, dt) * (1 - smooth(0.52, 1.29, dt))
+        const d = distance + near * 3.8 + 2.58 * clear
+        const high = 13.77 + near * 1.44 + 0.72 * clear
+        cut(
+          x + d * sin(cam.yaw),
+          high,
+          z + d * cos(cam.yaw),
+          x,
+          1.83 - near * 0.83 - 0.53 * clear,
+          z,
+          small ? 76 : 58,
+        )
       } else if (finale) {
         // Only when the player has released the movement and attack controls.
-        const u = smooth(16.02, 17.57, t)
+        const u = smooth(16.16, 17.57, t)
         shot(
           -0.83 + 0.63 * u,
           y + 2.26 - u * 0.89,
@@ -191,7 +204,7 @@ function director(boss) {
         )
       } else {
         const k = smooth(8.07, handoff, t)
-        shot(0, 1.71 + 1.37 * k, 32.6 - 4.9 * k, 0, 2.83 + 0.79 * k, 0, 46 + 4 * k)
+        shot(0, -0.8 + 2.51 * k, 49 - 5.12 * k, 0, 0.74 + 0.46 * k, 0, 45 - 2 * k)
       }
       const blend = finale ? 1 - smooth(17.57, 17.94, t) : weight
       c.position.lerp(pos, 1 - blend)
@@ -275,8 +288,9 @@ function director(boss) {
 export function mirrorCourt(scene, assets, effects, pipe) {
   const boss = sorceress(scene, assets.veyra.scene),
     lens = director(boss)
-  const stage = court(scene, assets),
-    fx = sorcery(scene, effects, pipe, boss)
+  const fracture = fault()
+  const stage = court(scene, assets, fracture.uniforms),
+    fx = sorcery(scene, effects, pipe, boss, fracture.uniforms)
   const light = new T.HemisphereLight(0xffeadf, 0x9070c9, 1.75),
     rim = new T.DirectionalLight(0xf7afda, 2.41)
   rim.position.set(-4, 8, -7)
@@ -296,6 +310,7 @@ export function mirrorCourt(scene, assets, effects, pipe) {
     rim.intensity = 2.41 + 1.3 * u + 1.82 * impact
     boss.animate(f, cam.reverseAngle)
     lens(g, c, cam, a)
+    fracture.update(a, cam.reduced)
     stage(g, c, u, impact, boss.root.position.y, cam.reduced)
     pipe.resetPulse()
     fx(g, c, cam)

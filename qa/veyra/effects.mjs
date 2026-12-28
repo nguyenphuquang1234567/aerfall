@@ -65,6 +65,12 @@ const run = async (touch, raw) => {
       if (cam.reduced !== touch || matchMedia('(pointer:coarse)').matches !== touch)
         throw Error('viewport flags')
       const engine = effects.getObjectByName('Midnight Orrery')
+      const breaches = new Set()
+      const voidSky = engine.getObjectByName('Sunken firmament')
+      const banks = engine.getObjectByName('Split basalt')
+      const walls = engine.getObjectByName('Light wells')
+      const echo = engine.getObjectByName('Buried eclipse')
+      const hours = engine.getObjectByName('Unwound hours')
       const marks = qa.scene.getObjectsByProperty('name', 'MirrorCourt.Mark')
       const active = (m) => m.visible && m.material.uniforms.cutIndex.value > 0
       const court = qa.scene.getObjectByName('Mirror Court')
@@ -145,8 +151,8 @@ const run = async (touch, raw) => {
                 ? id === 'trace'
                   ? [0.64, 1.67, 2.6, 2.95]
                   : [
-                      0.82, 1.53, 2.63, 3.31, 3.74, 4.42, 5.19, 5.84, 6.49, 7.42, 7.87, 8.29, 9.4, 10.11,
-                      11.22, 12.36, 13.14, 14.37, 14.98, 15.5, 15.65, 16.32, 17.45, 17.81,
+                      0.82, 1.53, 2.63, 3.31, 3.74, 4.42, 5.19, 5.84, 6.49, 7.42, 7.87, 8.27, 9.4, 10.17,
+                      11.22, 12.45, 13.48, 14.47, 15.33, 15.55, 15.8, 16.04, 16.66, 17.45,
                     ]
                 : eclipse
                   ? [-0.26, -0.062, 0.026, 0.09, 0.248, 0.41, 0.753, 1.21].map((d) => d + first)
@@ -261,6 +267,58 @@ const run = async (touch, raw) => {
             const glass = engine.getObjectByName('Four broken meridians')
             const sun = engine.getObjectByName('Dark Meridian')
             const dials = engine.getObjectByName('Milled hour wheels')
+            const { span, faultAxis, faultLight, refugeRadius } = floor.material.uniforms
+            const dt = a.t - a.beats[a.fired - 1]
+            if (dt > 0.098 && dt < 0.175) {
+              const lastBeat = a.fired === a.beats.length
+              const [p, q = p] = a.marks[a.fired - 1]
+              const axis = faultAxis.value
+              if (
+                axis.x !== (p.x + q.x) / 2 ||
+                axis.y !== (p.z + q.z) / 2 ||
+                axis.z !== p.s ||
+                axis.w !== p.c ||
+                span.value.x <= 0 ||
+                span.value.z !== (lastBeat ? 0 : p.d) ||
+                refugeRadius.value !== (lastBeat ? 0 : p.w) ||
+                walls.count !== (lastBeat ? 2 : 4)
+              )
+                throw Error('misaligned rupture at ' + a.t)
+              for (const m of [voidSky, banks, walls]) {
+                const u = m.material.uniforms
+                if (
+                  !m.visible ||
+                  u.span !== span ||
+                  u.faultAxis !== faultAxis ||
+                  u.faultLight !== faultLight
+                )
+                  throw Error('detached ' + m.name)
+              }
+              if (marks.some((m) => m.visible && m.material.uniforms.age.value > 0))
+                throw Error('stale warning at ' + a.t)
+              breaches.add(a.fired)
+            }
+            if (a.t > last + 0.27 && a.t < last + 0.39) {
+              const [p, q] = a.marks.at(-1)
+              echo.getWorldPosition(to)
+              if (
+                !echo.visible ||
+                !hours.visible ||
+                sun.visible ||
+                Math.hypot(to.x + f.ox - (p.x + q.x) / 2, to.z + f.oz - (p.z + q.z) / 2) > 0.001
+              )
+                throw Error('eclipse missed the breach at ' + a.t)
+            }
+            if (
+              a.t > last + 0.95 &&
+              (span.value.x ||
+                voidSky.visible ||
+                banks.visible ||
+                walls.visible ||
+                echo.visible ||
+                hours.visible)
+            )
+              throw Error('unclosed floor after final impact')
             for (const m of engine.children) {
               if (!m.visible || !m.isInstancedMesh) continue
               const capacity = m.instanceMatrix.count
@@ -400,7 +458,15 @@ const run = async (touch, raw) => {
           if (touch ? f.life >= 18640 || !f.life : f.life !== 18640)
             throw Error('wrong outcome ' + f.life)
           if (contacts !== 12 || !anchorSamples) throw Error('missed a contact or closeup')
-          Object.assign(peak, { anchorSamples, anchorDistance, contacts, maxBatches, life: f.life })
+          if (breaches.size !== a.beats.length) throw Error('missed a rupture')
+          Object.assign(peak, {
+            anchorSamples,
+            anchorDistance,
+            contacts,
+            breaches: breaches.size,
+            maxBatches,
+            life: f.life,
+          })
         }
         list[id] = { frames: n, samples: times, maxStep: +gap.toFixed(4) }
         if (times.length !== expected || a.fired !== a.beats.length) throw Error('missed beat ' + id)
@@ -417,7 +483,10 @@ const run = async (touch, raw) => {
         const g = qa.g
         g.field.begin(g)
         g.field.conduct(g, 'orrery')
-        while (g.field.cast.t < 1.31) await next()
+        const midImpact = !touch && !raw
+        const stop = midImpact ? g.field.cast.beats[0] + 0.125 : 1.31
+        while (g.field.cast.t < stop) await next()
+        if (midImpact && !voidSky.visible) throw Error('missing rupture before reset')
         if (!engine.visible) throw Error('interruption setup')
       }
       if (seam) {
@@ -434,7 +503,13 @@ const run = async (touch, raw) => {
       state.reset()
       await next()
       await next()
-      if (marks.some(active) || engine.visible || storm.visible || city.visible)
+      if (
+        marks.some(active) ||
+        engine.visible ||
+        storm.visible ||
+        city.visible ||
+        floor.material.uniforms.span.value.x
+      )
         throw Error('stale spell after reset')
       if (layers.some((m) => m.visible && m.count) || pipe.stats.fx) throw Error('stale VFX on reset')
       return {

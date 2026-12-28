@@ -31,9 +31,9 @@ function brokenGlass(small) {
     for (let k = 1; k <= N; k++) {
       const x = k / N
       const width = Math.pow(Math.max(0.0, sin(Math.PI * x)), 0.76) * (0.41 + 0.25 * x)
-      const seam = [x, s * width * (0.69 + 0.36 * random()), 0.18 * random()]
-      const lip = [x + 0.026 * random(), s * width * (1.17 + 0.64 * random()), -0.36 + 0.9 * random()]
-      const outer = [x + 0.037 * random(), s * width * (1.62 + 1.11 * random()), 0.66 * random() - 0.36]
+      const seam = [x, s * width * (0.78 + 0.31 * random()), 0.18 * random()]
+      const lip = [x + 0.026 * random(), s * width * (1.21 + 0.65 * random()), -0.36 + 0.9 * random()]
+      const outer = [x + 0.037 * random(), s * width * (1.64 + 0.94 * random()), 0.66 * random() - 0.36]
       const a = [q[0], 0, 0],
         b = [x, 0, 0]
       tri(a, b, seam, s, 0)
@@ -88,34 +88,55 @@ void main(){
   if(gap<.0)discard;
   float u=clamp(q.x,0.,1.);
   float v=abs(q.y), k=abs(chip.w);
-  float w=max(.018,sin(3.14159*u));
+  float w=max(.018,pow(max(.0001,sin(3.14159*u)),.76)*(.41+.25*u));
   vec2 f=ink(vec2(1.42*u-age*.69,q.y*.38),.31*age);
   float hot=.21+pow(max(.001,f.y),3.5)*1.61;
+  float lane=v/w;
+  float inside=abs(lane-.96-.24*(f.x-.5));
+  float grainy=texture2D(grain,vec2(u-.43*age,q.y*.17+.041*f.x)).g;
+  float silk=exp(-12.4*abs(lane+.52*f.x-1.04));
+  float sweep=exp(-6.*abs(u-fract(.87*age+.09*sign(q.y))));
+  float crest=smoothstep(.29,.82,.71*f.x+.39*grainy+.17*sweep);
+  float veil=smoothstep(7.94,8.12,age);
+  float tip=1.-smoothstep(.68,1.,u);
   vec3 frost=vec3(1.61,1.14,2.91);
   vec3 c=vec3(.003,.0008,.019);
   float alpha=1.;
   if(k<.5){
-    float lane=v/max(.08,w);
-    c+=vec3(.19,.036,.66)*smoothstep(.31,.94,f.x)*(.12+lane*lane*2.);
-    c+=vec3(.59,.38,1.3)*field(q*vec2(69.,9.)+vec2(-3.*age,.0));
-    c+=vec3(.36,.11,1.6)*(.68*f.y+.09)*smoothstep(.26,.61,lane);
+    // One deep slit. Fine streams bunch up beside the torn edge and
+    // trail off through the middle, well below the white point.
+    c+=vec3(.136,.019,.58)*smoothstep(.32,.8,f.x)*(.09+lane*lane*.83);
+    c+=vec3(.59,.38,1.3)*field(q*vec2(69.,9.)+vec2(-3.*age,.0))*.71;
+    c+=vec3(.37,.086,1.53)*silk*(.12+.77*crest);
+    c+=vec3(.43,.19,1.37)*smoothstep(.39,1.03,lane)*(.11+.68*grainy)*crest;
+    float band=filament(lane-.74-.027*sin(u*29.+age*6.)-.15*grainy,.008);
+    c+=frost*(.055+.41*crest)*exp(-23.*inside);
+    c+=vec3(.51,.24,1.12)*band*crest;
+    c+=vec3(.36,.14,1.)*smoothstep(.35,.87,grainy)*silk*(.81+.51*crest);
   }else if(k<2.5){
-    float b=min(min(chip.x,chip.y),1.-chip.x-chip.y);
-    float line=1.-smoothstep(.0,max(.01,fwidth(b)*.96),b);
-    float v0=clamp(v/max(.14,w),.0,1.8);
+    // A cut catches light along the rim facing the eclipse. Lighting
+    // every diagonal in every facet gives a triangulated wireframe.
+    float b=chip.x;
+    float line=1.-smoothstep(.0,max(.012,fwidth(b)*.81),b);
+    float silver=exp(-17.3*inside);
+    float scratch=smoothstep(.27,.82,chip.z)*line;
     vec2 uv=gl_FragCoord.xy/size;
-    vec3 crystal=texture2D(sceneColor,uv+.024*(chip.z-.5)*sign(chip.w)*vec2(.41,.86)).rgb;
-    c=crystal*.47+mix(vec3(.066,.018,.19),vec3(.65,.53,1.06),chip.z*chip.z)*(.24+f.x);
-    float edge=1.-smoothstep(.23,.68,v0);
-    c+=frost*(line*(.27+.59*hot)+.31*edge+.17*hit);
-    alpha=(.29+line+.54*edge+.46*chip.z)*(1.-.78*smoothstep(.61,1.5,v0));
-    if(k>1.5)alpha*=.29+.37*chip.z;
+    vec2 warp=(chip.z-.5)*sign(chip.w)*vec2(.021,.032)*(1.-quiet*.68);
+    vec3 crystal=texture2D(sceneColor,clamp(uv+warp,.001,.999)).rgb;
+    float refraction=grainy*.22+.6*chip.z+.31*f.x;
+    c=crystal*.41+mix(vec3(.044,.018,.15),vec3(.59,.4,1.06),refraction*refraction);
+    float caustic=smoothstep(.35,.93,chip.z)*(.14+.73*crest);
+    c+=frost*(scratch*(.44+.52*hot)+silver*(.34+.42*crest)+.14*silk+.1*hit);
+    c+=frost*(.36+.64*line)*caustic*.41;
+    alpha=(.18+.31*refraction+.49*silver+.68*scratch+.17*silk)*(1.-.52*smoothstep(.98,2.49,lane));
+    if(k>1.5)alpha*=.31+.57*crest;
   }else{
-    c=frost*(.27+hot);
-    alpha=(.26+.31*chip.z)*(1.-smoothstep(1.25,2.32,v));
+    c=frost*(.17+.81*hot);
+    alpha=(.13+.24*chip.z)*(1.-smoothstep(1.25,2.32,v));
   }
+  c*=1.-veil*(.13*tip+.085);
   c+=frost*.36*(1.-smoothstep(.0,.091,gap));
-  alpha*=smoothstep(.0,.045,gap)*sightline(world);
+  alpha*=smoothstep(.0,.045,gap)*sightline(world)*actorMask(gap);
   gl_FragColor=vec4(c,clamp(alpha,0.,1.));
 }`
 // The cracks start where Veyra's wrists cut the air. The second pair
@@ -134,7 +155,7 @@ export function starfall(group, u, small, boss) {
     right = boss.bones.RightHandIndex4
   let n = 0
   function tear(x, y, z, X, Y, Z, width, amount, roll) {
-    if (amount < 0.005) return
+    if (amount < 0.005 || width < 0.002) return
     axis.set(X - x, Y - y, Z - z)
     const length = axis.length()
     axis.normalize()
@@ -182,7 +203,7 @@ export function starfall(group, u, small, boss) {
       }
     }
     if (t >= 7.94 && t < 16.58) {
-      const fan = gate(t, 7.982, 8.162, 8.23, 8.7) + gate(t, 15.32, 15.53, 15.75, 16.16)
+      const fan = gate(t, 15.32, 15.51, 15.57, 15.93)
       for (let j = 0; j < 6; j++) {
         const s = j % 2 ? 1 : -1
         const row = Math.floor(j / 2)
@@ -193,7 +214,7 @@ export function starfall(group, u, small, boss) {
           s * (19 - row * 3.34),
           y - 3.16 + row * 6.94,
           -6.48 - 1.17 * row,
-          t < 10 ? 0.91 : 1.42,
+          1.42,
           fan,
           0.24 * s,
         )
@@ -201,7 +222,10 @@ export function starfall(group, u, small, boss) {
       const i = a.fired > 0 && t - a.beats[a.fired - 1] < 0.38 ? a.fired - 1 : a.fired
       if (i < a.beats.length && a.marks[i].length) {
         const dt = t - a.beats[i]
-        const k = gate(dt, -0.31, -0.014, 0.07, 0.37)
+        const k = smooth(-0.31, -0.071, dt)
+        // Freeze the tips for the pawl, then feed each tear into its
+        // puncture. Both ends stay registered through the contact frame.
+        const sink = smooth(0.042, 0.24, dt)
         const p = a.marks[i][0]
         for (let j = 0; j < 2; j++) {
           const d = j === 0 ? -1 : 1
@@ -209,14 +233,16 @@ export function starfall(group, u, small, boss) {
           else end.set(a.marks[i][j].x - f.ox, 0.034, a.marks[i][j].z - f.oz)
           end.applyAxisAngle(up, -a.yaw)
           const high = i === 5 ? 10.67 : 7.51 + 1.78 * d
+          const X = i === 5 ? 0 : 9.54 * d
+          const Z = i === 5 ? -14.8 : -14.1
           tear(
-            i === 5 ? 0 : 9.54 * d,
-            high,
-            i === 5 ? -14.8 : -14.1,
+            X + (end.x - X) * sink,
+            high + (end.y - high) * sink,
+            Z + (end.z - Z) * sink,
             end.x,
             end.y,
             end.z,
-            i === 5 ? 1.69 : 0.74,
+            (i === 5 ? 1.69 : 0.74) * (1 - sink),
             k,
             d * 0.37,
           )

@@ -9,6 +9,17 @@ ${brush}
 ${contact}
 uniform float age,altitude,release,hit;
 varying vec3 world;
+uniform mat4 projectionMatrix;
+// Reconstruct the actual opaque sample, including limbs crossing the
+// foreground. The floor is never punched out in the shape of a billboard.
+float actorMask(float gap){
+  float depth=gap+1./gl_FragCoord.w;
+  vec2 ndc=2.*gl_FragCoord.xy/size-1.;
+  vec2 focal=vec2(projectionMatrix[0][0],projectionMatrix[1][1]);
+  vec3 view=vec3(ndc/max(vec2(.001),focal),-1.)*depth;
+  vec3 p=cameraPosition+transpose(mat3(viewMatrix))*view;
+  return 1.-smoothstep(.025,.11,p.y)*(1.-smoothstep(1.15,1.79,length(p-player)));
+}
 float spark(vec2 q) {
   vec2 d=abs(q);
   float z=min(d.x,d.y);
@@ -182,7 +193,7 @@ export function islands(group, u, small) {
     let n = 0
     pose.rotation.set(0, 0, 0)
     pose.position.set(0, -2.45 - 7 * (1 - amount), 0)
-    pose.scale.set(13.54, 11.49, 13.54)
+    pose.scale.set(7.25, 7.3, 7.25)
     pose.updateMatrix()
     islands.setMatrixAt(n++, pose.matrix)
     for (let i = 0; i < count; i++) {

@@ -82,9 +82,9 @@ void main(){
    color+=mix(ruby,silver,overlap)*(.59*rings+.41*tooth);
    color+=vec3(1.69,.98,.43)*border(edge,.015);
    color+=mix(vec3(2.1,.31,.07),silver,inverseMark)*border(d,.07);
-   color+=vec3(.64,.36,1.06)*burst*inside;
+   color+=vec3(.36,.17,.63)*burst*inside*limb;
    float v=mix(.26,.74,limb)*inside+.91*overlap;
-   float amount=max(v,max(trim,rings))*(1.-.93*smoothstep(.028,.22,age));
+   float amount=max(v,max(trim,rings));
    gl_FragColor=vec4(color*(1.-.41*hold),opacity*min(1.,amount));
    return;
  }
@@ -244,7 +244,7 @@ export function marks(scene, shared) {
       const bank = a.id === 'seam' && !i && a.bank
       const life =
         a.id === 'orrery'
-          ? 0.36
+          ? 0.076
           : a.id === 'dirge'
             ? i === 7
               ? 0.71
@@ -261,7 +261,8 @@ export function marks(scene, shared) {
       o.visible = true
       o.position.set(-f.ox, 0.013 + 0.002 * i, -f.oz)
       // Give Sever time to unfold its shadow before the mark fades.
-      const fadeAt = a.id === 'dirge' ? 0.034 : a.id === 'seam' ? 0.34 : 0.097
+      // Drop the spent Orrery boundary as the next overlap comes into focus.
+      const fadeAt = a.id === 'orrery' ? 0.003 : a.id === 'dirge' ? 0.034 : a.id === 'seam' ? 0.34 : 0.097
       u.opacity.value = smooth(start, start + 0.13, a.t) * (1 - smooth(fadeAt, life, age))
       u.hue.value.setHex(hues[a.id])
       u.count.value = list.length

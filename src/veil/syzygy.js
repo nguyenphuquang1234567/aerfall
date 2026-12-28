@@ -27,7 +27,8 @@ void main(){
   float aa=clamp(fwidth(r),.001,.12);
   float disk=1.-smoothstep(1.-aa,1.+aa,r);
   float z=sqrt(max(.0,1.-r*r));
-  float gap=separation()+z*radius;
+  float opaque=separation();
+  float gap=opaque+z*radius;
   if(gap<=.0)discard;
   vec3 sphere=vec3(q,z);
   vec2 drift=vec2(cos(a),sin(a))*(.26+.155*r);
@@ -79,7 +80,8 @@ void main(){
     c+=ice*(.093*aura+.29*limb+.49*line)*(.85+light*.39);
     alpha=max(disk,clamp(.18*aura+.92*limb+.49*line,0.,1.));
   }
-  alpha*=energy*smoothstep(0.,min(.061,.18*radius),gap);
+  alpha*=energy*smoothstep(0.,max(.0001,min(.061,.18*radius)),gap);
+  if(age>8.48)alpha*=actorMask(opaque);
   if(alpha<.006)discard;
   gl_FragColor=vec4(c,alpha);
 }`
@@ -149,6 +151,7 @@ export function syzygy(group, u, small, boss) {
     )
   }
   const sun = globe('Dark Meridian', 0, -6)
+  const echo = globe('Buried eclipse', 0, 7)
   const wan = globe('Far moon', 1, -5)
   const wax = globe('Near moon', 2, -5)
   const orbit = art(
@@ -181,11 +184,24 @@ export function syzygy(group, u, small, boss) {
     const catchSun = gate(t, 6.69, 7.09, 7.98, 8.046)
     const after = gate(t, 8.016, 8.177, 15.51, 16.57)
     const radius =
-      (2.36 + 0.14 * sin(4.3 * t)) * phase + after * (4.07 + 0.8 * u.hit.value + 1.12 * u.release.value)
+      (2.36 + 0.14 * sin(4.3 * t)) * phase + after * (4.07 + 0.8 * u.hit.value + 1.89 * u.release.value)
     const X = 0,
-      Y = after > 0 ? 10.67 + 2.47 * (1 - smooth(8.49, 8.98, t)) : h + 9.21,
+      Y = after > 0 ? 10.67 + 3.47 * (1 - smooth(8.49, 8.98, t)) : h + 9.21,
       Z = after > 0 ? -14.8 : -4.25
-    size(sun, X, Y, Z, radius, phase + after)
+    // The eclipse pinches shut up high. Its reflection opens between
+    // the two punctures, briefly hangs above the breach and falls through.
+    const dt = t - a.beats[5]
+    const fold = 1 - smooth(0, 0.267, dt)
+    size(sun, X, Y, Z, radius * fold, phase + after * fold)
+    echo.visible = false
+    if (dt > 0 && dt < 0.69 && a.fired === 6) {
+      const p = a.marks[5][0],
+        q = a.marks[5][1]
+      const open = gate(dt, 0.074, 0.241, 0.396, 0.69)
+      local.set(0.5 * (p.x + q.x) - f.ox, 0, 0.5 * (p.z + q.z) - f.oz).applyAxisAngle(up, -a.yaw)
+      const y = -0.23 + 1.88 * open * (reduced ? 0.71 : 1)
+      size(echo, local.x, y, local.z, 1.39 * open, smooth(0, 0.31, open))
+    }
     sun.material.uniforms.capture.value = catchSun
     if (catchSun > 0) {
       boss.bones.RightHandIndex4.getWorldPosition(finger)

@@ -74,7 +74,9 @@ export function skyMap(group, u, small) {
     gears.scale.setScalar(streak > 0 ? 0.36 : map > 0 ? 0.32 : 1.18 - 0.82 * shrink)
     gears.position.set(
       0,
-      streak + map > 0 ? u.altitude.value + 1 : 4.94 - 2.7 * shrink,
+      streak + map > 0
+        ? u.altitude.value + 1
+        : 4.94 - 2.7 * shrink - 5.41 * gate(t, 7.98, 8.079, 8.48, 9.46),
       streak + map > 0 ? -3.9 : -16.32 + 12 * shrink,
     )
     gears.rotation.set(-0.083 + 0.25 * shrink, 0, 0.08 * sin(t * 1.41) * (quiet ? 0.2 : 1))

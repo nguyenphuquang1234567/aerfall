@@ -1,3 +1,5 @@
+import { openFloor } from './fault'
+
 // Unfold the existing court into an ocean of fractured basalt. World-space
 // sampling keeps the light coherent across the floor reflection and the sky.
 export const nightSky = `
@@ -70,11 +72,16 @@ export const obsidian = `
    vec2 cell=cleavage(q);
    float split=1.-smoothstep(.002,.028+.015*fleck,cell.x);
    float lip=exp(-10.*cell.x);
-   float arc=exp(-3.2*abs(r-25.*(t-8.03)))+exp(-2.6*abs(r-19.*(t-15.52)));
+   float arc=exp(-3.2*abs(r-25.*(t-8.03)));
    float chill=1.-smoothstep(1.46,1.98,t);
    vec3 rock=vec3(.013,.008,.034)+vec3(.042,.026,.079)*(cell.y*.62+.31*fleck);
    rock+=.195*sky*(.34+.64*cell.y)*(.53+.66*fleck);
-   rock+=vec3(.29,.09,.67)*(lip*.14+split*(.31+impact+arc))*(.48+fleck);
+   // Grazing highlights break over chipped edges, with only intermittent
+   // light between blocks. Reserve the highest values for fresh breaks.
+   float chip=smoothstep(.28,.68,.48*grain.g+.39*cell.y+.21*grain.r);
+   rock*=max(.05,.67+.44*chip-.79*split-.12*lip);
+   rock+=vec3(.37,.19,.82)*(.11*lip+split*(.083+.28*impact+arc))*chip*chip;
+   ${openFloor}
    rock+=vec3(.75,.4,1.52)*arc*(.27+lip);
    rock=mix(rock,vec3(.97,.86,1.07)-.77*split*smoothstep(.94,1.53,t),chill);
    col=mix(col,rock,midnight.y);

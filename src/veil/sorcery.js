@@ -27,7 +27,7 @@ const BLADE = 0,
   BOLT = 3,
   RIP = 4,
   SOLAR = 5
-export function sorcery(scene, effects, pipe, boss) {
+export function sorcery(scene, effects, pipe, boss, fracture) {
   const small = matchMedia('(pointer:coarse)').matches
   const draw = phantoms(effects, pipe, small),
     print = marks(scene, draw.uniforms)
@@ -1182,7 +1182,7 @@ export function sorcery(scene, effects, pipe, boss) {
     }
   }
   const dirge = darkFlame(effects, draw, boss, pipe, small)
-  const ritual = midnight(effects, draw, boss, pipe, small)
+  const ritual = midnight(effects, draw, boss, pipe, small, fracture)
   const hard = masquerade(draw, pipe, chips, seed)
   function update(g, camera, cam) {
     const f = g.field,

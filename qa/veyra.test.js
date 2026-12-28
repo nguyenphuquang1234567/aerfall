@@ -2,6 +2,7 @@ import { dodge } from './veyra/dodge.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Veil, danger, spells, hardSpells, imprintTime, handoff, locks } from '../src/veil/duel.js'
+import { fault } from '../src/veil/fault.js'
 import { kits } from '../src/combat.js'
 import { maxLife, rim } from '../src/rift/duel.js'
 function duel(kit, emit = () => {}, hard = false) {
@@ -246,6 +247,35 @@ test('Orrery · choose either orbit, rewind both positions and escape the union'
     assert.ok(side * a.marks[2][0].x > 0)
     for (const p of a.marks[5]) assert.ok(danger(a, 5, p.x, p.z))
     assert.ok(danger(a, 5, 0, 7) && !danger(a, 5, 4, 7))
+  }
+})
+
+test('Orrery · the court follows rotated strikes, dims the flash and clears on interruption', () => {
+  const g = duel('nightbloom', undefined, true)
+  const f = g.field
+  g.x = -3
+  g.z = 4
+  f.resolve(g)
+  f.conduct(g, 'orrery')
+  const a = f.cast
+  const { update, uniforms } = fault()
+  const { span, faultAxis, faultLight, refugeRadius } = uniforms
+  for (const [i, beat] of a.beats.entries()) {
+    f.step(g, beat + 0.01 - a.t)
+    const [p, q = p] = a.marks[i]
+    update(a, false)
+    assert.deepEqual(faultAxis.value.toArray(), [(p.x + q.x) / 2, (p.z + q.z) / 2, p.s, p.c])
+    assert.equal(span.value.z, i === 5 ? 0 : p.d)
+    assert.equal(refugeRadius.value, i === 5 ? 0 : p.w)
+    const normal = faultLight.value.toArray()
+    update(a, true)
+    assert.ok(faultLight.value.y < normal[1])
+    assert.equal(faultLight.value.x, normal[0])
+    update(null, false)
+    for (const u of [span, faultAxis, faultLight]) assert.equal(u.value.lengthSq(), 0)
+    assert.equal(refugeRadius.value, 0)
+    update(a, false)
+    assert.deepEqual(faultLight.value.toArray(), normal)
   }
 })
 

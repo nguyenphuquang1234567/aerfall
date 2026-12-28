@@ -13,7 +13,7 @@ Floor attacks read the damage marks in court coordinates. Silver marks shelter d
 
 ## Midnight Orrery
 
-[Practice at 51% HP on Hard](../../Aerfall-Veyra-Midnight-Orrery.html) · [Real-time gameplay](../../Aerfall-Veyra-Midnight-Orrery.mp4) · [1080p without the HUD](../../Aerfall-Veyra-Midnight-Orrery-Clean.mp4) · [Three angles without effects](../../Veyra-Midnight-Orrery-Motion.mp4) · [24 frames](Midnight-Orrery.jpg) · [Measurements](orrery.json)
+[Final impact comparison](Midnight-Orrery-Compare.jpg) · [Last two strikes at half speed](../../Aerfall-Veyra-Midnight-Orrery-Compare.mp4) · [Practice at 51% HP on Hard](../../Aerfall-Veyra-Midnight-Orrery.html) · [Real-time gameplay](../../Aerfall-Veyra-Midnight-Orrery.mp4) · [1080p without the HUD](../../Aerfall-Veyra-Midnight-Orrery-Clean.mp4) · [Three angles without effects](../../Veyra-Midnight-Orrery-Motion.mp4) · [24 frames](Midnight-Orrery.jpg) · [Measurements](orrery.json)
 
 Stand in the silver intersection on each of the first five ticks. Your position on the first tick sets the direction of travel. A 32 cm dead zone on either side of the centre line ignores small stick movements and keeps the cast's default direction. The clock runs forward through three positions, then rewinds two steps. The return overlaps narrow from 3.56 m to 2.90 m across their short axis. At the sixth tick, leave both red discs. Run across the short way out. A dash can cover ground, but its invulnerability cannot absorb a missed beat.
 
@@ -21,25 +21,27 @@ Stand in the silver intersection on each of the first five ticks. Your position 
 | --- | --- | ---: |
 | 0–2.27 s | A finger snap at 0.91 s splits the ivory sky and tilts the fractured stone into view. | 0 |
 | 2.27–4.72 s | Veyra leaps, sweeps opposite diagonals and opens four crystal slits. Engraved brass wheels meet the tips. | 0 |
-| 4.72–8.48 s | Twin moons frame the negative sun. Veyra pushes off a gear, catches the sun between thumb and index finger and crushes it at 8.03 s. The camera pulls back over the island. | 0 |
-| 8.48–10.06 s | Controls resume with 1.58 s to choose a side in the first silver lens. | 1,898 at 10.06 s |
+| 4.72–8.48 s | Twin moons frame the black sun. Veyra pushes off a gear, catches the sun between her fingers and crushes it at 8.03 s. Backlight reveals the fluted columns and the tiers of rock beneath the court. | 0 |
+| 8.48–10.06 s | Controls resume with 1.58 s to choose a side in the first silver lens. Two cuts open on either side of the shelter. | 1,898 at 10.06 s |
 | 11.23, 12.32 s | Follow the overlap twice. A mechanical clack leads each pair of strikes. | 2,054 and 2,249 |
 | 13.36, 14.36 s | The clock reverses. Retrace the two moves through narrower overlaps. | 2,366 and 2,574 |
-| 15.52 s | Both shadows burn at once. Six rifts open behind the final strike and dark glass erupts at the two centres. | 6,045 once |
-| 15.52–18.12 s | The wheels fall away, the fragments settle and Veyra lands. Moving or attacking skips the closing portrait. | 0 |
+| 15.52 s | Both shadows burn at once. A fan of six tears frames Veyra. The two punctures meet under a single eclipse. | 6,045 once |
+| 15.52–18.12 s | Two gold hour scales spiral into the sinking eclipse. The floor closes, the wheels fall away and Veyra lands. Moving or attacking skips the closing portrait. | 0 |
 
-World geometry includes instanced basalt columns, open teeth and spokes, folded orbital ribbons, fractured crystal banks, flying shards and a reflective court. Three depth-tested planes shade spherical limbs, plasma and tidal surfaces. Curved strips pass behind the sun. The small sun follows the midpoint of the two animated fingertips with a 4 mm lift. Strike tips use the same centres and angles as the CPU collision checks and the floor shader. Indigo glass and brass stay distinct from silver shelter and carmine danger.
+The black sun follows the midpoint of the two animated fingertips with a 4 mm lift. On the pullback, raised rock strata, fluted piers and orbiting brass scales frame the court. The sky tears refract the scene at their chipped edges. Their tips settle 71 ms before each hit, hold through contact and recede into the cut over the next 240 ms. The spent warning disappears by 76 ms.
 
-The court uses the opaque depth texture, a separate effects depth buffer, half-float HDR where supported, bloom above 1.05 and the existing local impact distortion. Veyra uses 2× MSAA for both desktop passes. Touch skips MSAA and reduces rock, glass, orbit and spark density. Reduced motion keeps a wide view, dims glints and skips close-ups and optical pulses. It retains the opening hold and every warning. The draw limits are 45 additional calls on desktop and 20 on touch.
+Each strike shares the same centre and axes across the damage marks, pavement shader and effects. The pavement opens onto a moving cloud layer 56 cm below the surface. Bevelled basalt tips up from the lips. Curved sheets of light shear off the inner faces, with a second opening on the opposite side for the first five beats. Both cuts preserve the silver shelter and recede as the next warning appears. On the sixth beat a single cut opens over 149 ms. The sky eclipse collapses in 267 ms, reappears over the cut, then sinks through it by 690 ms. The stone closes by 890 ms. The camera pulls straight back without changing the player's yaw and holds until 16.16 s before the optional portrait.
+
+The court uses the opaque depth texture, a separate effects depth buffer, half-float HDR where supported, bloom above 1.05 and the existing local impact distortion. The eclipse, lifted stone and light reconstruct the opaque surface position to preserve the player's silhouette even at the impact centre. Veyra uses 2× MSAA for both desktop passes. Touch skips MSAA and reduces stone, glass, orbit and spark density. Reduced motion keeps a wide view, limits debris travel, dims flashes and skips camera pulls, close-ups and optical pulses. It retains the opening hold and every warning. The draw limits are 45 additional calls on desktop and 20 on touch.
 
 | Chrome run with Stolen Steps and Midnight Orrery | Idle calls | Peak calls | Peak effects calls | Peak triangles | Effects after reset |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 1280 × 720 · bloom on | 18 | 29 | 12 | 263,216 | 0 |
-| 1280 × 720 · bloom off | 15 | 26 | 12 | 263,213 | 0 |
-| 844 × 390 emulated touch · reduced motion · bloom on | 18 | 29 | 12 | 255,332 | 0 |
-| 844 × 390 emulated touch · reduced motion · bloom off | 15 | 26 | 12 | 255,329 | 0 |
+| 1280 × 720 · bloom on | 18 | 34 | 19 | 263,216 | 0 |
+| 1280 × 720 · bloom off | 15 | 31 | 19 | 263,213 | 0 |
+| 844 × 390 emulated touch · reduced motion · bloom on | 18 | 34 | 19 | 255,332 | 0 |
+| 844 × 390 emulated touch · reduced motion · bloom off | 15 | 31 | 19 | 255,329 | 0 |
 
-Each run checked both contacts at all six impacts and 34 fingertip samples. Automated Nightbloom movement in the unpaused recording kept 18,640 HP. Standing still at the touch test's starting position left 5,926 HP. The movement test runs both directions on 12 kits, three starting positions and three frame rates, with 150 ms reaction time after each cue. These are 216 simulated routes. Touch numbers come from Chrome emulation.
+Each run checked 12 contacts, six floor openings, the reflected eclipse and 34 fingertip samples. The desktop run also reset the encounter while the first cut was open. Automated Nightbloom movement in the unpaused recording kept 18,640 HP over 1,088 cast frames. Standing still at the touch test's starting position left 5,926 HP. The movement test runs both directions on 12 kits, three starting positions and three frame rates, with 150 ms reaction time after each cue. These are 216 simulated routes. Touch numbers come from Chrome emulation.
 
 With Vite on port 5177 or `VEYRA_URL` set to the Veyra route, run `node qa/veyra/effects.mjs --hard desktop touch-raw desktop-raw touch`. Run `sh qa/veyra/video.sh --orrery` for a real-time recording with audio. Then run `node qa/veyra/orrery-clean.mjs` to render the same inputs at a fixed 60 Hz with the recorded audio, and `node qa/veyra/turntable.mjs --orrery` to isolate the animation. After `npm run offline`, run `node qa/veyra/offline.mjs --orrery` to test the local practice link.
 
