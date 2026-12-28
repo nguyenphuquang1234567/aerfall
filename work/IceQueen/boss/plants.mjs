@@ -216,6 +216,18 @@ export function fitContacts({ id, move, fps, bones, b, body, frames, position, m
   // As the elbow pulls back, brake the leap for a few frames. The
   // final thrust accelerates out of the coil without a second windup.
   const strikes = wall.filter((c) => !c.angles)
+  // The distance along the punch comes from the leap until the elbow
+  // opens. Accelerate through the last four frames of extension, then
+  // lock to the glass. Fit the same path between keys during export.
+  const extension = 4
+  function guideFist(strike, delta, remaining) {
+    const { normal } = strike
+    const gap = -delta.dot(normal)
+    if (remaining === extension) strike.startGap = gap
+    const u = remaining / extension
+    const target = u >= 1 ? gap : strike.startGap * u * (1 + 0.16 * (1 - u))
+    delta.addScaledVector(normal, target)
+  }
   for (const c of strikes) {
     const first = c.side === 'Right'
     const { normal } = c
@@ -226,9 +238,8 @@ export function fitContacts({ id, move, fps, bones, b, body, frames, position, m
       [-17, first ? 2.49 : 3.35, -0.27],
       [-11, first ? 2.52 : 3.3, -0.31],
       [-8, first ? 2.44 : 3.2, -0.32],
-      [-6, first ? 2.2 : 2.98, -0.34],
+      [-6, first ? 2.23 : 2.98, -0.34],
       [-4, first ? 1.92 : 2.49, -0.365],
-      [-2, first ? 1.51 : 1.78, -0.36],
       [0, pelvis[c.first].clone().sub(c.anchor).dot(normal), pelvis[c.first].y - c.anchor.y],
       [2, 0.66, -0.32],
     ])
@@ -243,7 +254,7 @@ export function fitContacts({ id, move, fps, bones, b, body, frames, position, m
       point.y += weight * (to.y + height)
       // Keep the tip on the pane normal only as the fist leaves guard.
       const guide = c.anchor.clone().sub(c.joint.getWorldPosition(v)).sub(point).add(pelvis[i])
-      guide.addScaledVector(normal, -guide.dot(normal))
+      guideFist(c, guide, -j)
       point.addScaledVector(guide, T.MathUtils.smoothstep(j, -29, -9))
       place(i, point)
     }
@@ -310,7 +321,7 @@ export function fitContacts({ id, move, fps, bones, b, body, frames, position, m
             delta.y = -Math.min(sole('Left'), sole('Right'))
           } else if (approach) {
             delta.copy(approach.anchor).sub(approach.joint.getWorldPosition(v))
-            delta.addScaledVector(approach.normal, -delta.dot(approach.normal))
+            guideFist(approach, delta, approach.first - i - u)
           } else {
             delta.copy(contact.anchor).sub(contact.joint.getWorldPosition(v))
             if (floor.includes(contact)) delta.y = -sole(contact.side)

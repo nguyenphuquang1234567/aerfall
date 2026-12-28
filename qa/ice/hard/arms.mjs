@@ -87,7 +87,7 @@ function wakePosition(t) {
   const { start, fps, paths } = actor.wake
   return new T.Vector3().fromArray(paths[0], 3 * Math.round((t - start) * fps)).multiplyScalar(0.001)
 }
-function checkDrive(step, side, offset, cast, reach, flex, where) {
+function checkDrive(step, side, offset, cast, reach, flex, where, thrust) {
   const normal = new T.Vector3(step.side * Math.sin(mirrorYaw), 0, -Math.cos(mirrorYaw))
   if (offset === -11 || offset === -6) {
     const tangent = new T.Vector3(-step.side * Math.cos(mirrorYaw), 0, -Math.sin(mirrorYaw))
@@ -117,12 +117,30 @@ function checkDrive(step, side, offset, cast, reach, flex, where) {
     assert.ok(Math.abs(yaw(joints.Hips)) < 8 && turn > 24 && flex > 125, where + ' hips must lead')
   }
   const delta = joints[step.joint].getWorldPosition(new T.Vector3())
+  const armReach = delta.dot(normal) - joints[side + 'Arm'].getWorldPosition(point).dot(normal)
   delta.x += cast.side(cast.t) - step.side * mirrorX
   delta.y -= step.height
   delta.z += cast.front(cast.t) - mirrorZ
-  const offAxisMM = 1000 * delta.addScaledVector(normal, -delta.dot(normal)).length()
+  const depth = delta.dot(normal)
+  const offAxisMM = 1000 * delta.addScaledVector(normal, -depth).length()
   assert.ok(offAxisMM < 1, where + ' fist sweeps sideways or vertically on approach')
+  if (offset >= -4) thrust.push({ depth, armReach, flex })
   if (offset !== 0) return
+  // A fast leap can hide an arm that has already spent its reach.
+  const extension = armReach - thrust[0].armReach
+  assert.ok(thrust[0].flex > 130 && extension > 0.42, where + ' elbow unfolded too early')
+  const speeds = thrust.slice(1).map((p, i) => (p.depth - thrust[i].depth) * 240)
+  assert.ok(
+    speeds.every((v, i) => v > (speeds[i - 1] ?? 0)),
+    where + ' fist braked before impact',
+  )
+  console.log(side + ' final four frames', {
+    extensionMM: extension * 1000,
+    metresPerSecond: thrust
+      .filter((_, i) => i % 4 === 0)
+      .slice(1)
+      .map((p, i) => (p.depth - thrust[4 * i].depth) * 60),
+  })
   const forward = degrees(reach.angleTo(new T.Vector3(0, 0, 1)))
   const sideways = degrees(Math.atan2(reach.x, reach.z))
   assert.ok(flex < 5 && forward < 16 && Math.abs(sideways) < 6, where + ' arm must extend straight ahead')
@@ -138,7 +156,7 @@ function checkDrive(step, side, offset, cast, reach, flex, where) {
   assert.ok(roll < 40 && seam < 25 && cuff < 20, where + ' twisted arm or sleeve')
   console.log(side + ' impact (degrees)', { flex, forward, sideways, roll, seam, cuff })
 }
-function sample(fd, step, offset) {
+function sample(fd, step, offset, thrust) {
   const t = step.at + offset / 60
   const side = step.joint.split('Hand')[0]
   const cast = { ...hardIce.palace, id: 'palace', t }
@@ -170,8 +188,9 @@ function sample(fd, step, offset) {
     assert.ok(step.side * wrist.x > 0.22 && flex > 115 && flex < 150, where + ' invalid guard')
   }
   if (offset >= -12 && offset <= step.hold * 60) assert.ok(wristAngle < 14, where + ' bent wrist')
+  if (offset >= 0 && offset <= 2) assert.ok(flex < 8, where + ' elbow buckled on contact')
   if (offset === -11 || (offset >= -6 && offset <= 0))
-    checkDrive(step, side, offset, cast, local('HandMiddle1').sub(shoulder), flex, where)
+    checkDrive(step, side, offset, cast, local('HandMiddle1').sub(shoulder), flex, where, thrust)
   if (offset === -9)
     console.log(side, {
       flex,
@@ -198,7 +217,8 @@ try {
     assert.equal(punches.length, 2)
     for (const step of punches) {
       // Quarter frames cover closure, impact, compression and release.
-      for (let n = -27 * 4; n < 39 * 4; n++) sample(fd, step, n / 4)
+      const thrust = []
+      for (let n = -27 * 4; n < 39 * 4; n++) sample(fd, step, n / 4, thrust)
     }
   } finally {
     fs.closeSync(fd)

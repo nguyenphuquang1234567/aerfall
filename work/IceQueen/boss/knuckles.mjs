@@ -21,7 +21,7 @@ const armRoll = (side, offset, after, flex) =>
   -side *
   smoothstep(offset, -10, 0) *
   (1 - smoothstep(after, 1, 23)) *
-  (51 - 15 * smoothstep(flex, 15, 90))
+  (51 - 15 * smoothstep(flex, 25, 123))
 
 // The elbow closes about local -X. Y follows the humerus and -Z
 // points into the crook. Derive the roll *before* bending the elbow.
@@ -58,18 +58,10 @@ export function punches(b, bones, frames, position, fps) {
     const plane = roll((s * mirrorYaw) / deg).multiply(axis)
     const twist = s * (phi / deg - 90 + 6)
     const reach = phrase([
-      [-9, 106, -34],
-      [-7, 99, -36],
-      [-6, 94, -36],
-      [-5, 82, -36],
-      [-4, 72, -36],
-      [-3, 56, -34],
-      [-2, 38, -24],
-      [-1, 18, -13],
       [0, 1.7, -1.2],
-      [1, 3, -1.6],
-      [2, first ? 13 : 10, -5],
-      [3, first ? 34 : 26, -11],
+      [1, 1.7, -1.2],
+      [2, 4, -2],
+      [3, first ? 27 : 19, -9],
       [first ? 5.15 : 6.2, first ? 63 : 68, -17],
       [hold - 1, 28, -10],
       [hold, 9, -5],
@@ -83,14 +75,57 @@ export function punches(b, bones, frames, position, fps) {
       [-17, -15],
       [-11, -25],
       [-7, -23],
-      [-4, -6],
-      [-2, 17],
+      [-5, -20],
+      [-4, -19],
+      [-3, -18],
+      [-2, -13],
+      [-1, 1],
       [0, 30],
-      [2, 19],
+      [1, 30],
+      [2, 25],
       [5, 14],
       [hold, 11],
       [hold + 11, 0],
     ])
+    // Shoulder to knuckles in the fixed frame of the target pane.
+    const snap = phrase([
+      // frame, bearing, elevation, elbow plane, elbow flex
+      [-8, first ? 75 : 82, -13, 45, 138],
+      [-7, first ? 65 : 68, -12, 46, 138],
+      [-6, first ? 54 : 57, -10, 39, 139],
+      [-5, first ? 43 : 46, -8, 35, 139],
+      [-4, 29, -6, 31, 135],
+      [-3, 16, -4, 25, 105],
+      [-2, 6.5, -2, 22, 71],
+      [-1, 1, -1, 22, 37],
+    ])
+    // Aim the entire reach first. The two segments form a triangle.
+    // Its angle at the shoulder puts the elbow below the line to the fist
+    // even as the rib cage turns through it. Roll is applied separately.
+    const upperLength = b[side + 'ForeArm'].position.length()
+    const lowerLength = b[side + 'Hand'].position.length() + b[side + 'HandMiddle1'].position.length()
+    function extend(t) {
+      const [yaw, pitch, tilt, flex] = snap(t)
+      const bearing = mirrorYaw - yaw * deg
+      const along = v(-s * Math.sin(bearing), 0, -Math.cos(bearing))
+      const lateral = v(s * Math.cos(bearing), 0, -Math.sin(bearing))
+      const down = along
+        .clone()
+        .multiplyScalar(Math.sin(pitch * deg))
+        .addScaledVector(y, -Math.cos(pitch * deg))
+      const direction = along
+        .multiplyScalar(Math.cos(pitch * deg))
+        .addScaledVector(y, Math.sin(pitch * deg))
+      const pole = down
+        .multiplyScalar(Math.cos(tilt * deg))
+        .addScaledVector(lateral, Math.sin(tilt * deg))
+      const offset = Math.atan2(
+        lowerLength * Math.sin(flex * deg),
+        upperLength + lowerLength * Math.cos(flex * deg),
+      )
+      const upper = frame(direction, pole).multiply(hinge(-offset / deg))
+      return { upper, flex }
+    }
     const collar = b[side + 'Shoulder']
     for (let j = -28; j <= hold + 11; j++) {
       const i = start + j
@@ -156,23 +191,33 @@ export function punches(b, bones, frames, position, fps) {
       const rot = (bone) => frames[i][bones.indexOf(b[side + bone])].q
       position(i)
       const [ux, uy, uz, vx, vy, vz, turn] = guard(t)
-      const upperDir = v(-s * ux, uy, uz).normalize(),
-        foreDir = v(-s * vx, vy, vz).normalize()
-      const cocked = b.Spine2.getWorldQuaternion(q()).multiply(frame(upperDir, foreDir.clone().negate()))
-      const [lift, bend] = reach(t)
-      const drive = smoothstep(t, -8.85, -2.4)
       const joint = shoulder.getWorldQuaternion(q())
-      const world = plane.clone().multiply(hinge(-lift))
-      if (after > 0)
-        world.premultiply(
-          joint
-            .clone()
-            .multiply(releaseInverse)
-            .slerp(q(), 1 - smoothstep(after, 0, 12)),
-        )
-      const upper = cocked.slerp(world, drive)
-      const angle = T.MathUtils.lerp(upperDir.angleTo(foreDir) / deg, lift - bend, drive)
-      const swivel = T.MathUtils.lerp(-s * turn, twist, drive)
+      const [lift, bend] = reach(t)
+      let upper, angle
+      if (t < 0) {
+        const upperDir = v(-s * ux, uy, uz).normalize()
+        const foreDir = v(-s * vx, vy, vz).normalize()
+        upper = b.Spine2.getWorldQuaternion(q()).multiply(frame(upperDir, foreDir.clone().negate()))
+        angle = upperDir.angleTo(foreDir) / deg
+        if (t > -9) {
+          // Transfer the folded arm into the pane frame before it opens.
+          const strike = extend(t)
+          const weight = smoothstep(t, -9, -7)
+          upper.slerp(strike.upper, weight)
+          angle = T.MathUtils.lerp(angle, strike.flex, weight)
+        }
+      } else {
+        upper = plane.clone().multiply(hinge(-lift))
+        angle = lift - bend
+        if (after > 0)
+          upper.premultiply(
+            joint
+              .clone()
+              .multiply(releaseInverse)
+              .slerp(q(), 1 - smoothstep(after, 0, 12)),
+          )
+      }
+      const swivel = T.MathUtils.lerp(-s * turn, twist, smoothstep(t, -8.85, -2.4))
       // Split axial roll between the humerus and radius. The elbow
       // still bends about its anatomical hinge before this redistribution.
       const untwist = armRoll(s, t, after, angle)
@@ -238,6 +283,7 @@ export function fitPunchCostume(b, bones, frames, position, fps) {
             [-20, 26],
             [-11, 63],
             [-7, 68],
+            [-4, 53],
             [-2, 32],
             [0, 23],
             [4, 25],
@@ -267,7 +313,11 @@ export function fitPunchCostume(b, bones, frames, position, fps) {
       const fold = smoothstep(j, -30, -14) * (1 - smoothstep(release, 5, 28))
       const extend = smoothstep(j, -11, -1) * (1 - smoothstep(release, 2, 19))
       const flex = y.angleTo(y.clone().applyQuaternion(fore)) / deg
-      const tuck = smoothstep(flex, 89, 141) * smoothstep(j, -27, -16) * (1 - smoothstep(j, -6, 0))
+      // The inner lining clears the joint first. The outer fabric follows
+      // as the elbow opens, three frames later.
+      const crease = smoothstep(flex, 89, 141) * smoothstep(j, -27, -16)
+      const tuck = crease * (1 - smoothstep(j, -4, 0))
+      const lining = crease * (1 - smoothstep(j, -7, 0))
       // Counter the upper arm roll at the fabric seam. The two sleeve
       // sections can now fold without winding the blue band around the arm.
       const delta = roll(armRoll(s, j, release, flex))
@@ -278,12 +328,15 @@ export function fitPunchCostume(b, bones, frames, position, fps) {
       row[upper].p.y += (0.003 * tuck) / queenScale
       row[upper].p.z += ((s < 0 ? 0.018 : 0.019) * tuck) / queenScale
       row[inner].p.add(
-        v(0, 0, (0.011 * tuck) / queenScale)
+        v(0, 0, (0.011 * lining) / queenScale)
           .applyQuaternion(hinge(flex))
           .applyQuaternion(fore.clone().invert()),
       )
       // Swing the free sleeve clear of the ribs on the second punch.
       if (side === 'Left') {
+        // The rear panel catches the extending thigh as the torso stops.
+        const flare = smoothstep(j, -7, 0) * (1 - smoothstep(j, 2, 10))
+        row[bones.indexOf(b.Skirt051)].q.premultiply(hinge(-1.5 * flare))
         const other = b.RightSleeve1
         const direction = z
           .clone()
@@ -294,7 +347,8 @@ export function fitPunchCostume(b, bones, frames, position, fps) {
       }
       // Let the short front locks skim the inside of the shoulder.
       // Only the right side has the bow next to the ear.
-      const turn = fringe(j)[0]
+      const lift = side === 'Left' ? smoothstep(j, -8, -1) * (1 - smoothstep(j, 2, 12)) : 0
+      const turn = fringe(j)[0] + lift * 12
       row[lock].q.premultiply(q().setFromAxisAngle(z, s * turn * deg))
       if (s < 0) row[ribbon].q.premultiply(q().setFromAxisAngle(z, bow(j)[0] * deg))
       const localZ = z
