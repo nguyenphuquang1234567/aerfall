@@ -9,7 +9,7 @@ import { smooth } from '../combat'
 const ink = `
 ${brush}
 uniform vec3 hue;
-uniform float quiet,totality,orrery,imprint,flame;
+uniform float quiet,totality,orrery,flame;
 uniform float cutIndex,mirrorLine;
 uniform vec4 direction[9],box[9];
 uniform int count;
@@ -143,12 +143,6 @@ void main(){
  vec3 col=mix(safe,base,inside)+trim*mix(vec3(.36,1.87,1.91),vec3(2.55,.49,.1),inside)*(1.-.79*scar);
  float alpha=max(trim,mix(ultimate*.69,.52+.17*progress+.26*hit,inside));
  alpha*=1.-scar*.57*(1.-vein);
- if(imprint>.5){
-   float mercury=clamp(.36+.44*sin(9.*heat+4.*d+age*3.)+.18*line,0.,1.);
-   col=mix(vec3(.045,.004,.063)+vec3(.53,.013,.14)*mercury+vec3(.29,.42,.62)*pow(mercury,7.),col,.35+.65*hit);
-   col+=trim*vec3(1.62,.15,.038);
-   alpha=max(alpha,.82*inside);
- }
  // At totality the floor turns into a single polished reflection.
  // Keep its three cuts exact and leave the cyan refuge untouched.
  if(totality>.5 && age>-.12){
@@ -176,7 +170,7 @@ void main(){
 }`
 export const hues = {
   dirge: 0xa14aff,
-  trace: 0x75e6ff,
+  trace: 0xcf49ff,
   orrery: 0xb290ff,
   hex: 0xa456ff,
   flockfall: 0x20e8dd,
@@ -192,7 +186,6 @@ export function marks(scene, shared) {
       orrery: { value: 0 },
       cutIndex: { value: 0 },
       mirrorLine: { value: 0 },
-      imprint: { value: 0 },
       totality: { value: 0 },
       grain: shared.grain,
       quiet: shared.quiet,
@@ -220,7 +213,7 @@ export function marks(scene, shared) {
   })
   function update(f, a) {
     batch[0].o.visible = batch[1].o.visible = false
-    if (!a) return
+    if (!a || a.id === 'trace') return
     let slot = 0
     for (let i = 0; i < a.beats.length; i++) {
       const list = a.marks[i],
@@ -236,9 +229,7 @@ export function marks(scene, shared) {
                   ? i === 1
                     ? 0.9
                     : 1.7
-                  : a.id === 'trace'
-                    ? 2.1
-                    : a.beats[i - 1] + (a.id === 'seam' ? 0 : 0.13)
+                  : a.beats[i - 1] + (a.id === 'seam' ? 0 : 0.13)
                 : 0,
         age = a.t - a.beats[i]
       const bank = a.id === 'seam' && !i && a.bank
@@ -281,7 +272,6 @@ export function marks(scene, shared) {
       u.inverseMark.value = +!!a.invert[i]
       u.flame.value = +(a.id === 'dirge')
       u.orrery.value = +(a.id === 'orrery')
-      u.imprint.value = +(a.id === 'trace')
       u.totality.value = +(a.id === 'witness')
       u.teeth.value = +(a.id === 'maw')
       for (let j = 0; j < list.length; j++) {

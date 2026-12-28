@@ -1,7 +1,7 @@
 import { darkFlame } from './dirge'
 import { midnight } from './orrery'
 import { sever } from './seam'
-import { masquerade } from './masque'
+import { witchfire } from './witchfire'
 import { Vector3 } from 'three'
 import { smooth, clamp } from '../combat'
 import { marks, hues as drawColor } from './marks'
@@ -1123,7 +1123,7 @@ export function sorcery(scene, effects, pipe, boss, fracture) {
     const hue =
       a.id === 'witness'
         ? gold
-        : a.id === 'flockfall' || a.id === 'trace' || a.reflected
+        : a.id === 'flockfall' || a.reflected
           ? ice
           : a.id === 'maw' || a.id === 'seam'
             ? rose
@@ -1183,7 +1183,7 @@ export function sorcery(scene, effects, pipe, boss, fracture) {
   }
   const dirge = darkFlame(effects, draw, boss, pipe, small)
   const ritual = midnight(effects, draw, boss, pipe, small, fracture)
-  const hard = masquerade(draw, pipe, chips, seed)
+  const volley = witchfire(effects, draw, boss, pipe, small)
   function update(g, camera, cam) {
     const f = g.field,
       a = f.cast
@@ -1194,6 +1194,7 @@ export function sorcery(scene, effects, pipe, boss, fracture) {
     draw.begin(f, quiet, beat)
     ritual(f, camera, quiet)
     dirge(f, camera, quiet)
+    volley(f, quiet)
     boss.castLight.value
       .setHex(a?.reflected ? ice : a ? drawColor[a.id] : 0)
       .multiplyScalar(
@@ -1205,6 +1206,10 @@ export function sorcery(scene, effects, pipe, boss, fracture) {
     if (a?.id === 'orrery') {
       const light = fade(a.t, 3.52, 4.16, 6.21, 6.91) + fade(a.t, 8.03, 8.16, 15.84, 16.31)
       boss.castLight.value.multiplyScalar(1 + 1.53 * light)
+    }
+    if (a?.id === 'trace') {
+      const charge = fade(a.t, 0.25, 0.95, 2.14, 2.63)
+      boss.castLight.value.multiplyScalar(1 + 1.84 * charge)
     }
     print(f, a)
     if (f.state === 'intro') {
@@ -1228,10 +1233,9 @@ export function sorcery(scene, effects, pipe, boss, fracture) {
     }
     if (f.state === 'won') chips(f.ox, 1.17, f.oz, f.result - 0.87, 1.91, 2.27, 55, lilac)
     if (f.open) chips(f.ox, 1.26, f.oz, 2.75 - f.open, 1.37, 1.14, 24, white)
-    if (a && a.id !== 'dirge' && a.id !== 'orrery') {
+    if (a && a.id !== 'dirge' && a.id !== 'orrery' && a.id !== 'trace') {
       if (!cam.reverseAngle) focus(f, a, beat)
       if (a.id === 'vesperal') procession(a)
-      else if (a.id === 'trace') hard.trace(a, f)
       else if (a.id === 'witness') witness(a, cam, camera, f)
       else
         for (let i = 0; i < a.beats.length; i++) {
@@ -1254,6 +1258,7 @@ export function sorcery(scene, effects, pipe, boss, fracture) {
     draw.end()
   }
   update.dispose = () => {
+    volley.dispose()
     dirge.dispose()
     ritual.dispose()
     draw.dispose()

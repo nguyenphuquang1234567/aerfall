@@ -9,7 +9,7 @@ import { marquetry } from './inlay'
 import { splinter } from './glass'
 const sky = `
 uniform sampler2D mist;
-uniform float time,dark,impact,totality,twilight;
+uniform float time,dark,impact,totality,twilight,salvo;
 uniform vec3 magic;
 float cloud(vec2 p){
  float v=0.,w=.58;
@@ -61,6 +61,13 @@ vec3 heavens(vec3 ray){
    dusk+=vec3(.081,.034,.24)*bands*(.45+impact);
    dusk=mix(dusk,vec3(.032,.035,.14)+.19*bands*vec3(.53,.28,.78),smoothstep(.05,.51,rd.y));
    sky=mix(sky,dusk*(1.-.72*totality),twilight);
+ }
+ if(salvo>0.){
+   float seam=exp(-6.*abs(rd.y-.017));
+   float streak=cloud(vec2(.029,.086)*rd.xy+rd.zz*.047);
+   float edge=smoothstep(.43,.72,streak);
+   vec3 firelight=vec3(1.03,.247,.038)*seam*(.09+.71*edge);
+   sky=mix(sky,sky*vec3(.46,.49,.69)+firelight,salvo);
  }
  sky=mix(sky,vec3(.06,.013,.11),smoothstep(.0,.4,-rd.y));
  return midnight.y>.0?firmament(rd,sky):sky;
@@ -116,6 +123,7 @@ void main(){
  float gold=pattern;
  vec3 col=mix(stoneColor,vec3(.69,.359,.184)*(.41+.74*fleck),clamp(gold,0.,1.)*.82);
  col+=impact*.24*vec3(.69,.13,.32)*gold+magic*(.085+.35*gold+.04*fleck);
+ col*=1.-.51*salvo;
  ${obsidian}
  col*=1.-.72*occlusion(x-hero,vec2(.57,.41));
  col*=1.-.79*occlusion(x-boss,vec2(.51,.36))*(1.-.33*min(2.,altitude));
@@ -405,6 +413,7 @@ export function court(scene, assets, fracture) {
     mist: { value: tex },
     stone: { value: stone },
     twilight: { value: 0 },
+    salvo: { value: 0 },
     time: { value: 0 },
     impact: { value: 0 },
     magic: { value: new T.Color(0) },
@@ -466,9 +475,12 @@ export function court(scene, assets, fracture) {
     const eye = f.cast?.id === 'witness'
     const dirge = f.cast?.id === 'dirge'
     const orrery = f.cast?.id === 'orrery'
+    const volley =
+      f.cast?.id === 'trace' ? smooth(0, 0.54, f.cast.t) * (1 - smooth(3.31, 4.22, f.cast.t)) : 0
     const seam = f.cast?.id === 'seam'
     const age = orrery ? f.cast.t : 0
     const night = smooth(0.49, 1.16, age) * (1 - smooth(17.28, 18.1, age))
+    u.salvo.value = volley
     u.midnight.value.set(age, night, orrery ? f.cast.yaw : 0)
     bays.visible = skyline.visible = glow.visible = debris.visible = night < 0.995
     const d = eye ? f.cast.t - f.cast.beats[0] : -1
@@ -488,7 +500,9 @@ export function court(scene, assets, fracture) {
       }
     }
     const eclipse = (occlusion + funeral) * (reduced ? 0.64 : 1)
-    u.twilight.value = dirge ? smooth(0.08, 1.12, f.cast.t) * (1 - smooth(16.89, 18.36, f.cast.t)) : 0
+    u.twilight.value = dirge
+      ? smooth(0.08, 1.12, f.cast.t) * (1 - smooth(16.89, 18.36, f.cast.t))
+      : volley
     // Raise the dais out of the arcade. The arena plane and its marks
     // remain in palace coordinates through the entire camera move.
     const lift = orrery
@@ -496,8 +510,8 @@ export function court(scene, assets, fracture) {
       : dirge
         ? smooth(0.22, 2.24, f.cast.t) * (1 - smooth(16.75, 18.44, f.cast.t))
         : 0
-    bays.position.y = -19.8 * lift
-    skyline.position.y = -24 * lift
+    bays.position.y = -19.8 * lift - 17.3 * volley
+    skyline.position.y = -24 * lift - 21.5 * volley
     u.totality.value = eclipse
     architecture.color.setRGB(1 - 0.84 * eclipse, 1 - 0.83 * eclipse, 1 - 0.68 * eclipse)
     u.magic.value
@@ -509,6 +523,7 @@ export function court(scene, assets, fracture) {
       0.141 - 0.112 * dark,
       0.272 - 0.068 * dark + 0.19 * impact,
     )
+    scene.fog.color.multiplyScalar(1 - 0.78 * volley)
     scene.fog.color.r += u.magic.value.r * 0.21
     scene.fog.color.b += u.magic.value.b * 0.14
     scene.fog.color.multiplyScalar(1 - 0.94 * eclipse)

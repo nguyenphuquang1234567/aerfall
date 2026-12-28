@@ -76,6 +76,8 @@ Veyra hid the moon behind a black mirror. Fight her across three phases, slip be
 
 Choose **Hard** on the Ilyra, Mirelle, Sayo, Nemi, Veyra or Athanasia title card for 50% more boss health and 30% more incoming damage. Each boss gains a new attack and casts an extra ultimate at 51% health. All twelve active styles remain available. Pick **Normal** to play the original encounter.
 
+Veyra’s **Witchfire Volley** sends twelve purple flames down in four bursts. When the camera returns, sidestep into the gap between the red marks. [Practice the attack](Aerfall-Veyra-Witchfire-Volley.html) · [Watch the cast](Aerfall-Veyra-Witchfire-Volley-Clean.mp4) · [Gameplay with sound](Aerfall-Veyra-Witchfire-Volley.mp4).
+
 At **51% HP** Veyra casts **Midnight Orrery**. Step into the silver overlap on the side you want to follow. Visit three positions, retrace the last two moves through narrower overlaps and escape both shadows when the silver disappears. [Watch without the HUD](Aerfall-Veyra-Midnight-Orrery-Clean.mp4) · [Timing and movement](qa/veyra/effects.md#midnight-orrery).
 
 At **34% HP** Veyra casts **Dark Flame**. Dodge six volleys, enter the silver strip and leave before it burns. [Practice the final gate](Aerfall-Veyra-Dark-Flame.html).

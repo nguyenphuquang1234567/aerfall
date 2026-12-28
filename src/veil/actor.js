@@ -51,6 +51,14 @@ function offering(dip, twist, lean, bank, left, right, roll, shift = 0) {
 }
 const scoop = [0.84, -0.89, 0.18, 0.71, -0.31, 0.57, 0, 0.19]
 const afloat = [1, -0.62, 0.14, 0.9, -0.08, 0.38, 0, 0.1]
+// The two seals face the player. Draw the elbows in before driving
+// the wrists forward, then let the right sleeve follow across her face.
+const fan = [1, -0.29, 0.17, 0.97, 0.32, 0.44, 0, 0.02]
+const fanHigh = [1, -0.21, 0.14, 0.89, 0.31, 0.42, 0, 0.01]
+const drawIn = [1, -0.26, 0.38, 0.45, 0.32, 1, 0, 0.31]
+const push = [0.24, -0.53, 1, -0.47, 0.092, 1, 0, 0.018]
+const brace = [0.52, -1.06, 1, -0.51, 0.29, 1, 0, 0.104]
+const follow = [0.32, -0.46, 1, -0.55, 0.02, 1, 0, 0.05]
 const volleys = []
 for (let i = 0; i < 6; i++) {
   const t = strikes[i],
@@ -369,20 +377,27 @@ const tracks = {
     [6.72, ready],
     [7.16, rest],
   ],
-  // Siphon the path into her palm, rip it upwards, then snap a mirrored mercury cross.
   trace: [
     [0, rest],
-    [0.32, pose(0.092, -0.28, 0.14, -0.08, drop, clutch, -0.024)],
-    [0.69, pose(0.049, -0.41, 0.089, -0.107, reach, loose, -0.039)],
-    [1.23, pose(0.062, 0.14, 0.142, 0.081, feather, drop, 0.026)],
-    [1.53, pose(0.084, 0.38, 0.17, 0.12, trail, reach, 0.042)],
-    [2.05, pose(0.145, -0.053, 0.312, 0.023, drop, low, -0.013)],
-    [2.22, pose(0.041, -0.21, -0.096, -0.096, trail, raise, -0.031)],
-    [2.56, arcL],
-    [2.86, pose(0.068, 0.32, 0.12, 0.11, clutch, raise, 0.034)],
-    [3.06, flareUp],
-    [3.38, unfurl],
-    [3.92, rest],
+    [0.22, pose(0.121, -0.31, 0.213, -0.072, clutch, low, -0.038)],
+    [0.44, offering(0.042, -0.17, -0.035, 0.065, afloat, scoop, 0.81)],
+    [0.77, offering(0.024, 0.024, -0.095, 0.116, fan, afloat, 1.42, 0.041)],
+    [1.04, offering(0.018, -0.116, -0.155, -0.031, fanHigh, fan, 1.55, 0.014)],
+    [1.24, offering(0.025, -0.196, -0.21, -0.075, fanHigh, drawIn, 1.67, -0.012)],
+    [1.335, offering(0.042, -0.243, -0.131, -0.096, drawIn, drawIn, 1.47, -0.02)],
+    [1.515, offering(0.061, 0.113, 0.268, 0.092, push, follow, 0.41, 0.034)],
+    [1.64, offering(0.03, 0.186, 0.126, 0.107, brace, push, 0.54, 0.037)],
+    [1.79, offering(0.052, 0.138, 0.226, 0.051, follow, brace, 0.47, 0.03)],
+    [1.93, offering(0.027, 0.044, 0.129, -0.01, push, follow, 0.39, 0.019)],
+    [2.1, offering(0.061, -0.063, 0.28, -0.069, follow, push, 0.42, 0.004)],
+    [2.29, offering(0.03, -0.145, 0.104, -0.114, brace, drawIn, 0.82, -0.042)],
+    [2.62, pose(0.017, -0.343, -0.09, -0.105, feather, loose, -0.04)],
+    [2.97, pose(0.042, -0.08, -0.062, 0.072, flare, drift, 0.025)],
+    [3.37, pose(0.061, 0.31, 0.148, 0.12, loose, drop, 0.039)],
+    [3.61, pose(0.086, 0.422, 0.193, 0.085, low, [0.32, -0.37, 1, -0.92, 0.33, 1, -0.31, 0.14], 0.028)],
+    [3.84, pose(0.054, 0.157, -0.064, -0.062, low, [0.83, 0.04, 0.63, -0.1, 0.65, 1, -1.13, 0.17])],
+    [4.03, pose(0.022, -0.152, -0.042, -0.085, palm, feather, -0.027)],
+    [4.24, rest],
   ],
   // Midnight Orrery. A small snap, a compressed jump and two opposed
   // sweeps before the clock opens. Catch the eclipse between thumb and index.
@@ -711,6 +726,8 @@ export function sorceress(scene, model) {
     p[19] = f.gripR
     return p
   }
+  let volleyTime = 0,
+    volleyWeight = 0
   let windTime = 0,
     pressure = 0
   function animate(f, hidden) {
@@ -728,38 +745,51 @@ export function sorceress(scene, model) {
     const p = f.lunar ? wield(f) : play(f, id, t),
       pitch = p[2],
       yaw = p[1]
+    const volley = id === 'trace'
+    // Carry the last airborne pose into a guard break. Without the same
+    // release on the wrist extension, the palm snaps 49 degrees in a frame.
+    if (volley) {
+      volleyTime = t
+      volleyWeight = 1
+    } else volleyWeight = reset ? 0 : max(0, volleyWeight - dt * 2.45)
+    const release = smooth(0, 1, volleyWeight)
+    const thrust = release * smooth(1.3, 1.53, volleyTime) * (1 - smooth(2.09, 2.52, volleyTime))
     const ritual = id === 'dirge'
     const orbit = id === 'orrery'
     const jump = orbit ? smooth(2.27, 2.94, t) * (1 - smooth(16.07, 16.8, t)) : 0
-    const lift = orbit
-      ? jump
-      : ritual
-        ? smooth(0.38, 2.18, t) * (1 - smooth(16.46, 17.6, t))
-        : flight
-          ? arcHeight(t, 0.18, 0.91)
-          : intro
-            ? arcHeight(t, 4.51, 7.11)
-            : won
-              ? smooth(0.77, 1.66, t)
-              : a?.ultimate
-                ? smooth(0.42, 1.6, t) * (1 - smooth(a.length - 1.98, a.length - 0.87, t))
-                : 0
+    const lift = volley
+      ? smooth(0.28, 0.96, t) * (1 - smooth(3.03, 3.66, t))
+      : orbit
+        ? jump
+        : ritual
+          ? smooth(0.38, 2.18, t) * (1 - smooth(16.46, 17.6, t))
+          : flight
+            ? arcHeight(t, 0.18, 0.91)
+            : intro
+              ? arcHeight(t, 4.51, 7.11)
+              : won
+                ? smooth(0.77, 1.66, t)
+                : a?.ultimate
+                  ? smooth(0.42, 1.6, t) * (1 - smooth(a.length - 1.98, a.length - 0.87, t))
+                  : 0
     const { height, air: castAir } = land(
       id,
       dt,
       reset,
       lift *
-        (flight
-          ? 0.89
-          : intro
-            ? 0.54
-            : won
-              ? 0.47
-              : id === 'dirge'
-                ? levitate(t)
-                : orbit
-                  ? orbitHeight(t)
-                  : 1.92 + 0.075 * sin(4 * t)),
+        (volley
+          ? 1.54 + 0.18 * sin(3.66 * t - 2.1) + 0.16 * thrust
+          : flight
+            ? 0.89
+            : intro
+              ? 0.54
+              : won
+                ? 0.47
+                : id === 'dirge'
+                  ? levitate(t)
+                  : orbit
+                    ? orbitHeight(t)
+                    : 1.92 + 0.075 * sin(4 * t)),
       lift,
     )
     const gait = f.travel
@@ -789,10 +819,12 @@ export function sorceress(scene, model) {
     flareEyes.value = ritual
       ? smooth(5.38, 5.64, t) * (1 - smooth(16.34, 17.36, t)) * (0.83 + 0.17 * sin(17 * t))
       : 0
-    moonlight.value = orbit
-      ? smooth(3.44, 4.29, t) * (1 - smooth(6.1, 6.83, t)) +
-        smooth(8.02, 8.15, t) * (1 - smooth(15.9, 16.36, t))
-      : 0
+    moonlight.value = volley
+      ? 0.12 * smooth(0.28, 0.88, t) * (1 - smooth(2.13, 2.63, t))
+      : orbit
+        ? smooth(3.44, 4.29, t) * (1 - smooth(6.1, 6.83, t)) +
+          smooth(8.02, 8.15, t) * (1 - smooth(15.9, 16.36, t))
+        : 0
     flash.value = 0.31 * exp(-20 * hit)
     fade.value = won ? -0.15 + 2.4 * smooth(0.79, 1.87, t) : -0.15
     let beat = 0
@@ -815,28 +847,30 @@ export function sorceress(scene, model) {
     orient(bones.neck, 0.44 * pitch, 0.54 * yaw, 0.6 * bank)
     // Wait for the casting arm to clear the brim during an interrupted spell.
     // The lift into the first recoil comes before the chin drops.
-    const nod = orbit
-      ? 0.182 * smooth(0.12, 0.66, t) * (1 - smooth(1.64, 2.51, t)) -
-        0.093 * smooth(3.76, 4.91, t) +
-        0.205 * smooth(5.4, 6.47, t) -
-        0.103 * smooth(6.68, 7.34, t) +
-        0.162 * smooth(7.96, 8.3, t) * (1 - smooth(16.91, 17.67, t))
-      : ritual
-        ? 0.22 * smooth(0.24, 0.86, t) * (1 - smooth(1.29, 2.31, t)) -
-          0.105 * smooth(2.7, 4.4, t) +
-          0.22 * smooth(4.86, 5.6, t) -
-          0.115 * smooth(5.61, 6.16, t) +
-          0.15 * smooth(6.83, 7.21, t) * (1 - smooth(16.24, 17.61, t))
-        : intro
-          ? 0.17 * (1 - smooth(1.96, 3.55, t))
-          : won
-            ? 0.18 * smooth(0.16, 0.59, t)
-            : 0
+    const nod = volley
+      ? 0.115 * smooth(0.49, 1.03, t) - 0.097 * thrust - 0.115 * smooth(2.75, 3.98, t)
+      : orbit
+        ? 0.182 * smooth(0.12, 0.66, t) * (1 - smooth(1.64, 2.51, t)) -
+          0.093 * smooth(3.76, 4.91, t) +
+          0.205 * smooth(5.4, 6.47, t) -
+          0.103 * smooth(6.68, 7.34, t) +
+          0.162 * smooth(7.96, 8.3, t) * (1 - smooth(16.91, 17.67, t))
+        : ritual
+          ? 0.22 * smooth(0.24, 0.86, t) * (1 - smooth(1.29, 2.31, t)) -
+            0.105 * smooth(2.7, 4.4, t) +
+            0.22 * smooth(4.86, 5.6, t) -
+            0.115 * smooth(5.61, 6.16, t) +
+            0.15 * smooth(6.83, 7.21, t) * (1 - smooth(16.24, 17.61, t))
+          : intro
+            ? 0.17 * (1 - smooth(1.96, 3.55, t))
+            : won
+              ? 0.18 * smooth(0.16, 0.59, t)
+              : 0
     orient(
       bones.Head,
       0.26 * pitch + 0.017 * sin(1.8 * time) - 0.115 * recoil + nod,
-      yaw * 0.14 + 0.051 * sin(time * 1.44),
-      bank * 0.34 + 0.026 * cos(time * 2.22),
+      yaw * 0.14 + 0.051 * sin(time * 1.44) - 0.135 * thrust,
+      bank * 0.34 + 0.026 * cos(time * 2.22) - (volley ? 0.115 * air * (1 - thrust) : 0),
     )
     const tension = orbit
       ? smooth(6.73, 7.21, t) * (1 - smooth(8.02, 8.23, t)) +
@@ -847,18 +881,23 @@ export function sorceress(scene, model) {
         smooth(0.71, 0.91, t) * (1 - smooth(0.93, 1.05, t))
       : 0
     const lunge = orbit ? exp(-((t - 2.99) ** 2) / 0.293) + exp(-((t - 6.46) ** 2) / 0.142) : 0
-    const gust = orbit
-      ? air *
-        (0.049 +
-          0.17 * sin(t * 3.24) +
-          0.22 * beat +
-          0.68 * lunge +
-          0.41 * exp(-((t - 16.51) ** 2) / 0.19))
-      : ritual
-        ? air * (0.048 + 0.137 * sin(t * 2.54) + 0.62 * exp(-((t - 7.1) ** 2) / 0.23) + 0.36 * beat)
-        : 0
-    const moving = ritual || orbit || pressure > 0
-    if (orbit) {
+    const gust = volley
+      ? air * (0.19 + 0.59 * thrust + 0.23 * sin(7.13 * t) + 0.26 * beat)
+      : orbit
+        ? air *
+          (0.049 +
+            0.17 * sin(t * 3.24) +
+            0.22 * beat +
+            0.68 * lunge +
+            0.41 * exp(-((t - 16.51) ** 2) / 0.19))
+        : ritual
+          ? air * (0.048 + 0.137 * sin(t * 2.54) + 0.62 * exp(-((t - 7.1) ** 2) / 0.23) + 0.36 * beat)
+          : 0
+    const moving = ritual || orbit || volley || pressure > 0
+    if (volley) {
+      windTime = t
+      pressure = smooth(0.25, 0.84, t) * (1 - smooth(3.24, 4.11, t))
+    } else if (orbit) {
       windTime = t
       pressure = smooth(1.37, 2.5, t) * (1 - smooth(16.82, 17.49, t))
     } else if (ritual) {
@@ -897,6 +936,13 @@ export function sorceress(scene, model) {
                   : 0.23),
         )
         .applyAxisAngle(up, heading)
+      if (release) {
+        const tuck =
+          air * release * (s > 0 ? 0.072 + 0.106 * thrust : -0.112 + 0.025 * sin(volleyTime * 5.7))
+        foot.x += air * release * (-s * 0.046 - 0.078 * thrust)
+        foot.y += tuck
+        foot.z += air * release * (s > 0 ? -0.226 : 0.143 - 0.08 * thrust)
+      }
       if (orbit) {
         // Send the trailing ankle back as the other knee gathers. Release
         // each leg independently before the weight settles onto both soles.
@@ -935,7 +981,12 @@ export function sorceress(scene, model) {
         .addScaledVector(pole, sqrt(max(0, leg.len ** 2 - mid ** 2)))
       aim(leg, toward.subVectors(knee, hip))
       aim(shin, toward.subVectors(foot, knee))
-      orient(boot, (orbit ? 0.58 + 0.17 * lunge : ritual ? 0.68 : 0.48) * air, heading + s * 0.12, 0)
+      orient(
+        boot,
+        (volley ? 0.61 + 0.16 * thrust : orbit ? 0.58 + 0.17 * lunge : ritual ? 0.68 : 0.48) * air,
+        heading + s * 0.12,
+        0,
+      )
       const i = s > 0 ? 4 : 12,
         arm = get('Arm'),
         fore = get('ForeArm'),
@@ -969,7 +1020,7 @@ export function sorceress(scene, model) {
       // Keep turning at the joint's own speed as the sleeve drops away.
       const targetRoll = s * p[i + 6]
       const angle = (side.palmRoll =
-        reset || (!ritual && !orbit && !won)
+        reset || (!ritual && !orbit && !release && !won)
           ? targetRoll
           : side.palmRoll + clamp(targetRoll - side.palmRoll, -8.2 * dt, 8.2 * dt))
       const winding = angle * smooth(1.58, 2.23, -angle)
@@ -980,7 +1031,7 @@ export function sorceress(scene, model) {
         )
       // Extend the wrist gently as the elbow rises, keeping the cupped
       // palm underneath the flame until the downward sweep.
-      const bend = s * 0.395 * smooth(0.1, 0.81, lower.y) * smooth(1.72, 2.42, -angle)
+      const bend = s * (0.86 * thrust + 0.395 * smooth(0.1, 0.81, lower.y) * smooth(1.72, 2.42, -angle))
       set(hand, q.copy(frame).multiply(twist.setFromEuler(e.set(angle, 0, bend, 'XYZ'))))
       for (const { b, j, i: k, local, inverse } of fingers) {
         let closing =
@@ -988,6 +1039,14 @@ export function sorceress(scene, model) {
             ? 0.072 + curl * 0.22
             : (0.062 + j * 0.034 + curl * (0.65 + j * 0.09)) * (k === 3 ? 0.56 : 1)
         let spread = k === 1 ? s * (j === 0 ? 0.11 : (j - 2.3) * 0.04) : 0
+        if (release && j && k === 1)
+          spread +=
+            s *
+            (j - 2.3) *
+            0.092 *
+            release *
+            smooth(0.44, 0.85, volleyTime) *
+            (1 - smooth(2.17, 2.6, volleyTime))
         if (s < 0 && tension > 0) {
           // Leave the index extended. The last three digits curl in sequence.
           if (j === 0) {
@@ -1006,7 +1065,7 @@ export function sorceress(scene, model) {
       orient(
         get('Train'),
         0.085 + 0.27 * gust + 0.29 * wind + 0.24 * stride + 0.145 * air + 0.04 * cos(3.13 * time + s),
-        0.31 * yaw + drag + 0.115 * gust,
+        0.31 * yaw + drag + 0.115 * gust + 0.44 * thrust,
         s * (0.042 + 0.068 * air) + drag * 0.22,
       )
       const sway = side.hair(-0.08 * speed - 0.32 * yaw + 0.035 * sin(3.2 * time + s), dt, reset)
@@ -1014,7 +1073,7 @@ export function sorceress(scene, model) {
         get('Lock'),
         0.18 + 0.31 * gust + 0.14 * wind + 0.2 * air + 0.23 * pitch,
         0.76 * yaw + sway + 0.16 * gust * sin(t * 2.5 + s),
-        bank + sway * 0.42 + 0.046 * s,
+        bank + sway * 0.42 + 0.046 * s - 0.33 * thrust,
       )
       const cape = side.mantle(upper.y, dt, reset)
       set(
@@ -1038,19 +1097,30 @@ export function sorceress(scene, model) {
       dt,
       reset,
       beat,
-      orbit
-        ? 1 - smooth(0.03, 0.5, t) + smooth(17.6, orbitEnd, t)
-        : ritual
-          ? 1 - smooth(0.19, 0.79, t) + smooth(17.52, 18.39, t)
-          : won
-            ? 1 - smooth(0.16, 0.7, t)
-            : f.open
-              ? 0.55 + 0.45 * smooth(1.7, 2.75, t)
-              : 1,
+      volley
+        ? 1 - smooth(0, 0.29, t) + smooth(3.88, 4.24, t)
+        : orbit
+          ? 1 - smooth(0.03, 0.5, t) + smooth(17.6, orbitEnd, t)
+          : ritual
+            ? 1 - smooth(0.19, 0.79, t) + smooth(17.52, 18.39, t)
+            : won
+              ? 1 - smooth(0.16, 0.7, t)
+              : f.open
+                ? 0.55 + 0.45 * smooth(1.7, 2.75, t)
+                : 1,
     )
     root.rotation.set(0, f.lunar ? f.yaw : stance.yaw, f.roll || 0, 'YXZ')
     if (gait) root.position.copy(gait.at)
     root.position.y = gait ? gait.at.y + air * 0.048 * sin(time * 3.7) : height
+    if (release) {
+      const drift = air * release * (0.128 * sin(volleyTime * 3.62) + 0.134 * thrust)
+      const surge =
+        air *
+        release *
+        (0.4 * thrust - 0.21 * smooth(0.66, 1.29, volleyTime) + 0.068 * sin(8.97 * volleyTime))
+      root.position.x = drift * cos(f.yaw) + surge * sin(f.yaw)
+      root.position.z = surge * cos(f.yaw) - drift * sin(f.yaw)
+    }
     if (orbit) {
       const across =
         jump *

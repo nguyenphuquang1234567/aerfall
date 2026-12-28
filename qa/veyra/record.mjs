@@ -173,20 +173,11 @@ try {
             z = -p.s * u + 3.9 * p.c - f.z
           }
           stop = 0.34
-        } else if (a?.id === 'trace' && a.t < 2.6) {
-          if (a.t < 1.51) {
-            x = g.z - 0.42 * g.x
-            z = -g.x - 0.42 * g.z
-          } else {
-            x = -g.x
-            z = -g.z
-            if (g.distance < 2.29) {
-              x = g.z
-              z = -g.x
-            }
-          }
-          stop = 0
-          if (a.t > 2.36 && !g.cd.dash) tap('Space')
+        } else if (a?.id === 'trace' && a.fired < 4) {
+          const p = a.marks[0][0]
+          x = p ? p.x + 2.36 * p.c - f.x : 0
+          z = p ? p.z - 2.36 * p.s - f.z : 0
+          stop = 0.17
         } else if (opening) {
           const waitForHit = a?.beats[a.fired] - a?.t
           if (!g.cd.dash && waitForHit > 0 && waitForHit < 0.147) tap('Space')

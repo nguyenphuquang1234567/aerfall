@@ -216,6 +216,7 @@ function dispatch(event, data) {
           spell !== 'pendulum' &&
           spell !== 'final',
       )
+      if (veil && g.field.cast?.id === 'trace') return
       sfx.thud(0.69)
       sfx.play(
         ferry
@@ -247,7 +248,7 @@ function dispatch(event, data) {
       }
       if (data.a.id === 'lastBow' || data.a.id === 'alibi') return // these attacks supply their own transients
       pipe.impact(force, false, !ferry && !veil && data.a.id !== 'final')
-      if (!data.a.moth && data.a.id !== 'orrery') sfx.thud(force * 0.65)
+      if (!data.a.moth && data.a.id !== 'orrery' && !(veil && data.a.id === 'trace')) sfx.thud(force * 0.65)
     }
   }
   if (expedition) {
@@ -401,6 +402,7 @@ function start(kit) {
                 ? new Expedition(dispatch, kit)
                 : Object.assign(new Combat(dispatch, kit), { immortal: true })
   if (ice && params.get('opening') === 'solstice') game.field.startWithSolstice = true
+  if (veil && params.get('opening') === 'witchfire') game.field.startWithVolley = true
   if (veil && params.get('opening') === 'orrery') game.field.startWithOrrery = true
   if (veil && params.get('opening') === 'dark-flame') game.field.startWithFlame = true
   if (athy && params.get('opening') === 'swan') game.field.startWithSwan = true
@@ -504,7 +506,10 @@ const frame = (dt, draw = true) => {
   if (castLayer !== scene) {
     const cutaway = g.field.cueing || (ice && g.field.curtainCall)
     const showPlayer = veil
-      ? g.field.cast?.id !== 'orrery' || cam.reduced || !(cutaway || g.field.curtainCall)
+      ? cam.reduced ||
+        (g.field.cast?.id === 'orrery'
+          ? !(cutaway || g.field.curtainCall)
+          : g.field.cast?.id !== 'trace' || !cutaway)
       : ice || athy
         ? g.field.state === 'lost' || (g.field.state === 'duel' && (!cutaway || cam.reduced))
         : cam.reduced || !(g.field.cueing || g.field.curtainCall)

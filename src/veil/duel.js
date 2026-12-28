@@ -64,9 +64,11 @@ export const spells = {
     true,
   ),
 }
-const spacing = 0.17,
-  segments = 9
-export const imprintTime = spacing * segments
+// Preserve the Hard replay slot. Each hand releases six flames. Three land
+// together, so even a pair of overlapping blasts can only wound once per beat.
+export const volleyRelease = [1.47, 1.593, 1.738, 1.924]
+export const volleyReturn = 1.97
+const volleyHits = [2.56, 2.82, 3.09, 3.39]
 // Three conjunctions, then the same two positions in reverse. The sixth
 // beat burns both lobes. Keep the warning clock independent of the camera.
 export const handoff = 8.48
@@ -78,12 +80,25 @@ export const strikes = [8.47, 9.65, 10.77, 11.83, 12.83, 13.77, 15.21, 16.33]
 export const locks = [7.63, 8.55, 9.73, 10.85, 11.91, 12.91, 13.91, 15.48]
 export const dirgeEnd = 18.46
 export const hardSpells = {
-  trace: spell('Stolen Steps', 'Lay a trail, then leave it', [2.22, 3.06], 3.92, 2960, 'thorn', [
-    [0, 'mercury'],
-    [imprintTime, 'freeze'],
-    [2.1, 'mercury', 1.32],
-    [2.64, 'freeze', 1.24],
-  ]),
+  trace: {
+    ...spell('Witchfire Volley', 'Run between the blasts', volleyHits, 4.24, 1480, 'wf_burst', [
+      [0, 'wf_silk'],
+      [0.29, 'wf_wisps'],
+      [0.74, 'wf_seal'],
+      [1.12, 'wf_draw'],
+      [volleyRelease[0], 'wf_cast'],
+      [volleyRelease[1], 'wf_fly', 1.17],
+      [volleyRelease[2], 'wf_fly', 0.92],
+      [volleyRelease[3], 'wf_fly', 1.03],
+      [2.27, 'wf_pass'],
+      [3.28, 'wf_ash'],
+    ]),
+    tells: volleyHits.map((t) => t - 0.81),
+    hits: ['wf_burst', 'wf_crush', 'wf_burst', 'wf_crush'],
+    rates: [1.09, 1.16, 0.95, 0.88],
+    forces: [0.31, 0.24, 0.26, 0.52],
+    powers: [1920, 960, 960, 2080],
+  },
   orrery: {
     ...spell(
       'Midnight Orrery',
@@ -166,30 +181,46 @@ export const hardSpells = {
   },
 }
 const library = { ...spells, ...hardSpells }
-// Capsule centrelines are sampled in palace space, never in the camera frame.
-// Keep one live segment between sample times, then freeze all nine at the lock.
-function capture(a, f, prev) {
-  const marks = a.marks[0]
-  let x = a.snap.x,
-    z = a.snap.z
-  for (let j = 0; j < segments; j++) {
-    const p = marks[j]
-    if (prev < (j + 1) * spacing) {
-      const k = min(1, ((j + 1) * spacing - prev) / (a.t - prev))
-      p.endX = a.lastX + (f.x - a.lastX) * k
-      p.endZ = a.lastZ + (f.z - a.lastZ) * k
-      p.x = (x + p.endX) * 0.5
-      p.z = (z + p.endZ) * 0.5
-      p.yaw = atan2(p.endX - x, p.endZ - z)
-      p.c = cos(p.yaw)
-      p.s = sin(p.yaw)
-      p.d = hypot(p.endX - x, p.endZ - z) * 0.5
-    }
-    x = p.endX
-    z = p.endZ
+// Three staggered ranks straddle the first aim point. The closing V is
+// re-aimed once, on release. No landing point moves after its flash.
+const ranks = [
+  [
+    [0, 0],
+    [-4.64, 0.84],
+    [4.76, -0.73],
+  ],
+  [
+    [1.94, 3.42],
+    [-2.35, 3.94],
+    [6.11, 2.71],
+  ],
+  [
+    [-1.6, -3.16],
+    [-5.64, -2.65],
+    [2.72, -3.91],
+  ],
+  [
+    [0, 0],
+    [-3.92, -1.97],
+    [3.94, -2.09],
+  ],
+]
+function volley(f, a, i) {
+  const list = a.marks[i]
+  const target = i === 0 || i === 3 ? f : a.marks[0][0]
+  const yaw = a.yaw,
+    c = cos(yaw),
+    s = sin(yaw)
+  // Against the outer wall, fold the far rank behind the near one.
+  // Projecting all three onto the rim would close both sidestep gaps.
+  const fold = i === 1 && hypot(target.x + 2.3 * s, target.z + 2.3 * c) > 13.3
+  for (const [u, offset] of ranks[i]) {
+    const v = fold ? -offset - 3.3 : offset
+    const x = target.x + c * u * a.side + s * v
+    const z = target.z - s * u * a.side + c * v
+    const k = min(1, 13.3 / max(0.01, hypot(x, z)))
+    list.push(footprint(4, k * x, k * z, yaw, i === 3 ? 1.84 : 1.57, 0))
   }
-  a.lastX = f.x
-  a.lastZ = f.z
 }
 const patterns = [
   ['hex', 'flockfall', 'maw', 'seam'],
@@ -304,18 +335,6 @@ function lock(f, a, i) {
       ),
     )
   }
-  if (id === 'trace') {
-    if (i === 0) {
-      a.lastX = f.x
-      a.lastZ = f.z
-      for (let j = 0; j < segments; j++) parts.push(footprint(4, f.x, f.z, 0, 2.22, 0))
-    } else {
-      const aim = atan2(f.x - a.x, f.z - a.z)
-      parts.push(footprint(0, f.x, f.z, aim + 0.58, 1.72, 28))
-      parts.push(footprint(0, f.x, f.z, aim - 0.58, 1.72, 28))
-      parts.push(footprint(4, a.lastX, a.lastZ, 0, 3.6, 0))
-    }
-  }
   if (id === 'orrery') {
     const step = i < 3 ? i : max(0, 4 - i)
     const theta = yaw + step * 0.665 * a.side
@@ -389,6 +408,10 @@ class Palace extends Theatre {
       this.hpGate = true
       this.idle = 0
     }
+    if (g.hard && this.startWithVolley) {
+      this.nextExtra = 0
+      this.idle = 0.52
+    }
     super.begin(g)
   }
   get curtainCall() {
@@ -396,10 +419,12 @@ class Palace extends Theatre {
     return a?.id === 'orrery' && !a.skipBow && a.t >= 16.01 && a.t < 17.94
   }
   get cueing() {
+    if (this.cast?.id === 'trace') return this.cast.closeup && this.cast.t < volleyReturn
     if (this.cast?.id === 'orrery') return this.cast.t < handoff
     return this.cast?.id === 'dirge' && this.cast.t < locks[0]
   }
   get airborne() {
+    if (this.cast?.id === 'trace') return this.cast.t > 0.5 && this.cast.t < 3.64
     if (this.cast?.id === 'orrery') return this.cast.t > 2.3 && this.cast.t < 16.78
     return this.cast?.id === 'dirge' && this.cast.t > 0.65 && this.cast.t < 17.4
   }
@@ -425,11 +450,9 @@ class Palace extends Theatre {
           ? 'Cross silver to reflect or dodge red'
           : 'Turn out of the cut'
     if (a?.id === 'trace')
-      return a.t < imprintTime
-        ? 'She records your path'
-        : a.fired
-          ? 'Evade the mirrored surge!'
-          : 'Leave the trail!'
+      return a.t < volleyReturn && a.closeup
+        ? 'Watch her hands'
+        : 'Dodge the blasts · ' + Math.min(4, a.fired + 1) + '/4'
     if (a?.id === 'orrery') {
       if (a.fired === 6) return 'Time resumes'
       if (a.fired === 5) return 'Get clear of BOTH moons!'
@@ -481,11 +504,16 @@ class Palace extends Theatre {
     })
     if (id === 'seam') a.hard = g.hard
     if (id === 'orrery') lock(this, a, 0)
-    else if (id === 'dirge') a.locked = 0
+    else if (id === 'trace') {
+      // The portrait plays once per fight. On recasts the player keeps
+      // control throughout the windup, even while attacking up close.
+      a.closeup = !this.seenVolley
+      this.seenVolley = true
+      this.nextExtra = this.serial + 3
+      a.locked = 0
+    } else if (id === 'dirge') a.locked = 0
     else
-      for (let j = 0; j < b.beats.length; j++)
-        if (!j || (id !== 'hex' && id !== 'trace' && id !== 'seam')) lock(this, a, j)
-    if (id === 'trace') this.nextExtra = this.serial + 3
+      for (let j = 0; j < b.beats.length; j++) if (!j || (id !== 'hex' && id !== 'seam')) lock(this, a, j)
     if (b.ultimate) {
       if (id === 'orrery') {
         if (!this.encore) this.ultCycle = 0
@@ -518,7 +546,10 @@ class Palace extends Theatre {
       }
       return
     }
-    if (!this.cast || this.cast.t < 0.36)
+    if (this.cast?.id === 'trace' && !this.cast.closeup && this.cast.t < 1.22) {
+      this.cast.yaw = turn(this.cast.yaw, atan2(g.x, g.z), 1 - Math.exp(-8 * dt))
+      this.yaw = turn(this.yaw, this.cast.yaw, 1 - Math.exp(-9 * dt))
+    } else if (!this.cast || this.cast.t < 0.36)
       this.yaw = turn(this.yaw, this.cast?.yaw ?? atan2(g.x, g.z), 1 - Math.exp(-9 * dt))
     if (this.hpGate) this.open = 0
     if (this.open > 0) {
@@ -567,8 +598,10 @@ class Palace extends Theatre {
     if (a.id === 'dirge') {
       while (a.locked < locks.length && a.t >= locks[a.locked]) lance(this, a, g, a.locked++)
     }
-    if (a.id === 'trace' && prev < imprintTime) capture(a, this, prev)
-    if (a.id === 'trace' && prev < 2.1 && a.t >= 2.1) lock(this, a, 1)
+    if (a.id === 'trace') {
+      while (a.locked < volleyRelease.length && a.t >= volleyRelease[a.locked])
+        volley(this, a, a.locked++)
+    }
     if (a.id === 'hex' && prev < 0.9 && a.t >= 0.9) lock(this, a, 1)
     if (a.id === 'hex' && prev < 1.7 && a.t >= 1.7) lock(this, a, 2)
     if (a.id === 'seam' && a.fired === 1 && a.bank && !a.reflected && prev < a.beats[1])

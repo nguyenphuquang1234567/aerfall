@@ -155,9 +155,11 @@ try {
             if (
               (result
                 ? k >= 24
-                : id === 'orrery'
-                  ? f.cast?.t > 17.5
-                  : id !== 'dirge' || f.cast?.t > 17.9) &&
+                : id === 'trace'
+                  ? f.cast?.t > 4.11
+                  : id === 'orrery'
+                    ? f.cast?.t > 17.5
+                    : id !== 'dirge' || f.cast?.t > 17.9) &&
               bone.quaternion.angleTo(rest) > 1e-5
             )
               throw Error('Drape did not settle on ' + label + ' at ' + k + ' ' + bone.name)

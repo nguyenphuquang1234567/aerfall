@@ -1,7 +1,16 @@
 import { dodge } from './veyra/dodge.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Veil, danger, spells, hardSpells, imprintTime, handoff, locks } from '../src/veil/duel.js'
+import {
+  Veil,
+  danger,
+  spells,
+  hardSpells,
+  volleyRelease,
+  volleyReturn,
+  handoff,
+  locks,
+} from '../src/veil/duel.js'
 import { fault } from '../src/veil/fault.js'
 import { kits } from '../src/combat.js'
 import { maxLife, rim } from '../src/rift/duel.js'
@@ -49,7 +58,7 @@ test('Splinter Hex locks three escalating crystal bursts in sequence', () => {
   assert.equal(f.life, 18640)
 })
 
-test('Velvet Brood still fires in Phase 1 on Hard mode instead of being overwritten by Stolen Steps', () => {
+test('Velvet Brood still fires in Phase 1 on Hard mode instead of being overwritten by Witchfire Volley', () => {
   const g = duel('viridia', undefined, true),
     f = g.field,
     order = []
@@ -145,11 +154,11 @@ for (const hard of [false, true])
             z = -p.s * u + 3.9 * p.c - f.z
           }
           stop = 0.16
-        } else if (a?.id === 'trace' && a.t < 2.1) {
-          // Run off Veyra's recorded path before the mirrored cross.
-          x = g.z - 0.42 * g.x
-          z = -g.x - 0.42 * g.z
-          stop = 0.1
+        } else if (a?.id === 'trace' && a.fired < 4) {
+          const p = a.marks[0][0]
+          x = p ? p.x + 2.36 * p.c - f.x : 0
+          z = p ? p.z - 2.36 * p.s - f.z : 0
+          stop = 0.17
         } else if (!f.flightPlan && !f.hpGate) {
           const dt = a?.beats[a.fired] - a?.t
           if (!a?.ultimate && !g.cd.dash && dt > 0 && dt < 0.135) g.press('dash')
@@ -181,7 +190,7 @@ test('Normal excludes both new spells and selection is locked in combat', () => 
     assert.equal(g.field.cast, null)
   }
 })
-test('Stolen Steps keeps the bent path, not the chord, even after a rebase', () => {
+test('Witchfire locks four trios in court space and judges the circle shown for each blast', () => {
   for (const fps of [20, 60, 144]) {
     const g = duel('viridia', undefined, true),
       f = g.field
@@ -191,29 +200,76 @@ test('Stolen Steps keeps the bent path, not the chord, even after a rebase', () 
     f.resolve(g)
     f.conduct(g, 'trace')
     const a = f.cast
-    while (a.t < imprintTime) {
-      const t = a.t + 1 / fps
-      f.x = -5 + Math.min(1, t / 0.75) * 10
-      f.z = -4 + Math.max(0, t - 0.75) * 10
-      f.step(g, 1 / fps)
-    }
-    assert.ok(danger(a, 0, -5, -4) && danger(a, 0, 5, -4) && danger(a, 0, 5, 3.8))
-    assert.ok(!danger(a, 0, 0, 0))
-    const frozen = JSON.stringify(a.marks[0])
-    f.x = f.z = 0
-    while (f.cast) {
-      if (a.marks[1].length) {
-        // Step cleanly out of Beat 2's mirrored cross & endpoint bloom
-        f.x = -5
-        f.z = 5
+    assert.equal(a.name, 'Witchfire Volley')
+    assert.ok(f.cueing)
+    assert.equal(a.marks.flat().length, 0)
+    for (const [i, at] of volleyRelease.entries()) {
+      assert.equal(a.marks[i].length, 0)
+      while (a.t < at) f.step(g, 1 / fps)
+      assert.equal(a.marks[i].length, 3)
+      for (const p of a.marks[i]) {
+        assert.ok(Math.hypot(p.x, p.z) <= rim)
+        assert.ok(danger(a, i, p.x, p.z))
+        assert.ok(danger(a, i, p.x + p.w - 0.001, p.z))
+        assert.ok(!danger(a, i, p.x + p.w + 0.001, p.z))
       }
-      f.step(g, 1 / fps)
     }
-    assert.equal(frozen, JSON.stringify(a.marks[0]))
-    assert.equal(a.marks[1].length, 3)
-    assert.equal(f.life, 18640)
+    const frozen = structuredClone(a.marks)
+    f.move(g, 0, 0)
+    f.resolve(g)
+    while (f.cast) g.tick(1 / fps)
+    assert.deepEqual(a.marks, frozen)
+    assert.equal(a.fired, 4)
+    assert.equal(f.life, 18640 - Math.round(1920 * 1.3) - Math.round(2080 * 1.3))
+    f.conduct(g, 'trace')
+    assert.equal(f.cueing, false)
+    f.poise = 0
+    g.tick(1 / fps)
+    assert.ok(f.open && !f.cast && !f.airborne)
   }
 })
+
+test('Witchfire leaves a walkable gap on either side on every kit, including near the rim', () => {
+  for (const kit of kits)
+    for (const hz of [20, 60, 144])
+      for (const [r, yaw] of [
+        [1.3, 0],
+        [9, -0.48],
+        [13.3, 2.27],
+      ])
+        for (const side of [-1, 1]) {
+          const g = duel(kit, undefined, true),
+            f = g.field
+          f.move(g, 0, 0)
+          g.x = r * Math.sin(yaw)
+          g.z = r * Math.cos(yaw)
+          f.resolve(g)
+          f.conduct(g, 'trace')
+          const a = f.cast
+          // Wait 150 ms after the camera returns, then run 2.35 m sideways.
+          while (f.cast) {
+            const across = (f.x - a.snap.x) * Math.cos(yaw) - (f.z - a.snap.z) * Math.sin(yaw)
+            const run = a.t >= volleyReturn + 0.15 && Math.abs(across) < 2.14 ? side : 0
+            g.tick(1 / hz, run * Math.cos(yaw), -run * Math.sin(yaw))
+            assert.equal(f.life, 18640, [kit, hz, r, side, a.t].join(' '))
+          }
+          assert.equal(a.fired, 4)
+          assert.ok(!f.cueing && !f.airborne)
+        }
+})
+
+test('Witchfire practice only changes the Hard opener', () => {
+  for (const hard of [true, false]) {
+    const g = new Veil(() => {}, 'viridia'),
+      f = g.field
+    g.setHard(hard)
+    f.startWithVolley = true
+    f.begin(g)
+    for (let i = 0; i < 120 && !f.cast; i++) g.tick(1 / 60)
+    assert.equal(f.cast.id, hard ? 'trace' : 'hex')
+  }
+})
+
 test('Orrery · choose either orbit, rewind both positions and escape the union', () => {
   for (const side of [-1, 1]) {
     const g = duel('viridia', undefined, true),

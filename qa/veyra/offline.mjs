@@ -22,6 +22,35 @@ try {
     const ready = () => page.waitForSelector('#load', { state: 'detached', timeout: 20000 })
     const tap = (s) => (touch ? page.tap(s) : page.click(s))
     const shot = (k) => page.screenshot({ path: dir + (touch ? 'small' : 'big') + k + '.png' })
+    if (process.argv.includes('--witchfire')) {
+      await page.goto(pathToFileURL('Aerfall-Veyra-Witchfire-Volley.html').href)
+      await page.waitForURL(/mode=veyra&difficulty=hard&opening=witchfire/)
+      await ready()
+      assert.equal(await page.locator('#hard').getAttribute('aria-pressed'), 'true')
+      assert.match(await page.locator('#playbill .signature').textContent(), /Witchfire Volley/)
+      await tap('#enter-rift')
+      await page.waitForFunction(
+        () => document.querySelector('#instruction b').textContent === 'Witchfire Volley',
+      )
+      await page.waitForSelector('[data-play=duel].pickup')
+      await page.waitForSelector('[data-play=duel].pickup', { state: 'detached' })
+      await page.waitForSelector('#instruction.active')
+      assert.match(await page.locator('#instruction span').textContent(), /1\/4/)
+      await shot('Witchfire')
+      await page.waitForFunction(() =>
+        document.querySelector('#instruction span').textContent.includes('4/4'),
+      )
+      await page.waitForSelector('#instruction.active', { state: 'detached' })
+      assert.match(await page.locator('.points').textContent(), /13,440/)
+      await tap('#pause')
+      await page.waitForSelector('.menu:visible')
+      await tap('#reset')
+      await page.waitForSelector('#enter-rift:visible')
+      assert.deepEqual(errors, [])
+      console.log({ touch, practice: 'Witchfire Volley', errors })
+      await page.close()
+      continue
+    }
     if (process.argv.includes('--orrery')) {
       await page.goto(pathToFileURL('Aerfall-Veyra-Midnight-Orrery.html').href)
       await page.waitForURL(/mode=veyra&difficulty=hard&opening=orrery/)
@@ -62,7 +91,7 @@ try {
     assert.equal(await page.locator('#hard').getAttribute('aria-pressed'), 'true')
     assert.match(
       await page.locator('#playbill .signature').textContent(),
-      /Stolen Steps.*Midnight Orrery.*Dark Flame/,
+      /Witchfire Volley.*Midnight Orrery.*Dark Flame/,
     )
     await tap('#normal')
     assert.equal(await page.locator('#normal').getAttribute('aria-pressed'), 'true')

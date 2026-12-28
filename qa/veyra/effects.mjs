@@ -6,19 +6,22 @@ import sharp from 'sharp'
 
 const b = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal'] })
 const dirge = process.argv.includes('--dirge')
-const hard = dirge || process.argv.includes('--hard') || process.argv.includes('--trio')
+const witchfire = process.argv.includes('--witchfire')
+const hard = witchfire || dirge || process.argv.includes('--hard') || process.argv.includes('--trio')
 const seam = process.argv.includes('--seam')
 const eclipse = process.argv.includes('--eclipse')
 const trio = process.argv.includes('--trio')
-const dir = dirge
-  ? 'work/record/veyra/dark-flame/qa/'
-  : hard
-    ? 'work/record/veyra/oracle/' + (trio ? 'trio/' : 'qa/')
-    : seam
-      ? 'work/record/veyra/inkveil/qa/'
-      : eclipse
-        ? 'work/record/veyra/eclipse/'
-        : 'work/record/veyra/'
+const dir = witchfire
+  ? 'work/record/veyra/witchfire/'
+  : dirge
+    ? 'work/record/veyra/dark-flame/qa/'
+    : hard
+      ? 'work/record/veyra/oracle/' + (trio ? 'trio/' : 'qa/')
+      : seam
+        ? 'work/record/veyra/inkveil/qa/'
+        : eclipse
+          ? 'work/record/veyra/eclipse/'
+          : 'work/record/veyra/'
 fs.mkdirSync(dir, { recursive: true })
 const errors = []
 const run = async (touch, raw) => {
@@ -40,7 +43,7 @@ const run = async (touch, raw) => {
   await page.waitForFunction(() => window.qa && !document.querySelector('#load'))
   if (hard) await page.evaluate('window.dodge=' + dodge.toString())
   const result = await page.evaluate(
-    async ({ raw, touch, eclipse, hard, seam, trio, dirge }) => {
+    async ({ raw, touch, eclipse, hard, seam, trio, dirge, witchfire }) => {
       const { state, pipe, cam, effects } = qa
       pipe.bloom.value = raw ? 0 : 1
       const next = () => new Promise((resolve) => requestAnimationFrame(resolve))
@@ -102,17 +105,19 @@ const run = async (touch, raw) => {
         anchorSamples = 0,
         anchorDistance = 0
       const maxBatches = {}
-      const ids = dirge
-        ? ['dirge']
-        : trio
-          ? ['seam', 'orrery', 'witness']
-          : seam
-            ? ['seam']
-            : hard
-              ? ['trace', 'orrery']
-              : eclipse
-                ? ['witness']
-                : ['hex', 'flockfall', 'seam', 'maw', 'vesperal', 'witness']
+      const ids = witchfire
+        ? ['trace']
+        : dirge
+          ? ['dirge']
+          : trio
+            ? ['seam', 'orrery', 'witness']
+            : seam
+              ? ['seam']
+              : hard
+                ? ['trace', 'orrery']
+                : eclipse
+                  ? ['witness']
+                  : ['hex', 'flockfall', 'seam', 'maw', 'vesperal', 'witness']
       for (const id of ids) {
         state.reset()
         const g = qa.g,
@@ -149,7 +154,7 @@ const run = async (touch, raw) => {
               ? [-0.54, -0.074, 0.032, 0.103, 0.176, 0.324, 0.58, 1.25].map((d) => d + first)
               : hard
                 ? id === 'trace'
-                  ? [0.64, 1.67, 2.6, 2.95]
+                  ? [0.73, 1.1, 1.57, 1.81, 2.31, 2.63, 2.91, 3.18, 3.47, 3.79, 4.1]
                   : [
                       0.82, 1.53, 2.63, 3.31, 3.74, 4.42, 5.19, 5.84, 6.49, 7.42, 7.87, 8.27, 9.4, 10.17,
                       11.22, 12.45, 13.48, 14.47, 15.33, 15.55, 15.8, 16.04, 16.66, 17.45,
@@ -258,9 +263,35 @@ const run = async (touch, raw) => {
                 throw Error('broken shelter')
             }
           }
-          if (id === 'trace' && a.t < 1.94) {
-            g.x = 4 * Math.sin(2.52 * a.t)
-            g.z = 5.94 - 3.37 * a.t
+          if (id === 'trace' && f.cast === a) {
+            const volley = effects.getObjectByName('Witchfire Volley')
+            const count = (name) => volley.getObjectByName('Witchfire · ' + name).geometry.instanceCount
+            if (!volley.visible || storm.visible || engine.visible) throw Error('wrong spell visible')
+            if (a.t > 1 && a.t < 1.31 && (count('ghost flames') !== 12 || count('palm seals') !== 2))
+              throw Error('missing charge')
+            if (a.t > 2.04 && a.t < 2.55 && count('comet wakes') !== 12) throw Error('missing projectile')
+            const ground = volley.getObjectByName('Witchfire · blast sites').geometry
+            const aim = ground.attributes.at
+            let slot = 0
+            for (let i = 0; i < a.beats.length; i++) {
+              if (a.t < a.tells[i] || a.t >= a.beats[i] + 1.08 || a.t >= 4.23) continue
+              for (const p of a.marks[i]) {
+                if (
+                  Math.hypot(
+                    aim.getX(slot) + f.ox - p.x,
+                    aim.getZ(slot) + f.oz - p.z,
+                    aim.getW(slot) - p.w,
+                  ) > 0.00001
+                )
+                  throw Error('blast site and damage disagree')
+                slot++
+              }
+            }
+            if (ground.instanceCount !== slot) throw Error('unexpected number of blast sites')
+            for (const mesh of volley.children) {
+              const geo = mesh.geometry
+              if (geo.instanceCount > geo.attributes.at.count) throw Error('overflow ' + mesh.name)
+            }
           }
           if (id === 'orrery' && f.cast === a) {
             if (!engine.visible || storm.visible) throw Error('summon visibility')
@@ -478,6 +509,14 @@ const run = async (touch, raw) => {
         g.field.conduct(g, 'dirge')
         while (g.field.cast.t < 8.36) await next()
         if (!storm.visible || !beams.visible) throw Error('interruption setup')
+      } else if (witchfire) {
+        state.reset()
+        const g = qa.g
+        g.field.begin(g)
+        g.field.conduct(g, 'trace')
+        while (g.field.cast.t < 2.65) await next()
+        if (!effects.getObjectByName('Witchfire Volley').visible)
+          throw Error('missing salvo before reset')
       } else if (hard) {
         state.reset()
         const g = qa.g
@@ -505,6 +544,7 @@ const run = async (touch, raw) => {
       await next()
       if (
         marks.some(active) ||
+        effects.getObjectByName('Witchfire Volley').visible ||
         engine.visible ||
         storm.visible ||
         city.visible ||
@@ -524,7 +564,7 @@ const run = async (touch, raw) => {
         },
       }
     },
-    { raw, touch, eclipse, hard, seam, trio, dirge },
+    { raw, touch, eclipse, hard, seam, trio, dirge, witchfire },
   )
   const frames = []
   for (const [i, src] of result.snaps.entries()) {

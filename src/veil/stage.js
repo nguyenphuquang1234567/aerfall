@@ -100,6 +100,42 @@ function director(boss) {
         h = f.yaw + 0.48 + 0.29 * u,
         d = 1.96 + 2.7 * u
       cut(d * sin(h), 1.42 + 0.4 * u, d * cos(h), 0, boss.focus.y - 0.15 - 0.39 * u, 0, small ? 58 : 39)
+    } else if (a?.id === 'trace' && g.action?.id !== 'r') {
+      const t = a.t
+      const high = boss.root.position.y
+      const cast = smooth(1.25, 1.74, t)
+      const orig = c.fov
+      pos.copy(c.position)
+      rot.copy(c.quaternion)
+      if (f.cueing && !still) {
+        // Her right sleeve sweeps across the lens, then the salvo passes
+        // camera right. Cut back to the player's bearing before impact.
+        const yaw = a.yaw - 0.12 - 0.62 * cast
+        const d = (small ? 5.23 : 3.12) + 0.42 * cast
+        const pan = (small ? 0.08 : 0.86) * cast
+        const h = high + 1.14 + 0.01 * cast
+        cut(
+          d * sin(yaw),
+          h - 0.26 + 0.93 * cast,
+          d * cos(yaw),
+          pan * cos(yaw),
+          h,
+          -pan * sin(yaw),
+          (small ? 51 : 39) + 4 * cast,
+          0.136 + 0.02 * cast,
+        )
+        const enter = smooth(0, 0.29, t)
+        c.position.lerp(pos, 1 - enter)
+        c.quaternion.slerp(rot, 1 - enter)
+        c.fov = lerp(orig, c.fov, enter)
+      } else {
+        const u = smooth(0.2, 1.47, t) * (1 - smooth(3.48, a.length, t))
+        const wide = (still ? 0.78 : 1) * u
+        c.translateZ(1.14 * wide)
+        c.position.y += 1.84 * wide
+        c.rotateX(-0.154 * wide)
+        c.fov += 3.6 * wide
+      }
     } else if (a?.id === 'orrery') {
       const t = a.t,
         at = boss.root.position,
@@ -271,12 +307,6 @@ function director(boss) {
       c.fov = lerp(c.fov, (small ? 79 : 61) + reveal * 4 + recoil * 5.1, u)
     } else if (a && g.action?.id !== 'r') {
       const u = smooth(0, 0.6, a.t) * (1 - smooth(a.length - 0.82, a.length, a.t))
-      if (a.id === 'trace') {
-        const follow = still ? 0.56 : 1
-        c.translateZ(2.84 * u * follow)
-        c.position.y += 1.54 * u * follow
-        c.rotateX(-0.124 * u * follow)
-      }
       c.translateZ(u * (still ? 0.69 : 1.36))
       c.position.y += u * 1.13
       c.fov += u * 4

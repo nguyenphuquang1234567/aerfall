@@ -11,6 +11,25 @@ Floor attacks read the damage marks in court coordinates. Silver marks shelter d
 | Night Unfurled | Jointed raven pinions, midnight to indigo, opal barbs | Left and right wings lift independently, both fold for the centre refuge | 2.46, 3.96, 5.47 | Crests sweep the unsafe floor for 0.34 and shed feathers for 0.82 |
 | Eye of the Eclipse | A black lens with a vermilion pupil, a white bead of sunlight and three fluted glass fronts | Three mirror shadows lock. The lids compress into a single light cut at 5.15 | 5.24 | The corona expands by 5.46. The cut sweeps away by 5.73. The pupil goes dark by 5.98 and the last glint dies at 6.57. |
 
+## Witchfire Volley
+
+[Hard practice](../../Aerfall-Veyra-Witchfire-Volley.html) · [Live gameplay](../../Aerfall-Veyra-Witchfire-Volley.mp4) · [1080p tracking shot](../../Aerfall-Veyra-Witchfire-Volley-Clean.mp4)
+
+Veyra opens both hands, draws six flames into each palm seal and thrusts forward. The twelve missiles follow curved paths from the animated hands. The first cast holds the player's action until 1.97 s. Subsequent casts leave the player in control throughout. The tracking video hides the player and unspent warnings to follow the flames. Gameplay returns to the player's camera before any damage.
+
+| Launch | Ground impact | Hard damage per trio |
+| --- | --- | ---: |
+| 1.470 s | 2.56 s | 2,496 |
+| 1.593 s | 2.82 s | 1,248 |
+| 1.738 s | 3.09 s | 1,248 |
+| 1.924 s | 3.39 s | 2,704 |
+
+The gameplay check and the floor shader use the same centre and radius for every impact. Each trio shares one damage check. Red warns of a pending hit. After the flash, violet fire and smoke deal no further damage. The first three trios cover staggered rows. At the outer wall, the far row folds inward to keep the side gaps open. The final trio locks onto the player when it launches. All twelve weapons cleared 216 walking routes in total, covering both directions at three starting distances and three frame rates.
+
+The flames use the court’s existing noise texture, opaque depth pass, HDR bloom and impact distortion. The explosion opens with a white-violet flash and curved jets. Lavender flames break into charcoal smoke and embers. All layers fade by 4.24 s. Reduced motion keeps the wide camera, attenuates flashes and skips the optical pulse. Touch reduces debris and smoke counts.
+
+Run `node qa/veyra/effects.mjs --witchfire desktop touch desktop-raw touch-raw` with Vite at port 5177 or `VEYRA_URL` set to the Veyra route. Chrome on desktop and emulated touch peaked at 7 effects draws each. Total calls rose from 18 to 26 with bloom and 15 to 23 without. All four runs returned to zero effects draws on reset. Run `node qa/veyra/offline.mjs --witchfire` after `npm run offline` to test the practice link and damage from standing still.
+
 ## Midnight Orrery
 
 [Final impact comparison](Midnight-Orrery-Compare.jpg) · [Last two strikes at half speed](../../Aerfall-Veyra-Midnight-Orrery-Compare.mp4) · [Practice at 51% HP on Hard](../../Aerfall-Veyra-Midnight-Orrery.html) · [Real-time gameplay](../../Aerfall-Veyra-Midnight-Orrery.mp4) · [1080p without the HUD](../../Aerfall-Veyra-Midnight-Orrery-Clean.mp4) · [Three angles without effects](../../Veyra-Midnight-Orrery-Motion.mp4) · [24 frames](Midnight-Orrery.jpg) · [Measurements](orrery.json)
@@ -34,7 +53,7 @@ Each strike shares the same centre and axes across the damage marks, pavement sh
 
 The court uses the opaque depth texture, a separate effects depth buffer, half-float HDR where supported, bloom above 1.05 and the existing local impact distortion. The eclipse, lifted stone and light reconstruct the opaque surface position to preserve the player's silhouette even at the impact centre. Veyra uses 2× MSAA for both desktop passes. Touch skips MSAA and reduces stone, glass, orbit and spark density. Reduced motion keeps a wide view, limits debris travel, dims flashes and skips camera pulls, close-ups and optical pulses. It retains the opening hold and every warning. The draw limits are 45 additional calls on desktop and 20 on touch.
 
-| Chrome run with Stolen Steps and Midnight Orrery | Idle calls | Peak calls | Peak effects calls | Peak triangles | Effects after reset |
+| Earlier Chrome run with Stolen Steps and Midnight Orrery | Idle calls | Peak calls | Peak effects calls | Peak triangles | Effects after reset |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | 1280 × 720 · bloom on | 18 | 34 | 19 | 263,216 | 0 |
 | 1280 × 720 · bloom off | 15 | 31 | 19 | 263,213 | 0 |
@@ -119,7 +138,7 @@ Run `node qa/veyra/effects.mjs --trio desktop touch-raw desktop-raw touch` with 
 
 The court now has cut ruby and sapphire glass inset between brass lancets. During Eye of the Eclipse, three groups of 32 individually bevelled slabs lift outward in the exposed sectors, catch the solar light and settle. The blocks retain the original floor coordinates of the brass inlay. The dark pupil opens through a torn corona. The three cyan shadows and the damage beat remain unchanged.
 
-Stolen Steps follows nine connected capsules sampled every 170 ms in court coordinates. The collision test and floor material share the same semicircular caps and 1.86 unit radius. Silver barbs rise from the path at the release after a brief compression. Their spacing follows distance travelled, so standing still creates one cluster.
+Witchfire Volley replaced Stolen Steps in the Hard rotation. Older captures show its silver barbs and recorded trail.
 
 The following historical benchmarks cover the earlier Crown of Lies encounter. [Archived Hollow Hart capture](../../Veyra-Hollow-Hart.mp4).
 
