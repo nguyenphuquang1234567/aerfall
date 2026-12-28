@@ -68,17 +68,17 @@ Play as Veyra and bring down five bell towers to restore daylight. Fly with F, c
 
 [Challenge Veyra](http://127.0.0.1:5177/?mode=veyra) · [Sever the Seam · 60 fps](Veyra-Seam-Ink.mp4) · [Earlier trio](Veyra-Dark-Magic.mp4) · [Duel with sound](Aerfall-Veyra.mp4) · [Three-angle animation review](Veyra-Motion.mp4) · [Attacks, models and checks](qa/veyra/notes.md)
 
-Veyra hid the moon behind a black mirror. Fight her across three phases, slip between flights of bats and shelter in the shadows of the mirrors. The encounter uses the eleven active weapon styles.
+Veyra hid the moon behind a black mirror. Fight her across three phases, slip between flights of bats and shelter in the shadows of the mirrors. The encounter uses all twelve active weapon styles.
 
 ## Boss Rift · Hard
 
-[Challenge Ilyra](http://127.0.0.1:5177/?mode=rift&difficulty=hard) · [Mirelle](http://127.0.0.1:5177/?mode=clockrose&difficulty=hard) · [Sayo](http://127.0.0.1:5177/?mode=sayo&difficulty=hard) · [Nemi](http://127.0.0.1:5177/?mode=nemi&difficulty=hard) · [Veyra](http://127.0.0.1:5177/?mode=veyra&difficulty=hard) · [Funeral for Two · clean escape](Veyra-Funeral-for-Two.mp4) · [Both hits](Veyra-Funeral-Hits.mp4) · [Vespers of Ruin · cathedral collapse](Veyra-Vespers-of-Ruin.mp4) · [Earlier Veyra Hard highlights](Veyra-Hard.mp4) · [Watch the first four encounters](qa/hard/Boss-Rift-Hard.mp4) · [Attack guide](qa/hard/notes.md)
+[Challenge Ilyra](http://127.0.0.1:5177/?mode=rift&difficulty=hard) · [Mirelle](http://127.0.0.1:5177/?mode=clockrose&difficulty=hard) · [Sayo](http://127.0.0.1:5177/?mode=sayo&difficulty=hard) · [Nemi](http://127.0.0.1:5177/?mode=nemi&difficulty=hard) · [Veyra](http://127.0.0.1:5177/?mode=veyra&difficulty=hard) · [Midnight Orrery · practice](Aerfall-Veyra-Midnight-Orrery.html) · [Watch with sound](Aerfall-Veyra-Midnight-Orrery.mp4) · [Dark Flame](Aerfall-Veyra-Dark-Flame.mp4) · [Earlier Veyra Hard highlights](Veyra-Hard.mp4) · [Watch the first four encounters](qa/hard/Boss-Rift-Hard.mp4) · [Attack guide](qa/hard/notes.md)
 
-Choose **Hard** on the Ilyra, Mirelle, Sayo, Nemi, Veyra or Athanasia title card for 50% more boss health and 30% more incoming damage. Each boss gains a new attack and casts an extra ultimate at 51% health. All eleven active styles remain available. Pick **Normal** to play the original encounter.
+Choose **Hard** on the Ilyra, Mirelle, Sayo, Nemi, Veyra or Athanasia title card for 50% more boss health and 30% more incoming damage. Each boss gains a new attack and casts an extra ultimate at 51% health. All twelve active styles remain available. Pick **Normal** to play the original encounter.
 
-At **51% HP** Veyra calls down **Vespers of Ruin**. Stand between the stained-glass paths. Keep moving as each pillar strikes and avoid every previous mark. Run into the centre when the walls fall and out again before the bell lands. [See the timing and movement guide](qa/veyra/effects.md#vespers-of-ruin).
+At **51% HP** Veyra casts **Midnight Orrery**. Step into the silver overlap on the side you want to follow. Visit three positions, retrace the last two moves through narrower overlaps and escape both shadows when the silver disappears. [Watch without the HUD](Aerfall-Veyra-Midnight-Orrery-Clean.mp4) · [Timing and movement](qa/veyra/effects.md#midnight-orrery).
 
-Veyra’s final Hard cast at 34% HP is **Funeral for Two**. Leave all five red lilies when the glass chimes. Two lilies turn silver once the flames subside. Return to either one before the floor burns. The spell only hurts Liora.
+At **34% HP** Veyra casts **Dark Flame**. Dodge six volleys, enter the silver strip and leave before it burns. [Practice the final gate](Aerfall-Veyra-Dark-Flame.html).
 
 ## Boss Rift · The Floating Library
 

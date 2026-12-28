@@ -555,8 +555,8 @@ export function makeHero(
             : recoil * 0.26
       if (!g.spear) style.rim.value += gust * 0.52 + returnStroke * 0.91
       const spell = g.field?.cast
-      if (spell?.id === 'vespers') {
-        const light = smooth(0.37, 1.26, spell.t) * (1 - smooth(12.94, 14.11, spell.t))
+      if (spell?.id === 'orrery') {
+        const light = smooth(0.37, 1.26, spell.t) * (1 - smooth(15.92, 17.36, spell.t))
         style.rim.value += 0.92 * light
       }
     },

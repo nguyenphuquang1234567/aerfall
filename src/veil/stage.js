@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { smooth, lerp } from '../combat'
+import { handoff } from './duel'
 import { sorceress } from './actor'
 import { court } from './court'
 import { sorcery } from './sorcery'
@@ -8,7 +9,9 @@ const { max, abs, sin, cos, exp } = Math
 function director(boss) {
   const gameplay = new T.Vector3(),
     pos = new T.Vector3(),
-    rot = new T.Quaternion()
+    rot = new T.Quaternion(),
+    pinch = new T.Vector3(),
+    knuckle = new T.Vector3()
   return (g, c, cam, a) => {
     const f = g.field,
       t = f.intro,
@@ -96,28 +99,104 @@ function director(boss) {
         h = f.yaw + 0.48 + 0.29 * u,
         d = 1.96 + 2.7 * u
       cut(d * sin(h), 1.42 + 0.4 * u, d * cos(h), 0, boss.focus.y - 0.15 - 0.39 * u, 0, small ? 58 : 39)
-    } else if (a?.id === 'vespers') {
+    } else if (a?.id === 'orrery') {
       const t = a.t,
-        weight = smooth(0, 0.85, t) * (1 - smooth(13.37, a.length, t))
-      const near = smooth(4, 12, g.x * sin(cam.yaw) + g.z * cos(cam.yaw))
-      const show = still ? 0 : (1 - smooth(1.34, 2.53, t)) * (1 - 0.87 * near)
-      const drop = still ? 0 : smooth(11.42, 12.08, t) * (1 - smooth(13.23, 14.12, t)) * (1 - near * 0.64)
-      const fall = still ? 0 : smooth(8.6, 9.64, t) * (1 - smooth(10.37, 11.19, t))
-      const d = 20.4 - 7.4 * show - 2.14 * drop + 1.73 * near,
-        k = 0.18 + 0.13 * near
-      const x = g.x * k,
-        z = g.z * k
+        at = boss.root.position,
+        y = at.y,
+        orig = c.fov
+      const S = sin(a.yaw),
+        C = cos(a.yaw)
       pos.copy(c.position)
       rot.copy(c.quaternion)
-      c.position.set(
-        x + sin(cam.yaw) * d,
-        13.4 - 9.8 * show - 3.2 * fall - 5.31 * drop,
-        z + cos(cam.yaw) * d,
-      )
-      c.lookAt(x, 2.56 + 3.65 * show + 1.89 * fall + 2.56 * drop - 0.69 * near, z)
-      c.position.lerp(pos, 1 - weight)
-      c.quaternion.slerp(rot, 1 - weight)
-      c.fov = lerp(c.fov, (small ? 82 : 63) + 3 * drop - 4 * show, weight)
+      function shot(x, h, z, tx, ty, tz, lens) {
+        cut(
+          C * x + S * z,
+          h,
+          C * z - S * x,
+          C * tx + S * tz,
+          ty,
+          C * tz - S * tx,
+          lens + (small ? 12 : 0),
+        )
+      }
+      const weight = smooth(0, 0.32, t) * (1 - smooth(16.57, 17.87, t))
+      const finale = f.curtainCall && !still
+      if ((t >= handoff || still) && !finale) {
+        // Handoff is complete before Liora can move. Keep the player's yaw
+        // and hold it through the rewind, including lock-on and the detonation.
+        const follow = small ? 0.72 : 0.39
+        const x = g.x * follow,
+          z = g.z * follow
+        const distance = small ? 14.6 : 16.6
+        const near = smooth(6, 13, g.x * sin(cam.yaw) + g.z * cos(cam.yaw))
+        const d = distance + near * 3.8
+        const high = 13.77 + near * 1.44
+        cut(x + d * sin(cam.yaw), high, z + d * cos(cam.yaw), x, 1.83 - near * 0.83, z, small ? 76 : 58)
+      } else if (finale) {
+        // Only when the player has released the movement and attack controls.
+        const u = smooth(16.02, 17.57, t)
+        shot(
+          -0.83 + 0.63 * u,
+          y + 2.26 - u * 0.89,
+          4.24 - 1.84 * u,
+          0,
+          y + 0.96 + 0.34 * u,
+          0,
+          36 - 3 * u,
+        )
+      } else if (t < 1.41) {
+        const k = smooth(0.17, 1.28, t)
+        shot(-0.68 + 0.56 * k, 1.32 + 0.14 * k, 3.04 - 1.08 * k, -0.09, 1.09 + 0.24 * k, 0.11, 40 - 7 * k)
+      } else if (t < 2.41) {
+        const k = smooth(1.41, 2.5, t)
+        shot(1.62 + 0.45 * k, 1.37 - 0.65 * k, 3.48 + 1.84 * k, 0, 1.1 + 0.25 * k, 0, 38 + 5 * k)
+      } else if (t < 3.57) {
+        const k = smooth(2.46, 3.58, t)
+        const x = at.x * C - at.z * S,
+          z = at.x * S + at.z * C
+        shot(-1.08 + 1.73 * k, y + 0.61 + 0.93 * k, 3.36 - 0.67 * k, 0.65 * x, y + 1.08, z, 43)
+      } else if (t < 4.72) {
+        const k = smooth(3.5, 4.72, t)
+        shot(-0.17 + 0.19 * k, y + 0.9, 2.79 + 5.42 * k, 0, y + 1, 0, 38 + 4 * k)
+      } else if (t < 6.21) {
+        const k = smooth(4.72, 6.24, t)
+        shot(0.01, y - 0.26, 9.66 + 1.75 * k, 0, y + 3.16 + 0.62 * k, 0, 46)
+      } else if (t < 6.96) {
+        const k = smooth(6.22, 6.96, t)
+        shot(
+          0.7 - 0.97 * k,
+          y + 2.48 - 1.2 * k,
+          4.31,
+          -0.35 + 0.21 * k,
+          y + 0.72 + 0.45 * k,
+          0.72 * k,
+          43 - 6 * k,
+        )
+      } else if (t < 8.03) {
+        const k = smooth(6.94, 7.87, t)
+        // Aim at the two distal joints, never a static offset from the face.
+        boss.bones.RightHandThumb4.getWorldPosition(pinch)
+        boss.bones.RightHandIndex4.getWorldPosition(knuckle)
+        pinch.lerp(knuckle, 0.5)
+        const x = pinch.x * C - pinch.z * S,
+          z = pinch.x * S + pinch.z * C
+        shot(
+          x - 0.67 + 0.34 * k,
+          pinch.y + 0.145 - 0.11 * k,
+          z + 0.84 - 0.485 * k,
+          x * 0.98,
+          pinch.y + 0.043 - 0.026 * k,
+          z - 0.021,
+          33 - 6 * k,
+        )
+      } else {
+        const k = smooth(8.07, handoff, t)
+        shot(0, 1.71 + 1.37 * k, 32.6 - 4.9 * k, 0, 2.83 + 0.79 * k, 0, 46 + 4 * k)
+      }
+      const blend = finale ? 1 - smooth(17.57, 17.94, t) : weight
+      c.position.lerp(pos, 1 - blend)
+      c.quaternion.slerp(rot, 1 - blend)
+      c.fov = lerp(orig, c.fov, blend)
     } else if (a?.id === 'dirge') {
       const t = a.t
       const weight = smooth(0, 0.69, t) * (1 - smooth(16.91, a.length, t))

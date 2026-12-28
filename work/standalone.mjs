@@ -50,6 +50,7 @@ let current = [],
 // stay byte-identical when the last style is rebuilt.
 const twinFile = (path) => /^\.\/(assets\/kasane[.-]|sfx\/ks_)/.test(path)
 const packOrder = (path) =>
+  path.startsWith('./sfx/v_orb_') ? 13 :
   (path === './assets/ice-polar.glb' || polarClips.some((k) => path === './sfx/iq_' + k + '.wav')) ? 12 :
   /^\.\/sfx\/v_(updraft|sparks|firmament|awaken|split|streak|meteor|quarry|collapse|rubble|embers|landslide|breakair|sear)\./.test(path) ? 11 :
   /^\.\/(assets\/icequeen\.|sfx\/iq_)/.test(path) ? 10 :

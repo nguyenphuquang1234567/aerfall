@@ -1,3 +1,4 @@
+import { nightSky, obsidian } from './nightSky'
 import { rooftops } from './rooftops'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -18,8 +19,10 @@ float cloud(vec2 p){
  }
  return v;
 }
+${nightSky}
 vec3 heavens(vec3 ray){
  vec3 rd=normalize(ray+vec3(.00001));
+ if(midnight.y>=1.)return firmament(rd,vec3(0.));
  float h=max(.0,rd.y);
  vec3 sky=mix(vec3(.91,.299,.29),vec3(.236,.076,.32),smoothstep(.0,.26,h));
  sky=mix(sky,vec3(.017,.009,.082),smoothstep(.15,.61,h));
@@ -58,7 +61,8 @@ vec3 heavens(vec3 ray){
    dusk=mix(dusk,vec3(.032,.035,.14)+.19*bands*vec3(.53,.28,.78),smoothstep(.05,.51,rd.y));
    sky=mix(sky,dusk*(1.-.72*totality),twilight);
  }
- return mix(sky,vec3(.06,.013,.11),smoothstep(.0,.4,-rd.y));
+ sky=mix(sky,vec3(.06,.013,.11),smoothstep(.0,.4,-rd.y));
+ return midnight.y>.0?firmament(rd,sky):sky;
 }`
 const vert = `varying vec3 p,world;
  void main(){p=position;vec4 at=modelMatrix*vec4(position,1.);world=at.xyz;gl_Position=projectionMatrix*viewMatrix*at;}`
@@ -68,7 +72,7 @@ const pavement =
 uniform vec2 hero,boss;
 uniform sampler2D stone;
 uniform float altitude;
-uniform vec3 liturgy;
+
 varying vec3 p,world;
 ${marquetry}
 float occlusion(vec2 v,vec2 size){vec2 q=v/size;return exp(-dot(q,q));}
@@ -110,36 +114,7 @@ void main(){
  float gold=pattern;
  vec3 col=mix(stoneColor,vec3(.69,.359,.184)*(.41+.74*fleck),clamp(gold,0.,1.)*.82);
  col+=impact*.24*vec3(.69,.13,.32)*gold+magic*(.085+.35*gold+.04*fleck);
- if(liturgy.x>0.){
-   // A foreshortened pool of stained glass for each surviving window.
-   float a=1.570796-az-liturgy.y;
-   float theta=mod(a+.261799,.523599)-.261799;
-   float even=step(.0,cos(a*6.));
-   float t=liturgy.x;
-   float life=smoothstep(.12,1.34,t)*(1.-smoothstep(2.99,3.41,t)*even)*(1.-smoothstep(9.73,10.43,t));
-   float sc=sin(theta)*r;
-   float shard=abs(fract(.39*r-.69*abs(sc))-.5);
-   vec2 roseUV=vec2(sc,.56*(r-10.4));
-   float petals=abs(sin(4.*atan(roseUV.y,roseUV.x+.00001)));
-   float glass=smoothstep(7.,10.8,r)*exp(-.44*sc*sc);
-   float lit=glass*(.31+shard+.44*petals)*(.34+fleck);
-   vec3 stain=mix(vec3(.19,.032,.61),vec3(.92,.012,.121),smoothstep(.16,.88,petals));
-   col+=stain*lit*life;
-   float ruin=smoothstep(10.32,10.52,t)*(1.-smoothstep(10.86,11.89,t))*smoothstep(6.31,6.49,r);
-   float bell=smoothstep(11.61,12.03,t)*(1.-smoothstep(12.81,13.9,t))*(1.-smoothstep(6.72,7.13,r));
-   // The fallen rose casts its negative into a pool of lacquer beneath
-   // the mask. Broken radial panes erode back to the existing floor.
-   float ink=texture2D(mist,x*.119+grain.xy*.061).r;
-   float channel=abs(sin(6.*az+1.31*ink));
-   float rose=abs(r-3.8-1.47*sin(9.*az+ink));
-   float stainLine=stroke(rose,.046)+stroke(channel,.049);
-   float shadow=max(ruin,bell);
-   float glow=exp(-9.*abs(t-12.061))+exp(-8.*abs(t-10.54));
-   col=mix(col,vec3(.009,.001,.019)+vec3(.065,.003,.043)*ink,shadow*.96);
-   col+=shadow*(stainLine*.46+gold*.37+ink*.27+.63*glow)*vec3(.53,.006,.06)*liturgy.z;
-   col+=bell*.19*vec3(.43,.13,.27)*smoothstep(.42,.59,ink)*channel;
-
- }
+ ${obsidian}
  col*=1.-.72*occlusion(x-hero,vec2(.57,.41));
  col*=1.-.79*occlusion(x-boss,vec2(.51,.36))*(1.-.33*min(2.,altitude));
  gl_FragColor=vec4(col,1.);
@@ -432,7 +407,7 @@ export function court(scene, assets) {
     magic: { value: new T.Color(0) },
     dark: { value: 0 },
     totality: { value: 0 },
-    liturgy: { value: new T.Vector3() },
+    midnight: { value: new T.Vector3() },
     altitude: { value: 0 },
     hero: { value: new T.Vector2() },
     boss: { value: new T.Vector2() },
@@ -487,15 +462,15 @@ export function court(scene, assets) {
     u.impact.value = impact
     const eye = f.cast?.id === 'witness'
     const dirge = f.cast?.id === 'dirge'
-    const vespers = f.cast?.id === 'vespers'
+    const orrery = f.cast?.id === 'orrery'
     const seam = f.cast?.id === 'seam'
-    u.liturgy.value.set(vespers ? f.cast.t : 0, vespers ? f.cast.yaw : 0, reduced ? 0.48 : 1)
-    // Obscure the second sun and let the windows fall into silhouette.
+    const age = orrery ? f.cast.t : 0
+    const night = smooth(0.49, 1.16, age) * (1 - smooth(17.28, 18.1, age))
+    u.midnight.value.set(age, night, orrery ? f.cast.yaw : 0)
+    bays.visible = skyline.visible = glow.visible = debris.visible = night < 0.995
     const d = eye ? f.cast.t - f.cast.beats[0] : -1
-    const occlusion = vespers
-      ? smooth(0, 1.23, f.cast.t) *
-        (1 - smooth(13.08, 14.13, f.cast.t)) *
-        (0.74 + 0.23 * smooth(8.7, 10.31, f.cast.t))
+    const occlusion = orrery
+      ? night
       : seam
         ? 0.79 * smooth(0.07, 0.94, f.cast.t) * (1 - smooth(2.27, 2.96, f.cast.t))
         : smooth(reduced ? -0.48 : -0.22, -0.061, d) * (1 - smooth(0.31, 1.33, d))
@@ -513,13 +488,17 @@ export function court(scene, assets) {
     u.twilight.value = dirge ? smooth(0.08, 1.12, f.cast.t) * (1 - smooth(16.89, 18.36, f.cast.t)) : 0
     // Raise the dais out of the arcade. The arena plane and its marks
     // remain in palace coordinates through the entire camera move.
-    const lift = dirge ? smooth(0.22, 2.24, f.cast.t) * (1 - smooth(16.75, 18.44, f.cast.t)) : 0
+    const lift = orrery
+      ? night
+      : dirge
+        ? smooth(0.22, 2.24, f.cast.t) * (1 - smooth(16.75, 18.44, f.cast.t))
+        : 0
     bays.position.y = -19.8 * lift
     skyline.position.y = -24 * lift
     u.totality.value = eclipse
     architecture.color.setRGB(1 - 0.84 * eclipse, 1 - 0.83 * eclipse, 1 - 0.68 * eclipse)
     u.magic.value
-      .setHex(dirge ? 0x9330ff : eye ? 0xff4a05 : vespers ? 0xe42963 : 0x4825cc)
+      .setHex(dirge ? 0x9330ff : eye ? 0xff4a05 : orrery ? 0xb69aff : 0x4825cc)
       .multiplyScalar(dark * (impact + 0.19))
     u.altitude.value = alt
     scene.fog.color.setRGB(
@@ -530,6 +509,7 @@ export function court(scene, assets) {
     scene.fog.color.r += u.magic.value.r * 0.21
     scene.fog.color.b += u.magic.value.b * 0.14
     scene.fog.color.multiplyScalar(1 - 0.94 * eclipse)
+    if (!debris.visible) return
     for (const o of clouds) {
       const b = o === debris
       for (let i = 0; i < o.count; i++) {

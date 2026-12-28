@@ -2,14 +2,14 @@ import * as T from 'three'
 import { mesh } from '../mesh'
 import { brush, markDistance } from './filigree'
 import { seamInk } from './seamInk'
-import { locks } from './duel'
+import { locks, handoff } from './duel'
 import { smooth } from '../combat'
 // Distances use the palace axes in duel.signed. No rescaling of a mark at
 // the edge of the court. Only the visible piece is clipped by the floor.
 const ink = `
 ${brush}
 uniform vec3 hue;
-uniform float quiet,totality,vespers,imprint,flame;
+uniform float quiet,totality,orrery,imprint,flame;
 uniform float cutIndex,mirrorLine;
 uniform vec4 direction[9],box[9];
 uniform int count;
@@ -52,6 +52,42 @@ void main(){
  vec2 delta=x-mark.xy;
  vec2 local=vec2(dot(delta,vec2(mark.z,-mark.w)),dot(delta,mark.wz));
  // Inversion changes which side burns. Keep the actual hit boundary free of noise.
+ if(orrery>.5){
+   // Both faces remain legible before impact. The intersection uses
+   // distMark(kind 6), the two red lobes use the union of the final discs.
+   vec2 q=x-direction[0].xy;
+   vec2 along=vec2(direction[0].z,-direction[0].w);
+   vec2 apart=along*box[0].y;
+   if(inverseMark<.5){
+     apart=.5*(direction[1].xy-direction[0].xy);
+     q-=apart;
+   }
+   float w=box[0].x;
+   float r1=length(q-apart)-w,r2=length(q+apart)-w;
+   float edge=min(abs(r1),abs(r2)),rings=border(edge,.033);
+   float presage=exp(-6.*edge);
+   float limb=smoothstep(-.065,.065,-min(r1,r2));
+   float overlap=(1.-inside)*inverseMark;
+   float angle=atan(q.y,q.x+.00001);
+   float hand=abs(fract(angle*11.459+.5)-.5);
+   float tooth=border(edge-.18,.066)*border(hand,.047);
+   float lock=exp(-5.*abs(edge-w*(1.-progress)));
+   vec2 dust=ink(x*.186,age*.21);
+   vec3 ruby=vec3(1.42,.052,.143),silver=vec3(.39,1.65,1.94);
+   vec3 backing=vec3(.052,.003,.035)+ruby*(.037+.037*dust.x);
+   vec3 gloom=mix(vec3(.09,.011,.098),vec3(.38,.014,.054),.4+.48*dust.x);
+   vec3 color=mix(backing,gloom,limb);
+   color+=ruby*(.16*lock+.16*presage+.26*hit+.07*progress);
+   color=mix(color,vec3(.013,.223,.34)+silver*(.1+.22*dust.x+.28*presage+.16*lock),overlap);
+   color+=mix(ruby,silver,overlap)*(.59*rings+.41*tooth);
+   color+=vec3(1.69,.98,.43)*border(edge,.015);
+   color+=mix(vec3(2.1,.31,.07),silver,inverseMark)*border(d,.07);
+   color+=vec3(.64,.36,1.06)*burst*inside;
+   float v=mix(.26,.74,limb)*inside+.91*overlap;
+   float amount=max(v,max(trim,rings))*(1.-.93*smoothstep(.028,.22,age));
+   gl_FragColor=vec4(color*(1.-.41*hold),opacity*min(1.,amount));
+   return;
+ }
  if(flame>.5){
    // The same distance to the nearest capsule drives both phases.
    float silver=inverseMark;
@@ -113,37 +149,6 @@ void main(){
    col+=trim*vec3(1.62,.15,.038);
    alpha=max(alpha,.82*inside);
  }
- if(vespers>.5){
-   // Leaded lancets in the floor converge on the actual collision boundary.
-   float along=box[0].z==0.?local.y:atan(local.y,local.x+.0001)*3.81972;
-   float lead=abs(fract(along*.5+.5)-.5);
-   float leaf=border(lead-.43*sqrt(clamp(1.-abs(d-.57)*2.,0.,1.)),.013);
-   float arc=border(d-.57,.017)*smoothstep(.33,.43,lead);
-   float moving=border(d-(1.-progress)*1.82,.034);
-   vec3 scarlet=mix(vec3(.079,.001,.029),vec3(.79,.008,.049),heat+.19*hurry);
-   float strikeFade=smoothstep(-.025,.067,age);
-   float compress=1.-.74*smoothstep(-.122,-.076,age)*(1.-strikeFade);
-   scarlet*=compress;
-   scarlet+=vec3(.63,.012,.053)*hit+vec3(.48,.066,.082)*moving;
-   col=scarlet+vec3(.77,.29,.087)*(leaf+arc)*step(.07,d)*step(d,1.07)
-      +trim*vec3(2.87,1.17,.58)*(1.+hit);
-   alpha=max(trim,inside*(.69+.24*progress+.06*hit));
-   alpha*=1.-.85*strikeFade;
-   if(box[0].z==3.){
-     float stone=smoothstep(-.018,.039,age);
-     float bearing=atan(local.y,local.x+.0001);
-     float ribs=pow(abs(cos(bearing*4.)),9.);
-     vec2 soot=ink(.31*local,age);
-     float press=stone*inside;
-     vec3 scar=vec3(.007,.001,.019)+vec3(.26,.004,.043)*ribs*(.18+.9*soot.y);
-     col=mix(col,scar,stone);
-     alpha=max(alpha,press*(.84+.16*soot.x));
-   }
-   if(box[0].z==4.){
-     float dusk=smoothstep(-.03,.086,age);
-     alpha*=1.-.93*dusk;
-   }
- }
  // At totality the floor turns into a single polished reflection.
  // Keep its three cuts exact and leave the cyan refuge untouched.
  if(totality>.5 && age>-.12){
@@ -172,7 +177,7 @@ void main(){
 export const hues = {
   dirge: 0xa14aff,
   trace: 0x75e6ff,
-  vespers: 0xff2455,
+  orrery: 0xb290ff,
   hex: 0xa456ff,
   flockfall: 0x20e8dd,
   seam: 0xff3846,
@@ -184,7 +189,7 @@ export function marks(scene, shared) {
   const batch = Array.from({ length: 2 }, () => {
     const u = {
       flame: { value: 0 },
-      vespers: { value: 0 },
+      orrery: { value: 0 },
       cutIndex: { value: 0 },
       mirrorLine: { value: 0 },
       imprint: { value: 0 },
@@ -220,10 +225,10 @@ export function marks(scene, shared) {
     for (let i = 0; i < a.beats.length; i++) {
       const list = a.marks[i],
         start =
-          a.id === 'vespers'
+          a.id === 'orrery'
             ? i
               ? a.beats[i - 1] + 0.04
-              : 0.89
+              : handoff
             : a.id === 'dirge'
               ? locks[i]
               : i
@@ -238,7 +243,7 @@ export function marks(scene, shared) {
         age = a.t - a.beats[i]
       const bank = a.id === 'seam' && !i && a.bank
       const life =
-        a.id === 'vespers'
+        a.id === 'orrery'
           ? 0.36
           : a.id === 'dirge'
             ? i === 7
@@ -274,7 +279,7 @@ export function marks(scene, shared) {
       u.ultimate.value = +!!a.ultimate
       u.inverseMark.value = +!!a.invert[i]
       u.flame.value = +(a.id === 'dirge')
-      u.vespers.value = +(a.id === 'vespers')
+      u.orrery.value = +(a.id === 'orrery')
       u.imprint.value = +(a.id === 'trace')
       u.totality.value = +(a.id === 'witness')
       u.teeth.value = +(a.id === 'maw')

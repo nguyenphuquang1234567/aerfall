@@ -288,7 +288,7 @@ export function phantoms(effects, pipe, small) {
       brushStroke.start()
       uniforms.activeShelters.value = 0
       const a = f.cast
-      if (a?.ultimate && a.id !== 'vespers' && a.id !== 'dirge') {
+      if (a?.ultimate && a.id !== 'orrery' && a.id !== 'dirge') {
         let i = 0
         while (i < a.beats.length - 1 && a.t > a.beats[i] + 0.79) i++
         const list = a.marks[i]

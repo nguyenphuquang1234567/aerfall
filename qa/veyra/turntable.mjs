@@ -1,6 +1,8 @@
+import { dodge } from './dodge.js'
 import { chromium } from 'playwright'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
+const orrery = process.argv.includes('--orrery')
 const b = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal'] })
 const out = spawn(
   'ffmpeg',
@@ -11,7 +13,7 @@ const out = spawn(
     '-f',
     'image2pipe',
     '-framerate',
-    '30',
+    orrery ? '60' : '30',
     '-i',
     '-',
     '-threads',
@@ -27,7 +29,7 @@ const out = spawn(
     'yuv420p',
     '-movflags',
     '+faststart',
-    'Veyra-Motion.mp4',
+    orrery ? 'Veyra-Midnight-Orrery-Motion.mp4' : 'Veyra-Motion.mp4',
   ],
   { stdio: ['pipe', 'inherit', 'inherit'] },
 )
@@ -35,9 +37,11 @@ const done = once(out, 'exit')
 try {
   const page = await b.newPage({ viewport: { width: 960, height: 540 } })
   page.on('pageerror', (e) => console.error(e))
-  await page.goto('http://127.0.0.1:5177/?mode=veyra')
+  const url = process.env.VEYRA_URL || 'http://127.0.0.1:5177/?mode=veyra'
+  await page.goto(url + (orrery ? '&difficulty=hard' : ''))
   await page.waitForFunction(() => window.qa && !document.querySelector('#load'))
-  await page.evaluate(async () => {
+  if (orrery) await page.evaluate('window.dodge=' + dodge.toString())
+  await page.evaluate(async (isolate) => {
     const T = await import('/node_modules/three/build/three.module.js')
     qa.freeze()
     const boss = qa.scene.getObjectByName('Veyra')
@@ -52,7 +56,18 @@ try {
     bg.addColorStop(0, '#191129')
     bg.addColorStop(0.6, '#675277')
     bg.addColorStop(1, '#24172e')
-    boss.traverse((o) => o.layers.enable(12))
+    boss.traverse((o) => {
+      if (!isolate) return o.layers.enable(12)
+      if (!o.isSkinnedMesh) return
+      o.layers.enable(12)
+      // A neutral turntable should preserve the albedo even at full eclipse.
+      const shade = o.material.onBeforeCompile
+      o.material.onBeforeCompile = (shader, renderer) => {
+        shade(shader, renderer)
+        shader.uniforms.moonlight = { value: 0 }
+        shader.uniforms.castLight = { value: new T.Color(0) }
+      }
+    })
     camera.layers.set(12)
     for (const o of qa.scene.children) if (o.isLight) o.layers.enable(12)
     qa.scene.background = null
@@ -75,6 +90,14 @@ try {
       else if (id === 'defeat') f.end(g, true)
       else if (id === 'broken') f.open = 2.75
       else if (id !== 'intro' && id !== 'idle' && id !== 'turn') f.conduct(g, id)
+      if (id === 'orrery') {
+        qa.input.read = () => {
+          if (f.cast?.id !== id) return [0, 0]
+          const [x, z] = window.dodge(f)
+          const d = Math.hypot(x, z)
+          return d > 0.17 ? [x / d, z / d] : [0, 0]
+        }
+      }
       if (cut) {
         f.phase = 3
         cutAt = f.cast.length * (id === 'hex' ? 0.36 : 0.15)
@@ -97,7 +120,8 @@ try {
     }
     window.render = (label, k) => {
       view.setScissorTest(true)
-      for (const frame of cutAt ? [k - 1] : [2 * k - 2, 2 * k - 1]) {
+      const orbit = qa.g.field.cast?.id === 'orrery'
+      for (const frame of cutAt || orbit ? [k - 1] : [2 * k - 2, 2 * k - 1]) {
         if (cutAt && qa.g.field.cast?.t >= cutAt) qa.g.damage(qa.g.hp)
         if (label === 'Pivot') {
           qa.g.x = 3 * Math.sin(frame / 29)
@@ -109,9 +133,10 @@ try {
       ctx.fillRect(0, 0, 1536, 824)
       for (let j = 0; j < 3; j++) {
         const angle = [0, 1.47, Math.PI][j] + (label === 'Pivot' ? 0 : boss.rotation.y)
-        const h = boss.position.y
-        camera.position.set(3.71 * Math.sin(angle), 1.24 + h, 3.71 * Math.cos(angle))
-        camera.lookAt(0, 1.03 + h, 0)
+        const { x, y: h, z } = boss.position
+        const distance = qa.g.field.cast?.id === 'orrery' ? 4.22 : 3.71
+        camera.position.set(x + distance * Math.sin(angle), 1.24 + h, z + distance * Math.cos(angle))
+        camera.lookAt(x, 1.03 + h, z)
         view.setViewport(512 * j, 0, 512, 740)
         view.setScissor(512 * j, 0, 512, 740)
         view.render(qa.scene, camera)
@@ -133,28 +158,30 @@ try {
       ctx.textAlign = 'right'
       ctx.font = '20px monospace'
       ctx.fillStyle = '#efb694'
-      ctx.fillText((k / 30).toFixed(2) + ' s', 1500, 796)
+      ctx.fillText((k / (orbit ? 60 : 30)).toFixed(2) + ' s', 1500, 796)
       return canvas.toDataURL('image/jpeg', 0.947).split(',')[1]
     }
-  })
-  for (const id of [
-    'idle',
-    'intro',
-    'turn',
-    'jump',
-    'hex',
-    'flockfall',
-    'seam',
-    'maw',
-    'vesperal',
-    'witness',
-    'broken',
-    'defeat',
-    'hex-cut',
-    'witness-cut',
-  ]) {
+  }, orrery)
+  for (const id of orrery
+    ? ['orrery']
+    : [
+        'idle',
+        'intro',
+        'turn',
+        'jump',
+        'hex',
+        'flockfall',
+        'seam',
+        'maw',
+        'vesperal',
+        'witness',
+        'broken',
+        'defeat',
+        'hex-cut',
+        'witness-cut',
+      ]) {
     const [name, duration] = await page.evaluate((id) => clip(id), id)
-    for (let k = 1; k <= duration * 30; k++) {
+    for (let k = 1; k <= duration * (orrery ? 60 : 30); k++) {
       const bytes = await page.evaluate(([n, k]) => render(n, k), [name, k])
       if (!out.stdin.write(Buffer.from(bytes, 'base64'))) await once(out.stdin, 'drain')
     }

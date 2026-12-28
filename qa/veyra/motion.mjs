@@ -72,7 +72,7 @@ try {
       const clips = seam
         ? ['seam']
         : hard
-          ? ['trace', 'vespers', 'dirge']
+          ? ['trace', 'orrery', 'dirge']
           : [
               'idle',
               'intro',
@@ -94,9 +94,9 @@ try {
         for (const id of seam
           ? ['seam']
           : hard
-            ? ['trace', 'dirge']
+            ? ['trace', 'orrery', 'dirge']
             : ['hex', 'flockfall', 'seam', 'maw', 'witness'])
-          for (const result of ['witness', 'dirge'].includes(id) ? ['won'] : ['won', 'broken'])
+          for (const result of ['witness', 'orrery', 'dirge'].includes(id) ? ['won'] : ['won', 'broken'])
             for (const fraction of [0.15, 0.36, 0.55, 0.69, 0.86]) cuts.push({ id, result, fraction })
       for (const { id, result, fraction } of interrupts ? cuts : clips.map((id) => ({ id }))) {
         state.reset()
@@ -115,7 +115,7 @@ try {
         else if (id === 'defeat') f.end(g, true)
         else if (!['intro', 'turn', 'idle'].includes(id)) f.conduct(g, id)
         qa.input.read = () => {
-          if (f.cast?.id !== 'dirge') return [0, 0]
+          if (!['dirge', 'orrery'].includes(f.cast?.id)) return [0, 0]
           const [x, z] = window.dodge(f),
             d = Math.hypot(x, z)
           return d > 0.17 ? [x / d, z / d] : [0, 0]
@@ -153,7 +153,11 @@ try {
               swing[i].max = Math.max(swing[i].max, bone.rotation.z)
             }
             if (
-              (result ? k >= 24 : id !== 'dirge' || f.cast?.t > 17.9) &&
+              (result
+                ? k >= 24
+                : id === 'orrery'
+                  ? f.cast?.t > 17.5
+                  : id !== 'dirge' || f.cast?.t > 17.9) &&
               bone.quaternion.angleTo(rest) > 1e-5
             )
               throw Error('Drape did not settle on ' + label + ' at ' + k + ' ' + bone.name)

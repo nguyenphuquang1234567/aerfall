@@ -38,7 +38,7 @@ const run = async (touch, raw) => {
     (process.env.VEYRA_URL || 'http://127.0.0.1:5177/?mode=veyra') + (hard ? '&difficulty=hard' : ''),
   )
   await page.waitForFunction(() => window.qa && !document.querySelector('#load'))
-  if (dirge) await page.evaluate('window.dodge=' + dodge.toString())
+  if (hard) await page.evaluate('window.dodge=' + dodge.toString())
   const result = await page.evaluate(
     async ({ raw, touch, eclipse, hard, seam, trio, dirge }) => {
       const { state, pipe, cam, effects } = qa
@@ -64,7 +64,7 @@ const run = async (touch, raw) => {
       const idle = { ...pipe.stats }
       if (cam.reduced !== touch || matchMedia('(pointer:coarse)').matches !== touch)
         throw Error('viewport flags')
-      const church = effects.getObjectByName('Vespers of Ruin')
+      const engine = effects.getObjectByName('Midnight Orrery')
       const marks = qa.scene.getObjectsByProperty('name', 'MirrorCourt.Mark')
       const active = (m) => m.visible && m.material.uniforms.cutIndex.value > 0
       const court = qa.scene.getObjectByName('Mirror Court')
@@ -92,16 +92,18 @@ const run = async (touch, raw) => {
         furthestFlame = 0
       const city = qa.scene.getObjectByName('Dark Flame · rooftops')
       const struck = new Set()
-      let contacts = 0
+      let contacts = 0,
+        anchorSamples = 0,
+        anchorDistance = 0
       const maxBatches = {}
       const ids = dirge
         ? ['dirge']
         : trio
-          ? ['seam', 'vespers', 'witness']
+          ? ['seam', 'orrery', 'witness']
           : seam
             ? ['seam']
             : hard
-              ? ['trace', 'vespers']
+              ? ['trace', 'orrery']
               : eclipse
                 ? ['witness']
                 : ['hex', 'flockfall', 'seam', 'maw', 'vesperal', 'witness']
@@ -118,9 +120,9 @@ const run = async (touch, raw) => {
         f.resolve(g)
         if (touch) cam.orbit(-69, 0)
         await next()
-        if (dirge) {
+        if (dirge || (id === 'orrery' && !touch)) {
           qa.input.read = () => {
-            if (f.cast?.id !== 'dirge') return [0, 0]
+            if (f.cast?.id !== id) return [0, 0]
             const [x, z] = window.dodge(f),
               d = Math.hypot(x, z)
             return d > 0.17 ? [x / d, z / d] : [0, 0]
@@ -143,8 +145,8 @@ const run = async (touch, raw) => {
                 ? id === 'trace'
                   ? [0.64, 1.67, 2.6, 2.95]
                   : [
-                      0.74, 1.41, 2.7, 3.21, 3.36, 4.68, 5.03, 6.74, 7.93, 8.53, 9.42, 10.2, 10.43, 10.62,
-                      10.96, 11.47, 12.04, 12.2, 12.81, 13.29,
+                      0.82, 1.53, 2.63, 3.31, 3.74, 4.42, 5.19, 5.84, 6.49, 7.42, 7.87, 8.29, 9.4, 10.11,
+                      11.22, 12.36, 13.14, 14.37, 14.98, 15.5, 15.65, 16.32, 17.45, 17.81,
                     ]
                 : eclipse
                   ? [-0.26, -0.062, 0.026, 0.09, 0.248, 0.41, 0.753, 1.21].map((d) => d + first)
@@ -166,7 +168,7 @@ const run = async (touch, raw) => {
             g.z = p.z - p.s * r - f.oz
           }
           if (dirge && f.cast === a) {
-            if (!storm.visible || !city.visible || church.visible) throw Error('unexpected scenery')
+            if (!storm.visible || !city.visible || engine.visible) throw Error('unexpected scenery')
             if (a.t > 1.9 && a.t < 6.86) {
               // Reject wrist-bound glows. Measure from the centre of each
               // animated palm and ignore the tiny airborne sparks.
@@ -254,39 +256,39 @@ const run = async (touch, raw) => {
             g.x = 4 * Math.sin(2.52 * a.t)
             g.z = 5.94 - 3.37 * a.t
           }
-          if (id === 'vespers' && f.cast === a) {
-            if (!church.visible || storm.visible) throw Error('summon visibility')
-            const glass = church.getObjectByName('The broken choir')
-            const choir = church.getObjectByName('Choir of the lost')
-            const saint = church.getObjectByName('Saint of Silence')
-            const glassAge = a.t - a.beats[0]
-            const ruinAge = a.t - a.beats[4]
-            const bellAge = a.t - a.beats[5]
-            if (
-              glassAge > 0 &&
-              glassAge < 0.24 &&
-              (!glass.visible || glass.rotation.y !== a.yaw || glass.count !== a.marks[0].length)
-            )
-              throw Error('glass lanes out of step')
-            if (ruinAge > 0.06 && ruinAge < 1.27 && (!choir.visible || choir.count !== 8))
-              throw Error('missing choir on the collapse')
-            if (bellAge > 0.1 && bellAge < 1.24 && (!saint.visible || choir.visible))
-              throw Error('bell release out of step')
-            if (bellAge > 1.62 && (glass.visible || choir.visible || saint.visible))
-              throw Error('lingering apparitions')
-            if (!touch) {
-              const theta = a.yaw + Math.PI / 6 + 0.82 * Math.max(0, Math.min(5.26, a.t - 3.18))
-              const r = a.fired === 4 ? 4.3 : a.fired === 5 ? 9.7 : 8
-              g.x = r * Math.sin(theta)
-              g.z = r * Math.cos(theta)
+          if (id === 'orrery' && f.cast === a) {
+            if (!engine.visible || storm.visible) throw Error('summon visibility')
+            const glass = engine.getObjectByName('Four broken meridians')
+            const sun = engine.getObjectByName('Dark Meridian')
+            const dials = engine.getObjectByName('Milled hour wheels')
+            for (const m of engine.children) {
+              if (!m.visible || !m.isInstancedMesh) continue
+              const capacity = m.instanceMatrix.count
+              if (!(m.count > 0 && m.count <= capacity)) throw Error('bad count on ' + m.name)
+              maxBatches[m.name] = Math.max(m.count, maxBatches[m.name] || 0)
+              if (['Afterlight', 'Obsidian wake'].includes(m.name) && m.count >= capacity)
+                throw Error('saturated ' + m.name)
             }
+            if (a.t > 4.27 && a.t < 4.53 && (!glass.visible || glass.count !== 4 || dials.count !== 5))
+              throw Error('missing crystal banks or gears')
+            if (a.t > 7.3 && a.t < 7.87) {
+              const root = qa.scene.getObjectByName('Veyra')
+              root.getObjectByName('RightHandIndex4').getWorldPosition(from)
+              root.getObjectByName('RightHandThumb4').getWorldPosition(to)
+              from.lerp(to, 0.5)
+              anchorSamples++
+              anchorDistance = Math.max(anchorDistance, sun.getWorldPosition(to).distanceTo(from))
+              if (!sun.visible || anchorDistance > 0.006) throw Error('lost finger anchor at ' + a.t)
+            }
+            if (a.t > 16.7 && (glass.visible || sun.visible || dials.visible))
+              throw Error('active mechanism after landing')
             for (let i = 0; i < a.beats.length; i++) {
               const d = a.t - a.beats[i]
               if (d < -0.59 || d > 0.04) continue
               const mark = marks.find(
                 (o) =>
                   o.visible &&
-                  o.material.uniforms.vespers.value &&
+                  o.material.uniforms.orrery.value &&
                   Math.abs(o.material.uniforms.age.value - d) < 0.0001,
               )
               const u = mark?.material.uniforms
@@ -301,20 +303,25 @@ const run = async (touch, raw) => {
                   m.z !== p.c ||
                   m.w !== p.s ||
                   s.x !== p.w ||
-                  s.y !== p.d
+                  s.y !== p.d ||
+                  s.z !== p.kind
                 )
                   throw Error('misaligned footprint')
-                if (i > 0 && i <= 3 && d > -0.16) {
-                  const shaft = church.getObjectByName('Pillar ' + (j + 1))
-                  if (
-                    !shaft.visible ||
-                    shaft.position.x !== p.x ||
-                    shaft.position.z !== p.z ||
-                    shaft.scale.x !== p.w
-                  )
-                    throw Error('misaligned shaft')
-                }
               })
+              if (d < 0 || struck.has(i)) continue
+              struck.add(i)
+              if (!glass.visible || glass.count < 2) throw Error('missing strike')
+              // The +X tip of each meridian is its physical point of contact.
+              for (let j = 0; j < 2; j++) {
+                const point = a.marks[i][j] || a.marks[i][0]
+                const delta = i === 5 ? 0 : point.d * (j ? 1 : -1)
+                const mat = glass.matrix.clone()
+                glass.getMatrixAt(glass.count - 2 + j, mat)
+                from.set(1, 0, 0).applyMatrix4(mat).applyMatrix4(glass.matrixWorld)
+                to.set(point.x + point.c * delta - f.ox, 0.034, point.z - point.s * delta - f.oz)
+                if (from.distanceTo(to) > 0.001) throw Error('missed moon shadow ' + i)
+                contacts++
+              }
             }
           }
           prev = a.t
@@ -373,7 +380,7 @@ const run = async (touch, raw) => {
             times.push(+a.t.toFixed(3))
             capture.shift()
           }
-          if (n > 1700) throw Error('stalled ' + id)
+          if (n > 3900) throw Error('stalled ' + id)
         }
         if (
           (seam || trio) &&
@@ -389,8 +396,12 @@ const run = async (touch, raw) => {
           if (!palmsTested) throw Error('missed hand charge')
           Object.assign(peak, { contacts, maxBatches, palmsTested, furthestFlame })
         }
-        if (id === 'vespers' && f.life !== (touch ? 18640 - 1.3 * (1320 + 3 * 1490 + 4520) : 18640))
-          throw Error('wrong outcome ' + f.life)
+        if (id === 'orrery') {
+          if (touch ? f.life >= 18640 || !f.life : f.life !== 18640)
+            throw Error('wrong outcome ' + f.life)
+          if (contacts !== 12 || !anchorSamples) throw Error('missed a contact or closeup')
+          Object.assign(peak, { anchorSamples, anchorDistance, contacts, maxBatches, life: f.life })
+        }
         list[id] = { frames: n, samples: times, maxStep: +gap.toFixed(4) }
         if (times.length !== expected || a.fired !== a.beats.length) throw Error('missed beat ' + id)
       }
@@ -405,9 +416,9 @@ const run = async (touch, raw) => {
         state.reset()
         const g = qa.g
         g.field.begin(g)
-        g.field.conduct(g, 'vespers')
+        g.field.conduct(g, 'orrery')
         while (g.field.cast.t < 1.31) await next()
-        if (!church.visible) throw Error('interruption setup')
+        if (!engine.visible) throw Error('interruption setup')
       }
       if (seam) {
         // Reset during the overlap of the spreading ink and the next warning.
@@ -423,7 +434,7 @@ const run = async (touch, raw) => {
       state.reset()
       await next()
       await next()
-      if (marks.some(active) || church.visible || storm.visible || city.visible)
+      if (marks.some(active) || engine.visible || storm.visible || city.visible)
         throw Error('stale spell after reset')
       if (layers.some((m) => m.visible && m.count) || pipe.stats.fx) throw Error('stale VFX on reset')
       return {
@@ -458,7 +469,12 @@ const run = async (touch, raw) => {
   console.log(key, result.stats)
   fs.writeFileSync(dir + key + '.json', JSON.stringify(result.stats, null, 2))
   await sharp({
-    create: { width: 1560, height: (frames.length / 4) * 220, channels: 3, background: '#140a1d' },
+    create: {
+      width: 1560,
+      height: Math.ceil(frames.length / 4) * 220,
+      channels: 3,
+      background: '#140a1d',
+    },
   })
     .composite(frames)
     .jpeg({ quality: 93 })

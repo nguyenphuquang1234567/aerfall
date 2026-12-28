@@ -64,7 +64,7 @@ renderer.shadowMap.type = T.PCFSoftShadowMap
 const scene = new T.Scene(),
   effects = new T.Scene(),
   camera = new T.PerspectiveCamera(43, innerWidth / innerHeight, 0.06, 180)
-const pipe = pipeline(renderer, scene, effects, camera, ice ? 4 : 0),
+const pipe = pipeline(renderer, scene, effects, camera, ice ? 4 : veil ? 2 : 0),
   cam = director(camera)
 const loader = new GLTFLoader(),
   texture = new T.TextureLoader(),
@@ -131,7 +131,7 @@ const world = ice ? iceLake(scene, assets, effects, pipe) : athy ? winterCourt(s
             : expedition
               ? makeLandscape(scene, assets, effects, pipe)
               : makeWorld(scene, assets)
-const castLayer = ice || athy || world.oneLastBow || rooftop ? new T.Group() : scene
+const castLayer = ice || athy || world.oneLastBow || rooftop || veil ? new T.Group() : scene
 if (castLayer !== scene) scene.add(castLayer)
 const hero = makeHero(
   assets.rig,
@@ -162,7 +162,7 @@ if (!expedition && !rift) {
 }
 const dye = paint(dummy, 1.14)
 const sightline = trainingSightline(dummy)
-const playerEffects = ice || athy || world.oneLastBow || rooftop ? new T.Group() : effects
+const playerEffects = ice || athy || world.oneLastBow || rooftop || veil ? new T.Group() : effects
 if (playerEffects !== effects) effects.add(playerEffects)
 const fx = makeFX(playerEffects, scene, hero, pipe, rift && matchMedia('(pointer: coarse)').matches)
 const hud = makeHUD()
@@ -247,7 +247,7 @@ function dispatch(event, data) {
       }
       if (data.a.id === 'lastBow' || data.a.id === 'alibi') return // these attacks supply their own transients
       pipe.impact(force, false, !ferry && !veil && data.a.id !== 'final')
-      if (!data.a.moth) sfx.thud(force * 0.65)
+      if (!data.a.moth && data.a.id !== 'orrery') sfx.thud(force * 0.65)
     }
   }
   if (expedition) {
@@ -401,6 +401,7 @@ function start(kit) {
                 ? new Expedition(dispatch, kit)
                 : Object.assign(new Combat(dispatch, kit), { immortal: true })
   if (ice && params.get('opening') === 'solstice') game.field.startWithSolstice = true
+  if (veil && params.get('opening') === 'orrery') game.field.startWithOrrery = true
   if (veil && params.get('opening') === 'dark-flame') game.field.startWithFlame = true
   if (athy && params.get('opening') === 'swan') game.field.startWithSwan = true
   if (world.oneLastBow && params.get('opening') === 'one-last-bow') game.field.startWithBow = true
@@ -502,9 +503,11 @@ const frame = (dt, draw = true) => {
   }
   if (castLayer !== scene) {
     const cutaway = g.field.cueing || (ice && g.field.curtainCall)
-    const showPlayer = ice || athy
-      ? g.field.state === 'lost' || (g.field.state === 'duel' && (!cutaway || cam.reduced))
-      : cam.reduced || !(g.field.cueing || g.field.curtainCall)
+    const showPlayer = veil
+      ? g.field.cast?.id !== 'orrery' || cam.reduced || !(cutaway || g.field.curtainCall)
+      : ice || athy
+        ? g.field.state === 'lost' || (g.field.state === 'duel' && (!cutaway || cam.reduced))
+        : cam.reduced || !(g.field.cueing || g.field.curtainCall)
     castLayer.visible = playerEffects.visible = showPlayer
   }
   dummy.visible = !cam.reverseAngle

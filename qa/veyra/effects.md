@@ -11,38 +11,37 @@ Floor attacks read the damage marks in court coordinates. Silver marks shelter d
 | Night Unfurled | Jointed raven pinions, midnight to indigo, opal barbs | Left and right wings lift independently, both fold for the centre refuge | 2.46, 3.96, 5.47 | Crests sweep the unsafe floor for 0.34 and shed feathers for 0.82 |
 | Eye of the Eclipse | A black lens with a vermilion pupil, a white bead of sunlight and three fluted glass fronts | Three mirror shadows lock. The lids compress into a single light cut at 5.15 | 5.24 | The corona expands by 5.46. The cut sweeps away by 5.73. The pupil goes dark by 5.98 and the last glint dies at 6.57. |
 
-## Vespers of Ruin
+## Midnight Orrery
 
-[Watch the 51% Hard gate with live game audio](../../Veyra-Vespers-of-Ruin.mp4). The recording starts at the gate and uses scripted movement at normal run speed. A dash moves Liora but does not cancel a hit inside a mark. No parry, healing or guard change is attached to this spell.
+[Practice at 51% HP on Hard](../../Aerfall-Veyra-Midnight-Orrery.html) · [Real-time gameplay](../../Aerfall-Veyra-Midnight-Orrery.mp4) · [1080p without the HUD](../../Aerfall-Veyra-Midnight-Orrery-Clean.mp4) · [Three angles without effects](../../Veyra-Midnight-Orrery-Motion.mp4) · [24 frames](Midnight-Orrery.jpg) · [Measurements](orrery.json)
 
-[Compare the old and new attacks at half speed](../../Veyra-Vespers-Compare.mp4). The comparison starts 2.55 seconds into the cast. The previous take is on the left. The new take is on the right.
+Stand in the silver intersection on each of the first five ticks. Your position on the first tick sets the direction of travel. A 32 cm dead zone on either side of the centre line ignores small stick movements and keeps the cast's default direction. The clock runs forward through three positions, then rewinds two steps. The return overlaps narrow from 3.56 m to 2.90 m across their short axis. At the sixth tick, leave both red discs. Run across the short way out. A dash can cover ground, but its invulnerability cannot absorb a missed beat.
 
-[Compare the old and new attacks at half speed](../../Veyra-Vespers-Compare.mp4). The comparison starts 2.55 seconds into the cast. The previous take is on the left. The new take is on the right.
-
-| Cast time | Action and cue | Damage on Hard |
+| Time from cast start | Action | Damage on Hard |
 | --- | --- | ---: |
-| 0–1.26 s | Twelve chapels rise. The first toll lights six opposing windows. | 0 |
-| 3.18 s | Six roses shatter. Three paths of garnet and amethyst glass rise from the floor. Stay in the gaps. | 1,716 |
-| 4.96, 6.70, 8.44 s | The newest octagon locks 0.94 s before each drop. Avoid all marked octagons. Each fluted spire buries eight prongs in its mark. Overlaps hit once per beat. | 1,937 each |
-| 9.84–10.52 s | The other six windows break. The vault buckles, the gables tip inwards and the rose frames strike the outer court at 10.52 s. Move within 6.4 m of centre. | 3,159 |
-| 10.52–11.98 s | Eight masked mourners rise through the stone and fold into the bell. Head out of the new red mark. | 0 |
-| 12.05 s | The bell falls and splits along twelve bronze seams. Move beyond 7.1 m before it lands. | 5,876 |
-| 12.05–14.16 s | The Saint of Silence emerges. The hood rises for 0.41 s. The wings unfold in three ranks by 0.61 s. The eyes close and the feathers turn to ash by 1.53 s after impact. | 0 |
+| 0–2.27 s | A finger snap at 0.91 s splits the ivory sky and tilts the fractured stone into view. | 0 |
+| 2.27–4.72 s | Veyra leaps, sweeps opposite diagonals and opens four crystal slits. Engraved brass wheels meet the tips. | 0 |
+| 4.72–8.48 s | Twin moons frame the negative sun. Veyra pushes off a gear, catches the sun between thumb and index finger and crushes it at 8.03 s. The camera pulls back over the island. | 0 |
+| 8.48–10.06 s | Controls resume with 1.58 s to choose a side in the first silver lens. | 1,898 at 10.06 s |
+| 11.23, 12.32 s | Follow the overlap twice. A mechanical clack leads each pair of strikes. | 2,054 and 2,249 |
+| 13.36, 14.36 s | The clock reverses. Retrace the two moves through narrower overlaps. | 2,366 and 2,574 |
+| 15.52 s | Both shadows burn at once. Six rifts open behind the final strike and dark glass erupts at the two centres. | 6,045 once |
+| 15.52–18.12 s | The wheels fall away, the fragments settle and Veyra lands. Moving or attacking skips the closing portrait. | 0 |
 
-The casting hand, court origin and locked marks anchor the ritual. Glass lanes use the attack yaw. The octagons and spires use the same centres, angles and widths. Stone goes from plum shadow to cut garnet and a narrow bronze highlight. The choir and the final apparition share an ivory mask, a black veil and carmine tears. Their faces turn toward the camera. The strike geometry stays fixed when the player orbits.
+World geometry includes instanced basalt columns, open teeth and spokes, folded orbital ribbons, fractured crystal banks, flying shards and a reflective court. Three depth-tested planes shade spherical limbs, plasma and tidal surfaces. Curved strips pass behind the sun. The small sun follows the midpoint of the two animated fingertips with a 4 mm lift. Strike tips use the same centres and angles as the CPU collision checks and the floor shader. Indigo glass and brass stay distinct from silver shelter and carmine danger.
 
-The revision uses the existing opaque depth pass, HDR colour target, selective bloom and impact distortion. Contact fades use scene depth. A sightline to Liora attenuates foreground pieces. Near-side walls cut away for the camera. Cloth follows the delayed path of each mask. Touch reduces mesh density on glass, stone, feathers, masks and ash. Reduced motion suppresses the camera dive, limits bell sway and dims impact flashes.
+The court uses the opaque depth texture, a separate effects depth buffer, half-float HDR where supported, bloom above 1.05 and the existing local impact distortion. Veyra uses 2× MSAA for both desktop passes. Touch skips MSAA and reduces rock, glass, orbit and spark density. Reduced motion keeps a wide view, dims glints and skips close-ups and optical pulses. It retains the opening hold and every warning. The draw limits are 45 additional calls on desktop and 20 on touch.
 
-Run `node qa/veyra/record.mjs --vespers` for the gate capture and `node qa/veyra/effects.mjs --hard desktop touch-raw desktop-raw touch` for motion with and without bloom. The latter checks mark alignment, apparition timing, damage and reset. Outputs stay under `work/record/veyra/`.
-
-| Chrome run with Stolen Steps and Vespers | Idle calls | Peak calls | Peak effects calls | Peak triangles | Effects after reset |
+| Chrome run with Stolen Steps and Midnight Orrery | Idle calls | Peak calls | Peak effects calls | Peak triangles | Effects after reset |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Desktop · bloom on | 18 | 31 | 10 | 469,750 | 0 |
-| Desktop · bloom off | 15 | 28 | 10 | 469,747 | 0 |
-| Emulated touch with reduced motion · bloom on | 18 | 31 | 10 | 363,778 | 0 |
-| Emulated touch with reduced motion · bloom off | 15 | 28 | 10 | 363,775 | 0 |
+| 1280 × 720 · bloom on | 18 | 29 | 12 | 263,216 | 0 |
+| 1280 × 720 · bloom off | 15 | 26 | 12 | 263,213 | 0 |
+| 844 × 390 emulated touch · reduced motion · bloom on | 18 | 29 | 12 | 255,332 | 0 |
+| 844 × 390 emulated touch · reduced motion · bloom off | 15 | 26 | 12 | 255,329 | 0 |
 
-The 1280 × 720 capture recorded 938 frames in 15.62 seconds with stereo game audio. The scripted Nightbloom run kept all 18,640 HP. Separate runs with movement, camera rotation and attacks covered all six active styles. Each reached all six beats and resumed the duel. Touch figures come from Chrome emulation.
+Each run checked both contacts at all six impacts and 34 fingertip samples. Automated Nightbloom movement in the unpaused recording kept 18,640 HP. Standing still at the touch test's starting position left 5,926 HP. The movement test runs both directions on 12 kits, three starting positions and three frame rates, with 150 ms reaction time after each cue. These are 216 simulated routes. Touch numbers come from Chrome emulation.
+
+With Vite on port 5177 or `VEYRA_URL` set to the Veyra route, run `node qa/veyra/effects.mjs --hard desktop touch-raw desktop-raw touch`. Run `sh qa/veyra/video.sh --orrery` for a real-time recording with audio. Then run `node qa/veyra/orrery-clean.mjs` to render the same inputs at a fixed 60 Hz with the recorded audio, and `node qa/veyra/turntable.mjs --orrery` to isolate the animation. After `npm run offline`, run `node qa/veyra/offline.mjs --orrery` to test the local practice link.
 
 ## Dark Flame · Hard, 34% HP
 
@@ -120,7 +119,7 @@ The court now has cut ruby and sapphire glass inset between brass lancets. Durin
 
 Stolen Steps follows nine connected capsules sampled every 170 ms in court coordinates. The collision test and floor material share the same semicircular caps and 1.86 unit radius. Silver barbs rise from the path at the release after a brief compression. Their spacing follows distance travelled, so standing still creates one cluster.
 
-The following benchmarks were captured before Vespers of Ruin replaced Crown of Lies. [Archived Hollow Hart capture](../../Veyra-Hollow-Hart.mp4).
+The following historical benchmarks cover the earlier Crown of Lies encounter. [Archived Hollow Hart capture](../../Veyra-Hollow-Hart.mp4).
 
 | Isolated Chrome run | Idle calls | Peak calls | Peak FX calls | Peak triangles |
 | --- | ---: | ---: | ---: | ---: |

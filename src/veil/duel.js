@@ -67,7 +67,11 @@ export const spells = {
 const spacing = 0.17,
   segments = 9
 export const imprintTime = spacing * segments
-export const pillarLock = 0.94
+// Three conjunctions, then the same two positions in reverse. The sixth
+// beat burns both lobes. Keep the warning clock independent of the camera.
+export const handoff = 8.48
+export const transits = [10.06, 11.23, 12.32, 13.36, 14.36, 15.52]
+export const orbitEnd = 18.12
 // Keep the replay key for the third Hard gate. The cast clock also drives
 // the fingers, the seal, the flight of each lance and the court warnings.
 export const strikes = [8.47, 9.65, 10.77, 11.83, 12.83, 13.77, 15.21, 16.33]
@@ -80,31 +84,46 @@ export const hardSpells = {
     [2.1, 'mercury', 1.32],
     [2.64, 'freeze', 1.24],
   ]),
-  vespers: {
+  orrery: {
     ...spell(
-      'Vespers of Ruin',
-      'Get between the windows',
-      [3.18, 4.96, 6.7, 8.44, 10.52, 12.05],
-      14.16,
-      1320,
-      'panes',
+      'Midnight Orrery',
+      'Stand where the two moons overlap',
+      transits,
+      orbitEnd,
+      1460,
+      'orb_tick',
       [
-        [0, 'nave'],
-        [1.26, 'knell'],
-        [2.91, 'descend', 1.26],
-        [4.26, 'descend'],
-        [6, 'descend', 1.08],
-        [7.74, 'descend', 0.91],
-        [8.67, 'vault'],
-        [9.37, 'knell', 0.86],
-        [11.42, 'descend', 0.74],
+        [0, 'orb_silk'],
+        [0.91, 'orb_snap'],
+        [1.41, 'orb_fault'],
+        [2.28, 'orb_rush', 0.79],
+        [2.7, 'orb_rip'],
+        [3.09, 'orb_rip', 1.17],
+        [3.49, 'orb_rip', 0.86],
+        [3.84, 'orb_wind'],
+        [4.64, 'orb_tide'],
+        [5.14, 'orb_rush', 0.7],
+        [6.27, 'orb_rush', 1.13],
+        [6.98, 'orb_pull'],
+        [8.03, 'orb_crush'],
+        [8.74, 'orb_wind', 1.2],
+        [9.78, 'orb_pawl'],
+        [10.94, 'orb_pawl', 1.12],
+        [12.04, 'orb_pawl', 1.25],
+        [12.36, 'orb_pull', 1.4],
+        [13.09, 'orb_pawl', 0.91],
+        [14.09, 'orb_pawl', 0.84],
+        [14.46, 'orb_pull'],
+        [15.61, 'orb_fault', 0.82],
+        [16.79, 'orb_land'],
       ],
       true,
     ),
-    hits: ['panes', 'pillar', 'pillar', 'pillar', 'ruin', 'finalbell'],
-    rates: [1, 1.09, 0.97, 0.84, 1, 1],
-    forces: [0.54, 0.57, 0.68, 0.79, 1.03, 1.21],
-    powers: [1320, 1490, 1490, 1490, 2430, 4520],
+    tells: [handoff, ...transits.slice(0, -1)],
+    hits: ['orb_tick', 'orb_tick', 'orb_turn', 'orb_tick', 'orb_tick', 'orb_break'],
+    rates: [0.92, 1.05, 1, 1.15, 0.96, 1],
+    forces: [0.47, 0.49, 0.71, 0.55, 0.58, 1.16],
+    powers: [1460, 1580, 1730, 1820, 1980, 4650],
   },
   dirge: {
     ...spell(
@@ -188,6 +207,9 @@ export function signed(p, x, z) {
     dz = z - p.z,
     u = abs(dx * p.c - dz * p.s),
     v = dx * p.s + dz * p.c
+  // A lens is the intersection of equal discs centred at local (+/-d,0).
+  // The farthest centre determines membership. Mirror distMark in filigree.
+  if (p.kind === 6) return p.w - hypot(u + p.d, v)
   if (p.kind === 1) return p.w - u - (abs(v) * p.w) / p.d
   if (p.kind === 2) return min(v - p.d, p.w + v * p.cut - u)
   if (p.kind === 3) return min(p.w - u, p.w - abs(v), p.w * 1.41421356 - u - abs(v))
@@ -294,16 +316,20 @@ function lock(f, a, i) {
       parts.push(footprint(4, a.lastX, a.lastZ, 0, 3.6, 0))
     }
   }
-  if (id === 'vespers') {
-    if (!i) {
-      for (let j = 0; j < 3; j++) parts.push(footprint(0, 0, 0, yaw + (j * PI) / 3, 1.48, 16))
-    } else if (i <= 3) {
-      // Only the newest footprint tracks. Earlier pillars echo at their original locks.
-      parts.push(footprint(3, f.x, f.z, yaw, 2.92, 0))
-      if (i > 1) parts.push(...a.marks[i - 1])
+  if (id === 'orrery') {
+    const step = i < 3 ? i : max(0, 4 - i)
+    const theta = yaw + step * 0.665 * a.side
+    const radius = step === 2 ? 5.75 : 7
+    const X = sin(theta) * radius,
+      Z = cos(theta) * radius
+    if (i < 5) {
+      // The first lens has its long axis across the court. On the rewind
+      // the discs pull apart, leaving a narrower intersection.
+      parts.push(footprint(6, X, Z, theta + (step ? 0.35 * a.side : PI / 2), 4.14, i < 3 ? 2.36 : 2.69))
+      a.invert[i] = true
     } else {
-      parts.push(footprint(4, 0, 0, 0, i === 4 ? 6.4 : 7.1, 0))
-      a.invert[i] = i === 4
+      for (const d of [-2.69, 2.69])
+        parts.push(footprint(4, X + d * sin(theta), Z + d * cos(theta), theta, 4.58, 0))
     }
   }
   if (id === 'hex') {
@@ -356,23 +382,30 @@ class Palace extends Theatre {
     [6.91, 'v_shard', 0.4],
   ]
   begin(g) {
-    if (g.hard && this.startWithFlame) {
+    if (g.hard && (this.startWithFlame || this.startWithOrrery)) {
       this.phase = 2
-      this.encore = true
+      this.encore = !!this.startWithFlame
       g.hp = g.gateHP
       this.hpGate = true
       this.idle = 0
     }
     super.begin(g)
   }
+  get curtainCall() {
+    const a = this.cast
+    return a?.id === 'orrery' && !a.skipBow && a.t >= 16.01 && a.t < 17.94
+  }
   get cueing() {
+    if (this.cast?.id === 'orrery') return this.cast.t < handoff
     return this.cast?.id === 'dirge' && this.cast.t < locks[0]
   }
   get airborne() {
+    if (this.cast?.id === 'orrery') return this.cast.t > 2.3 && this.cast.t < 16.78
     return this.cast?.id === 'dirge' && this.cast.t > 0.65 && this.cast.t < 17.4
   }
   get shelter() {
     const a = this.cast
+    if (a?.id === 'orrery') return !this.cueing && a.fired < 5 && !danger(a, a.fired, this.x, this.z)
     if (a?.id === 'dirge') return a.fired === 6 && a.marks[6].length > 0 && !danger(a, 6, this.x, this.z)
     if (a?.id === 'seam') return !!a.reflected
     return a?.id === 'witness' && !danger(a, 0, this.x, this.z)
@@ -397,21 +430,15 @@ class Palace extends Theatre {
         : a.fired
           ? 'Evade the mirrored surge!'
           : 'Leave the trail!'
-    if (a?.id === 'vespers') {
-      if (!a.fired) return 'Stand between the glass paths'
-      if (a.fired < 4)
-        return a.t < a.beats[a.fired] - pillarLock
-          ? 'Keep moving · pillar ' + a.fired + '/3'
-          : 'Leave every marked pillar!'
-      if (a.fired === 4) return 'Walls falling · run to the centre!'
-      return a.fired === 5 ? 'Bell falling · get out!' : 'The last toll fades'
+    if (a?.id === 'orrery') {
+      if (a.fired === 6) return 'Time resumes'
+      if (a.fired === 5) return 'Get clear of BOTH moons!'
+      const move = a.fired < 3 ? 'Find the overlap' : 'Rewind · go back'
+      return (this.shelter ? 'Hold in silver' : move) + ' · ' + (a.fired + 1) + '/5'
     }
     if (a?.id === 'witness') return this.shelter ? 'In shadow · hold here' : 'Hide behind a mirror'
     if (a?.id === 'maw' && a.fired) return 'Inside the teeth'
     if (a?.id === 'vesperal') return a.fired >= 2 ? 'Return to the centre' : 'Find the silver aisle'
-  }
-  resolve(g) {
-    super.resolve(g)
   }
   approach(g, id) {
     if (!g.hard && hardSpells[id]) return
@@ -453,13 +480,14 @@ class Palace extends Theatre {
       fired: 0,
     })
     if (id === 'seam') a.hard = g.hard
-    if (id === 'dirge') a.locked = 0
+    if (id === 'orrery') lock(this, a, 0)
+    else if (id === 'dirge') a.locked = 0
     else
       for (let j = 0; j < b.beats.length; j++)
         if (!j || (id !== 'hex' && id !== 'trace' && id !== 'seam')) lock(this, a, j)
     if (id === 'trace') this.nextExtra = this.serial + 3
     if (b.ultimate) {
-      if (id === 'vespers') {
+      if (id === 'orrery') {
         if (!this.encore) this.ultCycle = 0
         this.encore = true
       } else {
@@ -514,11 +542,11 @@ class Palace extends Theatre {
         extra = false
       const last = g.hard ? 'dirge' : 'witness'
       let repeat
-      if (this.hpGate) id = this.phase === 1 ? 'vesperal' : g.hard && !this.encore ? 'vespers' : last
+      if (this.hpGate) id = this.phase === 1 ? 'vesperal' : g.hard && !this.encore ? 'orrery' : last
       else if (g.hard && this.serial >= this.nextExtra) {
         id = 'trace'
         extra = true
-      } else if ((repeat = this.repeatUlt(g, 'vesperal', last, 'vespers'))) id = repeat
+      } else if ((repeat = this.repeatUlt(g, 'vesperal', last, 'orrery'))) id = repeat
       else if (this.phase > 1 && g.distance < 3 && this.previous === 'hex') id = 'maw'
       else if (id === this.previous) id = 'seam'
       if (!extra) this.index++
@@ -541,11 +569,6 @@ class Palace extends Theatre {
     }
     if (a.id === 'trace' && prev < imprintTime) capture(a, this, prev)
     if (a.id === 'trace' && prev < 2.1 && a.t >= 2.1) lock(this, a, 1)
-    if (a.id === 'vespers' && a.fired > 0 && a.fired <= 3 && prev < a.beats[a.fired] - pillarLock) {
-      const p = a.marks[a.fired][0]
-      p.x = this.x
-      p.z = this.z
-    }
     if (a.id === 'hex' && prev < 0.9 && a.t >= 0.9) lock(this, a, 1)
     if (a.id === 'hex' && prev < 1.7 && a.t >= 1.7) lock(this, a, 2)
     if (a.id === 'seam' && a.fired === 1 && a.bank && !a.reflected && prev < a.beats[1])
@@ -553,6 +576,13 @@ class Palace extends Theatre {
     for (const [mark, name, rate] of a.wind) if (prev < mark && a.t >= mark) cue(g, name, 0.56, rate)
     while (a.fired < a.beats.length && a.t >= a.beats[a.fired]) {
       const i = a.fired++
+      if (a.id === 'orrery' && !i) {
+        // Liora chooses which way the mechanism runs with her first step.
+        // A dead zone at the centre keeps tiny joystick drift out of the choice.
+        const flank = this.x * cos(a.yaw) - this.z * sin(a.yaw)
+        if (abs(flank) > 0.32) a.side = Math.sign(flank)
+        for (let j = 1; j < a.beats.length; j++) lock(this, a, j)
+      }
       if (a.id === 'seam' && i === 0) catchShadow(this, a, g)
       if (a.reflected && i === 1) {
         this.poise = max(0, this.poise - 3400)
@@ -565,14 +595,14 @@ class Palace extends Theatre {
         a.hits?.[i] ?? a.hit,
         a.ultimate ? 0.86 : 0.72,
         a.rates?.[i] ?? [1, 1.13, 0.79][i],
-        a.id === 'vespers' && (i === 0 || i > 3) ? 0 : i % 2 ? 0.21 : -0.21,
+        a.id === 'orrery' ? (i === 5 ? 0 : 0.18 * a.side * (i < 3 ? 1 : -1)) : i % 2 ? 0.21 : -0.21,
       )
-      if (a.ultimate && a.id !== 'vespers' && a.id !== 'dirge') cue(g, 'shard', 0.56, 0.67 + i * 0.2)
+      if (a.ultimate && a.id !== 'orrery' && a.id !== 'dirge') cue(g, 'shard', 0.56, 0.67 + i * 0.2)
       if (danger(a, i, this.x, this.z))
         this.wound(
           g,
           a.powers?.[i] ?? (i && a.finalPower ? a.finalPower : a.power),
-          a.id !== 'witness' && a.id !== 'vespers' && a.id !== 'dirge',
+          a.id !== 'witness' && a.id !== 'orrery' && a.id !== 'dirge',
         )
       if (!this.life) return
     }

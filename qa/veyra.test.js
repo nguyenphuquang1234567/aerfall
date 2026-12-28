@@ -1,7 +1,7 @@
 import { dodge } from './veyra/dodge.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Veil, danger, spells, hardSpells, imprintTime, pillarLock, locks } from '../src/veil/duel.js'
+import { Veil, danger, spells, hardSpells, imprintTime, handoff, locks } from '../src/veil/duel.js'
 import { kits } from '../src/combat.js'
 import { maxLife, rim } from '../src/rift/duel.js'
 function duel(kit, emit = () => {}, hard = false) {
@@ -133,8 +133,8 @@ for (const hard of [false, true])
           const p = a.marks[a.fired][0]
           if (a.id === 'dirge') {
             ;[x, z] = dodge(f)
-          } else if (a.id === 'vespers') {
-            ;[x, z] = escapeVespers(a, f)
+          } else if (a.id === 'orrery') {
+            ;[x, z] = dodge(f)
           } else if (a.id === 'witness') {
             x = p.s * 7 - f.x
             z = p.c * 7 - f.z
@@ -166,7 +166,7 @@ for (const hard of [false, true])
       assert.equal(f.state, 'won')
       assert.equal(g.total, hard ? 165000 : maxLife)
       assert.equal(seen.has('trace'), hard)
-      assert.equal(seen.has('vespers'), hard)
+      assert.equal(seen.has('orrery'), hard)
       assert.ok(seen.has('vesperal'))
       assert.equal(seen.has('dirge'), hard)
       assert.equal(seen.has('witness'), !hard)
@@ -213,16 +213,43 @@ test('Stolen Steps keeps the bent path, not the chord, even after a rebase', () 
     assert.equal(f.life, 18640)
   }
 })
-function escapeVespers(a, f) {
-  let x, z
-  const theta = a.yaw + Math.PI / 6 + 0.82 * Math.max(0, Math.min(a.beats[3], a.t) - a.beats[0])
-  const radius = a.fired === 4 ? 4.35 : a.fired === 5 ? 9.64 : 8.1
-  x = radius * Math.sin(theta) - f.x
-  z = radius * Math.cos(theta) - f.z
-  return [x, z]
-}
+test('Orrery · choose either orbit, rewind both positions and escape the union', () => {
+  for (const side of [-1, 1]) {
+    const g = duel('viridia', undefined, true),
+      f = g.field
+    f.move(g, 0, 0)
+    f.conduct(g, 'orrery')
+    const a = f.cast,
+      p = a.marks[0][0]
+    assert.deepEqual(
+      a.marks.map((x) => x.length),
+      [1, 0, 0, 0, 0, 0],
+    )
+    assert.ok(!danger(a, 0, 0, 7))
+    assert.ok(danger(a, 0, 0, 7 + p.w - p.d + 0.01))
+    assert.ok(!danger(a, 0, 0, 7 + p.w - p.d - 0.01))
+    assert.ok(danger(a, 0, Math.sqrt(p.w ** 2 - p.d ** 2) + 0.01, 7))
+    f.x = side
+    f.z = 7
+    f.step(g, a.beats[0])
+    assert.equal(a.side, side)
+    for (const [i, j] of [
+      [0, 4],
+      [1, 3],
+    ]) {
+      const first = a.marks[i][0],
+        echo = a.marks[j][0]
+      assert.equal(first.x, echo.x)
+      assert.equal(first.z, echo.z)
+      assert.ok(first.d < echo.d)
+    }
+    assert.ok(side * a.marks[2][0].x > 0)
+    for (const p of a.marks[5]) assert.ok(danger(a, 5, p.x, p.z))
+    assert.ok(danger(a, 5, 0, 7) && !danger(a, 5, 4, 7))
+  }
+})
 
-test('Vespers strikes six times, echoes the previous locks and never turns damage on Veyra', () => {
+test('Orrery · standing in the wrong place on each beat hurts only Liora', () => {
   for (const hz of [20, 60, 144]) {
     const damage = [],
       g = duel(
@@ -234,64 +261,75 @@ test('Vespers strikes six times, echoes the previous locks and never turns damag
       ),
       f = g.field
     f.move(g, 0, 0)
-    g.z = 8
-    g.x = 0
-    f.resolve(g)
-    f.conduct(g, 'vespers')
+    f.conduct(g, 'orrery')
     const a = f.cast,
       hp = g.hp,
-      guard = f.poise
-    assert.deepEqual(
-      a.marks.map((parts) => parts.length),
-      [3, 1, 2, 3, 1, 1],
-    )
-    assert.ok(danger(a, 0, 1.47, 9) && !danger(a, 0, 1.49, 9))
-    assert.ok(danger(a, 4, 6.41, 0) && !danger(a, 4, 6.39, 0))
-    assert.ok(danger(a, 5, 7.09, 0) && !danger(a, 5, 7.11, 0))
+      poise = f.poise
     while (f.cast) {
-      if (a.fired === 5) g.z = 4
+      g.z = a.fired === 5 ? 7 : 1.3
+      g.x = 0
       g.tick(1 / hz)
-      assert.equal(f.shelter, false)
     }
     assert.deepEqual(
       damage,
       a.powers.map((n) => Math.round(1.3 * n)),
     )
-    assert.equal(hp, g.hp)
-    assert.equal(guard, f.poise)
+    assert.equal(g.hp, hp)
+    assert.equal(f.poise, poise)
     assert.equal(f.open, 0)
-    assert.equal(a.marks[3][2], a.marks[1][0])
-    assert.equal(a.marks[3][1], a.marks[2][0])
   }
 })
-test('All six Vespers attacks can be avoided at a run from the rim, centre and diagonal', () => {
-  for (const hz of [20, 60, 144])
-    for (const yaw of [0, 2.26, -0.78])
-      for (const r of [1.3, 13.32]) {
-        const g = duel('viridia', undefined, true),
-          f = g.field
-        f.move(g, 0, 0)
-        g.x = r * Math.sin(yaw)
-        g.z = r * Math.cos(yaw)
-        f.resolve(g)
-        f.conduct(g, 'vespers')
-        const a = f.cast,
-          locked = new Map()
-        while (f.cast) {
-          const [x, z] = escapeVespers(a, f),
-            len = Math.hypot(x, z)
-          if (len > 0.16) g.tick(1 / hz, x / len, z / len)
-          else g.tick(1 / hz)
-          for (let i = 1; i <= 3; i++) {
-            if (a.t < a.beats[i] - pillarLock) continue
-            const p = a.marks[i][0]
-            if (!locked.has(i)) locked.set(i, [p.x, p.z])
-            assert.deepEqual([p.x, p.z], locked.get(i))
+
+test('Orrery · pause attacks for the portrait then beat both directions at a run on every kit', () => {
+  for (const kit of kits)
+    for (const hz of [20, 60, 144])
+      for (const [r, yaw] of [
+        [1.3, 0],
+        [13.32, 2.26],
+        [7, -0.78],
+      ])
+        for (const side of [-1, 1]) {
+          const g = duel(kit, undefined, true),
+            f = g.field
+          f.move(g, 0, 0)
+          g.x = r * Math.sin(yaw)
+          g.z = r * Math.cos(yaw)
+          f.resolve(g)
+          f.conduct(g, 'orrery')
+          const a = f.cast
+          g.press('attack')
+          assert.ok(!g.action)
+          // Stop one step before handoff. Simulate a 150 ms reaction after each tell.
+          g.tick(handoff - 1 / hz, 1, 0)
+          assert.ok(f.cueing && Math.abs(Math.hypot(g.x, g.z) - r) < 1e-4)
+          while (f.cast) {
+            let [x, z] = dodge(f)
+            if (!a.fired) {
+              x += side * Math.cos(yaw) * 0.79
+              z -= side * Math.sin(yaw) * 0.79
+            }
+            const d = Math.hypot(x, z)
+            if (d > 0.16 && a.t > (a.fired ? a.beats[a.fired - 1] : handoff) + 0.15)
+              g.tick(1 / hz, x / d, z / d)
+            else g.tick(1 / hz)
+            assert.equal(f.life, 18640, [kit, hz, r, yaw, side, a.t, a.fired, g.x, g.z].join(' '))
           }
-          assert.equal(f.life, 18640, 'beat ' + a.fired + ' at ' + hz)
+          assert.equal(a.side, side)
+          assert.equal(a.fired, 6)
+          assert.ok(!f.airborne && !f.shelter && !f.cueing)
         }
-        assert.equal(locked.size, 3)
-      }
+})
+
+test('Midnight Orrery practice uses the standard 51% gate and leaves Dark Flame next', () => {
+  const g = new Veil(() => {}, 'viridia'),
+    f = g.field
+  g.setHard(true)
+  f.startWithOrrery = true
+  f.begin(g)
+  assert.equal(g.hp, 84150)
+  while (!f.cast) g.tick(1 / 60)
+  assert.equal(f.cast.id, 'orrery')
+  assert.equal(g.gateHP, 56100)
 })
 test('Sever locks the escape line once, punishes running straight, allows a turn or a silver return', () => {
   for (const hard of [false, true])

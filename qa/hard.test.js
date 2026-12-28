@@ -197,7 +197,7 @@ const allUltBosses = [
   [Clockrose, 'dial', 'cocoon', 'hourglass', 'cocoon'],
   [Eaves, 'murder', 'alibi', 'moonfall', 'alibi'],
   [Folio, 'whale', 'final', 'mosaic', 'final'],
-  [Veil, 'vesperal', 'witness', 'vespers', 'dirge'],
+  [Veil, 'vesperal', 'witness', 'orrery', 'dirge'],
 ]
 
 test('All five bosses only repeat unlocked ultimates in both Normal and Hard without demoting phase', () => {

@@ -86,7 +86,9 @@ let playing = true
 let speed = 1
 let showBones = false
 let skeletonHelper = null
-let lastRootY = 0
+const lastRoot = new T.Vector3()
+const shift = new T.Vector3()
+let preview = {}
 const castObj = { id: '', t: 0, length: 1, beats: [], ultimate: false }
 
 const CAM_PRESETS = {
@@ -100,9 +102,9 @@ const CAM_PRESETS = {
 function setCam(preset) {
   const p = CAM_PRESETS[preset]
   if (!p) return
-  lastRootY = actor ? actor.root.position.y : 0
-  camera.position.set(p.pos[0], p.pos[1] + lastRootY, p.pos[2])
-  controls.target.set(p.tgt[0], p.tgt[1] + lastRootY, p.tgt[2])
+  if (actor) lastRoot.copy(actor.root.position)
+  camera.position.fromArray(p.pos).add(lastRoot)
+  controls.target.fromArray(p.tgt).add(lastRoot)
   controls.update()
   document.querySelectorAll('#top button[data-cam]').forEach((b) =>
     b.classList.toggle('active', b.dataset.cam === preset),
@@ -136,6 +138,7 @@ for (const g of MOVES) {
 
 function selectMove(m) {
   active = m
+  preview = {}
   t = 0
   clock = 0
   scrub.max = String(m.length)
@@ -165,7 +168,7 @@ function stepFrame(dt) {
       clock = t
     }
   }
-  const f = {
+  const f = Object.assign(preview, {
     clock,
     state: active.state || 'duel',
     intro: active.id === 'intro' ? t : 0,
@@ -176,7 +179,7 @@ function stepFrame(dt) {
     hitAt: -10,
     cast: null,
     flightPlan: null,
-  }
+  })
   if (active.castDef) {
     castObj.id = active.id
     castObj.t = t
@@ -186,12 +189,10 @@ function stepFrame(dt) {
     f.cast = castObj
   }
   actor.animate(f, false)
-  const dy = actor.root.position.y - lastRootY
-  if (Math.abs(dy) > 1e-4) {
-    camera.position.y += dy
-    controls.target.y += dy
-    lastRootY = actor.root.position.y
-  }
+  shift.subVectors(actor.root.position, lastRoot)
+  camera.position.add(shift)
+  controls.target.add(shift)
+  lastRoot.copy(actor.root.position)
   const hitting = active.beats.some((bt) => Math.abs(t - bt) < 0.09)
   hitPill.textContent = hitting ? 'BEAT / HIT' : active.beats.length ? `${active.beats.length} hits` : 'POSE / LOOP'
   hitPill.classList.toggle('on', hitting)
@@ -226,6 +227,7 @@ document.getElementById('next').onclick = () => {
 scrub.oninput = () => {
   playing = false
   playBtn.textContent = '▶ Play'
+  preview = {}
   t = Number(scrub.value)
   clock = t
   stepFrame(0.016)
@@ -251,10 +253,11 @@ loader.parse(
     skeletonHelper = new T.SkeletonHelper(actor.root)
     skeletonHelper.visible = showBones
     scene.add(skeletonHelper)
-    selectMove(FLAT[0])
+    const start = new URLSearchParams(location.search).get('move')
+    selectMove(FLAT.find(m => m.id === start) || FLAT[0])
     window.__viewer = {
       select: (id) => { const m = FLAT.find((x) => x.id === id); if (m) selectMove(m) },
-      seek: (s) => { playing = false; t = s; clock = s; stepFrame(0.016) },
+      seek: (s) => { preview = {}; playing = false; t = s; clock = s; stepFrame(0.016) },
       setCam,
       moves: FLAT.map((m) => m.id),
       bones: () => boneCount,

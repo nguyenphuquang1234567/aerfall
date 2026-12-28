@@ -5,10 +5,10 @@ const b = await chromium.launch({
   channel: 'chrome',
   args: ['--use-angle=metal', '--autoplay-policy=no-user-gesture-required'],
 })
-const vespers = process.argv.includes('--vespers')
-const hard = vespers || process.argv.includes('--hard')
-const dir = vespers
-  ? 'work/record/veyra/cathedral/take'
+const orrery = process.argv.includes('--orrery')
+const hard = orrery || process.argv.includes('--hard')
+const dir = orrery
+  ? 'work/record/veyra/orbit/take'
   : hard
     ? 'work/record/veyra/totality/duel'
     : 'work/record/veyra/video'
@@ -19,7 +19,11 @@ try {
   page.on('console', (m) => {
     if (m.type() === 'error') console.error(m.text())
   })
-  await page.goto('http://127.0.0.1:5177/?mode=veyra&style=nightbloom' + (hard ? '&difficulty=hard' : ''))
+  await page.goto(
+    (process.env.VEYRA_URL || 'http://127.0.0.1:5177/?mode=veyra') +
+      '&style=nightbloom' +
+      (hard ? '&difficulty=hard' : ''),
+  )
   await page.waitForFunction(() => !!window.qa && !document.querySelector('#load'))
   const session = await page.context().newCDPSession(page),
     frames = []
@@ -81,13 +85,16 @@ try {
     maxHeight: 720,
     everyNthFrame: 1,
   })
-  if (vespers) {
+  if (orrery) {
+    await page.evaluate('window.dodge=' + dodge.toString())
     // Isolate the second HP gate for a real-time, sound-on take.
     await page.evaluate(async () => {
       const { g, sfx } = qa,
         f = g.field
       await sfx.ready
-      for (const key of ['nave', 'knell', 'panes', 'descend', 'pillar', 'vault', 'ruin', 'finalbell']) {
+      for (const key of 'silk snap fault rush rip wind tide pull crush pawl tick turn break land'
+        .split(' ')
+        .map((x) => 'orb_' + x)) {
         if (!sfx.buffers['v_' + key]) throw Error('Undecoded ' + key)
       }
       f.begin(g)
@@ -101,16 +108,13 @@ try {
       const play = g.tick.bind(g)
       g.tick = (dt, ...input) => {
         const a = f.cast
-        if (a?.id !== 'vespers') return play(dt, ...input)
-        const theta = a.yaw + Math.PI / 6 + 0.82 * Math.max(0, Math.min(a.beats[3], a.t) - a.beats[0])
-        const r = a.fired === 4 ? 4.35 : a.fired >= 5 ? 9.64 : 8.1
-        const x = r * Math.sin(theta) - f.x,
-          z = r * Math.cos(theta) - f.z
+        if (a?.id !== 'orrery') return play(dt, ...input)
+        const [x, z] = window.dodge(f)
         const len = Math.hypot(x, z)
         return len > 0.19 ? play(dt, x / len, z / len) : play(dt, 0, 0)
       }
     })
-    await page.waitForFunction(() => qa.g.field.cast?.id === 'vespers')
+    await page.waitForFunction(() => qa.g.field.cast?.id === 'orrery')
     await page.waitForFunction(() => !qa.g.field.cast)
     await wait(710)
     if ((await page.evaluate(() => qa.g.field.life)) !== 18640) throw Error('Unexpected damage')
@@ -158,13 +162,8 @@ try {
           stop = 0.18
         } else if (a?.ultimate && a.fired < a.beats.length) {
           const p = a.marks[a.fired][0]
-          if (a.id === 'dirge') {
+          if (a.id === 'dirge' || a.id === 'orrery') {
             ;[x, z] = window.dodge(f)
-          } else if (a.id === 'vespers') {
-            const theta = a.yaw + Math.PI / 6 + 0.82 * Math.max(0, Math.min(a.beats[3], a.t) - a.beats[0])
-            const radius = a.fired === 4 ? 4.35 : a.fired === 5 ? 9.64 : 8.1
-            x = radius * Math.sin(theta) - f.x
-            z = radius * Math.cos(theta) - f.z
           } else if (a.id === 'witness') {
             x = p.s * 7 - f.x
             z = p.c * 7 - f.z

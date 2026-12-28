@@ -8,6 +8,12 @@ export function dodge(f) {
   const p = list[0],
     x = f.x,
     z = f.z
+  if (a.id === 'orrery') {
+    if (a.invert[i]) return [p.x - x, p.z - z]
+    // Leave along the shortest side of the two joined moon shadows.
+    const side = x * p.c - z * p.s < 0 ? -1 : 1
+    return [(p.x + list[1].x) / 2 + 5 * side * p.c - x, (p.z + list[1].z) / 2 - 5 * side * p.s - z]
+  }
   if (a.invert[i]) {
     // Nearest point on the line joining the two spent craters.
     const along = Math.max(-p.d, Math.min(p.d, (x - p.x) * p.s + (z - p.z) * p.c))

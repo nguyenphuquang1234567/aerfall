@@ -70,6 +70,7 @@ float filament(float x,float width){
 export const markDistance = `float distMark(vec2 p,vec4 a,vec4 b){
  vec2 v=p-a.xy;
  float u=abs(dot(v,vec2(a.z,-a.w))),z=dot(v,a.wz);
+ if(b.z==6.)return b.x-length(vec2(u+b.y,z));
  if(b.z==1.)return b.x-u-abs(z)*b.x/b.y;
  if(b.z==2.)return min(z-b.y,b.x+z*b.w-u);
  if(b.z==5.)return b.x*(.91+.09*cos(6.*atan(u+.000001,z)))-length(v);

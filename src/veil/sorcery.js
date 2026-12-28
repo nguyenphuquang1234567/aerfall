@@ -1,5 +1,5 @@
 import { darkFlame } from './dirge'
-import { cathedral } from './cathedral'
+import { midnight } from './orrery'
 import { sever } from './seam'
 import { masquerade } from './masque'
 import { Vector3 } from 'three'
@@ -1182,7 +1182,7 @@ export function sorcery(scene, effects, pipe, boss) {
     }
   }
   const dirge = darkFlame(effects, draw, boss, pipe, small)
-  const ritual = cathedral(effects, draw, boss, pipe, small, chips)
+  const ritual = midnight(effects, draw, boss, pipe, small)
   const hard = masquerade(draw, pipe, chips, seed)
   function update(g, camera, cam) {
     const f = g.field,
@@ -1202,6 +1202,10 @@ export function sorcery(scene, effects, pipe, boss) {
               (beat + 0.23 * smooth(0, 0.32, a.t) * (1 - smooth(a.length - 0.59, a.length, a.t)))
           : 0,
       )
+    if (a?.id === 'orrery') {
+      const light = fade(a.t, 3.52, 4.16, 6.21, 6.91) + fade(a.t, 8.03, 8.16, 15.84, 16.31)
+      boss.castLight.value.multiplyScalar(1 + 1.53 * light)
+    }
     print(f, a)
     if (f.state === 'intro') {
       const k = fade(f.intro, 3.94, 4.92, 6.37, 7.22)
@@ -1224,7 +1228,7 @@ export function sorcery(scene, effects, pipe, boss) {
     }
     if (f.state === 'won') chips(f.ox, 1.17, f.oz, f.result - 0.87, 1.91, 2.27, 55, lilac)
     if (f.open) chips(f.ox, 1.26, f.oz, 2.75 - f.open, 1.37, 1.14, 24, white)
-    if (a && a.id !== 'dirge' && a.id !== 'vespers') {
+    if (a && a.id !== 'dirge' && a.id !== 'orrery') {
       if (!cam.reverseAngle) focus(f, a, beat)
       if (a.id === 'vesperal') procession(a)
       else if (a.id === 'trace') hard.trace(a, f)

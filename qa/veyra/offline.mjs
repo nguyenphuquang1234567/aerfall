@@ -22,6 +22,31 @@ try {
     const ready = () => page.waitForSelector('#load', { state: 'detached', timeout: 20000 })
     const tap = (s) => (touch ? page.tap(s) : page.click(s))
     const shot = (k) => page.screenshot({ path: dir + (touch ? 'small' : 'big') + k + '.png' })
+    if (process.argv.includes('--orrery')) {
+      await page.goto(pathToFileURL('Aerfall-Veyra-Midnight-Orrery.html').href)
+      await page.waitForURL(/mode=veyra&difficulty=hard&opening=orrery/)
+      await ready()
+      assert.equal(await page.locator('#hard').getAttribute('aria-pressed'), 'true')
+      assert.match(await page.locator('#risk').textContent(), /Midnight Orrery/)
+      await tap('#enter-rift')
+      await page.waitForFunction(
+        () => document.querySelector('#instruction b').textContent === 'Midnight Orrery',
+      )
+      await page.waitForSelector('[data-play=duel].pickup')
+      await page.waitForSelector('[data-play=duel].pickup', { state: 'detached' })
+      await page.waitForSelector('#instruction.active')
+      assert.match(await page.locator('#instruction span').textContent(), /1\/5/)
+      await shot('Orrery')
+      await tap('#pause')
+      await page.waitForSelector('.menu:visible')
+      await tap('#reset')
+      await page.waitForSelector('#enter-rift:visible')
+      assert.match(await page.locator('#risk').textContent(), /Midnight Orrery/)
+      assert.deepEqual(errors, [])
+      console.log({ touch, practice: 'Midnight Orrery', errors })
+      await page.close()
+      continue
+    }
     await page.goto(pathToFileURL('Aerfall.html').href + (touch ? '?mode=training' : ''))
     await ready()
     await shot('Entrance')
@@ -37,7 +62,7 @@ try {
     assert.equal(await page.locator('#hard').getAttribute('aria-pressed'), 'true')
     assert.match(
       await page.locator('#playbill .signature').textContent(),
-      /Stolen Steps.*Vespers of Ruin.*Dark Flame/,
+      /Stolen Steps.*Midnight Orrery.*Dark Flame/,
     )
     await tap('#normal')
     assert.equal(await page.locator('#normal').getAttribute('aria-pressed'), 'true')
