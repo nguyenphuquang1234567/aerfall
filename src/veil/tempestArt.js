@@ -641,47 +641,49 @@ export function tempestArt(effects, draw, boss, pipe, small, gas) {
       const tail = (7.6 + 8.1 * along) * appear
       // Concentric combustion and soot about the flight axis. Paired
       // filaments peel off opposite shoulders of the rock, never world Y.
-      const pairs = small ? 2 : 4
-      flame(X, Y, Z, 1.53 * r, appear, 3.18, 0.92, cut, axis.x * tail, axis.y * tail, axis.z * tail)
-      for (let i = 0; i < pairs; i++) {
-        const theta = (i * PI) / pairs + t * 0.62
-        const k = 0.69 + random[i + 17] * 0.48
-        const width = r * (0.59 + 0.24 * random[i])
-        tmp.copy(across).multiplyScalar(cos(theta)).addScaledVector(radial, sin(theta))
-        for (let side = -1; side <= 1; side += 2) {
-          start.set(X, Y, Z).addScaledVector(tmp, side * r * 0.82)
-          end
-            .copy(axis)
-            .multiplyScalar(tail * k)
-            .addScaledVector(tmp, side * r * 0.31)
-          flame(
-            start.x,
-            start.y,
-            start.z,
-            width,
-            appear,
-            i * 5.71 + side * 1.42,
-            i === 1 ? 0.76 : -0.23,
-            cut,
-            end.x,
-            end.y,
-            end.z,
-          )
-          if (i % 2 === 0) {
-            start.addScaledVector(axis, r * 1.69)
-            ash(
+      if (d < 0) {
+        const pairs = small ? 2 : 4
+        flame(X, Y, Z, 1.53 * r, appear, 3.18, 0.92, cut, axis.x * tail, axis.y * tail, axis.z * tail)
+        for (let i = 0; i < pairs; i++) {
+          const theta = (i * PI) / pairs + t * 0.62
+          const k = 0.69 + random[i + 17] * 0.48
+          const width = r * (0.59 + 0.24 * random[i])
+          tmp.copy(across).multiplyScalar(cos(theta)).addScaledVector(radial, sin(theta))
+          for (let side = -1; side <= 1; side += 2) {
+            start.set(X, Y, Z).addScaledVector(tmp, side * r * 0.82)
+            end
+              .copy(axis)
+              .multiplyScalar(tail * k)
+              .addScaledVector(tmp, side * r * 0.31)
+            flame(
               start.x,
               start.y,
               start.z,
-              width * 1.26,
-              appear * 0.76,
-              i * 7.41 + side,
-              0.17,
+              width,
+              appear,
+              i * 5.71 + side * 1.42,
+              i === 1 ? 0.76 : -0.23,
               cut,
               end.x,
               end.y,
               end.z,
             )
+            if (i % 2 === 0) {
+              start.addScaledVector(axis, r * 1.69)
+              ash(
+                start.x,
+                start.y,
+                start.z,
+                width * 1.26,
+                appear * 0.76,
+                i * 7.41 + side,
+                0.17,
+                cut,
+                end.x,
+                end.y,
+                end.z,
+              )
+            }
           }
         }
       }

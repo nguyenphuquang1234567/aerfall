@@ -62,7 +62,7 @@ export function bombard(layer, small) {
     layer,
     'rolling ejecta',
     26,
-    small ? 10 : 17,
+    small ? 8 : 12,
     `
     basis=aroundY(arc.xyz);
     center+=.47*arc.xyz;
@@ -101,7 +101,7 @@ export function bombard(layer, small) {
     layer,
     'combustion front',
     23,
-    small ? 14 : 24,
+    small ? 10 : 16,
     `
     basis=aroundY(arc.xyz);
     float h=length(arc.xyz);
