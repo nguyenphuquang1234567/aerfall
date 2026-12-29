@@ -3,9 +3,10 @@ import fs from 'node:fs'
 import assert from 'node:assert/strict'
 import { dodge } from './dodge.js'
 import { spells } from '../../src/veil/duel.js'
+import { landingShot, pillarOffset, tempestEnd } from '../../src/veil/tempest.js'
 
 const { WIDTH, MOBILE, NB, STILL, OUT, LIVE, RAW, HARD, ALL } = process.env
-const dir = OUT || 'work/record/tempest-v3/look',
+const dir = OUT || 'work/record/tempest-v5/look',
   width = Number(WIDTH || 960)
 fs.mkdirSync(dir, { recursive: true })
 const url =
@@ -37,7 +38,7 @@ try {
   await p.waitForFunction(() => window.qa && !document.querySelector('#load'))
   await p.evaluate('window.dodge=' + dodge.toString())
   const samples = await p.evaluate(
-    async ({ live, nb, still, raw }) => {
+    async ({ live, nb, still, raw, landingShot, pillarOffset }) => {
       const { g, sfx, frame, cam, input, pipe } = qa,
         f = g.field
       if (!live) qa.freeze()
@@ -79,12 +80,15 @@ try {
         rec.start()
         window.begin = Date.now() / 1000
         window.timeline = []
+        const field = qa.effects.getObjectByName('Vesper Tempest')
+        const beam = field.getObjectByName('Vesper Tempest · violet pillar')
         const sample = () => {
           timeline.push([
             Date.now() / 1000 - begin,
             f.cast?.t ?? -1,
             ...[pipe.stats.calls, pipe.stats.fx, pipe.stats.tris],
             f.life,
+            field.visible && beam.visible && beam.geometry.instanceCount === 1,
           ])
           requestAnimationFrame(sample)
         }
@@ -138,7 +142,7 @@ try {
             )
           } else if (t >= 2.21 && t < 3.45) {
             const k = smooth(2.2, 3.39, t)
-            shot(6.8 + 1.22 * k, 2.23 - 0.59 * k, 12.81 - 0.32 * k, 0, 2.17, 3.16, 49)
+            shot(6.8 + 1.22 * k, 3.16 + 0.67 * k, 15.2 + 2.95 * k, 1.82 * k, 2.17, 3.16 + k, 51)
           } else if (t >= 4.49 && t < 5.04) {
             const wide = smooth(3.57, 4.84, t)
             shot(
@@ -188,7 +192,7 @@ try {
               3.45,
               39 + 4.27 * bang,
             )
-          } else if (t >= 14.98 && t < 16.23) {
+          } else if (t >= 14.98 && t < landingShot) {
             // Continue the take through her gesture. Cut to the wide
             // when the leading edge of the wave overtakes the lens.
             if (t < 15.25) {
@@ -203,10 +207,12 @@ try {
                 33 + 3 * k,
               )
             } else {
-              const k = smooth(15.25, 16.23, t)
-              shot(5.43, 5.86 + 1.19 * k, 15.66 + 3.2 * k, 0, 1.56, 1.36, 43 + 2 * k)
+              // Stay on axis from the first star until the last filament.
+              const k = smooth(15.25, landingShot, t)
+              const kick = smooth(16.04, 16.23, t)
+              shot(0, 1.19 + 0.2 * k, 13.96 + 0.75 * k + 0.4 * kick, 0, 5.13 + 0.31 * kick, 0, 45)
             }
-          } else if (t > 16.93) {
+          } else if (t >= landingShot) {
             shot(0.28, 1.04, 4.51, actor.position.x, y + 0.98, actor.position.z, 36)
           }
         }
@@ -265,10 +271,60 @@ try {
           // film camera. Each ice axis must intersect a marked patch. The
           // brightest jet must start at the stone and run back up its path.
           let blades = 0,
+            strikes = 0,
+            beamWidth = 0,
+            footError,
             tailError
           if (fx?.visible && f.cast?.id === 'vesperal') {
             const a = f.cast
             const geometry = (key) => fx.getObjectByName('Vesper Tempest · ' + key).geometry
+            // Each bolt segment stores its midpoint and displacement.
+            // Reconstruct the lower endpoints on the actual impact frame.
+            for (let i = 0; i < 2; i++) {
+              const age = a.t - a.beats[i]
+              if (age < 0 || age >= 1 / 60) continue
+              const bolts = geometry('forked discharge')
+              const { at, arc, params } = bolts.attributes
+              for (const p of a.marks[i]) {
+                for (let j = 0; j < bolts.instanceCount; j++) {
+                  if (params.getY(j) !== 1 || params.getZ(j) !== 1) continue
+                  const x = f.ox + at.getX(j) + arc.getX(j) / 2
+                  const y = at.getY(j) + arc.getY(j) / 2
+                  const z = f.oz + at.getZ(j) + arc.getZ(j) / 2
+                  if (Math.hypot(x - p.x, y - 0.031, z - p.z) < 1e-5) {
+                    strikes++
+                    break
+                  }
+                }
+              }
+              if (strikes !== 5) throw Error('Lightning missed a mark at ' + a.t)
+            }
+            if (a.track && a.t <= a.beats[5]) {
+              const base = geometry('ground vortex')
+              const { at } = base.attributes
+              const p = a.marks[5][0]
+              footError = Math.hypot(at.getX(0) + f.ox - p.x, at.getY(0), at.getZ(0) + f.oz - p.z)
+              if (base.instanceCount !== 1 || !(footError < 1e-5))
+                throw Error('Detached vortex at ' + a.t)
+            }
+            if (a.t >= a.beats[7] + 0.06 && a.t < a.beats[7] + 0.26) {
+              if (
+                geometry('eight torn seals').instanceCount !== 16 ||
+                (!still && !raw && qa.camera.fov < 42)
+              )
+                throw Error('Incomplete seal burst at ' + a.t)
+            }
+            const column = geometry('violet pillar')
+            const age = a.t - a.beats[7]
+            if (column.instanceCount !== +(age >= 0 && age < 2)) throw Error('Pillar duration at ' + a.t)
+            if (column.instanceCount) {
+              const { at } = column.attributes
+              const dx = at.getX(0) + Math.sin(a.yaw) * pillarOffset
+              const dz = at.getZ(0) + Math.cos(a.yaw) * pillarOffset
+              beamWidth = at.getW(0)
+              if (Math.hypot(dx, at.getY(0), dz) > 1e-5 || !(beamWidth > 0))
+                throw Error('Drifting column at ' + a.t)
+            }
             const swords = geometry('ice swords')
             blades = swords.instanceCount
             if (blades && a.t < a.tells[2]) throw Error('Unwarned ice at ' + a.t)
@@ -325,15 +381,18 @@ try {
             k,
             draws,
             blades,
+            strikes,
+            beamWidth,
+            footError,
             tailError,
             ...pipe.stats,
             jpeg: document.getElementById('game').toDataURL('image/jpeg', 0.963).split(',')[1],
           }
         }
       }
-      return { idle, small: matchMedia('(pointer:coarse)').matches }
+      return { idle, duration: f.cast?.length, small: matchMedia('(pointer:coarse)').matches }
     },
-    { live: !!LIVE, nb: !!NB, still: !!STILL, raw: RAW },
+    { live: !!LIVE, nb: !!NB, still: !!STILL, raw: RAW, landingShot, pillarOffset },
   )
   if (LIVE) {
     const session = await p.context().newCDPSession(p)
@@ -403,15 +462,27 @@ try {
       assert.equal(name, 'v_' + key)
       assert.ok(time >= at - 1e-6 && time - at <= 0.05001, name + ' at ' + time)
     })
-    if (!process.env.STAND) assert.equal(await p.evaluate(() => qa.sfx.story), null)
+    if (!process.env.STAND) {
+      assert.equal(await p.evaluate(() => qa.sfx.story), null)
+      const first = data.timeline.findIndex((row) => row[6])
+      const end = data.timeline.findIndex((row, i) => i > first && !row[6])
+      assert.ok(first >= 0 && end > first && !data.timeline.slice(end).some((row) => row[6]))
+      const elapsed = data.timeline[end][1] - data.timeline[first][1]
+      assert.ok(Math.abs(elapsed - 2) < 0.051, 'Live pillar seconds ' + elapsed)
+      console.log({
+        pillarFrames: end - first,
+        elapsed,
+        clock: data.timeline[end][0] - data.timeline[first][0],
+      })
+    }
     console.log(frames.length, samples.idle, data.timeline.at(-1), data.events.length)
   } else {
     const input = process.argv.slice(2).map(Number)
     const frames = ALL
-      ? Array.from({ length: RAW ? 1044 : 1068 }, (_, i) => i)
+      ? Array.from({ length: Math.round(tempestEnd * 60) + (RAW ? 0 : 24) }, (_, i) => i)
       : input.length
         ? input.map((t) => Math.round(t * 60))
-        : Array.from({ length: 70 }, (_, i) => 15 * i)
+        : Array.from({ length: Math.ceil(tempestEnd * 4) }, (_, i) => 15 * i)
     const rows = (samples.rows = [])
     for (const k of frames) {
       const { jpeg, ...r } = await p.evaluate((k) => step(k), k)
@@ -421,6 +492,7 @@ try {
       if (errors.length) break
       if (k % 180 === 0) console.log(k, r)
     }
+    if (ALL) assert.equal(rows.filter((row) => row.beamWidth > 0).length, 120)
     samples.events = await p.evaluate(() => events)
   }
   fs.writeFileSync(dir + '/run.json', JSON.stringify({ ...samples, errors }))

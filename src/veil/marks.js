@@ -1,4 +1,4 @@
-import { windBeat, sealBeat } from './tempest'
+import { windBeat, sealBeat, pillarShot } from './tempest'
 import * as T from 'three'
 import { mesh } from '../mesh'
 import { brush, markDistance } from './filigree'
@@ -273,13 +273,20 @@ export function marks(scene, shared) {
                     : 0.48
       if (!list.length || a.t < start || age > life) continue
       if (a.id === 'vesperal' && i === windBeat && (a.windCaught || age > 0)) continue
+      // The crater is spent once the hit resolves. Retire it on the flash
+      // so no blue hit marker floats under the sustained column.
+      if (a.id === 'vesperal' && i === sealBeat && a.t >= pillarShot) continue
       const { o, u } = batch[slot++]
       o.visible = true
       o.position.set(-f.ox, 0.013 + 0.002 * i, -f.oz)
       // Give Sever time to unfold its shadow before the mark fades.
       // Drop the spent Orrery boundary as the next overlap comes into focus.
       const fadeAt = a.id === 'orrery' ? 0.003 : a.id === 'dirge' ? 0.034 : a.id === 'seam' ? 0.34 : 0.097
-      u.opacity.value = smooth(start, start + 0.13, a.t) * (1 - smooth(fadeAt, life, age))
+      // Retire the first fork as the return stroke locks. Its fading
+      // arcs can linger, but never show two sets of red targets at once.
+      const firstFork = a.id === 'vesperal' && i === 0
+      const fade = firstFork ? smooth(a.beats[0], a.tells[1], a.t) : smooth(fadeAt, life, age)
+      u.opacity.value = smooth(start, start + 0.13, a.t) * (1 - fade)
       u.hue.value.setHex(hues[a.id])
       u.count.value = list.length
       u.age.value = age

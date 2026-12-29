@@ -1,6 +1,18 @@
 import * as T from 'three'
 import { volume } from './witchfireVolume'
 
+// Thin airborne dust over the actual foreground silhouette. A cut based
+// only on the camera-to-player line punches through the sky between plumes.
+export const stormSight = `
+float stormSight(vec3 p){
+  vec3 surface=world+(world-cameraPosition)*(separation()*gl_FragCoord.w);
+  vec3 delta=surface-player;
+  delta.y=max(0.,abs(delta.y)-.63);
+  float hero=smoothstep(.34,.83,length(delta));
+  return mix(.09,.83+.17*sightline(p),hero);
+}
+`
+
 // Deform shared corners before computing the face normals. A smaller,
 // faster-tumbling instance of the same basalt breaks away in the updraft.
 function basalt(detail) {
@@ -50,28 +62,37 @@ export function bombard(layer, small) {
     layer,
     'rolling ejecta',
     26,
-    small ? 9 : 15,
+    small ? 10 : 17,
     `
     basis=aroundY(arc.xyz);
-    center+=.48*arc.xyz;
-    radii=vec3(at.w,.61*length(arc.xyz)+.37*at.w,at.w);
+    center+=.47*arc.xyz;
+    radii=vec3(at.w,.64*length(arc.xyz)+.43*at.w,at.w);
     `,
-    `
-    float visibility(vec3 p){return state.x*mix(sightline(p),1.,state.w);}
+    stormSight +
+      `
+    float visibility(vec3 p){return state.x*mix(stormSight(p),1.,state.w);}
     vec4 medium(vec3 p){
       float h=p.y*.5+.5;
-      float t=clockFire;
-      vec3 flow=vec3(state.y,-.66*t,.21*t);
-      vec4 w=noiseAt(p*.67+flow);
-      vec4 n=noiseAt(p*1.41+flow*1.54+w.yzw*.36);
-      float r=length(p.xz+.33*w.zy);
-      float body=r+.55*w.x+.33*n.g+.68*p.y*p.y-.25*h;
-      float dust=(1.-smoothstep(.35,.79,body))*(1.-smoothstep(.73,1.,dot(p,p)));
-      float face=smoothstep(-.24,.63,w.y+.51*n.b+.37*p.x-.24*p.z);
-      vec3 c=mix(vec3(.009,.005,.018),vec3(.115,.083,.135),face);
-      float glow=state.z*clamp(.64-h+.49*w.r+.27*n.g,0.,1.);
-      c+=vec3(.91,.196,.063)*glow;
-      return vec4(c,dust*4.2);
+      // Broaden the foot, then roll the leading edge back on itself.
+      // Counterflow at the edges keeps the tips from reading like spikes.
+      vec3 flow=vec3(state.y,-.57*clockFire,.14*clockFire);
+      vec3 q=p*vec3(.66,1.06,.66);
+      vec4 w=noiseAt(q+flow);
+      q.y+=.38*dot(p.xz,p.xz);
+      vec4 n=noiseAt(2.07*q+flow*1.42+w.yzw*.54);
+      vec4 v=noiseAt(4.31*q+flow*1.94+n.gbr*.34);
+      vec2 curl=p.xz+.27*w.zy+.14*n.rg;
+      float r=length(curl);
+      float grain=.53*w.x+.36*n.g+.22*v.b;
+      float body=r+1.29*grain+.37*p.y*p.y-.12*cos(12.*h+.87*state.y);
+      float dust=(1.-smoothstep(.41,.76,body))*(1.-smoothstep(.54,.995,dot(p,p)));
+      float face=smoothstep(-.34,.69,w.y+.48*n.b+.29*v.r+.42*p.x-.31*p.z);
+      float rim=smoothstep(.21,.77,body);
+      vec3 c=mix(vec3(.006,.003,.017),vec3(.126,.064,.113),face*face);
+      c+=vec3(.24,.116,.128)*rim*face*face;
+      float glow=state.z*clamp(.76-h+.45*w.r+.31*n.g,0.,1.);
+      c+=mix(vec3(.49,.097,.81),vec3(1.54,.32,.061),smoothstep(-.16,.26,w.g+n.r))*glow;
+      return vec4(c,dust*3.14);
     }`,
   )
   // Each jet has a hot root, a rolling combustion front and a cooler cap.
@@ -87,8 +108,9 @@ export function bombard(layer, small) {
     center+=.56*arc.xyz;
     radii=vec3(at.w,h*.566+at.w*.38,at.w);
     `,
-    `
-    float visibility(vec3 p){return state.x*mix(sightline(p),1.,state.w);}
+    stormSight +
+      `
+    float visibility(vec3 p){return state.x*mix(stormSight(p),1.,state.w);}
     vec4 medium(vec3 p){
       float seed=state.y,t=clockFire;
       float h=.5+.5*p.y;

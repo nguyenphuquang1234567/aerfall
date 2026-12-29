@@ -5,7 +5,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-base = Path("work/record/tempest-v3")
+base = Path("work/record/tempest-v5")
 stand = "--stand" in sys.argv
 live = base / ("standing" if stand else "actual")
 data = json.loads((live / "run.json").read_text())
@@ -58,7 +58,7 @@ def encode(clean):
         "192k",
         "-af",
         "afade=t=out:st="
-        + ("17.1" if clean else "9.39" if stand else "18.75")
+        + str((active[-1][1] if clean else frames[-1][0] - (start if stand else frames[0][0])) - .3)
         + ":d=0.27",
         "-shortest",
         "-movflags",
@@ -73,7 +73,8 @@ def encode(clean):
         assert drift < .04, f"Recapture live audio (drift {drift:.3f} s)"
         camera = base / "feature"
         logs = json.loads((camera / "run.json").read_text())
-        assert len(logs["rows"]) == 1044 and not logs["errors"]
+        assert len(logs["rows"]) == round(logs["duration"] * 60) and not logs["errors"]
+        assert sum(r['beamWidth'] > 0 for r in logs["rows"]) == 120
         sequence = [camera / f"{r['k']:04}.jpg" for r in logs["rows"]]
     else:
         sequence = []

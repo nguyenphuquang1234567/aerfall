@@ -1,6 +1,16 @@
 import { Vector3, Quaternion } from 'three'
 import { smooth, lerp } from '../combat'
-import { warnings, meteorBeat, iceBeat, windBeat, windStart } from './tempest'
+import {
+  warnings,
+  meteorBeat,
+  iceBeat,
+  windBeat,
+  windStart,
+  sealBeat,
+  landingShot,
+  pillarShot,
+  tempestEnd,
+} from './tempest'
 
 // Each portrait has a motivated cut on a gesture. The wide shots always
 // inherit the actual player's bearing. The character turns, the horizon doesn't.
@@ -28,7 +38,9 @@ export function tempestCamera(boss) {
     const f = g.field
     if (cam.reduced || !(f.cueing || f.curtainCall)) {
       const early = 1 - smooth(6.13, 6.54, t)
-      const lightning = cam.reduced ? 0 : 1 - smooth(3.4, 3.76, t)
+      // Reserve the bottom of the view for the near arm of the second
+      // fork, including on touch where the action row sits over the floor.
+      const lightning = 1 - smooth(3.4, cam.reduced ? 5.98 : 3.76, t)
       const wind = cam.reduced ? 0 : smooth(7.65, 7.97, t) * (1 - smooth(9.4, 9.77, t))
       const follow = narrow ? 0.71 : 0.46 + 0.12 * early - 0.16 * wind
       const strike = t - a.beats[meteorBeat]
@@ -65,9 +77,20 @@ export function tempestCamera(boss) {
           const dt = t - a.beats[i]
           if (dt >= 0) hammer += (i - iceBeat + 1) * Math.exp(-13 * dt)
         }
-      const finale = cam.reduced ? 0 : smooth(14.61, 14.98, t) * (1 - smooth(16.25, 16.73, t))
+      const finale = cam.reduced
+        ? 0
+        : smooth(14.61, 14.98, t) * (1 - smooth(landingShot, tempestEnd - 0.23, t))
+      const recoil = finale * smooth(-0.016, 0.19, t - a.beats[sealBeat])
       const d =
-        (narrow ? 14.7 : 15.4) + near * 3.44 - 1.96 * rise + 1.85 * wind + 1.17 * pull + 0.67 * falling
+        (narrow ? 14.7 : 15.4) +
+        near * 3.44 -
+        1.96 * rise +
+        1.85 * wind +
+        1.17 * pull +
+        0.67 * falling +
+        2.78 * lightning +
+        1.23 * finale +
+        1.37 * recoil
       const height =
         9.83 -
         1.59 * early +
@@ -75,7 +98,7 @@ export function tempestCamera(boss) {
         2.12 * seeSky -
         5.63 * rise -
         0.11 * hammer -
-        1.63 * lightning -
+        (cam.reduced ? 0 : 0.89) * lightning -
         3.24 * wind -
         3.06 * finale
       c.position.set(tx + Math.sin(cam.yaw) * d, height, tz + Math.cos(cam.yaw) * d)
@@ -85,14 +108,15 @@ export function tempestCamera(boss) {
           0.5 * early -
           near * 1.03 +
           1.81 * seeSky +
-          0.79 * rise +
-          0.26 * lightning +
-          0.49 * wind -
-          0.22 * finale,
+          0.79 * rise -
+          1.12 * lightning +
+          0.49 * wind +
+          1.23 * finale +
+          0.68 * recoil,
         tz,
       )
       c.fov = (narrow ? 73 : 57) + rise * 3.1 + seeSky * 8 + 0.93 * hammer
-      weight = smooth(0, 0.62, t) * (1 - smooth(16.36, 17.38, t))
+      weight = smooth(0, 0.62, t) * (1 - smooth(landingShot, tempestEnd - 0.02, t))
     } else if (t < 3.21) {
       const reveal = smooth(0.47, 1.54, t)
       const h = y + 1.52 - 0.19 * reveal
@@ -141,9 +165,14 @@ export function tempestCamera(boss) {
         z + 0.12 - 0.49 * u,
         34 + 17 * u,
       )
+    } else if (t >= pillarShot && t < landingShot) {
+      // Hold the full column in the frame until it has thinned away. Input
+      // cancels this angle, just as it cancels the closing portrait.
+      const hold = smooth(pillarShot, landingShot, t)
+      shot(0, 1.19 + 0.2 * hold, 14.35 + 0.78 * hold, 0, 5.43, 0, 45)
     } else {
       const u = smooth(13.67, 14.74, t)
-      const landing = t > 16
+      const landing = t >= landingShot
       const open = smooth(14.38, 14.96, t)
       shot(
         landing ? 0.28 : -0.34 + 0.32 * u,
@@ -154,7 +183,7 @@ export function tempestCamera(boss) {
         z,
         landing ? 36 : 37 + 3 * u - 7 * open,
       )
-      if (landing) weight = 1 - smooth(16.93, 17.36, t)
+      if (landing) weight = 1 - smooth(tempestEnd - 0.47, tempestEnd - 0.04, t)
     }
     c.position.lerp(eye, 1 - weight)
     c.quaternion.slerp(rotation, 1 - weight)

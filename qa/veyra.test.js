@@ -3,6 +3,8 @@ import {
   windBeat,
   meteorBeat,
   sealBeat,
+  pillarEnd,
+  pillarShot,
   windLive,
   advanceWind,
   aimWind,
@@ -745,6 +747,53 @@ test('Vesper Tempest uses the real first HP gate. Both sword gaps and a vortex s
         }
 })
 
+test('Vesper Tempest holds its column for two seconds after one hit, with movement available', () => {
+  for (const fps of [20, 60, 144])
+    for (const hard of [false, true])
+      for (const move of [false, true]) {
+        const wounds = []
+        const g = duel(
+          'viridia',
+          (event, data) => {
+            if (event === 'wound' && g.field.cast.fired === sealBeat + 1) wounds.push(data)
+          },
+          hard,
+        )
+        const f = g.field
+        f.move(g, 0, 0)
+        f.resolve(g)
+        f.conduct(g, 'vesperal')
+        const a = f.cast
+        while (a.t < 15.8) g.tick(1 / fps)
+        // Deliberately miss the refuge. The light remains after the damage.
+        const p = a.marks[sealBeat][0]
+        g.x = p.x - f.ox + 4.7
+        f.resolve(g)
+        const x = g.x,
+          impact = a.beats[sealBeat]
+        assert.equal(impact, 16.06)
+        assert.equal(pillarEnd - impact, 2)
+        let frames = 0
+        while (a.t < pillarEnd) {
+          g.tick(1 / fps, move && a.t >= 16 ? 1 : 0, 0)
+          assert.equal(f.cast, a)
+          assert.equal(f.cueing, false)
+          if (a.t >= impact && a.t < pillarEnd) {
+            frames++
+            assert.equal(f.airborne, true)
+            assert.equal(f.curtainCall, !move && a.t >= pillarShot)
+          }
+        }
+        assert.equal(frames, 2 * fps)
+        assert.deepEqual(wounds, [hard ? 3965 : 3050])
+        if (move) assert.ok(g.x > x + 0.5)
+        while (f.cast) g.tick(1 / fps)
+        assert.equal(f.airborne, false)
+        assert.equal(f.curtainCall, false)
+        assert.equal(wounds.length, 1)
+      }
+})
+
 test('Every sword rank and lightning fork hits its own red marks only on impact', () => {
   for (const hard of [false, true])
     for (const fps of [20, 60, 144]) {
@@ -768,7 +817,7 @@ test('Every sword rank and lightning fork hits its own red marks only on impact'
         if (i <= iceBeat) assert.ok(a.beats[i] - a.t >= 0.71)
         assert.equal(wounds.length, i)
         const p = a.marks[i][0]
-        assert.equal(a.marks[i].length, 3)
+        assert.equal(a.marks[i].length, i < iceBeat ? 5 : 3)
         assert.ok(danger(a, i, p.x, p.z))
         if (i >= iceBeat) {
           for (let j = iceBeat; j < windBeat; j++) assert.equal(danger(a, j, p.x, p.z), i === j)
@@ -782,6 +831,47 @@ test('Every sword rank and lightning fork hits its own red marks only on impact'
         assert.equal(wounds[i][1], Math.round(a.powers[i] * (hard ? 1.3 : 1)))
       }
     }
+})
+
+test('Both lightning volleys lock five distinct damaging sites, including at the wall', () => {
+  for (const hard of [false, true])
+    for (const distance of [0, 6, 6.8, 6.81, 10.1, rim])
+      for (let site = 0; site < 5; site++) {
+        const wounds = []
+        const g = duel(
+          'viridia',
+          (event, amount) => {
+            if (event === 'wound') wounds.push(amount)
+          },
+          hard,
+        )
+        const f = g.field
+        f.move(g, 0, 0)
+        f.conduct(g, 'vesperal')
+        const a = f.cast
+        for (let i = 0; i < iceBeat; i++) {
+          const yaw = site * 1.27 + i * 0.76
+          g.x = distance * Math.sin(yaw)
+          g.z = distance * Math.cos(yaw)
+          f.resolve(g)
+          while (a.t < a.tells[i]) g.tick(1 / 60)
+          const marks = a.marks[i]
+          assert.equal(marks.length, 5)
+          assert.ok(Math.hypot(marks[0].x - f.x, marks[0].z - f.z) < 1e-6)
+          const p = marks[site]
+          assert.ok(Math.hypot(p.x, p.z) <= rim + 1e-6)
+          for (const q of marks)
+            if (p !== q) assert.ok(Math.hypot(p.x - q.x, p.z - q.z) > p.w + q.w + 0.5)
+          const locked = structuredClone(marks)
+          g.x = p.x
+          g.z = p.z
+          f.resolve(g)
+          while (a.fired === i) g.tick(1 / 60)
+          assert.deepEqual(marks, locked)
+          assert.equal(wounds.length, i + 1)
+          assert.equal(wounds[i], Math.round(a.powers[i] * (hard ? 1.3 : 1)))
+        }
+      }
 })
 
 test('Tempest bends across the lock and back, with the warning pinned to the swept path', () => {

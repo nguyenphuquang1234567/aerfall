@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { tempestEnd } from './tempest.js'
+import { pillarEnd, tempestEnd } from './tempest.js'
 import { dirgeEnd, strikes, transits, orbitEnd } from './duel.js'
 import { clamp, smooth, turn } from '../combat.js'
 import { footwork, landing, posePlayer, arcHeight } from '../rift/motion.js'
@@ -430,8 +430,10 @@ const tracks = {
     [14.98, pose(0.019, -0.043, -0.111, 0.012, open, flare)],
     [15.59, pose(0.023, 0.046, -0.052, 0.016, sweep, sweep)],
     [16.15, pose(0.017, -0.087, -0.017, 0.029, breathe, breathe)],
-    [16.75, pose(0.098, -0.12, 0.107, 0.049, low, loose)],
-    [17.03, ready],
+    [16.94, pose(0.026, -0.07, -0.073, 0.013, breathe, breathe)],
+    [pillarEnd - 0.29, pose(0.017, 0.02, -0.011, 0.033, breathe, loose)],
+    [pillarEnd + 0.29, pose(0.098, -0.12, 0.107, 0.049, low, loose)],
+    [pillarEnd + 0.57, ready],
     [tempestEnd, rest],
   ],
   trace: [
@@ -634,6 +636,7 @@ export function sorceress(scene, model) {
   root.updateMatrixWorld(true)
   const bones = {},
     castLight = { value: new T.Color(0) },
+    backlight = { value: 0 },
     flareEyes = { value: 0 },
     moonlight = { value: 0 },
     flash = { value: 0 },
@@ -651,7 +654,7 @@ export function sorceress(scene, model) {
     map.anisotropy = 8
     b.material = new T.MeshBasicMaterial({ map, side: T.DoubleSide })
     b.material.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, { flash, fade, castLight, flareEyes, moonlight })
+      Object.assign(s.uniforms, { flash, fade, castLight, flareEyes, moonlight, backlight })
       s.vertexShader =
         'attribute vec3 _lining; varying vec3 lining; varying vec3 point; varying vec3 vn;\n' +
         s.vertexShader.replace(
@@ -659,7 +662,7 @@ export function sorceress(scene, model) {
           '#include <project_vertex>\n lining=_lining; point=position; vn=normalize(normalMatrix*objectNormal+vec3(.00001));',
         )
       s.fragmentShader =
-        'uniform vec3 castLight; uniform float flash,fade,flareEyes,moonlight; varying vec3 lining; varying vec3 point; varying vec3 vn;\n' +
+        'uniform vec3 castLight; uniform float flash,fade,flareEyes,moonlight,backlight; varying vec3 lining; varying vec3 point; varying vec3 vn;\n' +
         s.fragmentShader.replace(
           '#include <opaque_fragment>',
           `
@@ -680,6 +683,11 @@ export function sorceress(scene, model) {
       float key=smoothstep(-.6,.49,dot(N,vec3(.49,.73,.47)));
       outgoingLight*=1.+moonlight*(.31+.44*key+.33*face);
       outgoingLight+=vec3(.29,.18,.52)*moonlight*(.019+rim*key);
+    }
+    if(backlight>0.){
+      vec3 silhouette=outgoingLight*vec3(.079,.036,.13)+vec3(.014,.006,.045);
+      silhouette+=vec3(.41,.15,.72)*rim;
+      outgoingLight=mix(outgoingLight,silhouette,backlight);
     }
     outgoingLight+=vec3(1.76,.67,.31)*flash+vec3(2.1,.42,1.6)*(1.-smoothstep(.0,.042,d));
     if(flareEyes>.001){
@@ -824,7 +832,7 @@ export function sorceress(scene, model) {
     const orbit = id === 'orrery'
     const jump = orbit ? smooth(2.27, 2.94, t) * (1 - smooth(16.07, 16.8, t)) : 0
     const lift = storm
-      ? smooth(0.59, 1.32, t) * (1 - smooth(16.23, 16.74, t))
+      ? smooth(0.59, 1.32, t) * (1 - smooth(pillarEnd - 0.18, pillarEnd + 0.28, t))
       : volley
         ? smooth(0.28, 0.96, t) * (1 - smooth(3.03, 3.66, t))
         : orbit
@@ -886,13 +894,16 @@ export function sorceress(scene, model) {
     lastYaw = stance.yaw
     const hit = time - f.hitAt,
       recoil = sin(23 * hit) * exp(-9 * hit)
+    backlight.value = storm
+      ? smooth(15.52, 16.06, t) * (1 - smooth(pillarEnd - 0.14, pillarEnd + 0.21, t))
+      : 0
     flareEyes.value = storm
       ? 0.033 * pointing + 0.11 * exp(-(((t - 1.57) / 0.47) ** 2))
       : ritual
         ? smooth(5.38, 5.64, t) * (1 - smooth(16.34, 17.36, t)) * (0.83 + 0.17 * sin(17 * t))
         : 0
     moonlight.value = storm
-      ? -0.64 * smooth(0, 0.55, t) * (1 - smooth(16.9, 17.39, t))
+      ? -0.64 * smooth(0, 0.55, t) * (1 - smooth(tempestEnd - 0.5, tempestEnd - 0.01, t))
       : volley
         ? 0.12 * smooth(0.28, 0.88, t) * (1 - smooth(2.13, 2.63, t))
         : orbit
@@ -990,7 +1001,7 @@ export function sorceress(scene, model) {
     const moving = storm || ritual || orbit || volley || pressure > 0
     if (storm) {
       windTime = t
-      pressure = smooth(0.49, 1.26, t) * (1 - smooth(16.39, 17.33, t))
+      pressure = smooth(0.49, 1.26, t) * (1 - smooth(pillarEnd - 0.07, tempestEnd - 0.07, t))
     } else if (volley) {
       windTime = t
       pressure = smooth(0.25, 0.84, t) * (1 - smooth(3.24, 4.11, t))
@@ -1213,7 +1224,7 @@ export function sorceress(scene, model) {
       reset,
       beat,
       storm
-        ? 1 - smooth(0, 0.4, t) + smooth(16.94, tempestEnd, t)
+        ? 1 - smooth(0, 0.4, t) + smooth(tempestEnd - 0.46, tempestEnd, t)
         : volley
           ? 1 - smooth(0, 0.29, t) + smooth(3.88, 4.24, t)
           : orbit

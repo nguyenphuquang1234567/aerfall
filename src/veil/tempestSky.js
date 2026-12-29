@@ -3,6 +3,7 @@
 export const tempestSky = `
 uniform vec4 storm;
 uniform float stormFlash;
+uniform vec2 sealBurst;
 vec3 stormLight(vec3 rd){
   float age=storm.x, darken=storm.z;
   vec3 dir=vec3(dot(rd.xz,vec2(cos(storm.w),-sin(storm.w))),rd.y,dot(rd.xz,vec2(sin(storm.w),cos(storm.w))));
@@ -53,6 +54,9 @@ vec3 stormLight(vec3 rd){
   sky+=vec3(.72,.148,.024)*exp(-s*6.)*(1.-darken*.8);
   float fireball=smoothstep(12.73,12.84,age)*(1.-smoothstep(12.86,13.61,age));
   sky+=fireball*vec3(.84,.175,.069)*exp(-4.2*h)*(1.17-body*.78);
+  // Light the clouds above the mountain silhouettes. Below the horizon
+  // h is pinned to zero and the cloud projection degenerates into stripes.
+  sky+=sealBurst.y*exp(-3.24*h)*(.17+.8*(1.-body)+rim)*vec3(.68,.26,1.39)*smoothstep(.0,.21,h);
   if(dir.y<.18){
     vec2 axis=dir.xz;
     float ridge=.099*cloud(axis*.041)+.039*cloud(axis*.19);
@@ -61,6 +65,11 @@ vec3 stormLight(vec3 rd){
     sky=mix(sky,vec3(.049,.024,.088)+.071*fire,1.-smoothstep(near-.009,near,dir.y+.02));
     sky=mix(sky,vec3(.041,.019,.071),smoothstep(.018,.19,-dir.y));
   }
+  float duskMask=smoothstep(.012,.37,h);
+  vec3 twilightBlue=mix(vec3(.027,.045,.16),vec3(.003,.004,.033),body);
+  float shaft=exp(-4.6*abs(dir.x))*smoothstep(.0,.22,h);
+  twilightBlue+=vec3(.114,.034,.197)*shaft*(.66+.34*w);
+  sky=mix(sky*(1.-vec3(.32,.31,.18)*sealBurst.x),twilightBlue+.037*rim,duskMask*sealBurst.x*.94);
   return sky;
 }
 `

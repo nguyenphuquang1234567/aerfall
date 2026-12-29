@@ -1,4 +1,17 @@
-import { meteorBeat, releaseTime, sealRadius } from './tempest'
+import {
+  lightningSites,
+  windBase,
+  windStrength,
+  meteorBeat,
+  releaseTime,
+  sealBeat,
+  stormHits,
+  sealRadius,
+  tempestEnd,
+  pillarOffset,
+  pillarWidth,
+  pillarDuration,
+} from './tempest'
 import { floodplain } from './tempestField'
 import { tempestSky } from './tempestSky'
 import { cut } from './fault'
@@ -85,8 +98,10 @@ const pavement =
   `
 ${cut}
 uniform vec2 hero,boss;
-uniform vec4 stormGlow[3];
+uniform vec4 stormGlow[${lightningSites}];
+uniform vec3 windShadow;
 uniform vec2 sealLight;
+uniform vec4 pillar;
 uniform sampler2D stone;
 uniform float altitude;
 
@@ -143,7 +158,7 @@ void main(){
    wet+=vec3(.32,.147,.089)*mortar*smoothstep(.32,.68,grain.b)*gloss;
 
    wet+=sky*(.023+1.23*exp(-abs(reflection.y)*3.6))*(.12+.74*damp+.78*puddle);
-   for(int i=0;i<3;i++){
+   for(int i=0;i<${lightningSites};i++){
      vec4 site=stormGlow[i];
      if(site.z>.001){
        vec2 delta=x-site.xy;
@@ -155,6 +170,15 @@ void main(){
        vec3 hot=mix(vec3(.79,.21,1.89),vec3(1.42,.29,.077),site.w);
        wet+=site.z*hot*(.62*exp(-.77*dist)+sheen*(damp+.47*puddle))*(.21+1.53*fleck);
      }
+   }
+   if(windShadow.z>.001){
+     vec2 delta=x-windShadow.xy;
+     float r=length(delta);
+     float theta=atan(delta.y,delta.x+.00001)+4.46*storm.x-1.53*r;
+     float furrow=sin(3.*theta+3.6*grain.g+.56*broken.y);
+     float d=r+.14*furrow+.28*(grain.r-.5);
+     wet*=1.-windShadow.z*(.63*exp(-.71*d*d)+.21*exp(-.16*d*d));
+     wet+=windShadow.z*vec3(.23,.117,.098)*max(0.,furrow)*gloss*exp(-2.1*abs(d-1.66));
    }
    if(sealLight.y>.001){
      // Pool reflections broken by the stone grain, stretching away
@@ -169,6 +193,21 @@ void main(){
      float glossMask=(.11+.88*damp+.66*puddle)*(1.-.73*mortar);
      vec3 dye=mix(vec3(.138,.044,.92),vec3(1.15,.36,1.67),fan);
      wet+=sealLight.y*glossMask*dye*(.35*shine+.28*ray+.14*exp(-range*.68));
+     if(sealBurst.y>.001){
+       float rift=sin(4.*(a+storm.w)+1.57+.22*grain.b+.17*broken.y-.041*range);
+       float split=exp(-23.*abs(rift))+.32*exp(-4.*abs(rift));
+       wet+=sealBurst.y*vec3(2.17,.89,2.34)*(.51+glossMask)*split;
+     }
+   }
+   if(pillar.w>.001){
+     // The upright light streaks towards the eye in the broken wet tiles.
+     vec2 delta=x-pillar.xy;
+     vec2 view=normalize(cameraPosition.xz-world.xz+vec2(.00001));
+     float along=dot(delta,view);
+     float across=length(delta-view*along)+.46*(grain.r-.5)+.23*broken.y;
+     float pool=exp(-.52*length(delta)/(.37+pillar.z));
+     float streak=exp(-abs(across)*1.9/(.2+pillar.z)-.22*abs(along))*smoothstep(-.71,.62,along);
+     wet+=pillar.w*vec3(1.27,.39,2.47)*(.51*pool+1.07*streak)*(.08+.59*damp+.96*puddle)*(.33+fleck);
    }
    wet+=vec3(.105,.042,.134)*impact;
    col=mix(col,wet,storm.y);
@@ -465,8 +504,11 @@ export function court(scene, assets, fracture) {
     salvo: { value: 0 },
     storm: { value: new T.Vector4() },
     stormFlash: { value: 0 },
+    windShadow: { value: new T.Vector3() },
     sealLight: { value: new T.Vector2() },
-    stormGlow: { value: Array.from({ length: 3 }, () => new T.Vector4()) },
+    pillar: { value: new T.Vector4() },
+    sealBurst: { value: new T.Vector2() },
+    stormGlow: { value: Array.from({ length: lightningSites }, () => new T.Vector4()) },
     time: { value: 0 },
     impact: { value: 0 },
     magic: { value: new T.Color(0) },
@@ -535,20 +577,42 @@ export function court(scene, assets, fracture) {
     const age = orrery ? f.cast.t : 0
     const night = smooth(0.49, 1.16, age) * (1 - smooth(17.28, 18.1, age))
     const st = f.cast?.id === 'vesperal' ? f.cast.t : 0
-    const shift = smooth(0, 0.68, st) * (1 - smooth(16.86, 17.39, st))
+    const shift = smooth(0, 0.68, st) * (1 - smooth(tempestEnd - 0.54, tempestEnd - 0.01, st))
     const cloud =
       smooth(0.52, 1.23, st) * (1 - smooth(3.25, 3.82, st)) +
       smooth(9.38, 10.33, st) * (1 - smooth(11.95, 13.36, st))
     u.storm.value.set(st, shift, cloud, st ? f.cast.yaw : 0)
+    const shadow = u.windShadow.value
+    const strength = windStrength(st)
+    if (strength > 0) {
+      windBase(shadow, f)
+      shadow.set(shadow.x + f.ox, shadow.z + f.oz, strength)
+    } else shadow.z = 0
     u.sealLight.value.set(
       sealRadius(st),
       smooth(releaseTime, 14.89, st) * (1 - smooth(16.09, 16.63, st)) * (reduced ? 0.46 : 1),
+    )
+    const burst = st - stormHits[sealBeat]
+    u.sealBurst.value.set(
+      smooth(-0.72, -0.062, burst) *
+        (1 - smooth(pillarDuration - 0.12, pillarDuration + 0.54, burst)) *
+        (reduced ? 0.47 : 1),
+      smooth(-0.009, 0.012, burst) * (1 - smooth(0.022, 0.46, burst)) * (reduced ? 0.19 : 1),
+    )
+    const yaw = u.storm.value.w
+    u.pillar.value.set(
+      f.ox - pillarOffset * sin(yaw),
+      f.oz - pillarOffset * cos(yaw),
+      pillarWidth(burst),
+      smooth(-0.22, 0, burst) *
+        (1 - smooth(pillarDuration - 0.31, pillarDuration + 0.19, burst)) *
+        (reduced ? 0.5 : 1),
     )
     u.stormFlash.value =
       st > 0 && st < 3.6
         ? (reduced ? 0.19 : 1) * (impact + 0.16 + 0.14 * sin(24 * st + 3 * cos(st * 8)))
         : 0
-    // Light the wet ground from the actual three strikes, then the falling rock.
+    // All five strike positions come from the damage marks, then the falling rock.
     if (st > 0) {
       const index = st < 2.72 ? 0 : st < 3.8 ? 1 : meteorBeat
       const targets = f.cast.marks[index]
@@ -556,7 +620,7 @@ export function court(scene, assets, fracture) {
       const energy =
         smooth(index === meteorBeat ? -0.74 : -0.23, 0.01, age) *
         (1 - smooth(0.04, index === meteorBeat ? 1.12 : 0.38, age))
-      for (let i = 0; i < 3; i++) {
+      for (let i = 0; i < lightningSites; i++) {
         const p = targets[i]
         const light = u.stormGlow.value[i]
         if (!p) light.z = 0

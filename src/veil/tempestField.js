@@ -115,6 +115,7 @@ export function floodplain(parent, u, small) {
       }`,
     fragmentShader: `
       uniform vec4 storm;
+      uniform vec2 sealBurst;
       uniform sampler2D stone,mist;
       varying vec3 field,tag;
       void main(){
@@ -148,6 +149,8 @@ export function floodplain(parent, u, small) {
         color+=glow*(.041+.39*haze);
         color=mix(color,vec3(.224,.093,.186)+glow*.48,haze*.84);
         color*=1.-.53*storm.z;
+        color*=1.-vec3(.78,.73,.46)*sealBurst.x;
+        color+=vec3(.19,.053,.29)*sealBurst.y*(1.-haze)*(.33+rake);
         gl_FragColor=vec4(color,1.);
       }`,
   })

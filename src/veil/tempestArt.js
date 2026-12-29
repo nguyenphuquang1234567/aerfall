@@ -4,11 +4,13 @@ import {
   meteorBeat,
   sealBeat,
   windTime,
-  windStart,
+  windBase,
+  windStrength,
   windPoint,
   windSegments,
   releaseTime,
   sealRadius,
+  pillarEnd,
 } from './tempest'
 import { iceSwords, frostWake } from './tempestBlades'
 import { Group, Vector3 } from 'three'
@@ -18,6 +20,8 @@ import { batches } from './witchfireArt'
 import { jewels, lightning, releaseLight } from './tempestJewels'
 import { winter, cyclone } from './tempestWeather'
 import { bombard } from './tempestStone'
+import { brokenSeals } from './tempestCrown'
+import { starPillar } from './tempestPillar'
 
 const { sin, cos, exp, max, PI } = Math
 const gate = (t, a, b, c, d) => smooth(a, b, t) * (1 - smooth(c, d, t))
@@ -47,12 +51,14 @@ export function tempestArt(effects, draw, boss, pipe, small, gas) {
   const sword = iceSwords(pool.layer)
   const { trail, split } = frostWake(pool.layer, small)
   const { ice, fog } = winter(pool.layer, small)
-  const { funnel, wall, stream, path } = cyclone(pool.layer, small)
+  const { funnel, wall, scour, stream, path } = cyclone(pool.layer, small)
   const { rock, core, flame, ash, crater } = bombard(pool.layer, small)
   const { seal, halo, glint, surge } = jewels(pool.layer, small)
   const bolt = lightning(pool.layer, small)
   const { ray, wave, flare, vapor } = releaseLight(pool.layer, small)
   const random = Float32Array.from({ length: 3200 }, rng(123371))
+  const pillar = starPillar(pool.layer, small, random, glint)
+  const crown = brokenSeals(pool.layer, small, random)
   const right = new Vector3(),
     left = new Vector3(),
     tmp = new Vector3(),
@@ -160,12 +166,12 @@ export function tempestArt(effects, draw, boss, pipe, small, gas) {
           x = p.x - f.ox,
           z = p.z - f.oz
         const scale = 1 - smooth(0.061, 0.37, d)
-        const side = j === 1 ? -1 : 1
+        const side = j % 2 ? -1 : 1
         // The first leaders fan OUT from a common knot. On the return,
         // parallel fingers race IN from opposite banks of cloud.
-        const winding = i === 0 ? j : 2 - j
+        const winding = i === 0 ? j : list.length - 1 - j
         const seed = 143 + i * 37 + j * 7
-        const age = d + 0.77 - 0.138 * winding
+        const age = d + 0.77 - 0.091 * winding
         if (age > 0 && age < 0.34) {
           const reach = smooth(0, 0.158, age)
           const tail = smooth(0.136, 0.339, age)
@@ -173,13 +179,14 @@ export function tempestArt(effects, draw, boss, pipe, small, gas) {
           end.set(x + C * side * (i ? 2.1 : -1.73), 3.18 + 0.89 * j, z - S * side * (i ? 2.1 : -1.73))
           bolt(start, end, 0.043, seed, 0.64 * (1 - tail) * (quiet ? 0.53 : 1), reach, tail)
         }
-        const surgeTime = d + 0.19 - 0.03 * winding
+        const lead = 0.19 - 0.021 * winding
+        const surgeTime = d + lead
         if (surgeTime > 0 && d < 0.321) {
           const gain = quiet ? 0.43 : 1
           const flash = pulse(d, 0.012, 0.043),
             repeat = pulse(d, 0.117 + 0.017 * j, 0.03)
           const intensity = (0.205 + 0.91 * flash + 0.61 * repeat) * gain
-          const span = clamp(surgeTime / (0.19 - 0.03 * winding))
+          const span = clamp(surgeTime / lead)
           const r = 0.027 + 0.094 * flash + 0.039 * repeat
           place(start, i ? side * 8.9 : 1.28, 11.43, -2.88)
           if (i) {
@@ -260,8 +267,8 @@ export function tempestArt(effects, draw, boss, pipe, small, gas) {
               sin(theta),
             )
         }
-        for (let k = 0; k < 6; k++) {
-          const theta = 1.047 * k + j * 2.23 + i
+        for (let k = 0; k < 4; k++) {
+          const theta = (PI / 2) * k + j * 2.23 + i
           start.set(x, 0.053, z)
           end.set(x + p.w * cos(theta), 0.047, z + p.w * sin(theta))
           bolt(start, end, 0.027 * scale, 8 * i + j * 4 + k, 0.85 * scale)
@@ -433,19 +440,16 @@ export function tempestArt(effects, draw, boss, pipe, small, gas) {
   function twister(a, f) {
     const blast = t - a.beats[windBeat]
     const form = gate(t, 6.36, 7.6, 9.41, 9.87)
-    const strength = gate(t, 6.86, 7.51, 9.43, 9.77)
-    const travel = smooth(6.51, 7.97, t)
+    const strength = windStrength(t)
     const foot = a.marks[windBeat][0]
     const h = 4.43 * form
     // The crown trails the foot through turns. All three layers share
     // this displacement, including the volume used to shade the core.
+    windBase(tmp, f)
     if (!foot) {
-      windStart(tmp, a.yaw, f.x - f.ox, f.z - f.oz)
-      tmp.y = 0
-      tmp.multiplyScalar(travel)
+      const travel = smooth(6.51, a.tells[windBeat], t)
       shear.copy(tmp).multiplyScalar(-0.28 * (1 - travel))
     } else {
-      tmp.set(foot.x - f.ox, 0, foot.z - f.oz)
       windPoint(shear, a.track, windTime(t - 0.32))
       shear
         .set(shear.x - foot.x, 0, shear.z - foot.z)
@@ -461,45 +465,23 @@ export function tempestArt(effects, draw, boss, pipe, small, gas) {
     if (strength > 0.001) {
       funnel(x, -0.12, z, h, strength, 0, 0, cut)
       wall(x, -0.12, z, h, strength, 0, 0, cut)
-      const sweep = max(0, blast) * 15
-      // A skirt of soil erupts in tangential fans instead of rotating
-      // as an intact disc. Each clod has its own time of departure.
-      for (let i = 0; i < (small ? 6 : 13); i++) {
-        const u = (random[84 + i] + t * (0.93 + random[319 + i] * 0.72)) % 1
-        const theta = 2.4 * i + 4.31 * t - u * 0.96
-        if (foot) windPoint(start, a.track, windTime(t - u * 0.31))
-        const drift = h * (0.17 + u * 0.53) + sweep
-        const dx = sin(theta),
-          dz = cos(theta)
-        const lift = u * (1.63 + random[29 + i] * 2.31)
-        ash(
-          (foot ? start.x - f.ox : x) + dx * 0.46,
-          0.037,
-          (foot ? start.z - f.oz : z) + dz * 0.46,
-          (0.36 + 0.74 * random[474 + i]) * (0.64 + u),
-          sin(PI * u) * strength * 0.79,
-          i,
-          0.12,
-          cut,
-          dx * drift + 0.66 * dz,
-          lift,
-          dz * drift - 0.66 * dx,
-        )
-      }
-      for (let j = 0; j < (small ? 11 : 23); j++) {
-        const tick = (j * 0.618 + t * 0.73) % 1
-        const r = h * (0.15 + tick * 0.76) + sweep
-        const az = j * 2.4 + 5.92 * t
-        const depth = 0.92 * sin(tick * PI) * strength
-        const y = tick * tick * (0.31 + 1.32 * random[j])
+      scour(x, 0, z, h, strength, 0, 0, cut)
+      // The spinning core stays on the damage centre. Dust left behind
+      // has inertia and settles along the part of the track already swept.
+      for (let i = 0; i < (small ? 7 : 15); i++) {
+        const u = (random[84 + i] + t * (1.17 + random[i] * 0.52)) % 1
+        const theta = 2.4 * i + 4.46 * t - 1.44 * u
+        if (foot) windPoint(start, a.track, windTime(t - u * 0.28))
+        const r = h * (0.2 + 0.29 * u + 0.19 * random[29 + i]) + max(0, blast) * 9
+        const lift = u * (0.42 + 0.63 * random[319 + i])
         fog(
-          x + r * sin(az),
-          0.013 + y,
-          z + r * cos(az),
-          1.03 + 0.97 * random[j],
-          depth,
-          -2 - j * 0.39,
-          0.66 + tick * 0.44,
+          (foot ? start.x - f.ox : x) + r * sin(theta),
+          0.024 + lift,
+          (foot ? start.z - f.oz : z) + r * cos(theta),
+          (0.79 + 0.61 * random[i + 111]) * (0.76 + 0.66 * u),
+          sin(PI * u) * strength * 0.58,
+          -2 - i * 0.39,
+          0.33 + 0.44 * u,
           cut,
         )
       }
@@ -565,13 +547,17 @@ export function tempestArt(effects, draw, boss, pipe, small, gas) {
     if (strength <= 0.001) return
     for (let i = 0; i < (small ? 89 : 208); i++) {
       const k = (random[i] + t * (0.57 + 0.38 * random[i + 31])) % 1
-      const eject = max(0, blast) * 21
-      const r = h * (0.16 + k * k * 0.91 + 0.41 * random[i + 186]) + eject
-      const az = i * 7.52 + t * (4.61 + random[i + 311] * 1.48)
-      const X = x + r * sin(az),
-        Z = z + r * cos(az)
-      const y = h * (k * k * (i % 3 ? 0.44 : 1.71) + 0.21 * k * random[i]) + eject * 0.46
-      const w = (0.023 + 0.19 * random[i + 247] ** 3) * form
+      // Stones first scrape inwards, then climb the leaning column.
+      const lift = smooth(0.19, 1, k)
+      const eject = max(0, blast) * (9 + 12 * random[i])
+      const y = h * (lift * (i % 3 ? 0.28 : 1.31) + 0.19 * k * random[i]) + eject * 0.46
+      const r =
+        h * (0.145 + 0.165 * random[i + 186] + 0.51 * (1 - smooth(0, 0.49, k)) + 0.53 * lift ** 2) + eject
+      const az = i * 7.52 + 4.46 * t + 1.96 * lift
+      const lean = h * smooth(0.035, 0.59, y / max(0.001, 2.65 * h))
+      const X = x + lean * shear.x + r * sin(az),
+        Z = z + lean * shear.z + r * cos(az)
+      const w = (0.016 + 0.113 * random[i + 247] ** 3) * form
       const show = sin(PI * k) * strength
       if (i % 7 === 0)
         ice(
@@ -763,29 +749,32 @@ export function tempestArt(effects, draw, boss, pipe, small, gas) {
       const theta = i * 2.4 + 0.31
       const u = sin(theta),
         v = cos(theta)
-      const reach = blast * (2.3 + random[712 + i] * 3.1) + 2.6 * d
-      const h = (1.28 + 4.43 * random[175 + i]) * rise * (1 - smooth(0.32, 1.17, d))
+      const reach = blast * (2.43 + random[712 + i] * 3.28) + 2.18 * d
+      const h = (0.78 + 3.26 * random[175 + i]) * rise * (1 - smooth(0.32, 1.17, d))
+      // The root stays buried in the crater while the head outruns it.
+      // Roll a second, low billow beneath the longer arcs.
+      const width = hit * (1.58 + 1.36 * random[i + 813]) * (1 + 0.27 * d)
       ash(
-        x + 0.24 * reach * u,
-        0.041,
-        z + 0.24 * reach * v,
-        hit * (1.27 + random[i + 813] * 1.14),
-        power,
+        x + 0.068 * reach * u,
+        -0.23,
+        z + 0.068 * reach * v,
+        width,
+        power * 0.89,
         i * 6.23,
-        light * 0.38,
+        light * 0.57,
         cut,
-        u * reach,
-        h,
-        v * reach,
+        u * reach * 1.17,
+        h + 0.23,
+        v * reach * 1.17,
       )
       fog(
-        x + u * reach * 1.21,
-        0.04 + 0.81 * d,
-        z + v * reach * 1.21,
-        hit * (1.45 + 1.23 * random[i + 27]),
-        power * 0.59,
+        x + u * reach * 0.96,
+        0.09 + 0.39 * d,
+        z + v * reach * 0.96,
+        width * (0.97 + 0.42 * random[i + 27]),
+        power * 0.74,
         -i - 1,
-        0.54,
+        0.62,
         cut,
       )
     }
@@ -893,7 +882,7 @@ export function tempestArt(effects, draw, boss, pipe, small, gas) {
     const lift = smooth(0, 0.35, dt)
     const height = y - 0.08 - 0.31 * lift - 0.35 * smooth(0.37, 1.13, dt)
     const width = 0.061 + 0.11 * front
-    const light = release * (0.85 + 0.23 * snap - 0.45 * dip + 0.61 * flash)
+    const light = release * (0.85 + 0.23 * snap - 0.59 * dip + 0.61 * flash)
     const fade = smooth(0.018, 0.51, burst)
     // Eight overlapping strokes inherit the compass directions of the seals.
     // The outer edge races ahead. The wake catches and rolls over it on impact.
@@ -1081,10 +1070,8 @@ export function tempestArt(effects, draw, boss, pipe, small, gas) {
       )
     }
     if (burst < 0) return
-    const discharge = (1 - smooth(0.06, 0.52, burst)) * (quiet ? 0.57 : 1)
-    const spread = 1 - exp(-16 * burst)
-    const fire = smooth(0, 0.052, burst) * discharge
-    flare(at.x - 1.7 * S, y + 0.17, at.z - 1.7 * C, 1.68 + 1.4 * spread, fire * 0.75, 0, 0, 0)
+    crown(at, a.yaw, burst)
+    const discharge = (1 - smooth(0.09, 0.55, burst)) * (quiet ? 0.57 : 1)
     // The last light tears out through the eight gaps. The heads move
     // faster than their fading plume. Scatter the launch sites in depth.
     for (let i = 0; i < (small ? 53 : 139); i++) {
@@ -1173,7 +1160,8 @@ export function tempestArt(effects, draw, boss, pipe, small, gas) {
             1.43 * pulse(t, 12.79, 0.34) +
             0.82 * pulse(t, 14.49, 0.74) +
             1.73 * pulse(t, 14.85, 0.13) +
-            0.87 * pulse(t, 16.12, 0.21)),
+            1.14 * pulse(t, a.beats[sealBeat] + 0.046, 0.11) +
+            0.46 * gate(t, 15.82, 16.06, pillarEnd - 0.32, pillarEnd + 0.09)),
       )
     pool.begin()
     if (t >= 0.48 && t < 3.45) thunder(a, f)
@@ -1203,6 +1191,7 @@ export function tempestArt(effects, draw, boss, pipe, small, gas) {
     if (t >= 6.12 && t < 9.89) twister(a, f)
     if (t >= 9.72 && a.marks[meteorBeat].length && t < 15.24) comet(a, f)
     if (t >= 13.69 && t < 16.85) corona(a)
+    pillar(a.yaw, t - a.beats[sealBeat], quiet)
     if (!quiet) {
       for (let i = 0; i < a.beats.length; i++) {
         const d = t - a.beats[i]

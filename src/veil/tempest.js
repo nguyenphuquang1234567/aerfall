@@ -1,6 +1,7 @@
+import { smooth } from '../combat.js'
+
 // The vortex beat marks its dissipation. Only a swept contact during
 // travel can deal wind damage. Other attacks are judged on their beats.
-export const tempestEnd = 17.4
 export const warnings = [1.52, 2.48, 4.49, 4.81, 5.14, 7.97, 11.39, 14.98]
 export const stormHits = [2.44, 3.29, 5.26, 5.57, 5.99, 9.45, 12.8, 16.06]
 export const iceBeat = 2,
@@ -8,7 +9,19 @@ export const iceBeat = 2,
   meteorBeat = 6,
   sealBeat = 7
 export const windLive = 8.57
+export const lightningSites = 5
 export const releaseTime = 14.72
+// Only the onset deals damage. The star charges before the two-second
+// column, and its last motes fall during the separate landing beat.
+export const pillarDuration = 2
+export const pillarEnd = stormHits[sealBeat] + pillarDuration
+export const pillarOffset = 2.81
+// Cut on the star's flash, after resolving the hit. Keep the same axis
+// through the entire visible shaft and the last scattering of light.
+export const pillarShot = stormHits[sealBeat] + 0.033
+export const landingShot = pillarEnd + 0.16
+export const tempestEnd = pillarEnd + 0.94
+export const pillarWidth = (age) => 1 - 0.948 * smooth(pillarDuration - 0.41, pillarDuration, age)
 // Fast initial snap off the hands, a held rim, then the break on vt_burst.
 // The wet floor and all three airborne layers follow this same front.
 export function sealRadius(t) {
@@ -48,6 +61,17 @@ export function windStart(out, yaw, x, z) {
   out.z = -side * s - 2.4 * c
   return out
 }
+// Both the shadow and the air column start at the spinning sleeve and
+// move into place before the warning. Thereafter the hit test owns XZ.
+export function windBase(out, f) {
+  const a = f.cast,
+    foot = a.marks[windBeat][0]
+  if (foot) return out.set(foot.x - f.ox, 0, foot.z - f.oz)
+  windStart(out, a.yaw, f.x - f.ox, f.z - f.oz)
+  out.y = 0
+  return out.multiplyScalar(smooth(6.51, a.tells[windBeat], a.t))
+}
+export const windStrength = (t) => smooth(6.86, 7.51, t) * (1 - smooth(9.43, 9.77, t))
 export function aimWind(a, ox, oz, x, z) {
   const path = windStart({}, a.yaw, x - ox, z - oz)
   path.x += ox

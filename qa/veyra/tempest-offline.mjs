@@ -3,7 +3,7 @@ import { chromium } from 'playwright'
 import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-const out = 'work/record/umbra/production/'
+const out = 'work/record/tempest-v5/production/'
 fs.mkdirSync(out, { recursive: true })
 const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal'] })
 try {

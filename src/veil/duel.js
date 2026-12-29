@@ -5,6 +5,9 @@ import {
   windBeat,
   meteorBeat,
   sealBeat,
+  pillarShot,
+  pillarEnd,
+  pillarDuration,
   portrait,
   warnings,
   stormHits,
@@ -66,9 +69,10 @@ export const spells = {
       'vt_quake',
       'vt_burst',
     ],
-    rates: stormHits.map(() => 1),
+    // Stretch the existing 1.66 s impact over the full column.
+    rates: stormHits.map((_, i) => (i === sealBeat ? 1.66 / pillarDuration : 1)),
     powers: [1320, 1560, 1560, 2140, 2530, 2290, 3450, 3050],
-    forces: [0.61, 0.79, 0.69, 0.84, 1.04, 0.25, 1.12, 0.75],
+    forces: [0.61, 0.79, 0.69, 0.84, 1.04, 0.25, 1.12, 1.21],
   },
   witness: spell(
     'Eye of the Eclipse',
@@ -349,27 +353,28 @@ function stormAim(f, a, i) {
   const angle = hypot(f.x, f.z) > 0.1 ? atan2(f.x, f.z) : a.yaw
   const c = cos(angle),
     s = sin(angle)
-  function plant(x, z, r) {
-    const k = min(1, 13.38 / max(0.001, hypot(x, z)))
-    x *= k
-    z *= k
-    if (list.some((p) => hypot(x - p.x, z - p.z) < 3.21)) return
-    list.push(footprint(4, x, z, angle, r, 0))
-  }
+  const reach = hypot(f.x, f.z)
   if (i < iceBeat) {
-    // The first fork straddles her target. The second turns the fork
-    // through a quarter turn and reads the player's new position once.
-    plant(f.x, f.z, (i === 0 ? 1.94 : 2.12) + (a.hard ? 0.21 : 0))
-    for (const side of [-1, 1]) {
-      const u = side * (i ? 0.76 : 5.44),
-        v = i ? side * 5.05 : -1.04
-      plant(f.x + u * c + v * s, f.z - u * s + v * c, a.hard ? 1.93 : 1.74)
+    // A fork, then a cross at the new lock. Keep all four satellites
+    // playable by moving the outer arm to the far side near the wall.
+    list.push(footprint(4, f.x, f.z, angle, (i ? 2.12 : 1.94) + (a.hard ? 0.21 : 0), 0))
+    function arm(u, depth) {
+      list.push(footprint(4, u * c + depth * s, depth * c - u * s, angle, a.hard ? 1.93 : 1.74, 0))
+    }
+    const row = min(10.08, reach - (i ? 0 : 0.86))
+    arm(-5.65, row)
+    arm(5.65, row)
+    if (i) {
+      arm(-0.72, row - 4.95)
+      arm(1.28, reach > 6.8 ? row - 9.84 : row + 4.68)
+    } else {
+      arm(-2.77, row - 4.84)
+      arm(2.77, row - 4.84)
     }
     return
   }
   // The back line breaks first. Advancing rows occupy distinct patches
   // and have separate warnings and damage checks. Leave real lateral gaps.
-  const reach = hypot(f.x, f.z)
   const middle = reach > 8.53 ? reach - 4.72 : reach
   for (let rank = 0; rank < 3; rank++) {
     const depth = middle + (rank - 1) * 4.72
@@ -479,7 +484,7 @@ class Palace extends Theatre {
   }
   get curtainCall() {
     const a = this.cast
-    if (a?.id === 'vesperal') return !a.skipBow && a.t >= 16.23 && a.t < 17.36
+    if (a?.id === 'vesperal') return !a.skipBow && a.t >= pillarShot && a.t < tempestEnd - 0.04
     return a?.id === 'orrery' && !a.skipBow && a.t >= 16.01 && a.t < 17.94
   }
   get cueing() {
@@ -489,7 +494,7 @@ class Palace extends Theatre {
     return this.cast?.id === 'dirge' && this.cast.t < locks[0]
   }
   get airborne() {
-    if (this.cast?.id === 'vesperal') return this.cast.t > 0.86 && this.cast.t < 16.71
+    if (this.cast?.id === 'vesperal') return this.cast.t > 0.86 && this.cast.t < pillarEnd + 0.25
     if (this.cast?.id === 'trace') return this.cast.t > 0.5 && this.cast.t < 3.64
     if (this.cast?.id === 'orrery') return this.cast.t > 2.3 && this.cast.t < 16.78
     return this.cast?.id === 'dirge' && this.cast.t > 0.65 && this.cast.t < 17.4

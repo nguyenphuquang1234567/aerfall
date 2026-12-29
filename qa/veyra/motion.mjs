@@ -169,7 +169,7 @@ try {
                   : id === 'orrery'
                     ? f.cast?.t > 17.5
                     : id === 'vesperal'
-                      ? f.cast?.t > 17.34
+                      ? f.cast?.t > f.cast?.length - 0.06
                       : id !== 'dirge' || f.cast?.t > 17.9) &&
               bone.quaternion.angleTo(rest) > 1e-5
             )

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { TAU, surface } from '../mesh'
 import { volume } from './witchfireVolume'
+import { stormSight } from './tempestStone'
 import { windEnd, windSegments } from './tempest'
 
 function prism() {
@@ -70,10 +71,11 @@ export function winter(layer, small) {
     radii*=vec3(1.,params.z,1.);
     center.y+=at.w*.13;
   `,
-    `
+    stormSight +
+      `
     float visibility(vec3 p){
-      float safe=state.y<0.?clearFloor(p):1.;
-      return state.x*mix(sightline(p)*safe,1.,state.w);
+      float cover=state.y<0.?stormSight(p)*clearFloor(p):sightline(p);
+      return state.x*mix(cover,1.,state.w);
     }
     vec4 medium(vec3 p){
       vec3 q=p*vec3(.69,.39,.69);
@@ -119,8 +121,9 @@ export function cyclone(layer, small) {
     radii*=vec3(1.9,2.09,1.9);
     `,
     vortex +
+      stormSight +
       `
-    float visibility(vec3 p){return state.x*mix(sightline(p),1.,state.w);}
+    float visibility(vec3 p){return state.x*mix(stormSight(p),1.,state.w);}
     vec4 medium(vec3 p){
       float t=clockFire;
       float h=clamp((p.y*2.09+1.21)/2.65,0.,1.);
@@ -186,11 +189,58 @@ export function cyclone(layer, small) {
       float light=(.34+.51*strand+.44*crest)*vapor;
       vec3 ash=mix(vec3(.018,.012,.035),vec3(.154,.132,.198),light);
       ash+=vec3(.19,.094,.052)*pow(max(.0001,-local.x),3.)*vapor;
-      float dissolve=smoothstep(.08,.32,h)*(1.-smoothstep(.69,1.,h));
+      float dissolve=smoothstep(.012,.21,h)*(1.-smoothstep(.69,1.,h));
       float fade=state.x*dissolve*(.13+.46*crest+.25*strand);
       paint(ash,.73,fade*mix(sightline(world),1.,state.w));
     }`,
     { declarations: vortex, side: T.BackSide },
+  )
+  // Sample the lowest two metres in their own, much tighter hull. The
+  // large cloud's step size would skip the thin layer sliding on the floor.
+  const scour = volume(
+    layer,
+    'ground vortex',
+    1,
+    small ? 14 : 25,
+    `
+    center.y+=at.w*.18;
+    radii*=vec3(.72,.46,.72);
+    `,
+    vortex +
+      stormSight +
+      `
+    float visibility(vec3 p){return state.x*mix(stormSight(p),1.,state.w);}
+    vec4 medium(vec3 p){
+      float t=clockFire;
+      float y=max(0.,p.y*.46+.18);
+      float h=(y+.027)/2.65;
+      vec2 v=p.xz*.72-spine(h,t);
+      float r=length(v);
+      float phase=atan(v.y,v.x+.00001)+pitchAt(h)+4.46*t;
+      // Material converges at the surface, then accelerates up the wall.
+      float twist=phase-4.1*r*exp(-9.*y);
+      vec2 dir=vec2(cos(twist),sin(twist));
+      vec3 flow=vec3(dir*(.24+.87*r),y*1.89+r-.54*t);
+      vec4 n=noiseAt(flow);
+      vec4 q=noiseAt(flow*2.62+.34*n.bgr+vec3(0.,0.,-.57*t));
+      vec4 f=noiseAt(vec3(v*2.75,y*2.96-.84*t)+.34*q.rga+.12*n.rgb);
+      float fold=sin(2.*twist+3.12*n.r+2.26*q.b+1.61*f.b);
+      float ridge=.5+.5*fold;
+      float grit=.68*n.g+.51*q.a+.68*f.r;
+      float skirt=(.29+.21*ridge+.42*grit)*exp(-8.5*y);
+      float edge=r-widthAt(h)-.051-.068*fold-.21*grit-skirt;
+      float sheet=1.-smoothstep(-.065,.056,edge);
+      float contact=exp(-24.*y)*(1.-smoothstep(.29,.61,r));
+      float band=sin(4.*twist+5.6*n.g+3.4*q.x+3.*f.y);
+      float lit=smoothstep(-.18,.99,.33*ridge+.26*band+grit-.97*v.x);
+      vec3 earth=mix(vec3(.012,.006,.021),vec3(.253,.117,.099),lit);
+      vec3 cloud=mix(vec3(.014,.012,.03),vec3(.25,.208,.31),lit);
+      vec3 c=mix(earth,cloud,smoothstep(.025,.28,y+.19*n.r+.096*f.z));
+      c+=vec3(.29,.106,.053)*lit*exp(-13.*abs(edge));
+      float density=sheet*(1.21+2.95*ridge+1.32*grit)+3.2*contact;
+      density*=1.-smoothstep(.51,.986,dot(p,p));
+      return vec4(c,density);
+    }`,
   )
   // Fibres coiling up the near and far flanks, with a separate small
   // radius while the gust is still attached to Veyra's spinning sleeve.
@@ -253,5 +303,5 @@ export function cyclone(layer, small) {
     }`,
     { declarations: `uniform vec4 windRoute[${windSegments + 1}];`, side: T.DoubleSide },
   )
-  return { funnel, wall, stream, path }
+  return { funnel, wall, scour, stream, path }
 }

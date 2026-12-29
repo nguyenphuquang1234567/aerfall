@@ -19,8 +19,8 @@ The first gate keeps the replay key `vesperal` on Normal and Hard. The cast star
 
 | Move | Warning | Contact | Normal | Hard | Response |
 | --- | ---: | ---: | ---: | ---: | --- |
-| Forked lightning | 1.52 | 2.44 | 1,320 | 1,716 | Step clear of the first red row. |
-| Return strike | 2.48 | 3.29 | 1,560 | 2,028 | Change direction when she aims again. |
+| Forked lightning | 1.52 | 2.44 | 1,320 | 1,716 | Step into a gap between the five red circles. |
+| Return strike | 2.48 | 3.29 | 1,560 | 2,028 | Dodge the five newly marked spots. |
 | Ice swords, back | 4.49 | 5.26 | 1,560 | 2,028 | Find the gap between the red patches. |
 | Ice swords, middle | 4.81 | 5.57 | 2,140 | 2,782 | Stay in the gap as the next row lands. |
 | Ice swords, front | 5.14 | 5.99 | 2,530 | 3,289 | Avoid the last row. |
@@ -28,15 +28,17 @@ The first gate keeps the replay key `vesperal` on Normal and Hard. The cast star
 | Meteor | 11.39 | 12.80 | 3,450 | 4,485 | Leave the position recorded when the cyclone dissipates. |
 | Eight seals | 14.98 | 16.06 | 3,050 | 3,965 | Return to the cooled crater before the final flash. |
 
-The ice gates draw light inward. Only the three marked ranks release swords. On the left dodge route with the target at (−2.54, 6), the vortex travels 19.6 m from the warning to the break. The upper funnel trails its foot by 0.32 s. The warning samples the same path as the swept contact test. The basalt, hot face, fire, soot and embers all share the line from the sky portal to the locked crater.
+Each lightning volley locks five distinct locations at the warning. The central bolt targets the player. Near the wall the outer arm of the second volley folds back across the arena. All five circles deal the listed damage once per volley.
 
-The eight seals release their light at 14.72 s. Three folds of violet light travel at different heights over a wet reflection. The rim holds for 85 ms before it breaks into streaks and mist at 16.06 s. The blue boundary remains tied to the actual refuge. Touch uses two folds, fewer cloud samples and a smaller noise texture. Reduced motion keeps the wide camera and softens flashes. The effect uses the existing depth, HDR, bloom and impact passes.
+The ice gates draw light inward. Only the three marked ranks release swords. On the left dodge route with the target at (−2.54, 6), the vortex travels 19.6 m from the warning to the break. The upper funnel trails its foot by 0.32 s. The ground vortex and its shadow follow the damage center. Dust trails behind it while loose stones spiral in and lift off the floor. The basalt, fire, soot and embers follow the line from the sky portal to the locked crater. On impact the smoke stays connected to the crater and thins over the player using the opaque depth buffer.
+
+The eight seals release their light at 14.72 s. Three folds of violet light travel at different heights over a wet reflection. The sky dims as the rim holds for 85 ms. At 16.06 s the seals burst into eight violet plumes around a gold core and lightning forks back into the sky. The wide shot holds until 16.61 s. The blue boundary remains tied to the actual refuge. Touch uses two folds, fewer cloud samples and a smaller noise texture. Reduced motion keeps the wide camera and softens flashes. The effect uses the existing depth, HDR, bloom and impact passes.
 
 The [camera pass](tempest.mjs) hides the player and the warnings, adds extra angles and uses audio from the keyboard run. The [existing mix](../../work/sound/veyra/tempest/mix.py) plays one music cue and 25 timed effects on a clean dodge. Contact with the vortex adds a grinding sound.
 
 **Checks**
 
-The unpaused 1280 × 720 Hard run kept all 18,640 HP over 1,045 animation frames. Draw calls rose from 19 idle to 27 peak, including up to 10 effect calls, with a peak of 309,762 triangles. The 1,044-frame camera pass checked 824 blade transforms and 123 meteor frames. The main jet started at the rock center and its maximum alignment error at the impact height was below 0.000002 m. The reduced-motion touch simulation with bloom disabled sampled 70 frames, peaking at 23 calls including 10 effect calls. Offline desktop Normal and emulated touch Hard both completed the cast and reset without browser errors.
+The unpaused 1280 × 720 Hard run kept all 18,640 HP over 1,045 animation frames. Draw calls rose from 19 idle to 27 peak, including up to 10 effect calls, with a peak of 309,762 triangles. The 1,044-frame camera pass verified that all ten lightning endpoints met their damage marks and that the vortex base matched the moving hit area to within 0.000001 m over 88 frames. It also checked 824 blade transforms and 123 meteor frames. The main jet started at the rock center and its maximum alignment error at the impact height was below 0.000002 m. The reduced-motion touch simulation with bloom disabled sampled 70 frames, peaking at 23 calls including 10 effect calls. Offline desktop Normal and emulated touch Hard both completed the cast and reset without browser errors.
 
 The earlier character check measured a maximum wrist change of 5.14° per frame at 60 Hz and 56.99 mm maximum edge extension. Blender found no garment and body crossings in the tested pairs over 1,043 poses. That check covers the full cast on the tested rig and excludes arbitrary mid-combat interruptions.
 
@@ -44,10 +46,10 @@ Run `npm test`, `npm run offline`, then `node qa/veyra/tempest-offline.mjs` for 
 
 ```sh
 export VEYRA_URL='http://127.0.0.1:5196/?mode=veyra'
-OUT=work/record/tempest-v3/actual WIDTH=1280 LIVE=1 HARD=1 node qa/veyra/tempest.mjs
-OUT=work/record/tempest-v3/standing WIDTH=1280 LIVE=1 HARD=1 STAND=1 node qa/veyra/tempest.mjs
-OUT=work/record/tempest-v3/feature WIDTH=1920 RAW=film ALL=1 HARD=1 node qa/veyra/tempest.mjs
-OUT=work/record/tempest-v3/reduced WIDTH=848 MOBILE=1 STILL=1 NB=1 HARD=1 node qa/veyra/tempest.mjs
+OUT=work/record/tempest-v4/actual WIDTH=1280 LIVE=1 HARD=1 node qa/veyra/tempest.mjs
+OUT=work/record/tempest-v4/standing WIDTH=1280 LIVE=1 HARD=1 STAND=1 node qa/veyra/tempest.mjs
+OUT=work/record/tempest-v4/feature WIDTH=1920 RAW=film ALL=1 HARD=1 node qa/veyra/tempest.mjs
+OUT=work/record/tempest-v4/reduced WIDTH=848 MOBILE=1 STILL=1 NB=1 HARD=1 node qa/veyra/tempest.mjs
 python3 qa/veyra/tempest-video.py
 python3 qa/veyra/tempest-video.py --stand
 python3 qa/veyra/tempest-video.py --film
