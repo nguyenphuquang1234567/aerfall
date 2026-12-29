@@ -42,6 +42,8 @@ try {
         skin = root.getObjectByProperty('isSkinnedMesh', true)
       const { position: pos, skinWeight: w, skinIndex: j } = skin.geometry.attributes
       const hands = ['LeftHand', 'RightHand'].map((n) => root.getObjectByName(n))
+      const local = (name) =>
+        root.worldToLocal(root.getObjectByName(name).getWorldPosition(root.position.clone()))
       const palms = hands.map((hand, i) => {
         const bone = (name) => root.getObjectByName(hand.name + name)
         const middle = bone('Middle1'),
@@ -60,6 +62,20 @@ try {
         /Hand(Thumb|Index|Middle|Ring|Pinky)[123]$/.test(b.name),
       )
       if (fingers.length !== 30) throw Error('missing digits')
+      // Bind-space X runs down the extended hand. Compare its skinned
+      // direction on adjacent segments so palm roll doesn't count as flexion.
+      const handAxes = hands.map((hand) => {
+        const offset = (bone) => 16 * skin.skeleton.bones.indexOf(bone)
+        return {
+          fore: offset(hand.parent),
+          palm: offset(hand),
+          ends: ['Index', 'Middle', 'Ring', 'Pinky'].map((digit) =>
+            offset(root.getObjectByName(hand.name + digit + '3')),
+          ),
+        }
+      })
+      const axis = root.position.clone()
+      const degrees = 180 / Math.PI
       // Measure the extra bend relative to the parent. A moving arm or a
       // rising character alone must not register as sleeve or hair motion.
       const tips = ['Left', 'Right'].flatMap((side) =>
@@ -148,6 +164,8 @@ try {
         const swing = tips.map(() => ({ min: Infinity, max: -Infinity }))
         let minY = 1,
           maxY = -1,
+          peakBend = 0,
+          peakCurl = 0,
           peak = 0,
           at = 0
         for (let k = 0; k < len * 60 - 1; k++) {
@@ -156,6 +174,25 @@ try {
             g.z = 3 * Math.cos(k / 29)
           }
           frame(1 / 60, false)
+          if (id === 'vesperal' && !result) {
+            const t = f.cast.t
+            if (t >= 1.06 && t <= 2.3 && palms[1]() < 0.7)
+              throw Error('Lightning hand turned away at ' + t)
+            if (t >= 1.35 && t <= 17.85) {
+              const gap = local('LeftLeg').x - local('RightLeg').x
+              if (!(gap > 0 && gap < 0.14)) throw Error('Storm knee spacing at ' + t)
+            }
+            if (t >= 14.3 && t <= 14.6) {
+              const l = local('LeftHandMiddle1'),
+                r = local('RightHandMiddle1')
+              if (!(l.x < -0.07 && r.x > 0.07 && l.z > r.z && Math.abs(l.y - r.y) < 0.045))
+                throw Error('Missed crossed hands at ' + t)
+              const heel = local('LeftFootSole').sub(local('RightFootSole'))
+              if (!(heel.y > 0.1 && heel.z < -0.1)) throw Error('Missing heel lift at ' + t)
+            }
+            if (t >= 14.95 && t <= 15.4 && local('LeftHand').x - local('RightHand').x < 0.95)
+              throw Error('Seals released before arms opened at ' + t)
+          }
           for (const [i, bone] of tips.entries()) {
             if (!result && id === 'dirge' && f.cast?.t >= 1.4 && f.cast.t <= 6.68) {
               swing[i].min = Math.min(swing[i].min, bone.rotation.z)
@@ -199,6 +236,17 @@ try {
             maxY = Math.max(maxY, low)
           }
           skin.skeleton.update()
+          if (id === 'vesperal' && !result) {
+            const matrices = skin.skeleton.boneMatrices
+            for (const { fore, palm, ends } of handAxes) {
+              axis.fromArray(matrices, palm)
+              peakBend = Math.max(peakBend, degrees * axis.angleTo(v.fromArray(matrices, fore)))
+              for (const end of ends)
+                peakCurl = Math.max(peakCurl, degrees * axis.angleTo(v.fromArray(matrices, end)))
+            }
+            if (!(peakBend < 18 && peakCurl < 115))
+              throw Error('Overfolded wrist or fingers at ' + f.cast.t + ' ' + [peakBend, peakCurl])
+          }
           frames.push([
             label,
             k,
@@ -220,6 +268,9 @@ try {
           maxMm: Math.round(maxY * 1000),
           peakWristDeg: +peak.toFixed(2),
           peakFrame: at,
+          ...(id === 'vesperal' && !result
+            ? { bendDeg: +peakBend.toFixed(2), curlDeg: +peakCurl.toFixed(2) }
+            : {}),
           ...(id === 'dirge' && !result ? { minPalmUp: raised.map((y) => +y.toFixed(3)) } : {}),
         }
       }

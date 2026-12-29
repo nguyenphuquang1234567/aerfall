@@ -1,10 +1,11 @@
 import * as T from 'three'
-import { pillarEnd, tempestEnd } from './tempest.js'
+import { pillarEnd, releaseTime, tempestEnd } from './tempest.js'
 import { dirgeEnd, strikes, transits, orbitEnd } from './duel.js'
 import { clamp, smooth, turn } from '../combat.js'
 import { footwork, landing, posePlayer, arcHeight } from '../rift/motion.js'
 import { lookingGlass } from './glass.js'
 import { drape, fitDrape } from './drape.js'
+import { fitHands } from './hands.js'
 const { sin, cos, abs, sqrt, exp, max } = Math
 const V = T.Vector3,
   Q = T.Quaternion
@@ -183,14 +184,48 @@ function orbitHeight(t) {
 }
 // Vesper Tempest. Lead the first arc with the elbow, rolling the wrist
 // above the brim. Keep the far sleeve clear when the index takes the spark.
-const veilFace = [0.61, -0.46, 1, -0.75, 0.32, 0.83, -0.59, 0.29]
-const thunderArm = [0.98, 0.26, 0.51, 0.57, 1, 0.61, -0.86, 0.025]
+const veilFace = [0.61, -0.46, 1, -0.75, 0.32, 0.83, 0.85, 0.29]
+const turnPalm = [0.7, 0.1, 1, 0.32, 0.6, 1, 2.29, 0.15]
+const thunderArm = [0.92, 0.94, 0.46, 0.46, 0.73, 0.83, 3.14, 0.43]
+const thunderPull = [1, 0.64, 0.28, 0.61, 0.73, 0.87, 3.09, 0.64]
+const castDown = [...pointDown.slice(0, 6), 1.06, 0.13]
 const snowArm = [1, 0.07, 0.4, 0.71, 0.86, 0.68, -1.32, 0.09]
 const wishArm = [1, 0.17, 0.38, 0.61, 1, 0.51, -0.94, 0.57]
 const cross = [0.54, -0.56, 1, -1, 0.07, 0.64, -0.82, 0.18]
-const foldArm = [0.39, -0.35, 1.1, -1, 0.25, 0.41, -0.74, 0.13]
-const underArm = [0.38, -0.22, 1.17, -1, -0.18, 0.93, -0.78, 0.17]
-const releaseArm = [0.67, -0.46, 0.99, 0.03, 0.06, 1, -0.97, 0.13]
+// Eight seals. Her right hand leads under the chin. The left crosses
+// in front, with a deeper elbow so the two wrists can pass in profile.
+const beckonNear = [0.54, -0.68, 0.65, -0.12, 0.22, 1, 0, 0.09]
+const beckonFar = [0.44, -0.58, 0.65, -0.51, 0.36, 0.84, 0, 0.13]
+const foldNear = [0.36, -0.57, 1, -0.9, 0.46, 0.68, 0, 0.29]
+const foldFar = [0.12, -0.33, 1, -1, 0.39, 0.25, 0, 0.31]
+const guardNear = [0.27, -0.24, 1, -0.9, 0.5, 0.68, 0, 0.39]
+const guardFar = [0.12, -0.017, 1, -1, 0.39, 0.25, 0, 0.39]
+const castOut = [0.64, -0.52, 1, 0.03, -0.1, 1, 0, 0.09]
+const spreadArms = [1, -0.6, 0.24, 1, -0.28, 0.27, 0, 0.01]
+// Base, middle, tip flexion, then spread at the base. Keep the thumb
+// opposed and let the little finger close further than the index.
+const cradle = [
+  [0.16, 0.16, 0.09, 0.09],
+  [0.13, 0.29, 0.13, -0.14],
+  [0.19, 0.38, 0.16, -0.03],
+  [0.26, 0.46, 0.21, 0.064],
+  [0.33, 0.53, 0.24, 0.18],
+]
+const seal = [
+  [0.18, 0.15, 0.085, 0.405],
+  [0.4, 0.46, 0.15, 0.267],
+  [0.53, 0.54, 0.21, 0.146],
+  [0.57, 0.56, 0.22, -0.058],
+  [0.66, 0.59, 0.24, -0.185],
+]
+const leadIndex = [0.045, 0.13, 0.07, -0.008]
+const star = [
+  [0.15, 0.16, 0.09, 0.12],
+  [0.02, 0.05, 0.025, -0.072],
+  [0.32, 0.45, 0.16, -0.012],
+  [0.5, 0.57, 0.19, 0.019],
+  [0.61, 0.62, 0.23, 0.104],
+]
 const sweep = [0.87, 0.01, 0.54, 0.95, -0.13, 0.29, -1.35, 0.04]
 const breathe = [1, -0.53, 0.21, 0.92, -0.23, 0.52, -1.41, 0.075]
 const gustAt = (t) => smooth(6.03, 6.66, t) * (1 - smooth(7.14, 8.37, t))
@@ -391,13 +426,13 @@ const tracks = {
   vesperal: [
     [0, rest],
     [0.45, pose(0.034, -0.34, 0.028, 0.043, loose, reach, -0.018)],
-    [0.75, pose(0.089, -0.52, 0.081, -0.1, trail, veilFace, -0.045)],
-    [0.94, pose(0.049, -0.39, -0.008, -0.099, loose, [0.7, -0.15, 1, 0.18, 0.57, 1, -0.83, 0.19])],
+    [0.7, pose(0.089, -0.52, 0.081, -0.1, trail, veilFace, -0.045)],
+    [0.92, pose(0.049, -0.39, -0.008, -0.099, loose, turnPalm)],
     [1.16, pose(0.019, -0.32, -0.068, -0.113, loose, thunderArm, -0.03)],
     [1.53, pose(0.015, -0.17, -0.103, -0.071, breathe, thunderArm)],
     [1.96, pose(0.026, -0.12, -0.07, -0.045, loose, thunderArm)],
-    [2.29, pose(0.038, -0.41, -0.073, -0.124, trail, crown)],
-    [2.67, pose(0.089, -0.56, 0.167, -0.128, trail, pointDown, -0.04)],
+    [2.29, pose(0.038, -0.41, -0.073, -0.124, trail, thunderPull)],
+    [2.67, pose(0.089, -0.56, 0.167, -0.128, trail, castDown, -0.04)],
     [3.03, pose(0.044, -0.27, 0.052, -0.04, low, loose)],
     [3.29, pose(0.068, 0.14, 0.014, 0.037, conjure, loose)],
     [3.63, pose(0.023, 0.33, -0.089, 0.116, snowArm, trail, 0.04)],
@@ -422,15 +457,16 @@ const tracks = {
     [12.32, pose(0.043, 0.34, -0.038, 0.075, high, low)],
     [12.69, pose(0.096, -0.26, 0.207, -0.127, pointDown, trail, -0.032)],
     [12.95, pose(0.077, -0.35, 0.139, -0.099, drop, low)],
-    [13.69, pose(0.02, -0.01, -0.049, 0.021, breathe, breathe)],
-    [14.24, pose(0.041, 0.059, 0.077, -0.039, foldArm, clutch)],
-    [14.47, pose(0.064, 0.03, 0.045, -0.028, foldArm, underArm)],
-    [14.64, pose(0.051, 0, 0.028, -0.008, foldArm, underArm)],
-    [14.78, pose(0.059, -0.026, 0.041, 0.008, releaseArm, releaseArm)],
-    [14.98, pose(0.019, -0.043, -0.111, 0.012, open, flare)],
-    [15.59, pose(0.023, 0.046, -0.052, 0.016, sweep, sweep)],
-    [16.15, pose(0.017, -0.087, -0.017, 0.029, breathe, breathe)],
-    [16.94, pose(0.026, -0.07, -0.073, 0.013, breathe, breathe)],
+    [13.75, offering(0.02, -0.01, -0.049, 0.021, breathe, breathe, 1.72)],
+    [13.99, offering(0.035, 0.055, 0.044, -0.031, beckonNear, beckonFar, 1.34)],
+    [14.24, offering(0.041, 0.013, 0.051, -0.014, foldNear, foldFar, 1.34)],
+    [14.55, offering(0.064, 0, 0.029, -0.008, guardNear, guardFar, 1.31)],
+    [releaseTime - 0.075, offering(0.06, 0, 0.02, 0, guardNear, guardFar, 1.31)],
+    [releaseTime + 0.034, offering(0.048, 0, -0.033, 0, castOut, castOut, 1.58)],
+    [releaseTime + 0.16, offering(0.019, -0.01, -0.085, 0, spreadArms, spreadArms, 1.71)],
+    [15.59, offering(0.023, 0.02, -0.052, 0.008, spreadArms, spreadArms, 1.78)],
+    [16.15, offering(0.017, -0.087, -0.017, 0.029, breathe, breathe, 1.71)],
+    [16.94, offering(0.026, -0.07, -0.073, 0.013, breathe, breathe, 1.63)],
     [pillarEnd - 0.29, pose(0.017, 0.02, -0.011, 0.033, breathe, loose)],
     [pillarEnd + 0.29, pose(0.098, -0.12, 0.107, 0.049, low, loose)],
     [pillarEnd + 0.57, ready],
@@ -552,6 +588,36 @@ function follower(k) {
     return (x = target + (d + b * dt) * c)
   }
 }
+// The imported foot pivots halfway up the boot. Hang a sole from the
+// shin at the actual instep, leaving the source and toe chain intact.
+function fitBoot(side, joints, inverse, position, joint, weight) {
+  const foot = side.get('Foot'),
+    shin = side.get('Leg'),
+    heel = new T.Bone()
+  heel.name = foot.name + 'Sole'
+  heel.home = foot.home.clone().setY(0.096)
+  heel.position.subVectors(heel.home, shin.home).applyQuaternion(shin.bind.clone().invert())
+  heel.quaternion.copy(foot.quaternion)
+  shin.add(heel)
+  side.heel = heel
+  shin.axis = heel.home.clone().sub(shin.home)
+  shin.len = shin.axis.length()
+  shin.axis.normalize()
+  const sole = joints.length,
+    calf = joints.indexOf(shin),
+    original = joints.indexOf(foot)
+  joints.push(heel)
+  heel.updateWorldMatrix(true, false)
+  inverse.push(heel.matrixWorld.clone().invert())
+  // The heel and outsole stay rigid. End the blend below the boot shaft.
+  for (let i = 0; i < position.count; i++) {
+    // The fitted rig writes each boot as [Foot, Leg] in that order.
+    if (joint.getX(i) !== original) continue
+    const flex = smooth(0.059, 0.143, position.getY(i))
+    joint.setXYZW(i, sole, calf, 0, 0)
+    weight.setXYZW(i, 1 - flex, flex, 0, 0)
+  }
+}
 // The repaired skin and loose sleeve share the forearm joint. Trace just
 // the inner surface from the palms, welding coincident vertices at UV seams.
 // Two intermediate rotations distribute supination without turning the cuff.
@@ -625,6 +691,7 @@ function fitRig(skin, sides) {
     }
   }
   fitDrape(skin, sides, joints, inverse)
+  for (const side of sides) fitBoot(side, joints, inverse, p, joint, weight)
   skin.bind(new T.Skeleton(joints, inverse), skin.bindMatrix)
 }
 export function sorceress(scene, model) {
@@ -714,7 +781,6 @@ export function sorceress(scene, model) {
       get = (n) => bones[prefix + n]
     for (const [u, v] of [
       ['UpLeg', 'Leg'],
-      ['Leg', 'Foot'],
       ['Arm', 'ForeArm'],
       ['ForeArm', 'Hand'],
     ]) {
@@ -723,16 +789,9 @@ export function sorceress(scene, model) {
       b.len = b.axis.length()
       b.axis.normalize()
     }
-    const fingers = []
-    for (const [j, n] of ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'].entries())
-      for (let i = 1; i <= 3; i++) {
-        const b = get('Hand' + n + i)
-        fingers.push({ b, j, i, local: b.quaternion.clone(), inverse: b.bind.clone().invert() })
-      }
     return {
       s,
       get,
-      fingers,
       palmRoll: 0,
       cuff: follower(12),
       mantle: follower(17),
@@ -740,7 +799,9 @@ export function sorceress(scene, model) {
       hair: follower(10),
     }
   })
-  fitRig(model.getObjectByProperty('isSkinnedMesh', true), sides)
+  const skin = model.getObjectByProperty('isSkinnedMesh', true)
+  fitRig(skin, sides)
+  const setTempestTips = fitHands(skin, sides)
   const pivot = footwork(sides, { threshold: 0.285, duration: 0.234, height: 0.059, shift: 0.023 })
   const up = new V(0, 1, 0),
     hip = new V(),
@@ -816,9 +877,16 @@ export function sorceress(scene, model) {
       pitch = p[2],
       yaw = p[1]
     const storm = id === 'vesperal'
+    setTempestTips(storm)
+    const stormRoll = storm ? smooth(0, 0.51, t) * (1 - smooth(pillarEnd, tempestEnd, t)) : 0
     const spin = storm ? smooth(6.16, 7.32, t) : 0
     const pointing = storm ? smooth(9.39, 9.84, t) * (1 - smooth(11.81, 12.46, t)) : 0
     const twirl = storm ? gustAt(t) : 0
+    const catchBolt = storm ? smooth(0.89, 1.18, t) * (1 - smooth(2.29, 2.63, t)) : 0
+    const crossed = storm
+      ? smooth(13.98, 14.24, t) * (1 - smooth(releaseTime - 0.1, releaseTime + 0.09, t))
+      : 0
+    const fanOut = storm ? smooth(releaseTime, releaseTime + 0.16, t) * (1 - smooth(15.64, 16.63, t)) : 0
     const volley = id === 'trace'
     // Carry the last airborne pose into a guard break. Without the same
     // release on the wrist extension, the palm snaps 49 degrees in a frame.
@@ -929,6 +997,12 @@ export function sorceress(scene, model) {
     orient(bones.Spine01, 0.68 * pitch, 0.74 * yaw, 0.72 * bank)
     body.setFromEuler(e.set(pitch + 0.014 * sin(2.69 * time) - 0.122 * recoil, yaw, bank, 'YXZ'))
     set(bones.Spine, body)
+    // Roll the near shoulder forward before the hands meet. Keep it
+    // forward until the fingertips have cleared one another on the way out.
+    const reachAcross = storm
+      ? smooth(13.89, 14.07, t) * (1 - smooth(releaseTime, releaseTime + 0.21, t))
+      : 0
+    set(bones.LeftShoulder, q.copy(body).multiply(rotation.setFromAxisAngle(up, -0.76 * reachAcross)))
     orient(bones.neck, 0.44 * pitch, 0.54 * yaw, 0.6 * bank)
     // Wait for the casting arm to clear the brim during an interrupted spell.
     // The lift into the first recoil comes before the chin drops.
@@ -1025,16 +1099,17 @@ export function sorceress(scene, model) {
       const leg = get('UpLeg'),
         shin = get('Leg'),
         boot = get('Foot')
+      const hover = storm ? 0 : air
       leg.getWorldPosition(hip)
       foot
         .set(
           (ritual ? 0.112 - 0.044 * air : 0.112) * s,
-          boot.home.y +
+          side.heel.home.y +
             side.lift +
-            air * (ritual ? (s > 0 ? 0.023 : 0.139 + 0.036 * sin(t * 2.37)) : s > 0 ? 0.087 : 0.18),
+            hover * (ritual ? (s > 0 ? 0.023 : 0.139 + 0.036 * sin(t * 2.37)) : s > 0 ? 0.087 : 0.18),
           0.048 * s +
             0.014 -
-            air *
+            hover *
               (ritual
                 ? s > 0
                   ? 0.121 + 0.04 * sin(1.7 * t)
@@ -1044,11 +1119,22 @@ export function sorceress(scene, model) {
                   : 0.23),
         )
         .applyAxisAngle(up, heading)
-      if (storm) {
-        const step = sin(t * 2.16 + s * 0.5)
-        foot.x += air * s * (-0.044 + 0.042 * step)
-        foot.y += air * (0.036 * step + (s > 0 ? 0.092 * twirl : -0.042 * twirl))
-        foot.z += air * (s * 0.066 * step - (s > 0 ? 0.16 : 0.075) * twirl)
+      let kneeOut = 0.145
+      if (storm && air) {
+        // Hang the legs from the moving hips. Pass the weight to the right
+        // leg after the meteor and draw the other heel up behind the knee.
+        const tuck =
+          s > 0
+            ? 0.63 * twirl + smooth(13.83, 14.46, t) * (1 - 0.74 * smooth(releaseTime, 15.85, t))
+            : (0.72 + 0.11 * sin(2.16 * t) - 0.5 * twirl) * (1 - smooth(12.8, 13.82, t))
+        const drift = 0.009 * sin(2.16 * t + s * 0.5)
+        kneeOut -= air * (0.1 + 0.095 * tuck * (1 - twirl))
+        toward.set(
+          hip.x + s * (0.027 - 0.017 * tuck + 0.01 * twirl),
+          hip.y - leg.len - shin.len + 0.009 + 0.178 * tuck + 0.005 * twirl,
+          hip.z - 0.078 - 0.175 * tuck + drift,
+        )
+        foot.lerp(toward, air)
       }
       if (release) {
         const tuck =
@@ -1085,7 +1171,7 @@ export function sorceress(scene, model) {
       const mid = (leg.len ** 2 - shin.len ** 2 + len ** 2) / (2 * len)
       toward.normalize()
       pole
-        .set(0.145 * s, 0, 1)
+        .set(kneeOut * s, 0, 1)
         .applyAxisAngle(up, heading)
         .projectOnPlane(toward)
         .normalize()
@@ -1098,7 +1184,7 @@ export function sorceress(scene, model) {
       orient(
         boot,
         (storm
-          ? 0.64 + 0.09 * twirl
+          ? 0.58 + 0.09 * twirl
           : volley
             ? 0.61 + 0.16 * thrust
             : orbit
@@ -1106,15 +1192,18 @@ export function sorceress(scene, model) {
               : ritual
                 ? 0.68
                 : 0.48) * air,
-        heading + s * 0.12,
+        heading + s * (0.12 - (storm ? 0.15 * air : 0)),
         0,
       )
+      side.heel.quaternion.copy(boot.quaternion)
       const i = s > 0 ? 4 : 12,
         arm = get('Arm'),
         fore = get('ForeArm'),
         hand = get('Hand')
-      upper.set(s * p[i], p[i + 1] + 0.014 * sin(2.7 * time + s), p[i + 2]).normalize()
-      lower.set(s * p[i + 3], p[i + 4] + 0.023 * cos(2.56 * time + s), p[i + 5]).normalize()
+      // Quiet the idle sway while the cuffs pass through the same screen space.
+      const swayWeight = 1 - reachAcross
+      upper.set(s * p[i], p[i + 1] + 0.014 * swayWeight * sin(2.7 * time + s), p[i + 2]).normalize()
+      lower.set(s * p[i + 3], p[i + 4] + 0.023 * swayWeight * cos(2.56 * time + s), p[i + 5]).normalize()
       set(arm, q.copy(body).multiply(rotation.setFromUnitVectors(arm.axis, upper)))
       // Transport the sleeve in a gravity-aligned frame, independent of palm twist.
       axisX.copy(lower).multiplyScalar(s)
@@ -1123,7 +1212,7 @@ export function sorceress(scene, model) {
       frame.copy(body).multiply(rotation.setFromRotationMatrix(mat.makeBasis(axisX, axisY, axisZ)))
       set(fore, frame)
       const lag = side.cuff(lower.y * 0.24 + 0.22 * yaw, dt, reset)
-      const roll = clamp(lag - lower.y * 0.24 - 0.22 * yaw, -0.24, 0.24)
+      const roll = clamp(lag - lower.y * 0.24 - 0.22 * yaw, -0.24, 0.24) + 0.14 * crossed
       // Let the pointed cuff hang from the elbow even at a vertical wrist.
       axisY.copy(up).applyQuaternion(frame)
       rotation.setFromUnitVectors(axisY, axisZ.set(-0.23 * s, 1, -0.04).normalize())
@@ -1145,22 +1234,46 @@ export function sorceress(scene, model) {
         reset || (!storm && !ritual && !orbit && !release && !won)
           ? targetRoll
           : side.palmRoll + clamp(targetRoll - side.palmRoll, -8.2 * dt, 8.2 * dt))
-      const winding = angle * smooth(1.58, 2.23, -angle)
+      // Follow 44% and 88% of the palm rotation on the inner forearm.
+      // This leaves little twist at the wrist seam without turning the cuff.
+      const winding = angle * T.MathUtils.lerp(smooth(1.58, 2.23, -angle) / 3, 0.44, stormRoll)
       for (let j = 0; j < 2; j++)
         set(
           side.rolls[j],
-          q.copy(frame).multiply(twist.setFromAxisAngle(fore.axis, (s * winding * (j + 1)) / 3)),
+          q.copy(frame).multiply(twist.setFromAxisAngle(fore.axis, s * winding * (j + 1))),
         )
       // Extend the wrist gently as the elbow rises, keeping the cupped
       // palm underneath the flame until the downward sweep.
-      const bend = s * (0.86 * thrust + 0.395 * smooth(0.1, 0.81, lower.y) * smooth(1.72, 2.42, -angle))
-      set(hand, q.copy(frame).multiply(twist.setFromEuler(e.set(angle, 0, bend, 'XYZ'))))
-      for (const { b, j, i: k, local, inverse } of fingers) {
+      const cradleWeight = s < 0 ? catchBolt : 0
+      const extension = 0.395 * smooth(0.1, 0.81, lower.y) * smooth(1.72, 2.42, -angle)
+      const bend =
+        s *
+        (0.86 * thrust +
+          T.MathUtils.lerp(extension, 0.19, cradleWeight) -
+          (s > 0 ? 0.18 : 0.105) * crossed +
+          0.04 * fanOut)
+      const tilt = -s * 0.04 * crossed
+      set(hand, q.copy(frame).multiply(twist.setFromEuler(e.set(angle, tilt, bend, 'XYZ'))))
+      const pointWeight = s > 0 ? pointing : 0
+      const gesture = cradleWeight + crossed + pointWeight
+      const shape = cradleWeight ? cradle : pointWeight ? star : seal
+      const pull = 0.4 * (cradleWeight * (curl - thunderArm[7]) + crossed * (curl - guardNear[7]))
+      for (const { b, j, i: k, local, inverse, pivot, start } of fingers) {
         let closing =
           j === 0
             ? 0.072 + curl * 0.22
             : (0.062 + j * 0.034 + curl * (0.65 + j * 0.09)) * (k === 3 ? 0.56 : 1)
         let spread = k === 1 ? s * (j === 0 ? 0.11 : (j - 2.3) * 0.04) : 0
+        if (gesture) {
+          const digit = s < 0 && j === 1 && crossed ? leadIndex : shape[j]
+          closing += gesture * (digit[k - 1] - closing) + (j ? pull : 0)
+          if (k === 1) spread += gesture * (s * digit[3] - spread)
+          if (!j && k === 2) spread += s * 0.22 * crossed
+        }
+        if (j && fanOut) {
+          closing *= 1 - 0.65 * fanOut
+          if (k === 1) spread += s * (j - 2.3) * 0.12 * fanOut
+        }
         if (release && j && k === 1)
           spread +=
             s *
@@ -1169,10 +1282,6 @@ export function sorceress(scene, model) {
             release *
             smooth(0.44, 0.85, volleyTime) *
             (1 - smooth(2.17, 2.6, volleyTime))
-        if (storm && s > 0 && j > 0) {
-          closing += ((j === 1 ? 0.016 : 0.78) - closing) * pointing
-          spread += (j === 1 ? -0.064 : 0.025) * pointing
-        }
         if (s < 0 && tension > 0) {
           // Leave the index extended. The last three digits curl in sequence.
           if (j === 0) {
@@ -1183,7 +1292,21 @@ export function sorceress(scene, model) {
             spread += 0.12 * tension
           } else closing += (j - 1) * (0.057 * tension + 0.05 * clampDown)
         }
-        rotation.setFromEuler(e.set(0, spread, -s * closing, 'YZX'))
+        const oppose = !j && k === 1 ? 0.15 * crossed + 0.09 * cradleWeight : 0
+        rotation.setFromEuler(e.set(oppose, spread, -s * closing, 'YZX'))
+        if (pivot) {
+          b.position.copy(start)
+          if (crossed) {
+            // Rotate around the actual knuckle. Convert the pivot offset
+            // minus its rotated copy back into the palm's local frame.
+            axisX
+              .copy(pivot)
+              .applyQuaternion(rotation)
+              .sub(pivot)
+              .applyQuaternion(inv.copy(b.parent.bind).invert())
+            b.position.addScaledVector(axisX, -crossed)
+          }
+        }
         b.quaternion.copy(local).multiply(q.copy(inverse).multiply(rotation).multiply(b.bind))
       }
       if (s > 0) hand.getWorldPosition(anchor)

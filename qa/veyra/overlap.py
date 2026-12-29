@@ -48,11 +48,25 @@ masks={
  'hat':np.isin(label,[2,19,24,15,21]),
  'torso':(label==1)&(y>1.047)&(r<.178)
 }
+# Split in bind space. A hand passing across the chest must keep its
+# original side even when it is closer to the opposite shoulder.
+extra=[]
+if '--tempest' in sys.argv:
+ for side,sign in [('L',1),('R',-1)]:
+  masks[side+'leg']=masks['lower']&(sign*x>0)
+  masks[side+'hand']=np.isin(label,[0,25])&(sign*x>.57)
+  masks[side+'cuff']=masks['arm']&(sign*x>0)
+ extra=[('Lleg','Rleg'),('Lhand','Rhand'),('Lcuff','Rcuff'),('Lhand','Rcuff'),('Rhand','Lcuff')]
 sets={}
+hand_faces={}
+_,welded=np.unique(np.round(pos,6),axis=0,return_inverse=True)
 for name,sel in masks.items():
   t=tri[sel]
   pts,ids=np.unique(t,return_inverse=True)
   sets[name]=(pts,ids.reshape(-1,3).tolist())
+  if name in ('Lhand','Rhand'):
+    # A UV split duplicates vertices. Adjacent faces can touch there.
+    hand_faces[name]=[set(face) for face in welded.ravel()[t]]
 points=np.column_stack((pos,np.ones(len(pos))))[:,None,:,None]
 joint=np.array(data['j']).reshape(-1,4)
 weights=np.array(data['w']).reshape(-1,4,1)
@@ -64,6 +78,12 @@ for clip,frame,mat in data['frames']:
  matrices=np.frombuffer(base64.b64decode(mat),dtype=np.float32).reshape(-1,4,4).transpose(0,2,1)
  world[used]=(((matrices[joint[used]]@points[used])[:,:,:3,0])*weights[used]).sum(1)
  tree={k:BVHTree.FromPolygons(world[a].tolist(),b,all_triangles=True) for k,(a,b) in sets.items()}
+ for name,faces in hand_faces.items():
+  hits=sum(i<j and faces[i].isdisjoint(faces[j]) for i,j in tree[name].overlap(tree[name]))
+  if hits:records[name+'-self'].setdefault(clip,[]).append((frame,hits))
+ for a,b in extra:
+  hits=tree[a].overlap(tree[b])
+  if hits:records[a+'-'+b].setdefault(clip,[]).append((frame,len(hits)))
  for a in ['tips','arm','hair','lower']:
   for b in ['skirt','torso','hat','hair','lower']:
    if a==b or (a in ['hair','lower'] and b!='skirt'):continue
