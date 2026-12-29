@@ -110,17 +110,26 @@ export function tempestArt(effects, draw, boss, pipe, small, gas) {
   function thunder(a, f) {
     const power = gate(t, 0.48, 0.93, 2.09, 2.46)
     if (power > 0) {
-      boss.bones.RightHand_End.getWorldPosition(right)
+      // Follow the palm through the turn. On the right hand, pinky to
+      // index crossed with wrist to knuckle points out of the palm.
+      const bones = boss.bones
+      bones.RightHand.getWorldPosition(start)
+      bones.RightHandMiddle1.getWorldPosition(right)
+      bones.RightHandIndex1.getWorldPosition(tmp)
+      tmp.sub(bones.RightHandPinky1.getWorldPosition(end))
+      tmp.cross(end.subVectors(right, start)).normalize()
+      right.lerp(start, 0.22).addScaledVector(tmp, 0.036)
       const charge = pulse(t, 0.925, 0.083) + pulse(t, 1.286, 0.103) + pulse(t, 1.89, 0.15)
       const energy = power * (0.38 + 0.78 * charge) * (quiet ? 0.51 : 1)
-      halo(right.x, right.y, right.z, 0.49 + 0.21 * charge, energy, 0.02, 1.37, 0)
+      halo(right.x, right.y, right.z, 0.205 + 0.083 * charge, energy, 0.02, 1.07, 0)
       sparks(right.x, right.y, right.z, 0.36, power, 0.07, 53, t, 0.39, -1)
       for (let i = 0; i < 3; i++) {
         const onset = 0.53 + i * 0.467
         const u = t - onset
         if (u < 0 || u > 0.82) continue
         const k = clamp(u / 0.167)
-        const glow = gate(u, 0, 0.092, 0.364, 0.71)
+        // Keep the last strand in her grip until the downstroke.
+        const glow = gate(u, 0, 0.092, i === 2 ? 0.66 : 0.364, i === 2 ? 0.82 : 0.71)
         place(
           end,
           (i === 1 ? 2.36 : -2.05) + 0.73 * sin(t * 6 + i),
@@ -130,19 +139,19 @@ export function tempestArt(effects, draw, boss, pipe, small, gas) {
         bolt(
           right,
           end,
-          (0.012 + 0.019 * charge) * power,
+          (0.011 + 0.013 * charge) * power,
           38 + i,
           glow * energy,
           k,
-          smooth(0.46, 0.77, u),
+          smooth(i === 2 ? 0.72 : 0.46, i === 2 ? 0.82 : 0.77, u),
         )
       }
       const key = Math.floor((quiet ? 5 : 21) * t)
       for (let i = 0; i < 5; i++) {
         const phase = key * 0.74 + i * 1.257
-        place(end, 0.41 * sin(phase), 0.21 + 0.28 * cos(phase * 1.6), 0.43 * cos(phase))
+        place(end, 0.28 * sin(phase) - 0.09, 0.25 + 0.18 * cos(phase * 1.6), 0.33 * cos(phase))
         end.add(right)
-        bolt(right, end, 0.0041 * power, key + i, 0.68 * power)
+        bolt(right, end, 0.0032 * power, key + i, 0.58 * power)
       }
     }
     for (let i = 0; i < skyStrokes.length; i++) {
@@ -632,47 +641,49 @@ export function tempestArt(effects, draw, boss, pipe, small, gas) {
       const tail = (7.6 + 8.1 * along) * appear
       // Concentric combustion and soot about the flight axis. Paired
       // filaments peel off opposite shoulders of the rock, never world Y.
-      const pairs = small ? 2 : 4
-      flame(X, Y, Z, 1.53 * r, appear, 3.18, 0.92, cut, axis.x * tail, axis.y * tail, axis.z * tail)
-      for (let i = 0; i < pairs; i++) {
-        const theta = (i * PI) / pairs + t * 0.62
-        const k = 0.69 + random[i + 17] * 0.48
-        const width = r * (0.59 + 0.24 * random[i])
-        tmp.copy(across).multiplyScalar(cos(theta)).addScaledVector(radial, sin(theta))
-        for (let side = -1; side <= 1; side += 2) {
-          start.set(X, Y, Z).addScaledVector(tmp, side * r * 0.82)
-          end
-            .copy(axis)
-            .multiplyScalar(tail * k)
-            .addScaledVector(tmp, side * r * 0.31)
-          flame(
-            start.x,
-            start.y,
-            start.z,
-            width,
-            appear,
-            i * 5.71 + side * 1.42,
-            i === 1 ? 0.76 : -0.23,
-            cut,
-            end.x,
-            end.y,
-            end.z,
-          )
-          if (i % 2 === 0) {
-            start.addScaledVector(axis, r * 1.69)
-            ash(
+      if (d < 0) {
+        const pairs = small ? 2 : 4
+        flame(X, Y, Z, 1.53 * r, appear, 3.18, 0.92, cut, axis.x * tail, axis.y * tail, axis.z * tail)
+        for (let i = 0; i < pairs; i++) {
+          const theta = (i * PI) / pairs + t * 0.62
+          const k = 0.69 + random[i + 17] * 0.48
+          const width = r * (0.59 + 0.24 * random[i])
+          tmp.copy(across).multiplyScalar(cos(theta)).addScaledVector(radial, sin(theta))
+          for (let side = -1; side <= 1; side += 2) {
+            start.set(X, Y, Z).addScaledVector(tmp, side * r * 0.82)
+            end
+              .copy(axis)
+              .multiplyScalar(tail * k)
+              .addScaledVector(tmp, side * r * 0.31)
+            flame(
               start.x,
               start.y,
               start.z,
-              width * 1.26,
-              appear * 0.76,
-              i * 7.41 + side,
-              0.17,
+              width,
+              appear,
+              i * 5.71 + side * 1.42,
+              i === 1 ? 0.76 : -0.23,
               cut,
               end.x,
               end.y,
               end.z,
             )
+            if (i % 2 === 0) {
+              start.addScaledVector(axis, r * 1.69)
+              ash(
+                start.x,
+                start.y,
+                start.z,
+                width * 1.26,
+                appear * 0.76,
+                i * 7.41 + side,
+                0.17,
+                cut,
+                end.x,
+                end.y,
+                end.z,
+              )
+            }
           }
         }
       }

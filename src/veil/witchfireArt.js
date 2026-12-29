@@ -73,9 +73,12 @@ export function batches(group,uniforms){
         const g=o.geometry
         o.visible=g.instanceCount>0
         if(!o.visible)continue
-        g.attributes.at.needsUpdate=true
-        g.attributes.params.needsUpdate=true
-        g.attributes.arc.needsUpdate=true
+        const count=g.instanceCount*4
+        for(const attr of [g.attributes.at,g.attributes.params,g.attributes.arc]){
+          attr.clearUpdateRanges()
+          attr.addUpdateRange(0,count)
+          attr.needsUpdate=true
+        }
       }
     },
     dispose(){
