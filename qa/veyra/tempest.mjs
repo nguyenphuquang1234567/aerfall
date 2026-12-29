@@ -5,7 +5,7 @@ import { dodge } from './dodge.js'
 import { spells } from '../../src/veil/duel.js'
 
 const { WIDTH, MOBILE, NB, STILL, OUT, LIVE, RAW, HARD, ALL } = process.env
-const dir = OUT || 'work/record/umbra/look',
+const dir = OUT || 'work/record/tempest-v3/look',
   width = Number(WIDTH || 960)
 fs.mkdirSync(dir, { recursive: true })
 const url =
@@ -168,12 +168,12 @@ try {
             const x = actor.position.x
             const burst = smooth(9.45, 9.64, t)
             shot(
-              -0.5 + 7.83 * k,
+              -0.5 + 1.64 * k,
               y - 1.12 + 0.87 * k,
-              10.5 + 3.68 * k + 0.92 * burst,
-              x - 2.86 + 2.24 * k,
+              10.5 + 9.6 * k + 0.92 * burst,
+              x - 2.86 - 1.27 * k,
               y + 0.48 - 0.19 * k,
-              0.61 + 1.48 * k,
+              0.61 + 5.51 * k,
               52 + 3 * burst,
             )
           } else if (t >= 11.39 && t < 13.66) {
@@ -188,18 +188,24 @@ try {
               3.45,
               39 + 4.27 * bang,
             )
-          } else if (t >= 14.98 && t <= 16.28) {
-            const k = smooth(14.98, 15.73, t)
-            const u = smooth(15.72, 16.28, t)
-            shot(
-              0.28 * u,
-              y + 1.55 - y * u - 0.51 * u,
-              4.56 + 2.17 * k - 2.22 * u,
-              actor.position.x,
-              y + 1.01 - 0.03 * u,
-              actor.position.z,
-              40 + 2 * k - 6 * u,
-            )
+          } else if (t >= 14.98 && t < 16.23) {
+            // Continue the take through her gesture. Cut to the wide
+            // when the leading edge of the wave overtakes the lens.
+            if (t < 15.25) {
+              const k = smooth(14.98, 15.25, t)
+              shot(
+                -0.02,
+                y + 1.42 + 0.27 * k,
+                5.67 + 0.76 * k,
+                actor.position.x,
+                y + 1.01,
+                actor.position.z,
+                33 + 3 * k,
+              )
+            } else {
+              const k = smooth(15.25, 16.23, t)
+              shot(5.43, 5.86 + 1.19 * k, 15.66 + 3.2 * k, 0, 1.56, 1.36, 43 + 2 * k)
+            }
           } else if (t > 16.93) {
             shot(0.28, 1.04, 4.51, actor.position.x, y + 0.98, actor.position.z, 36)
           }
@@ -255,6 +261,54 @@ try {
             pipe.draw(0, g)
           }
           const fx = qa.effects.getObjectByName('Vesper Tempest')
+          // Probe the uploaded instance transforms, including the independent
+          // film camera. Each ice axis must intersect a marked patch. The
+          // brightest jet must start at the stone and run back up its path.
+          let blades = 0,
+            tailError
+          if (fx?.visible && f.cast?.id === 'vesperal') {
+            const a = f.cast
+            const geometry = (key) => fx.getObjectByName('Vesper Tempest · ' + key).geometry
+            const swords = geometry('ice swords')
+            blades = swords.instanceCount
+            if (blades && a.t < a.tells[2]) throw Error('Unwarned ice at ' + a.t)
+            for (let j = 0; j < blades; j++) {
+              const { at, arc } = swords.attributes
+              const reach = -at.getY(j) / arc.getY(j)
+              const x = f.ox + at.getX(j) + reach * arc.getX(j)
+              const z = f.oz + at.getZ(j) + reach * arc.getZ(j)
+              if (
+                !a.marks
+                  .slice(2, 5)
+                  .some(
+                    (row, i) =>
+                      a.t >= a.tells[i + 2] && row.some((p) => Math.hypot(p.x - x, p.z - z) <= p.w),
+                  )
+              )
+                throw Error('Off-target sword at ' + a.t)
+            }
+            if (a.t > 10.75 && a.t < a.beats[6] - 0.002) {
+              const stone = geometry('molten fault lines')
+              const tail = geometry('combustion front')
+              if (stone.instanceCount !== 1 || !tail.instanceCount) throw Error('Missing meteor')
+              const p = a.marks[6][0]
+              const { at } = stone.attributes
+              const { at: root, arc } = tail.attributes
+              const x = at.getX(0),
+                y = at.getY(0),
+                z = at.getZ(0)
+              const k = (y - 2.12) / arc.getY(0)
+              tailError = Math.hypot(x + f.ox - p.x - k * arc.getX(0), z + f.oz - p.z - k * arc.getZ(0))
+              if (!(
+                tailError < 0.0001 &&
+                k > 0 &&
+                x === root.getX(0) &&
+                y === root.getY(0) &&
+                z === root.getZ(0)
+              ))
+                throw Error('Slipping tail at ' + a.t)
+            }
+          }
           let draws = 0
           if (fx?.visible)
             fx.traverseVisible((o) => {
@@ -270,6 +324,8 @@ try {
             life: f.life,
             k,
             draws,
+            blades,
+            tailError,
             ...pipe.stats,
             jpeg: document.getElementById('game').toDataURL('image/jpeg', 0.963).split(',')[1],
           }

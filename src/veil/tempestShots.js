@@ -1,11 +1,12 @@
 import { Vector3, Quaternion } from 'three'
 import { smooth, lerp } from '../combat'
-import { warnings, meteorBeat, iceBeat, windBeat } from './tempest'
+import { warnings, meteorBeat, iceBeat, windBeat, windStart } from './tempest'
 
 // Each portrait has a motivated cut on a gesture. The wide shots always
 // inherit the actual player's bearing. The character turns, the horizon doesn't.
 export function tempestCamera(boss) {
   const eye = new Vector3(),
+    launch = new Vector3(),
     rotation = new Quaternion()
   return (g, c, cam, a) => {
     const t = a.t,
@@ -29,27 +30,44 @@ export function tempestCamera(boss) {
       const early = 1 - smooth(6.13, 6.54, t)
       const lightning = cam.reduced ? 0 : 1 - smooth(3.4, 3.76, t)
       const wind = cam.reduced ? 0 : smooth(7.65, 7.97, t) * (1 - smooth(9.4, 9.77, t))
-      const follow = narrow ? 0.71 : 0.46 + 0.12 * early
-      const X = follow * g.x,
-        Z = follow * g.z
-      const near = smooth(6, 13, g.x * Math.sin(cam.yaw) + g.z * Math.cos(cam.yaw))
+      const follow = narrow ? 0.71 : 0.46 + 0.12 * early - 0.16 * wind
       const strike = t - a.beats[meteorBeat]
-      // Keep the marked ground visible right up to the hit. On contact
-      // lower the boom along the same bearing to reveal the plume.
-      const rise = cam.reduced ? 0 : smooth(-0.12, 0.29, strike) * (1 - smooth(0.89, 1.26, strike))
+      // Lock the falling shot to the impact site. Panning with a sidestep
+      // or zooming while the rock falls makes its tail appear to skid.
       const site = a.marks[meteorBeat][0]
-      const tx = site ? lerp(X, 0.53 * g.x + 0.47 * (site.x - f.ox), rise) : X
-      const tz = site ? lerp(Z, 0.53 * g.z + 0.47 * (site.z - f.oz), rise) : Z
-      const seeSky = cam.reduced
-        ? 0
-        : smooth(10.74, warnings[meteorBeat], t) * (1 - smooth(11.46, 12.57, t))
+      const falling =
+        cam.reduced || !site ? 0 : smooth(10.74, warnings[meteorBeat], t) * (1 - smooth(0, 0.34, strike))
+      // Give the player room to run toward the near edge or out of a
+      // portrait viewport without losing their feet behind the HUD.
+      const sx = site ? site.x - f.ox : g.x,
+        sz = site ? site.z - f.oz : g.z
+      const dx = sx - g.x,
+        dz = sz - g.z
+      const forward = -dx * Math.sin(cam.yaw) - dz * Math.cos(cam.yaw)
+      const hold = falling / Math.max(1, forward / 3.6, Math.hypot(dx, dz) / (narrow ? 2.7 : 6.4))
+      const aimX = g.x + hold * dx,
+        aimZ = g.z + hold * dz
+      const near = smooth(6, 13, aimX * Math.sin(cam.yaw) + aimZ * Math.cos(cam.yaw))
+      const rise = cam.reduced ? 0 : smooth(0, 0.32, strike) * (1 - smooth(0.89, 1.26, strike))
+      const pull = wind * smooth(8.44, 9.41, t)
+      const foot = a.marks[windBeat][0]
+      // Keep the last hook in view when the player dodges away from it.
+      let tx = lerp(follow * aimX, g.x + 0.47 * dx, rise)
+      let tz = lerp(follow * aimZ, g.z + 0.47 * dz, rise)
+      if (foot && pull > 0) {
+        tx = lerp(tx, (foot.x - f.ox) * 0.51, 0.58 * pull)
+        tz = lerp(tz, (foot.z - f.oz) * 0.51, 0.58 * pull)
+      }
+      const seeSky = falling * 0.81
       let hammer = 0
       if (!cam.reduced)
         for (let i = iceBeat; i < windBeat; i++) {
           const dt = t - a.beats[i]
           if (dt >= 0) hammer += (i - iceBeat + 1) * Math.exp(-13 * dt)
         }
-      const d = (narrow ? 14.7 : 15.4) + near * 3.44 - 1.96 * rise
+      const finale = cam.reduced ? 0 : smooth(14.61, 14.98, t) * (1 - smooth(16.25, 16.73, t))
+      const d =
+        (narrow ? 14.7 : 15.4) + near * 3.44 - 1.96 * rise + 1.85 * wind + 1.17 * pull + 0.67 * falling
       const height =
         9.83 -
         1.59 * early +
@@ -58,11 +76,19 @@ export function tempestCamera(boss) {
         5.63 * rise -
         0.11 * hammer -
         1.63 * lightning -
-        3.24 * wind
+        3.24 * wind -
+        3.06 * finale
       c.position.set(tx + Math.sin(cam.yaw) * d, height, tz + Math.cos(cam.yaw) * d)
       c.lookAt(
         tx,
-        2.41 + 0.5 * early - near * 1.03 + 1.81 * seeSky + 0.79 * rise + 0.26 * lightning + 0.49 * wind,
+        2.41 +
+          0.5 * early -
+          near * 1.03 +
+          1.81 * seeSky +
+          0.79 * rise +
+          0.26 * lightning +
+          0.49 * wind -
+          0.22 * finale,
         tz,
       )
       c.fov = (narrow ? 73 : 57) + rise * 3.1 + seeSky * 8 + 0.93 * hammer
@@ -90,14 +116,16 @@ export function tempestCamera(boss) {
         z + 0.11 + 0.56 * wide,
         38 + 11 * wide,
       )
-    } else if (t < 7.97) {
+    } else if (t < warnings[windBeat]) {
+      windStart(launch, a.yaw, f.x - f.ox, f.z - f.oz)
+      const side = Math.sign(launch.x * cs - launch.z * sn)
       const u = smooth(6.09, 7.25, t),
         wide = smooth(6.85, 7.98, t)
       shot(
         -0.25 - 0.65 * u + 0.4 * wide,
         y + 1.16 - 0.43 * u - 1.69 * wide,
         3.19 + 1.05 * u + 6.26 * wide,
-        x - 2.86 * wide,
+        x + side * 2.86 * wide,
         y + 1.09 - 0.61 * wide,
         z + 0.61 * wide,
         38 + 4 * u + 10 * wide,
@@ -119,12 +147,12 @@ export function tempestCamera(boss) {
       const open = smooth(14.38, 14.96, t)
       shot(
         landing ? 0.28 : -0.34 + 0.32 * u,
-        landing ? 1.04 : y + 1.15 + 0.4 * open,
-        landing ? 4.51 : 4.63 - 0.51 * u + 0.44 * open,
+        landing ? 1.04 : y + 1.15 + 0.27 * open,
+        landing ? 4.51 : 4.63 - 0.51 * u + 1.55 * open,
         x,
         y + (landing ? 0.98 : 1.01),
         z,
-        landing ? 36 : 37 + 3 * u,
+        landing ? 36 : 37 + 3 * u - 7 * open,
       )
       if (landing) weight = 1 - smooth(16.93, 17.36, t)
     }

@@ -5,7 +5,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-base = Path("work/record/tempest-v2")
+base = Path("work/record/tempest-v3")
 stand = "--stand" in sys.argv
 live = base / ("standing" if stand else "actual")
 data = json.loads((live / "run.json").read_text())

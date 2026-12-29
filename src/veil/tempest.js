@@ -8,6 +8,14 @@ export const iceBeat = 2,
   meteorBeat = 6,
   sealBeat = 7
 export const windLive = 8.57
+export const releaseTime = 14.72
+// Fast initial snap off the hands, a held rim, then the break on vt_burst.
+// The wet floor and all three airborne layers follow this same front.
+export function sealRadius(t) {
+  const age = Math.max(0, t - releaseTime)
+  const u = Math.min(1, age / (stormHits[sealBeat] - releaseTime - 0.085))
+  return 0.38 + 13.28 * u + 0.71 * (1 - Math.exp(-18 * age)) * (1 - u)
+}
 export const portrait = (t) =>
   t < warnings[0] ||
   (t >= 3.45 && t < warnings[iceBeat]) ||
@@ -15,34 +23,63 @@ export const portrait = (t) =>
   (t >= 9.76 && t < warnings[meteorBeat]) ||
   (t >= 13.66 && t < warnings[sealBeat])
 
-// The same curved track drives the foot, the warning and contact. It passes
-// through the locked position at u=1, then carries on along the tangent.
-export const windTime = (t) => Math.max(0, Math.min(1.37, (t - 8.13) / 0.964))
+// The foot crosses the target at u=1. A broad turn across the court
+// reverses after that crossing. Keep the release on the existing beat.
+export const windEnd = 1.4,
+  windSegments = 70
+export const windTime = (t) =>
+  windEnd *
+  Math.max(0, Math.min(1, (t - warnings[windBeat]) / (stormHits[windBeat] - warnings[windBeat])))
 export function windPoint(out, path, u) {
-  const bow = u * (1 - u)
-  out.x = path.x + u * path.dx + bow * path.bx
-  out.z = path.z + u * path.dz + bow * path.bz
+  const past = Math.max(0, u - 1)
+  const bow = u < 1 ? Math.sin(Math.PI * u) : -Math.PI * past
+  const along = u - 1.5 * past * past
+  out.x = path.x + along * path.dx + bow * path.bx
+  out.z = path.z + along * path.dz + bow * path.bz
   return out
 }
-// The player can end the ice phase directly on the usual launch point.
-// In that case form the storm farther to the left during the portrait.
-export function windStartOffset(yaw, x, z) {
+// Open on the far shoulder. If the player finished the ice dodge there,
+// start on the other side of the court so there is room for the turn.
+export function windStart(out, yaw, x, z) {
   const c = Math.cos(yaw),
     s = Math.sin(yaw)
-  const lateral = x * c - z * s
-  if (Math.abs(x * s + z * c - 1.31) >= 3.2 || lateral < -6.94) return -3.74
-  return Math.min(-3.74, lateral - 3.2)
+  const side = Math.hypot(x * c - z * s + 7, x * s + z * c + 2.4) < 7 ? 7 : -7
+  out.x = side * c - 2.4 * s
+  out.z = -side * s - 2.4 * c
+  return out
 }
 export function aimWind(a, ox, oz, x, z) {
-  const c = Math.cos(a.yaw),
-    s = Math.sin(a.yaw)
-  const side = windStartOffset(a.yaw, x - ox, z - oz)
-  const sx = ox + side * c + 1.31 * s,
-    sz = oz - side * s + 1.31 * c
-  const dx = x - sx,
-    dz = z - sz
-  const bend = Math.min(1.12, 6.4 / Math.max(0.001, Math.hypot(dx, dz)))
-  a.track = { x: sx, z: sz, dx, dz, bx: -dz * bend, bz: dx * bend }
+  const path = windStart({}, a.yaw, x - ox, z - oz)
+  path.x += ox
+  path.z += oz
+  const dx = x - path.x,
+    dz = z - path.z
+  const length = Math.hypot(dx, dz)
+  // Limit curvature so the inside edge of a Hard warning cannot fold over.
+  const bend = Math.min(4.65 / length, length / 20) * (dz < 0 ? -1 : 1)
+  path.dx = dx
+  path.dz = dz
+  path.bx = dz * bend
+  path.bz = -dx * bend
+  // Each sample packs the center and the unit normal of a cross-section.
+  // The renderer clips this fixed strip as the storm consumes it.
+  const route = new Float32Array(4 * (windSegments + 1))
+  const point = {}
+  for (let j = 0; j <= windSegments; j++) {
+    const u = (windEnd * j) / windSegments
+    windPoint(point, path, u)
+    const forward = 1 - 3 * Math.max(0, u - 1)
+    const across = Math.PI * Math.cos(Math.PI * Math.min(1, u))
+    const vx = dx * forward + path.bx * across,
+      vz = dz * forward + path.bz * across
+    const speed = Math.hypot(vx, vz)
+    route[4 * j] = point.x
+    route[4 * j + 1] = point.z
+    route[4 * j + 2] = -vz / speed
+    route[4 * j + 3] = vx / speed
+  }
+  path.route = route
+  a.track = path
   a.windPlayerX = x
   a.windPlayerZ = z
 }
@@ -93,5 +130,5 @@ export const score = [
   [12.97, 'vt_stone'],
   [13.72, 'vt_glass', 1.24],
   [14.27, 'vt_draw', 1.19],
-  [14.72, 'vt_wake'],
+  [releaseTime, 'vt_wake'],
 ]

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { TAU, surface } from '../mesh'
 import { volume } from './witchfireVolume'
+import { windEnd, windSegments } from './tempest'
 
 function prism() {
   const heights = [0, 0.084, 0.62, 0.77, 1],
@@ -91,10 +92,15 @@ export function winter(layer, small) {
 // A waning funnel of cloud. Its rising material is stretched ALONG the
 // helix. Sampling the angular coordinate on a circle keeps the seam closed.
 const vortex = `
+uniform vec3 shear;
 vec2 spine(float h,float t){
-  float s=smoothstep(.0,.63,h);
-  vec2 bend=vec2(sin(8.7*h-2.53*t),cos(9.6*h-2.04*t));
-  return (.023+.125*h)*bend + (.19*sin(t*3.23+4.*h)-.13)*s*vec2(1.,.48);
+  // A travelling kink rolls up the column while the base stays pinned.
+  float s=smoothstep(.035,.59,h);
+  vec2 bend=vec2(sin(8.6*h-4.1*t),cos(9.1*h-3.6*t));
+  float lean=.17*sin(t*3.47+4.81*h)-.045;
+  float kink=sin(11.4*h-5.16*t)*smoothstep(0.,.21,h)*(1.-smoothstep(.38,.81,h));
+  return shear.xz*s + smoothstep(.0,.26,h)*(.095+.077*h)*bend
+        + lean*s*vec2(1.,.48) + .163*kink*vec2(1.,-.36);
 }
 float widthAt(float h){
   return .084+.37*h+1.18*h*h+.067*exp(-29.*h);
@@ -110,7 +116,7 @@ export function cyclone(layer, small) {
     small ? 27 : 49,
     `
     center.y+=at.w*1.21;
-    radii*=vec3(1.57,2.09,1.57);
+    radii*=vec3(1.9,2.09,1.9);
     `,
     vortex +
       `
@@ -118,7 +124,7 @@ export function cyclone(layer, small) {
     vec4 medium(vec3 p){
       float t=clockFire;
       float h=clamp((p.y*2.09+1.21)/2.65,0.,1.);
-      vec2 v=p.xz*1.57-spine(h,t);
+      vec2 v=p.xz*1.9-spine(h,t);
       float radius=widthAt(h);
       float r=length(v);
       float a=atan(v.y,v.x+.00001);
@@ -221,16 +227,17 @@ export function cyclone(layer, small) {
     { declarations: vortex, side: T.DoubleSide },
   )
   // Draw only the remaining route. Each cross-section is perpendicular
-  // to the exact tangent of the quadratic used by advanceWind().
+  // to the tangent of windPoint(), even as the funnel swings past its target.
   const path = layer(
     'wind corridor',
     1,
-    surface(42, 4, (u, v) => [u, v * 2 - 1, 0]),
+    surface(windSegments, 4, (u, v) => [u, v * 2 - 1, 0]),
     `
-    float u=mix(params.y,1.37,position.x);
-    vec2 tangent=normalize(arc.xy+(1.-2.*u)*arc.zw+vec2(.00001));
-    vec2 side=vec2(-tangent.y,tangent.x);
-    world.xz+=u*arc.xy+u*(1.-u)*arc.zw+at.w*side*position.y;
+    float u=max(params.y,position.x*${windEnd});
+    float j=u*${windSegments}.0/${windEnd};
+    int i=min(${windSegments - 1},int(j));
+    vec4 p=mix(windRoute[i],windRoute[i+1],j-float(i));
+    world.xz+=p.xy+at.w*p.zw*position.y;
     local.z=u;
     `,
     `
@@ -240,11 +247,11 @@ export function cyclone(layer, small) {
       float edge=filament(d-.967,.02);
       float line=fract(u*4.86+.19*d-clockFire*1.91);
       float arrow=(1.-smoothstep(.028,.081,abs(line-.55)))*(1.-smoothstep(.22,.53,d));
-      float taper=1.-smoothstep(1.22,1.37,u);
+      float taper=1.-smoothstep(1.32,${windEnd},u);
       vec3 c=vec3(1.64,.063,.091)*(.47*edge+.51*arrow+.058);
       paint(c,.176+.4*edge,state.x*taper*clearFloor(world)*sightline(world));
     }`,
-    { side: T.DoubleSide },
+    { declarations: `uniform vec4 windRoute[${windSegments + 1}];`, side: T.DoubleSide },
   )
   return { funnel, wall, stream, path }
 }

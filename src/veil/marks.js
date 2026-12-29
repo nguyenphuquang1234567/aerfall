@@ -1,4 +1,4 @@
-import { windBeat } from './tempest'
+import { windBeat, sealBeat } from './tempest'
 import * as T from 'three'
 import { mesh } from '../mesh'
 import { brush, markDistance } from './filigree'
@@ -87,6 +87,25 @@ void main(){
    float v=mix(.26,.74,limb)*inside+.91*overlap;
    float amount=max(v,max(trim,rings));
    gl_FragColor=vec4(color*(1.-.41*hold),opacity*min(1.,amount));
+   return;
+ }
+ if(flame>1.5){
+   // The spent meteor is still visible through the water. Preserve the
+   // true edge of the refuge as the surrounding ground catches light.
+   vec2 flow=ink(.153*x-vec2(.032,.17)*age,.32*age);
+   float caustic=filament(flow.x+.21*flow.y-.61,.012);
+   float lip=exp(-2.7*abs(d));
+   float thread=border(d,.042)+.43*border(d+.14,.015);
+   float fuse=exp(-13.*abs(d+.09+box[nearest].x*(1.-progress)));
+   vec3 ice=vec3(.13,1.04,1.83);
+   vec3 deep=vec3(.011,.092,.23)+ice*(.14+.29*flow.x+.127*caustic+.21*fuse);
+   vec3 fire=mix(vec3(.047,.005,.096),vec3(.51,.027,.155),flow.y*flow.y+.12*caustic);
+   vec3 base=mix(deep,fire,inside);
+   base+=ice*(.47*lip+.27*fuse+.31*hit)*(1.-inside);
+   base+=vec3(.34,.061,.79)*(.22*hit+.49*burst)*inside*(.21+.79*caustic);
+   base+=thread*vec3(.98,1.91,2.32)+vec3(.031,.58,.81)*lip;
+   float wet=mix(.58+.24*flow.y,.21+.079*progress+.11*flow.x,inside);
+   gl_FragColor=vec4(base,opacity*min(1.,wet+thread+.27*lip));
    return;
  }
  if(flame>.5){
@@ -276,7 +295,7 @@ export function marks(scene, shared) {
       u.progress.value = Math.min(1, (a.t - start) / (a.beats[i] - start))
       u.ultimate.value = +!!a.ultimate
       u.inverseMark.value = +!!a.invert[i]
-      u.flame.value = +(a.id === 'dirge' || a.id === 'vesperal')
+      u.flame.value = a.id === 'vesperal' ? (i === sealBeat ? 2 : 1) : +(a.id === 'dirge')
       u.orrery.value = +(a.id === 'orrery')
       u.totality.value = +(a.id === 'witness')
       u.teeth.value = +(a.id === 'maw')

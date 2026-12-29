@@ -5,6 +5,9 @@ import {
   sealBeat,
   windLive,
   advanceWind,
+  aimWind,
+  windEnd,
+  windSegments,
   windTime,
   windPoint,
 } from '../src/veil/tempest.js'
@@ -779,6 +782,34 @@ test('Every sword rank and lightning fork hits its own red marks only on impact'
         assert.equal(wounds[i][1], Math.round(a.powers[i] * (hard ? 1.3 : 1)))
       }
     }
+})
+
+test('Tempest bends across the lock and back, with the warning pinned to the swept path', () => {
+  for (const yaw of [0, 0.72, -1.86, Math.PI]) {
+    const c = Math.cos(yaw),
+      s = Math.sin(yaw)
+    const x = 1 - 2.54 * c + 6 * s,
+      z = -1 + 2.54 * s + 6 * c
+    const a = { yaw }
+    aimWind(a, 1, -1, x, z)
+    const { route, dx, dz } = a.track
+    let length = 0,
+      min = Infinity,
+      max = -Infinity
+    for (let i = 0; i <= windSegments; i++) {
+      const k = 4 * i
+      const p = windPoint({}, a.track, (windEnd * i) / windSegments)
+      assert.ok(Math.hypot(route[k] - p.x, route[k + 1] - p.z) < 0.00001)
+      assert.ok(Math.abs(Math.hypot(route[k + 2], route[k + 3]) - 1) < 0.00001)
+      if (i) length += Math.hypot(p.x - route[k - 4], p.z - route[k - 3])
+      const cross = ((p.x - x) * dz - (p.z - z) * dx) / Math.hypot(dx, dz)
+      min = Math.min(min, cross)
+      max = Math.max(max, cross)
+    }
+    assert.ok(length > 19 && min < -4 && max > 4)
+    const lock = windPoint({}, a.track, 1)
+    assert.ok(Math.hypot(lock.x - x, lock.z - z) < 1e-6)
+  }
 })
 
 test('Vortex damage is local, once per pass, and follows contact time, including a dash through the foot', () => {

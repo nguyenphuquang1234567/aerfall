@@ -19,7 +19,7 @@ export function dodge(f) {
     if (i === 5) {
       // Pick a destination outside the entire painted ribbon rather than
       // trying to outrun its leading edge. The track is fixed at the tell.
-      const { x: sx, z: sz, dx, dz, bx, bz } = a.track
+      const { x: sx, z: sz, dx, dz, route } = a.track
       let best = -Infinity,
         tx = 0,
         tz = 0
@@ -29,11 +29,8 @@ export function dodge(f) {
           Z = sz + dz + 3.57 * Math.sin(theta)
         if (Math.hypot(X, Z) > 13.38) continue
         let gap = Infinity
-        for (let u = 0; u <= 1.4; u += 0.04) {
-          gap = Math.min(
-            gap,
-            Math.hypot(X - sx - u * (dx + (1 - u) * bx), Z - sz - u * (dz + (1 - u) * bz)),
-          )
+        for (let j = 0; j < route.length; j += 4) {
+          gap = Math.min(gap, Math.hypot(X - route[j], Z - route[j + 1]))
         }
         const score = gap - 0.023 * Math.hypot(X, Z)
         if (score > best) {

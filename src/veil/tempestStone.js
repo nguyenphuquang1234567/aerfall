@@ -149,7 +149,7 @@ export function bombard(layer, small) {
     p.yz=mat2(cos(a),sin(a),-sin(a),cos(a))*p.yz;
     p.xz=mat2(cos(a*.64),sin(a*.64),-sin(a*.64),cos(a*.64))*p.xz;
     world+=at.w*p;
-    state.y=p.y;
+    state.y=dot(p,arc.xyz);
   `,
     `
     uniform highp sampler3D gasField;

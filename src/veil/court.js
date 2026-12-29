@@ -1,4 +1,4 @@
-import { meteorBeat } from './tempest'
+import { meteorBeat, releaseTime, sealRadius } from './tempest'
 import { floodplain } from './tempestField'
 import { tempestSky } from './tempestSky'
 import { cut } from './fault'
@@ -86,6 +86,7 @@ const pavement =
 ${cut}
 uniform vec2 hero,boss;
 uniform vec4 stormGlow[3];
+uniform vec2 sealLight;
 uniform sampler2D stone;
 uniform float altitude;
 
@@ -154,6 +155,20 @@ void main(){
        vec3 hot=mix(vec3(.79,.21,1.89),vec3(1.42,.29,.077),site.w);
        wet+=site.z*hot*(.62*exp(-.77*dist)+sheen*(damp+.47*puddle))*(.21+1.53*fleck);
      }
+   }
+   if(sealLight.y>.001){
+     // Pool reflections broken by the stone grain, stretching away
+     // from Veyra while the leading edge sweeps across the wet court.
+     vec2 q=x-boss;
+     float range=length(q);
+     float offset=range-sealLight.x+.83*(grain.g-.5)+.37*(broken.y-.39);
+     float shine=exp(-1.16*abs(offset))+.36*exp(-.56*abs(offset+1.94));
+     float a=atan(q.y,q.x+.00001);
+     float fan=.5+.5*cos(8.*(a+storm.w)+range*.24+1.7*grain.r);
+     float ray=fan*fan*fan*exp(-.32*abs(offset+2.9));
+     float glossMask=(.11+.88*damp+.66*puddle)*(1.-.73*mortar);
+     vec3 dye=mix(vec3(.138,.044,.92),vec3(1.15,.36,1.67),fan);
+     wet+=sealLight.y*glossMask*dye*(.35*shine+.28*ray+.14*exp(-range*.68));
    }
    wet+=vec3(.105,.042,.134)*impact;
    col=mix(col,wet,storm.y);
@@ -450,6 +465,7 @@ export function court(scene, assets, fracture) {
     salvo: { value: 0 },
     storm: { value: new T.Vector4() },
     stormFlash: { value: 0 },
+    sealLight: { value: new T.Vector2() },
     stormGlow: { value: Array.from({ length: 3 }, () => new T.Vector4()) },
     time: { value: 0 },
     impact: { value: 0 },
@@ -524,6 +540,10 @@ export function court(scene, assets, fracture) {
       smooth(0.52, 1.23, st) * (1 - smooth(3.25, 3.82, st)) +
       smooth(9.38, 10.33, st) * (1 - smooth(11.95, 13.36, st))
     u.storm.value.set(st, shift, cloud, st ? f.cast.yaw : 0)
+    u.sealLight.value.set(
+      sealRadius(st),
+      smooth(releaseTime, 14.89, st) * (1 - smooth(16.09, 16.63, st)) * (reduced ? 0.46 : 1),
+    )
     u.stormFlash.value =
       st > 0 && st < 3.6
         ? (reduced ? 0.19 : 1) * (impact + 0.16 + 0.14 * sin(24 * st + 3 * cos(st * 8)))

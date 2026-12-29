@@ -186,14 +186,18 @@ export function jewels(layer, small) {
     `
     vec3 p=position;
     p.y*=params.z;
-    world+=aroundY(arc.xyz)*p*at.w;
+    mat3 basis=aroundY(arc.xyz);
+    world+=basis*p*at.w;
+    vec3 eye=transpose(basis)*(cameraPosition-at.xyz);
+    local.z=dot(position.xz,normalize(vec2(-eye.z,eye.x)+vec2(.00001)));
   `,
     dye +
       `
     void main(){
       vec3 c=dye(state.y);
       if(state.y>1.2)c=vec3(2.64,.57,.106);
-      paint(c*(1.34+abs(state.w))+vec3(.42,.39,.47),.19,state.x*smoothstep(.76,2.29,length(cameraPosition-world)+step(0.,state.w)*2.4));
+      float spark=state.w<-.25 ? exp(-6.*local.z*local.z-2.9*local.y*local.y) : 1.;
+      paint(c*(1.34+abs(state.w))+vec3(.42,.39,.47),.19,state.x*spark*smoothstep(.76,2.29,length(cameraPosition-world)+step(0.,state.w)*2.4));
     }`,
   )
   // A rising folded sheet with a thick rim and two eroding skirts.
@@ -341,68 +345,134 @@ export function lightning(layer, small) {
 export function releaseLight(layer, small) {
   const ray = layer(
     'splitting beams',
-    184,
-    surface(7, 5, (u, v) => [Math.cos(v * TAU), u, Math.sin(v * TAU)]),
+    288,
+    surface(9, 8, (u, v) => [Math.cos(v * TAU), u, Math.sin(v * TAU)]),
     `
     float h=position.y;
-    float w=at.w*(.07+.98*sin(3.141593*h))*(1.-.79*h);
-    vec3 p=position*vec3(w,length(arc.xyz),w);
+    float w=at.w*2.27*(.031+sin(3.141593*h))*(.73+.36*h);
     mat3 basis=aroundY(arc.xyz);
-    world+=basis*p;
-    vec3 normalRay=basis*vec3(position.x,0.,position.z);
-    local.xz=vec2(abs(dot(normalRay,normalize(cameraPosition-world+vec3(.00001)))),params.y);
+    world+=basis*(position*vec3(w,length(arc.xyz),w));
+    // Signed transverse distance, interpolated across the hull. Taking
+    // abs before interpolation would light the silhouette of every facet.
+    vec3 eye=transpose(basis)*(cameraPosition-at.xyz);
+    local.x=dot(position.xz,normalize(vec2(-eye.z,eye.x)+vec2(.00001)));
+    local.z=length(eye.xz)/max(.0001,length(eye));
     `,
     `
     void main(){
       float h=local.y;
-      float streak=sin(3.141593*h);
-      float hot=smoothstep(.08,.5,streak);
-      vec3 c=mix(vec3(.29,.113,1.56),vec3(1.68,1.21,2.38),state.y);
+      float streak=max(.0,sin(3.141593*h));
+      float d=local.x*local.x;
+      float head=exp(-36.*(h-.71)*(h-.71));
+      float core=exp(-100.*d);
+      float aura=exp(-6.3*d);
       vec2 n=ink(vec2(.091*h+state.y,.11*local.x+.35*h-.86*clockFire),.47*clockFire);
-      float edge=local.x*local.x*(.14+smoothstep(.11,.76,n.x));
-      float fade=state.x*edge*streak*hot*mix(1.,clearFloor(world)*sightline(world),state.z);
-      paint(c*(1.-.63*h),.16,fade*(1.-.55*quiet));
+      float filament=core*(.46+1.15*head)*(.46+.86*n.x);
+      vec3 heat=mix(vec3(.29,.061,1.83),vec3(1.54,.97,2.23),state.y);
+      vec3 c=heat*(.23*aura+.76*filament)+vec3(1.41,1.18,1.42)*core*head;
+      float fade=state.x*streak*(.37+.69*h)*smoothstep(.11,.61,local.z);
+      fade*=mix(1.,clearFloor(world)*sightline(world),state.z);
+      paint(c,.15*filament,fade*(1.-.55*quiet)*smoothstep(1.,3.4,length(world-cameraPosition)));
     }`,
-    { side: T.DoubleSide },
+    { side: T.FrontSide },
   )
-  // A swept pressure sheet with two hot caustics and a translucent wake.
-  // The wave breaks into eight inclined lobes only at the perimeter.
+  // A rolling fold of light between each pair of astrolabes. The first
+  // course meets tip to tip. The inner and outer folds are staggered,
+  // bank in opposite directions and tear into separate crests.
   const wave = layer(
-    'diffracted wave front',
-    2,
-    surface(small ? 132 : 256, small ? 20 : 36, (u, v) => [Math.cos(TAU * u), v, Math.sin(TAU * u)]),
+    'torn seal ribbons',
+    24,
+    surface(small ? 28 : 48, small ? 8 : 14, (u, v) => [u, v * 2 - 1, 0]),
     `
-    float h=position.y;
-    float a=atan(position.z,position.x+.00001);
-    float tooth=pow(max(.0001,.5+.5*cos(8.*a+params.w)),4.);
-    float ripple=sin(17.*a+clockFire*9.)+.46*cos(29.*a-clockFire*19.);
-    float crest=sin(3.141593*h);
-    float fold=params.y*crest*(.21+1.19*tooth+.33*ripple);
-    float r=at.w-h*params.z+crest*(.031*ripple+.59*fold);
-    world.xz+=position.xz*r;
-    world.y+=fold+.086*crest+.032*sin(6.283*h)+.031*ripple*crest;
+    float u=position.x,v=position.y,t=clockFire;
+    float a=arc.x+arc.y*(u-.5);
+    float taper=max(0.,sin(3.14159265*u));
+    float wing=sin(6.283185*u+arc.z);
+    float wind=sin(9.*a-6.7*t)+.43*cos(17.*a+8.61*t);
+    float ripple=cos(23.*a-11.*t)+.37*sin(43.*a+13.*t);
+    float lift=params.z;
+    float w=params.y;
+    float twist=arc.w*(.41+.14*wind)+.08*wing;
+    float peel=lift*taper*(.71+.34*wind+.17*ripple);
+    float curl=.037*wind+.013*ripple+.17*arc.w*wing;
+    float r=at.w+w*(v*cos(twist)+curl-.33*peel);
+    float h=sin(3.14159*(v+.6));
+    float y=w*(v*sin(twist)+.031*wind+.012*ripple+.076*h+.12*arc.w*wing);
+    world.xz+=r*vec2(sin(a),cos(a));
+    world.y+=y+peel*(1.34-.61*v);
+    local=vec3(u,v,arc.z);
+    state.y=taper;
+    state.z=arc.w;
     `,
     `
     uniform sampler2D sceneColor;
     void main(){
-      vec2 n=ink(.53*local.xz+vec2(.33*local.y,-clockFire*.19),clockFire*.39);
-      float h=local.y;
-      float folded=state.y;
-      float u=h+(.024+.132*h+.34*folded)*(n.x-.5)+.086*h*(n.y-.5);
-      float edge=exp(-63.*abs(u-.124))+.88*exp(-59.*abs(u-.491));
-      float veil=sin(h*3.14159)*(1.-h)*(.29+.76*n.y);
-      float foam=veil*smoothstep(.31,.78,n.x);
-      vec2 uv=gl_FragCoord.xy/size+.023*(n-.5)*veil;
-      vec3 glass=texture2D(sceneColor,clamp(uv,.002,.998)).rgb;
-      vec3 c=vec3(.135,.068,.61)*(.53*veil+foam);
-      c+=vec3(1.14,.78,2.33)*edge+vec3(.26,.13,1.36)*exp(-13.*abs(u-.133));
-      c+=vec3(.31,.14,1.28)*exp(-14.*abs(u-.492));
-      c+=vec3(.45,.19,.82)*foam*folded+glass*.24*veil;
-      float vis=mix(1.,sightline(world)*clearFloor(world),smoothstep(14.98,15.18,clockFire));
-      vis*=smoothstep(.0,.081,h)*(1.-smoothstep(.74,1.,h));
-      paint(c,.53*edge+.41*veil,state.x*vis*(1.-.51*quiet)*smoothstep(.56,1.47,length(world-cameraPosition)));
+      float u=local.x,v=local.y,key=local.z;
+      float f=clockFire;
+      vec2 p=vec2(.64*u+key-.56*f,.29*v+.071*sin(11.*u+4.*f)+.31*key);
+      vec2 roll=ink(p,.61*f);
+      vec2 fine=ink(p*vec2(2.3,3.9)+.21*roll+vec2(-.27*f,.16*f),1.34*f);
+      float drift=.064*(roll.x-.5)+.052*(fine.y-.5);
+      float w=v+drift;
+      float taper=smoothstep(.0,.27,state.y);
+      float body=smoothstep(.17,.85,roll.y+.29*(fine.x-.31));
+      float split=abs(state.z);
+      float line=exp(-25.*abs(w));
+      float filamentA=filament(w,.011+.014*body);
+      float filamentB=filament(w+.23+.47*(roll.y-.5),.012)*smoothstep(.4,.72,fine.x);
+      float center=exp(-5.2*abs(w));
+      float shadow=(1.-smoothstep(.31,.98,abs(v)))*body;
+      float glass=shadow*(.31+.63*fine.y);
+      float spark=exp(-63.*abs(w-.56*(fine.r-.52)))*smoothstep(.55,.73,roll.y);
+      float tear=roll.x+.51*fine.y+.13*taper-.12*abs(v);
+      float dissolve=smoothstep(state.w-.2,state.w+.18,tear);
+      float plume=glass*(.5+.5*step(.48,fine.x));
+      // Radial hatch marks from the broken glyphs stretch through the
+      // outer lip. The drifting ink interrupts them in little groups.
+      float hatch=fract(42.*u+.33*v+.19*roll.x);
+      float etch=filament(hatch-.5,.082)*exp(-9.*abs(v+.29))*body;
+      float edge=line*.67+filamentA*.48+.35*filamentB+.73*spark+.29*etch;
+      vec3 veil=mix(vec3(.023,.004,.17),vec3(.17,.066,.64),body);
+      vec3 frost=mix(vec3(.31,.131,1.24),vec3(.19,.21,1.09),max(0.,state.z));
+      vec3 c=veil*(.39*glass+.37*plume)+frost*center*(.38+.59*body);
+      c+=edge*mix(vec3(.38,.14,1.27),vec3(1.38,.96,2.42),.23+.77*body);
+      c+=vec3(.83,.62,1.13)*spark;
+      vec2 uv=gl_FragCoord.xy/size+.016*(fine-.5)*glass;
+      c+=texture2D(sceneColor,clamp(uv,.002,.998)).rgb*.16*glass;
+      float fade=state.x*dissolve*mix(smoothstep(.0,.07,state.y),taper,split)*(.46+.61*body);
+      fade*=mix(1.,sightline(world)*clearFloor(world),smoothstep(14.98,15.11,f));
+      fade*=smoothstep(.63,1.54,length(world-cameraPosition));
+      paint(c,.38*shadow+.46*edge,fade*(1.-quiet*.46));
     }`,
     { side: T.DoubleSide },
+  )
+  // Thin, backlit clouds roll away from the eight shedding sectors.
+  // Align each volume along the tangent. The floor clips the underside.
+  const vapor = volume(
+    layer,
+    'luminous spindrift',
+    16,
+    small ? 7 : 12,
+    `
+      basis=aroundY(arc.xyz);
+      radii=vec3(at.w*.71,length(arc.xyz),at.w);
+    `,
+    `
+    float visibility(vec3 p) {
+      return state.x*sightline(p)*clearFloor(p)*(1.-.57*quiet);
+    }
+    vec4 medium(vec3 p){
+      float t=clockFire;
+      vec3 uv=p*vec3(.51,.72,.58)+vec3(.73*t,state.y,.39*t);
+      vec4 curl=noiseAt(uv);
+      vec4 n=noiseAt(uv*2.1+curl.rgb*.41);
+      float d=dot(p,p)+.81*curl.r+.32*n.b;
+      float fog=(1.-smoothstep(-.04,.76,d))*(1.-smoothstep(.64,1.,dot(p,p)));
+      float heat=smoothstep(.13,.73,.41-.31*p.x+.74*curl.y+.39*n.r);
+      vec3 c=mix(vec3(.037,.009,.12),vec3(.21,.116,.89),heat);
+      c+=vec3(.79,.46,.98)*smoothstep(.73,1.,heat);
+      return vec4(c,fog*.57);
+    }`,
   )
   const flare = volume(
     layer,
@@ -425,5 +495,5 @@ export function releaseLight(layer, small) {
       return vec4(c,fog*(.46+.53*edge+core*2.71));
     }`,
   )
-  return { ray, wave, flare }
+  return { ray, wave, flare, vapor }
 }
