@@ -226,7 +226,7 @@ test('Witchfire locks four trios in court space and judges the circle shown for 
     f.conduct(g, 'trace')
     const a = f.cast
     assert.equal(a.name, 'Witchfire Volley')
-    assert.ok(f.cueing)
+    assert.ok(!f.cueing)
     assert.equal(a.marks.flat().length, 0)
     for (const [i, at] of volleyRelease.entries()) {
       assert.equal(a.marks[i].length, 0)

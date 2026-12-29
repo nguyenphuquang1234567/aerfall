@@ -601,9 +601,8 @@ class Palace extends Theatre {
       a.invert[sealBeat] = true
     } else if (id === 'orrery') lock(this, a, 0)
     else if (id === 'trace') {
-      // The portrait plays once per fight. On recasts the player keeps
-      // control throughout the windup, even while attacking up close.
-      a.closeup = !this.seenVolley
+      // Skip the opening portrait close-up so the player keeps normal camera control.
+      a.closeup = false
       this.seenVolley = true
       this.nextExtra = this.serial + 3
       a.locked = 0
