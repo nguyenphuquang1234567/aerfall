@@ -1,13 +1,79 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { PerspectiveCamera, Quaternion, Vector3, Vector4 } from 'three'
+import { Group, Matrix4, PerspectiveCamera, Quaternion, Vector3, Vector4 } from 'three'
 import { corsairStride } from '../src/gait.js'
 import { runSource } from '../work/undertow/run.mjs'
 import { Combat } from '../src/combat.js'
 import { readActions } from '../src/skymeasure/rig.js'
+import { history } from '../src/lunarch/sumi.js'
 import { tideKit, tideCues } from '../src/undertow/moves.js'
 import { exposure, reflectedLight } from '../src/undertow/dusk.js'
+import { cutlassWake } from '../src/undertow/wake.js'
+import { broadside } from '../src/undertow/camera.js'
+
+test('Siren has a thick cross-section even on a level swing viewed edge-on', () => {
+  const edge = history(),
+    hand = history(),
+    grip = new Vector3(0, 1, 0),
+    tip = new Vector3()
+  for (let i = 0; i <= 12; i++) {
+    tip.set(1.35 * Math.cos(i * 0.5), 1, 1.35 * Math.sin(i * 0.5))
+    edge.push(i / 60, tip)
+    hand.push(i / 60, grip)
+  }
+  for (const touch of [false, true]) {
+    const group = new Group()
+    const pipe = { touch, staffAxes: new Matrix4().makeTranslation(0, 1, 5) }
+    const wake = cutlassWake(group, pipe)
+    const mesh = group.children[0]
+    const { position, uv, stroke } = mesh.geometry.attributes
+    const draw = () => {
+      wake.blade(edge, hand, 0.2, 0.2, 1, 0, false)
+      wake.draw()
+    }
+    draw()
+    assert.ok(mesh.visible)
+    assert.ok(new Vector3().fromBufferAttribute(position, 0).distanceTo(tip) < 1e-6)
+    // Measure the depth perpendicular to the full width of the middle section.
+    let start = 0
+    while (start < uv.count && uv.getX(start) < 0.5) start++
+    let end = start
+    while (end < uv.count && uv.getX(end) === 0.5) end++
+    assert.ok(end > start)
+    const from = new Vector3().fromBufferAttribute(position, start)
+    const axis = new Vector3()
+      .fromBufferAttribute(position, (start + end) / 2)
+      .sub(from)
+      .normalize()
+    let radius = 0
+    for (let i = start; i < end; i++) {
+      const v = new Vector3().fromBufferAttribute(position, i).sub(from)
+      radius = Math.max(radius, v.addScaledVector(axis, -v.dot(axis)).length())
+    }
+    assert.ok(radius > 0.05)
+    // The view can change brush coordinates, but never the shape of the sweep.
+    const held = position.array.slice()
+    pipe.staffAxes.makeTranslation(0, 6, 0)
+    draw()
+    assert.deepEqual(position.array, held)
+    assert.ok(stroke.array.every(Number.isFinite))
+    assert.ok(uv.array.every(Number.isFinite))
+    wake.draw()
+    assert.equal(mesh.visible, false)
+    assert.equal(mesh.geometry.drawRange.count, 0)
+  }
+})
+
+test('Hải Táng keeps the E landing visible when the player lowers the camera', () => {
+  const g = { action: { id: 'e', t: 0 }, distance: 2 }
+  for (let f = 125; f <= 165; f++) {
+    g.action.t = f / 60
+    const eye = new Vector3(0, 1, 7)
+    broadside(g, 16 / 9, new Vector3(), eye, new Vector3(0, 1, 0), 45, false, 1, -0.095, 1, 0)
+    assert.ok(eye.y >= 0.3, 'camera crossed the floor on frame ' + f)
+  }
+})
 
 test('Hải Táng ships three indexed weapons with shared finishes and fits the original triangle budget', async () => {
   const { NodeIO } = await import('@gltf-transform/core')

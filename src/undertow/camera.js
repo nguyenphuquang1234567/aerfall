@@ -132,6 +132,9 @@ export function broadside(g, aspect, anchor, eye, look, fov, reduced, yaw, pitch
   look.y = mix(look.y, h, weight)
   const d = mix(distance, range, weight)
   eye.set(look.x + sin(az) * cos(tilt) * d, look.y + sin(tilt) * d, look.z + cos(az) * cos(tilt) * d)
+  // Ease out the plunge before a low manual view goes through the floor.
+  // Match the incoming slope at 0.5 m and leave 0.3 m for the impact kick.
+  if (id === 'e' && eye.y < 0.5) eye.y = 0.3 + 1.25 * max(0, eye.y - 0.1) ** 2
   if (!steady) fov += kick * 2.1
   return fov
 }

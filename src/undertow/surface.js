@@ -121,6 +121,10 @@ void main(){
   paint(color,alpha*(1.-.93*maskHero)*smoothstep(.105,.43,-posVS.z),depth);
 }
 `
+export function strokeMesh(group, pipe, name, geo, clock) {
+  return wash(group, pipe, pipe.staffAtlas, name, 4, geo, paint, { clock, brush: pipe.utBrush }, vtx)
+}
+
 export function strokes(group, pipe) {
   // Subdivide across each sheet as well as along it. A single diagonal
   // across a broad, twisting sheet produces sawteeth along the bright lip.
@@ -148,17 +152,7 @@ export function strokes(group, pipe) {
     }
   geo.setIndex(indices)
   const clock = { value: 0 }
-  const mesh = wash(
-    group,
-    pipe,
-    pipe.staffAtlas,
-    'Hải Táng • wakes and rigging',
-    4,
-    geo,
-    paint,
-    { clock, brush: pipe.utBrush },
-    vtx,
-  )
+  const mesh = strokeMesh(group, pipe, 'Hải Táng • wakes and rigging', geo, clock)
   let count = 0
   return {
     n,

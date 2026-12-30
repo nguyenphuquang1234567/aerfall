@@ -5,6 +5,7 @@ import { ease as s } from './moves.js'
 import { flashes, strokes, sprayColour } from './surface.js'
 import { whitecaps } from './foam.js'
 import { squall } from './squall.js'
+import { cutlassWake } from './wake.js'
 import { rigging } from './chain.js'
 const { sin, cos, min, max, PI } = Math
 const pulse = (f, a, b, c, d) => s(a, b, f) * (1 - s(c, d, f))
@@ -34,6 +35,7 @@ export function undertowFX(parent, pipe, hero) {
   group.name = 'Hải Táng'
   parent.add(group)
   const prop = hero.undertow
+  const cutlass = cutlassWake(group, pipe)
   const sail = strokes(group, pipe),
     flare = flashes(group, pipe),
     chain = rigging(group, pipe)
@@ -111,17 +113,17 @@ export function undertowFX(parent, pipe, hero) {
       if (i % 4 === 0) flare.add(q, scale * (0.061 + 0.136 * h), rand < warm ? 1 : 0, alpha * 0.47, a)
     }
   }
-  // Sample the two moving ends of the cutlass instead of rotating a stock arc.
-  function ribbon(leading, trailing, t, life, intensity, width, dye, mode, seed) {
-    if (life < 0.006 || !sail.start(mode, dye, intensity, seed)) return
+  // A wispy boot trail follows the airborne steps.
+  function bootTrail(t, life, swept) {
+    if (life < 0.006 || !sail.start(1, 0.17, swept * 0.53, 0.614)) return
     for (let j = 0; j <= N; j++) {
       const u = j / N,
         when = t - u * life
-      leading.at(when, p)
-      trailing.at(when, q)
+      boot.at(when, p)
+      hips.at(when, q)
       v.subVectors(p, q)
-      p.addScaledVector(v, -0.062 - 0.135 * u + 0.023 * sin(5 * u + seed))
-      sail.at(j, p, v, width * (1 - 0.68 * u))
+      p.addScaledVector(v, -0.062 - 0.135 * u + 0.023 * sin(5 * u + 0.614))
+      sail.at(j, p, v, 0.36 * (1 - 0.68 * u))
     }
   }
   function splitFloor(origin, age, size, yaw) {
@@ -209,8 +211,6 @@ export function undertowFX(parent, pipe, hero) {
     const swings = wakeTimes[id]
     for (let i = 0; i < swings.length; i++)
       intensity = max(intensity, pulse(f, swings[i] - 10, swings[i] - 3, swings[i] + 5, swings[i] + 14))
-    ribbon(edge, hand, t, trail, intensity * 0.73, R || E ? 0.75 : 0.58, 0.045, 7, 0.371)
-    ribbon(edge, hand, t, trail, intensity, R || E ? 0.58 : 0.46, 0.038, 6, 0.242)
     let swept = Q
       ? pulse(f, 12, 22, 35, 40)
       : E
@@ -223,8 +223,10 @@ export function undertowFX(parent, pipe, hero) {
               ? pulse(f, 0, 6, 14, 24)
               : 0
     if (a.slipStart != null) swept = max(swept, pulse(f - a.slipStart, 0, 3, 11, 21))
-    ribbon(boot, hips, t, foot, swept * 0.53, 0.36, 0.17, 1, 0.614)
-    if (swept > 0.01) ribbon(edge, hand, t, min(trail, 0.067), swept * 0.67, 0.26, 0.19, 6, 0.728)
+    bootTrail(t, foot, swept)
+    // Exclude the reversal just before the blade leaves the wind-up.
+    const span = id === 'a' || F ? min(trail, t - 4.6 / 60) : trail
+    cutlass.blade(edge, hand, t, span, intensity, swept, R || E)
     if (Q && f < 32) gust.ignition(muzzle, f, 0.27, 0.46, pulse(f, 0, 5, 9, 14), 516)
     if (F && f >= 24 && f < 52)
       gust.ignition(muzzle, f, 0.074, 0.51, pulse(f, 24, 29, 47, 52) * 0.84, 114)
@@ -279,12 +281,23 @@ export function undertowFX(parent, pipe, hero) {
       const heavy = kind === 'plunge' || kind === 'anchor' || kind === 'broadside' || kind === 'cross'
       const weight = R && heavy ? 2.14 : heavy ? 1.43 : kind === 'shot' ? 0.68 : 0.79
       const hot = kind === 'shot' || kind === 'broadside' || kind === 'hook'
-      const angle =
+      let angle =
         kind === 'cross'
           ? 0.716
           : kind === 'shot'
             ? 0.62 - 0.12 * (i % 3)
             : (i % 2 === 0 ? 0.67 : -0.88) + 0.085 * i + (Q ? -0.48 : F ? 0.45 : id === 'b' ? 0.62 : 0)
+      if (kind === 'cut' && age < 18) {
+        // Carry the incoming edge through the target during the contact hold.
+        const at = a.move.hit[i]
+        edge.at(at, p)
+        edge.at(at - 2.25 / 60, q)
+        v.subVectors(p, q)
+        const x = v.dot(right)
+        const y = v.dot(vertical)
+        if (v.lengthSq() > 1e-6)
+          angle = Math.atan2(y, (x < 0 ? -1 : 1) * max(Math.abs(x), 0.54 * Math.hypot(v.x, v.z)))
+      }
       const alpha = 1 - s(1, heavy ? 14 : 8, age)
       if (R && heavy) strike.copy(blast).addScaledVector(lens, 0.24)
       if (kind === 'plunge') strike.y = 0.38
@@ -364,6 +377,7 @@ export function undertowFX(parent, pipe, hero) {
     }
     if (dive >= 142 && dive < 174) foam('e', dive, heading)
     else foam(id, f, a.dir, a, lens)
+    cutlass.draw()
     sail.draw()
     flare.draw()
     spray.draw()
