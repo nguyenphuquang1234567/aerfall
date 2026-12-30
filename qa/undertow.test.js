@@ -9,6 +9,61 @@ import { readActions } from '../src/skymeasure/rig.js'
 import { tideKit, tideCues } from '../src/undertow/moves.js'
 import { exposure, reflectedLight } from '../src/undertow/dusk.js'
 
+test('Hải Táng ships three indexed weapons with shared finishes and fits the original triangle budget', async () => {
+  const { NodeIO } = await import('@gltf-transform/core')
+  const root = (await new NodeIO().read('public/assets/undertow.glb')).getRoot()
+  assert.deepEqual(
+    root
+      .listMeshes()
+      .map((m) => m.getName())
+      .sort(),
+    ['Leviathan', 'Matchlock', 'Siren'],
+  )
+  const [finish] = root.listMaterials()
+  assert.equal(root.listMaterials().length, 1)
+  assert.ok(finish.getBaseColorTexture() && finish.getMetallicRoughnessTexture())
+  const points = {}
+  let triangles = 0
+  for (const mesh of root.listMeshes()) {
+    const name = mesh.getName()
+    assert.ok(root.listNodes().some((n) => n.getName() === name && n.getMesh() === mesh))
+    assert.equal(mesh.listPrimitives().length, 1)
+    const [p] = mesh.listPrimitives()
+    assert.equal(p.getMaterial(), finish)
+    assert.equal(p.getMode(), 4)
+    triangles += p.getIndices().getCount() / 3
+    for (const key of ['POSITION', 'NORMAL', 'TEXCOORD_0', 'COLOR_0']) {
+      assert.ok(p.getAttribute(key).getArray().every(Number.isFinite), name + ' ' + key)
+    }
+    const shade = p.getAttribute('COLOR_0')
+    assert.ok(shade.getMin([])[0] < shade.getMax([])[0], name + ' lost the contact shadows')
+    points[name] = p.getAttribute('POSITION')
+  }
+  assert.ok(triangles <= 34824, triangles + ' tris')
+
+  // The rig's trail, muzzle flash and the rider's boots use prop-local metres.
+  const near = (positions, matches) => {
+    const point = []
+    for (let i = 0; i < positions.getCount(); i++) {
+      if (matches(...positions.getElement(i, point))) return true
+    }
+    return false
+  }
+  assert.ok(near(points.Siren, (x, y, z) => Math.hypot(x - 0.173, y - 1.34, z) < 0.001))
+  assert.ok(
+    near(points.Matchlock, (x, y, z) => Math.abs(x - 0.39) < 0.002 && Math.hypot(y - 0.111, z) < 0.05),
+  )
+  for (const side of [-1, 1]) {
+    assert.ok(
+      near(
+        points.Leviathan,
+        (x, y, z) => Math.abs(y - 1.784) < 0.001 && Math.hypot(x - side * 2.425, z) < 0.38,
+      ),
+    )
+  }
+  assert.ok(Math.abs(points.Leviathan.getMin([])[2] + 0.74) < 0.002)
+})
+
 test('Hải Táng keeps the anchor etching on confirmed contact and clears it during hitstop', () => {
   const camera = new PerspectiveCamera(45, 16 / 9, 0.06, 180)
   camera.position.set(4, 2, 7)

@@ -4,6 +4,25 @@ Liora carries a gold-edged cutlass in the right hand and a grappling pistol in t
 
 [Play](../../Aerfall-Hai-Tang.html) · [Play without attack effects](../../Aerfall-Hai-Tang-NoFX.html) · [Full combo](../../Aerfall-Hai-Tang.mp4) · [Movement study](../../Aerfall-Hai-Tang-NoFX.mp4) · [Blender file](../../work/undertow/Hai-Tang.blend)
 
+## Weapon models
+
+[Studio view](steel.jpg) · [Original and revised meshes](steel-compare.jpg) · [Close-ups in motion](../../Aerfall-Hai-Tang-Armory.mp4) · [Live combo with the revised weapons](../../Aerfall-Hai-Tang-Steel.mp4)
+
+The two comparison columns use the same orthographic camera and lights for each pair. The studio view scales each weapon independently. The following counts come from the indexed triangles in [undertow.glb](../../public/assets/undertow.glb).
+
+| Prop | Original | Revised | Change |
+| --- | ---: | ---: | ---: |
+| Siren | 4,016 | 6,056 | +2,040 |
+| Matchlock | 9,208 | 9,208 | 0 |
+| Leviathan | 21,600 | 16,392 | −5,208 |
+| All three | 34,824 | 31,656 | −3,168 |
+
+The cutlass and pistol together use 15,264 triangles during ordinary play, up from 13,224. Each prop has one primitive and they share one material. The GLB went from 2,300,932 to 1,643,888 bytes. The animation binary is unchanged.
+
+Blender checks found no open boundaries, degenerate faces, duplicate vertices or inverted shells. The UVs intentionally overlap where paired surfaces share engraving strips and small areas sample solid colours. Use a separate UV layer for any future lightmap bake. The origins match the hand and anchor sockets, so parts of each prop extend below local zero.
+
+## Earlier motion studies
+
 The full combo and movement study cover the same 798 frames at 1920 × 1080, 60 fps with the same sound cues. The movement study keeps the solid weapons and pulls back for a continuous view of the jump. [Watch the ultimate alone](../../Aerfall-Hai-Tang-R.mp4) or jump to 7.92 s in the full combo. The anchor hits at 10.65 s, followed by the core blast at 11.38 s.
 
 [Footwork comparison](../../Aerfall-Hai-Tang-Footwork.mp4) shows the old animation on the left and the revision on the right. The silent, fixed-camera take plays at half speed with the same grid, lighting, start distance and time on both sides. [Open the standalone animation viewer](../../work/undertow-viewer/Undertow-Anim-Viewer.html) and choose **Cố định** to check the landings or **Chạy** for the running cycle. The arrow keys step one Blender frame. The [earlier effects comparison](../../Aerfall-Hai-Tang-Before-After.mp4) predates the new movement. Local review videos are excluded from Git.
@@ -53,7 +72,7 @@ Space during the airborne portion of E or F bends the arc for one dodge without 
 Weaponref.mp4 informed the sword and pistol combination, aerial timing and anchor drop. All three props were built in Blender on the existing Liora rig. No frames or audio from the reference are embedded in the game.
 
 - [Artwork and prompts](../../work/undertow/ART.md) cover the two ImageGen assets, a daylight ocean and a four-row brush atlas. The game applies the masks to 3D surfaces in [surface.js](../../src/undertow/surface.js).
-- [forge.py](../../work/undertow/forge.py) builds the three meshes, with bevels, wire wraps, compass points and vertex colours.
+- [forge.py](../../work/undertow/forge.py) rounds the blade, guard, lock and flukes, then reduces the number of sections along straighter spans. It bakes contact shadows into vertex colours. [inlay.mjs](../../work/undertow/inlay.mjs) uses Node and Sharp to generate the engraved colour atlas and the packed roughness and metalness map. Both images are embedded in the Blender file and GLB. [steel.js](../../src/undertow/steel.js) adds the studio reflections, surface wear, compass markings and the effects during R in Three.js.
 - [score.py](../../work/undertow/score.py) holds the sparse poses. [studio.py](../../work/undertow/studio.py) evaluates Bézier curves in Blender, solves the shoulders and wrist directions, plants the feet and bakes the ten actions. [footwork.py](../../work/undertow/footwork.py) defines separate heel strikes, toe rolls and leg releases. [support.js](../../src/undertow/support.js) holds the sole in stage space during turns and transitions. [routes.mjs](../../work/undertow/routes.mjs) provides the preview path from the game. The file opens on frame 110 of **Undertow | r**. Pick an **Undertow** action in the Action Editor to inspect another take.
 - [moves.js](../../src/undertow/moves.js) is the runtime score. [rig.js](../../src/undertow/rig.js) samples the baked joints and attaches the props to the same fitted glove sockets as Kasane. It shares the pauldron weights and binary reader with Thiên Xích. To rebuild the game samples, edit the source poses before running the bake. The bake regenerates the Blender file.
 - [sound.py](../../work/undertow/sound.py) generates 14 nonmusical effects locally using Stable Audio 3 Medium, MLX, SAME-L and eight sampling steps. It records the prompts and seeds. [mix.py](../../work/undertow/mix.py) trims and layers them into 15 stereo PCM16 cues at 44.1 kHz. The generated WAV files ship in public/sfx. Playback uses the existing Web Audio graph. The model and raw takes are unnecessary for playback.
@@ -85,14 +104,14 @@ The full training chain lands 24 hits for 28,405 on the practice dummy. Playing 
 | Run, including turn from guard | 0.05 | 0.38 |
 | Run → turn → strike → run → stop | 0.09 | 0.44 |
 
-The [unpaused browser recording](Live.mp4) includes the game audio from a separate run using keyboard input. The desktop and emulated touch runs used Chrome on the same Mac. The reported rates measure browser animation callbacks. Touch emulation exercises the reduced geometry and touch controls, without measuring a physical phone.
+The [unpaused browser recording](../../Aerfall-Hai-Tang-Steel.mp4) includes the game audio from the keyboard run. The desktop and emulated touch runs used Chrome on the same Mac. The reported rates measure browser animation callbacks. Touch emulation exercises the reduced geometry and touch controls, without measuring a physical phone.
 
 | Training run | Average fps | p95 frame time | All draws, idle → peak | FX draws, idle → peak → end | Hits | Loaded weapon sounds |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1920 × 1080, linked combo, bloom on | 59.92 | 16.8 ms | 29 → 40 | 0 → 4 → 0 | 24 | 97 / 97 |
-| 844 × 390, touch, reduced motion, bloom off | 60.00 | 16.7 ms | 28 → 33 | 0 → 4 → 0 | 18 | 78 / 78 |
+| 1920 × 1080, linked combo, bloom on | 59.92 | 16.7 ms | 29 → 40 | 0 → 4 → 0 | 24 | 97 / 97 |
+| 844 × 390, touch, reduced motion, bloom off | 60.00 | 16.8 ms | 28 → 33 | 0 → 4 → 0 | 18 | 78 / 78 |
 
-Both runs used HDR and a depth texture. The maximum measured error at the two grip sockets was zero. The recovery check paused during the drop, verified audio suspension, reset the scene and repeated all four skills and the weapon swap four times. Geometry and texture counts settled at 124 and 28 after the second pass. The dedicated light and exposure tests cover misses, resets, hit holds and reduced motion.
+Both runs used HDR and a depth texture. The maximum measured error at the two grip sockets was zero. The recovery check paused during the drop, verified audio suspension, reset the scene and repeated all four skills and the weapon swap four times. Geometry and texture counts settled at 133 and 34 after the second pass. The dedicated light and exposure tests cover misses, resets, hit holds and reduced motion.
 
 Start Vite on port 5358 for the browser checks. The scripts write captures and reports beneath work/record/undertow. The live script uses real inputs and animation frames, taps the game’s output bus and checks for missing samples. MediaRecorder may drop frames during encoding. The paired review videos use the fixed-step replay and schedule the same sound events on an OfflineAudioContext. No interpolated frames are used.
 
