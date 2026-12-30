@@ -87,7 +87,7 @@ export const tideKit = {
   ),
   dash: {
     ...entry(28, 18, 0, 0, 0, 0, [], [[0, 'air', 0.47, 1.5, -0.42]], 0.65),
-    move: [0.025, 0.35, 3.48],
+    move: [4 / 60, 18 / 60, 3.48],
   },
   q: entry(
     67,
@@ -276,40 +276,47 @@ export function haul(g, a) {
   let r = d,
     angle = 0
   const approach = (end, l, h) => d - min(a.move.chase, d - end) * s(l, h, f)
-  if (a.id === 'a') r = approach(1.58, 2, 12) + 0.17 * s(21, 27, f)
+  // Move the centre of mass over the planted boot in the pose itself.
+  // Only the unsupported parts of each stride can scale with target range.
+  if (a.id === 'a') r = approach(1.58, 4, 11)
   if (a.id === 'b') {
-    r = approach(1.61, 2, 13) + 0.72 * s(13, 21, f) - 0.86 * s(23, 33, f)
-    angle = 0.84 * s(9, 35, f)
+    r = approach(1.61, 4, 11) + 0.72 * s(17, 24, f) - 0.86 * s(24, 34, f)
+    angle = 0.84 * s(17, 34, f)
   }
   if (a.id === 'c') {
-    r = approach(1.57, 17, 35) + 1.28 * s(7, 17, f) - 1.28 * s(17, 35, f) + 0.35 * s(35, 48, f)
-    angle = -0.66 * s(12, 36, f)
+    r = approach(1.57, 18, 33) + 1.28 * (s(7, 18, f) - s(18, 33, f))
+    angle = -0.66 * s(12, 33, f)
   }
   if (a.id === 'q') {
-    r = approach(1.5, 14, 33) + 0.48 * s(3, 14, f) - 0.48 * s(14, 33, f) + 0.72 * s(36, 50, f)
-    angle = a.side * 0.87 * s(14, 40, f)
+    r = approach(1.5, 15, 31)
+    angle = a.side * 0.87 * s(15, 31, f)
   }
   if (a.id === 'e') {
     if (f < 14) a.side = flank(g, a)
     r =
-      approach(1.67, 27, 54) +
-      1.51 * (s(4, 28, f) - s(28, 54, f)) +
-      2.86 * (s(54, 84, f) - s(99, 118, f)) +
-      0.44 * (s(118, 133, f) - s(133, 142, f)) +
-      0.74 * s(145, 161, f)
+      approach(1.67, 27, 51) +
+      1.51 * (s(8, 28, f) - s(28, 51, f)) +
+      2.86 * (s(57, 84, f) - s(99, 118, f)) +
+      0.44 * (s(118, 133, f) - s(133, 140, f))
     angle =
-      a.side * (-0.67 * s(14, 31, f) + 1.78 * s(31, 76, f) - 1.82 * s(92, 130, f) + 0.48 * s(131, 149, f))
+      a.side *
+      (-0.67 * s(14, 31, f) +
+        1.45 * s(31, 51, f) +
+        0.33 * s(57, 76, f) -
+        1.82 * s(92, 130, f) +
+        0.48 * s(131, 140, f))
   }
   if (a.id === 'f') {
-    r = approach(1.77, 2, 14) + 3.35 * s(14, 48, f) - 0.32 * s(71, 84, f)
-    angle = -a.side * 0.59 * s(14, 51, f)
+    r = approach(1.77, 4, 12) + 3.35 * s(16, 50, f)
+    angle = -a.side * 0.59 * s(16, 50, f)
   }
-  if (a.id === 'r') {
-    r = approach(2.45, 27, 68) + 1.96 * s(134, 178, f) - 0.58 * s(201, 225, f)
-  }
+  if (a.id === 'r') r = approach(2.45, 40, 75) + 1.96 * s(135, 177, f)
   if (a.slipStart != null) {
-    const span = min(23, a.slipStop - a.slipStart),
-      u = (f - a.slipStart) / span
+    // Keep the dodge input window. Finish lateral travel before heel strike.
+    const start = a.id === 'f' ? max(16, a.slipStart) : a.slipStart,
+      stop = a.id === 'f' ? 50 : a.slipStop === 54 ? 51 : 140,
+      span = min(23, stop - start),
+      u = (f - start) / span
     angle += a.slipSide * s(0, 15, span) * min(0.54, 1.68 / r) * (s(0, 0.39, u) - s(0.39, 1, u))
   }
   const x = r * sin(angle),

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { readActions } from '../skymeasure/rig.js'
 import { ease } from './moves.js'
+import { support } from './support.js'
 
 export function makeUndertow(asset, buffer, ctrl, nodes, twin, skin) {
   const { select, rotation, scalar, bones } = readActions(buffer)
@@ -138,8 +139,8 @@ export function makeUndertow(asset, buffer, ctrl, nodes, twin, skin) {
   const joints = bones.map((n) => nodes[n])
   const last = joints.map((b) => b.quaternion.clone()),
     from = last.map((q) => q.clone())
-  const carry = joints.filter((b) => /Arm|Hand|Guard|Shoulder/.test(b.name)),
-    load = carry.map((b) => b.quaternion.clone())
+  const feet = support(nodes, skin, scalar)
+  const lower = joints.map((b) => /Leg|Foot|Hips/.test(b.name))
   const saved = new T.Vector3(),
     hip = saved.clone(),
     point = saved.clone()
@@ -152,6 +153,7 @@ export function makeUndertow(asset, buffer, ctrl, nodes, twin, skin) {
   const verts = skin.geometry.attributes.position
   for (let i = 0; i < verts.count; i++) if (verts.getY(i) < 0.014) soles.push(i)
   let was,
+    running = false,
     active = false,
     blend = 0,
     fade = 0.09
@@ -164,39 +166,40 @@ export function makeUndertow(asset, buffer, ctrl, nodes, twin, skin) {
     grip,
     crown,
     heart,
-    pose(g, dt, run, amount) {
+    pose(g, dt) {
       const a = g.action
       const on = g.corsair && !g.field?.down && !g.field?.lift
       blade.visible = gun.visible = on
       anchor.visible = false
       if (!on) {
         active = false
+        feet.reset()
         blend = 0
         return
       }
       right.visible = left.visible = true
-      select(a?.id ?? 'idle', a?.t ?? g.time % 2.6)
-      if (active && a !== was) {
+      const stride = !a && g.gait?.speed > (running ? 0.42 : 0.85)
+      if (stride) select('run', (g.gait.phase * 38) / 60)
+      else select(a?.id ?? 'idle', a?.t ?? g.time % 2.6)
+      if (active && (a !== was || stride !== running)) {
         for (let i = 0; i < last.length; i++) from[i].copy(last[i])
         hip.copy(saved)
-        blend = fade = a?.id === 'dash' ? 0.061 : 0.096
+        blend = fade = a ? (running || was ? 0.085 : 0.047) : 0.115
       }
       was = a
+      running = stride
       active = true
       blend = Math.max(0, blend - dt)
       const w = ease(0, fade, blend)
+      const legWeight = ease(0, fade * 0.76, blend - fade * 0.24)
       nodes.Hips.position.set(scalar(0), scalar(1), scalar(2)).multiplyScalar(100)
-      for (let i = 0; i < joints.length; i++) rotation(joints[i].quaternion, i + 1)
-      if (!a && amount > 0.001) {
-        for (let i = 0; i < carry.length; i++) load[i].copy(carry[i].quaternion)
-        run(g.gait.phase, amount)
-        for (let i = 0; i < carry.length; i++) carry[i].quaternion.copy(load[i])
-      }
       for (let i = 0; i < joints.length; i++) {
-        if (w) joints[i].quaternion.slerp(from[i], w)
-        last[i].copy(joints[i].quaternion)
+        rotation(joints[i].quaternion, i + 1)
+        if (w) joints[i].quaternion.slerp(from[i], lower[i] ? legWeight : w)
       }
-      if (w) nodes.Hips.position.lerp(hip, w)
+      if (w) nodes.Hips.position.lerp(hip, legWeight)
+      feet.solve(g, dt, legWeight, stride)
+      for (let i = 0; i < joints.length; i++) last[i].copy(joints[i].quaternion)
       if (nodes.Hips.position.y < 139) {
         nodes.RightFoot.updateWorldMatrix(true, true)
         nodes.LeftFoot.updateWorldMatrix(true, true)

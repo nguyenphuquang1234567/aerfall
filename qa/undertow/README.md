@@ -6,7 +6,7 @@ Liora carries a gold-edged cutlass in the right hand and a grappling pistol in t
 
 The full combo and movement study cover the same 798 frames at 1920 × 1080, 60 fps with the same sound cues. The movement study keeps the solid weapons and pulls back for a continuous view of the jump. [Watch the ultimate alone](../../Aerfall-Hai-Tang-R.mp4) or jump to 7.92 s in the full combo. The anchor hits at 10.65 s, followed by the core blast at 11.38 s.
 
-The [side-by-side comparison](../../Aerfall-Hai-Tang-Before-After.mp4) lines up the previous build on the left and the current build on the right. It uses the new capture's audio. Local review videos are excluded from Git.
+[Footwork comparison](../../Aerfall-Hai-Tang-Footwork.mp4) shows the old animation on the left and the revision on the right. The silent, fixed-camera take plays at half speed with the same grid, lighting, start distance and time on both sides. [Open the standalone animation viewer](../../work/undertow-viewer/Undertow-Anim-Viewer.html) and choose **Cố định** to check the landings or **Chạy** for the running cycle. The arrow keys step one Blender frame. The [earlier effects comparison](../../Aerfall-Hai-Tang-Before-After.mp4) predates the new movement. Local review videos are excluded from Git.
 
 ## Timing
 
@@ -30,7 +30,7 @@ Space during the airborne portion of E or F bends the arc for one dodge without 
 | Q | Pistol flares by 5 | Cable fires at 8 | Grapnel at 12 | Tension pulls Liora into a slash at 33 and a parting shot at 46 | Powder disperses through 67 |
 | E | Lift at 7 | Swing at 19 | Cut at 54, shots at 83 and 95 | An open helix closes under the blade at 116 and 126 | Vertical plunge at 142, low wakes through 173 |
 | F | Backstep at 4 | Cut at 14 | Rounds at 33, 40 and 47 | Amber and violet fuses close like scissors from 54 to 72 | Cross breaks at 72, clears by 105 |
-| R | Portrait and ignition at 10–24 | Grapnel at 28, vault at 36, fluke landing at 86 | Sword severs the chain at 131, anchor lands at 164 | Two curling wakes separate. The pistol ignites the core at 204 | The metal breaks along the shot, spray settles by 256 |
+| R | Portrait and ignition at 10–24 | Grapnel at 28, push at 36, fluke landing at 83 | Sword severs the chain at 131, anchor lands at 164 | Two curling wakes separate. The pistol ignites the core at 204 | The metal breaks along the shot, spray settles by 256 |
 
 [squall.js](../../src/undertow/squall.js) builds strokes on the moving weapons and the target. The blade carries a dark indigo wake, a violet body and a thin white edge. The anchor carries magenta fire on the dive. The last shot throws coral flames, hot white streaks and fragments of dark steel downrange. Each wide sheet has five vertices across its width on desktop and three on touch. [foam.js](../../src/undertow/foam.js) handles cooler powder and spray. The shaders soften contact against opaque depth and thin out near Liora.
 
@@ -42,7 +42,7 @@ Weaponref.mp4 informed the sword and pistol combination, aerial timing and ancho
 
 - [Artwork and prompts](../../work/undertow/ART.md) cover the two ImageGen assets, a daylight ocean and a four-row brush atlas. The game applies the masks to 3D surfaces in [surface.js](../../src/undertow/surface.js).
 - [forge.py](../../work/undertow/forge.py) builds the three meshes, with bevels, wire wraps, compass points and vertex colours.
-- [score.py](../../work/undertow/score.py) holds the sparse poses. [studio.py](../../work/undertow/studio.py) evaluates Bézier curves in Blender, solves the shoulders and wrist directions, plants the feet and bakes the nine actions. [routes.mjs](../../work/undertow/routes.mjs) provides the preview path from the game. The file opens on frame 110 of **Undertow | r**. Pick an **Undertow** action in the Action Editor to inspect another take.
+- [score.py](../../work/undertow/score.py) holds the sparse poses. [studio.py](../../work/undertow/studio.py) evaluates Bézier curves in Blender, solves the shoulders and wrist directions, plants the feet and bakes the ten actions. [footwork.py](../../work/undertow/footwork.py) defines separate heel strikes, toe rolls and leg releases. The run advances 2.92 m per 38 frames. [support.js](../../src/undertow/support.js) holds the sole in stage space during turns and transitions. [routes.mjs](../../work/undertow/routes.mjs) provides the preview path from the game. The file opens on frame 110 of **Undertow | r**. Pick an **Undertow** action in the Action Editor to inspect another take.
 - [moves.js](../../src/undertow/moves.js) is the runtime score. [rig.js](../../src/undertow/rig.js) samples the baked joints and attaches the props to the same fitted glove sockets as Kasane. It shares the pauldron weights and binary reader with Thiên Xích. To rebuild the game samples, edit the source poses before running the bake. The bake regenerates the Blender file.
 - [sound.py](../../work/undertow/sound.py) generates 14 nonmusical effects locally using Stable Audio 3 Medium, MLX, SAME-L and eight sampling steps. It records the prompts and seeds. [mix.py](../../work/undertow/mix.py) trims and layers them into 15 stereo PCM16 cues at 44.1 kHz. The generated WAV files ship in public/sfx. Playback uses the existing Web Audio graph. The model and raw takes are unnecessary for playback.
 
@@ -50,6 +50,7 @@ Run these commands from the project root when regenerating the assets. Set BLEND
 
 ```sh
 sh work/undertow/bake.sh
+node work/undertow-viewer/build.mjs
 python3 work/undertow/sound.py
 python3 work/undertow/mix.py
 npm run offline
@@ -59,12 +60,21 @@ npm run offline
 
 The full training chain lands 24 hits for 28,405 on the practice dummy. Playing Q, E, F and R alone lands 18 hits for 25,343. The tests exercise the damage and cue schedule at 24, 30, 60, 120 and 144 Hz. The motion check samples the mesh against the flat training floor every 1/120 s, including time spent in hit holds. It excludes the intentional opening portrait from full-body framing checks. It does not certify arbitrary terrain or camera angles.
 
+[support.mjs](support.mjs) tracks the same skinned vertex on consecutive samples whenever the lowest point of the boot stays within 17 mm of the floor. Totals include the toe roll, compression and changes of support. Values below are cumulative horizontal travel in centimetres on the training floor, sampled at 120 Hz. The anchor cap has its own check on frames 91–125.
+
+| Motion | Previous right | Current right | Previous left | Current left |
+| --- | ---: | ---: | ---: | ---: |
+| A, full recovery | 298.76 | 0.09 | 324.99 | 0.19 |
+| A → B → C → Q → E → F → R | 1520.98 | 0.48 | 1331.08 | 0.97 |
+| Run, including turn from guard | 67.78 | 0.17 | 71.65 | 0.42 |
+| Run → turn → strike → run → stop | — | 0.21 | — | 0.88 |
+
 The [unpaused browser recording](Live.mp4) includes the game audio from a separate run using keyboard input. The desktop and emulated touch runs used Chrome on the same Mac. The reported rates measure browser animation callbacks. Touch emulation exercises the reduced geometry and touch controls, without measuring a physical phone.
 
 | Training run | Average fps | p95 frame time | All draws, idle → peak | FX draws, idle → peak → end | Hits | Loaded weapon sounds |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1920 × 1080, linked combo, bloom on | 59.54 | 16.7 ms | 29 → 40 | 0 → 4 → 0 | 24 | 97 / 97 |
-| 844 × 390, touch, reduced motion, bloom off | 60.00 | 16.7 ms | 28 → 33 | 0 → 4 → 0 | 18 | 78 / 78 |
+| 1920 × 1080, linked combo, bloom on | 60.00 | 16.8 ms | 29 → 40 | 0 → 4 → 0 | 24 | 97 / 97 |
+| 844 × 390, touch, reduced motion, bloom off | 60.00 | 16.8 ms | 28 → 33 | 0 → 4 → 0 | 18 | 78 / 78 |
 
 Both runs used HDR and a depth texture. The maximum measured error at the two grip sockets was zero. The recovery check paused during the drop, verified audio suspension, reset the scene and repeated all four skills and the weapon swap four times. Geometry and texture counts settled at 124 and 28 after the second pass. The dedicated light and exposure tests cover misses, resets, hit holds and reduced motion.
 
@@ -72,6 +82,8 @@ Start Vite on port 5358 for the browser checks. The scripts write captures and r
 
 ```sh
 npm test
+node qa/undertow/support.mjs
+MOVES=run,a,b,c,dash,q,e,f,r node qa/undertow/viewer.mjs
 node qa/undertow/motion.mjs
 BARE=1 node qa/undertow/motion.mjs
 QUIET=1 node qa/undertow/motion.mjs

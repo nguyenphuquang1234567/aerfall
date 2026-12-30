@@ -36,7 +36,7 @@ export function readActions(buffer) {
 
 // Use the same rigid shoulder shells as the Blender action. Keep the shared
 // character's geometry and skeleton intact for every other weapon.
-function fitPlates(skin, nodes, plates) {
+export function fitPlates(skin, nodes, plates) {
   const { geometry, skeleton } = skin
   const guards = []
   const bones = skeleton.bones.slice()

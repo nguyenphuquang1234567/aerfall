@@ -69,6 +69,7 @@ const html = `<!doctype html>
 <div id="top">
   <button data-cam="front">Front</button>
   <button data-cam="side">Side</button>
+  <button data-cam="fixed">Cố định</button>
   <button data-cam="34" class="active">3/4</button>
   <button data-cam="top">Top</button>
   <button data-cam="close">Close</button>
