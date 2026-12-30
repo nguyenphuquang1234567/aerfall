@@ -1,6 +1,12 @@
 import { castLine, haul, tideKit, ease } from '../../src/undertow/moves.js'
-import { cycleDistance } from '../../src/gait.js'
-const routes = { run: Array.from({ length: 39 }, (_, i) => [0, 4.2 - cycleDistance * i / 38, 0]) }
+import { corsairStride } from '../../src/gait.js'
+import { sampleCycle } from './run.mjs'
+
+const { frames, distance } = corsairStride
+const routes = {
+  run: Array.from({ length: frames + 1 }, (_, i) => [0, 4.2 - (distance * i) / frames, 0]),
+  source: await sampleCycle(frames),
+}
 for (const [id, move] of Object.entries(tideKit)) {
   const g = { distance: 4.2, x: 0, z: -4.2, yaw: 0 }
   const a = { dir: 0, from: 0, id }

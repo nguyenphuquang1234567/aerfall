@@ -48,6 +48,9 @@ const html = `<!doctype html>
   #top button.active, #bar button.active { background:var(--accent); border-color:var(--accent); color:#0d0917; font-weight:700; }
   #bar { position:fixed; left:264px; right:12px; bottom:12px; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:10px 14px; backdrop-filter:blur(10px); display:flex; flex-direction:column; gap:8px; }
   .row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  #sources { display:inline-flex; gap:4px; }
+  #sources[hidden] { display:none; }
+  #sources button.active { background:#f0c47a; border-color:#f0c47a; }
   #move-title { font-weight:700; font-size:14px; }
   #move-meta { color:var(--dim); font-size:11.5px; }
   #hit-pill { margin-left:auto; font-size:11px; font-weight:700; padding:2px 9px; border-radius:999px; background:#1a2238; color:var(--dim); border:1px solid var(--line); }
@@ -68,6 +71,7 @@ const html = `<!doctype html>
 </aside>
 <div id="top">
   <button data-cam="front">Front</button>
+  <button data-cam="rear">Sau lưng</button>
   <button data-cam="side">Side</button>
   <button data-cam="fixed">Cố định</button>
   <button data-cam="34" class="active">3/4</button>
@@ -79,6 +83,10 @@ const html = `<!doctype html>
 <div id="bar">
   <div class="row">
     <span id="move-title">—</span>
+    <div id="sources" hidden role="group" aria-label="Dáng chạy">
+      <button data-source="rig" title="Run • rig.glb">Chạy mẫu</button>
+      <button data-source="kit">Hải Táng</button>
+    </div>
     <span id="move-meta"></span>
     <span id="hit-pill">—</span>
   </div>

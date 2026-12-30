@@ -473,7 +473,7 @@ export function makeHero(
       hammer.pose(g, p, dt)
       vesper.pose(g, p, runAmount, dt)
       spear.pose(g, dt, run, runAmount)
-      undertow.pose(g, dt)
+      undertow.pose(g, dt, run)
       if (down) {
         runAmount = 0
         lastStand(nodes, down, point, setWorld, vec, side)

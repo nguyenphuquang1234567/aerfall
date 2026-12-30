@@ -5,7 +5,7 @@ import { handSocket } from '../../src/kasane/rig.js'
 import { fitPlates, readActions } from '../../src/skymeasure/rig.js'
 import { makeUndertow } from '../../src/undertow/rig.js'
 import { tideKit, castLine, haul } from '../../src/undertow/moves.js'
-import { cycleDistance } from '../../src/gait.js'
+import { corsairStride, runSpeed, sampleRun } from '../../src/gait.js'
 import { paint } from '../../src/mesh.js'
 
 const { min, max, PI, sin, cos } = Math
@@ -38,6 +38,8 @@ const metaEl = document.getElementById('move-meta')
 const timeEl = document.getElementById('time-read')
 const hitPill = document.getElementById('hit-pill')
 const speedBtns = [...document.querySelectorAll('[data-speed]')]
+const sources = document.getElementById('sources')
+const sourceBtns = [...sources.querySelectorAll('button')]
 const camBtns = [...document.querySelectorAll('[data-cam]')]
 
 // ── Renderer & Scene ──
@@ -92,8 +94,10 @@ floor.rotation.x = -PI / 2
 floor.receiveShadow = true
 scene.add(floor)
 const grid = new T.GridHelper(36, 36, 0x2b3655, 0x182035)
-grid.position.y = 0.004
-scene.add(grid)
+// Use uniform lines for the scrolling surface so there is no jumping centre line.
+const runway = new T.GridHelper(80, 80, 0x263554, 0x263554)
+grid.position.y = runway.position.y = 0.004
+scene.add(grid, runway)
 
 const dummy = new T.Group()
 const post = new T.Mesh(
@@ -151,7 +155,8 @@ model.traverse((n) => {
   n.basePos = n.position.clone()
 })
 
-fitPlates(skin, nodes, readActions(tideBuf).plates).equip(true)
+const plates = fitPlates(skin, nodes, readActions(tideBuf).plates)
+plates.equip(true)
 
 const twin = {
   right: { socket: handSocket(nodes, -1) },
@@ -163,6 +168,10 @@ obj.add(ctrl)
 scene.add(obj)
 
 const undertow = makeUndertow(tideGltf, tideBuf, ctrl, nodes, twin, skin)
+const run = sampleRun(
+  rigGltf.animations.find((a) => a.name === 'Run'),
+  nodes,
+)
 const bones = Object.values(nodes)
 
 // ── Playback & Deterministic Scrubbing ──
@@ -172,10 +181,12 @@ let playing = true
 let speed = 1
 let time = 0
 let camMode = '34'
+let source = location.hash === '#sample' ? 'rig' : 'kit'
+const cycle = corsairStride.frames / 60
 
 function moveInfo(id) {
   if (id === 'idle') return { name: 'Idle', length: 2.6, cancel: 2.6, hit: [] }
-  if (id === 'run') return { name: 'Chạy', length: 38 / 60, cancel: 38 / 60, hit: [] }
+  if (id === 'run') return { name: 'Chạy', length: cycle, cancel: cycle, hit: [] }
   return tideKit[id]
 }
 
@@ -184,7 +195,7 @@ let a = null
 
 function resetSim(id) {
   g = {
-    gait: { phase: 0, speed: id === 'run' ? 5.3 : 0 },
+    gait: { phase: 0, speed: id === 'run' ? runSpeed : 0 },
     corsair: true,
     bare: true,
     time: 0,
@@ -211,15 +222,43 @@ function resetSim(id) {
     b.quaternion.copy(b.base)
     b.position.copy(b.basePos)
   }
-  showPose(0.11)
+  if (id === 'run') {
+    // The first key is in the middle of a planted step. Play the preceding
+    // contact so that seeking zero and crossing the loop have the same pin.
+    for (let i = -24; i <= 0; i++) {
+      stageRun((i * DT) / 2)
+      showPose(i === -24 ? 0.25 : DT / 2)
+    }
+  } else showPose(0.25)
+}
+
+function stageRun(t) {
+  g.time = t
+  const cycles = t / cycle
+  g.gait.phase = cycles - Math.floor(cycles)
+  g.z = -g.distance + cycles * corsairStride.distance
 }
 
 function showPose(dt) {
   obj.position.set(0, 0, 0)
   obj.rotation.set(0, 0, 0)
   obj.updateMatrixWorld(true)
-  undertow.pose(g, dt)
-  obj.position.set(g.x, 0, g.z)
+  undertow.pose(g, dt, run)
+  // Keep the armed pose advancing in the background. Switching references
+  // must not restart the stride, move the camera or reset the support foot.
+  if (currentId === 'run' && source === 'rig') {
+    undertow.blade.visible = undertow.gun.visible = false
+    for (const b of bones) b.quaternion.copy(b.base)
+    run(g.gait.phase, 1)
+  }
+  // In a tracking view move the tiles past the runner at the same speed
+  // as root travel. Preserve the absolute stage position for the IK solve.
+  const movingFloor = currentId === 'run' && camMode !== 'fixed'
+  grid.visible = !movingFloor
+  runway.visible = movingFloor
+  runway.position.z = movingFloor ? -(g.z + g.distance) % 1 : 0
+  dummy.visible = currentId !== 'run'
+  obj.position.set(g.x, 0, movingFloor ? -1.95 : g.z)
   obj.rotation.set(0, g.yaw, 0)
   obj.updateMatrixWorld(true)
   undertow.update(g, dt)
@@ -227,7 +266,7 @@ function showPose(dt) {
 
 function advanceSim(id, targetT) {
   const m = moveInfo(id)
-  const clamped = max(0, min(m.length, targetT))
+  const clamped = id === 'run' ? max(0, targetT) : max(0, min(m.length, targetT))
   if (
     !g ||
     (id === 'idle' || id === 'run' ? a !== null : !a || a.id !== id) ||
@@ -237,14 +276,12 @@ function advanceSim(id, targetT) {
   }
   const startT = a ? a.t : g.time
   const diff = clamped - startT
-  const steps = max(1, Math.ceil(diff / DT))
+  const steps = max(1, Math.ceil(diff / (id === 'run' ? DT / 2 : DT)))
   const stepDt = diff / steps
   for (let i = 0; i < steps; i++) {
     g.time += stepDt
     if (id === 'run') {
-      const cycles = g.time / m.length
-      g.gait.phase = cycles % 1
-      g.z = -g.distance + cycles * cycleDistance
+      stageRun(g.time)
     } else if (a) {
       a.t = min(m.length, a.t + stepDt)
       if (id === 'dash') {
@@ -268,6 +305,7 @@ function focus() {
     nodes[arm + 'Arm'].getWorldPosition(hipWorld)
     return currentFocus.lerp(hipWorld, 0.42)
   }
+  if (currentId === 'run') return currentFocus.set(0, 0.99, -1.95)
   if (currentId === 'r')
     return currentFocus.set(hipWorld.x * 0.5, max(1.5, hipWorld.y * 0.6 + 1.1), hipWorld.z * 0.5)
   return currentFocus.set(hipWorld.x, max(1.0, hipWorld.y + 0.1), hipWorld.z)
@@ -290,6 +328,10 @@ function frameStage() {
 function setCamera(mode) {
   frameStage()
   camMode = mode
+  if (currentId === 'run') {
+    if (mode === 'fixed') advanceSim('run', time)
+    showPose(0)
+  }
   camBtns.forEach((b) => b.classList.toggle('active', b.dataset.cam === mode))
   const mid = focus()
   if (mode === 'fixed') {
@@ -300,6 +342,7 @@ function setCamera(mode) {
       c: [1.42, -2.61, 7.25],
       b: [1.47, -1.76, 6.15],
       dash: [1.1, -1.91, 6.21],
+      run: [1.08, -1.98, 5.96],
       q: [1.12, -2.48, 6.04],
     }[currentId] ?? [1.14, -2.27, 5.73]
     mid.set(0, height, center)
@@ -310,12 +353,15 @@ function setCamera(mode) {
     camera.position.set(mid.x, mid.y + 0.25, mid.z + (currentId === 'r' ? 11.5 : 5.8))
   else if (mode === 'side')
     camera.position.set(mid.x + (currentId === 'r' ? 12.0 : 5.8), mid.y + 0.35, mid.z)
+  else if (mode === 'rear')
+    camera.position.set(mid.x, mid.y + 0.3, mid.z - (currentId === 'r' ? 11 : 4.8))
   else if (mode === '34') {
     if (currentId === 'r') camera.position.set(mid.x + 6.4, mid.y + 1.8, mid.z + 7.6)
     else camera.position.set(mid.x + 3.8, mid.y + 1.15, mid.z + 4.4)
-  } else if (mode === 'top')
-    camera.position.set(mid.x + 0.1, currentId === 'r' ? 15.0 : 7.5, mid.z + 3.2)
+  } else if (mode === 'top') camera.position.set(mid.x + 0.1, currentId === 'r' ? 15.0 : 7.5, mid.z + 3.2)
   else if (mode === 'close') camera.position.set(mid.x + 1.9, mid.y + 0.35, mid.z + 2.4)
+  if (currentId === 'run' && ['34', 'side', 'front', 'rear'].includes(mode))
+    camera.position.sub(mid).setLength(3.87).add(mid)
   controls.target.copy(mid)
   controls.update()
 }
@@ -340,6 +386,32 @@ function buildMoveList() {
   }
 }
 
+function setSource(id) {
+  source = id
+  const running = currentId === 'run'
+  sources.hidden = !running
+  plates.equip(!running || id !== 'rig')
+  for (const button of sourceBtns) {
+    const selected = button.dataset.source === id
+    button.classList.toggle('active', selected)
+    button.setAttribute('aria-pressed', String(selected))
+  }
+  if (running)
+    metaEl.textContent =
+      (id === 'rig' ? 'Run • rig.glb' : 'Run • kiếm và súng') +
+      '  /  ' +
+      corsairStride.frames +
+      'f  /  ' +
+      corsairStride.distance.toFixed(2).replace('.', ',') +
+      ' m'
+}
+
+for (const button of sourceBtns)
+  button.onclick = () => {
+    setSource(button.dataset.source)
+    showPose(0)
+  }
+
 function selectMove(id) {
   currentId = id
   time = 0
@@ -357,6 +429,7 @@ function selectMove(id) {
     dot.style.left = `${(ht / m.length) * 100}%`
     markersEl.appendChild(dot)
   }
+  setSource(source)
   scrub.max = m.length
   scrub.step = 1 / 120
   resetSim(id)
@@ -375,6 +448,10 @@ function updateUI() {
 
 // ── Events ──
 playBtn.onclick = () => {
+  if (!playing && currentId === 'run' && camMode === 'fixed' && time >= moveInfo('run').length) {
+    time = 0
+    resetSim('run')
+  }
   playing = !playing
   playBtn.textContent = playing ? '⏸ Pause' : '▶ Play'
 }
@@ -421,7 +498,7 @@ addEventListener('resize', () => {
 
 // ── Init & Loop ──
 buildMoveList()
-selectMove('r')
+selectMove(['#run', '#sample'].includes(location.hash) ? 'run' : 'r')
 
 let lastNow = performance.now()
 function loop(now) {
@@ -431,11 +508,17 @@ function loop(now) {
   let follow = 1
   if (playing) {
     const m = moveInfo(currentId)
-    time += dt * speed
+    const repeat = currentId === 'run' && camMode !== 'fixed'
+    const elapsed = dt * speed * (currentId === 'run' ? (cycle * runSpeed) / corsairStride.distance : 1)
+    time += elapsed
     // Recenter on a loop cut without a pan back across the previous stride.
-    if (time > m.length) time %= m.length
+    if (time >= m.length && currentId === 'run' && !repeat) {
+      time = m.length
+      playing = false
+      playBtn.textContent = '▶ Play'
+    } else if (time > m.length) time %= m.length
     else follow = 1 - Math.exp(-23 * dt)
-    advanceSim(currentId, time)
+    advanceSim(currentId, repeat ? g.time + elapsed : time)
     updateUI()
   }
   updateCamTrack(follow)
@@ -446,8 +529,8 @@ function loop(now) {
   const { x, z } = camera.position
   const u = -(x * trackDelta.x + z * trackDelta.z) / max(0.001, trackDelta.x ** 2 + trackDelta.z ** 2)
   const clear = Math.hypot(x + u * trackDelta.x, z + u * trackDelta.z)
-  post.visible = currentId !== 'dash' && currentId !== 'run' &&
-    (camMode === 'fixed' || u < 0 || u > 1 || clear > 0.78)
+  post.visible =
+    currentId !== 'dash' && currentId !== 'run' && (camMode === 'fixed' || u < 0 || u > 1 || clear > 0.78)
   renderer.render(scene, camera)
 }
 requestAnimationFrame(loop)

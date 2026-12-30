@@ -2,6 +2,8 @@
 // One cycle spans the 19 intervals between the first and last keys, not the lead-in.
 export const runSpeed = 5.3
 export const cycleDistance = 2.92
+// The shared Meshy Run spans 19 intervals at 30 fps. Match the paired-weapon stride.
+export const corsairStride = { frames: 38, distance: 3.32, maxRate: Infinity }
 const standard = { distance: cycleDistance, maxRate: Infinity }
 // The bow run uses a longer step at normal speed. Limit cadence at
 // full sprint so the upper body can carry the riser through each step.

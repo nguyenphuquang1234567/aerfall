@@ -2,6 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { PerspectiveCamera, Quaternion, Vector3, Vector4 } from 'three'
+import { corsairStride } from '../src/gait.js'
+import { runSource } from '../work/undertow/run.mjs'
 import { Combat } from '../src/combat.js'
 import { readActions } from '../src/skymeasure/rig.js'
 import { tideKit, tideCues } from '../src/undertow/moves.js'
@@ -122,6 +124,28 @@ test('Hải Táng uses a complete Blender score, shared pauldron weights and ste
     assert.ok(wave.length > 44000)
   }
 })
+test('Hải Táng Blender motion matches the shared Run clip before foot planting', async () => {
+  const { nodes, sample } = await runSource()
+  const bytes = readFileSync('public/assets/undertow.bin')
+  const { select, rotation, scalar, bones, clips } = readActions(
+    bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
+  )
+  const q = new Quaternion()
+  const hip = new Vector3()
+  assert.equal(clips.run[1], corsairStride.frames)
+  for (let f = 0; f <= corsairStride.frames; f++) {
+    sample(f / corsairStride.frames, 1)
+    select('run', f / 60)
+    hip.set(scalar(0), scalar(1), scalar(2)).multiplyScalar(100)
+    assert.ok(hip.distanceTo(nodes.Hips.position) < 0.0001)
+    for (const [index, name] of bones.entries()) {
+      if (/Arm|Hand|Guard/.test(name)) continue
+      rotation(q, index + 1)
+      assert.ok(q.angleTo(nodes[name].quaternion) < 0.0001, name + ' diverged at frame ' + f)
+    }
+  }
+})
+
 test('Hải Táng keeps the running seam closed and carries the knees through the tuck', () => {
   const bytes = readFileSync('public/assets/undertow.bin')
   const { select, rotation, scalar, bones, clips } = readActions(
@@ -145,7 +169,7 @@ test('Hải Táng keeps the running seam closed and carries the knees through th
   select('run', 0)
   const pose = bones.map((_, i) => rotation(new Quaternion(), i + 1)),
     root = [scalar(0), scalar(1), scalar(2)]
-  select('run', 38 / 60)
+  select('run', corsairStride.frames / 60)
   pose.forEach((q, i) => assert.ok(rotation(sample, i + 1).angleTo(q) < 0.001, bones[i]))
   root.forEach((v, i) => assert.ok(Math.abs(v - scalar(i)) < 0.0001))
 })

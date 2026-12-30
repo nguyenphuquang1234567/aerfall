@@ -8,6 +8,16 @@ The full combo and movement study cover the same 798 frames at 1920 × 1080, 60 
 
 [Footwork comparison](../../Aerfall-Hai-Tang-Footwork.mp4) shows the old animation on the left and the revision on the right. The silent, fixed-camera take plays at half speed with the same grid, lighting, start distance and time on both sides. [Open the standalone animation viewer](../../work/undertow-viewer/Undertow-Anim-Viewer.html) and choose **Cố định** to check the landings or **Chạy** for the running cycle. The arrow keys step one Blender frame. The [earlier effects comparison](../../Aerfall-Hai-Tang-Before-After.mp4) predates the new movement. Local review videos are excluded from Git.
 
+## Running
+
+Open [the shared Run sample](../../work/undertow-viewer/Undertow-Anim-Viewer.html#sample) or [the armed run](../../work/undertow-viewer/Undertow-Anim-Viewer.html#run). In **Chạy**, switch between **Chạy mẫu** and **Hải Táng** at any point, including while paused. **Sau lưng** follows from behind. **Cố định** stops after one pass so the runner never snaps back across the stage. The other tracking views scroll the floor continuously.
+
+[Side-by-side clip](../../Aerfall-Hai-Tang-Run.mp4) shows the shared clip on the left and the armed pose on the right at the same phase. The final side view plays at half speed. [Live keyboard run with sound](../../Aerfall-Hai-Tang-Run-Game.mp4) includes two changes of direction, braking, a turning cut and the return to guard.
+
+[Run](../../public/assets/rig.glb) supplies the hip, leg, spine, shoulder and head motion via [sampleRun](../../src/gait.js). The [Blender input](../../work/undertow/run.mjs) reads the same action. The scimitar takes a shorter arc and the pistol clears the belt. The armoured boots pivot at the ankle, with a short release of the contact correction during toe-off. The game advances the phase by distance travelled. A complete pair of steps covers 3.32 m. The 19 intervals between source keys correspond to 38 frames on the Blender timeline.
+
+[Running checks](run.mjs) exercise straight travel, a corner, reversal, entry into a strike and eight different stopping phases. At 30, 60, 120 and 144 Hz the largest horizontal change of the same grounded boot vertex between adjacent samples was 1.88 mm during steady running, and 4.32 mm across all tested transitions. The six step events in each steady segment occurred with the respective boot approximately 2 mm above the floor. These measurements use the flat training stage.
+
 ## Timing
 
 Frame numbers count from the start of each move at 60 Hz. Contact briefly holds the simulation clock. The wall clock continues through these holds, so the full combo takes a little longer than the nominal move lengths.
@@ -42,7 +52,7 @@ Weaponref.mp4 informed the sword and pistol combination, aerial timing and ancho
 
 - [Artwork and prompts](../../work/undertow/ART.md) cover the two ImageGen assets, a daylight ocean and a four-row brush atlas. The game applies the masks to 3D surfaces in [surface.js](../../src/undertow/surface.js).
 - [forge.py](../../work/undertow/forge.py) builds the three meshes, with bevels, wire wraps, compass points and vertex colours.
-- [score.py](../../work/undertow/score.py) holds the sparse poses. [studio.py](../../work/undertow/studio.py) evaluates Bézier curves in Blender, solves the shoulders and wrist directions, plants the feet and bakes the ten actions. [footwork.py](../../work/undertow/footwork.py) defines separate heel strikes, toe rolls and leg releases. The run advances 2.92 m per 38 frames. [support.js](../../src/undertow/support.js) holds the sole in stage space during turns and transitions. [routes.mjs](../../work/undertow/routes.mjs) provides the preview path from the game. The file opens on frame 110 of **Undertow | r**. Pick an **Undertow** action in the Action Editor to inspect another take.
+- [score.py](../../work/undertow/score.py) holds the sparse poses. [studio.py](../../work/undertow/studio.py) evaluates Bézier curves in Blender, solves the shoulders and wrist directions, plants the feet and bakes the ten actions. [footwork.py](../../work/undertow/footwork.py) defines separate heel strikes, toe rolls and leg releases. [support.js](../../src/undertow/support.js) holds the sole in stage space during turns and transitions. [routes.mjs](../../work/undertow/routes.mjs) provides the preview path from the game. The file opens on frame 110 of **Undertow | r**. Pick an **Undertow** action in the Action Editor to inspect another take.
 - [moves.js](../../src/undertow/moves.js) is the runtime score. [rig.js](../../src/undertow/rig.js) samples the baked joints and attaches the props to the same fitted glove sockets as Kasane. It shares the pauldron weights and binary reader with Thiên Xích. To rebuild the game samples, edit the source poses before running the bake. The bake regenerates the Blender file.
 - [sound.py](../../work/undertow/sound.py) generates 14 nonmusical effects locally using Stable Audio 3 Medium, MLX, SAME-L and eight sampling steps. It records the prompts and seeds. [mix.py](../../work/undertow/mix.py) trims and layers them into 15 stereo PCM16 cues at 44.1 kHz. The generated WAV files ship in public/sfx. Playback uses the existing Web Audio graph. The model and raw takes are unnecessary for playback.
 
@@ -65,9 +75,9 @@ The full training chain lands 24 hits for 28,405 on the practice dummy. Playing 
 | Motion | Previous right | Current right | Previous left | Current left |
 | --- | ---: | ---: | ---: | ---: |
 | A, full recovery | 298.76 | 0.09 | 324.99 | 0.19 |
-| A → B → C → Q → E → F → R | 1520.98 | 0.48 | 1331.08 | 0.97 |
-| Run, including turn from guard | 67.78 | 0.17 | 71.65 | 0.42 |
-| Run → turn → strike → run → stop | — | 0.21 | — | 0.88 |
+| A → B → C → Q → E → F → R | 1520.98 | 0.48 | 1331.08 | 0.98 |
+| Run, including turn from guard | 67.78 | 0.05 | 71.65 | 0.38 |
+| Run → turn → strike → run → stop | — | 0.08 | — | 0.50 |
 
 The [unpaused browser recording](Live.mp4) includes the game audio from a separate run using keyboard input. The desktop and emulated touch runs used Chrome on the same Mac. The reported rates measure browser animation callbacks. Touch emulation exercises the reduced geometry and touch controls, without measuring a physical phone.
 
@@ -83,6 +93,7 @@ Start Vite on port 5358 for the browser checks. The scripts write captures and r
 ```sh
 npm test
 node qa/undertow/support.mjs
+node qa/undertow/run.mjs
 MOVES=run,a,b,c,dash,q,e,f,r node qa/undertow/viewer.mjs
 node qa/undertow/motion.mjs
 BARE=1 node qa/undertow/motion.mjs

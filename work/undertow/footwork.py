@@ -93,21 +93,3 @@ feet={
       130,move(port,.085,20),135,floatL,171,floatL,
       177,move(brake,.107,-13),179,brake,193,brake,197,boot(.21,.3,.085,10,8),200,L))
 }
-
-
-# One cycle advances exactly 2.92 m. Contact frames line up with the two
-# foley events in gait.js. Keep the tangent through the wrap by padding it.
-def stride(sign,hit):
-    d=2.92/38
-    keys=[]
-    for base in (hit-38,hit,hit+38):
-        for i in range(11):
-            toe=[-5,0,0,0,0,0,4,12,25,39,51][i]
-            keys.append((base+i,boot(sign*.117,.333-d*i,0,toe,sign*6)))
-        for i,x,z,h,toe in [(12,.128,-.604,.101,57),(15,.149,-.75,.276,73),
-                             (19,.171,-.632,.448,87),(23,.162,-.373,.489,81),
-                             (27,.141,.041,.355,59),(31,.123,.328,.235,31),
-                             (35,.114,.477,.105,-2),(37,.117,.405,.039,-7)]:
-            keys.append((base+i,boot(sign*x,z,h,toe,sign*6)))
-    return keys
-feet['run']=(stride(-1,31),stride(1,12))
