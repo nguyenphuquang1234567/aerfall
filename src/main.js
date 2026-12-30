@@ -184,7 +184,8 @@ const playerEffects = ice || athy || world.oneLastBow || rooftop || veil ? new T
 if (playerEffects !== effects) effects.add(playerEffects)
 const fx = makeFX(playerEffects, scene, hero, pipe, rift && matchMedia('(pointer: coarse)').matches)
 const hud = makeHUD()
-let kick = 0,
+let launchedAt = -1,
+  kick = 0,
   angle = 0,
   elapsed = 0,
   hitAt = 0
@@ -330,11 +331,16 @@ function dispatch(event, data) {
     if (a.glass) {
       const heavy = big || (a.id === 'r' && data.i === 1) || (!rapid && (a.id === 'e' || a.id === 'f'))
       dye.flash.value = g.bare ? 0 : heavy ? .6 : .31
-      if (!g.bare) {
-        cam.impact(heavy ? .61 : rapid ? .1 : .24)
+      if (!g.bare && data.power > 0) {
+        if (!g.field && !cam.reduced && a.id === 'f' && !rapid) launchedAt = g.time
+        cam.impact(heavy ? .61 : rapid ? .1 : .24, a, data.i)
         pipe.impact(heavy ? .87 : rapid ? .15 : .37, false, false)
       }
-      if (data.power > 0) sfx.play(...glassContacts[a.id][data.i])
+      if (data.power > 0) {
+        sfx.play(...glassContacts[a.id][data.i])
+        // Keep the brittle attack above the low body of the last strike.
+        if (a.id === 'f' && !rapid) sfx.play('zk_crack', .74, 1.18, .19)
+      }
       return
     }
     if (a.corsair) {
@@ -480,6 +486,7 @@ const state = {
     cam.reset()
     hud.reset()
     sfx.reset()
+    launchedAt = -1
     kick = 0
     dye.flash.value = 0
     pipe.impact(0)
@@ -522,6 +529,16 @@ const frame = (dt, draw = true) => {
     'XZY',
   )
   dummy.scale.y = g.restore ? 0.83 : 1 - 0.068 * kick
+  // The training stand can recoil without changing an enemy's collision
+  // or navigation state. Finish the fall even on a buffered follow-up.
+  if (launchedAt >= 0) {
+    const u = Math.max(0, (g.time - launchedAt) * 60 / 23)
+    const lift = Math.max(0, 4 * u * (1 - u))
+    dummy.position.y = 1.13 * lift
+    dummy.rotation.z += lift * .32
+    dummy.rotation.y += lift * (.43 - 1.26 * u)
+    if (u >= 1) launchedAt = -1
+  } else dummy.position.y = 0
   if (!expedition && !rift)
     scene.userData.contact.value.set(
       g.x,
@@ -558,6 +575,7 @@ const frame = (dt, draw = true) => {
   dummy.visible = !cam.reverseAngle
   if (!g.field) sightline(g.spear || g.corsair || g.glass, hero.nodes.Hips, camera)
   if (!held) fx.update(g, sim)
+  else fx.hold(g)
   pipe.advance(dt)
   if (draw) {
     renderer.shadowMap.autoUpdate = !held

@@ -1,51 +1,71 @@
 // External footage is an optional local review source only. It is never
 // imported by Vite, used for textures or sampled for game audio.
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync } from 'node:fs'
+import { mkdirSync, readFileSync } from 'node:fs'
 import sharp from 'sharp'
 import assert from 'node:assert/strict'
 
-const [
-  reference,
-  take = 'reborn/final',
-  previous = existsSync('work/record/zephyr/reborn/previous/take.mp4') ? 'reborn/previous/take.mp4' : '-',
-] = process.argv.slice(2)
+const [reference, take = 'reborn/final', previous = '-'] = process.argv.slice(2)
 const base = 'work/record/zephyr/'
 const root = base + take
 const ff = (args) => execFileSync(process.env.FFMPEG || 'ffmpeg', ['-v', 'error', '-y', ...args])
 const report = JSON.parse(readFileSync(root + '/report.json'))
-assert.deepEqual(
-  report.events.map((x) => x[1]),
-  [0, 33, 62, 103, 163, 225, 352, 442, 762],
-)
-assert.equal(report.frame, 822)
+const counter = report.events[1]?.[0] === 'f'
+const pair = report.events[1]?.[0] === 'q'
+const r = report.events.find(([id]) => id === 'r')?.[1]
+if (pair) {
+  assert.deepEqual(
+    report.events.map((x) => x[1]),
+    [0, 14, 84, 229],
+  )
+  assert.equal(report.frame, 259)
+} else if (counter) {
+  assert.deepEqual(
+    report.events.map((x) => x[1]),
+    [0, 14, 298],
+  )
+  assert.equal(report.frame, 328)
+} else {
+  assert.deepEqual(
+    report.events.map((x) => x[1]),
+    [0, 33, 62, 103, 163, 225, 352, r, r + 320],
+  )
+  assert.equal(report.frame, r + 380)
+}
 const out = root + '/review'
 mkdirSync(out, { recursive: true })
 const game = root + '/combo.mp4'
 // Match beats, not clock speed. Frame ranges on the right stay untouched.
 // Left-hand times are exclusive at the end of each excerpt.
-const windows = [
-  [0, 0, 0.21],
-  [33, 0.21, 1.245],
-  [103, 1.245, 2.34],
-  [163, 1.27, 2.495],
-  [225, 44.99, 46.46],
-  [293, 2.36, 2.77],
-  [309, 41.645, 42.29],
-  [332, 42.29, 42.86],
-  [352, 46.4, 47.513],
-  [414, 47.513, 48.13],
-  [442, 17.93, 18.6],
-  [485, 18.6, 19.96],
-  [512, 22.91, 24.28],
-  [570, 24.28, 24.79],
-  [606, 24.79, 25.38],
-  [636, 25.38, 26.41],
-  [650, 26.41, 27.18],
-  [656, 27.18, 28.02],
-  [691, 28.02, 28.77],
-  [739, 28.77, 30.13],
-]
+const windows = pair
+  ? [
+      [0, 1.04, 2.495],
+      [84, 44.99, 46.46],
+      [152, 2.36, 2.77],
+      [168, 41.645, 42.29],
+      [191, 42.29, 43.42],
+    ]
+  : [
+      [0, 0, 0.21],
+      [33, 0.21, 1.245],
+      [103, 1.245, 2.34],
+      [163, 1.27, 2.495],
+      [225, 44.99, 46.46],
+      [293, 2.36, 2.77],
+      [309, 41.645, 42.29],
+      [332, 42.29, 42.86],
+      [352, 30 + 14 / 60, 30 + (r - 338) / 60],
+      [r, 17.93, 18.6],
+      [r + 43, 18.6, 19.96],
+      [r + 70, 22.91, 24.28],
+      [r + 128, 24.28, 24.79],
+      [r + 164, 24.79, 25.38],
+      [r + 194, 25.38, 26.41],
+      [r + 208, 26.41, 27.18],
+      [r + 214, 27.18, 28.02],
+      [r + 249, 28.02, 28.77],
+      [r + 297, 28.77, 30.13],
+    ]
 const encode = [
   '-c:v',
   'libx264',
@@ -88,6 +108,7 @@ async function compare(name, left, label, sub) {
     '[done]',
     '-map',
     '1:a:0',
+    ...(counter ? ['-t', '5'] : []),
     '-c:a',
     'copy',
     ...encode,
@@ -96,7 +117,24 @@ async function compare(name, left, label, sub) {
     out + '/' + name + '.mp4',
   ])
 }
-if (reference) {
+if (reference && reference !== '-' && counter) {
+  // Same five seconds at 1x on both sides, including every contact hold.
+  const clip = out + '/reference.mp4'
+  ff([
+    '-ss',
+    '30',
+    '-i',
+    reference,
+    '-t',
+    '5',
+    '-an',
+    '-vf',
+    'scale=960:540:flags=lanczos',
+    ...encode,
+    clip,
+  ])
+  await compare('reference-vs-game', clip, 'newweapon.mp4', '0:30 – 0:35   /   1×')
+} else if (reference && reference !== '-') {
   const files = []
   for (let i = 0; i < windows.length; i++) {
     const [first, a, b] = windows[i],

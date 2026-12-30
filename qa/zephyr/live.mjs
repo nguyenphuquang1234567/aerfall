@@ -15,6 +15,7 @@ const {
   BASE = 'http://127.0.0.1:5367/',
   SOLO,
   LINK,
+  CALLDOWN,
   HD,
 } = process.env
 const out = 'work/record/zephyr/' + TAKE
@@ -171,9 +172,14 @@ try {
     await fire('q')
     await until('q', LINK ? 0.89 : 1.16)
     await fire('e')
+    if (CALLDOWN) {
+      await until('e', 1)
+      await fire('e')
+      await page.waitForFunction(() => qa.g.action?.called, null, { timeout: 600 })
+    }
     await until('e', LINK ? 1.92 : 2.24)
     await fire('f')
-    await until('f', LINK ? 1.27 : 1.55)
+    await until('f', LINK ? 4.08 : 4.31)
     if (!LINK) {
       await until(null)
       await wait(255)
@@ -240,9 +246,10 @@ try {
   assert.equal(report.bad, 0)
   assert.equal(errors.length, 0)
   assert.ok(report.cues.some((c) => c[0] === 'zk_thunder'))
+  if (CALLDOWN) assert.equal(report.cues.filter((c) => c[0] === 'zk_guard').length, 1)
   assert.ok(report.starts.some((c) => c[0] === 'r'))
   if (MODE === 'training') {
-    assert.equal(report.hits.length, SOLO ? 3 : TOUCH ? 15 : 21)
+    assert.equal(report.hits.length, SOLO ? 3 : TOUCH ? 23 : 29)
     assert.equal(report.final.fx, 0)
     if (QUIET || BARE) assert.ok(report.maxBody < 1)
     const peak = Math.max(...Object.values(report.phases).map((phase) => phase.fx))

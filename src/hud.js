@@ -318,7 +318,7 @@ export function makeHUD() {
       const ringing = g.chimes > 0 && g.time - g.rangAt < 0.61
       const counter = g.spear && bell?.id === 'f' && bell.t >= 17 / 60 &&
         (bell.t <= 55 / 60 || (bell.parried && bell.t < 1.5))
-      const bind = g.glass && bell?.id === 'f' && bell.t >= .1 && (bell.t <= .4 || (bell.parried && bell.t < 1.18))
+      const bind = g.glass && bell?.id === 'f' && bell.t >= .1 && (bell.t <= .4 || (bell.parried && bell.t < bell.move.hit.at(-1)))
       fold.hidden =
         !bind && !counter &&
         !mark &&

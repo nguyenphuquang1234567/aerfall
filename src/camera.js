@@ -1,4 +1,4 @@
-import { glassShot } from './zephyr/camera.js'
+import { glassShot, glassRecoil } from './zephyr/camera.js'
 import { broadside } from './undertow/camera.js'
 import { spearShot } from './skymeasure/camera.js'
 import { flightHeight } from './lunarch/state.js'
@@ -18,6 +18,9 @@ export function director(camera) {
     kick = 0,
     clock = 0,
     shake = 0,
+    cutAction = null,
+    cutIndex = 0,
+    cutAge = 0,
     spearWeight = 0,
     twinWeight = 0,
     bossWeight = 0,
@@ -78,9 +81,12 @@ export function director(camera) {
     zoom(d) {
       radius = clamp(radius + d * 0.003, 2.98, 7)
     },
-    impact(n) {
+    impact(n, blade = null, index = 0) {
       shake = n
       kick = n
+      cutAction = reduced ? null : blade
+      cutIndex = index
+      cutAge = 0
     },
     reset() {
       // Replaying a cast must restore the recoil phase as well as the pose.
@@ -90,6 +96,7 @@ export function director(camera) {
       cutDuration = 0
       manualUntil = -1
       kick = shake = spearWeight = twinWeight = bossWeight = 0
+      cutAction = null
       rideWeight = lunarWeight = lunarHeight = holdYaw = 0
       yaw = 0
       pitch = 0.146
@@ -765,6 +772,13 @@ export function director(camera) {
       camera.position.copy(eye)
       camera.lookAt(target)
       camera.rotateZ(roll)
+      if (cutAction) {
+        if (cutAction !== a || g.bare || reduced || cutAge >= 0.32) cutAction = null
+        else {
+          glassRecoil(camera, a, cutIndex, cutAge)
+          cutAge += dt
+        }
+      }
       camera.updateProjectionMatrix()
       camera.updateMatrixWorld()
     },

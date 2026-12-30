@@ -356,6 +356,8 @@ export class Combat {
     if (this.lunar) return lunarLink(this, key)
     const a = this.action
     if (!a || a.t >= (a.hammer ? a.move : this.moves[a.id]).cancel) return true
+    if (a.glass && a.id === 'f' && a.t >= 81 / 60)
+      return key === 'dash' || (key === 'q' && !!a.parried)
     if (a.hammer) return hammerLink(a, key)
     if (a.bow && key && a.id !== 'r') {
       if (a.id === 'e' && key === 'f' && a.t >= 0.14) return true
@@ -571,7 +573,7 @@ export class Combat {
           (i === 1 ? (a.captured ?? 0) : 0) +
           Math.round(
             m.power *
-              (a.glass && a.parried && i === 1 ? 2 : 1) *
+              (a.glass && a.parried && i === m.hit.length - 1 ? 2 : 1) *
               (a.spear && a.parried && a.id === 'f' ? 1.5 : 1) *
               (a.hammer ? hammerPower(a, i) : 1) *
               (a.bow ? bowPower(this, a) : 1) *
@@ -643,7 +645,10 @@ export class Combat {
                   : a.id === 'a' || a.id === 'b'
                     ? 0.043
                     : 0.063
-        if (a.glass) this.stop = big ? .064 : a.id === 'r' && i === 1 ? .072 : rapid ? .009 : .038
+        if (a.glass) {
+          this.stop = big ? .064 : a.id === 'r' && i === 1 ? .072 : rapid ? .009 : .038
+          if (a.id === 'f') this.stop = dealt > 0 ? m.stop[i] : 0
+        }
         if (a.corsair) this.stop = m.kinds[i] === 'anchor' ? .065 : big ? .051 : rapid ? .008 : .032
         if (a.spear) this.stop = big ? 0.078 : rapid ? 0.018 : a.id === 'f' ? 0.061 : 0.031
         this.emit('hit', { a, i, power: dealt, rapid, big, spent })

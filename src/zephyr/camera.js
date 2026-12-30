@@ -1,5 +1,69 @@
-import { s } from './moves.js'
+import { fractureFrame, s } from './moves.js'
 const { sin, cos, min, max } = Math
+// Image displacement in fractions of frame height (+right, +down),
+// roll in radians, change in vertical FOV, time to settle in seconds.
+// Index by confirmed hit, including an early E recall.
+const jolt = {
+  q: [
+    [0.017, 0.004, -0.005, -0.46, 0.102], // left mirror
+    [-0.021, 0.006, 0.006, -0.58, 0.117], // right mirror
+    [-0.044, 0.022, -0.016, -1.79, 0.201], // diagonal cut
+  ],
+  e: [
+    [0.014, -0.034, -0.009, -0.81, 0.164], // lift
+    [0.019, 0.021, 0.009, -0.61, 0.122], // reversal
+    [0.024, -0.019, -0.011, -0.87, 0.147], // turn
+    [0.009, 0.011, -0.003, 0.21, 0.078],
+    [0, 0.015, 0, 0.28, 0.081],
+    [-0.012, 0.015, 0.004, 0.38, 0.091],
+    [0.006, 0.059, -0.012, 2.38, 0.244], // landing
+  ],
+}
+
+// Recoil is evaluated in view space, after framing and terrain clearance.
+// Do not feed it back into the orbit. Age is render time, even on hitstop.
+export function glassRecoil(camera, action, i, age) {
+  if (age >= 0.32 || !(action.confirmed & (1 << i)) || action.id === 'r') return
+  const amplitude = Math.tan((camera.fov * Math.PI) / 360) * 2
+  const stroke = jolt[action.id]?.[i]
+  if (stroke) {
+    const [x, y, bank, zoom, duration] = stroke
+    if (age >= duration) return
+    // A single strike, a shorter backswing, then settle. The suspended
+    // swords must each come to rest before the next one reaches ground.
+    const u = age / duration
+    const fade = Math.exp(-3.52 * u) * (1 - s(0.58, 1, u))
+    const phase = u * (duration > 0.18 ? 14.8 : 10.1)
+    camera.rotateX(amplitude * y * fade * cos(phase))
+    camera.rotateY(amplitude * x * fade * cos(phase * 0.91))
+    camera.rotateZ(bank * fade * cos(phase * 0.83))
+    camera.fov += zoom * fade * cos(phase * 0.69)
+    return
+  }
+  const direction = i % 2 ? -1 : 1
+  const force = action.move.kick?.[i] ?? direction * (i === action.move.hit.length - 1 ? 0.19 : 0.095)
+  const power = Math.abs(force)
+  const heavy = s(0.3, 0.86, power)
+  const beat = age * (86 - 24 * heavy)
+  const envelope = Math.exp(-age * (22 - 10 * heavy)) * (1 - s(0.22, 0.32, age))
+  const vertical = cos(beat) + 0.18 * sin(1.81 * beat)
+  const horizontal = cos(beat * 0.81 + 0.41) - 0.25 * sin(beat * 1.66)
+  const swing = envelope * force
+  camera.rotateX(amplitude * (0.017 + 0.033 * heavy) * Math.abs(swing) * vertical)
+  camera.rotateY(amplitude * (0.032 - 0.019 * heavy) * swing * horizontal)
+  camera.rotateZ(swing * 0.017 * cos(beat * 0.88))
+  camera.fov += Math.abs(swing) * (0.35 + 0.58 * heavy) * cos(beat * 0.7)
+  if (force > 0.95) {
+    // The first jolt is the sword. A second, shorter shove comes from
+    // below as the large shards reach full extension during the hold.
+    const t = age - 0.052
+    const rise = s(-0.034, 0.009, t) * (1 - s(0.13, 0.24, t)) * Math.exp(-max(0, t) * 14)
+    camera.rotateX(amplitude * 0.059 * rise * cos(66 * t - 0.41))
+    camera.rotateY(-amplitude * 0.021 * rise * cos(73 * t))
+    camera.rotateZ(-0.028 * rise * sin(69 * t + 0.3))
+    camera.fov += 2.57 * rise * cos(t * 52) - 2.39 * (1 - s(0.019, 0.064, age))
+  }
+}
 // Keep world yaw during turns. Only the held ultimate cuts to the reverse.
 export function glassShot(g, aspect, anchor, eye, look, fov, reduced, yaw, pitch, weight, kick, rig) {
   const a = g.action,
@@ -27,6 +91,28 @@ export function glassShot(g, aspect, anchor, eye, look, fov, reduced, yaw, pitch
     d += 1.19 * lift + 0.76 * high
     tilt += 0.081 * lift
     fov += 3.1 * lift
+  } else if (id === 'f') {
+    const sweep = s(65, 81, f) - s(95, 110, f)
+    const fan = s(106, 133, f) - s(179, 198, f)
+    const liftOff = s(-3, 6, fractureFrame(a, g.stop))
+    const release = liftOff - s(248, 269, f)
+    h += 0.39 * lift + 0.22 * sweep + 0.98 * fan + 0.45 * release
+    d += 0.57 * lift + 0.73 * sweep + 1.16 * fan + 0.78 * release
+    k -= 0.08 * fan
+    if (!still) {
+      const pin = s(178, 197, f) - liftOff
+      const close = s(147, 199, f) - s(247, 270, f)
+      const draw = s(202, 223, f) - s(225, 235, f)
+      const near = min(1, aspect / 1.48) * (1 - s(5.4, 8.8, g.distance))
+      // Stay on the same bearing. Descend with the sword, then lift the
+      // sightline off the paving just as the reflection tears upwards.
+      tilt += -0.073 * sweep + 0.04 * fan
+      tilt += (0.284 - pitch) * pin + (-0.103 - pitch) * release
+      h -= 0.38 * pin
+      k += 0.089 * close
+      d -= near * (1.12 * close + 0.36 * draw + 0.33 * release)
+      fov += 1.6 * fan - 1.42 * draw + 1.76 * release
+    }
   } else if (id === 'r') {
     const raise = s(28, 64, f) - s(190, 219, f)
     const spread = s(12, 54, f) - s(252, 308, f)
@@ -115,5 +201,5 @@ export function glassShot(g, aspect, anchor, eye, look, fov, reduced, yaw, pitch
   eye.x += (x + sin(yaw) * cos(tilt) * d - eye.x) * weight
   eye.y += (max(0.45, h + sin(tilt) * d) - eye.y) * weight
   eye.z += (z + cos(yaw) * cos(tilt) * d - eye.z) * weight
-  return fov + (still ? 0 : kick * 2.4)
+  return fov + (still || jolt[id] ? 0 : kick * (id === 'f' ? 1.02 : 2.4))
 }

@@ -5,9 +5,11 @@ import { cleaver } from './cleaver.js'
 import { strokes, nacre } from './strokes.js'
 import { wake } from './wake.js'
 import { volumes, phantoms, fragments } from './volume.js'
-import { s } from './moves.js'
+import { fractureFrame, s } from './moves.js'
 import { surf } from './surf.js'
 import { invertedSea } from './sea.js'
+import { shatter } from './shatter.js'
+import { returnStroke } from './return.js'
 
 const { sin, cos, min, max, abs, sqrt, PI } = Math
 export const life = (f, a, b, c, d) => s(a, b, f) * (1 - s(c, d, f))
@@ -17,7 +19,7 @@ const cuts = {
   c: [39],
   q: [40],
   e: [17, 42, 59, 104],
-  f: [32, 62],
+  f: [32, 62, 87, 108, 194, 229],
   r: [164, 208, 244],
   dash: [11],
 }
@@ -48,10 +50,11 @@ export function glassFX(parent, pipe, hero, glow) {
   const { ray, plume, crest } = art
   const keel = cleaver(root, pipe, clock)
   const mounts = bevels(root, pipe, clock)
-  const groups = [broad, edge, wire, ghost, flecks, air, art, keel, mounts]
   const water = surf(root, pipe)
   const rand = rng(177451),
     seed = Float32Array.from({ length: 8192 }, rand)
+  const glass = shatter(root, pipe, seed)
+  const groups = [broad, edge, wire, ghost, flecks, air, art, keel, mounts, glass]
   const up = new V(0, 1, 0),
     forward = new V(),
     side = new V(),
@@ -251,6 +254,25 @@ export function glassFX(parent, pipe, hero, glow) {
     mobile,
   )
   const { across, out } = stroke
+  const counter = returnStroke({
+    rig,
+    target,
+    across,
+    out,
+    up,
+    broad,
+    edge,
+    ghost,
+    flecks,
+    seed,
+    star,
+    strand,
+    diamond,
+    plume,
+    ray,
+    glass,
+    imprint,
+  })
   const ultimate = invertedSea({
     rig,
     camera: pipe.spearCamera,
@@ -447,7 +469,11 @@ export function glassFX(parent, pipe, hero, glow) {
     ray(start, end, 0.76, 0.06, pillar, 0.3)
     imprint(target, (f - 104) / 35, 4.1, 0.56)
   }
-  function stillWater(a, f) {
+  function stillWater(a, f, stop) {
+    const release = 229 + fractureFrame(a, stop)
+    water.update('f', release, target, forward, side)
+    counter(a, f, release)
+    if (f >= 97) return
     const size = s(1, 11, f),
       shade = a.parried ? 1.92 : 0.87
     const bias = life(f, 1, 8, 22, 33)
@@ -632,10 +658,10 @@ export function glassFX(parent, pipe, hero, glow) {
     const span = art.trace(t)
     stroke.update(a, f)
     if (id !== 'r' || f >= 150) cut(a, f, span)
-    if (id === 'e' || id === 'f' || id === 'r') water.update(id, f, target, forward, side)
+    if (id === 'e' || id === 'r') water.update(id, f, target, forward, side)
     if (id === 'q' || id === 'c') twins(a, f)
     if (id === 'e') skylark(f)
-    if (id === 'f') stillWater(a, f)
+    if (id === 'f') stillWater(a, f, g.stop)
     if (id === 'r') ultimate(f, pipe.reduced)
     let light = 0
     for (let i = 0; i < a.move.hit.length; i++) {

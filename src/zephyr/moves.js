@@ -8,7 +8,11 @@ export function s(a, b, t) {
 export const entries = [
   ['q', 'Twin Reflections', 'Lunge between two mirrors. Steer the approach left or right.'],
   ['e', 'Skylark', 'Rise through a crossing cut. Tap E at the apex to call the three swords down early.'],
-  ['f', 'Still Water', 'Catch one blow during the draw to reset Q and double the returning strike.'],
+  [
+    'f',
+    'Still Water',
+    'Catch a blow on the draw to reset Q and double the final strike. Dodge after the crossing cut to break away.',
+  ],
   ['r', 'The Inverted Sea', 'Lift the ocean overhead. Fold six swords into a single falling edge.'],
 ]
 function move(end, link, power, reach, area, cool, contacts, cues) {
@@ -115,15 +119,25 @@ export const zephyr = {
     ],
   ),
   f: move(
-    97,
-    81,
+    270,
+    250,
     1043,
     11.5,
     3.7,
     8,
     [
-      [32, 0.85],
-      [62, 1.9],
+      // The draw's original 0.85 is spread over the two cuts, sweep,
+      // volley and pin. Reserve the 1.9 parry multiplier for the release.
+      [32, 0.17],
+      [62, 0.18],
+      [87, 0.105],
+      [108, 0.095],
+      [137, 0.04],
+      [146, 0.045],
+      [155, 0.045],
+      [164, 0.05],
+      [194, 0.12],
+      [229, 1.9],
     ],
     [
       [0, 'mirror', 0.38, 0.86],
@@ -131,7 +145,20 @@ export const zephyr = {
       [37, 'lace', 0.14, 1.38],
       [48, 'dive', 0.34, 1.01],
       [51, 'whisk', 0.78, 0.79, -0.39],
-      [66, 'swell', 0.21, 1.52],
+      [70, 'lift', 0.36, 1.23],
+      [77, 'whisk', 0.89, 0.94, 0.38],
+      [98, 'foil', 0.78, 0.81, -0.33],
+      [116, 'refract', 0.41, 1.32],
+      [131, 'spear', 0.46, 1.24, -0.61],
+      [140, 'spear', 0.46, 1.15, 0.54],
+      [149, 'spear', 0.48, 1.06, -0.29],
+      [158, 'spear', 0.51, 0.97, 0.26],
+      [165, 'mirror', 0.42, 0.96],
+      [180, 'dive', 0.73, 0.89],
+      [201, 'toll', 0.31, 1.14],
+      [216, 'fall', 0.49, 1.33],
+      [232, 'swell', 0.43, 1.27],
+      [248, 'lace', 0.24, 0.86],
     ],
   ),
   r: move(
@@ -166,6 +193,20 @@ export const zephyr = {
   ),
 }
 for (const [key, title] of entries) zephyr[key].name = title
+// Real seconds of contact hold. The four light needles overlap the vault.
+zephyr.f.stop = [0.014, 0.021, 0.016, 0.018, 0.006, 0.006, 0.006, 0.008, 0.059, 0.083]
+// Signed screen impulses. The two heavy downbeats arrive from opposite sides.
+zephyr.f.kick = [-0.19, 0.26, 0.23, -0.28, -0.1, 0.11, -0.12, 0.14, -0.91, 1]
+// During the last hitstop the sword stays in contact, but the glass is
+// already flying. Use the time consumed by this hold, then ease the debris
+// back onto the authored timeline before recovery. Never advance on a miss.
+export function fractureFrame(a, remaining = 0) {
+  const i = a.move.hit.length - 1
+  const d = (a.t - a.move.hit[i]) * 60
+  if (!(a.confirmed & (1 << i)) || d < 0) return d
+  const elapsed = max(0, a.move.stop[i] - remaining)
+  return d + 60 * elapsed * (1 - s(6, 26, d))
+}
 // Key these by the resolved contact index. Wind-ups still play on a whiff.
 // Each take starts with its cutting transient, then the body and reflections.
 export const contacts = {
@@ -195,7 +236,15 @@ export const contacts = {
   ],
   f: [
     ['zk_touch', 1.08, 0.84],
-    ['zk_cross', 1.17, 0.91],
+    ['zk_cross', 1.03, 1.06],
+    ['zk_cleave', 1.05, 0.92],
+    ['zk_crack', 0.9, 1.13],
+    ['zk_pierce', 0.65, 1.2, -0.41],
+    ['zk_touch', 0.68, 1.25, 0.41],
+    ['zk_pierce', 0.75, 1.04, -0.23],
+    ['zk_cleave', 0.74, 1.13, 0.23],
+    ['zk_break', 1.21, 0.88],
+    ['zk_thunder', 1.35, 0.94],
   ],
   r: [
     ['zk_fold', 1.1, 1.04],
@@ -270,8 +319,13 @@ export function flight(g, a) {
       arc = -1.15 * s(18, 41, f) + 1.51 * s(43, 60, f) + 0.33 * s(68, 101, f)
       break
     case 'f':
-      r += 2.08 * s(26, 49, f)
-      arc = -0.53 * s(26, 48, f)
+      // Bind, cut back in past the lead foot, vault away. Plant both
+      // feet before breaking the suspended blade. Never pull a distant
+      // out-of-range target across the arena to force a contact.
+      r += 1.09 * s(26, 49, f) - min(3.2, d - 0.61) * s(69, 99, f)
+      r += 2.24 * s(111, 163, f)
+      arc = -0.41 * s(26, 48, f) + 0.83 * s(69, 99, f) - 0.63 * s(111, 189, f)
+      arc -= 0.61 * s(145, 193, f)
       break
     case 'r':
       r -= min(13.6, d - 3.4) * s(32, 111, f)

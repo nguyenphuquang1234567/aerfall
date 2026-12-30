@@ -6,7 +6,8 @@ import { Group, Vector3, Quaternion, PerspectiveCamera, Vector4, PointLight } fr
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { Combat } from '../src/combat.js'
 import { readActions } from '../src/skymeasure/rig.js'
-import { zephyr, sounds, contacts } from '../src/zephyr/moves.js'
+import { zephyr, sounds, contacts, fractureFrame } from '../src/zephyr/moves.js'
+import { glassRecoil } from '../src/zephyr/camera.js'
 import { expose } from '../src/zephyr/sky.js'
 import { volumes } from '../src/zephyr/volume.js'
 import { glassFX } from '../src/zephyr/fx.js'
@@ -128,7 +129,7 @@ test('23 stereo samples are audible and leave headroom at 32 kHz', () => {
 })
 
 for (const hz of [20, 60, 144]) {
-  test('Thiên Kính keeps all 21 hits and their cues at ' + hz + ' Hz', () => {
+  test('Thiên Kính keeps all 29 hits and their cues at ' + hz + ' Hz', () => {
     const { g, hits, cues } = training()
     for (const id of ['a', 'b', 'c', 'q', 'e', 'f', 'r']) {
       g.press('abc'.includes(id) ? 'attack' : id)
@@ -137,7 +138,7 @@ for (const hz of [20, 60, 144]) {
       run(g, hz)
       assert.equal(a.confirmed, 2 ** zephyr[id].hit.length - 1)
     }
-    assert.equal(hits.length, 21)
+    assert.equal(hits.length, 29)
     assert.equal(g.total, 27170)
     assert.deepEqual(
       cues,
@@ -179,12 +180,82 @@ test('Still Water consumes exactly one strike and only doubles the return', () =
   assert.equal(g.cd.q, 0)
   run(g)
   assert.equal(cues.filter((x) => x === 'zk_guard').length, 1)
-  assert.equal(hits[0][2], Math.round(1043 * 0.85))
-  assert.equal(hits[1][2], Math.round(1043 * 1.9 * 2 * 1.015))
+  const normal = training()
+  normal.g.press('f')
+  run(normal.g)
+  assert.equal(normal.g.total, 3177)
+  assert.equal(hits.length, 10)
+  assert.equal(hits[0][2], Math.round(1043 * 0.17))
+  assert.deepEqual(hits.slice(0, 9), normal.hits.slice(0, 9))
+  assert.equal(hits[9][2], Math.round(1043 * 1.9 * 2 * (1 + 9 * 0.015)))
   const late = training().g
   late.press('f')
   run(late, 120, 26)
   assert.equal(late.catchWound(60), false)
+})
+
+test('Still Water can break away after the cross. Only a parry allows early Q', () => {
+  for (const key of ['dash', 'q']) {
+    const { g, hits } = training()
+    g.press('f')
+    assert.equal(g.cd.f, 8)
+    run(g, 120, 12)
+    if (key === 'q') assert.ok(g.catchWound(80))
+    run(g, 120, 80)
+    assert.ok(!g.canLink(key))
+    run(g, 120, 81)
+    assert.ok(g.canLink('dash'))
+    assert.equal(g.canLink('q'), key === 'q')
+    assert.ok(!g.canLink('r'))
+    g.press(key)
+    assert.equal(g.action.id, key)
+    run(g)
+    assert.deepEqual(
+      hits.filter((h) => h[0] === 'f').map((h) => h[1]),
+      [0, 1],
+    )
+    assert.ok(g.cd.f > 0)
+  }
+})
+
+test('F holds the blade while glass moves and the impact fades in real time', () => {
+  const { g } = training()
+  g.press('f')
+  const a = g.action
+  const camera = new PerspectiveCamera(50, 1.8, 0.06, 180)
+  camera.position.z = 7
+  camera.updateMatrixWorld()
+  const rig = { blade: { visible: true } }
+  const stage = new Vector4(),
+    lens = new Vector4(),
+    focus = new Vector3()
+  function sample(age, quiet = false) {
+    expose(g, camera, rig, stage, lens, focus, quiet, age, false)
+    assert.equal(stage.z, 0)
+    return lens.w
+  }
+  run(g, 120, 229)
+  const held = a.t
+  const start = fractureFrame(a, g.stop)
+  assert.ok(start < 1 && sample(0.02) > 1)
+  for (let i = 0; i < 4; i++) g.tick(1 / 60, 0, 0, false)
+  assert.equal(a.t, held)
+  assert.ok(Math.abs(fractureFrame(a, g.stop) - start - 4) < 1e-6)
+  assert.ok(sample(0.22) < 0.21)
+  assert.equal(sample(0.02, true), 0)
+  a.confirmed = 0
+  assert.ok(sample(0.02) < 0.21)
+  assert.equal(fractureFrame(a, g.stop), start)
+  const view = (confirmed, age) => {
+    const cam = new PerspectiveCamera(50, 1.8, 0.06, 180)
+    a.confirmed = confirmed ? 1 << 9 : 0
+    glassRecoil(cam, a, 9, age)
+    return cam
+  }
+  assert.ok(view(1, 0).rotation.x > 0 && view(1, 0.04).rotation.x < 0)
+  assert.ok(view(1, 0.07).fov > 50)
+  assert.equal(view(1, 0.32).rotation.x, 0)
+  assert.equal(view(0, 0).fov, 50)
 })
 
 test('Twin Reflections can close from either flank and misses blocked strikes', () => {
@@ -347,7 +418,7 @@ test('Every stroke plays through recovery and the same effect library survives a
           (id === 'c' && f === 39) ||
           (id === 'q' && f === 40) ||
           (id === 'e' && (f === 17 || f === 104)) ||
-          (id === 'f' && f === 32)
+          (id === 'f' && [32, 194, 229].includes(f))
         ) {
           assert.ok(trail.visible, id + ' @ ' + f)
           const geo = trail.geometry
@@ -366,6 +437,12 @@ test('Every stroke plays through recovery and the same effect library survives a
           assert.ok(spray.attributes.location.array.every(Number.isFinite))
         }
         if (id === 'f' && f === 73) assert.equal(mesh('Rift').count, 2)
+        if (id === 'f' && (f === 227 || f === 269)) assert.ok(!mesh('Broken firmament').visible)
+        if (id === 'f' && f === 265) assert.ok(!mesh('Ascending current').visible)
+        if (id === 'f' && f === 240) {
+          assert.ok(mesh('Broken firmament').count >= 40)
+          assert.ok(mesh('Ascending current').visible)
+        }
         for (const m of group.children) {
           if (!m.visible || !m.isInstancedMesh) continue
           assert.ok(m.count > 0 && m.count <= m.instanceMatrix.count)

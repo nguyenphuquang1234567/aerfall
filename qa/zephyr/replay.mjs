@@ -9,8 +9,11 @@ const {
   BASE = 'http://127.0.0.1:5367/',
   BARE,
   SOLO,
-  TAKE = SOLO ? 'sea-only' : BARE ? 'study' : 'reel',
+  COUNTER,
+  PAIR,
+  TAKE = PAIR ? 'pair' : COUNTER ? 'counter' : SOLO ? 'sea-only' : BARE ? 'study' : 'reel',
 } = process.env
+const expectedHits = PAIR || COUNTER ? 10 : SOLO ? 3 : 29
 const out = 'work/record/zephyr/' + TAKE
 mkdirSync(out, { recursive: true })
 const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal'] })
@@ -167,33 +170,44 @@ try {
       console.log(TAKE, ...events.at(-1))
     }
     prev = id
-    key =
-      frame === 32
-        ? SOLO
-          ? 'r'
-          : 'attack'
-        : (id === 'a' && at >= 26) || (id === 'b' && at >= 38)
-          ? 'attack'
-          : id === 'c' && at >= 56
-            ? 'q'
-            : id === 'q' && at >= 58
-              ? 'e'
-              : id === 'e' && at >= 121
-                ? 'f'
-                : id === 'f' && at >= 87
-                  ? 'r'
-                  : null
-    if (!id && hits === (SOLO ? 3 : 21) && frame > events.at(-1)[1] + 58) {
+    if (PAIR) key = frame === 13 ? 'q' : id === 'q' && at >= 66 ? 'e' : null
+    else
+      key = COUNTER
+        ? frame === 13
+          ? 'f'
+          : null
+        : frame === 32
+          ? SOLO
+            ? 'r'
+            : 'attack'
+          : (id === 'a' && at >= 26) || (id === 'b' && at >= 38)
+            ? 'attack'
+            : id === 'c' && at >= 56
+              ? 'q'
+              : id === 'q' && at >= 58
+                ? 'e'
+                : id === 'e' && at >= 121
+                  ? 'f'
+                  : id === 'f' && at >= 254
+                    ? 'r'
+                    : null
+    if (!id && hits === expectedHits && frame > events.at(-1)[1] + (COUNTER || PAIR ? 28 : 58)) {
       frame++
       break
     }
   }
   assert.deepEqual(
     events.map((e) => e[0]),
-    SOLO ? [null, 'r', null] : [null, 'a', 'b', 'c', 'q', 'e', 'f', 'r', null],
+    PAIR
+      ? [null, 'q', 'e', null]
+      : COUNTER
+        ? [null, 'f', null]
+        : SOLO
+          ? [null, 'r', null]
+          : [null, 'a', 'b', 'c', 'q', 'e', 'f', 'r', null],
   )
-  assert.equal(hits, SOLO ? 3 : 21)
-  assert.equal(total, SOLO ? 13237 : 27170)
+  assert.equal(hits, expectedHits)
+  assert.equal(total, PAIR ? 7123 : COUNTER ? 3177 : SOLO ? 13237 : 27170)
   assert.deepEqual(errors, [])
   const { events: sounds, audio } = await p.evaluate((n) => window.soundtrack(n), frame)
   writeFileSync(out + '/game.pcm', Buffer.from(audio, 'base64'))

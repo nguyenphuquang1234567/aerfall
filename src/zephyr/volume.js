@@ -112,6 +112,21 @@ void main(){
    col+=blue*(.49*shaft+.41*lip)+edge*(.78*lip+.7*front);
    col+=hot*(line(y,.013)+.79*front*shaft);
    alpha*=.37+.51*lip+.5*front+.64*shaft;
+ } else if(shape>4.5) {
+   // Looking into the polished hollow of a water lens. A sliver of
+   // the inverted arena crosses the blue silvering before the launch.
+   float h=2.*u-1.;
+   vec2 p=vec2(y*sqrt(max(.0,1.-h*h)),h);
+   float r=length(p), rim=exp(-29.*abs(r-.91));
+   vec2 n=texture2D(atlas,.46*p+vec2(seed,.26*clock)).rg;
+   vec2 screen=gl_FragCoord.xy/max(resolution,vec2(1.));
+   vec3 image=texture2D(plate,clamp(screen-.14*p,.002,.998)).rgb;
+   float gleam=exp(-64.*abs(p.x*.69+p.y+.67+.19*n.r));
+   float glint=line(r-.94,.018)+line(r-.77-.065*p.x,.012)*smoothstep(.3,.77,n.y);
+   float spark=exp(-24.*abs(p.x)*1.4-5.*abs(p.y))+exp(-48.*abs(p.y)-4.*abs(p.x));
+   col=vec3(.004,.009,.098)+image*vec3(.031,.043,.21)+blue*(.23*r*r+.47*gleam);
+   col+=edge*(.69*rim+.33*glint+.4*gleam)+hot*(glint*.53+spark*(.2+sun));
+   col+=vec3(.031,.61,1.94)*exp(-9.*r)*sun;
  } else {
    float shaft=texture2D(atlas,vec2(.13*u-.08*clock,y*.42+.05*clock+seed)).g;
    float fog=texture2D(atlas,vec2(.47*u,.19*y+seed-.19*clock)).r;

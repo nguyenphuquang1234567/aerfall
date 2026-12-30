@@ -1,6 +1,6 @@
-import { s } from './moves.js'
+import { fractureFrame, s } from './moves.js'
 
-// x is the R clock. y is the arena exposure envelope. z is the real
+// x is the R clock, or the inverted F clock. y is the arena exposure envelope. z is the real
 // time ink impulse. w selects the isolated sky stage. Projected glints
 // follow either the hand-set stone or the actual point of impact.
 export function expose(g, camera, rig, stage, lens, focus, reduced, age, incoming) {
@@ -30,7 +30,46 @@ export function expose(g, camera, rig, stage, lens, focus, reduced, age, incomin
     r && !incoming && !reduced && f >= 208 && f < 218 && a.confirmed & 2
       ? (age < 0.051 ? 1 : -1) * (1 - s(0.066, 0.111, age))
       : 0
-  stage.set(r ? f : 0, dark * (r ? 1 : a.id === 'dash' ? 0.13 : 0.78 + 0.18 * stress), ink, frame ? 1 : 0)
+  const counter = a.id === 'f'
+  stage.set(
+    r ? f : counter ? -f : 0,
+    dark * (r ? 1 : a.id === 'dash' ? 0.13 : 0.78 + 0.18 * stress),
+    ink,
+    frame ? 1 : 0,
+  )
+  if (a.id === 'q' || a.id === 'e') {
+    // Leave the windup intact. Optical displacement and the camera start
+    // together on a confirmed contact, and recover even during hitstop.
+    const i = 31 - Math.clz32(a.confirmed)
+    stress = 0
+    if (i >= 0 && !incoming) {
+      const d = f - a.move.hit[i] * 60
+      const end = i === a.move.hit.length - 1
+      const needle = a.id === 'e' && i >= 3 && !end
+      const amount = end ? (a.id === 'q' ? 1.37 : 1.81) : needle ? 0.39 : 0.86
+      if (d >= 0 && d < 10) stress = amount * (1 - s(0.016, end ? 0.145 : needle ? 0.062 : 0.089, age))
+    }
+  }
+  if (counter && f >= 180) {
+    // The two downstrokes have different hold durations. The prism
+    // recedes in real time while the sword and its shadow are held.
+    const i = f < 216 ? 8 : 9
+    const d = f - 60 * a.move.hit[i]
+    const strike = d >= 0 && d < 16 && !incoming && a.confirmed & (1 << i)
+    const pulse = strike ? 1 - s(0.026, i === 8 ? 0.138 : 0.18, age) : 0
+    stress = 0.35 * stress + 1.58 * pulse
+    if (i === 8) light = Math.max(light, pulse * 1.61)
+    else {
+      const t = fractureFrame(a, g.stop)
+      stage.x = -229 - t
+      // Clear the centre within two frames so the silhouettes read as
+      // they erupt. Only the outer image carries the pressure wave.
+      const burst = strike ? s(0.019, 0.057, age) * (1 - s(0.057, 0.132, age)) : 0
+      stress += 0.69 * burst
+      light *= 0.37 + 0.63 * (1 - s(0.25, 2.5, t))
+      light = Math.max(light, pulse * 1.24)
+    }
+  }
   if (frame) {
     const into = s(130, 155, f)
     focus.copy(rig.gem).lerp(rig.tip, into)
@@ -161,7 +200,7 @@ vec3 stratus(vec3 rd,float f){
 }
 vec3 underGlass(vec3 c,float z,float ink){
   if(zkStage.y<.001)return c;
-  float f=zkStage.x;
+  float f=max(0.,zkStage.x);
   vec3 wp=(utWorld*vec4((v*2.-1.)*z,(180.06*z-21.6)/179.94,z)).xyz;
   vec3 rd=normalize(wp-zkEye+vec3(1e-5));
   float grey=dot(c,vec3(.21,.71,.08));
@@ -199,6 +238,16 @@ vec3 underGlass(vec3 c,float z,float ink){
   cool+=vec3(.029,.27,.59)*pools;
   float glass=1.-smoothstep(.008,.085,abs(rays-.54));
   cool+=vec3(.031,.39,.63)*glass*stone*scatter*(.52+impact);
+  if(zkStage.x<0.){
+    float t=-zkStage.x;
+    float frost=smoothstep(186.,194.,t)-smoothstep(198.,209.,t);
+    float surge=smoothstep(228.,232.,t)-smoothstep(243.,265.,t);
+    float crack=exp(-21.*abs(.46-mist(p*.25+curl*.12)));
+    float splash=exp(-.28*length(p))*stone*(.56+1.41*rays+.61*crack);
+    cool+=vec3(.26,.56,1.18)*(frost+surge)*splash;
+    cool+=vec3(.74,.72,.94)*surge*exp(-.74*length(p))*stone;
+    cool*=1.-.51*farAway*(smoothstep(111.,138.,t)-smoothstep(244.,269.,t));
+  }
   return mix(c,cool,shade);
 }
 `
@@ -231,6 +280,21 @@ export const glassPrint = /*glsl*/ `
      col+=vec3(.0,.22,.59)*exp(-10.*dist)*gloss;
    }
    col*=1.-.26*zkStage.y*smoothstep(.27,.81,length((v-.5)*vec2(1.23,1.)));
+   if(f< -181.){
+     float shock=zkLens.w*smoothstep(.32,1.,gloss);
+     float flare=exp(-abs(pRay.x)*24.-abs(pRay.y)*1.64);
+     float noon=smoothstep(228.,234.,-f)-smoothstep(240.,261.,-f);
+     float veil=exp(-6.*abs(pRay.y-.35)-2.*abs(pRay.x));
+     col+=shock*(vec3(.13,.47,1.21)*flare+.27*vec3(.056,.39,.91)*fall);
+     float hush=smoothstep(219.,226.,-f)-smoothstep(229.,231.,-f);
+     col=mix(col,vec3(.26,.38,.69)*col,hush);
+     col*=1.-noon*.49*smoothstep(.3,.74,abs(pRay.x))*(1.-smoothstep(.12,.74,-pRay.y));
+     col+=noon*(vec3(.124,.27,.76)*veil+vec3(.56,.37,.51)*flare);
+     // A streak of sunlight caught by the underside as it folds open.
+     float gleam=exp(-51.*abs(pRay.y+.048*pRay.x-.37)-4.*abs(pRay.x));
+     col+=vec3(1.07,.86,.43)*gleam*noon;
+     col+=vec3(.46,.39,.86)*noon*exp(-33.*abs(pRay.x)-7.*abs(pRay.y-.38));
+   }
    float dip=smoothstep(195.,201.,f)*(1.-smoothstep(206.,208.,f));
    col*=1.-dip*.81*zkLens.w;
    if(f>=201. && f<208. && zkLens.w>.001){
@@ -284,6 +348,16 @@ export const prism = /*glsl*/ `
  if(zkLens.w>.01){
    vec2 mv=(p-zkLens.xy);
    float k=smoothstep(.009,.69,length(mv))*zkLens.w;
+   if(zkStage.x<=-229. && zkStage.x> -240.){
+     float blast=smoothstep(.43,1.21,zkLens.w);
+     float radius=length(mv*vec2(size.x/size.y,1.));
+     float travel=(-zkStage.x-229.)*.128;
+     float front=1.-smoothstep(.04,.37,abs(radius-travel));
+     float shock=blast*front*smoothstep(.11,.56,radius);
+     p=clamp(p-mv*shock*.105,.001,.999);
+     col=texture2D(base,p).rgb;
+     k=min(1.44,k+.55*shock);
+   }
    vec2 delta=mv*k*.072;
    vec3 echo=texture2D(base,p-delta*.34).rgb+texture2D(base,p-delta*.7).rgb+texture2D(base,p-delta).rgb;
    col=mix(col,echo*.3333,k*.63);
