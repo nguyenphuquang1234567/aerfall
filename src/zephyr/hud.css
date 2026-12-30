@@ -1,0 +1,20 @@
+.zephyr #swap {
+  background: linear-gradient(120deg, #111934, #38538b);
+}
+.zephyr .skill {
+  background: radial-gradient(ellipse at 43% 105%, #72dadd, #2263a6 37%, #141739 84%);
+}
+.zephyr .skill.f {
+  background: radial-gradient(ellipse at 67% 100%, #bfa3f1, #564a90 45%, #120f33);
+}
+.zephyr .skill.r {
+  background: radial-gradient(ellipse at 60% 96%, #ffe7af, #518cc5 32%, #32264f 66%, #100e27);
+}
+.zephyr .skill svg {
+  color: #f0fdff;
+  filter: drop-shadow(0 1px 2px #18253c);
+}
+.zephyr .skill.e.recast {
+  box-shadow: 0 0 0.8em #96edff;
+  outline: 2px solid #fff2c6;
+}

@@ -1,3 +1,4 @@
+import { makeGlass } from './zephyr/rig.js'
 import { makeUndertow } from './undertow/rig.js'
 import { makeSpear } from './skymeasure/rig.js'
 import { moonBody } from './lunarch/limbs.js'
@@ -239,6 +240,8 @@ export function makeHero(
   spearClips,
   corsair,
   tideClips,
+  aster,
+  glassClips,
 ) {
   const obj = new T.Group(),
     model = asset.scene,
@@ -278,6 +281,7 @@ export function makeHero(
     feet = footwork(nodes, skin)
   const spear = makeSpear(skymeasure, spearClips, ctrl, nodes, twin.right.socket, skin)
   const undertow = makeUndertow(corsair, tideClips, ctrl, nodes, twin, skin)
+  const glass = makeGlass(aster, glassClips, nodes, twin, skin)
   const poseLiora = moonBody(nodes, skin)
   const moon = moonRig(scene, [twin.right.socket, twin.left.socket], ctrl, nodes.Spine)
   const blade = makeSword(weapon, nodes),
@@ -308,6 +312,7 @@ export function makeHero(
     hammer,
     spear,
     undertow,
+    glass,
     twin,
     moon,
     bow,
@@ -352,7 +357,7 @@ export function makeHero(
       const strideResponse = g.hammer ? 14 : 23
       runAmount = a ? 0 : lerp(runAmount, clamp(speed / 4.3), 1 - Math.exp(-dt * strideResponse))
       if (clipStride && (runAmount < 0.001 || runAmount > 0.999)) runAmount = Math.round(runAmount)
-      if (g.spear || g.corsair) p.set(rest)
+      if (g.spear || g.corsair || g.glass) p.set(rest)
       else if (g.hammer) hammerPose(g, p, runAmount, g.gait.phase)
       else if (g.bow) bowPose(a, t, p, runAmount, g.gait.phase)
       else if (g.lunar) moonPose(g, p, runAmount)
@@ -370,7 +375,7 @@ export function makeHero(
         n.position.copy(n.basePos)
       }
       const flying = smooth(0, 3, g.field?.lift || 0)
-      if ((g.spear || g.corsair) && !down && !flying) {
+      if ((g.spear || g.corsair || g.glass) && !down && !flying) {
         feet.reset()
         poseLiora.reset()
         crossfade = 0
@@ -474,6 +479,7 @@ export function makeHero(
       vesper.pose(g, p, runAmount, dt)
       spear.pose(g, dt, run, runAmount)
       undertow.pose(g, dt, run)
+      glass.pose(g, dt, run)
       if (down) {
         runAmount = 0
         lastStand(nodes, down, point, setWorld, vec, side)
@@ -511,6 +517,7 @@ export function makeHero(
       moon.place(g)
       spear.update(g, dt)
       undertow.update()
+      glass.update()
       hammer.update(g, dt)
       bow.update(g)
       vesper.update()
@@ -537,7 +544,7 @@ export function makeHero(
           : 0
       const gust =
         lunarGust +
-        ((a?.corsair || a?.spear || a?.hammer || a?.staff || a?.twin || a?.bow) && a.id !== 'dash'
+        ((a?.glass || a?.corsair || a?.spear || a?.hammer || a?.staff || a?.twin || a?.bow) && a.id !== 'dash'
           ? smooth(0, 0.24, a.t) * (1 - smooth(g.moves[a.id].hit.at(-1), g.moves[a.id].length, a.t))
           : 0)
       const returnStroke =
@@ -555,11 +562,12 @@ export function makeHero(
         g.field?.elevation || 0,
       )
       style.rim.value =
-        g.spear || g.corsair ? (g.bare ? 0 : .27 * gust + .08 * recoil) : a?.id === 'r'
+        g.spear || g.corsair || g.glass ? (g.bare ? 0 : .27 * gust + .08 * recoil) : a?.id === 'r'
           ? 0.55 * smooth(0.35, 0.98, a.t) * (1 - smooth(2.8, 3.7, a.t))
           : a?.id === 'e'
             ? 0.21
             : recoil * 0.26
+      if (a?.glass && !g.bare) style.rim.value += .53 * glass.charge.value
       if (a?.corsair && !g.bare && a.id === 'r') {
         const f = a.t * 60
         style.rim.value += .38 * (smooth(7, 17, f) - smooth(20, 34, f)) +
@@ -567,7 +575,7 @@ export function makeHero(
           .67 * (smooth(155, 164, f) - smooth(167, 181, f))
       }
       if (g.lunar && g.moon.rush) style.rim.value += .11 + .022 * g.moon.rush.cuts
-      if (!g.spear && !g.corsair) style.rim.value += gust * 0.52 + returnStroke * 0.91
+      if (!g.spear && !g.corsair && !g.glass) style.rim.value += gust * 0.52 + returnStroke * 0.91
       const spell = g.field?.cast
       if (spell?.id === 'orrery') {
         const light = smooth(0.37, 1.26, spell.t) * (1 - smooth(15.92, 17.36, spell.t))

@@ -64,12 +64,12 @@ renderer.shadowMap.type = T.PCFSoftShadowMap
 const scene = new T.Scene(),
   effects = new T.Scene(),
   camera = new T.PerspectiveCamera(43, innerWidth / innerHeight, 0.06, 180)
-const pipe = pipeline(renderer, scene, effects, camera, ice ? 4 : veil || params.get('style') === 'undertow' ? 2 : 0),
+const pipe = pipeline(renderer, scene, effects, camera, ice ? 4 : veil || ['zephyr','undertow'].includes(params.get('style')) ? 2 : 0),
   cam = director(camera)
 const loader = new GLTFLoader(),
   texture = new T.TextureLoader(),
   sfx = new Sound(expedition, rift, garden, rooftop, folio, veil, ferry, athy, ice)
-const glbs = ['rig', 'undertow', 'skymeasure', 'fulmen', 'vela', 'vela-cetus', 'kasane', 'nightbloom', 'tideglass', 'vesper', 'viridia', 'cindermaw']
+const glbs = ['rig', 'zephyr', 'undertow', 'skymeasure', 'fulmen', 'vela', 'vela-cetus', 'kasane', 'nightbloom', 'tideglass', 'vesper', 'viridia', 'cindermaw']
 if (kits.includes('yozora')) glbs.push('yozora')
 if (rift)
   glbs.push(
@@ -86,6 +86,7 @@ await Promise.all(
     ...glbs,
     'skymeasure.bin',
     'undertow.bin',
+    'zephyr.bin',
     ...(ice || athy || ferry || veil
       ? []
       : [folio ? 'folio' : rooftop ? 'eaves' : garden ? 'clockrose' : rift ? 'nocturne' : 'sky']),
@@ -98,7 +99,7 @@ await Promise.all(
   ].map(async (name) => {
     if (name.endsWith('.bin')) {
       const response = await fetch(resource('./assets/' + name))
-      assets[name === 'skymeasure.bin' ? 'spearClips' : 'tideClips'] = await response.arrayBuffer()
+      assets[name === 'skymeasure.bin' ? 'spearClips' : name === 'zephyr.bin' ? 'glassClips' : 'tideClips'] = await response.arrayBuffer()
       return
     }
     const model = glbs.includes(name)
@@ -153,7 +154,13 @@ const hero = makeHero(
   assets.spearClips,
   assets.undertow,
   assets.tideClips,
+  assets.zephyr,
+  assets.glassClips,
 )
+cam.glass = pipe.glass = hero.glass
+// Isolate the hero in the rising sea without losing depth on her clothing.
+hero.obj.traverse(o => o.layers.enable(3))
+scene.traverse(o => { if (o.isLight || o.name.startsWith('ScarfTail')) o.layers.enable(3) })
 pipe.utBrush.value = assets['undertow.ink']
 pipe.utBrush.value.anisotropy = 4
 pipe.utSea.value = assets['undertow.sea']
@@ -182,6 +189,7 @@ let kick = 0,
 let explorer, lunarWind
 const swapCue = {
   undertow: 'ut_lock',
+  zephyr: 'zk_mirror',
   skymeasure: 'tx_clash',
   fulmen: 'fu_bell',
   vela: 'vl_taut',
@@ -283,7 +291,7 @@ function dispatch(event, data) {
   }
   if (
     (event === 'start' || event === 'end') &&
-    (data.corsair || data.spear || data.hammer || data.bow || data.twin || data.staff || data.sword || data.tide || data.vesper || data.viridia || data.cinder || data.yozora) &&
+    (data.glass || data.corsair || data.spear || data.hammer || data.bow || data.twin || data.staff || data.sword || data.tide || data.vesper || data.viridia || data.cinder || data.yozora) &&
     data.id === 'r'
   )
     sfx.focus(event === 'start')
@@ -317,6 +325,16 @@ function dispatch(event, data) {
     angle = a.dir
     hitAt = g.time
     dye.flash.value = a.hammer ? (big ? 0.67 : 0.32) : a.twin ? (big ? 0.62 : 0.32) : 1
+    if (a.glass) {
+      const heavy = big || (a.id === 'r' && data.i === 1) || (!rapid && (a.id === 'e' || a.id === 'f'))
+      dye.flash.value = g.bare ? 0 : heavy ? .6 : .31
+      if (!g.bare) {
+        cam.impact(heavy ? .61 : rapid ? .1 : .24)
+        pipe.impact(heavy ? .87 : rapid ? .15 : .37, false, heavy)
+      }
+      if (data.power > 0) sfx.play('zk_touch', heavy ? .68 : rapid ? .42 : .55, heavy ? .73 : 1 + .08*(data.i%3))
+      return
+    }
     if (a.corsair) {
       const kind = a.move.kinds[data.i]
       const slam = big || kind === 'anchor' || kind === 'plunge' || kind === 'cross'
@@ -536,7 +554,7 @@ const frame = (dt, draw = true) => {
     castLayer.visible = playerEffects.visible = showPlayer
   }
   dummy.visible = !cam.reverseAngle
-  if (!g.field) sightline(g.spear || g.corsair, hero.nodes.Hips, camera)
+  if (!g.field) sightline(g.spear || g.corsair || g.glass, hero.nodes.Hips, camera)
   if (!held) fx.update(g, sim)
   pipe.advance(dt)
   if (draw) {
@@ -595,6 +613,7 @@ window.addEventListener('pagehide', (event) => {
   world.dispose?.()
   fx.dispose()
   hero.undertow.dispose()
+  hero.glass.dispose()
   hero.spear.dispose()
   hero.hammer.dispose()
   pipe.utSea.value.dispose()

@@ -6,7 +6,7 @@ import { fitSteel } from './steel.js'
 import { support } from './support.js'
 
 export function makeUndertow(asset, buffer, ctrl, nodes, twin, skin) {
-  const { select, rotation, scalar, bones } = readActions(buffer)
+  const { apply, scalar, rotation } = bakedPose(buffer, nodes, skin)
   const blade = asset.scene.getObjectByName('Siren')
   const gun = asset.scene.getObjectByName('Matchlock')
   const anchor = asset.scene.getObjectByName('Leviathan')
@@ -19,33 +19,11 @@ export function makeUndertow(asset, buffer, ctrl, nodes, twin, skin) {
     reel = { value: 0 },
     shatter = { value: 0 }
   const releaseSteel = fitSteel(blade, gun, anchor, power, reel, shatter)
-  const joints = bones.map((n) => nodes[n])
-  // The shared Run clip leads. Only the two weapon grips and their sleeves
-  // come from the Blender pass while running. The armoured soles roll at
-  // the ankle. Flexing the toe bones as well lifts the boot off its pivot.
-  const toes = [nodes.LeftToeBase, nodes.RightToeBase]
-  const carry = joints.map((b) => /Arm|Hand|Guard/.test(b.name))
-  const last = joints.map((b) => b.quaternion.clone()),
-    from = last.map((q) => q.clone())
-  const feet = support(nodes, skin, scalar)
-  const lower = joints.map((b) => /Leg|Foot|Hips/.test(b.name))
-  const saved = new T.Vector3(),
-    hip = saved.clone(),
-    point = saved.clone()
-  const grip = saved.clone(),
-    muzzle = saved.clone(),
-    tip = saved.clone(),
-    crown = saved.clone(),
-    heart = saved.clone()
-  const soles = []
-  const verts = skin.geometry.attributes.position
-  for (let i = 0; i < verts.count; i++) if (verts.getY(i) < 0.014) soles.push(i)
-  let was,
-    running = false,
-    strideChange = false,
-    active = false,
-    blend = 0,
-    fade = 0.09
+  const grip = new T.Vector3(),
+    muzzle = new T.Vector3(),
+    tip = new T.Vector3(),
+    crown = new T.Vector3(),
+    heart = new T.Vector3()
   return {
     blade,
     gun,
@@ -60,70 +38,9 @@ export function makeUndertow(asset, buffer, ctrl, nodes, twin, skin) {
       const on = g.corsair && !g.field?.down && !g.field?.lift
       blade.visible = gun.visible = on
       anchor.visible = false
-      if (!on) {
-        active = running = false
-        feet.reset()
-        blend = 0
-        return
-      }
+      apply(g, dt, run, on)
+      if (!on) return
       right.visible = left.visible = true
-      // Start settling as input is released. A reversal crosses zero
-      // velocity for an instant, but it is still the same running pose.
-      const braking = g.moveDir == null
-      const stride =
-        !a &&
-        (g.gait.speed > (braking ? 3.65 : running ? 0.42 : 0.85) ||
-          (running && g.moveDir != null && g.gait.idle < 0.08))
-      if (stride) select('run', (g.gait.phase * corsairStride.frames) / 60)
-      else select(a?.id ?? 'idle', a?.t ?? g.time % 2.6)
-      if (active && (a !== was || stride !== running)) {
-        for (let i = 0; i < last.length; i++) from[i].copy(last[i])
-        hip.copy(saved)
-        strideChange = stride || running
-        blend = fade = a
-          ? running
-            ? 0.109
-            : was
-              ? 0.085
-              : 0.047
-          : running
-            ? 0.21
-            : stride
-              ? 0.157
-              : 0.115
-      }
-      was = a
-      running = stride
-      active = true
-      blend = Math.max(0, blend - dt)
-      const w = ease(0, fade, blend)
-      const legWeight = strideChange ? w : ease(0, fade * 0.76, blend - fade * 0.24)
-      if (stride) {
-        run(g.gait.phase, 1)
-        for (const toe of toes) toe.quaternion.copy(toe.base)
-      } else nodes.Hips.position.set(scalar(0), scalar(1), scalar(2)).multiplyScalar(100)
-      for (let i = 0; i < joints.length; i++) {
-        if (!stride || carry[i]) rotation(joints[i].quaternion, i + 1)
-        if (w) joints[i].quaternion.slerp(from[i], lower[i] ? legWeight : w)
-      }
-      if (w) nodes.Hips.position.lerp(hip, legWeight)
-      // Absorb the last step through the pelvis as the swing foot lands.
-      if (strideChange && !stride && !a && w) nodes.Hips.position.y -= 21 * w * (1 - w)
-      feet.solve(g, dt, legWeight, stride)
-      for (let i = 0; i < joints.length; i++) last[i].copy(joints[i].quaternion)
-      if (nodes.Hips.position.y < 139) {
-        nodes.RightFoot.updateWorldMatrix(true, true)
-        nodes.LeftFoot.updateWorldMatrix(true, true)
-        let low = 0
-        for (const i of soles)
-          low = Math.min(
-            low,
-            skin.getVertexPosition(i, point).applyMatrix4(skin.matrixWorld).y -
-              skin.matrixWorld.elements[13],
-          )
-        nodes.Hips.position.y -= low * 100
-      }
-      saved.copy(nodes.Hips.position)
       const f = (a?.t ?? 0) * 60
       reel.value = !g.bare && a?.id === 'r' ? f : 0
       power.value = g.bare
@@ -142,7 +59,7 @@ export function makeUndertow(asset, buffer, ctrl, nodes, twin, skin) {
       }
     },
     update() {
-      if (!active) return
+      if (!blade.visible) return
       grip.setFromMatrixPosition(blade.matrixWorld)
       tip.set(0.173, 1.34, 0).applyMatrix4(blade.matrixWorld)
       muzzle.set(0.39, 0.111, 0).applyMatrix4(gun.matrixWorld)
@@ -159,4 +76,99 @@ export function makeUndertow(asset, buffer, ctrl, nodes, twin, skin) {
       releaseSteel()
     },
   }
+}
+
+// Both fitted sword grips are baked against Liora's two rigid shoulder
+// shells and the same boot pivots. Keep a separate blend history per kit.
+export function bakedPose(buffer, nodes, skin) {
+  const { select, rotation, scalar, bones } = readActions(buffer)
+  const joints = bones.map((n) => nodes[n])
+  // The shared Run clip leads. Only the two weapon grips and their sleeves
+  // come from the Blender pass while running. The armoured soles roll at
+  // the ankle. Flexing the toe bones as well lifts the boot off its pivot.
+  const toes = [nodes.LeftToeBase, nodes.RightToeBase]
+  const carry = joints.map((b) => /Arm|Hand|Guard/.test(b.name))
+  const last = joints.map((b) => b.quaternion.clone()),
+    from = last.map((q) => q.clone())
+  const feet = support(nodes, skin, scalar)
+  const lower = joints.map((b) => /Leg|Foot|Hips/.test(b.name))
+  const saved = new T.Vector3(),
+    hip = new T.Vector3(),
+    point = new T.Vector3()
+  const soles = []
+  const verts = skin.geometry.attributes.position
+  for (let i = 0; i < verts.count; i++) if (verts.getY(i) < 0.014) soles.push(i)
+  let was,
+    running = false,
+    strideChange = false,
+    active = false,
+    blend = 0,
+    fade = 0.09
+  function apply(g, dt, run, on) {
+    const a = g.action
+    if (!on) {
+      active = running = false
+      feet.reset()
+      blend = 0
+      return
+    }
+    // Start settling as input is released. A reversal crosses zero
+    // velocity for an instant, but it is still the same running pose.
+    const braking = g.moveDir == null
+    const stride =
+      !a &&
+      (g.gait.speed > (braking ? 3.65 : running ? 0.42 : 0.85) ||
+        (running && g.moveDir != null && g.gait.idle < 0.08))
+    if (stride) select('run', (g.gait.phase * corsairStride.frames) / 60)
+    else select(a?.id ?? 'idle', a?.t ?? g.time % 2.6)
+    if (active && (a !== was || stride !== running)) {
+      for (let i = 0; i < last.length; i++) from[i].copy(last[i])
+      hip.copy(saved)
+      strideChange = stride || running
+      blend = fade = a
+        ? running
+          ? 0.109
+          : was
+            ? 0.085
+            : 0.047
+        : running
+          ? 0.21
+          : stride
+            ? 0.157
+            : 0.115
+    }
+    was = a
+    running = stride
+    active = true
+    blend = Math.max(0, blend - dt)
+    const w = ease(0, fade, blend)
+    const legWeight = strideChange ? w : ease(0, fade * 0.76, blend - fade * 0.24)
+    if (stride) {
+      run(g.gait.phase, 1)
+      for (const toe of toes) toe.quaternion.copy(toe.base)
+    } else nodes.Hips.position.set(scalar(0), scalar(1), scalar(2)).multiplyScalar(100)
+    for (let i = 0; i < joints.length; i++) {
+      if (!stride || carry[i]) rotation(joints[i].quaternion, i + 1)
+      if (w) joints[i].quaternion.slerp(from[i], lower[i] ? legWeight : w)
+    }
+    if (w) nodes.Hips.position.lerp(hip, legWeight)
+    // Absorb the last step through the pelvis as the swing foot lands.
+    if (strideChange && !stride && !a && w) nodes.Hips.position.y -= 21 * w * (1 - w)
+    feet.solve(g, dt, legWeight, stride)
+    for (let i = 0; i < joints.length; i++) last[i].copy(joints[i].quaternion)
+    if (nodes.Hips.position.y < 139) {
+      nodes.RightFoot.updateWorldMatrix(true, true)
+      nodes.LeftFoot.updateWorldMatrix(true, true)
+      let low = 0
+      for (const i of soles)
+        low = Math.min(
+          low,
+          skin.getVertexPosition(i, point).applyMatrix4(skin.matrixWorld).y -
+            skin.matrixWorld.elements[13],
+        )
+      nodes.Hips.position.y -= low * 100
+    }
+    saved.copy(nodes.Hips.position)
+  }
+  return {apply, scalar, rotation}
 }

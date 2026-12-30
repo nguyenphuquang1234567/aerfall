@@ -1,3 +1,5 @@
+import { entries as glassEntries } from './zephyr/moves.js'
+import './zephyr/hud.css'
 import { undertowEntries } from './undertow/moves.js'
 import './undertow/hud.css'
 import { spearEntries } from './skymeasure/moves.js'
@@ -72,6 +74,7 @@ const yozoraEntries = [
   ['r', 'Night of Nine Tails', 'Summon the nine-tailed guardian for three strikes and a diving finish.'],
 ]
 const styles = {
+  zephyr: ['Thiên Kính', 'aster', 'zk', glassEntries],
   undertow: ['Hải Táng', 'hook', 'ut', undertowEntries],
   skymeasure: ['Thiên Xích', 'spear', 'tx', spearEntries],
   fulmen: ['Fulmen', 'hammer', 'fu', fulmenEntries],
@@ -154,6 +157,7 @@ export function makeHUD() {
   function style(g) {
     if (kit === g.kit) return
     kit = g.kit
+    $('#hud').classList.toggle('zephyr', g.glass)
     $('#hud').classList.toggle('undertow', g.corsair)
     $('#hud').classList.toggle('skymeasure', g.spear)
     $('#hud').classList.toggle('fulmen', g.hammer)
@@ -314,13 +318,18 @@ export function makeHUD() {
       const ringing = g.chimes > 0 && g.time - g.rangAt < 0.61
       const counter = g.spear && bell?.id === 'f' && bell.t >= 17 / 60 &&
         (bell.t <= 55 / 60 || (bell.parried && bell.t < 1.5))
+      const bind = g.glass && bell?.id === 'f' && bell.t >= .1 && (bell.t <= .4 || (bell.parried && bell.t < 1.18))
       fold.hidden =
-        !counter &&
+        !bind && !counter &&
         !mark &&
         !(g.bow && g.pin) &&
         !(g.hammer && bell?.id !== 'r' && (g.chimes || g.post || flashing || bell?.caught))
       $('.skill.q').classList.toggle('returning', g.hammer && !!g.post)
-      if (counter) {
+      if (bind) {
+        label.textContent = bell.parried ? 'Q ready  ·  ×2' : 'Parry'
+        fold.classList.toggle('open', !!bell.parried)
+        life.style.transform = 'scaleX(' + (bell.parried ? 1 : clamp((24 - bell.t * 60) / 18)) + ')'
+      } else if (counter) {
         const text = bell.parried ? 'Q ready  ·  +50%' : 'Parry'
         if (label.textContent !== text) label.textContent = text
         fold.classList.toggle('open', !!bell.parried)
@@ -391,7 +400,7 @@ export function makeHUD() {
         'cinematic',
         t > 0.02 &&
           t <
-            (g.corsair ? 3.81 : g.spear ? 4.91 : g.hammer
+            (g.glass ? 4.6 : g.corsair ? 3.81 : g.spear ? 4.91 : g.hammer
                 ? 4.82
                 : g.bow
                   ? 4.49
@@ -492,6 +501,7 @@ export function makeHUD() {
       }
       for (let [key, el, time] of skills) {
         const recast =
+          (g.glass && key === 'e' && a?.id === 'e' && !a.called && a.t >= 58/60 && a.t < 80/60) ||
           g.lunar && ((key==='r' && !!l.rush) || (key==='dash' && l.rush?.step > g.time && !g.cd.dash && !l.flight) || (key === 'q' && l.disc && !l.disc.back) || (key === 'f' && l.flight > 0))
         el.classList.toggle('recast', !!recast)
         el.classList.toggle('empty', g.lunar && key === 'r' && (l.rush ? !l.rush.cuts : l.energy < 100))

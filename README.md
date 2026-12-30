@@ -1,5 +1,13 @@
 # Aerfall
 
+## Thiên Kính · the mirror sword
+
+[Play offline](Aerfall-Thien-Kinh.html) · [Play without effects](Aerfall-Thien-Kinh-NoFX.html) · [Full combo](Aerfall-Thien-Kinh.mp4) · [The Inverted Sea](Aerfall-Thien-Kinh-R.mp4) · [Motion study](Aerfall-Thien-Kinh-NoFX.mp4) · [Blender source](work/zephyr/Thien-Kinh.blend) · [Timing and tests](qa/zephyr/README.md)
+
+Hold **J** or left click for three attacks. Steer **Q** to lunge between two mirrors. **E** launches Liora above the target. Tap **E** again at the apex to bring the three blades down early. **F** parries one incoming strike during the draw, restores Q and doubles the return hit. **R** opens six swords above a pair of glass wings, then folds them into one falling edge.
+
+Select **Thiên Kính** in the armory or open the shortcut. The full combo shows 21 hits and starts the ultimate at 7.37 s. [Training](http://127.0.0.1:5367/?style=zephyr) · [Boss Rift](http://127.0.0.1:5367/?style=zephyr&mode=rift) · [Expeditions](http://127.0.0.1:5367/?style=zephyr&mode=expeditions)
+
 ## Hải Táng · cutlass and grappling pistol
 
 [Play offline](Aerfall-Hai-Tang.html) · [Play without attack effects](Aerfall-Hai-Tang-NoFX.html) · [Combo with sound](Aerfall-Hai-Tang.mp4) · [Movement study](Aerfall-Hai-Tang-NoFX.mp4) · [Blender source](work/undertow/Hai-Tang.blend) · [Timing and tests](qa/undertow/README.md)
@@ -76,13 +84,13 @@ Play as Veyra and bring down five bell towers to restore daylight. Fly with F, c
 
 [Challenge Veyra](http://127.0.0.1:5177/?mode=veyra) · [Sever the Seam · 60 fps](Veyra-Seam-Ink.mp4) · [Earlier trio](Veyra-Dark-Magic.mp4) · [Duel with sound](Aerfall-Veyra.mp4) · [Three-angle animation review](Veyra-Motion.mp4) · [Attacks, models and checks](qa/veyra/notes.md)
 
-Veyra hid the moon behind a black mirror. Fight her across three phases, slip between flights of bats and shelter in the shadows of the mirrors. The encounter uses all thirteen active weapon styles.
+Veyra hid the moon behind a black mirror. Fight her across three phases, slip between flights of bats and shelter in the shadows of the mirrors. The encounter uses all fourteen active weapon styles.
 
 ## Boss Rift · Hard
 
 [Challenge Ilyra](http://127.0.0.1:5177/?mode=rift&difficulty=hard) · [Mirelle](http://127.0.0.1:5177/?mode=clockrose&difficulty=hard) · [Sayo](http://127.0.0.1:5177/?mode=sayo&difficulty=hard) · [Nemi](http://127.0.0.1:5177/?mode=nemi&difficulty=hard) · [Veyra](http://127.0.0.1:5177/?mode=veyra&difficulty=hard) · [Midnight Orrery · practice](Aerfall-Veyra-Midnight-Orrery.html) · [Watch with sound](Aerfall-Veyra-Midnight-Orrery.mp4) · [Dark Flame](Aerfall-Veyra-Dark-Flame.mp4) · [Earlier Veyra Hard highlights](Veyra-Hard.mp4) · [Watch the first four encounters](qa/hard/Boss-Rift-Hard.mp4) · [Attack guide](qa/hard/notes.md)
 
-Choose **Hard** on the Ilyra, Mirelle, Sayo, Nemi, Veyra or Athanasia title card for 50% more boss health and 30% more incoming damage. Each boss gains a new attack and casts an extra ultimate at 51% health. All thirteen active styles remain available. Pick **Normal** to play the original encounter.
+Choose **Hard** on the Ilyra, Mirelle, Sayo, Nemi, Veyra or Athanasia title card for 50% more boss health and 30% more incoming damage. Each boss gains a new attack and casts an extra ultimate at 51% health. All fourteen active styles remain available. Pick **Normal** to play the original encounter.
 
 Veyra’s **Witchfire Volley** sends twelve purple flames down in four bursts. When the camera returns, sidestep into the gap between the red marks. [Practice the attack](Aerfall-Veyra-Witchfire-Volley.html) · [Watch the cast](Aerfall-Veyra-Witchfire-Volley-Clean.mp4) · [Gameplay with sound](Aerfall-Veyra-Witchfire-Volley.mp4).
 
@@ -211,7 +219,7 @@ Liora trains against an immortal clockwork fox. The combo counter shows the dama
 | Input | Action |
 |---|---|
 | Top-right style button | Open the weapon picker while idle |
-| V | Cycle Viridia → Aporia → Cindermaw → Vesper → Tideglass → Nightbloom → Skyweaver → Kasane → Xích Nguyệt → Thiên Xích → Fulmen → Hải Táng → Vela → Viridia |
+| V | Cycle Viridia → Aporia → Cindermaw → Vesper → Tideglass → Nightbloom → Skyweaver → Kasane → Xích Nguyệt → Thiên Xích → Fulmen → Thiên Kính → Hải Táng → Vela → Viridia |
 | WASD + mouse | Move and steer the camera |
 | Left click or J | Hold for the active weapon’s combo |
 | Mouse, wheel | Look around and zoom. Right drag releases tracking. |
@@ -235,10 +243,11 @@ Liora trains against an immortal clockwork fox. The combo counter shows the dama
 | Xích Nguyệt | Crescent Pursuit | Orbit Breaker | Gravity Waltz | Blood Moon Rush |
 | Thiên Xích | Cloud Vault | Three Roads | Wayward Needle | Burglary of Heaven |
 | Fulmen | Cast & Call | Skyhook | Cross Peal | When Heaven Rings |
+| Thiên Kính | Twin Reflections | Skylark | Still Water | The Inverted Sea |
 | Hải Táng | Boarding Hook | Flying Dutchman | Crossfire | Dead Reckoning |
 | Vela | Sounding | Crosswind | Keelhaul | The Sea Above |
 
-Viridia is selected by default. To start training with a different style, append `?style=aporia`, `?style=cindermaw`, `?style=vesper`, `?style=tideglass`, `?style=nightbloom`, `?style=skyweaver`, `?style=kasane`, `?style=lunarch`, `?style=skymeasure`, `?style=fulmen`, `?style=undertow` or `?style=vela` to the game URL. Press V during an action to switch at the end of recovery. Press again before the action ends to cancel the swap. Skill cooldowns run separately. Dash is shared. Reset keeps the current style. Open the pause menu for the active moves.
+Viridia is selected by default. To start training with a different style, append `?style=aporia`, `?style=cindermaw`, `?style=vesper`, `?style=tideglass`, `?style=nightbloom`, `?style=skyweaver`, `?style=kasane`, `?style=lunarch`, `?style=skymeasure`, `?style=fulmen`, `?style=zephyr`, `?style=undertow` or `?style=vela` to the game URL. Press V during an action to switch at the end of recovery. Press again before the action ends to cancel the swap. Skill cooldowns run separately. Dash is shared. Reset keeps the current style. Open the pause menu for the active moves.
 
 On touch screens, move with the left thumbstick, drag the scene to turn and tap the combat icons. The larger blue icon attacks. Landscape gives the widest view of the wings.
 

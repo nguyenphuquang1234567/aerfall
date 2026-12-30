@@ -1,3 +1,4 @@
+import { expose, glassSky, glassPrint, prism } from './zephyr/sky.js'
 import { squall, engraving, zoomBlur, exposure, reflectedLight } from './undertow/dusk.js'
 import { rushLevel, moonfallTime } from './lunarch/rush.js'
 import { daybreak } from './skymeasure/daybreak.js'
@@ -91,11 +92,14 @@ export function pipeline(renderer, scene, effects, camera, effectSamples = 0) {
   const tx = { value: new T.Vector4() }, txPoint = { value: new V() }
   const lunation = { value: new T.Vector3() }
   const moonPhase = { value: new T.Vector2() }
+  const zkStage = {value: new T.Vector4(0,0,0,0)}, zkLens = {value: new T.Vector4(0,0,0,0)}
+  const zkOrigin = {value:new V()}, zkEye = {value:camera.position}
   const copy = screen(
     `uniform bool icePaint; uniform vec4 deck,split,passage; uniform float verdict; uniform vec3 overdrive; uniform float dawnEye,dawn,aria,night,eclipse,ocean,dusk,jungle,furnace,festival,time;uniform sampler2D depthMap; uniform vec2 size;
  ${skyGLSL}
  ${daybreak}
  ${squall}
+ ${glassSky}
  ${lunarSky}
  ${seaGLSL}
  ${skybellGLSL}
@@ -240,11 +244,11 @@ export function pipeline(renderer, scene, effects, camera, effectSamples = 0) {
     col=mix(col,col*vec3(.11,.48,.63)+abyss*.83,ocean*farAway);
     col*=mix(vec3(1.),mix(vec3(2.91,2.02,1.38),vec3(.68,1.,1.),portrait),ocean);
   }
-  col=utSky(col,z,ink);
+  col=underGlass(utSky(col,z,ink),z,ink);
   col=txHeaven(lunarGrade(col,z),z);
   gl_FragColor=vec4(skybell(invertSea(witnessSky(col,z,ink),z,ink),z,ink),1.);}`,
     {
-      ...sky.uniforms,
+      ...sky.uniforms, zkStage, zkOrigin, zkEye,
       tx, txPoint, utStorm, utLens, utSea, utWorld, utFoot,
       moonPhase,
       lunation,
@@ -298,7 +302,7 @@ export function pipeline(renderer, scene, effects, camera, effectSamples = 0) {
   const bx = blur(a.texture, 6, 0),
     by = blur(b.texture, 0, 6)
   const grade = screen(
-    `uniform bool icePaint; uniform vec4 utStorm,utLens; uniform sampler2D utNoiseMap; uniform float winterLight; uniform sampler2D paintMask; uniform vec3 lunation;uniform sampler2D soft;uniform vec3 royal,bowPrint; uniform vec4 woodcut;uniform float flash,wave,bloom,thermal,verdict;uniform vec4 pulse,split;uniform vec2 center,size;
+    `uniform bool icePaint; uniform vec4 zkStage,zkLens,utStorm,utLens; uniform sampler2D utNoiseMap; uniform float winterLight; uniform sampler2D paintMask; uniform vec3 lunation;uniform sampler2D soft;uniform vec3 royal,bowPrint; uniform vec4 woodcut;uniform float flash,wave,bloom,thermal,verdict;uniform vec4 pulse,split;uniform vec2 center,size;
  void main(){
   vec2 diff=v-center;
   float d=length(diff*vec2(size.x/size.y,1.));
@@ -336,6 +340,7 @@ export function pipeline(renderer, scene, effects, camera, effectSamples = 0) {
   vec3 source=texture2D(base,p).rgb;
   vec3 col=source;
   ${zoomBlur}
+  ${prism}
   if(w>.001){col.r=texture2D(base,p-diff*w*.027).r;col.b=texture2D(base,p+diff*w*.023).b;}
   col=safeColor(col)+safeColor(texture2D(soft,p).rgb)*.34*bloom;
   col*=exposure*(1.035-.43*dot(v-.5,v-.5));
@@ -412,6 +417,7 @@ export function pipeline(renderer, scene, effects, camera, effectSamples = 0) {
     col=mix(col,ice,winterLight);
   }
   ${engraving}
+  ${glassPrint}
   col=max(vec3(0.),col);
   vec3 over=max(vec3(0.),col-.77);
   col=min(col,vec3(.77))+.23*(1.-exp(-over*4.34));
@@ -423,7 +429,7 @@ export function pipeline(renderer, scene, effects, camera, effectSamples = 0) {
       base: { value: combined.texture },
       soft: { value: c.texture },
       icePaint,
-      winterLight, utStorm, utLens, utNoiseMap: sky.atlas,
+      zkStage,zkLens, winterLight, utStorm, utLens, utNoiseMap: sky.atlas,
       paintMask: { value: opaque.texture },
       lunation,
       size,
@@ -539,11 +545,13 @@ export function pipeline(renderer, scene, effects, camera, effectSamples = 0) {
       renderer.info.reset()
       const t = g.action?.id === 'r' ? g.action.t : 0
       night.value = smooth(0.12, 0.85, t) * (1 - smooth(g.sword ? 2.97 : 2.45, g.sword ? 4.33 : 3.68, t))
-      if (g.staff || g.twin || g.bow || g.hammer || g.lunar || g.spear || g.corsair) night.value = 0
+      if (g.staff || g.twin || g.bow || g.hammer || g.lunar || g.glass || g.spear || g.corsair) night.value = 0
       const corsair = g.corsair && !g.bare && g.action
       exposure(corsair, utLens.value, utStorm.value, reduced, touch, age, incoming, camera, view, g, pipe.undertowHeight)
       reflectedLight(corsair, utFoot.value, reduced)
-      if (utFoot.value.x > 0 || utStorm.value.x > 0)
+      expose(g,camera,pipe.glass,zkStage.value,zkLens.value,view,reduced,age,incoming)
+      if (zkStage.value.w) zkOrigin.value.set(Math.sin(g.action.dir),0,Math.cos(g.action.dir))
+      if (zkStage.value.y || utFoot.value.x > 0 || utStorm.value.x > 0)
         utWorld.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse)
       const spearFrame = g.spear && !g.bare ? t*60 : 0
       tx.value.x = spearFrame
@@ -737,14 +745,14 @@ export function pipeline(renderer, scene, effects, camera, effectSamples = 0) {
         (fulmenHit && !incoming ? 0 : 1 - smooth(0, 0.085, age)) *
         (reduced || cast?.funeral || cast?.moth
           ? 0.026
-          : (g.staff || g.hammer || (g.bow && t) || g.lunar || g.spear || g.corsair) && !incoming
+          : (g.staff || g.hammer || (g.bow && t) || g.lunar || g.glass || g.spear || g.corsair) && !incoming
             ? 0.055
             : cast
               ? 0.1
               : 0.2)
       wave.value = ripple && age < 0.52 && strength > 0.4 && !reduced ? Math.sqrt(age / 0.52) : 0
       heroView.value
-        .set(g.x, corsair && pipe.undertowHeight != null ? pipe.undertowHeight : 0.94 + g.loft + (g.field?.elevation || 0), g.z)
+        .set(g.x, g.glass && pipe.glass ? pipe.glass.face.y-.66 : corsair && pipe.undertowHeight != null ? pipe.undertowHeight : 0.94 + g.loft + (g.field?.elevation || 0), g.z)
         .applyMatrix4(camera.matrixWorldInverse)
       if (incoming) view.set(g.x, 1 + (g.field?.elevation || 0), g.z).project(camera)
       else view.set(0, 1, 0).project(camera)
@@ -753,7 +761,10 @@ export function pipeline(renderer, scene, effects, camera, effectSamples = 0) {
       pipe.beforeOpaque?.(renderer, camera)
       renderer.setRenderTarget(opaque)
       renderer.clear()
+      const layerMask = camera.layers.mask
+      if (zkStage.value.w) camera.layers.set(3)
       renderer.render(scene, camera)
+      camera.layers.mask = layerMask
       renderer.setRenderTarget(combined)
       copy.render(renderer)
       renderer.clearDepth()

@@ -21,8 +21,16 @@ from mathutils import Vector as V
 sys.path.insert(0, str(Path(__file__).parent))
 sys.path.append(str(Path(__file__).parent.parent / "skymeasure"))
 from arms import forward, basis as bind_axes, smooth_step
-from forge import build
-from score import pieces
+mirror_kit = sys.argv[-1] == "zephyr"
+if mirror_kit:
+    sys.path.insert(0, str(Path(__file__).parent.parent / "zephyr"))
+    from forge_glass import build
+    from glass_score import pieces
+    style, label = "zephyr", "Thiên Kính"
+else:
+    from forge import build
+    from score import pieces
+    style, label = "undertow", "Undertow"
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -34,7 +42,7 @@ bpy.ops.import_scene.gltf(
 )
 rig = next(o for o in bpy.data.objects if o.type == "ARMATURE")
 rig.animation_data_clear()
-rig.name = "Liora • Hải Táng"
+rig.name = "Liora • " + (label if mirror_kit else "Hải Táng")
 rig.show_in_front = False
 for a in list(bpy.data.actions):
     bpy.data.actions.remove(a)
@@ -142,7 +150,7 @@ for side in sides:
     src = side + "Arm"
     parent[n], offset[n], rest[n] = parent[src], offset[src], rest[src]
 parts = build()
-for name in ("Siren", "Matchlock", "Leviathan"):
+for name in (("Aster",) if mirror_kit else ("Siren", "Matchlock", "Leviathan")):
     obj = bpy.data.objects[name]
     bpy.context.view_layer.objects.active = rig
     bpy.ops.object.mode_set(mode="EDIT")
@@ -209,7 +217,7 @@ def footprint(name, f, values, j):
     x, z, lift, pitch, yaw, free = values[("right", "left")[j]]
     # During the ride the contact space is the top cap of the near fluke.
     floor = 0
-    if name == "r" and 76 <= f <= 139:
+    if not mirror_kit and name == "r" and 76 <= f <= 139:
         floor = 5.964 + 5.6 * (1 - ease(40, 83, f)) + 0.17 * ease(127, 136, f)
     flat = rot(Y, yaw)
     pose = flat @ rot(X, pitch)
@@ -220,7 +228,7 @@ def footprint(name, f, values, j):
     return ankle, pose, level, free
 
 
-routes = json.loads(subprocess.check_output(["node", "work/undertow/routes.mjs"]))
+routes = json.loads(subprocess.check_output(["node", f"work/{style}/routes.mjs"]))
 guard_pose = [None, None]
 
 
@@ -513,6 +521,11 @@ def clip(name, end, channels, shots, cuts):
                 (0, 0.76, 0.11),
             ]
         )
+        if mirror_kit:
+            samples = [(0, 0, .081)] if j else [
+                (0, 0, .073), (0, -.153, .032), (-.14, .15, .066), (.14, .15, .066),
+                (-.207, .259, .096), (.207, .259, .096), (0, .45, .11), (0, .79, .1)
+            ]
         landmarks = weapon @ np.array([p[:2] + (0,) for p in samples]).T
         radii = np.array([0.058, 0.053, 0.052] + [p[2] for p in samples])
         lengths = [np.linalg.norm(d) for d in bind]
@@ -541,6 +554,8 @@ def clip(name, end, channels, shots, cuts):
                 (0, -0.123),
             ]
         )
+        if mirror_kit:
+            ground = [(0,0)] if j else [(0,1.346),(-.32,.25),(.32,.25),(-.24,.45),(.24,.45),(0,-.2)]
         bottom = weapon @ np.array([(x, y, 0) for x, y in ground]).T
         weights = np.zeros(count)
         for f, (v, root, hip, chest, D, loc, put, g) in enumerate(states):
@@ -770,6 +785,8 @@ def clip(name, end, channels, shots, cuts):
                     squeeze = 0.67 + 0.18 * trigger
                 elif not j and k in (2, 3):
                     squeeze = 0.956 + 0.054 * pressure
+                if mirror_kit and j:
+                    squeeze = values.get("grasp", [.22])[0] * (.68 + .11 * k)
                 for i in range(3):
                     n = side + "Hand" + digit + str(i + 1)
                     phi = radians([17.3, 39.94, 98][i] if k == 4 else 0)
@@ -781,7 +798,7 @@ def clip(name, end, channels, shots, cuts):
         size = 0.00001
         posA = V((0, 0, 0))
         orient = Q()
-        if name == "r":
+        if not mirror_kit and name == "r":
             size = max(size, ease(40, 76, f) * (1 - ease(204, 221, f)))
             height = 4.18 + 5.6 * (1 - ease(40, 83, f)) + 0.17 * ease(127, 136, f)
             height -= 4.98 * ease(141, 164, f) ** 1.65
@@ -796,7 +813,7 @@ def clip(name, end, channels, shots, cuts):
             posA = V((0, height, routes[name][f][1]))
         return hip, D, loc, posA, orient, size
 
-    action = bpy.data.actions.new("Undertow | " + name)
+    action = bpy.data.actions.new(label + " | " + name)
     action.use_fake_user = True
     slot = action.slots.new(id_type="OBJECT", name=rig.name)
     bag = action_ensure_channelbag_for_slot(action, slot)
@@ -818,6 +835,10 @@ def clip(name, end, channels, shots, cuts):
             p = parent[n]
             q = D[p].inverted() @ D[n] if p else D[n]
             keyed(n, "rotation_quaternion", rest[n].inverted() @ q)
+        if mirror_kit:
+            keyed("Aster", "location", loc["Siren"] * 100)
+            keyed("Aster", "rotation_quaternion", loc["RightPose"].copy())
+            continue
         for n, k in (("Siren", "RightPose"), ("Matchlock", "LeftPose")):
             keyed(n, "location", loc[n] * 100)
             keyed(n, "rotation_quaternion", loc[k].copy())
@@ -848,7 +869,7 @@ def clip(name, end, channels, shots, cuts):
 
     for f in range(end + 1):
         scene.frame_set(f)
-        tip = bones["Leviathan"]
+        tip = bones["Aster" if mirror_kit else "Leviathan"]
         root = conv.inverted() @ bones["Hips"].head * 0.01
         frames.extend(
             struct.pack(
@@ -877,7 +898,7 @@ for name, (end, channels, shots, cuts) in pieces.items():
     data.extend(frames)
 header = json.dumps({"bones": names, "clips": clips, "plates": plates}).encode()
 header += b" " * (-len(header) % 4)
-Path("public/assets/undertow.bin").write_bytes(
+Path(f"public/assets/{style}.bin").write_bytes(
     struct.pack("<I", len(header)) + header + data
 )
 # Keep object-level preview motion separate from local bone samples.
@@ -885,7 +906,7 @@ Path("public/assets/undertow.bin").write_bytes(
 
 rig.rotation_mode = "XYZ"
 for name, (end, *_) in pieces.items():
-    action = bpy.data.actions["Undertow | " + name]
+    action = bpy.data.actions[label + " | " + name]
     bag = action_ensure_channelbag_for_slot(action, action.slots[0])
     track = routes.get(name, [(0, 0, 0)] * (end + 1))
     assert len(track) == end + 1
@@ -903,8 +924,12 @@ for name, (end, *_) in pieces.items():
     action.update_tag()
 scene.frame_start = 0
 
-scene.frame_end = 256
-for f, label in [
+scene.frame_end = pieces["r"][0]
+for f, marker in ([
+    (16, "Draw"), (40, "Submerge"), (86, "Lift"),
+    (114, "Open sky"), (164, "Converge"), (202, "Suspension"),
+    (208, "Cut"), (244, "Refraction"), (299, "Rest")
+] if mirror_kit else [
     (24, "Pierce"),
     (41, "Cast off"),
     (83, "Foot on fluke"),
@@ -913,8 +938,8 @@ for f, label in [
     (164, "Strike bottom"),
     (179, "Land"),
     (204, "Powder flash"),
-]:
-    scene.timeline_markers.new(label, frame=f)
+]):
+    scene.timeline_markers.new(marker, frame=f)
 scene.frame_set(110)
 for area in bpy.context.screen.areas:
     if area.type == "VIEW_3D":
@@ -922,11 +947,11 @@ for area in bpy.context.screen.areas:
         s.overlay.show_overlays = False
         s.shading.type = "MATERIAL"
         s.region_3d.view_distance = 10.5
-        s.region_3d.view_location = (0, 0, 7.25)
+        s.region_3d.view_location = (0, -3.4, 4.15) if mirror_kit else (0, 0, 7.25)
         s.region_3d.view_rotation = rot(Z, -78) @ rot(X, 81)
 bpy.ops.object.select_all(action="DESELECT")
 rig.select_set(True)
 bpy.context.preferences.filepaths.save_version = 0
 bpy.ops.wm.save_as_mainfile(
-    filepath=os.path.abspath("work/undertow/Hai-Tang.blend"), compress=True
+    filepath=os.path.abspath("work/zephyr/Thien-Kinh.blend" if mirror_kit else "work/undertow/Hai-Tang.blend"), compress=True
 )

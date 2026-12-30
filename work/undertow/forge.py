@@ -238,7 +238,7 @@ class Forge:
             )
         self.loft(rings, paint, caps=(paint[0], paint[-1]))
 
-    def finish(self, name):
+    def finish(self, name, recess_radius=None):
         mesh = bpy.data.meshes.new(name)
         mesh.from_pydata([(x, -z, y) for x, y, z in self.verts], [], self.faces)
         mesh.update()
@@ -259,7 +259,7 @@ class Forge:
         bm.to_mesh(mesh)
         bm.free()
         mesh.update()
-        recess(mesh, {"Siren": 0.073, "Matchlock": 0.056, "Leviathan": 0.77}[name])
+        recess(mesh, recess_radius or {"Siren": 0.073, "Matchlock": 0.056, "Leviathan": 0.77}[name])
         mesh.materials.append(self.material)
         obj = bpy.data.objects.new(name, mesh)
         bpy.context.collection.objects.link(obj)

@@ -151,6 +151,7 @@ export class BossRift extends Combat {
       !this.hammer &&
       !this.lunar &&
       !this.corsair &&
+      !this.glass &&
       !this.spear &&
       this.action &&
       this.action.id !== 'r' &&

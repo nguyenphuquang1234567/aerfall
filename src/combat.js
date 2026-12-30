@@ -1,3 +1,4 @@
+import { zephyr, begin as beginGlass, flight as glassFlight, contactRange, callDown, guard as glassGuard } from './zephyr/moves.js'
 import { castLine, haul, slipLine, tideKit, tideLink, tideCatch, tideReach } from './undertow/moves.js'
 import { forgeCut, breakRush } from './lunarch/rush.js'
 import { beginSpear, moveSpear, spearGuard, spearLink, spearMoves } from './skymeasure/moves.js'
@@ -166,6 +167,7 @@ export const kits = [
   'viridia',
   'vela',
   'undertow',
+  'zephyr',
   'fulmen',
   'skymeasure',
   'lunarch',
@@ -181,6 +183,7 @@ const moveSets = [
   viridiaMoves,
   bowMoves,
   tideKit,
+  zephyr,
   fulmenMoves,
   spearMoves,
   lunarMoves,
@@ -209,6 +212,9 @@ export class Combat {
     this.pendingSwap = false
     this.lockWeapon = false
     this.moon = moonState()
+  }
+  get glass() {
+    return this.kit === 'zephyr'
   }
   get corsair() {
     return this.kit === 'undertow'
@@ -250,6 +256,7 @@ export class Combat {
     if (this.lunar) breakRush(this)
   }
   catchWound(power) {
+    if (this.glass) return glassGuard(this, power)
     if (this.corsair) return tideCatch(this, power)
     if (this.spear) return spearGuard(this, power)
     // The closing latch can turn away a single evadable strike.
@@ -369,11 +376,12 @@ export class Combat {
       alignStaff(this.action, this.moves[key])
       return
     }
+    if (this.glass && key === 'e' && callDown(this)) return
     if (this.cd[key] > 0) return
     if (this.corsair && key === 'dash' && slipLine(this)) return
     if (!this.canLink(key)) {
       const a = this.action
-      if (a.id !== 'r' || ((a.twin || a.bow || a.hammer || a.spear || a.corsair) && a.t >= this.moves.r.length - 0.35))
+      if (a.id !== 'r' || ((a.twin || a.bow || a.hammer || a.spear || a.glass || a.corsair) && a.t >= this.moves.r.length - 0.35))
         this.next = { key, expires: this.time + 0.36 }
       return
     }
@@ -391,7 +399,7 @@ export class Combat {
     if (key === 'attack') {
       this.chain = ('abc'.indexOf(id) + 1) % 3
       this.chainUntil = this.time + move.length + 0.42
-    } else if ((this.corsair || this.spear || this.twin || this.bow || this.hammer) && id !== 'r' && this.chainUntil > this.time) {
+    } else if ((this.glass || this.corsair || this.spear || this.twin || this.bow || this.hammer) && id !== 'r' && this.chainUntil > this.time) {
       this.chainUntil = this.time + move.length + 0.42
     } else this.chain = 0
     if (this.viridia && id === 'r' && this.venom.stacks) this.venom.until = this.time + venomLife
@@ -400,6 +408,7 @@ export class Combat {
     if (prior?.hammer && prior.id === 'r') this.emit('end', prior)
     this.action = {
       id,
+      glass: this.glass,
       corsair: this.corsair,
       spear: this.spear,
       hammer: this.hammer,
@@ -430,6 +439,7 @@ export class Combat {
                   Math.max(0, this.distance - (id === 'r' ? 2.68 : this.cinder ? 1.3 : 1.46)),
                 ),
     }
+    if (this.glass) beginGlass(this, this.action)
     if (this.corsair) castLine(this, this.action)
     if (this.spear) beginSpear(this, this.action)
     if (this.hammer) beginHammer(this, this.action, prior)
@@ -481,17 +491,18 @@ export class Combat {
       return dt
     }
     const a = this.action
-    const resolveFirst = this.field?.enemies && (a?.corsair || a?.spear || a?.twin || a?.bow || a?.hammer) && a.id !== 'dash'
+    const resolveFirst = this.field?.enemies && (a?.glass || a?.corsair || a?.spear || a?.twin || a?.bow || a?.hammer) && a.id !== 'dash'
     const startX = this.x,
       startZ = this.z
     if (a) {
       const m = a.hammer ? a.move : this.moves[a.id],
         before = a.t
-      a.t += dt
+      a.t += dt + (a.glass && a.called ? Math.min(1.5*dt, Math.max(0, 80/60-before-dt)) : 0)
       if (m.align && before < m.align[0] && a.t >= m.align[0]) this.emit('cue', ['ap_key', 0.46, 1.12])
       this.vx = this.vz = 0
       if (a.hammer) moveHammer(this, a, m, before, dt)
-      if (a.corsair && a.id !== 'dash') haul(this, a)
+      if (a.glass && a.id !== 'dash') glassFlight(this, a)
+      else if (a.corsair && a.id !== 'dash') haul(this, a)
       else if (a.spear && a.id !== 'dash') moveSpear(this, a)
       else if (a.bow && a.id !== 'dash') moveBow(this, a, m, before, dt)
       else if (a.twin && a.id !== 'dash') moveTwin(this, a, m, before, dt)
@@ -516,6 +527,7 @@ export class Combat {
           this.restore ||
           (a.hammer && a.blocked) ||
           (a.bow && !passHits(this, a)) ||
+          (a.glass && this.distance > contactRange(a, i) + (resolveFirst ? (this.field.target?.boss ? 1.5 : .52) : 0)) ||
           (a.corsair && this.distance > tideReach(a, i) + (resolveFirst ? (this.field.target?.boss ? 1.5 : .52) : 0)) ||
           (!resolveFirst && this.distance > m.reach) ||
           (this.field && !this.field.canHit(this, m))
@@ -526,6 +538,7 @@ export class Combat {
         const big =
             a.id === 'r' &&
             (!(
+              a.glass ||
               a.corsair ||
               a.spear ||
               a.hammer ||
@@ -541,7 +554,7 @@ export class Combat {
             ) ||
               i === m.hit.length - 1),
           rapid =
-            a.corsair || a.spear || a.bow || a.twin || a.hammer
+            a.glass || a.corsair || a.spear || a.bow || a.twin || a.hammer
               ? i < m.hit.length - 1
               : a.staff || a.vesper || a.viridia || a.yozora || a.cinder
                 ? i < (m.rapidUntil ?? 0)
@@ -558,6 +571,7 @@ export class Combat {
           (i === 1 ? (a.captured ?? 0) : 0) +
           Math.round(
             m.power *
+              (a.glass && a.parried && i === 1 ? 2 : 1) *
               (a.spear && a.parried && a.id === 'f' ? 1.5 : 1) *
               (a.hammer ? hammerPower(a, i) : 1) *
               (a.bow ? bowPower(this, a) : 1) *
@@ -575,7 +589,7 @@ export class Combat {
           )
         if (spent) a.spent = spent
         const dealt = this.damage(power, a, i) ?? power
-        if (a.corsair && dealt > 0) a.confirmed |= 1 << i
+        if ((a.glass || a.corsair) && dealt > 0) a.confirmed |= 1 << i
         if (a.hammer && dealt > 0) hammerContact(this, a, i)
         if (a.bow && dealt > 0) contactBow(this, a, i)
         if (a.twin && dealt > 0) contactTwin(this, a, i, closed)
@@ -629,6 +643,7 @@ export class Combat {
                   : a.id === 'a' || a.id === 'b'
                     ? 0.043
                     : 0.063
+        if (a.glass) this.stop = big ? .064 : a.id === 'r' && i === 1 ? .072 : rapid ? .009 : .038
         if (a.corsair) this.stop = m.kinds[i] === 'anchor' ? .065 : big ? .051 : rapid ? .008 : .032
         if (a.spear) this.stop = big ? 0.078 : rapid ? 0.018 : a.id === 'f' ? 0.061 : 0.031
         this.emit('hit', { a, i, power: dealt, rapid, big, spent })
@@ -658,7 +673,7 @@ export class Combat {
       this.z *= s
     }
     const travel = a ? 0 : Math.hypot(this.x - startX, this.z - startZ)
-    const stride = this.bow ? bowStride : this.twin ? twinStride : this.corsair ? corsairStride : undefined
+    const stride = this.bow ? bowStride : this.twin ? twinStride : this.corsair || this.glass ? corsairStride : undefined
     this.gait.advance(travel, dt, moving, this.emit, stride)
     return dt
   }

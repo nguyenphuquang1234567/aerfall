@@ -1,3 +1,4 @@
+import { glassFX } from './zephyr/fx.js'
 import { undertowFX } from './undertow/fx.js'
 import { spearFX } from './skymeasure/fx.js'
 import { lunarFX } from './lunarch/fx.js'
@@ -789,6 +790,7 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
   })
   const hammerFX = fulmenFX(scene, pipe, hero, glow)
   const bowFX = velaFX(scene, pipe, hero, glow)
+  const prisms = glassFX(scene,pipe,hero,glow)
   const tideLine = undertowFX(scene, pipe, hero)
   const poleFX = spearFX(scene, pipe, hero)
   const moonFX = lunarFX(scene, pipe, hero.moon)
@@ -968,6 +970,7 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
     poleFX.update(g)
     hammerFX.update(g, dt)
     bowFX.update(g, dt)
+    prisms.update(g)
     impactAge += dt
     flashLight.intensity = impactScale * 32 * Math.exp(-impactAge * 11)
   }
@@ -978,6 +981,7 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
       bowFX.dispose()
       twinFX.dispose()
       moonFX.dispose()
+      prisms.dispose()
       tideLine.dispose()
       poleFX.dispose()
       staffFX.dispose()
@@ -989,6 +993,7 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
     },
     async warmup(camera, renderer) {
       sfx.forEach((o) => (o.visible = true))
+      prisms.warm()
       tideLine.warm()
       poleFX.warm()
       hammerFX.warm()
@@ -1001,6 +1006,7 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
         instances.forEach((o) => (o.count = 1))
         pipe.primeEffects()
       } finally {
+        prisms.reset()
         tideLine.reset()
         poleFX.reset()
         hammerFX.reset()
@@ -1012,7 +1018,7 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
     },
     hit(data, g) {
       const { a, big, rapid, i } = data
-      if (a.corsair) return
+      if (a.corsair || a.glass) return
       if (a.spear) return poleFX.hit(data)
       if (a.lunar) return moonFX.hit(data, g)
       if (a.hammer || a.twin || a.bow || a.staff) return
@@ -1046,6 +1052,7 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
       twinFX.reset()
       staffFX.reset()
       moonFX.reset()
+      prisms.reset()
       tideLine.reset()
       poleFX.reset()
       old = null
