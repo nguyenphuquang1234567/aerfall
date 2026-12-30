@@ -1,5 +1,4 @@
 import { spearShot } from './skymeasure/camera.js'
-import { lunarShot } from './lunarch/camera.js'
 import { flightHeight } from './lunarch/state.js'
 import { execution } from './sayo/alibi.js'
 import { skyShot } from './fulmen/camera.js'
@@ -187,14 +186,15 @@ export function director(camera) {
       // The blades orbit the lock. Keep the camera on the player's side, including
       // the coast after a roll or dive. A mouse drag still acts immediately.
       if (g.lunar) {
-        const lift = flightHeight(g)
+        const airborne = flightHeight(g)
+        const lift = (g.moon.rush || id === 'moonfall') && !g.moon.flight ? airborne - Math.min(.64,airborne*.61) : airborne
         const riding = g.moon.flight > 0 || id === 'dive'
-        const passing = riding || id === 'e' || id === 'pursuit' || id === 'r' || id === 'dash'
+        const passing = riding || id === 'e' || id === 'pursuit' || id === 'bloodstep' || id === 'moonfall' || id === 'dash'
         if (passing) holdYaw = clock + 0.62
         if (auto && locked) {
           if (clock >= holdYaw && g.distance > 0.45) {
             const goal = Math.atan2(x, z) + (portrait ? 0.16 : Math.min(0.53, 1.65 / g.distance))
-            const limit = (reduced ? 0.26 : 0.53) * dt
+            const limit = (reduced ? 0.26 : 0.53) * dt * (g.moon.rush ? 0.52 : 1)
             yaw += clamp(turn(yaw, goal, 1 - Math.exp(-dt * 2.1)) - yaw, -limit, limit)
           }
           if (id !== 'r') {
@@ -204,7 +204,7 @@ export function director(camera) {
           }
         }
         rideWeight = lerp(rideWeight, riding ? 1 : 0, 1 - Math.exp(-dt * (riding ? 4 : 2.9)))
-        const wide = riding || id === 'e' || id === 'pursuit'
+        const wide = !!g.moon.rush || id === 'moonfall' || riding || id === 'e' || id === 'pursuit'
         lunarWeight = lerp(lunarWeight, wide ? 1 : 0, 1 - Math.exp(-dt * (wide ? 5 : 3)))
         lunarHeight = clamp(
           lerp(lunarHeight, lift, 1 - Math.exp(-dt * (riding ? 8 : 14))),
@@ -366,6 +366,13 @@ export function director(camera) {
         r += k * (portrait ? 1.53 : 0.64)
         fov += 3 * k
       }
+      if (g.lunar && g.moon.release) {
+        const t = g.time - g.moon.release.at
+        const draw = smooth(0, 0.33, t) * (1 - smooth(0.48, 1.18, t)) * (reduced ? 0.43 : 1)
+        r += draw * 2
+        fov += draw * 3
+        target.y += draw * 0.64
+      }
       eye.copy(target)
       eye.x += dx * cos(pitch) * (r + 0.87)
       eye.y += sin(pitch) * (r + 0.87) + (reduced ? 0 : 1.04 * down)
@@ -427,8 +434,6 @@ export function director(camera) {
       if (g.spear) {
         if (spearWeight > 0.001)
           spearShot(g, camera.aspect, anchor, eye, target, reduced, yaw, pitch, spearWeight)
-      } else if (a?.lunar && id === 'r') {
-        fov = lunarShot(g, camera.aspect, path, look, eye, target, fov, reduced)
       } else if (a?.hammer && id !== 'dash') {
         fov = skyShot(g, camera.aspect, path, look, eye, target, fov, reduced)
         if (!reduced && id === 'e') roll = 0.074 * a.side * sin(Math.PI * smooth(0.04, 0.97, t))

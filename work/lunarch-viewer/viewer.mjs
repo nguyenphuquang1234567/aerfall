@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { moonRig } from '../../src/lunarch/rig.js'
 import { moonPose, boardRoll, moonChannels } from '../../src/lunarch/pose.js'
-import { lunarMoves, ground, aerial } from '../../src/lunarch/moves.js'
+import { lunarMoves, ground, aerial, rushChain } from '../../src/lunarch/moves.js'
 import { moonBody } from '../../src/lunarch/limbs.js'
 import { handSocket } from '../../src/kasane/rig.js'
 import { makeFingers } from '../../src/swordHand.js'
@@ -32,7 +32,14 @@ const MOVE_LIST = [
   { group: 'Kỹ năng', id: 'f', label: 'F • Gravity Waltz' },
   { group: 'Kỹ năng', id: 'shot', label: 'F+J • Flight Shot' },
   { group: 'Kỹ năng', id: 'dive', label: 'F2 • Flight Dive' },
-  { group: 'Nộ (R)', id: 'r', label: 'R • The Sky Has Fallen' },
+  { group: 'Nộ (R)', id: 'wake', label: 'R • Blood Moon Rush' },
+  { group: 'Nộ (R)', id: 'fang', label: 'J1 • Fang' },
+  { group: 'Nộ (R)', id: 'rake', label: 'J2 • Rake' },
+  { group: 'Nộ (R)', id: 'reel', label: 'J3 • Reel' },
+  { group: 'Nộ (R)', id: 'sunder', label: 'J4 • Sunder' },
+  { group: 'Nộ (R)', id: 'bloodstep', label: 'Space • Bloodstep' },
+  { group: 'Nộ (R)', id: 'riposte', label: 'Space + J • Riposte' },
+  { group: 'Nộ (R)', id: 'moonfall', label: 'R2 • Moonfall' },
 ]
 
 // ── UI handles ──
@@ -162,7 +169,7 @@ const bones = Object.values(nodes)
 
 const hands = [handSocket(nodes, -1), handSocket(nodes, 1)]
 const moon = moonRig(scene, hands, ctrl)
-const body = moonBody(nodes)
+const body = moonBody(nodes, model.getObjectByProperty('isSkinnedMesh', true))
 const fingers = makeFingers(nodes)
 const origin = new V(),
   follow = new V(),
@@ -223,6 +230,20 @@ function resetGame(id) {
     sim.airChain = aerial.includes(id)
     sim.chain = (sim.airChain ? aerial : ground).indexOf(id)
     sim.press('attack')
+  } else if (id === 'wake' || id === 'moonfall' || id === 'bloodstep' || lunarMoves[id].rush) {
+    // Play the real transitions up to the selected action, then scrub its local time.
+    const begin = (key) => {
+      while (sim.action && sim.action.t < lunarMoves[sim.action.id].cancel) advance(1 / sampleRate)
+      sim.press(key)
+    }
+    begin('r')
+    if (id !== 'wake') {
+      begin('attack')
+      for (let i = 0; i < rushChain.indexOf(id); i++) begin('attack')
+      if (id === 'bloodstep' || id === 'riposte') begin('dash')
+      if (id === 'riposte') begin('attack')
+      if (id === 'moonfall') begin('r')
+    }
   } else sim.press({ shot: 'attack', dive: 'f', pursuit: 'q' }[id] || id)
   if (sim.action?.id !== id) throw Error('Missing move ' + id)
   pose(sim, 0)

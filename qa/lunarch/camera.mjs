@@ -40,7 +40,7 @@ try {
         }
         let last = read()
         g.press(id)
-        for (let i = 0; i < { e: 116, f: 259, r: 789 }[id]; i++) {
+        for (let i = 0; i < { e: 116, f: 259, r: 358 }[id]; i++) {
           if (i === 16 && id === 'e') key('KeyA')
           if (id === 'f') {
             if (i === 26) {
@@ -63,6 +63,12 @@ try {
               g.press('f')
             }
           }
+          if (id === 'r' && i === 4) key('KeyJ')
+          if (id === 'r' && i === 61) g.press('dash')
+          if (id === 'r' && i === 229) {
+            key('KeyJ', false)
+            g.press('r')
+          }
           if (id === 'r' && i === 122) key('KeyD')
           if (id === 'r' && i === 144) key('KeyD', false)
           frame(1 / 60, false)
@@ -80,6 +86,7 @@ try {
           if (Math.abs(p.x) > 1 || Math.abs(p.y) > 1 || p.z > 1) data.outside++
           last = v
         }
+        if (id === 'r' && !g.moon.release?.confirmed) throw Error('Missing finisher')
         tests[id + (reduced ? '-reduced' : '')] = Object.fromEntries(
           Object.entries(data).map(([k, v]) => [k, +v.toFixed(3)]),
         )
@@ -91,7 +98,7 @@ try {
   if (!process.env.BASELINE)
     for (const [id, v] of Object.entries(report)) {
       assert.ok(v.roll < 0.01 && v.maxYawStep < 1 && v.maxPitchStep < 1, id)
-      if (!id.startsWith('r')) assert.ok(v.outside === 0, id)
+      assert.ok(v.outside === 0, id)
     }
 } finally {
   await browser.close()

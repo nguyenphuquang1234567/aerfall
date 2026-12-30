@@ -1,3 +1,4 @@
+import { castInEncounter } from './lunarch/cast.mjs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Expedition, inTell, vitality } from '../src/expedition/field.js'
@@ -34,8 +35,7 @@ for (const kit of kits)
       const { g, f } = setup(kit)
       const e = f.spawn('hydra', 0, 108.7)
       e.stagger = 100
-      g.press(key)
-      run(g, g.moves[key].length + 1)
+      castInEncounter(g, key, run, 1)
       assert.ok(e.hp < e.max, kit + ' ' + key)
       assert.equal(e.max - e.hp, g.total)
       assert.equal(g.action, null)

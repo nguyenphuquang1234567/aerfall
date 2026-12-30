@@ -1,6 +1,7 @@
+import { sampleRush } from './animation.js'
 import { prepareCurves, sampleCurve } from '../curves.js'
 import { clamp, smooth } from '../combat.js'
-import { breaks, orbit, hunt, lunarMoves, exchange, wheel } from './moves.js'
+import { breaks, orbit, lunarMoves, exchange, wheel } from './moves.js'
 const { sin, cos, PI, max } = Math
 // Local elbow and wrist vectors, followed by azimuth, elevation and forearm roll.
 const carry = [-0.62, -0.88, -0.24, -0.64, -0.69, 0.48, -83, -31, 12]
@@ -226,71 +227,7 @@ const tracks = {
     key(0.368, -0.201, 34, 35, 12, -0.24, 0.25, -0.05, stream, guard),
     rest(0.49),
   ],
-  r: [
-    rest(0),
-    key(0.278, -0.279, 32, -54, 11, 0.33, 0.32, 0.093, scoop, fold),
-    key(0.547, -0.033, -19, 32, -17, -0.2, 0.19, -0.043, high, open),
-    key(0.743, -0.13, -11, 46, -18, -0.27, 0.24, -0.074, lift, stream),
-    brace(0.867),
-    key(1.072, -0.047, -11, 4, 13, 0.15, 0.17, 0.021, high, stream, 0, 1.03),
-    key(1.63, 0.022, -21, 23, -12, -0.12, 0.166, -0.036, high, open, 272, 0.61),
-    spread(1.98, 360),
-  ],
 }
-for (let i = 0; i < hunt.length; i++) {
-  const s = i % 2 ? -1 : 1
-  const b = hunt[i],
-    spin = 360 * (i + 1)
-  tracks.r.push(
-    key(
-      b - 0.244,
-      -0.06,
-      -17,
-      -41 * s,
-      24 * s,
-      0.16,
-      0.18,
-      0.05 * s,
-      s > 0 ? high : stream,
-      s > 0 ? stream : high,
-      spin + 52,
-      0.89,
-    ),
-    key(
-      b,
-      -0.098,
-      51,
-      27 * s,
-      -23 * s,
-      -0.15,
-      0.185,
-      -0.083 * s,
-      s > 0 ? low : open,
-      s > 0 ? open : low,
-      spin + 329,
-      1.1,
-    ),
-    spread(b + 0.126, spin + 360),
-  )
-}
-tracks.r.push(
-  key(5.259, -0.13, -26, -12, -8, 0.17, 0.18, 0.05, high, high, 2160, 1.16),
-  key(5.97, 0.018, -8, 21, 14, -0.15, 0.16, -0.04, open, open, 2380, 0.58),
-  key(6.59, -0.234, 27, -34, 9, 0.21, 0.16, 0.05, stream, push, 2520),
-  key(7.42, -0.053, 2, -22, -7, 0.21, 0.16, 0.03, carry, guard, 2520),
-  key(7.98, -0.216, 31, -46, -12, 0.28, 0.21, 0.068, cock, reach, 2520),
-  key(8.61, -0.132, 17, 15, -7, -0.23, 0.19, -0.06, reach, stream, 2520),
-  key(9.68, -0.234, 46, 31, -19, -0.26, 0.21, -0.051, low, open, 2520),
-  key(10.1, -0.06, 59, 26, -8, -0.17, 0.18, -0.04, low, stream, 2670, 0.98),
-  key(10.38, -0.12, 33, -32, 27, 0.14, 0.15, 0.073, guard, stream, 2850, 1.08),
-  key(11.18, -0.036, 17, -38, 19, 0.17, 0.19, 0.036, open, high, 2880, 0.78),
-  key(11.396, -0.34, 49, 27, -21, -0.29, 0.31, -0.09, low, open, 2880),
-  key(11.59, -0.242, 37, 32, -9, -0.28, 0.27, -0.085, low, stream, 2880),
-  key(12.01, -0.106, -8, -7, -6, 0.19, 0.21, 0.017, lift, guard, 2880),
-  key(12.27, -0.09, -12, -26, 6, 0.22, 0.23, 0.054, high, carry, 2880),
-  key(12.42, -0.166, 9, -38, 12, 0.24, 0.24, 0.066, cock, guard, 2880),
-  rest(13, 2880),
-)
 prepareCurves(tracks)
 export function moonPose(g, p, run) {
   const l = g.moon,
@@ -299,8 +236,9 @@ export function moonPose(g, p, run) {
     id = a?.id
   const board = l.flight && id !== 'f' && id !== 'shot'
   if (board) sampleCurve(tracks.f, 0.61, p)
-  else if (a) sampleCurve(tracks[id], t, p)
-  else {
+  else if (a) {
+    if (!sampleRush(a, p)) sampleCurve(tracks[id], t, p)
+  } else {
     sampleCurve(tracks.a, 0, p)
     const k = g.time - l.land,
       w = k < 0.33 ? sin(PI * clamp(k / 0.33)) : 0
@@ -344,7 +282,7 @@ export function moonPose(g, p, run) {
       p[1] += 16 * sin((PI * t) / 0.49)
       p[0] -= 0.13 * sin((PI * t) / 0.49)
     }
-  } else if (a?.air && id !== 'r' && id !== 'dive')
+  } else if (a?.air && id !== 'moonfall' && id !== 'dive')
     p[19] = max(p[19], id === 'e' ? 0.56 * (1 - smooth(1.16, orbit.lock, t)) : 0.56)
   if (id === 'q') p[1] -= a.pitch * 35 * sin((PI * t) / lunarMoves.q.length)
   if (l.disc?.back) {

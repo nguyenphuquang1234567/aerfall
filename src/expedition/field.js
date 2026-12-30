@@ -663,7 +663,7 @@ export class Field {
     if (!inTell(h, this.x, this.z) || this.down || this.flight || !h.owner.hp) return
     if (g.lunar && g.loft > 2.45 && !h.shot && !h.owner.boss) return
     if (g.catchWound(h.damage)) return
-    if (g.action?.id === 'dash' && g.action.t < 0.37) {
+    if (g.evading) {
       if (this.clock - this.dodge > 0.5) {
         this.dodge = this.clock
         this.send('cue', ['evade', 0.78])
@@ -674,6 +674,7 @@ export class Field {
       return
     }
     if (this.clock - this.lastWound < 0.44) return
+    g.loseBlades()
     this.life = Math.max(0, this.life - h.damage)
     this.hurtDir = atan2(this.x - h.owner.x, this.z - h.owner.z)
     this.lastWound = this.lastFight = this.clock

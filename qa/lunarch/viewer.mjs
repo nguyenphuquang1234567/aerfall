@@ -20,7 +20,7 @@ try {
   await page.goto(pathToFileURL(resolve('work/lunarch-viewer/Lunarch-Anim-Viewer.html')).href)
   await page.waitForFunction(() => window.__LUNARCH_VIEWER__, null, { timeout: 8000 })
   const moves = await page.evaluate(() => window.__LUNARCH_VIEWER__.getMoves())
-  assert.equal(moves.length, 17)
+  assert.equal(moves.length, 24)
   for (const id of moves) {
     const result = await page.evaluate(async (id) => {
       const viewer = window.__LUNARCH_VIEWER__
@@ -33,7 +33,7 @@ try {
         return document.getElementById('c').toDataURL()
       }
       const time =
-        { a: 0.2, d: 0.32, e: 1.54, f: 0.43, dive: 0.539, r: 7.48, shot: 0.14 }[id] ||
+        { a: 0.2, d: 0.32, e: 1.54, f: 0.43, dive: 0.539, moonfall: 0.45, shot: 0.14 }[id] ||
         Number(scrub.max) * 0.56
       const first = await draw(time)
       await draw(Number(scrub.max))
@@ -43,7 +43,7 @@ try {
     console.log(id, result)
     assert.ok(result[2] > 5000)
     assert.equal(result[1], true)
-    if (['e', 'a', 'r', 'dive', 'f'].includes(id))
+    if (['e', 'a', 'moonfall', 'dive', 'f'].includes(id))
       await page.screenshot({ path: out + '/' + id + '.png' })
   }
   assert.deepEqual(errors, [])

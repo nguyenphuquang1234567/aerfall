@@ -1,4 +1,14 @@
-import { ground, aerial, exchange, breaks, orbit, hunt, lunarMoves as moves } from './moves.js'
+import { beginRushMove, drawBlades, forgeCut, rushInput, rushMotion, tickRush } from './rush.js'
+import {
+  ground,
+  aerial,
+  exchange,
+  breaks,
+  orbit,
+  rushLimit,
+  laneWidth,
+  lunarMoves as moves,
+} from './moves.js'
 import { clamp, smooth, turn, lerp } from '../combat.js'
 
 const { sin, cos, hypot, min, max, PI, atan2, exp, abs } = Math
@@ -20,7 +30,8 @@ export function moonState(energy = 100) {
     disc: null,
     bolts: [],
     serial: 0,
-    scar: null,
+    rush: null,
+    release: null,
     returning: -10,
   }
 }
@@ -35,55 +46,78 @@ function build(g, value) {
 export function lunarLink(g, key) {
   const a = g.action
   if (!a || a.t >= moves[a.id].cancel) return true
-  if (a.id === 'r' || !key) return false
-  if (a.id === 'e') return key !== 'attack' && breaks.some((t) => a.t >= t && a.t < t + 0.103)
+  if (!key) return false
+  if (a.id === 'moonfall') return key === 'dash' && a.t > 0.54
+  if (a.id === 'bloodstep') return a.confirmed && a.t >= 0.274
+  if (moves[a.id].rush) return key !== 'attack' && a.confirmed && a.t >= moves[a.id].hit[0] + 0.023
+  if (a.id === 'wake') return key === 'dash'
+  if (a.id === 'e')
+    return (key !== 'attack' || !!g.moon.rush) && breaks.some((t) => a.t >= t && a.t < t + 0.103)
   if (a.id === 'q' && key === 'q') return a.t >= 0.255
   return key !== 'attack' && a.id !== 'dash' && a.t >= (moves[a.id].hit[0] ?? 0.207) + 0.044
 }
 export function lunarPress(g, key) {
   const l = g.moon
+  const rush = rushInput(g, key)
+  const finish = rush === 'moonfall'
   const recast = key === 'q' && l.disc && !l.disc.back && g.time - l.disc.at <= 4
   const dive = key === 'f' && l.flight > 0
-  if ((g.cd[key] > 0 && !recast && !dive && g.action?.id !== key) || (key === 'r' && l.energy < 100))
+  if (
+    (g.cd[key] > 0 && !recast && !dive && !finish && g.action?.id !== key) ||
+    (key === 'r' && !finish && l.energy < 100)
+  ) {
+    if (g.next?.key === key) g.next = null
     return
+  }
   if (!lunarLink(g, key)) {
-    if (g.action.id !== 'r' || g.action.t > 12.65) {
-      const a = g.action
-      const chain = key === 'attack' && (a.id === 'c' || a.id === 'relay' || a.id === 'd')
-      // A tap on contact still queues the next normal through the longer catch.
-      const wait = chain && a.t >= moves[a.id].hit[0] - 0.06 ? (moves[a.id].cancel - a.t) / a.haste : 0
-      g.next = { key, expires: g.time + max(0.34, wait + 0.05) }
-    }
+    const a = g.action
+    if (a.id === 'moonfall' && a.t < 0.42) return
+    const chain = key === 'attack' && (a.id === 'c' || a.id === 'relay' || a.id === 'd')
+    const wait = chain && a.t >= moves[a.id].hit[0] - 0.06 ? (moves[a.id].cancel - a.t) / a.haste : 0
+    g.next = { key, expires: g.time + max(0.34, wait + 0.05) }
     return
   }
   g.next = null
-  if (g.cd[key] > 0 && !recast && !dive) return
+  if ((g.cd[key] > 0 && !recast && !dive && !finish) || (finish && !l.rush.cuts)) return
   const air = g.loft > 0.16
   const seq = air ? aerial : ground
   const index = g.time < g.chainUntil && g.airChain === air ? g.chain : 0
   const id =
-    key === 'attack' ? (l.flight ? 'shot' : seq[index]) : recast ? 'pursuit' : dive ? 'dive' : key
+    rush ??
+    (key === 'attack'
+      ? l.flight
+        ? 'shot'
+        : seq[index]
+      : recast
+        ? 'pursuit'
+        : dive
+          ? 'dive'
+          : key === 'r'
+            ? 'wake'
+            : key)
   const m = moves[id]
   if (!m) return
-  if (id !== 'pursuit') g.field?.aim(g, id, m)
+  if (id !== 'pursuit' && id !== 'bloodstep') g.field?.aim(g, id, m)
   const view = g.lookYaw ?? g.yaw
   const bearing = atan2(-g.x, -g.z)
   const loose = g.field?.enemies && !g.field.target
   const dir =
     id === 'dash'
       ? (g.moveDir ?? g.yaw)
-      : id === 'pursuit'
-        ? atan2(l.disc.x - px(g), l.disc.z - pz(g))
-        : id === 'q' && loose
-          ? view
-          : loose
-            ? id === 'shot'
-              ? view
-              : (g.moveDir ?? view)
-            : bearing
-  if (m.cool) g.cd[id] = m.cool
-  if (id === 'dash') for (const k of g.kits) k.dash = m.cool
-  if (key === 'attack' && !l.flight) {
+      : id === 'bloodstep'
+        ? (g.moveDir ?? (loose ? view : bearing))
+        : id === 'pursuit'
+          ? atan2(l.disc.x - px(g), l.disc.z - pz(g))
+          : id === 'q' && loose
+            ? view
+            : loose
+              ? id === 'shot'
+                ? view
+                : (g.moveDir ?? view)
+              : bearing
+  if (m.cool) g.cd[key] = m.cool
+  if (key === 'dash') for (const k of g.kits) k.dash = m.cool
+  if (key === 'attack' && !l.flight && !rush) {
     g.chain = (index + 1) % seq.length
     g.airChain = air
     g.chainUntil = g.time + m.length + 0.46
@@ -94,7 +128,7 @@ export function lunarPress(g, key) {
     l.last = key
     l.linked = g.time
   }
-  if (id === 'r') l.energy = 0
+  if (id === 'wake') drawBlades(g)
   const a = (g.action = {
     id,
     lunar: true,
@@ -106,20 +140,17 @@ export function lunarPress(g, key) {
     wx: px(g),
     wz: pz(g),
     h: g.loft,
-    haste: key === 'attack' || id === 'e' ? 1 + 0.00145 * l.momentum : 1,
+    haste: (!rush && key === 'attack') || id === 'e' ? 1 + 0.00145 * l.momentum : 1,
     ride: !!l.flight,
     air,
     swapFrom: l.swapped,
     vertical: !!g.climb,
     pitch: g.climb ? g.climb * 1.21 : (g.aimPitch ?? 0),
-    // Aim the eclipse along the player's view even after crossing a lock.
-    // A/D steers the strike independently of the camera during the hunt.
-    stage: id === 'r' ? (g.lookYaw ?? dir) : dir,
     side: g.steer < 0 ? -1 : 1,
     confirmed: 0,
     serial: ++l.serial,
     reach: min(m.chase || 0, max(0, g.distance - 1.41)),
-    vault: air || id === 'r',
+    vault: air,
   })
   if (id === 'pursuit') {
     a.disc = l.disc
@@ -135,12 +166,9 @@ export function lunarPress(g, key) {
     l.flight = 5
     l.vy = 0
   }
-  if (id === 'r') {
-    l.bolts.length = 0
-    l.scar = null
-  }
+  beginRushMove(g, a)
   if (id === 'shot') a.hand = (l.shots = (l.shots || 0) + 1) % 2 ? 1 : -1
-  if (id === 'dive' || id === 'r' || id === 'pursuit') {
+  if (id === 'dive' || id === 'wake' || id === 'moonfall' || id === 'pursuit') {
     g.vx = g.vz = 0
     l.vy = 0
   }
@@ -174,19 +202,21 @@ function contact(g, a, i, shape) {
       )
       if (hypot(dx - sx * u, dz - sz * u) > radius + shape.r) continue
       y += sy * u
-    } else if (shape.lane) {
+    } else if (shape.forward) {
+      const along = dx * sin(a.dir) + dz * cos(a.dir)
       if (
-        abs(dx * sin(a.stage) + dz * cos(a.stage)) > shape.r + radius ||
-        abs(dx * cos(a.stage) - dz * sin(a.stage)) > 13 + radius
+        along < -radius ||
+        along > shape.forward + radius ||
+        abs(dx * cos(a.dir) - dz * sin(a.dir)) > shape.r + radius
       )
         continue
     } else if (hypot(dx, dz) > shape.r + radius) continue
     if (y < base - shape.vertical || y > base + size + shape.vertical) continue
     if (f?.clearStrike && (!shape.path || shape.thrown) && !f.clearStrike(e)) continue
-    const big = a.id === 'r' && i === hunt.length,
-      rapid = (a.id === 'r' || a.id === 'e') && !big && i < m.hit.length - 1
+    const big = a.id === 'moonfall',
+      rapid = (a.id === 'e' || m.rush) && i < m.hit.length - 1
     const power = Math.round(
-      m.power *
+      (big ? m.power + 490 * a.cuts + (a.cuts === rushLimit ? 1850 : 0) : m.power) *
         (m.mult?.[i] ?? 1) *
         (1 + 0.001 * l.momentum) *
         (1 + 0.015 * min(g.hits, 12)) *
@@ -213,8 +243,11 @@ function contact(g, a, i, shape) {
       }
     }
     if (!count++) {
+      if (big) a.contact = clamp(dx * sin(a.dir) + dz * cos(a.dir), 0, m.reach)
       l.engaged = g.time
-      if (a.id !== 'r') {
+      // One feather award per marker, including multi-target/projectile hits.
+      if (!(a.confirmed & (1 << i))) forgeCut(g, a)
+      if (!l.rush && !big) {
         l.energy = min(
           100,
           l.energy + (a.id === 'e' ? 5 : a.id === 'pursuit' || a.id === 'dive' ? 14 : 7),
@@ -222,7 +255,7 @@ function contact(g, a, i, shape) {
         build(g, (a.air || g.loft > 0.25 ? 6 : 3) + (a.id === 'pursuit' || a.id === 'e' ? 4 : 0))
       }
       a.confirmed |= 1 << i
-      g.stop = max(g.stop, big ? 0.078 : rapid ? 0.01 : shape.path ? 0.009 : 0.032)
+      g.stop = max(g.stop, big ? 0.079 : m.rush ? 0.016 : rapid ? 0.01 : shape.path ? 0.009 : 0.032)
       g.emit('hit', {
         a,
         i,
@@ -233,7 +266,8 @@ function contact(g, a, i, shape) {
       })
     } else g.emit('splash', { e, value: dealt })
   }
-  if (!count && !shape.path) g.emit('miss', a)
+  if (!count && (!shape.path || a.id === 'bloodstep')) g.emit('miss', a)
+  return count
 }
 function release(g, a, disc) {
   const f = g.field
@@ -375,61 +409,13 @@ function waltz(g, dt, dx, dz, a) {
   l.thrust = lerp(l.thrust, hypot(g.vx, g.vz) / v, k)
   if (roll) g.loft += rollLift(a.t) - rollLift(a.t - dt)
 }
-function sky(g, a, t, dt) {
-  const s = smooth
-  const steerTime = max(0, min(5, t) - max(2, t - dt))
-  if (steerTime > 1e-9) a.stage += steerTime * (g.steer || 0) * 0.84
-  let side = -5.6,
-    front = -3.2,
-    h = 11
-  if (t < 2) {
-    const u = s(0.83, 1.98, t)
-    side = lerp(a.x * cos(a.stage) - a.z * sin(a.stage), side, u)
-    front = lerp(a.x * sin(a.stage) + a.z * cos(a.stage), front, u)
-    h = lerp(a.h, 11, s(0.81, 1.89, t)) - 0.19 * sin(PI * s(0.45, 0.82, t))
-  } else if (t < 4.85) {
-    const u = (t - 2) / 0.57,
-      i = Math.floor(u),
-      p = s(0.045, 0.959, u - i),
-      v = cos(i * PI)
-    side = -5.6 * v * cos(p * PI)
-    front = -3.2 + sin(p * PI) * (3.2 + v * 1.6)
-    h = 10 + cos(u * PI) - 5.64 * sin(PI * p)
-  } else {
-    const climb = s(4.85, 6.62, t),
-      d = clamp((t - 8) / 2.38),
-      fall = d * d * d
-    side = lerp(5.6, -8.1, climb) + 8.1 * fall + 3.1 * s(10.38, 11.21, t)
-    front = lerp(-3.2, -0.52, climb) - 2.1 * s(9.38, 11.22, t)
-    h = 9 + 30 * climb + 1.24 * s(7.43, 8.14, t) - 10.99 * fall
-    h *= 1 - s(9.84, 11.39, t)
-  }
-  const tx = cos(a.stage) * side + sin(a.stage) * front,
-    tz = -sin(a.stage) * side + cos(a.stage) * front
-  // Incremental path deltas prevent backlogged movement after a wall intercepts a pass.
-  g.x += tx - (a.tx ?? a.x)
-  g.z += tz - (a.tz ?? a.z)
-  // Correct drift accumulated while crossing roofs only after the rider clears them.
-  const align = s(5.47, 6.45, t) * (1 - s(9.7, 10.09, t))
-  g.x = lerp(g.x, tx, align)
-  g.z = lerp(g.z, tz, align)
-  a.tx = tx
-  a.tz = tz
-  g.loft = max(0, h)
-  g.yaw = turn(
-    g.yaw,
-    t < 4.85 && t > 2 ? atan2(-g.x, -g.z) : t > 5.35 && t < 10.44 ? a.stage + 1.03 : a.stage,
-    1 - exp(-dt * 9),
-  )
-  a.dir = a.stage
-}
 function motion(g, a, dt, before) {
   const t = a.t,
     id = a.id,
     m = moves[id],
     l = g.moon
   const step = (lo, hi) => smooth(lo, hi, t) - smooth(lo, hi, before)
-  if (id === 'r') return sky(g, a, t, dt)
+  if (rushMotion(g, a, dt, before)) return
   if (id === 'dash') slide(g, a.dir, (a.ride ? 5.2 : 3.42) * step(0.019, 0.386))
   if (l.flight) return
   if (id === 'pursuit') {
@@ -512,6 +498,7 @@ export function lunarTick(g, dt, dx, dz) {
     g.gait.advance(0, dt, false, g.emit)
     return
   }
+  tickRush(g)
   if (a) a.t += dt * a.haste
   if (l.flight > 0) {
     waltz(g, dt, dx, dz, a)
@@ -552,7 +539,7 @@ export function lunarTick(g, dt, dx, dz) {
   }
   const distance = hypot(px(g) - ox, pz(g) - oz, g.loft - oh)
   l.speed = lerp(l.speed, distance / max(1e-6, dt), 1 - exp(-dt * 12))
-  if (a?.id !== 'r') {
+  if (a?.id !== 'moonfall') {
     if (!active(g) || (!a && distance < 0.01)) l.momentum = max(0, l.momentum - dt * (active(g) ? 6 : 14))
     else if (g.moveDir != null || a) {
       // Dropping to meet the target on E's last hit earns no extra Momentum.
@@ -570,21 +557,46 @@ export function lunarTick(g, dt, dx, dz) {
     if (a.recall && prev < 0.14 && a.t >= 0.14) build(g, 5)
     m.hit.forEach((at, i) => {
       if (prev >= at || a.t < at) return
-      if (a.id === 'r') {
-        const big = i === hunt.length,
-          x = f?.ox || 0,
-          z = f?.oz || 0
-        if (big) {
-          l.scar = { x, z, dir: a.stage, at: g.time }
-          g.emit('rupture', a)
-        }
+      if (a.id === 'moonfall') {
+        a.struckAt = g.time
+        a.base = floor(g, a.wx, a.wz)
+        a.width = laneWidth(a.cuts)
+        const drop = Math.min(3, a.h / 2)
+        const hit = contact(g, a, i, {
+          x: a.wx,
+          z: a.wz,
+          y: a.base + 1.27 + drop,
+          forward: m.reach,
+          r: a.width,
+          vertical: 2.15 + drop,
+        })
+        g.emit('cue', [
+          hit ? 'ln_thunder' : 'ln_tear',
+          hit ? 0.77 + 0.022 * a.cuts : 0.49,
+          hit ? 1.08 - 0.018 * a.cuts : 0.7,
+        ])
+        if (hit) g.emit('rupture', a)
+      } else if (a.id === 'bloodstep') {
         contact(g, a, i, {
-          x,
-          z,
-          y: floor(g, x, z) + 1,
-          r: big ? 4.3 : 3.64,
-          vertical: big ? 12 : 5,
-          lane: big,
+          x: a.wx,
+          z: a.wz,
+          y: a.originY + 1.05,
+          path: true,
+          thrown: true,
+          toX: px(g),
+          toZ: pz(g),
+          toY: py(g) + 1.05,
+          r: 0.9,
+          vertical: 0.83,
+        })
+      } else if (m.rush) {
+        contact(g, a, i, {
+          x: px(g),
+          z: pz(g),
+          y: py(g) + 1.02,
+          forward: m.reach,
+          r: 1.21,
+          vertical: 1.16,
         })
       } else if (a.id === 'c' || a.id === 'relay') {
         const d = min(m.reach - 0.31, g.distance)

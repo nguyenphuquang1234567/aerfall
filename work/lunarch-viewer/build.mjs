@@ -61,7 +61,7 @@ const html = `<!doctype html>
 <canvas id="c"></canvas>
 <aside id="side">
   <h1>Xích Nguyệt</h1>
-  <div class="sub">Lunarch • Liora • 17 đòn</div>
+  <div class="sub">Lunarch • Liora • 24 đòn</div>
   <div id="moves"></div>
 </aside>
 <div id="top">

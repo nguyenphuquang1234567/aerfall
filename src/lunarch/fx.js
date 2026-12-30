@@ -1,12 +1,12 @@
 import * as T from 'three'
 import { smooth as S, clamp } from '../combat.js'
 import { makeAtlas } from '../aporia/ink.js'
-import { ground, aerial, breaks, orbit, hunt, exchange } from './moves.js'
+import { ground, aerial, breaks, orbit, impact, exchange } from './moves.js'
 import { wash } from './sumi.js'
 import { orbitHit } from './pinions.js'
 import { bladeTrail } from './trail.js'
 import { waltz } from './waltz.js'
-import { eclipse } from './eclipse.js'
+import { bloodMoon } from './rushFX.js'
 
 const { abs, max } = Math
 const windowAt = (t, a, b, c, d) => S(a, b, t) * (1 - S(c, d, t))
@@ -80,7 +80,7 @@ function glint(group, pipe, atlas) {
       point.copy(d.point)
       angle = inclinations[id] ?? (d.i % 2 ? -1 : 1) * 0.82
       size =
-        id === 'r'
+        id === 'moonfall'
           ? 2.85
           : id === 'dive'
             ? 2.05
@@ -159,18 +159,25 @@ function sweep(g, trail, b, j) {
     life = (close ? 0.14 : 0.123) / a.haste
     width = close ? 1.62 : 1.07
     detach = 0.22 * b.free
-  } else if (id === 'r') {
-    const cast = windowAt(t, 0.29, 0.53, 1.87, 2.18)
-    const chase = windowAt(t, 1.88, 2.18, 4.89, 5.29)
-    const gather = windowAt(t, 11.68, 11.86, 12.22, 12.5)
-    let stroke = 0
-    for (let k = hand; k < hunt.length; k += 2) {
-      stroke = max(stroke, 1 - S(0.094, 0.309, abs(t - hunt[k])))
+  } else if (id === 'wake' || id === 'bloodstep' || id === 'moonfall' || g.moves[id]?.rush) {
+    if (id === 'wake') weight = windowAt(t, 0.016, 0.103, 0.204, 0.316)
+    else if (id === 'moonfall')
+      weight =
+        0.53 * windowAt(t, 0.061, 0.115, 0.26, 0.35) + windowAt(t, 0.316, impact - 0.04, 0.488, 0.682)
+    else if (id === 'bloodstep') weight = windowAt(t, 0.015, 0.073, 0.254, 0.348)
+    else {
+      const hits = g.moves[id].hit
+      const first = id === 'rake' || id === 'sunder' || id === 'riposte' ? 1 : 0
+      for (let j = 0; j < hits.length; j++) {
+        const age = t - hits[j]
+        weight = max(
+          weight,
+          windowAt(age, -0.134, -0.047, 0.039, 0.126) * (hand === (first ^ j) ? 1 : 0.19),
+        )
+      }
     }
-    weight = cast * (hand ? 0.47 : 0.88) + chase * (0.19 + 0.81 * stroke) + gather
-    width = 0.97 + chase * (0.25 + 1.67 * stroke)
-    life = 0.095 + 0.088 * chase
-    detach = 0.58 + 0.2 * chase
+    width = id === 'moonfall' ? 1.74 : id === 'bloodstep' ? 1.16 : 1.64
+    life = id === 'moonfall' ? 0.173 : id === 'bloodstep' ? 0.18 : 0.135
   } else if (id === 'dive') {
     weight = windowAt(t, 0.135, 0.32, 0.578, 0.751) * (hand ? 0.54 : 1)
     life = 0.098
@@ -198,7 +205,7 @@ export function lunarFX(scene, pipe, rig) {
   const trails = rig.halves.map((_, i) => bladeTrail(group, pipe, atlas, i))
   const contact = orbitHit(group, pipe, atlas, rig)
   const flight = waltz(group, pipe, atlas)
-  const sky = eclipse(group, pipe, atlas)
+  const sky = bloodMoon(group, pipe, atlas)
   const cuts = [glint(group, pipe, atlas), glint(group, pipe, atlas)]
   let cursor = 0
   function reset() {
@@ -213,8 +220,9 @@ export function lunarFX(scene, pipe, rig) {
   return {
     reset,
     hit(data, g) {
+      sky.hit(g, data)
       if (data.a.id === 'e') contact.hit(g, data)
-      else if (!data.big) cuts[cursor++ % cuts.length].hit(g, data)
+      else cuts[cursor++ % cuts.length].hit(g, data)
     },
     dispose() {
       group.traverse((o) => {

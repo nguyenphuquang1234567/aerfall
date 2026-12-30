@@ -40,11 +40,28 @@ try {
     await page.keyboard.press('q')
     await page.waitForTimeout(970)
     await page.keyboard.press('r')
-    await page.waitForTimeout(6870)
-    await page.screenshot({ path: dir + game + '-eclipse.jpg', quality: 91 })
-    await page.waitForTimeout(3560)
-    await page.screenshot({ path: dir + game + '-rupture.jpg', quality: 91 })
-    await page.waitForTimeout(4850)
+    await page.keyboard.down('j')
+    await page.waitForTimeout(730)
+    assert.match(await meter.textContent(), /\d+\/12/)
+    if (!city)
+      await page.waitForFunction(
+        () => document.querySelector('.lunar-meter').textContent.includes('12/12'),
+        null,
+        { timeout: 9000 },
+      )
+    await page.keyboard.up('j')
+    await page.screenshot({ path: dir + game + '-rush.jpg', quality: 91 })
+    if (!city) {
+      await page.keyboard.press('r')
+      await page.waitForTimeout(470)
+      await page.screenshot({ path: dir + game + '-moonfall.jpg', quality: 91 })
+    }
+    await page.waitForFunction(
+      (city) => !document.querySelector(city ? '#moonMeter' : '.lunar-meter').textContent.includes('/12'),
+      city,
+      { timeout: 12000 },
+    )
+    await page.waitForTimeout(1680)
     assert.match(await meter.textContent(), /R\s*0%/)
     await page.screenshot({ path: dir + game + '-returned.jpg', quality: 91 })
     if (!city) {

@@ -21,10 +21,45 @@ export const orbit = {
   recover: 1.86,
   steer: [-0.86, -0.14, 0.38, -0.14, -0.42],
 }
-export const hunt = [2.39, 2.96, 3.53, 4.1, 4.67]
-export const impact = 10.38
+// Combat markers share the 60 fps frame numbers of the Blender actions.
+export const rushChain = ['fang', 'rake', 'reel', 'sunder']
+export const rushLimit = 12
+export const rushTime = 9
+export const impact = 27 / 60
+export const laneWidth = (cuts) => 1.15 + 0.061 * cuts
+const wake = {
+  name: 'Blood Moon Rush',
+  length: 22 / 60,
+  cancel: 11 / 60,
+  hit: [],
+  cool: 22,
+  reach: 13,
+  cues: [
+    [0, 'ln_draw', 0.86],
+    [0.138, 'ln_clutch', 0.46, 1.42],
+  ],
+}
+function rushCut(end, cancel, frames, power, reach, chase, hand) {
+  const hit = frames.map((f) => f / 60)
+  return {
+    length: end / 60,
+    cancel: cancel / 60,
+    hit,
+    power,
+    reach,
+    chase,
+    rush: true,
+    cues: hit.map((t, i) => [
+      t - 0.096,
+      i ^ hand ? 'ln_hook' : 'ln_rake',
+      0.54,
+      1 + (i ? 0.17 : 0),
+      i ^ hand ? 0.34 : -0.34,
+    ]),
+  }
+}
 export const lunarCues =
-  'clutch latch bearing throw return silk edge carve launch gust tension drop rift grit silver'
+  'clutch latch bearing throw return silk edge carve launch gust grit silver draw hook rake slip feather crown tear inhale close thunder'
     .split(' ')
     .map((s) => 'ln_' + s)
 function cut(length, cancel, at, power, reach, chase, sound, pitch, pan) {
@@ -142,44 +177,35 @@ export const lunarMoves = {
       [0.582, 'ln_grit', 0.51, 1.56],
     ],
   },
-  r: {
-    name: 'The Sky Has Fallen',
-    length: 13,
-    cancel: 13,
-    cool: 22,
-    hit: [...hunt, impact],
-    power: 942,
-    reach: 24,
-    mult: [0.78, 0.82, 0.9, 1, 1.18, 8.45],
+  // 'r' is the key and cooldown. Neither action uses the game's cinematic 'r' id.
+  r: wake,
+  wake,
+  fang: rushCut(24, 16, [10], 338, 2.76, 4.2, 0),
+  rake: rushCut(26, 17, [11], 372, 2.97, 2.65, 1),
+  reel: rushCut(38, 28, [10, 22], 282, 3.27, 3.4, 0),
+  sunder: rushCut(37, 27, [13, 21], 356, 3.14, 3.9, 1),
+  riposte: rushCut(33, 24, [12, 19], 417, 3.24, 5.6, 1),
+  bloodstep: {
+    length: 29 / 60,
+    cancel: 18 / 60,
+    cool: 0.65,
+    hit: [15 / 60],
+    power: 580,
+    reach: 6.8,
     cues: [
-      [0.014, 'ln_clutch', 0.72, 0.61],
-      [0.376, 'ln_throw', 0.83, 0.8, -0.31],
-      [0.6, 'ln_bearing', 0.58, 0.76],
-      [0.848, 'ln_launch', 0.82, 0.69],
-      [1.843, 'ln_clutch', 0.67, 0.89],
-      ...hunt.flatMap((t, i) => [
-        [
-          t - 0.345,
-          ['ln_return', 'ln_launch', 'ln_throw', 'ln_return', 'ln_clutch'][i],
-          0.39,
-          [1.16, 1.63, 1.26, 1.03, 0.87][i],
-          i % 2 ? 0.55 : -0.55,
-        ],
-        [t - 0.114, i % 2 ? 'ln_silk' : 'ln_edge', 0.7, 1.17 - i * 0.04, i % 2 ? -0.57 : 0.57],
-      ]),
-      [4.86, 'ln_bearing', 0.62, 0.51],
-      [5.255, 'ln_latch', 0.86, 0.58],
-      [5.29, 'ln_tension', 0.86, 0.89],
-      [8.04, 'ln_drop', 0.52, 1.14],
-      [9.32, 'ln_launch', 0.32, 0.56],
-      [impact, 'ln_rift', 1.15, 0.87],
-      [impact + 0.026, 'ln_launch', 0.68, 0.65],
-      [impact + 0.105, 'ln_clutch', 0.37, 0.58, -0.37],
-      [impact, 'ln_carve', 0.87, 0.63],
-      [10.57, 'ln_grit', 0.63, 1.32],
-      [11.44, 'ln_return', 0.55, 0.81],
-      [12.221, 'ln_latch', 0.86, 1.04],
-      [12.257, 'ln_silver', 0.74, 1.06],
+      [0, 'ln_slip', 0.76],
+      [0.172, 'ln_edge', 0.42, 1.3],
+    ],
+  },
+  moonfall: {
+    length: 64 / 60,
+    cancel: 46 / 60,
+    hit: [impact],
+    reach: 9.4,
+    power: 980,
+    cues: [
+      [0, 'ln_inhale', 0.88],
+      [impact - 0.039, 'ln_close', 0.74],
     ],
   },
 }
@@ -198,6 +224,6 @@ export const lunarEntries = [
   [
     'r',
     lunarMoves.r.name,
-    'Steer the hunt with A / D. Hits charge R. Keep moving in combat to build Momentum.',
+    '9s rush. Hold J and steer. Space after a hit cuts through. J retaliates. R again spends up to 12 blades on one strike. Wounds cost blades.',
   ],
 ]

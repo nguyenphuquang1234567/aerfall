@@ -7,13 +7,11 @@ import { Athanasia } from '../src/athy/duel.js'
 import { ground, aerial, breaks, orbit, impact, exchange, wheel } from '../src/lunarch/moves.js'
 import { moonPose, boardRoll } from '../src/lunarch/pose.js'
 import { moonRig, fingerWeight } from '../src/lunarch/rig.js'
-import { grip, radius } from '../src/lunarch/blade.js'
+import { grip } from '../src/lunarch/blade.js'
 import { flightHeight } from '../src/lunarch/state.js'
-import { lunarShot } from '../src/lunarch/camera.js'
 import { lunarFX } from '../src/lunarch/fx.js'
 import { history } from '../src/lunarch/sumi.js'
 import { bladeTrail } from '../src/lunarch/trail.js'
-import { crust } from '../src/lunarch/fracture.js'
 import { waltz } from '../src/lunarch/waltz.js'
 import { Group, Vector3 } from 'three'
 
@@ -86,49 +84,111 @@ for (const hz of [30, 60, 120]) {
     )
     assert.ok(g.cd.e > 3.99 && g.cd.e <= 4.08)
   })
-  test('The Sky Has Fallen stays on the same six markers at ' + hz + ' Hz', () => {
+  test('An unattended Rush cannot hit, spend empty wings or reset cooldown at ' + hz + ' Hz', () => {
     const { g, signals } = setup()
     g.press('r')
     assert.equal(g.moon.energy, 0)
-    const a = g.action,
-      dir = a.dir
-    g.steer = 1
-    until(g, 2, hz)
-    assert.equal(a.stage, dir)
-    g.press('dash')
-    until(g, 5.2, hz)
-    assert.equal(a, g.action)
-    assert.ok(a.stage > dir + 2.38)
-    const final = a.stage
-    until(g, 7, hz)
-    assert.ok(Math.abs(g.loft - 39) < 0.01)
-    until(g, impact - 0.05, hz)
+    assert.equal(g.action.id, 'wake')
+    until(g, 0.46, hz)
+    g.press('r')
+    assert.equal(g.action, null)
+    assert.ok(g.moon.rush)
+    until(g, 9.1, hz)
+    assert.equal(g.moon.rush, null)
+    assert.equal(signals('hit').length, 0)
     assert.equal(signals('rupture').length, 0)
-    until(g, impact + 0.08, hz)
-    assert.equal(a.stage, final)
-    assert.equal(signals('rupture').length, 1)
-    assert.ok(Math.abs(g.moon.scar.at - impact) < 1.01 / hz)
-    assert.deepEqual(
-      signals('hit').map((h) => h.i),
-      [0, 1, 2, 3, 4, 5],
-    )
-    assert.equal(signals('cue').filter((c) => c[0] === 'ln_rift').length, 1)
-    until(g, 12.9, hz)
-    g.press('attack')
-    until(g, 13.11, hz)
-    assert.equal(g.loft, 0)
-    assert.equal(g.action.id, 'a')
     until(g, 22.2, hz)
     g.press('r')
     assert.equal(g.action, null)
-    assert.equal(g.moon.energy, 7)
-    // Seven energy per normal including the first buffered hit. The two
-    // exchanges now have separate catches on every pass through the air string.
-    while (g.moon.energy < 100 && g.time < 29.3) g.tick(1 / hz, 0, 0, true)
-    assert.equal(signals('hit').filter((h) => h.a.id !== 'r').length, 15)
+    while (g.moon.energy < 100 && g.time < 30) g.tick(1 / hz, 0, 0, true)
     assert.equal(g.moon.energy, 100)
   })
+  test('Six real markers per loop, one manually committed Moonfall at ' + hz + ' Hz', () => {
+    const { g, signals } = setup()
+    g.press('r')
+    while (g.moon.rush.cuts < 12 && g.time < 4.6) g.tick(1 / hz, 0, 0, true)
+    assert.deepEqual(
+      signals('hit').map((d) => d.a.id),
+      [...Array(2)].flatMap(() => ['fang', 'rake', 'reel', 'reel', 'sunder', 'sunder']),
+    )
+    assert.equal(g.moon.energy, 0)
+    g.press('r')
+    until(g, g.time + 0.09, hz)
+    const a = g.action
+    assert.equal(a.id, 'moonfall')
+    assert.equal(a.cuts, 12)
+    assert.equal(g.moon.rush, null)
+    until(g, a.at + impact - 0.08, hz)
+    assert.equal(signals('rupture').length, 0)
+    until(g, a.at + 1.35, hz)
+    assert.equal(signals('rupture').length, 1)
+    assert.equal(signals('cue').filter((c) => c[0] === 'ln_thunder').length, 1)
+    assert.ok(Math.abs(a.struckAt - a.at - impact) < 1.01 / hz)
+    const big = signals('hit').filter((d) => d.big)
+    assert.equal(big.length, 1)
+    assert.ok(big[0].power > 10000)
+    assert.ok(g.cd.r > 15)
+    g.press('attack')
+    assert.equal(g.action.id, 'a')
+  })
+  test(
+    'Pass requires contact, crosses the target and branches to a reverse pair at ' + hz + ' Hz',
+    () => {
+      const { g, signals } = setup()
+      g.press('r')
+      until(g, 0.41, hz, 0, 0, true)
+      const z = g.z
+      g.press('dash')
+      until(g, g.time + 0.12, hz)
+      assert.equal(g.action.id, 'bloodstep')
+      assert.ok(g.evading)
+      until(g, g.time + 0.22, hz)
+      assert.ok(!g.evading && g.z * z < 0)
+      assert.equal(g.moon.rush.cuts, 4)
+      g.press('attack')
+      assert.equal(g.action.id, 'riposte')
+      until(g, g.time + 0.39, hz)
+      assert.equal(g.moon.rush.cuts, 6)
+      assert.deepEqual(
+        signals('hit').map((h) => h.a.id),
+        ['fang', 'bloodstep', 'riposte', 'riposte'],
+      )
+    },
+  )
 }
+test('A far miss never earns a feather. A lateral pass misses and still spends its dodge.', () => {
+  const { g } = setup()
+  g.z = 10.5
+  g.press('r')
+  until(g, 0.41)
+  g.press('attack')
+  until(g, 0.63)
+  assert.equal(g.moon.rush.cuts, 0)
+  until(g, 0.94)
+  g.press('attack')
+  until(g, 1.22)
+  assert.equal(g.moon.rush.cuts, 1)
+  g.moveDir = Math.PI / 2
+  g.press('dash')
+  until(g, 1.57)
+  assert.equal(g.moon.rush.cuts, 1)
+  assert.ok(g.cd.dash > 0)
+  g.press('attack')
+  assert.notEqual(g.action.id, 'riposte')
+})
+test('A pursuit catch deflects once and immediately forges three extra blades', () => {
+  const { g } = setup()
+  g.press('r')
+  until(g, 0.25)
+  g.press('q')
+  until(g, 0.72)
+  g.press('q')
+  until(g, 1.11)
+  const count = g.moon.rush.cuts
+  assert.equal(g.catchWound(120), true)
+  assert.equal(g.catchWound(120), false)
+  assert.equal(g.moon.rush.cuts, count + 3)
+})
 test('The high crescent settles before the low one, including at full Momentum', () => {
   const hands = [new Group(), new Group()]
   hands[0].position.set(-0.55, 1.2, 0)
@@ -275,7 +335,7 @@ for (const next of ['dash', 'q', 'f', 'r']) {
     g.press(next)
     assert.equal(g.action.id, 'e')
     until(g, 0.313)
-    assert.equal(g.action.id, next)
+    assert.equal(g.action.id, next === 'r' ? 'wake' : next)
     assert.equal(signals('hit').length, 1)
     assert.ok(g.cd.e > 5.65)
   })
@@ -335,25 +395,33 @@ test('No out-of-combat farming, flight expires after 5 seconds and Momentum drai
   until(active, 14, 60, 1, 0)
   assert.equal(active.moon.momentum, 0)
 })
-test('R breaks enemy posture, dash evades, and the verdict still accepts a fresh parry', () => {
+test('Boss clock runs. A real counter strips half and interrupts J. An evaded one strips nothing', () => {
   const { g, f } = setup(BossRift)
-  const poise = f.poise
+  g.z = 2
+  f.resolve(g)
+  const life = f.life,
+    at = f.clock
   g.press('r')
-  until(g, 10.32)
-  assert.equal(f.poise, poise)
-  until(g, 10.55)
-  assert.ok(f.poise < poise)
-  until(g, 13.1)
-  const life = f.life
+  until(g, 1.2, 120, 0, 0, true)
+  assert.ok(f.clock > at + 1)
+  const cuts = g.moon.rush.cuts
+  assert.ok(cuts >= 3)
+  f.wound(g, 400)
+  assert.equal(f.life, life - 400)
+  assert.equal(g.moon.rush.cuts, Math.floor(cuts / 2))
+  assert.equal(g.action, null)
   g.press('dash')
   f.wound(g, 400)
-  assert.equal(life, f.life)
+  assert.ok(f.life >= life - 400)
+  assert.equal(g.moon.rush.cuts, Math.floor(cuts / 2))
+})
+test('The verdict still accepts a fresh parry', () => {
   const { g: other, f: boss } = setup(Athanasia)
   boss.cast = { id: 'verdict', t: 16.6, broken: 2 }
   other.press('attack')
   assert.ok(boss.cast.deflected)
 })
-test('Physical halves exchange palms, form one 30 m edge and stay finite through all tracks', () => {
+test('Both blades stay seated in the exchanged palms through Rush and its finisher', () => {
   const hands = [new Group(), new Group()]
   hands[0].position.set(-0.55, 1, 0)
   hands[1].position.set(0.55, 1, 0)
@@ -377,18 +445,18 @@ test('Physical halves exchange palms, form one 30 m edge and stay finite through
   assert.ok(error(0) < 0.0001 && error(1) < 0.0001)
   until(g, 2)
   g.press('r')
-  for (let i = 0; i < 1650; i++) {
-    g.tick(1 / 120, 0, 0)
+  for (let i = 0; i < 460; i++) {
+    if (i === 275) g.press('r')
+    g.tick(1 / 120, 0, 0, i < 275)
     rig.place(g)
     moonPose(g, sample, 0)
     assert.ok(sample.every(Number.isFinite))
-    const [b, c] = rig.halves
-    assert.ok(b.mesh.matrix.elements.every(Number.isFinite))
-    if (g.action?.t > 6.9 && g.action.t < 7.1) {
-      assert.ok(Math.abs(b.mesh.scale.x * 2 * radius - 30) < 0.002)
-      assert.ok(b.mesh.position.distanceTo(c.mesh.position) < 1e-5)
+    for (const j of [0, 1]) {
+      assert.ok(error(j) < 0.0001)
+      assert.ok(rig.halves[j].mesh.matrix.elements.every(Number.isFinite))
     }
   }
+  assert.ok(g.moon.release?.confirmed)
   rig.dispose()
 })
 test('Pursuit blocks one evadable hit in the catch window only', () => {
@@ -439,7 +507,7 @@ test('All four skill inputs chain from every basic cut and from other skills', (
             : cd > 0
               ? before?.id
               : next
-      assert.equal(g.action?.id, expected, start + ' -> ' + next)
+      assert.equal(g.action?.id, expected === 'r' ? 'wake' : expected, start + ' -> ' + next)
       until(g, g.time + 0.17)
       assert.ok([g.x, g.z, g.loft, g.yaw].every(Number.isFinite))
     }
@@ -474,30 +542,48 @@ test('The barrel roll lifts and flips the rider without lifting the camera path'
   until(g, 1.38)
   assert.ok(Math.abs(flightHeight(g) - base) < 1e-6)
 })
-test('The hunt can turn through a wide arc without taking the camera with it', () => {
-  const { g } = setup()
-  g.lookYaw = 2.25
-  g.press('r')
-  g.steer = -1
-  const eye = new Vector3(),
-    target = new Vector3(),
-    path = new Vector3(),
-    look = new Vector3()
-  const yaw = g.lookYaw - Math.PI
-  const cast = g.action
-  assert.equal(cast.stage, g.lookYaw)
-  while (g.action) {
-    for (const reduced of [false, true]) {
-      target.set(g.x, g.loft + 1, g.z)
-      eye.copy(target).add(new Vector3(5 * Math.sin(yaw), 1, 5 * Math.cos(yaw)))
-      lunarShot(g, 16 / 9, path, look, eye, target, 47, reduced)
-      assert.ok(Math.abs(Math.atan2(eye.x - target.x, eye.z - target.z) - yaw) < 1e-5)
-    }
-    g.tick(1 / 60, 0, 0)
+test('Steering changes the attack path. Disengaging bleeds the chain without an automatic hit', () => {
+  for (const sign of [1, -1]) {
+    const { g, signals } = setup()
+    g.steer = sign
+    g.press('r')
+    until(g, 0.64, 120, 0, 0, true)
+    assert.ok(g.x * sign > 0.7)
+    until(g, 1.6)
+    const cuts = g.moon.rush.cuts
+    assert.ok(cuts >= 2)
+    until(g, 2.26)
+    assert.ok(g.moon.rush.cuts < cuts)
+    until(g, 9.2)
+    assert.equal(signals('rupture').length, 0)
   }
-  assert.ok(cast.stage < g.lookYaw - 2.4)
 })
-test('Rupture staggers and throws a surviving normal farther than an elite', () => {
+test('The strike bearing stays fixed after commitment and a sidestep defeats Moonfall', () => {
+  const { g, signals } = setup()
+  g.press('r')
+  until(g, 0.419, 120, 0, 0, true)
+  g.press('r')
+  const a = g.action
+  assert.equal(a.id, 'moonfall')
+  const dir = a.dir
+  // A moving arena origin represents an opponent sidestepping to world x=4.
+  const { g: other, f } = setup(BossRift)
+  other.z = 2
+  f.resolve(other)
+  other.press('r')
+  until(other, 0.419, 120, 0, 0, true)
+  other.press('r')
+  const cast = other.action
+  assert.equal(cast.id, 'moonfall')
+  f.move(other, f.ox + 4, f.oz)
+  until(other, 1.2)
+  assert.equal(cast.confirmed, 0)
+  until(g, 1.2)
+  assert.equal(a.dir, dir)
+  assert.ok(a.confirmed)
+  assert.ok(signals('hit').at(-1).power < 2000)
+})
+test('Moonfall staggers and throws a surviving normal farther than an elite', () => {
   function knock(type) {
     const { g, f } = setup(Expedition)
     const e = f.spawn(type, 0, 109.7)
@@ -505,8 +591,10 @@ test('Rupture staggers and throws a surviving normal farther than an elite', () 
     e.stagger = 0
     f.locked = e
     g.press('r')
-    until(g, 10.56)
-    assert.ok(e.hp < 23000 && e.stagger > f.clock)
+    until(g, 0.42, 120, 0, 0, true)
+    g.press('r')
+    until(g, 0.93)
+    assert.ok(e.hp < 34000 && e.stagger > f.clock)
     return Math.hypot(e.recoilX, e.recoilZ)
   }
   assert.ok(knock('iceclaw') > knock('hydra') * 2)
@@ -545,31 +633,22 @@ test('The stroke follows a curved arc in seconds and never bridges a pause, rese
   }
 })
 
-test('Liora drives the sharpened rim into the floor on the R damage frame', () => {
-  const { g } = setup()
-  const rig = moonRig(new Group(), [new Group(), new Group()], new Group())
+test('Full wings can still be punished during the wind-up', () => {
+  const { g, signals } = setup()
   g.press('r')
-  g.action.stage = 1.32
-  const p = new Vector3()
-  function clearance(t) {
-    g.action.t = g.time = t
-    rig.place(g)
-    let floor = Infinity
-    for (const { mesh } of rig.halves) {
-      const vertices = mesh.geometry.getAttribute('position')
-      for (let i = 0; i < vertices.count; i++) {
-        p.fromBufferAttribute(vertices, i).applyMatrix4(mesh.matrix)
-        floor = Math.min(floor, p.y)
-      }
-    }
-    return floor
-  }
-  assert.ok(clearance(impact - 0.09) > 0.75)
-  const y = clearance(impact)
-  assert.ok(y < 0 && y > -0.09, 'rim at ' + y + ' m')
-  rig.dispose()
+  until(g, 3.24, 120, 0, 0, true)
+  assert.equal(g.moon.rush.cuts, 12)
+  g.press('r')
+  until(g, 3.59)
+  assert.equal(g.action.id, 'moonfall')
+  g.loseBlades()
+  assert.equal(g.action.cuts, 6)
+  until(g, 4.14)
+  const hit = signals('hit').find((d) => d.big)
+  assert.ok(hit.power > 4000 && hit.power < 6000)
+  g.loseBlades()
+  assert.equal(hit.a.cuts, 6)
 })
-
 test('The folded pinions anchor to the rim, freeze on hitstop and break at discontinuities', () => {
   for (const hz of [30, 60, 120]) {
     const group = new Group()
@@ -723,40 +802,22 @@ test('Gravity Waltz shoots the original three tapered facets along the flight ve
   assert.equal(shot.visible, false)
 })
 
-test('Both halves of the moon meet along the cut and release closed fragments', () => {
-  for (const touch of [false, true]) {
-    const seams = [1, -1].map((side) => {
-      const shell = crust(side, touch)
-      const { position, pivot, uv } = shell.attributes
-      const seam = new Set()
-      const edges = new Map()
-      // Match vertices across triangle boundaries within Float32 rounding.
-      const key = (i) =>
-        new Vector3()
-          .fromBufferAttribute(position, i)
-          .toArray()
-          .map((x) => Math.round(x * 1e5))
-          .join(',')
-      for (let i = 0; i < position.count; i += 3) {
-        const vertices = [key(i), key(i + 1), key(i + 2)]
-        if (uv.getY(i) === -1) {
-          for (const point of vertices) seam.add(point)
-          continue
-        }
-        // Each edge belongs to two faces on the same shard, including
-        // the back and side walls revealed when the fragments rotate.
-        for (let j = 0; j < 3; j++) {
-          const edge = pivot.getW(i) + '/' + [vertices[j], vertices[(j + 1) % 3]].sort().join('/')
-          edges.set(edge, (edges.get(edge) || 0) + 1)
-        }
-      }
-      assert.ok(edges.size && seam.size > 3)
-      for (const count of edges.values()) assert.equal(count, 2)
-      shell.dispose()
-      return seam
-    })
-    assert.deepEqual(seams[0], seams[1])
+test('Crossing multiple victims in one sweep gives one award per marker', () => {
+  const { g, f, signals } = setup(Expedition)
+  const foes = [-0.3, 0.3].map((x) => f.spawn('iceclaw', x, 109.7))
+  for (const e of foes) {
+    e.hp = e.max = 35000
+    e.stagger = 5
   }
+  f.locked = foes[0]
+  g.press('r')
+  until(g, 0.419, 120, 0, 0, true)
+  assert.equal(g.moon.rush.cuts, 1)
+  assert.ok(foes.every((e) => e.hp < 35000))
+  g.press('r')
+  until(g, 1.12)
+  assert.equal(signals('hit').filter((h) => h.big).length, 1)
+  assert.ok(foes.every((e) => e.hp < 34000))
 })
 
 test('Switching out of a ride or a split moon cannot leave a stroke on the next weapon', () => {
@@ -803,11 +864,14 @@ test('Switching out of a ride or a split moon cannot leave a stroke on the next 
         assert.ok(advance(1.74).some((name) => name.startsWith('Gravity Waltz • dive edge ')))
         assert.equal(advance(1.99).filter((name) => name.startsWith('Gravity Waltz • cut ')).length, 2)
       } else {
-        assert.equal(advance(9.4).filter((name) => name.startsWith('Lunar • umbra ')).length, 2)
-        const fracture = advance(10.68)
-        for (const part of ['cleft', 'crushed stone', 'sheared metal'])
-          assert.ok(fracture.includes('Lunar • ' + part), part)
-        assert.ok(fxScene.getObjectByName('Lunar • umbra 1').material.uniforms.broken.value > 0)
+        assert.ok(advance(0.24).includes('Blood Moon • flight feathers'))
+        g.press('attack')
+        advance(0.59)
+        g.press('r')
+        assert.ok(advance(0.81).includes('Moonfall • cutting lane'))
+        const burst = advance(1.26)
+        assert.ok(burst.includes('Blood Moon • gold leaf'))
+        assert.ok(burst.includes('Moonfall • torn lacquer'))
       }
       fx.reset()
       assert.deepEqual(active(), [])

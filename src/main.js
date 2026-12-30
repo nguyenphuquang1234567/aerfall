@@ -273,7 +273,7 @@ function dispatch(event, data) {
   }
   if (
     (event === 'start' || event === 'end') &&
-    (data.spear || data.lunar || data.hammer || data.bow || data.twin || data.staff || data.sword || data.tide || data.vesper || data.viridia || data.cinder || data.yozora) &&
+    (data.spear || data.hammer || data.bow || data.twin || data.staff || data.sword || data.tide || data.vesper || data.viridia || data.cinder || data.yozora) &&
     data.id === 'r'
   )
     sfx.focus(event === 'start')
@@ -451,8 +451,7 @@ const frame = (dt, draw = true) => {
   elapsed += dt
   if (g.field) g.field.view = cam.yaw
   const sim = g.tick(dt, ...input.read())
-  if (g.lunar && g.action?.id==='r') sfx.setVacuum(g.action.t>6.66 && g.action.t<10.6)
-  else if (rift && (sfx.story || athy || g.field.cast?.moth || sfx.quiet)) sfx.syncStory(g.field.cast)
+  if (rift && (sfx.story || athy || g.field.cast?.moth || sfx.quiet)) sfx.syncStory(g.field.cast)
   if (g.lunar && g.moon.flight && !state.paused) {
     if (!lunarWind) lunarWind = sfx.play('ln_gust',.08,1,0,true)
     if (lunarWind) {
@@ -490,11 +489,7 @@ const frame = (dt, draw = true) => {
     const toll =
       g.hammer && g.action?.id === 'r' &&
       g.action.t >= (cam.reduced ? 0.26 : 0.58) && g.action.t < (cam.reduced ? 5.06 : 4.71)
-    // The wide eclipse shot takes longer to clear the near gate on landing.
-    const eclipse =
-      g.lunar && g.action?.id === 'r' &&
-      g.action.t >= 1.97 && g.action.t < (cam.reduced ? 11.88 : 11.38)
-    world(g.time, (g.spear && g.action?.id === 'r' && g.action.t > .31 && g.action.t < 4.91) || eclipse || toll || (t >= (cam.reduced ? 0.64 : 1.19) && t < 4.625))
+    world(g.time, (g.spear && g.action?.id === 'r' && g.action.t > .31 && g.action.t < 4.91) || toll || (t >= (cam.reduced ? 0.64 : 1.19) && t < 4.625))
   }
   if (g.field) state.lock = !!g.field.locked
   cam.update(g, dt, input.lock, input.walking)

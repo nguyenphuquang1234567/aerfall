@@ -1,3 +1,4 @@
+import { rushPlayer } from './animation.js'
 import { Vector3 as V, Quaternion as Q, Euler, Matrix4 } from 'three'
 import { clamp, lerp, smooth, turn } from '../combat.js'
 import { moonChannels } from './pose.js'
@@ -13,7 +14,8 @@ const rates = [900, 790, 480, 465, 450, 200]
 
 // All coordinates below are in the neutral, unbanked character frame.
 // Move the parent first. A twist of the palm must never steer the elbow.
-export function moonBody(nodes) {
+export function moonBody(nodes, skin) {
+  const play = rushPlayer(nodes, skin)
   const hips = nodes.Hips,
     spine = [nodes.Spine02, nodes.Spine01, nodes.Spine]
   const bind = (bone, axis) => new Q().setFromUnitVectors(bone.axis, axis).multiply(bone.rest)
@@ -150,8 +152,7 @@ export function moonBody(nodes) {
       : id === 'dive'
         ? 1 - smooth(0.026, 0.15, t)
         : 0
-    const rim = id === 'r' ? smooth(6.13, 6.57, t) * (1 - smooth(9.34, 9.8, t)) : 0
-    const air = (1 - board) * (1 - rim)
+    const air = 1 - board
     // Extend the knees as the joined blade passes back across the leading leg.
     const liftLegs = id === 'e' ? 1 - smooth(1.18, 1.4, t) : 1
     const tuck = track(19, clamp(p[19] + liftLegs * 0.16 * smooth(0.08, 0.5, g.loft)) * air, 7, 26) * air
@@ -163,13 +164,8 @@ export function moonBody(nodes) {
     )
     const bank = track(3, lerp(p[3] * 0.68, -4 * cos(phase), gait), 394)
     const shift = track(20, lerp(p[20] * 0.74, 0.02 * cos(phase), gait), striking ? 1.95 : 1.12)
-    const stride = track(
-      4,
-      lerp(lerp(p[4] * 0.73, 0.105, rim), 0.322, board),
-      planted ? 4.12 : 2.78,
-      planted ? 52 : 24,
-    )
-    const width = track(5, lerp(lerp(lerp(p[5] * 0.89, 0.13, rim), 0.18, board), 0.12, gait), 1.1)
+    const stride = track(4, lerp(p[4] * 0.73, 0.322, board), planted ? 4.12 : 2.78, planted ? 52 : 24)
+    const width = track(5, lerp(lerp(p[5] * 0.89, 0.18, board), 0.12, gait), 1.1)
     const drop = track(
       0,
       lerp(p[0] * 0.76, -0.092 - 0.034 * sin(2 * phase), gait),
@@ -249,6 +245,7 @@ export function moonBody(nodes) {
       side.hip.y -= lower
       leg(side)
     }
+    play(a, dt, first)
   }
   solve.reset = () => {
     then = -1

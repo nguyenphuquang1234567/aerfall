@@ -2,7 +2,18 @@ import { chromium } from 'playwright'
 import fs from 'node:fs'
 import { grip } from '../../src/lunarch/blade.js'
 import assert from 'node:assert/strict'
-const { TAKE = 'live', TOUCH, QUIET, NOBLOOM, MODE = 'training', NOFILM, ORBIT } = process.env
+const {
+  TAKE = 'live',
+  TOUCH,
+  QUIET,
+  NOBLOOM,
+  MODE = 'training',
+  NOFILM,
+  ORBIT,
+  RUSH,
+  BOSS,
+  FRONTAL,
+} = process.env
 const out = 'work/record/lunarch/' + TAKE
 fs.mkdirSync(out, { recursive: true })
 const browser = await chromium.launch({
@@ -88,6 +99,9 @@ try {
         phone: matchMedia('(pointer:coarse)').matches,
         bloom: off ? 0 : pipe.bloom?.value,
         reduced: city ? port.reduced : qa.cam.reduced,
+        life: [],
+        outside: 0,
+        cuts: [],
         starts: [],
         hits: [],
         cues: [],
@@ -103,6 +117,7 @@ try {
       const orig = g.emit,
         play = sfx.play.bind(sfx)
       g.emit = (ev, d) => {
+        if (ev === 'wound') report.life.push([+g.time.toFixed(3), d, g.moon.rush?.cuts])
         if (ev === 'start') report.starts.push([d.id, +g.time.toFixed(3), performance.now() - report.at])
         if (ev === 'hit') report.hits.push([d.a.id, d.i, +d.a.t.toFixed(4), d.power])
         orig(ev, d)
@@ -145,6 +160,18 @@ try {
       let prev = 0
       function sample(t) {
         const key = g.action?.id ?? (g.moon.flight ? 'ride' : 'idle')
+        if (g.moon.rush || g.moon.release) {
+          if (!city) {
+            qa.hero.nodes.Hips.getWorldPosition(mid).project(qa.camera)
+            if (mid.z > 1 || Math.abs(mid.x) > 1 || Math.abs(mid.y) > 1) report.outside++
+          }
+          if(city && report.frames % 14 === 0) {
+            const p=port.city.feet, e=g.field.enemies[0]
+            ;(report.flight??=[]).push([key,+g.time.toFixed(2),+g.loft.toFixed(2),+e.airY.toFixed(2),+Math.hypot(p.x-e.x,p.z-e.z).toFixed(2),e.hp])
+          }
+          const amount = g.moon.rush?.cuts ?? g.moon.release.cuts
+          if (report.cuts.at(-1)?.[1] !== amount) report.cuts.push([+g.time.toFixed(3), amount])
+        }
         const peak = (report.phases[key] ??= {})
         for (const name of ['calls', 'fx', 'geo', 'textures', 'tris', 'triangles'])
           if (Number.isFinite(pipe.stats[name])) peak[name] = Math.max(peak[name] || 0, pipe.stats[name])
@@ -162,7 +189,21 @@ try {
           !g.moon.disc &&
           !g.moon.flight &&
           a &&
-          ['a', 'b', 'rise', 'helix', 'shear', 'talon'].includes(a.id) &&
+          [
+            'a',
+            'b',
+            'rise',
+            'helix',
+            'shear',
+            'talon',
+            'fang',
+            'rake',
+            'reel',
+            'sunder',
+            'bloodstep',
+            'riposte',
+            'moonfall',
+          ].includes(a.id) &&
           a.t > 0.165
         ) {
           for (let i = 0; i < 2; i++) {
@@ -185,14 +226,21 @@ try {
   const until = (id, t = 0) =>
     page.waitForFunction(
       ([id, t]) => {
-        const a = (window.qa?.g || port.luna.g).action
+        const a = (window.qa?.g || window.port?.luna.g)?.action
         return id ? a?.id === id && a.t >= t : !a
       },
       [id, t],
       { timeout: 22000 },
     )
   await snap('idle')
-  if (ORBIT) {
+  if (RUSH) {
+    if (city) {
+      await page.keyboard.press('v')
+      await wait(1190)
+      await page.keyboard.press('c')
+    }
+    await wait(320)
+  } else if (ORBIT) {
     await wait(390)
     await press('e')
     await until('e', 0.15)
@@ -303,19 +351,80 @@ try {
   }
   if (!ORBIT) {
     await press('r')
-    await until('r', 2.07)
-    if (!TOUCH) {
+    await until('wake', 0.061)
+    if (city) {
+      if (RUSH) {
+        await press('q')
+        await wait(925)
+        await press('q')
+        await wait(835)
+      }
+      await page.keyboard.down('j')
+      await wait(RUSH?605:1340)
+      await page.keyboard.up('j')
+      await snap('rush')
+      if (await page.evaluate(() => port.luna.g.moon.rush?.cuts)) {
+        await press('r')
+        await until('moonfall', 0.32)
+        await snap('close')
+      } else await wait(7800)
+    } else if (BOSS || FRONTAL) {
+      await page.keyboard.down('j')
+      await wait(1430)
+      await snap('approach')
+      if (BOSS) {
+        await wait(730)
+        await press('dash')
+        await wait(1240)
+      }
+      await page.waitForFunction(() => qa.g.moon.rush?.cuts >= 12 || qa.g.time - qa.g.moon.rush?.at > 6)
+      await page.keyboard.up('j')
+      await snap('rush')
+      await press('r')
+      await until('moonfall', 0.27)
+      await snap('close')
+      await until('moonfall', 0.568)
+      await snap('impact')
+    } else if (TOUCH) {
+      await press('attack')
+      await until('fang', 0.18)
+      await press('dash')
+      await until('bloodstep', 0.21)
+      await press('attack')
+      await until('riposte', 0.22)
+      await press('e')
+      await until('e', 0.97)
+      await snap('rush')
+      await press('r')
+      await until('moonfall', 0.28)
+      await snap('close')
+    } else {
+      await page.keyboard.down('j')
+      await until('rake', 0.12)
       await page.keyboard.down('d')
-      await wait(320)
+      await until('sunder', 0.21)
       await page.keyboard.up('d')
+      await press('dash')
+      await until('bloodstep', 0.15)
+      await until('riposte', 0.232)
+      await page.keyboard.up('j')
+      await press('e')
+      await until('e', 0.73)
+      await page.keyboard.down('a')
+      await until('e', 1.39)
+      await page.keyboard.up('a')
+      await snap('rush')
+      await page.keyboard.down('j')
+      await until('rake', 0.146)
+      await page.keyboard.up('j')
+      await press('r')
+      await until('moonfall', 0.279)
+      await snap('close')
+      await until('moonfall', 0.579)
+      await snap('impact')
     }
-    await until('r', 6.89)
-    await snap('eclipse')
-    await until('r', 10.73)
-    await snap('rupture')
     await until(null)
-    // The fissure cools for 4.69 s after the hit at 10.38 s. Let it clear.
-    await wait(2350)
+    await wait(1700)
   }
   const report = await page.evaluate(async (city) => {
     cancelAnimationFrame(raf)
@@ -364,16 +473,17 @@ try {
     const latch = report.cues.find(([name]) => name === 'ln_latch')
     assert.ok(latch && report.hits[3][2] < latch[1] && latch[1] < report.hits[4][2])
   } else {
-    assert.ok(report.starts.find((e) => e[0] === 'r'))
-    assert.ok(report.cues.some((e) => e[0] === 'ln_silver'))
+    assert.ok(report.starts.find((e) => e[0] === 'wake'))
+    assert.ok(report.cues.some((e) => e[0] === 'ln_draw'))
     if (MODE === 'training') {
-      const hit = report.hits.find(([id, i]) => id === 'r' && i === 5)
-      const cue = report.cues.find(([name]) => name === 'ln_rift')
+      const hit = report.hits.find(([id, i]) => id === 'moonfall' && i === 0)
+      const cue = report.cues.find(([name]) => name === 'ln_thunder')
       assert.ok(hit && cue && Math.abs(hit[2] - cue[1]) < 0.001)
       assert.equal(report.final.fx, report.idle.fx)
       assert.ok(Math.max(...Object.values(report.phases).map((p) => p.fx)) <= (TOUCH ? 20 : 45))
     }
-    if (MODE === 'training' && !TOUCH) assert.ok(report.hits.filter((h) => h[0] === 'shot').length >= 2)
+    if (MODE === 'training' && !TOUCH && !RUSH)
+      assert.ok(report.hits.filter((h) => h[0] === 'shot').length >= 2)
   }
   assert.equal(report.bad, 0)
   assert.equal(errors.length, 0)

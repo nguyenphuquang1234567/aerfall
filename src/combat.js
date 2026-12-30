@@ -1,3 +1,4 @@
+import { forgeCut, breakRush } from './lunarch/rush.js'
 import { beginSpear, moveSpear, spearGuard, spearLink, spearMoves } from './skymeasure/moves.js'
 import { moonState, lunarTick, lunarLink, lunarPress } from './lunarch/state.js'
 import { lunarMoves } from './lunarch/moves.js'
@@ -234,12 +235,20 @@ export class Combat {
     const a = this.action
     return !!a?.aligned && a.id === 'e' && !a.captured && a.t < staffMoves.e.hit[1]
   }
+  get evading() {
+    const a = this.action
+    return (a?.id === 'dash' && a.t < .37) || (a?.id === 'bloodstep' && a.t >= .03 && a.t < .235)
+  }
+  loseBlades() {
+    if (this.lunar) breakRush(this)
+  }
   catchWound(power) {
     if (this.spear) return spearGuard(this, power)
     // The closing latch can turn away a single evadable strike.
     const a = this.action
     if (this.lunar && power > 0 && a?.id === 'pursuit' && a.t >= 0.348 && a.t < 0.472 && !a.parried) {
       a.parried = true
+      forgeCut(this, a, true)
       this.moon.engaged = this.time
       this.moon.momentum = Math.min(100, this.moon.momentum + 14)
       this.emit('cue', ['ln_silver', 0.87, 1.48])

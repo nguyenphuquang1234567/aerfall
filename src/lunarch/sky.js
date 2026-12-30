@@ -1,5 +1,5 @@
-// Pull the distant islands into an ink landscape. The courtyard keeps
-// its depth and original silhouettes throughout the five steerable hits.
+// Let ink mountains replace only the far plane. Saturated warning colours
+// on the floor survive the change in light, even on a night stage.
 export const lunarSky = /* glsl */ `
 uniform vec3 lunation;
 float ridge(vec2 p,float fine) {
@@ -10,16 +10,16 @@ float ridge(vec2 p,float fine) {
   return summit-p.y;
 }
 vec3 lunarGrade(vec3 col, float z){
- float t=lunation.x;
- if(t<=0.)return col;
- float dawn=smoothstep(.38,2.22,t)*(1.-smoothstep(10.84,12.62,t));
- float night=smoothstep(4.53,6.42,t)*(1.-smoothstep(10.75,12.16,t));
+ float dawn=lunation.x;
+ if(dawn<=0.)return col;
+ float night=dawn*.72;
+ float t=time*.52;
  float horizon=smoothstep(43.,79.,z);
  float skyMask=smoothstep(62.,103.,z);
  float l=dot(col,vec3(.23,.65,.12));
  float steel=smoothstep(.42,1.06,l);
- float fall=smoothstep(8.59,10.38,t);
- float burn=smoothstep(8.24,9.86,t)*(1.-smoothstep(10.47,11.68,t));
+ float fall=.4;
+ float burn=.52;
  vec2 uv=vec2((v.x-.5)*size.x/size.y,v.y-.5);
  vec3 paper=vec3(.95,.81,.66);
  vec3 carbon=vec3(.007,.006,.015);
@@ -28,7 +28,10 @@ vec3 lunarGrade(vec3 col, float z){
  vec3 ink=mix(col,stone,.9);
  ink=mix(ink,ink*.25+vec3(.031,.01,.012)*l,night*(1.-steel*.58));
  ink=mix(ink,paper*.69,horizon*.64);
- vec3 painted=mix(col,ink,dawn*(.78+.21*horizon)*(1.-.87*steel*(1.-horizon)));
+ float chroma=max(max(col.r,col.g),col.b)-min(min(col.r,col.g),col.b);
+ float tell=smoothstep(.33,.8,chroma);
+ vec3 painted=mix(col,ink,dawn*(.71+.24*horizon)*(1.-.78*max(steel,tell)*(1.-horizon)));
+ painted*=mix(vec3(1.),vec3(.85,.73,.94),dawn*(1.-.85*tell));
  if(skyMask>0.){
    float trace=texture2D(apAtlas,uv*6.81).r;
    vec2 point=vec2(uv.x,uv.y-.15*fall+.031*sin(.54*t));
@@ -46,6 +49,19 @@ vec3 lunarGrade(vec3 col, float z){
    cloud+=paper*(.11*trace+.68*flare)*(.61+.39*vapor);
    float thin=smoothstep(.24,.64,bank);
    cloud=mix(cloud,vec3(.35,.008,.023),burn*thin*.71);
+   vec2 lunar=uv-vec2(.23,.298);
+   float d=length(lunar);
+   float face=1.-smoothstep(.151,.154,d+.0019*trace);
+   float rock=texture2D(apAtlas,lunar*3.1+curl*.11).r;
+   float iron=smoothstep(.18,.78,rock*.64+wet*.36+.19*trace);
+   vec3 moon=mix(vec3(.132,.001,.018),vec3(1.96,.009,.022),iron);
+   float edge=smoothstep(.137,.154,d);
+   moon+=edge*vec3(1.5,.32,.15);
+   float slit=abs(lunar.y-.38*lunar.x+.013);
+   moon=mix(moon,vec3(.014,.002,.019),1.-smoothstep(.003,.005,slit));
+   moon+=vec3(2.1,.61,.18)*(1.-smoothstep(.001,.003,abs(slit-.005)));
+   cloud+=vec3(.85,.011,.014)*exp(-9.*abs(d-.15));
+   cloud=mix(cloud,moon,face*(1.-.83*smoothstep(.55,.82,bank-.46*lunar.y)));
    float escarpment=.154*abs(uv.x)+.047*sin(uv.x*4.);
    float range=ridge(point+vec2(-.017*t,.36-escarpment),trace);
    float nearRange=ridge(point*vec2(1.34,1.)+vec2(.72-.024*t,.586-escarpment*1.35),trace);

@@ -324,7 +324,7 @@ class Library extends Theatre {
       if (danger(m, this.x, this.z)) {
         if (a.id !== 'final') this.wound(g, a.power)
         // A clean dash avoids this page without a heal or poise counter.
-        else if (g.action?.id !== 'dash' || g.action.t >= 0.37) this.wound(g, a.powers[i], false)
+        else if (!g.evading) this.wound(g, a.powers[i], false)
       }
       if (!this.life) return
     }

@@ -274,8 +274,8 @@ export function makeHero(
   const twin = makeTwin(kasane, nodes),
     feet = footwork(nodes, skin)
   const spear = makeSpear(skymeasure, spearClips, ctrl, nodes, twin.right.socket, skin)
-  const poseLiora = moonBody(nodes)
-  const moon = moonRig(scene, [twin.right.socket, twin.left.socket], ctrl)
+  const poseLiora = moonBody(nodes, skin)
+  const moon = moonRig(scene, [twin.right.socket, twin.left.socket], ctrl, nodes.Spine)
   const blade = makeSword(weapon, nodes),
     yozora = lantern && makeLantern(lantern, ctrl),
     cinder = makeCinder(lions, scene, nodes),
@@ -522,8 +522,8 @@ export function makeHero(
       } else if (g.sword) blade.sword.visible = true
       const lunarGust =
         g.lunar && a?.lunar
-          ? a.id === 'r'
-            ? smooth(5.35, 7.28, a.t) * (1 - smooth(9.76, 10.88, a.t))
+          ? a.id === 'moonfall'
+            ? .92 * smooth(.04, .32, a.t) * (1 - smooth(.46, .73, a.t))
             : g.moves[a.id].hit.length
               ? 0.61 * (1 - smooth(0.018, 0.146, Math.abs(a.t - g.moves[a.id].hit[0])))
               : 0
@@ -553,6 +553,7 @@ export function makeHero(
           : a?.id === 'e'
             ? 0.21
             : recoil * 0.26
+      if (g.lunar && g.moon.rush) style.rim.value += .11 + .022 * g.moon.rush.cuts
       if (!g.spear) style.rim.value += gust * 0.52 + returnStroke * 0.91
       const spell = g.field?.cast
       if (spell?.id === 'orrery') {

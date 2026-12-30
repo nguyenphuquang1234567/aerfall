@@ -1,3 +1,4 @@
+import { rushLevel } from './lunarch/rush.js'
 import { daybreak } from './skymeasure/daybreak.js'
 import { lunarSky } from './lunarch/sky.js'
 import { impact as lunarImpact } from './lunarch/moves.js'
@@ -538,16 +539,12 @@ export function pipeline(renderer, scene, effects, camera, effectSamples = 0) {
         view.copy(pipe.spearPoint).project(camera)
         txPoint.value.set(.5+.5*view.x,.5+.5*view.y,view.z<1 ? 1 : 0)
       }
-      const lunarTime = g.lunar ? t : 0
+      const release = g.lunar && g.moon.release
+      const delta = release ? g.time - release.at - lunarImpact : -1
       lunation.value.set(
-        lunarTime,
-        reduced
-          ? 0
-          : smooth(lunarImpact - 0.126, lunarImpact - 0.062, lunarTime) *
-              (1 - smooth(lunarImpact - 0.032, lunarImpact, lunarTime)),
-        !reduced && lunarTime >= lunarImpact && lunarTime < lunarImpact + 0.095
-          ? 1 - smooth(0.018, 0.052, age)
-          : 0,
+        g.lunar ? rushLevel(g) : 0,
+        reduced ? 0 : .57 * smooth(-.116,-.068,delta) * (1-smooth(-.036,0,delta)),
+        !reduced && release?.confirmed && delta >= -.00001 && delta < .093 ? 1 - smooth(.032,.075,age) : 0,
       )
       const fulmenHit = g.hammer && t > 0 && t >= g.action.move.hit.at(-1)
       fuStorm.value.x = 0

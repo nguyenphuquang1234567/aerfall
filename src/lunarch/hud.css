@@ -110,3 +110,28 @@
     bottom: 14.4em;
   }
 }
+#hud.lunarch .lunar-meter.hunting {
+  background: linear-gradient(90deg, #1e081200, #210715e8 6%, #4b0c19e3 92%, #31081700);
+  color: #fff1da;
+}
+.lunar-meter.hunting i {
+  width: 7.4em;
+  height: 0.57em;
+  mask-image: repeating-linear-gradient(90deg, #000 0 7.4%, transparent 7.4% 8.33333%);
+}
+.lunar-meter.hunting.full b {
+  background: linear-gradient(90deg, #fa5431, #ffd687, #fff);
+}
+#hud.lunarch .lunar-meter.full span {
+  color: #ffdf96;
+}
+#hud.lunarch .skill.r.recast {
+  border-color: #ffe3b3;
+  box-shadow: 0 0 0.63em #ff3840;
+}
+#hud.lunarch .lunar-meter.crumbling em {
+  color: #ffb598;
+}
+#hud.lunarch .lunar-meter.crumbling i {
+  border-color: #ff644e;
+}

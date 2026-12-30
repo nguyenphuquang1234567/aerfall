@@ -1,6 +1,6 @@
 import { spearEntries } from './skymeasure/moves.js'
 import './skymeasure/hud.css'
-import { lunarEntries } from './lunarch/moves.js'
+import { lunarEntries, rushTime, rushLimit } from './lunarch/moves.js'
 import './lunarch/hud.css'
 import { fulmenEntries, canCatch } from './fulmen/moves.js'
 import './fulmen/hud.css'
@@ -107,7 +107,7 @@ export function makeHUD() {
  <article><div class="name">Liora <span>Lv. 80</span></div>
  <div class="health"><i></i></div><div class="charge"></div><div class="points">18,640 <span>/ 18,640</span></div></article></section>
  <aside class="lunar-height"><button data-altitude="KeyX" aria-label="Climb">▲</button><button data-altitude="KeyZ" aria-label="Descend">▼</button></aside>
- <div class="abilities"><div class="lunar-meter">MOMENTUM <i><b></b></i><strong></strong><em></em></div>${entries.map(([k, n]) => ability(k, n, k.toUpperCase())).join('')}</div>
+ <div class="abilities"><div class="lunar-meter"><span>MOMENTUM</span> <i><b></b></i><strong></strong><em></em></div>${entries.map(([k, n]) => ability(k, n, k.toUpperCase())).join('')}</div>
  <div class="hints"><kbd>WASD</kbd> Move · Mouse to look <kbd class="mouse"></kbd> Attack <kbd>Space</kbd> Dash <kbd>Alt</kbd> Cursor</div>
  <div class="mobile">${ability('dash', 'Dash', '')}${ability('attack', 'Attack', '')}<div class="stick"><b></b></div></div>
  <div class="bar top"></div><div class="bar bottom"></div>
@@ -134,6 +134,8 @@ export function makeHUD() {
     el.querySelector('strong'),
   ])
   const meter = $('.lunar-meter')
+  const [meterTitle,meterFill,meterCount,meterHint] = ['span','b','strong','em'].map(part=>meter.querySelector(part))
+  const tap = matchMedia('(pointer: coarse)').matches
   const tide = $('.catch-tide')
   const catchLabel = matchMedia('(pointer: coarse)').matches ? 'Tap  ·  Catch' : 'J  ·  Catch'
   const embers = $('.embers')
@@ -248,6 +250,7 @@ export function makeHUD() {
       }
       if (g.hits === 1) damage = 0
       damage += power
+      if (big && a.id === 'moonfall') float(damageText(power), '#fff2ae', true)
       if (!big && a.id !== 'r')
         float(
           damageText(power),
@@ -384,9 +387,7 @@ export function makeHUD() {
         'cinematic',
         t > 0.02 &&
           t <
-            (g.spear ? 4.91 : g.lunar
-              ? 12.63
-              : g.hammer
+            (g.spear ? 4.91 : g.hammer
                 ? 4.82
                 : g.bow
                   ? 4.49
@@ -470,19 +471,26 @@ export function makeHUD() {
       ui.charge.style.transform =
         'scaleX(' + (g.lunar ? l.energy / 100 : clamp(1 - g.cd.r / moves.r.cool)) + ')'
       if (g.lunar) {
-        meter.querySelector('b').style.transform = 'scaleX(' + l.momentum / 100 + ')'
-        meter.querySelector('strong').textContent = Math.floor(l.momentum)
-        meter.querySelector('em').textContent = l.flight
-          ? 'F ↓ ' + l.flight.toFixed(1)
-          : l.disc && !l.disc.back
-            ? 'Q ↗ ' + Math.max(0, 4 - g.time + l.disc.at).toFixed(1)
-            : 'R ' + l.energy + '%'
+        const r = l.rush
+        const broken = r && g.time - r.torn < .43
+        const pass = r && g.time < r.step && !g.cd.dash && !l.flight
+        meter.classList.toggle('hunting',!!r)
+        meter.classList.toggle('full',r?.cuts === rushLimit)
+        meter.classList.toggle('crumbling',!!r && r.cuts > 0 && (r.until-g.time < 1.5 || r.decay-g.time < .32))
+        meterTitle.textContent = !r ? 'MOMENTUM' : broken ? 'BROKEN' : r.cuts ? (tap ? 'MOONFALL' : 'R · MOONFALL') : (tap ? 'ATTACK' : 'J · RUSH')
+        meterFill.style.transform = 'scaleX(' + (r ? r.cuts/rushLimit : l.momentum / 100) + ')'
+        meterCount.textContent = r ? r.cuts+'/'+rushLimit : Math.floor(l.momentum)
+        if(r){
+          const hint = g.time<r.counter && !l.flight ? (tap ? 'Riposte' : 'J ↶') : pass ? (tap ? 'Dash' : 'Space') : ''
+          meterHint.textContent = (hint ? hint+' › ' : '')+ Math.max(0,r.until-g.time).toFixed(1)+'s'
+          ui.charge.style.transform='scaleX('+clamp((r.until-g.time)/rushTime)+')'
+        } else meterHint.textContent = l.flight ? 'F ↓ ' + l.flight.toFixed(1) : l.disc && !l.disc.back ? 'Q ↗ ' + Math.max(0,4-g.time+l.disc.at).toFixed(1) : 'R '+l.energy+'%'
       }
       for (let [key, el, time] of skills) {
         const recast =
-          g.lunar && ((key === 'q' && l.disc && !l.disc.back) || (key === 'f' && l.flight > 0))
+          g.lunar && ((key==='r' && !!l.rush) || (key==='dash' && l.rush?.step > g.time && !g.cd.dash && !l.flight) || (key === 'q' && l.disc && !l.disc.back) || (key === 'f' && l.flight > 0))
         el.classList.toggle('recast', !!recast)
-        el.classList.toggle('empty', g.lunar && key === 'r' && l.energy < 100)
+        el.classList.toggle('empty', g.lunar && key === 'r' && (l.rush ? !l.rush.cuts : l.energy < 100))
         let cd = recast ? 0 : g.cd[key] || 0
         el.classList.toggle('cool', cd > 0.01)
         el.classList.toggle('used', a?.id === key)

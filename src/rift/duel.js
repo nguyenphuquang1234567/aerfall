@@ -161,7 +161,9 @@ export class BossRift extends Combat {
       this.action = this.next = null
     }
     if (f.curtainCall && key !== 'r') f.cast.skipBow = true
-    if (key === 'r' && (f.cast?.ultimate || f.flightPlan || f.hpGate)) {
+    // Respect the encounter's phase lock on new casts. An already earned
+    // finisher still goes through normal hit testing while the boss attacks.
+    if (key === 'r' && !this.moon.rush && (f.cast?.ultimate || f.flightPlan || f.hpGate)) {
       if (this.next?.key === 'r') this.next = null
       return
     }
@@ -183,7 +185,7 @@ export class BossRift extends Combat {
       f.open <= 0 &&
       !f.cast?.ultimate &&
       !f.flightPlan &&
-      (a?.id !== 'r' || (a?.lunar && a.t >= 10.38))
+      a?.id !== 'r'
     ) {
       f.poise = max(0, f.poise - dealt * (f.recovering ? 1.85 : 1))
     }
@@ -448,7 +450,7 @@ export class Theatre {
   }
   wound(g, n, canEvade = true) {
     if (canEvade && g.catchWound(g.hard ? Math.round(n * 1.3) : n)) return
-    if (canEvade && g.action?.id === 'dash' && g.action.t < 0.37) {
+    if (canEvade && g.evading) {
       this.dodge = this.clock
       this.life = min(vitality, this.life + 560)
       if (!this.cast?.ultimate) this.poise = max(0, this.poise - 2750)
@@ -456,6 +458,7 @@ export class Theatre {
       return
     }
     if (g.hard) n = Math.round(n * 1.3)
+    g.loseBlades()
     this.hurtDir = atan2(g.x, g.z)
     this.life = max(0, this.life - n)
     this.lastWound = this.clock

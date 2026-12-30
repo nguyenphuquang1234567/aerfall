@@ -44,6 +44,32 @@ try {
         air = ['talon', 'helix', 'relay', 'shear']
       let render, active, hold, nextEvent, timeline
       const scenarios = {
+        rush: [
+          ['r', 0],
+          ['+KeyJ', 0.08],
+          ['-KeyJ', 3.17],
+          ['r', 3.18],
+        ],
+        pass: [
+          ['r', 0],
+          ['+KeyJ', 0.08],
+          ['dash', 0.67],
+          ['-KeyJ', 1.17],
+          ['r', 1.66],
+        ],
+        finisher: [
+          ['r', 0],
+          ['attack', 0.27],
+          ['r', 0.96],
+        ],
+        splice: [
+          ['r', 0],
+          ['+KeyJ', 0.06],
+          ['dash', 1.43],
+          ['-KeyJ', 1.98],
+          ['e', 1.99],
+          ['r', 3.32],
+        ],
         sprint: [
           ['+KeyW', 0],
           ['-KeyW', 0.51],
@@ -285,7 +311,11 @@ try {
           for (; g.time - hold < duration && n < 25 * hz; n++) {
             const before = nextEvent
             advance()
-            if (list === 'interrupts' && nextEvent > before && g.action?.id !== timeline[before][0])
+            if (
+              list === 'interrupts' &&
+              nextEvent > before &&
+              g.action?.id !== (timeline[before][0] === 'r' ? 'wake' : timeline[before][0])
+            )
               throw Error('Missed action ' + id + ' at ' + (g.time - hold))
             for (const k of Object.keys(pts)) pts[k].setFromMatrixPosition(nodes[k].matrixWorld)
             for (const s of sides) {
@@ -377,12 +407,18 @@ try {
             }
             if (clash) {
               peak('cross', clash)
-              clashes.push([+(g.time - hold).toFixed(3), clash])
+              clashes.push([+(g.time - hold).toFixed(3), clash, g.action?.id, g.action?.t])
             }
             if (intersections) {
               const region = Object.entries(body).sort((a, b) => b[1] - a[1])[0][0]
               peak('edge', intersections, region)
-              trouble.push([+(g.time - hold).toFixed(3), intersections, region])
+              trouble.push([
+                +(g.time - hold).toFixed(3),
+                intersections,
+                region,
+                g.action?.id,
+                g.action?.t,
+              ])
             }
           }
           if (g.time - hold + 1e-6 < duration) throw Error('Timeout ' + id)
@@ -453,7 +489,9 @@ try {
       ['shot', 0.47],
       ['roll', 0.62],
       ['dive', 1.13],
-      ['r', 13.18],
+      ['rush', 4.41],
+      ['pass', 2.84],
+      ['splice', 4.61],
     ]
     try {
       for (const [id, time] of moves) {
@@ -466,6 +504,11 @@ try {
           const data = await page.evaluate(
             ([id, t]) => {
               go(id, t)
+              if (id === 'rush' || id === 'pass' || id === 'splice') {
+                const away =
+                  id === 'splice' ? Math.max(0, Math.min(1, (t - 1.65) * 2.2, (4.05 - t) * 2.2)) : 0
+                return window.image(-26, 5.13 + away * 1.76, 1.03 + 0.16 * away, 0, 0.144)
+              }
               if (id === 'chain') return window.image(-26, 7.15, 1.27, 0, 0.106)
               return window.image(-26, id === 'roll' ? 4.53 : 4.25, 0.935, 0, 0.106)
             },

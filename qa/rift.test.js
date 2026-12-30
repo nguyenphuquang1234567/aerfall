@@ -1,3 +1,4 @@
+import { castInEncounter } from './lunarch/cast.mjs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { BossRift, score, danger, vitality, maxLife, waveRadius, rim } from '../src/rift/duel.js'
@@ -32,8 +33,7 @@ for (const kit of kits)
       const { g, f } = setup(kit)
       f.idle = 12
       g.z = 2.5
-      g.press(key)
-      run(g, g.moves[key].length + 0.68)
+      castInEncounter(g, key, run, 0.68)
       assert.ok(g.total > 0, key)
       assert.equal(maxLife - g.hp, g.total)
       g.press('swap')

@@ -7,7 +7,7 @@ const browser = await chromium.launch({
   args: ['--use-angle=metal', '--enable-precise-memory-info'],
 })
 const errors = []
-const out = 'work/record/lunarch'
+const out = 'work/record/lunarch/' + (process.env.TAKE || 'repeat')
 fs.mkdirSync(out, { recursive: true })
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 810 } })
@@ -22,7 +22,12 @@ try {
   const samples = []
   for (let i = 0; i < 4; i++) {
     await page.keyboard.press('r')
-    await page.waitForFunction(() => qa.g.action?.id === 'r' && qa.g.action.t > 10.52)
+    await page.keyboard.down('j')
+    await page.waitForFunction(() => qa.g.moon.rush?.cuts === 12)
+    await page.keyboard.up('j')
+    await page.keyboard.press('r')
+    await page.waitForFunction(() => qa.g.action?.id === 'moonfall' && qa.g.action.t > 0.54)
+    assert.ok(await page.evaluate(() => qa.g.action.confirmed))
     const hit = await page.evaluate(() => ({ ...qa.pipe.stats, damage: qa.g.total }))
     await page.waitForFunction(() => !qa.g.action)
     await page.keyboard.down('j')

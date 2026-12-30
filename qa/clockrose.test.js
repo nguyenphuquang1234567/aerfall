@@ -1,3 +1,4 @@
+import { castInEncounter } from './lunarch/cast.mjs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Clockrose, moves, danger, travel, footprint, sealPower } from '../src/clockrose/garden.js'
@@ -98,8 +99,7 @@ test('Swapping and casting across all active kits', () => {
       const { g, f } = setup(kit)
       g.z = 2.64
       f.idle = 50
-      g.press(id)
-      run(g, g.moves[id].length + 0.2)
+      castInEncounter(g, id, run, 0.2)
       assert.ok(g.hp < maxLife, kit + ' ' + id)
       g.press('swap')
       run(g, 1)
