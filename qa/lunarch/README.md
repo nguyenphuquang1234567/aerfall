@@ -10,15 +10,24 @@ Hold **J** through five ground hits and four air hits. Steer **E** with A or D, 
 
 **Momentum** builds after contact. Move in combat, connect aerial hits, chain skills or catch the ring. At 100, running speed gains 16.5%, flight speed gains 16%, basic attacks and E gain 14.5% speed, and damage gains 10%. Standing still costs six points per second. Outside the 2.6-second combat window the loss is 14 per second. R holds the meter steady.
 
-**R** starts with 100 energy. Each cast consumes 100 and starts a 22-second cooldown. Each successful contact restores seven energy, except E restores five per cut, pursuit and dive restore 14, and R restores none. Time stops briefly on contact. The following timings use the move clock.
+## Blood Moon Rush
 
-| Seconds | The Sky Has Fallen |
-| --- | --- |
-| 0–2 | The latch closes. Throw the ring high and follow it. |
-| 2–5 | Steer the line of attack with A or D. The two blades alternate on five passes. |
-| 5–8 | The ring opens to 30 m across. The rider balances above a waxing red moon as the islands recede into mist. |
-| 8–11 | A diagonal cut separates the moon into two halves. Damage, the terrain scar and the first impact sound share the 10.38 s marker. |
-| 11–13 | Land, catch the shrinking ring and resume control. The last 0.35 s accepts a buffered action. |
+[Training and Boss Rift with game audio](../../Aerfall-Xich-Nguyet-R.mp4) · [Moonfall at half speed](../../Aerfall-Xich-Nguyet-R-0.5x.mp4) · [Visual timing](../../work/lunarch/DESIGN.md)
+
+Spend 100 energy with **R**. Hold **J** and steer for up to nine seconds. A hit opens a short window for **Space** to pass through the target. Follow a successful pass with **J** to cut back. Getting hit costs half the blades. Press **R** again with one or more blades to commit the strike. A target can still step out of the marked lane.
+
+The first take holds the twelve knives for 350 ms before the recast. Boss Rift starts at 6.8 s. The silent comparison aligns the two recasts with the earlier Blood Moon Rush on the left. These local MP4s capture the canvas without the HTML overlay.
+
+| Live Chrome capture | FPS | Frame time p95 | Calls at rest → peak | Effect calls at rest → peak → end |
+| --- | ---: | ---: | ---: | ---: |
+| Previous Rush, training | 60.00 | 16.7 ms | 46 → 53 | 0 → 7 → 0 |
+| Training, 1440 × 810 | 59.12 | 16.8 ms | 46 → 58 | 0 → 12 → 0 |
+| Training, bloom off | 59.12 | 16.8 ms | 46 → 55 | 0 → 12 → 0 |
+| Strafe, Bloodstep, riposte, E and recast | 59.06 | 16.8 ms | 46 → 55 | 0 → 12 → 0 |
+| Touch emulation, 844 × 390, reduced motion, bloom off | 59.82 | 16.7 ms | 46 → 55 | 0 → 12 → 0 |
+| Boss Rift including enemy attacks | 58.58 | 16.8 ms | 42 → 56 | 1 → 17 → 1 |
+
+The touch route released nine blades. The desktop routes reached twelve. In each new recording, the impact cue and damage fired on the same simulation tick and Liora’s hips stayed on screen. Four consecutive twelve-blade releases in one session each returned to zero effect draws, 132 geometries, 25 textures and 173 scene nodes after recharging. The offline launcher passed with the network disabled.
 
 ## Normal attacks
 
@@ -55,7 +64,7 @@ The [anatomy checks](anatomy.mjs) sampled E, transitions, pursuit and the airbor
 
 ## Camera checks
 
-The default camera holds its horizontal heading during the crossover, flight, roll, dive, pursuit and ultimate. Manual look stays available. While locked, it gently reacquires after a 0.62 s delay. The camera follows the board’s altitude with the roll arc removed. On **P → Reduce camera motion**, the eclipse uses a single wide view.
+Blood Moon Rush uses the combat camera through both casts. Manual look stays available. While locked, it gently reacquires after a 0.62 s delay. The camera follows the board’s altitude with the roll arc removed. Use **P → Reduce camera motion** to limit camera travel.
 
 [The repeatable test](camera.mjs) holds target lock at 60 Hz with no mouse input. The F route climbs, strafes both ways, fires, rolls, accelerates and dives. Angles below sum absolute frame changes, including camera cuts and impact shake. Roll is the peak tilt of the horizon.
 
@@ -63,17 +72,18 @@ The default camera holds its horizontal heading during the crossover, flight, ro
 | --- | ---: | ---: | ---: |
 | E | 370.49° → 0.59° | 10.82° → 0.59° | 0° |
 | F | 247.70° → 0.34° | 40.62° → 13.57° | 0° |
-| R | 864.46° → 0.81° | 304.64° → 24.76° | 0° |
+| R, current route | 49.79° | 3.39° | 0° |
+| R, current route with reduced motion | 26.25° | 0.19° | 0° |
 
-The rider's hips stayed in frame throughout E and F. The default R cuts to the edge hitting the ground for about one second, cropping the rider. The wide view kept the rider in frame during all three tests. Free aim, terrain, boss sequences and manually turning the camera can produce other angles.
+The rider's hips stayed in frame throughout E, F and R. Over 358 frames of R with a dash and a strafe, the largest horizontal step was 0.51° with the default camera and 0.25° with reduced motion. Free aim, terrain, boss sequences and manually turning the camera can produce other angles.
 
 ## Xích Nguyệt effects
 
 - The [blade trail](../../src/lunarch/trail.js) uses [folded steel plates](../../src/lunarch/pinions.js) with notched tips and crescent inlays. They spread along the recent blade path and retract as the edge slows. E lights only the casting blade and uses at most one fan at a time. Its history spans 123 ms on a throw and 140 ms on the closing strike, before haste. The fan holds up to seven plates on desktop, five on touch and three with reduced motion. On impact, a short spray of gold leaf leaves the contact point. Only the fifth hit triggers local distortion, which reduced motion disables. J, Q and the R pursuit share the smaller fan. A weapon change, teleport or new move clears the history.
 - **[Gravity Waltz](../../src/lunarch/waltz.js)** locks the two blades into a wingless disc. A narrow trail follows takeoff and plunge. Light runs along the forged rim while the rider accelerates. Each shot matches the original three tapered octahedra from `53c8eac`, with one ivory point and two ruby sections aligned with velocity. The plunge cuts the ground at 0.56 s and again 18 ms later. Both marks cool within 0.4 s.
-- In **[The Sky Has Fallen](../../src/lunarch/eclipse.js)** the moon forms at 5.06 s. The first cut crosses at 8.40 s and opens at 8.86 s. Hairline cracks trace the boundaries of [solid fragments](../../src/lunarch/fracture.js). At 10.38 s the lower rim strikes the ground and the pieces break away to both sides. [Stone flakes and hot metal](../../src/lunarch/impact.js) lift from the fault. The terrain scar cools for up to 4.69 s.
+- **[Blood Moon Rush](../../src/lunarch/rushFX.js)** uses two banks of curved knives and ink trails sampled from the blade edges. The sky waxes with the blade count. A confirmed [Moonfall](../../src/lunarch/moonfall.js) splits a red moon along a gilded seam and shakes petals from [plum branches](../../src/lunarch/plum.js). Only a full hit releases the [swallows](../../src/lunarch/swallows.js). A miss fades the intact moon.
 
-The effects reuse Aerfall’s opaque depth texture, half-float HDR target, selective bloom (threshold 1.05, strength 0.34), local impact distortion and shared noise atlas. They add no lights or render passes. Desktop draws 290 moon fragments and 106 ground flakes. Touch draws 132 fragments and 49 flakes with a single sample per pixel. Reduced motion keeps the wide camera, skips the flash of contrast and limits flying fragments. The near gate stays hidden until that camera clears it at 11.88 s.
+The effects reuse Aerfall’s opaque depth texture, half-float HDR target, selective bloom (threshold 1.05, strength 0.34), local impact distortion and shared noise atlas. They add no lights or render passes. Touch uses coarser geometry and fewer blossoms. Reduced motion damps the descent, skips the contrast flash and limits the flock to four birds.
 
 ### Earlier motion measurements
 
@@ -127,10 +137,11 @@ HZ=60 SAMPLE=interrupts TAKE=orbit-cancels node qa/lunarch/anatomy.mjs
 ORBIT=1 TAKE=orbit node qa/lunarch/live.mjs
 ORBIT=1 NOBLOOM=1 TAKE=orbit-flat node qa/lunarch/live.mjs
 ORBIT=1 NOBLOOM=1 QUIET=1 TOUCH=1 TAKE=orbit-touch node qa/lunarch/live.mjs
-TAKE=training node qa/lunarch/live.mjs
-TAKE=no-bloom NOBLOOM=1 node qa/lunarch/live.mjs
-TAKE=touch TOUCH=1 QUIET=1 NOBLOOM=1 node qa/lunarch/live.mjs
-TAKE=rift MODE=rift node qa/lunarch/live.mjs
+RUSH=1 FRONTAL=1 TAKE=training node qa/lunarch/live.mjs
+RUSH=1 FRONTAL=1 NOBLOOM=1 TAKE=no-bloom node qa/lunarch/live.mjs
+RUSH=1 TAKE=mixed node qa/lunarch/live.mjs
+RUSH=1 TOUCH=1 QUIET=1 NOBLOOM=1 TAKE=touch node qa/lunarch/live.mjs
+RUSH=1 BOSS=1 MODE=rift TAKE=rift node qa/lunarch/live.mjs
 TAKE=expeditions MODE=expeditions node qa/lunarch/live.mjs
 node qa/lunarch/venues.mjs
 node qa/lunarch/repeat.mjs

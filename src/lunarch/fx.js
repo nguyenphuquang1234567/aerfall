@@ -122,6 +122,7 @@ function sweep(g, trail, b, j) {
     life = 0.096,
     width = 0.9,
     detach = 0,
+    ink = false,
     token = a
   if (l.disc) {
     token = l.disc
@@ -160,6 +161,7 @@ function sweep(g, trail, b, j) {
     width = close ? 1.62 : 1.07
     detach = 0.22 * b.free
   } else if (id === 'wake' || id === 'bloodstep' || id === 'moonfall' || g.moves[id]?.rush) {
+    ink = true
     if (id === 'wake') weight = windowAt(t, 0.016, 0.103, 0.204, 0.316)
     else if (id === 'moonfall')
       weight =
@@ -193,7 +195,7 @@ function sweep(g, trail, b, j) {
     width = 0.68
     detach = 0.45
   }
-  trail.draw(g, b, clamp(weight), life, width, detach, token)
+  trail.draw(g, b, clamp(weight), life, width, detach, token, ink)
 }
 
 export function lunarFX(scene, pipe, rig) {

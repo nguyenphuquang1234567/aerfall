@@ -32,7 +32,7 @@ const wake = {
   length: 22 / 60,
   cancel: 11 / 60,
   hit: [],
-  cool: 22,
+  cool: 20,
   reach: 13,
   cues: [
     [0, 'ln_draw', 0.86],

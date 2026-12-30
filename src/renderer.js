@@ -1,7 +1,7 @@
-import { rushLevel } from './lunarch/rush.js'
+import { rushLevel, moonfallTime } from './lunarch/rush.js'
 import { daybreak } from './skymeasure/daybreak.js'
 import { lunarSky } from './lunarch/sky.js'
-import { impact as lunarImpact } from './lunarch/moves.js'
+import { rushLimit } from './lunarch/moves.js'
 import { execution } from './sayo/alibi'
 import { cut } from './athy/lastPage'
 import { skybellGLSL } from './fulmen/sky.js'
@@ -86,6 +86,7 @@ export function pipeline(renderer, scene, effects, camera, effectSamples = 0) {
   const sky = makeSky(touch)
   const tx = { value: new T.Vector4() }, txPoint = { value: new V() }
   const lunation = { value: new T.Vector3() }
+  const moonPhase = { value: new T.Vector2() }
   const copy = screen(
     `uniform bool icePaint; uniform vec4 deck,split,passage; uniform float verdict; uniform vec3 overdrive; uniform float dawnEye,dawn,aria,night,eclipse,ocean,dusk,jungle,furnace,festival,time;uniform sampler2D depthMap; uniform vec2 size;
  ${skyGLSL}
@@ -239,6 +240,7 @@ export function pipeline(renderer, scene, effects, camera, effectSamples = 0) {
     {
       ...sky.uniforms,
       tx, txPoint,
+      moonPhase,
       lunation,
       vlSky,
       fuSky,
@@ -540,10 +542,16 @@ export function pipeline(renderer, scene, effects, camera, effectSamples = 0) {
         txPoint.value.set(.5+.5*view.x,.5+.5*view.y,view.z<1 ? 1 : 0)
       }
       const release = g.lunar && g.moon.release
-      const delta = release ? g.time - release.at - lunarImpact : -1
+      const delta = release ? moonfallTime(release, g.time) : -1
+      const hunt = g.lunar && g.moon.rush
+      let forged = release?.cuts || 0
+      if (hunt) {
+        for (let i = 0; i < hunt.cuts; i++) forged += smooth(0, 0.145, g.time - hunt.forged[i])
+      }
+      moonPhase.value.set(forged / rushLimit, release ? smooth(-0.45, -0.326, delta) : 0)
       lunation.value.set(
         g.lunar ? rushLevel(g) : 0,
-        reduced ? 0 : .57 * smooth(-.116,-.068,delta) * (1-smooth(-.036,0,delta)),
+        reduced ? 0 : .74 * smooth(-.144,-.094,delta) * (1-smooth(-.022,.012,delta)),
         !reduced && release?.confirmed && delta >= -.00001 && delta < .093 ? 1 - smooth(.032,.075,age) : 0,
       )
       const fulmenHit = g.hammer && t > 0 && t >= g.action.move.hit.at(-1)

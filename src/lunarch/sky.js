@@ -1,77 +1,89 @@
-// Let ink mountains replace only the far plane. Saturated warning colours
-// on the floor survive the change in light, even on a night stage.
+// Shared by the distant waxing moon and the two physical lobes at Moonfall.
+// Ink pools in the shaded maria. The same veins persist when the halves part.
+export const lunarSurface = /* glsl */ `
+vec3 vermilion(vec2 p, sampler2D paper, float light) {
+  float r=length(p);
+  vec2 q=p*.32+vec2(.36,.72);
+  vec2 flow=texture2D(paper,q*.83).ba-.5;
+  vec2 veins=q+.09*flow;
+  float grain=texture2D(paper,veins*5.24).r;
+  float mountains=texture2D(paper,veins).r*.51+texture2D(paper,veins*2.6).r*.31+grain*.18;
+  float s=clamp(mountains+.16*p.x-.17*p.y+.026*grain,0.,1.);
+  vec3 shade=mix(vec3(.094,.001,.022),vec3(.71,.003,.027),smoothstep(.12,.56,s));
+  vec3 body=mix(shade,vec3(1.93,.095,.036),smoothstep(.34,.78,s));
+  body+=vec3(.39,.084,.026)*smoothstep(.66,.75,s)*grain;
+  float shore=1.-smoothstep(.0,.024,abs(s-.424));
+  body+=vec3(.44,.037,.012)*shore*grain;
+  float frost=smoothstep(.78,1.,r);
+  body+=vec3(.85,.19,.076)*frost*frost;
+  float brass=smoothstep(.974,.998,r+.009*(grain-.5));
+  body=mix(body,vec3(3.8,1.97,.69),brass);
+  return mix(body,vec3(2.26,1.53,.77)*(.44+.67*mountains),light);
+}`
+
 export const lunarSky = /* glsl */ `
 uniform vec3 lunation;
-float ridge(vec2 p,float fine) {
-  float crest=texture2D(apAtlas,p*vec2(1.32,.21)).r;
-  float crag=texture2D(apAtlas,p*vec2(3.84,.59)).r;
-  float slope=.52*crest+.39*crag+.09*fine;
-  float summit=.42*pow(max(.0001,slope),1.83);
-  return summit-p.y;
+uniform vec2 moonPhase;
+${lunarSurface}
+float karst(vec2 p){
+  float cliff=texture2D(apAtlas,p*vec2(.66,.056)).r;
+  float crest=texture2D(apAtlas,p*vec2(2.49,.31)).r;
+  float ridge=.71*cliff+.29*crest;
+  return .35*pow(max(.0001,ridge),1.86)-p.y;
 }
 vec3 lunarGrade(vec3 col, float z){
- float dawn=lunation.x;
- if(dawn<=0.)return col;
- float night=dawn*.72;
- float t=time*.52;
- float horizon=smoothstep(43.,79.,z);
- float skyMask=smoothstep(62.,103.,z);
- float l=dot(col,vec3(.23,.65,.12));
- float steel=smoothstep(.42,1.06,l);
- float fall=.4;
- float burn=.52;
- vec2 uv=vec2((v.x-.5)*size.x/size.y,v.y-.5);
- vec3 paper=vec3(.95,.81,.66);
- vec3 carbon=vec3(.007,.006,.015);
- vec3 soot=mix(carbon,vec3(.204,.195,.23),smoothstep(.11,.65,l));
- vec3 stone=soot+paper*smoothstep(.31,.99,l)*.57;
- vec3 ink=mix(col,stone,.9);
- ink=mix(ink,ink*.25+vec3(.031,.01,.012)*l,night*(1.-steel*.58));
- ink=mix(ink,paper*.69,horizon*.64);
- float chroma=max(max(col.r,col.g),col.b)-min(min(col.r,col.g),col.b);
- float tell=smoothstep(.33,.8,chroma);
- vec3 painted=mix(col,ink,dawn*(.71+.24*horizon)*(1.-.78*max(steel,tell)*(1.-horizon)));
- painted*=mix(vec3(1.),vec3(.85,.73,.94),dawn*(1.-.85*tell));
- if(skyMask>0.){
-   float trace=texture2D(apAtlas,uv*6.81).r;
-   vec2 point=vec2(uv.x,uv.y-.15*fall+.031*sin(.54*t));
-   vec2 sky=point*vec2(.64,1.66)+vec2(-t*.019,.027*t);
-   vec2 curl=texture2D(apAtlas,sky*.54).ba-.5;
-   vec2 q=sky+curl*.086;
-   float wet=texture2D(apAtlas,q*.49).r;
-   float wash=.45*wet+.37*texture2D(apAtlas,q*1.31).r+.18*texture2D(apAtlas,q*3.32).r;
-   float vapor=texture2D(apAtlas,q*vec2(.72,.49)+.056*wash).g;
-   float bank=wash+.27*(vapor-.5)+.12*(trace-.5);
-   float dark=smoothstep(.27,.78,bank+.19*uv.y);
-   vec3 cloud=mix(paper,vec3(.14,.136,.16),.77*dark);
-   cloud=mix(cloud,carbon,.94*smoothstep(.56,.84,bank+.19*uv.y));
-   float flare=exp(-4.18*length(vec2(uv.x*.64,uv.y-.1)));
-   cloud+=paper*(.11*trace+.68*flare)*(.61+.39*vapor);
-   float thin=smoothstep(.24,.64,bank);
-   cloud=mix(cloud,vec3(.35,.008,.023),burn*thin*.71);
-   vec2 lunar=uv-vec2(.23,.298);
-   float d=length(lunar);
-   float face=1.-smoothstep(.151,.154,d+.0019*trace);
-   float rock=texture2D(apAtlas,lunar*3.1+curl*.11).r;
-   float iron=smoothstep(.18,.78,rock*.64+wet*.36+.19*trace);
-   vec3 moon=mix(vec3(.132,.001,.018),vec3(1.96,.009,.022),iron);
-   float edge=smoothstep(.137,.154,d);
-   moon+=edge*vec3(1.5,.32,.15);
-   float slit=abs(lunar.y-.38*lunar.x+.013);
-   moon=mix(moon,vec3(.014,.002,.019),1.-smoothstep(.003,.005,slit));
-   moon+=vec3(2.1,.61,.18)*(1.-smoothstep(.001,.003,abs(slit-.005)));
-   cloud+=vec3(.85,.011,.014)*exp(-9.*abs(d-.15));
-   cloud=mix(cloud,moon,face*(1.-.83*smoothstep(.55,.82,bank-.46*lunar.y)));
-   float escarpment=.154*abs(uv.x)+.047*sin(uv.x*4.);
-   float range=ridge(point+vec2(-.017*t,.36-escarpment),trace);
-   float nearRange=ridge(point*vec2(1.34,1.)+vec2(.72-.024*t,.586-escarpment*1.35),trace);
-   float cloudline=clamp(wash+vapor*.27-.19,0.,1.);
-   float valley=1.-smoothstep(.025,.28,range+.094*cloudline);
-   vec3 mountain=mix(carbon,vec3(.17,.16,.18),vapor*trace);
-   cloud=mix(cloud,mountain,smoothstep(-.005,.009,range)*(.29+.42*valley));
-   cloud=mix(cloud,mountain*.41,smoothstep(-.004,.005,nearRange)*(.8+.17*cloudline));
-   cloud*=.88+.17*trace;
-   painted=mix(painted,cloud+col*.016,skyMask*(.6*dawn+.4*night));
- }
- return painted*(1.-lunation.y*.81);
+  float dawn=lunation.x;
+  if(dawn<=0.)return col;
+  float charge=moonPhase.x, descent=moonPhase.y;
+  float t=time*.19;
+  vec2 uv=(v-.5)*vec2(size.x/max(size.y,1.),1.);
+  float l=dot(col,vec3(.23,.65,.12));
+  float chroma=max(max(col.r,col.g),col.b)-min(min(col.r,col.g),col.b);
+  float tell=max(smoothstep(.23,.66,chroma),smoothstep(.6,1.2,l));
+  float distanceFade=smoothstep(8.,23.,z);
+  float night=.65+.16*charge+.15*descent;
+  vec3 ink=vec3(.004,.004,.018)+vec3(.195,.253,.47)*l;
+  vec3 lit=mix(col,ink,night*(.72+.28*distanceFade)*(1.-.87*tell*(1.-distanceFade)));
+  lit*=1.-(.32+.47*descent+.16*distanceFade)*(1.-.92*tell*(1.-distanceFade));
+  float mist=smoothstep(13.,36.,z);
+  float skyMask=smoothstep(24.,67.,z);
+  lit=mix(lit,vec3(.036,.014,.054),mist*.71);
+  if(mist>0.){
+    vec2 q=uv+vec2(-.052*t,.016*t);
+    vec2 wind=texture2D(apAtlas,q*.43).ba-.5;
+    vec2 w=q*vec2(.42,1.21)+.054*wind;
+    float wash=texture2D(apAtlas,w).r*.64+texture2D(apAtlas,w*2.19).r*.36;
+    float dry=texture2D(apAtlas,q*3.46).r;
+    float mistLine=texture2D(apAtlas,w*vec2(.97,.85)+wash*.059).g;
+    float bank=.57*wash+.38*mistLine+.05*dry;
+    float horizon=exp(-3.9*abs(uv.y-.11));
+    vec3 cloud=mix(vec3(.005,.007,.031),vec3(.115,.058,.132),horizon);
+    cloud+=mix(vec3(.27,.057,.083),vec3(.71,.113,.067),charge)*horizon*smoothstep(.32,.77,bank);
+    vec2 cell=uv*78.;
+    vec2 seed=floor(cell);
+    float pin=fract(sin(dot(seed,vec2(37.54,23.47)))*2146.7);
+    vec2 offset=fract(cell)-.5;
+    cloud+=vec3(1.6,.85,.41)*smoothstep(.972,1.,pin)*exp(-dot(offset,offset)*34.)*(.35+.34*dry);
+    // The terminator retreats at every confirmed forge. Extinguish the
+    // distant moon as its solid counterpart arrives inside the arena.
+    vec2 p=(uv-vec2(min(.416,.288*size.x/max(size.y,1.)),.28))/(.123+.066*charge);
+    float r=length(p);
+    float edge=1.-smoothstep(.986,1.,r);
+    float terminator=length(p-vec2(.42+1.76*charge,-.18));
+    float face=smoothstep(.936,.966,terminator);
+    float corona=exp(-4.1*abs(r-1.))*(.38+.59*face);
+    vec3 moon=mix(vec3(.029,.004,.029),vermilion(p,apAtlas,0.),face);
+    vec3 halo=cloud+vec3(.67,.015,.032)*corona;
+    cloud=mix(cloud,mix(halo,moon,edge),1.-descent);
+    float fog=smoothstep(.49,.72,bank-.23*uv.y);
+    cloud=mix(cloud,vec3(.64,.206,.123)*(.67+.41*mistLine),.88*fog);
+    float left=.11*abs(uv.x)+.035*sin(uv.x*4.);
+    float high=karst(uv+vec2(-.033*t,.067-left));
+    float low=karst(uv+vec2(.36-.057*t,.17-left*.86));
+    cloud=mix(cloud,vec3(.031,.009,.037)+vec3(.122,.087,.124)*mistLine,
+      .83*smoothstep(-.006,.004,high+.013*dry));
+    cloud=mix(cloud,vec3(.008,.007,.023)+.053*wash*mistLine,smoothstep(-.002,.004,low));
+    lit=mix(lit,cloud,(.43*mist+.57*skyMask));
+  }
+  return mix(col,lit,dawn)*(1.-lunation.y*.83);
 }`

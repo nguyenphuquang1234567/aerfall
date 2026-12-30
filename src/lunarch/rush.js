@@ -19,6 +19,8 @@ export function drawBlades(g) {
     step: 0,
     counter: 0,
     torn: -10,
+    shedding: -10,
+    beforeLoss: 0,
     forged: new Float64Array(rushLimit),
   }
   l.release = null
@@ -37,6 +39,8 @@ export function tickRush(g) {
     return
   }
   while (r.cuts && g.time >= r.decay) {
+    r.shedding = r.decay
+    r.beforeLoss = r.cuts
     r.cuts--
     r.decay += 0.42
   }
@@ -63,6 +67,8 @@ export function forgeCut(g, a, parry = false) {
 export function breakRush(g) {
   const r = g.moon.rush
   if (r) {
+    r.shedding = g.time
+    r.beforeLoss = r.cuts
     r.cuts = Math.floor(r.cuts / 2)
     r.torn = g.time
     r.step = r.counter = r.next = 0
@@ -98,10 +104,12 @@ export function beginRushMove(g, a) {
     a.cuts = r.cuts
     a.at = g.time
     a.light = rushLevel(g)
-    // Keep the cutting fans broadside even after a pass. Capture both
-    // headings once, so subsequent camera movement cannot swivel the blades.
-    a.bank =
-      a.dir + 0.73 * Math.atan2(sin((g.lookYaw ?? a.dir) - a.dir), cos((g.lookYaw ?? a.dir) - a.dir))
+    // A recast can interrupt the last blade in mid-flight.
+    a.forged = r.forged
+    a.lastCut = r.last
+    // Capture the view once so the moon stays broadside even after
+    // Bloodstep. The actual lane continues to use the attack bearing.
+    a.bank = g.lookYaw ?? a.dir
     a.focus = clamp(g.distance, 1.68, 7.2)
     l.release = a
     l.rush = null
@@ -178,6 +186,12 @@ export function rushMotion(g, a, dt, before) {
   return true
 }
 
+// The first tick that crosses frame 27 owns t = 0, including at low FPS.
+// This also keeps the shader and the sound cue aligned during hit stop.
+export function moonfallTime(a, now) {
+  return a.struckAt == null ? min(-0.0001, now - a.at - impact) : now - a.struckAt
+}
+
 export function rushLevel(g) {
   const l = g.moon
   if (l.rush)
@@ -186,6 +200,6 @@ export function rushLevel(g) {
   const elapsed = g.time - l.release.at
   return (
     lerp(l.release.light, 1, smooth(0, 0.19, elapsed)) *
-    (1 - smooth(impact + 0.05, impact + 0.92, elapsed))
+    (1 - smooth(impact + 0.36, impact + 1.24, elapsed))
   )
 }

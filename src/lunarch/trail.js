@@ -1,11 +1,11 @@
-import { Vector3 as V, BufferAttribute, DynamicDrawUsage } from 'three'
+import { Vector3 as V, Vector2, BufferAttribute, DynamicDrawUsage } from 'three'
 import { smooth as S, clamp } from '../combat.js'
 import { plumage } from './pinions.js'
 import { splinters, grid, history, wash } from './sumi.js'
 
 const { min, max, sin, cos } = Math
 
-// Only on the F launch and plunge. The line is centred on the actual edge. Only the tiny cross-section
+// Rush brush and Gravity Waltz both sample the steel. Only the cross-section
 // faces the eye. A swing passing through the lens can't grow into a fan.
 const wireVertex = /* glsl */ `
 attribute vec3 tangent;
@@ -24,10 +24,32 @@ void main(){
 }`
 const wire = /* glsl */ `
 uniform float weight;
+uniform vec2 brush;
 uniform vec3 heroView;
 varying vec3 posVS;
 void main(){
   float u=st.x,v=st.y*2.-1.;
+  if(brush.x>0.){
+    // Pigment separates into wet and dry bristles along the actual edge
+    // history. Keep the leading edge exactly on the weapon at u=0.
+    vec2 p=vec2(u*.51-.94*brush.y,v*.41+.19*brush.x);
+    float wet=texture2D(atlas,p).g;
+    float dry=texture2D(atlas,p*vec2(1.29,2.66)).g;
+    float x=v+.18*(wet-.5)+.17*sin(6.1*u)*brush.x;
+    float d=abs(x)+.54*(.55-dry)+.37*u;
+    float paper=1.-smoothstep(.74,.87,d);
+    float spine=line(x+.09,.053+.096*(1.-u))*smoothstep(.08,.41,dry);
+    float gilded=line(x-.53-.29*u,.031)*smoothstep(.28,.66,wet);
+    float ink=smoothstep(.11,.76,.88-d+.46*(wet-.45));
+    vec3 c=mix(vec3(.007,.001,.014),vec3(1.37,.003,.031),ink);
+    c+=vec3(.82,.052,.036)*line(d-.43,.047)*wet;
+    c+=vec3(3.74,1.91,.66)*(spine+.77*gilded)*(1.-u*u);
+    vec2 dp=posVS.xy*(-heroView.z/max(.001,-posVS.z))-heroView.xy;
+    float cover=(1.-smoothstep(.135,.72,length(dp*vec2(1.,.54))))*smoothstep(-.014,.51,posVS.z-heroView.z);
+    float a=max(gilded,paper)*(1.-smoothstep(.36,.99,u))*smoothstep(1.4,3.24,-posVS.z);
+    paint(c,weight*a*(1.-.84*cover),.087);
+    return;
+  }
   float notch=.57-.46*u;
   float edge=line(v-.16,notch);
   float inner=line(v-.23,.073+.085*(1.-u));
@@ -48,7 +70,8 @@ export function bladeTrail(group, pipe, atlas, side) {
   const { geo, pos } = grid(n, 1)
   const tangent = new BufferAttribute(new Float32Array(pos.count * 3), 3).setUsage(DynamicDrawUsage)
   geo.setAttribute('tangent', tangent)
-  const weight = { value: 0 },
+  const brush = { value: new Vector2() },
+    weight = { value: 0 },
     gauge = { value: 0 }
   const line = wash(
     group,
@@ -58,7 +81,7 @@ export function bladeTrail(group, pipe, atlas, side) {
     5,
     geo,
     wire,
-    { weight, gauge },
+    { weight, gauge, brush },
     wireVertex,
   )
   const count = pipe.touch ? 7 : 11
@@ -82,7 +105,7 @@ export function bladeTrail(group, pipe, atlas, side) {
   }
   return {
     reset,
-    draw(g, blade, intensity, life, width, detached, token) {
+    draw(g, blade, intensity, life, width, detached, token, ink = false) {
       if (last !== token || intensity <= 0.006) reset()
       if (intensity <= 0.006) return
       last = token
@@ -94,7 +117,7 @@ export function bladeTrail(group, pipe, atlas, side) {
       chips.clear()
       line.visible = false
       const recorded = edge.push(now, head)
-      if (g.action?.id !== 'f' && g.action?.id !== 'dive') {
+      if (!ink && g.action?.id !== 'f' && g.action?.id !== 'dive') {
         fan.sweep(edge, now, recorded, origin, life, intensity, width, g.action?.id === 'e')
         return
       }
@@ -118,7 +141,10 @@ export function bladeTrail(group, pipe, atlas, side) {
       line.visible = true
       weight.value = intensity * S(0.025, 0.3, length)
       const force = clamp(length / (span * 20))
-      gauge.value = (0.054 + 0.082 * force) * width * (pipe.reduced ? 0.78 : 1)
+      brush.value.set(ink ? 1 + side : 0, now)
+      gauge.value =
+        (ink ? 0.067 + 0.143 * force : 0.054 + 0.082 * force) * width * (pipe.reduced ? 0.78 : 1)
+      if (ink) return
       if (intensity < 0.22 || pipe.reduced || recorded < 0.018) return
       // Quantise births, not motion. Each sliver peels off at a fixed
       // historic point and carries that point's velocity into free space.

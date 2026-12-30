@@ -864,14 +864,17 @@ test('Switching out of a ride or a split moon cannot leave a stroke on the next 
         assert.ok(advance(1.74).some((name) => name.startsWith('Gravity Waltz • dive edge ')))
         assert.equal(advance(1.99).filter((name) => name.startsWith('Gravity Waltz • cut ')).length, 2)
       } else {
-        assert.ok(advance(0.24).includes('Blood Moon • flight feathers'))
+        assert.ok(advance(0.24).includes('Blood Moon • twelve plum knives'))
         g.press('attack')
         advance(0.59)
         g.press('r')
         assert.ok(advance(0.81).includes('Moonfall • cutting lane'))
         const burst = advance(1.26)
         assert.ok(burst.includes('Blood Moon • gold leaf'))
-        assert.ok(burst.includes('Moonfall • torn lacquer'))
+        assert.ok(burst.includes('Moonfall • split cinnabar'))
+        assert.ok(burst.includes('Moonfall • winter buds'))
+        assert.ok(burst.includes('Moonfall • petal squall'))
+        assert.deepEqual(advance(2.92), [])
       }
       fx.reset()
       assert.deepEqual(active(), [])
@@ -882,6 +885,77 @@ test('Switching out of a ride or a split moon cannot leave a stroke on the next 
     }
     fx.dispose()
     assert.equal(fxScene.children.length, 0)
+    rig.dispose()
+  }
+})
+
+test('Moonfall splits on contact and only a confirmed twelve-cut release sends out swallows', () => {
+  for (const mode of ['full', 'quiet', 'wounded', 'miss']) {
+    const reduced = mode === 'quiet'
+    const { g, f } = setup(mode === 'miss' ? BossRift : Combat)
+    const scene = new Group()
+    const rig = moonRig(new Group(), [new Group(), new Group()], new Group())
+    const fx = lunarFX(scene, { touch: reduced, reduced }, rig)
+    const face = scene.getObjectByName('Moonfall • split cinnabar')
+    const phase = face.material.uniforms.season.value
+    const blades = scene.getObjectByName('Blood Moon • twelve plum knives')
+    const birds = scene.getObjectByName('Moonfall • twelve swallows')
+    const petals = scene.getObjectByName('Moonfall • petal squall')
+    const lane = scene.getObjectByName('Moonfall • cutting lane')
+    function draw() {
+      rig.place(g)
+      fx.update(g)
+      const names = []
+      scene.traverseVisible((obj) => {
+        if (!obj.isMesh) return
+        names.push(obj.name)
+        for (const a of Object.values(obj.geometry.attributes))
+          if (a.isInstancedBufferAttribute) assert.ok(obj.geometry.instanceCount <= a.count, obj.name)
+      })
+      return names
+    }
+    if (mode === 'miss') {
+      g.z = 2
+      f.resolve(g)
+    }
+    g.lookYaw = 2.3
+    g.press('r')
+    until(g, 3.24, 120, 0, 0, true)
+    assert.equal(g.moon.rush.cuts, 12)
+    draw()
+    if (mode === 'wounded') {
+      g.loseBlades()
+      until(g, 3.31)
+      assert.equal(g.moon.rush.cuts, 6)
+      assert.ok(draw().includes('Blood Moon • gold leaf'))
+    }
+    g.press('r')
+    // The last cut can buffer the recast through its recovery.
+    until(g, g.time + 0.09)
+    const release = g.moon.release
+    assert.ok(release, mode)
+    assert.equal(release.bank, g.lookYaw)
+    g.lookYaw += 1
+    if (mode === 'miss') f.move(g, f.ox + 6, f.oz)
+    until(g, release.at + impact - 0.064)
+    assert.ok(draw().includes(lane.name))
+    assert.equal(face.parent.rotation.y, release.bank + Math.PI)
+    assert.ok(phase.x < 0 && !birds.visible && !petals.visible)
+    while (!release.struckAt && g.time - release.at < 0.6) g.tick(1 / 120, 0, 0)
+    draw()
+    assert.equal(phase.x, 0)
+    assert.equal(phase.y, mode === 'miss' ? 0 : 1)
+    const held = blades.geometry.attributes.rootGlow.array.slice()
+    draw()
+    assert.deepEqual(blades.geometry.attributes.rootGlow.array, held)
+    until(g, release.struckAt + 0.26)
+    const names = draw()
+    assert.equal(names.includes(petals.name), mode !== 'miss')
+    assert.equal(names.includes(birds.name), mode === 'full' || reduced)
+    if (birds.visible) assert.equal(birds.geometry.instanceCount, reduced ? 4 : 12)
+    until(g, release.struckAt + 1.68)
+    assert.deepEqual(draw(), [])
+    fx.dispose()
     rig.dispose()
   }
 })

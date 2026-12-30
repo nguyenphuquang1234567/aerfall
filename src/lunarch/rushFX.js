@@ -1,35 +1,48 @@
 import * as T from 'three'
 import { smooth as S, lerp, clamp } from '../combat.js'
 import { grid, splinters, wash } from './sumi.js'
-import { impact, lunarMoves, laneWidth, rushLimit } from './moves.js'
+import { lunarMoves, laneWidth, rushLimit } from './moves.js'
+import { rushPetals } from './plum.js'
+import { moonfallTime } from './rush.js'
+import { moonfall } from './moonfall.js'
 import { rng } from '../mesh.js'
 
 const { sin, cos, max, min, PI } = Math
 const V = T.Vector3
 const reach = lunarMoves.moonfall.reach
+// Root, reach and curl of one bank, top to bottom. The two serrated
+// shoulders and the upturned low point leave irregular windows between cuts.
+const bank = [
+  [1.02, 0.61, 0.49, 0.57, 1.22, 0.32],
+  [1.23, 0.39, 0.18, 1.13, 1.06, 0.39],
+  [1.53, 0.19, 0.37, 1.07, 0.58, 0.31],
+  [1.56, -0.085, 0.09, 1.49, 0.23, 0.33],
+  [1.47, -0.28, 0.24, 1.11, -0.14, 0.26],
+  [1.13, -0.54, 0.4, 1.11, -0.31, 0.19],
+]
 const pulse = (a, b, c, d, t) => S(a, b, t) * (1 - S(c, d, t))
 
-// One curved, double-bevelled vane per stored cut. Root, spine and point
-// also describe the closing shears: no billboard or mesh swap on release.
+// The same folded steel bevel implements the small stored blades and the two
+// opposing edges. A negative seed selects the wet ink attached to the bevel.
 const bladeVert = /* glsl */ `
 attribute vec4 rootGlow,hingeSize,tipFade,normalSeed;
 varying vec2 st;
 varying vec3 posVS, details;
 void main(){
-  float u=position.x, v=position.y;
+  float u=position.x,v=position.y;
   vec3 A=mix(rootGlow.xyz,hingeSize.xyz,u);
   vec3 B=mix(hingeSize.xyz,tipFade.xyz,u);
   vec3 dir=normalize(B-A+vec3(.00001));
   vec3 up=normalize(cross(normalSeed.xyz,dir)+vec3(.00001));
   vec3 n=cross(dir,up);
-  float curl=normalSeed.w<0.?.3:normalSeed.w;
   vec3 curve=mix(A,B,u);
-  float h=sin(3.141593*u);
-  float body=h*(1.31-.79*u)+.18*(1.-u);
-  float teeth=smoothstep(.12,.19,u)*(1.-smoothstep(.57,.68,u));
-  float notch=max(0.,1.-abs(fract(u*5.+.17)-.47)*6.);
-  vec3 p=curve+hingeSize.w*(up*(v*body+.22*teeth*notch*max(v,0.))+
-    n*(position.z*body+.81*h*(curl-.3)));
+  float h=max(0.,sin(3.141593*u));
+  float barb=1.-smoothstep(.0,.12,abs(u-.27));
+  float back=1.-smoothstep(.0,.066,abs(u-.41));
+  float body=h*(1.37-.95*u)+.12*(1.-u);
+  float ink=step(normalSeed.w,-.01);
+  float flare=(.43*barb+.22*back)*(1.-ink)*max(0.,v);
+  vec3 p=curve+hingeSize.w*(up*(v*body+flare)+n*(position.z*body+.7*h*(abs(normalSeed.w)-.3)));
   posVS=(modelViewMatrix*vec4(p,1.)).xyz;
   gl_Position=projectionMatrix*vec4(posVS,1.);
   details=vec3(rootGlow.w,tipFade.w,normalSeed.w);
@@ -42,48 +55,50 @@ varying vec3 details,posVS;
 void main(){
   float u=st.x,v=st.y,w=abs(v),heat=details.x;
   vec2 dp=posVS.xy*(-heroView.z/max(.001,-posVS.z))-heroView.xy;
-  float clear=1.-.91*(1.-smoothstep(.19,.67,length(dp*vec2(1.,.54))))*smoothstep(-.04,.27,posVS.z-heroView.z);
-  float lens=smoothstep(2.7,5.1,-posVS.z)*(1.-.91*smoothstep(1.3,3.8,posVS.z-heroView.z));
+  float hole=smoothstep(.19,.78,length(dp*vec2(1.,.57)));
+  float clear=1.-.94*(1.-hole)*smoothstep(-.14,.26,posVS.z-heroView.z);
+  float lens=smoothstep(1.,3.2,-posVS.z)*(1.-.89*smoothstep(1.2,3.5,posVS.z-heroView.z));
+  vec2 coord=vec2(.62*u-.28*stage.x,.44*v+details.z);
+  float fibre=texture2D(atlas,coord).g;
+  float fine=texture2D(atlas,coord*vec2(1.43,3.1)).g;
+  vec3 black=vec3(.005,.002,.015), ivory=vec3(3.83,2.5,1.27);
   if(details.z<0.){
-    vec2 p=vec2(.44*u-.51*stage.x,v*.89+details.z);
-    float filament=texture2D(atlas,p).g;
-    float edge=abs(v+.28+.31*(filament-.5));
-    float brush=(1.-smoothstep(.27,.74,edge))*(.32+.68*filament);
-    float core=line(v+.47+.07*sin(7.*u),.066);
-    vec3 col=mix(vec3(.021,.003,.014),vec3(1.85,.012,.046),brush);
-    col+=vec3(4.1,2.69,1.17)*heat*core;
-    col+=vec3(1.33,.21,.071)*line(v-.5,.042)*filament;
-    float opacity=max(core,1.-smoothstep(.69,.98,w+.44*(.54-filament)));
-    paint(col,opacity*details.y*lens*clear*smoothstep(0.,.24,u),.063);
+    float plume=abs(v+.21*(fibre-.5))+.67*(.61-fine);
+    float opacity=1.-smoothstep(.54,.82,plume);
+    float heart=line(v+.32+.037*sin(u*17.),.055+.038*fibre);
+    vec3 c=mix(black,vec3(1.28,.003,.037),smoothstep(.37,.64,fibre+.34*fine-.42*plume));
+    c+=vec3(1.27,.052,.008)*line(plume-.47,.023)*fibre;
+    c+=ivory*(.22+heat)*heart;
+    c+=vec3(1.77,.43,.084)*line(v-.81,.018)*smoothstep(.37,.78,fine);
+    paint(c,max(heart,opacity)*details.y*lens*clear*smoothstep(.0,.17,u),.068);
     return;
   }
-  vec3 n=normalize(cross(dFdx(posVS),dFdy(posVS))+vec3(.000001));
-  float shine=abs(dot(n,vec3(.57,.65,.49)));
-  float grain=texture2D(atlas,vec2(.83*u,v*.16+details.z)).g;
-  float stria=texture2D(atlas,vec2(u*.57-.19*stage.x,v*.82+u*.26)).b;
-  float bone=line(v+.052,.053);
-  float etched=line(abs(v+.06)-.68+abs(u-.28)*4.9,.051)*(1.-smoothstep(.35,.48,u));
-  float fuller=line(v-.47+.14*sin(u*5.),.046)*smoothstep(.33,.57,u);
-  float flare=line(u-.36-v*.057,.012);
-  float ridge=step(.0,v);
-  float exposed=smoothstep(.72,.81,w);
-  float a=abs(v+.18*sin(6.*u)-.21);
-  float window=smoothstep(.1,.13,u)*(1.-smoothstep(.33,.63,u));
-  if(a<window*.157 && v>0.) discard;
-  vec3 ink=vec3(.012,.002,.023);
-  vec3 red=mix(vec3(.031,.001,.012),vec3(.49,.003,.026),clamp(.53*u+.46*grain+.49*stria,0.,1.));
-  vec3 c=mix(ink,red,.25+.49*ridge+.18*shine);
-  c=mix(c,ink,exposed*(1.-.8*u));
-  c+=vec3(.43,.006,.018)*heat*(.13+stria*.63+.27*ridge);
-  float glint=line(fract(1.5*u-.81*stage.x+details.z)-.48,.064);
-  vec3 gilt=mix(vec3(.165,.015,.013),vec3(1.78,.83,.33),min(1.,.3*shine+.4*u+.34*heat+.49*glint));
-  c=mix(c,gilt,max(etched*.78,max(flare*.32,max(bone*.39,fuller*.35))));
-  c=mix(c,gilt,max(smoothstep(.948,.997,w),line(v+.74,.022)*.44));
-  c+=vec3(1.37,.56,.28)*smoothstep(.81,1.,u)*(.22+heat);
-  c=mix(c,vec3(3.5,1.75,.91),stage.y*(.034+.38*ridge+.28*exposed));
-  paint(c,details.y*clear*lens*smoothstep(.0,.043,u),.086);
+  // A cut-out between the two tines, a forged hamon and damascened
+  // five-petal inlay. Keep a black back even at the hottest part of a swing.
+  float gap=abs(v-.52+.19*sin(6.*u))+abs(u-.34)*1.07;
+  if(gap<.144)discard;
+  float gilded=max(line(gap-.178,.021),line(v-.54+.42*sin(4.6*u),.026));
+  float edge=1.-smoothstep(-.86,-.78,v);
+  float grind=1.-smoothstep(-.72,-.49,v+.17*(fibre-.5));
+  float ridge=step(0.,v);
+  vec3 ruby=mix(vec3(.076,.001,.018),vec3(.94,.004,.044),smoothstep(.11,.87,u+.59*fibre-.24*fine));
+  vec3 c=mix(black,ruby,.16+.46*(1.-ridge)+.25*heat);
+  c=mix(c,black,smoothstep(.66,.84,v)*.96);
+  float flare=line(u-.22-.09*v,.019);
+  float gleam=1.-smoothstep(.0,.22,abs(fract(.85*u-.72*stage.x+details.z)-.56));
+  vec3 brass=mix(vec3(.29,.067,.025),vec3(1.83,.86,.39),clamp(.19+.49*heat+.55*gleam,0.,1.));
+  c+=vec3(.85,.006,.022)*grind*(.31+heat);
+  c=mix(c,brass,max(max(gilded,flare*.74),line(v-.924,.043)));
+  c=mix(c,ivory*(.26+.61*heat+.19*gleam),edge);
+  c+=vec3(1.83,.24,.094)*smoothstep(.69,1.,u)*(.28+heat);
+  vec2 p=vec2((u-.29)*6.8,v+.14);
+  float r=length(p);
+  float flower=.33+.12*cos(5.*atan(p.y,p.x+.000001));
+  c=mix(c,brass,1.-smoothstep(flower-.032,flower+.032,r));
+  c=mix(c,black,1.-smoothstep(.065,.095,r));
+  c=mix(c,ivory,stage.y*clamp((.16+.82*grind+.21*flare),0.,1.));
+  paint(c,details.y*clear*lens*smoothstep(.0,.051,u),.061);
 }`
-
 function vanes(group, pipe, atlas) {
   const geo = new T.InstancedBufferGeometry()
   const n = pipe.touch ? 36 : 66,
@@ -109,7 +124,9 @@ function vanes(group, pipe, atlas) {
   geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
   geo.setIndex(ix)
   const attrs = ['rootGlow', 'hingeSize', 'tipFade', 'normalSeed'].map((name) => {
-    const a = new T.InstancedBufferAttribute(new Float32Array(4 * 28), 4).setUsage(T.DynamicDrawUsage)
+    const a = new T.InstancedBufferAttribute(new Float32Array(4 * (rushLimit * 3 + 8)), 4).setUsage(
+      T.DynamicDrawUsage,
+    )
     geo.setAttribute(name, a)
     return a
   })
@@ -118,7 +135,7 @@ function vanes(group, pipe, atlas) {
     group,
     pipe,
     atlas,
-    'Blood Moon • flight feathers',
+    'Blood Moon • twelve plum knives',
     5,
     geo,
     bladePaint,
@@ -148,27 +165,28 @@ function vanes(group, pipe, atlas) {
   }
 }
 
-// Map the actual lane onto the floor, sampling the height at every row.
-// The two dotted inlays are the limits before the enamel blows apart.
+// One terrain-following surface handles the actual lane, spilled enamel
+// and a broken reflection. The shadows extend beyond the damage footprint.
 const groundPaint = /* glsl */ `
-uniform vec4 strike;
+uniform vec3 strike;
+uniform vec3 bearing;
 void main(){
-  float t=strike.x,x=st.x,v=st.y*2.-1.;
+  float t=strike.x,x=st.x*1.5-.5,v=(st.y*2.-1.)*2.;
+  vec2 local=vec2(v*3.4,x*${reach.toFixed(2)}-bearing.x);
+  vec2 p=mat2(bearing.y,bearing.z,-bearing.z,bearing.y)*local;
   float a=abs(v);
-  float grain=texture2D(atlas,vec2(2.3*x,1.3*v)).r;
-  float flecks=texture2D(atlas,vec2(1.3*x,v*1.7)).b;
-  float lineWidth=(.02+.19*grain*grain);
-  float edge=line(a-strike.y,.009);
-  float sweep=smoothstep(-.52,-.26,t-x*.139)*(1.-smoothstep(-.04,.06,t));
+  vec2 q=vec2(2.3*x,1.3*v);
+  float grain=texture2D(atlas,q).r;
+  float flecks=texture2D(atlas,q*vec2(.61,1.37)).b;
+  float edge=line(a-strike.y,.01);
+  float sweep=smoothstep(-.47,-.29,t-x*.136)*(1.-smoothstep(-.04,.06,t));
   float arrow=abs(fract(7.*x+.42*a)-.52);
-  float etch=max(edge*.88,line(arrow,.07)*line(a-strike.y+.06,.021));
+  float etch=max(edge,line(arrow,.07)*line(a-strike.y+.06,.024));
   float split=v+.15*(grain-.5)+.042*sin(x*33.)*flecks;
   float hot=1.-smoothstep(.008,.38,t);
-  float grow=smoothstep(-.046,.061,t)* (1.-smoothstep(.43,1.59,t));
-  float ink=line(split,lineWidth+.085*flecks)*grow;
+  float grow=smoothstep(-.046,.061,t)*(1.-smoothstep(.43,1.59,t))*strike.z;
+  float ink=line(split,.02+.19*grain*grain+.085*flecks)*grow;
   float scar=line(split,.032*grow+.02*grain)*grow;
-  float bloom=exp(-7.*a)*hot*grow;
-  // Hairline gold seams spread out of both sides of the broken tile.
   vec2 f=vec2(x*9.4,v*3.4);
   float k=abs(fract(f.x+abs(f.y)*.71+grain*.28)-.5);
   float fork=abs(fract(f.x*.71-abs(f.y)*1.08+flecks*.36)-.5);
@@ -176,85 +194,41 @@ void main(){
   float slivers=line(joint,.041)*smoothstep(.29,.73,flecks)*grow*
     (1.-smoothstep(.09,.49,a+.23*grain-.2*hot));
   scar*=smoothstep(.18,.57,grain+.29*flecks+.65*hot);
-  vec3 col=mix(vec3(.016,.002,.021),vec3(.82,.002,.018),scar+.78*bloom);
-  col+=vec3(3.2,1.91,.73)*(hot*scar+etch*sweep+bloom*strike.w+.73*slivers);
-  float fade=smoothstep(.0,.12,x)*(1.-smoothstep(.75,1.,x));
-  paint(col,fade*max(max(ink,max(scar,slivers)),max(sweep*(etch+.17*step(a,strike.y)),bloom)),.024);
+  vec3 col=mix(vec3(.016,.002,.021),vec3(.82,.002,.018),min(1.,scar+.78*hot*grow*ink));
+  col+=vec3(3.2,1.91,.73)*(hot*scar+etch*sweep+.73*slivers);
+  float lane=smoothstep(.0,.042,x)*(1.-smoothstep(.94,1.,x));
+  float mark=lane*max(max(ink,max(scar,slivers)),sweep*(etch+.14*step(a,strike.y)));
+  float reveal=smoothstep(-.395,-.15,t)*(1.-smoothstep(.05,.31+.84*strike.z,t));
+  vec2 s=p*vec2(.19,.27);
+  float ripple=texture2D(atlas,s*vec2(.48,1.73)+vec2(0.,.13*t)).g;
+  float grainInk=texture2D(atlas,s*vec2(1.21,1.75)).g;
+  float d=length(s-vec2(0.,.29))+.44*(.55-grain)+.26*(.5-grainInk);
+  float flood=1.-smoothstep(.67,1.21,d+1.-reveal);
+  float root=abs(abs(p.x)-1.65-.43*grain);
+  float brush=exp(-2.3*abs(p.y-.51))*line(root,.27+grainInk*1.81);
+  vec2 lens=(p-vec2(.57*(ripple-.5),1.77))*vec2(.38,.26);
+  float reflection=1.-smoothstep(.47,1.16,length(lens)+.43*(.52-ripple));
+  vec3 surface=mix(vec3(.006,.001,.017),vec3(.87,.005,.038),reflection*(.39+.73*ripple));
+  surface+=vec3(2.21,.53,.091)*reflection*smoothstep(.62,.82,grainInk)*ripple;
+  surface+=vec3(1.03,.016,.028)*brush*(.23+.51*grainInk);
+  float alpha=reveal*max(.73*flood,.88*brush)*smoothstep(0.,.085,min(min(st.x,1.-st.x),min(st.y,1.-st.y)));
+  paint(mix(surface,col,clamp(mark*1.71,0.,1.)),max(mark,alpha),.025);
 }`
-
-// Faceted paper-thin plumes pulled out of the seam, at oblique angles
-// to the actual thrust. The two lobes stay outside the player's sightline.
-const waveVert = /* glsl */ `
-attribute vec4 launch;
-varying vec2 st;
-varying vec2 tone;
-varying vec3 posVS;
-uniform vec4 strike;
-void main(){
-  float u=uv.x,v=uv.y;
-  float t=clamp((strike.x-.034*launch.w)/(.39+.36*launch.z),0.,1.);
-  float snap=1.-(1.-t)*(1.-t)*(1.-t)*(1.-t);
-  float angle=launch.x, d=launch.y, side=sign(angle), scale=strike.z;
-  float y=u*snap*(1.1+launch.z*4.33)*scale;
-  float x=side*(.18+(.6+2.7*abs(angle))*u*snap+1.68*t*t);
-  x+=side*(.54+angle*.17)*sin(3.14159*u)*snap;
-  float z=d+.74*u*u*snap;
-  vec3 p=vec3(x,y-.27*t*t,z);
-  p+=vec3(.79,-.48*angle,.65)*v*(.66+.89*launch.w)*sin(3.14159*u)*snap;
-  posVS=(modelViewMatrix*vec4(p,1.)).xyz;
-  gl_Position=projectionMatrix*vec4(posVS,1.);
-  tone=vec2(t,launch.w);
-  st=uv;
-}`
-const wavePaint = /* glsl */ `
-varying vec2 tone;
-varying vec3 posVS;
-uniform vec3 heroView;
-void main(){
-  float u=st.x,v=st.y,t=tone.x;
-  if(t<=0.||t>=1.)discard;
-  vec2 coord=vec2(u*.74-t*.66+tone.y,v*.32+.431*tone.y);
-  vec2 flow=texture2D(atlas,coord*.68).ba-.5;
-  float k=fract(1.3*t);
-  float g=mix(texture2D(atlas,coord+flow*k*.24).g,texture2D(atlas,coord+flow*fract(k+.5)*.24).g,abs(2.*k-1.));
-  float m=texture2D(atlas,coord*vec2(.81,2.9)+vec2(.22,0.)).b;
-  float d=abs(v+.24*(g-.5))+.71*t+.74*u*u+.65*(1.-m);
-  float fade=1.-smoothstep(.61,.98,t);
-  float opacity=1.-smoothstep(1.08,1.18,d);
-  vec3 col=mix(vec3(.019,.001,.018),vec3(.64,.003,.04),smoothstep(.42,.88,d));
-  col+=vec3(.57,.023,.013)*m*(1.-t);
-  col+=vec3(3.49,1.79,.87)*((1.-smoothstep(.37,.68,d))+.56*line(d-.98,.037))*(1.-t);
-  vec2 dp=posVS.xy*(-heroView.z/max(.001,-posVS.z))-heroView.xy;
-  float hole=1.-.92*(1.-smoothstep(.24,.86,length(dp*vec2(1.,.56))));
-  paint(col,opacity*fade*hole*smoothstep(2.9,5.8,-posVS.z),.107);
-}`
-function plumes(group, pipe, atlas, strike) {
-  const n = pipe.touch ? 8 : 14,
-    seed = rng(92311)
-  const geo = new T.InstancedBufferGeometry(),
-    part = grid(20, 3).geo
-  geo.setIndex(part.index)
-  geo.setAttribute('position', part.attributes.position)
-  geo.setAttribute('uv', part.attributes.uv)
-  const attr = new T.InstancedBufferAttribute(new Float32Array(4 * n), 4)
-  for (let i = 0; i < n; i++)
-    attr.setXYZW(i, (i % 2 ? 1 : -1) * (0.19 + seed()), -0.83 + (2.7 * i) / n, seed(), seed())
-  for (let i = 0; i < geo.attributes.uv.count; i++)
-    geo.attributes.uv.setY(i, geo.attributes.uv.getY(i) * 2 - 1)
-  geo.instanceCount = n
-  geo.setAttribute('launch', attr)
-  return wash(group, pipe, atlas, 'Moonfall • torn lacquer', 4, geo, wavePaint, { strike }, waveVert)
-}
 
 export function bloodMoon(group, pipe, atlas) {
   const blades = vanes(group, pipe, atlas)
-  const strike = { value: new T.Vector4() }
-  const n = pipe.touch ? 11 : 22,
-    rows = 6,
+  const garden = moonfall(group, pipe, atlas)
+  const petals = rushPetals(group, pipe, atlas)
+  const strike = { value: new V() }
+  const bearing = { value: new V() }
+  const n = pipe.touch ? 14 : 26,
+    rows = pipe.touch ? 8 : 14,
     floor = grid(n, rows)
-  const seam = wash(group, pipe, atlas, 'Moonfall • cutting lane', 1, floor.geo, groundPaint, { strike })
-  const plume = plumes(group, pipe, atlas, strike)
-  const amount = pipe.touch ? 52 : 125
+  const seam = wash(group, pipe, atlas, 'Moonfall • cutting lane', 1, floor.geo, groundPaint, {
+    strike,
+    bearing,
+  })
+  const amount = pipe.touch ? 36 : 86
   const flake = splinters(group, pipe, atlas, 'Blood Moon • gold leaf', amount + 48)
   const rand = rng(95104)
   const seeds = Array.from({ length: amount }, (_, i) => ({
@@ -283,7 +257,6 @@ export function bloodMoon(group, pipe, atlas) {
     to: new V(),
     dir: 0,
     sign: 1,
-    arc: false,
     pass: false,
   }))
   let slot = 0
@@ -293,7 +266,6 @@ export function bloodMoon(group, pipe, atlas) {
     src.at = g.time
     src.p.copy(d.point)
     src.dir = d.a.dir
-    src.arc = !!lunarMoves[d.a.id]?.rush
     src.pass = d.a.id === 'bloodstep'
     if (src.pass) {
       src.from.set(d.a.wx, d.a.originY + 0.62, d.a.wz)
@@ -305,19 +277,11 @@ export function bloodMoon(group, pipe, atlas) {
     const f = g.field
     for (const src of sparks) {
       const elapsed = g.time - src.at
-      if (elapsed < 0 || elapsed > 0.29) continue
+      if (elapsed < 0 || elapsed > 0.54) continue
       basis(src.dir)
       pivot.set(src.p.x - (f?.ox || 0), src.p.y - (f?.oy || 0), src.p.z - (f?.oz || 0))
       const w = 1 - S(0.01, 0.217, elapsed)
-      if (src.arc && w) {
-        // Follow the confirmed cutting hand, not the moving target lock.
-        const d = src.sign
-        point(a, pivot, -2.19 * d, 0.74, -0.72)
-        point(b, pivot, -0.31 * d, -1.34 + elapsed * 4, -1.07)
-        point(c, pivot, d * (1.63 + 4.2 * elapsed), 0.85 + elapsed * 1.9, 0.83)
-        normal.copy(forward).addScaledVector(top, 0.6 * d)
-        blades.add(a, b, c, normal, 0.162 * w, 1.15 * w, w, -1.7)
-      } else if (src.pass && w) {
+      if (src.pass && w) {
         a.set(f?.ox || 0, f?.oy || 0, f?.oz || 0).negate()
         c.copy(a).add(src.to)
         a.add(src.from)
@@ -326,6 +290,27 @@ export function bloodMoon(group, pipe, atlas) {
           .addScaledVector(right, 1.63 * w)
         normal.copy(right)
         blades.add(a, b, c, normal, 0.26 * w, 1.55, w, -0.47)
+      }
+      for (let i = 0; i < (pipe.reduced ? 3 : pipe.touch ? 6 : 10); i++) {
+        const seed = seeds[i + 8]
+        const t = clamp(elapsed / (0.27 + 0.27 * seed.z))
+        const out = 1 - (1 - t) ** 3
+        const offset = (0.23 + 1.65 * seed.x) * seed.side * out
+        point(
+          a,
+          pivot,
+          offset,
+          offset * 0.53 * src.sign + 1.27 * seed.d * out - 1.32 * t * t,
+          1.81 * (seed.d - 0.6) * out,
+        )
+        petals.add(
+          a,
+          0.055 + 0.109 * seed.d,
+          seed.p + t * 5.6,
+          seed.d * 11 + t * 6.5,
+          seed.z,
+          1 - S(0.32, 1, t),
+        )
       }
       for (let j = 0; j < (pipe.reduced ? 4 : pipe.touch ? 7 : 12); j++) {
         const k = seeds[j + 2],
@@ -353,9 +338,11 @@ export function bloodMoon(group, pipe, atlas) {
     clear()
   }
   function clear() {
+    garden.clear()
+    petals.clear()
     blades.clear()
     flake.clear()
-    plume.visible = seam.visible = false
+    seam.visible = false
   }
   function basis(dir) {
     forward.set(sin(dir), 0, cos(dir))
@@ -367,21 +354,20 @@ export function bloodMoon(group, pipe, atlas) {
   function lane(g, r, t, power) {
     const f = g.field
     const width = laneWidth(r.cuts)
-    strike.value.set(t, width / 3.4, power * (pipe.reduced ? 0.71 : 1), r.confirmed ? 1 : 0.3)
-    seam.visible = t < 1.58
+    strike.value.set(t, width / 3.4, r.confirmed ? 1 : 0)
+    bearing.value.set(r.focus, cos(r.dir - r.bank), sin(r.bank - r.dir))
+    seam.visible = t < (r.confirmed ? 1.59 : 0.31)
+    if (!seam.visible) return
     for (let i = 0; i <= n; i++)
       for (let j = 0; j <= rows; j++) {
-        point(a, origin, 3.4 * ((2 * j) / rows - 1), 0, (reach * i) / n)
+        point(a, origin, 6.8 * ((2 * j) / rows - 1), 0, reach * ((1.5 * i) / n - 0.5))
         a.y = (f?.groundAt?.(a.x + f.ox, a.z + f.oz) ?? 0) - (f?.oy || 0) + 0.042
         floor.pos.setXYZ(i * (rows + 1) + j, a.x, a.y, a.z)
       }
     floor.pos.needsUpdate = true
-    plume.visible = !!r.confirmed && t > 0 && t < 0.75
-    plume.position.copy(origin).addScaledVector(forward, r.focus)
-    plume.rotation.y = r.bank
-    if (t >= 0 && t < 0.38 && r.confirmed) {
-      point(a, origin, 0, 1.2, r.contact || 2)
-      pipe.focusImpact?.(a.x, a.y, a.z, t, 1.16 * power, false)
+    if (!pipe.reduced && ((t >= -0.11 && t < 0) || (t < 0.38 && r.confirmed))) {
+      point(a, origin, 0, 1.2, r.contact ?? r.focus)
+      pipe.focusImpact?.(a.x, a.y, a.z, t, 1.09 * power, false)
     }
   }
   function burst(t, power) {
@@ -391,20 +377,117 @@ export function bloodMoon(group, pipe, atlas) {
       const k = seeds[i],
         age = clamp((t - 0.043 * k.x) / (0.33 + 0.86 * k.z))
       if (!age || age >= 1) continue
-      const d = k.side * (0.12 + age * (2.3 + k.x * 6.7))
-      const h = (0.36 + 4.02 * k.z) * power
+      const d = k.side * (0.12 + (1 - (1 - age) ** 3) * (1.83 + k.x * 5.7))
+      const h = (0.24 + 2.53 * k.z) * power
       point(a, origin, d, 0.12 + h * 4 * age * (1 - age), k.d * 2.46 - 1 + age * 0.83)
-      const span = pow2(1 - age) * (0.48 + 1.14 * k.x)
+      const span = (1 - age) ** 4 * (0.23 + 1.06 * k.x)
       point(b, a, span * k.side, span * 1.43 * (1 - 2 * age), span * 0.37)
       normal
         .copy(right)
         .multiplyScalar(1.28 * (age - 0.5) * k.side)
         .addScaledVector(top, 0.86)
         .addScaledVector(forward, sin(k.p + 13 * age))
-        .multiplyScalar((0.029 + 0.093 * k.d) * (1 - age))
+        .multiplyScalar((0.019 + 0.047 * k.d) * (1 - age))
       flake.add(a, b, normal, 2.8 * sin(k.p), 0.31 + 1.2 * (1 - age), 1 - S(0.56, 1, age))
     }
   }
+  // Cast from the real hands. The two brush marks travel out of the arc
+  // before the first hit can earn a knife.
+  function draw(rig, age, motion) {
+    if (age >= 1.03) return
+    const sweep = S(0.042, 0.333, age)
+    const show = pulse(0.0, 0.08, 0.23, 0.56, age)
+    for (let j = 0; j < 2; j++) {
+      const dir = j ? 1 : -1
+      const edge = rig.halves[j].edge
+      a.copy(edge).lerp(point(end, pivot, dir * (0.52 + 1.55 * sweep), -0.85, 0.14), sweep)
+      point(b, pivot, dir * (0.44 + 3.18 * sweep), -0.17 + 1.21 * sweep, -0.31)
+      point(c, pivot, dir * (1.07 + 1.83 * sweep), 2.15 * sweep, 0.62)
+      b.lerp(edge, 1 - sweep)
+      c.lerp(edge, 1 - sweep)
+      normal.copy(forward).multiplyScalar(dir)
+      blades.add(a, b, c, normal, 0.51 * show * S(0.01, 0.115, age), 0.81 * show, show, -0.24)
+      if (!pipe.touch && sweep > 0.02) {
+        joint
+          .copy(b)
+          .addScaledVector(right, 0.51 * dir)
+          .addScaledVector(top, -0.21)
+        end
+          .copy(c)
+          .addScaledVector(right, 0.2 * dir)
+          .addScaledVector(top, -0.39)
+        blades.add(a, joint, end, normal, 0.12 * show, 0.34 * show, show, -0.67)
+      }
+      // A suction beat at the grip, then a rolling crest that scatters
+      // the captured petals past the outside edge of the draw.
+      for (let i = 0; i < (pipe.reduced ? 8 : pipe.touch ? 19 : 32); i++) {
+        const seed = seeds[i]
+        const pull = 1 - S(0, 0.112, age)
+        const flight = clamp((age - 0.051 - 0.092 * seed.z) / (0.37 + 0.51 * seed.x))
+        const fly = 1 - (1 - flight) ** 3
+        const theta = seed.p + 3.5 * fly
+        const radius = (0.26 + 0.67 * seed.d) * motion
+        const outward = (1.2 + 1.87 * seed.d) * (0.48 + 0.52 * motion)
+        point(
+          a,
+          pivot,
+          dir * (outward + radius * cos(theta)),
+          0.23 + 1.36 * seed.x + 0.65 * sin(theta) - 2.12 * flight * flight,
+          1.06 * seed.z - 0.59,
+        )
+        a.lerp(edge, 1 - fly)
+          .addScaledVector(top, pull * radius * sin(theta))
+          .addScaledVector(right, pull * radius * cos(theta))
+        const opacity = S(0, 0.079, age) * (1 - S(0.41, 1, flight))
+        petals.add(
+          a,
+          (0.068 + 0.121 * seed.d) * (0.6 + 0.4 * fly),
+          theta + 5 * flight,
+          seed.d * 21 + 7 * flight,
+          seed.z,
+          opacity,
+        )
+      }
+      if (!show) continue
+      const count = pipe.reduced ? 6 : pipe.touch ? 11 : 17
+      for (let k = 0; k < count; k++) {
+        const seed = seeds[k],
+          u = clamp((age - 0.034 * seed.d) / (0.34 + 0.17 * seed.x))
+        const s = S(0.13, 0.92, u),
+          pull = (1 - S(0, 0.21, u)) * 0.87
+        const reach = dir * (0.24 + s * (0.63 + 2.11 * seed.d) * motion)
+        const lift = -0.9 + s * (0.73 + 2.35 * seed.x)
+        point(a, pivot, reach, lift, 0.82 * seed.z - 0.45)
+        a.lerp(edge, 1 - s)
+          .addScaledVector(top, pull * sin(seed.p))
+          .addScaledVector(right, pull * cos(seed.p))
+        point(b, a, 0.36 * reach * (1 - u), (0.51 + lift * 0.3) * (1 - u), 0.17 * seed.z)
+        normal.copy(right).multiplyScalar(0.018 + 0.042 * seed.z)
+        flake.add(a, b, normal, -1.7, 1.34 * (1 - u), show)
+      }
+    }
+  }
+
+  // The wide opening leaves the entire painted corridor clear. At commitment
+  // the leading two edges close across the fracture; the others fly through
+  // on staggered trajectories and bury their points beyond the lane.
+  function shears(t, power, hit, motion) {
+    const fire = 1 - S(0.023, 0.22, t)
+    if (!hit || !fire || t < 0) return
+    const pass = 1 - (1 - clamp(t / 0.24)) ** 3
+    normal.copy(forward)
+    for (let j = 0; j < 2; j++) {
+      const d = j ? 1 : -1
+      const span = (j ? 4.16 : 6.86) * power + pass * 1.68 * motion
+      const lift = j ? 0.67 : 0.46
+      const y = 1.38 + (j ? 0.13 : 0)
+      point(a, origin, -span, y + span * lift * d, 0.28)
+      point(b, origin, 0, y + 0.12 - 0.32 * pass, 0.09)
+      point(c, origin, span, y - span * lift * d, 0.14)
+      blades.add(a, b, c, normal, fire * (j ? 0.171 : 0.32), 1.63 * fire, fire, -0.26)
+    }
+  }
+
   function update(g, rig) {
     clear()
     const l = g.moon,
@@ -414,18 +497,20 @@ export function bloodMoon(group, pipe, atlas) {
       now = g.time
     if (!r && !fin) return
     fragments(g)
-    const t = fin ? now - fin.at - impact : -2,
-      age = now - (r || fin).at
+    const age = now - (r || fin).at
+    const t = fin ? moonfallTime(fin, now) : -2
     const cuts = (r || fin).cuts,
-      strength = cuts / rushLimit,
-      power = 0.58 + 0.53 * strength
-    const open = r ? pulse(0.01, 0.21, 0.29, 0.67, age) : 0
-    const kick = r ? 1 - S(0.03, 0.21, now - r.last) : 0
-    const pass = g.action?.id === 'bloodstep' ? pulse(0, 0.078, 0.21, 0.359, g.action.t) : 0
-    const attack = fin ? S(-0.417, -0.172, t) : 0
-    const hot = fin ? pulse(-0.052, 0, 0.007, 0.105, t) : 0
-    const fade = r ? S(0, 0.24, r.until - now) : 1 - S(0.051, 0.385, t)
-    const reduce = pipe.reduced ? 0.38 : 1
+      strength = cuts / rushLimit
+    const power = 0.58 + 0.53 * strength
+    const motion = pipe.reduced ? 0.49 : 1
+    const sinceHit = now - (r ? r.last : fin.lastCut)
+    const forged = (r || fin).forged
+    const full = cuts === rushLimit
+    const dash = g.action?.id === 'bloodstep' ? pulse(0, 0.082, 0.19, 0.354, g.action.t) : 0
+    const open = fin ? S(-0.436, -0.191, t) : 0
+    const dip = fin ? pulse(-0.153, -0.096, -0.048, 0, t) : 0
+    const hot = fin?.confirmed ? 0.92 * (1 - S(0.012, 0.092, t)) : 0
+    const fade = r ? S(0, 0.285, r.until - now) : 1 - S(0.024, 0.248, t)
     if (fin) {
       const x = fin.wx,
         z = fin.wz
@@ -433,125 +518,186 @@ export function bloodMoon(group, pipe, atlas) {
       basis(fin.dir)
       lane(g, fin, t, power)
       origin.addScaledVector(forward, fin.focus)
+      origin.y = (f?.groundAt?.(origin.x + f.ox, origin.z + f.oz) ?? 0) - (f?.oy || 0)
+      garden.draw(origin, fin, t, power)
       basis(fin.bank)
       if (fin.confirmed) burst(t, power)
-      if (fin.confirmed && cuts === rushLimit && t >= 0 && t < 0.36) {
-        // At full pressure the two sharpened rims continue clear through the
-        // crossed wings. Both strokes split open from the same contact frame.
-        const w = 1 - S(0.037, 0.35, t),
-          out = S(0, 0.29, t)
-        for (let j = 0; j < 2; j++) {
-          const d = j ? 1 : -1
-          point(a, origin, -d * 4.3, 0.08 - out, 0.16)
-          point(b, origin, d * 1.6, 0.67 + out * 1.21, 0.73)
-          point(c, origin, d * (6.15 + out * 1.6), 4.69 + out * 2.03, 1.19)
-          normal.copy(forward)
-          blades.add(a, b, c, normal, 0.35 * w, 1.7, w, -1.5)
-        }
-      }
+      shears(t, power, fin.confirmed, motion)
       if (!fade) {
+        petals.draw()
         flake.draw()
         return
       }
-    } else basis(g.yaw)
-    pivot.set(g.x, (f?.elevation || 0) + g.loft + 1.2, g.z)
-    if (rig.chest) rig.chest.getWorldPosition(pivot)
-    const flight = l.flight ? 1 : 0
-    for (let j = 0; j < 12; j++) {
+      const view = g.lookYaw ?? g.yaw
+      basis(
+        lerp(
+          view + 0.32 * Math.sin(g.yaw - view),
+          fin.bank + Math.round((view - fin.bank) / (2 * PI)) * 2 * PI,
+          open,
+        ),
+      )
+    } else {
+      // Settle on the far side of the shoulders, including at the turn
+      // of Bloodstep. The two banks must not cross through the lens.
+      const view = g.lookYaw ?? g.yaw
+      basis(view + 0.32 * Math.sin(g.yaw - view))
+    }
+    pivot.set(g.x, (f?.elevation || 0) + g.loft + 1.17, g.z)
+    if (rig.chest) pivot.lerp(rig.chest.getWorldPosition(end), 0.46)
+    if (r) draw(rig, age, motion)
+    const loss = r ? clamp((now - r.shedding) / 0.31) : 1
+    const count = fin ? Math.max(2, cuts) : loss < 1 ? max(r.beforeLoss, cuts) : cuts
+    for (let j = 0; j < count; j++) {
       const sign = j % 2 ? 1 : -1,
         i = j >> 1,
         u = i / 5
-      const lit = j < cuts
-      const grow = lit ? (fin ? 1 : S(-0.038, 0.13, now - r.forged[j])) : 0
-      const birth = lit && r ? pulse(-0.03, 0.05, 0.069, 0.32, now - r.forged[j]) : 0
-      const alpha =
-        fade *
-        (fin ? (i === 0 ? 0.7 : 0.12) + (i === 0 ? 0.3 : 0.88) * grow : max(open, 0.13 + 0.8 * grow))
-      const unfurl = max(grow, open, attack * 0.54)
-      const flap = (0.088 * sin(4.9 * now - 0.56 * i) + 0.19 * kick + 0.14 * birth) * reduce
-      const wing = (0.3 + 0.62 * unfurl + 0.24 * open + 0.045 * strength) * (1 - 0.48 * pass)
-      const length = wing * (2.24 - 1.07 * u + 0.24 * sin(PI * u) - 0.17 * (i % 2))
-      const droop = r ? 0.36 * S(0.85, 1.35, now - r.last) * grow : 0
-      const y = 1.62 - 2.52 * u + 0.28 * sin(PI * u) + flap - droop
-      point(a, pivot, sign * (0.205 + 0.103 * u), 0.19 - 0.57 * u, -0.14 - 0.17 * u)
-      point(
-        b,
-        pivot,
-        sign * (0.34 + length * 0.47),
-        wing * (0.17 - 0.93 * u) + flap,
-        -0.9 - 0.47 * u - pass,
-      )
-      point(
-        c,
-        pivot,
-        sign * length,
-        y * wing + 0.27 * flight,
-        -0.22 + 0.73 * u - 1.94 * pass - 0.26 * cos(now * 3 + i),
-      )
-      if (r && age < 0.238) {
-        const socket = rig.halves[j % 2].edge
-        a.lerp(socket, 1 - S(0.02, 0.203, age))
-        c.lerp(socket, 1 - S(0.019 + 0.012 * i, 0.191 + 0.012 * i, age))
+      const lost = r && j >= cuts
+      const since = j < cuts ? now - forged[j] : age
+      const forge = S(-0.014, 0.151, since)
+      const birth = pulse(0, 0.046, 0.075, 0.33, since)
+      const awaken = full ? pulse(-0.021, 0.111, 0.183, 0.48, now - forged[rushLimit - 1]) : 0
+      const droop = S(0.82, 1.33, sinceHit)
+      const after = sinceHit - 0.019 * i - 0.043 * (j % 2)
+      const snap = pulse(-0.04, 0.048, 0.081, 0.253, after)
+      const wave = motion * sin(4.1 * now - i * 0.73 + sign * 0.47)
+      const lift = motion * (snap * 0.14 + birth * 0.217 + 0.13 * awaken) + 0.092 * wave - 0.31 * droop
+      const spread = 1 + 0.054 * strength + 0.136 * awaken - 0.45 * dash
+      const rest = bank[i]
+      const x = spread * (rest[0] + 0.071 * wave + 0.092 * snap)
+      const y = rest[1] + lift
+      const z = rest[2] + 0.23 * cos(now * 2.4 - i) * motion - dash * 1.84
+      const roll = 0.085 * wave + (0.19 * snap + 0.18 * birth - 0.25 * droop) * motion
+      const dx = rest[3] * cos(roll) - rest[4] * sin(roll)
+      const dy = rest[3] * sin(roll) + rest[4] * cos(roll)
+      if (lost) {
+        const seed = seeds[j]
+        const d = motion * loss
+        point(a, pivot, sign * (x + d * 1.17), y - 1.74 * d * d, z - d)
+        point(b, a, sign * (0.31 + seed.x) * (0.54 - loss), 0.42 - d, 0.19)
+        normal
+          .copy(right)
+          .multiplyScalar(0.066 * (1 - loss))
+          .addScaledVector(top, 0.026)
+        flake.add(a, b, normal, 1, 0.52 * (1 - loss), fade * (1 - loss))
+        petals.add(a, 0.17, seed.p + loss * 4.9, seed.d + 6 * loss, seed.z, fade * (1 - loss))
+        continue
       }
-      normal.copy(forward).multiplyScalar(sign).addScaledVector(right, 0.33).addScaledVector(top, -0.27)
-      let size = (0.058 + 0.081 * unfurl + 0.029 * birth) * (1 - 0.31 * u)
-      let heat = 0.015 + 0.16 * grow + 1.1 * birth + 0.21 * kick + 0.38 * open + 0.08 * strength
-      if (attack) {
-        // The serrations nest along each jaw as it banks from outside in.
-        const fall = S(-0.103 + 0.006 * i, 0.015 + 0.004 * i, t),
-          drift = S(0.025, 0.38, t)
-        const spread = (1.56 + 1.49 * power) * (1 + 0.33 * u)
-        const plane = 0.87 + u * 1.73
-        point(
-          joint,
-          origin,
-          sign * (spread * (1 - fall) - fall * (2.05 + 1.97 * u)),
-          0.075 + u * 0.39,
-          plane - 0.4,
-        )
-        a.lerp(joint, attack)
-        point(
-          joint,
-          origin,
-          sign * (spread * 1.23 * (1 - fall) - 0.52 * fall + 1.02 * u),
-          2.57 * power + 0.46 * u,
-          plane + 0.24,
-        )
-        b.lerp(joint, attack)
-        point(
-          joint,
-          origin,
-          sign * lerp(0.31 + 5.18 * u, 4.3 * power + 0.46 * u, fall),
-          power * (5.49 - 2.8 * u - 1.17 * fall) + 1.44 * drift + min(5,fin.h)*(1-u),
-          plane + 1.59 - 0.92 * u,
-        )
-        c.lerp(joint, attack)
-        normal.lerp(end.copy(forward).multiplyScalar(sign).addScaledVector(right, 0.46), attack)
-        size = lerp(size, power * (i === 0 ? 0.42 : 0.221 - 0.127 * u) * (1 - 0.83 * drift), attack)
-        heat += 0.51 * attack + 0.66 * hot
+      point(a, pivot, sign * x, y, z)
+      point(b, pivot, sign * (x + 0.47 * dx + rest[5] * dy), y + 0.47 * dy - rest[5] * dx, z + 0.28)
+      point(c, pivot, sign * (x + dx), y + dy - 0.23 * dash, z + 0.19 - 0.56 * u - 0.32 * snap)
+      if (forge < 1) {
+        const grip = rig.halves[j % 2].edge
+        a.lerp(grip, 1 - S(0.01, 0.157, since))
+        b.lerp(grip, 1 - S(-0.01, 0.107, since))
+        c.lerp(grip, 1 - S(-0.011, 0.136, since))
       }
-      blades.add(a, b, c, normal, size, heat, alpha, 0.19 + u * 0.76)
-      if (!pipe.touch && i % 2 === 0 && (lit || open > 0.08 || attack)) {
-        joint.copy(b).addScaledVector(top, -size * 2.26)
+      normal.copy(forward).multiplyScalar(sign).addScaledVector(right, 0.28).addScaledVector(top, -0.24)
+      let size =
+        (0.135 - 0.049 * u + 0.067 * birth + 0.024 * awaken + 0.016 * cos(i * PI)) * (1 - 0.27 * dash)
+      let heat = 0.17 + 0.18 * strength + 1.06 * birth + 0.15 * snap + 0.69 * awaken
+      let opacity = forge * fade
+      if (open) {
+        const main = i === 0
+        const close = S(-0.088 + 0.007 * i, 0.001 + 0.005 * i, t)
+        const flight = 1 - (1 - clamp((t - 0.007 * i) / 0.265)) ** 3
+        const x0 = power * (2.68 + 0.345 * i)
+        const y0 = 0.086 + 0.186 * i
+        const topY = power * (4.69 - 2.73 * u) + min(3, fin.h) * (1 - u)
+        const left = sign > 0
+        const radius = power * (left ? 4.94 : 3.68) + flight * 2.7 * motion
+        const up = left ? 0.452 : 0.64
+        const y1 = 1.36
+        const depth = 0.286 + 0.211 * i
+        const h = main ? 1 : 0.32 + 0.71 * u
+        const offset = main ? 0 : 1.29 * u + flight * 0.76
+        point(
+          joint,
+          origin,
+          sign * lerp(x0, radius * h * -1, close),
+          lerp(y0, y1 + up * radius * h - offset, close),
+          depth,
+        )
+        a.lerp(joint, open)
+        point(
+          joint,
+          origin,
+          sign * lerp(x0 * 1.17, 0.21 * flight, close),
+          lerp(topY * 0.76, y1 + 0.27 + 0.63 * flight - offset, close),
+          depth + 0.11,
+        )
+        b.lerp(joint, open)
+        point(
+          joint,
+          origin,
+          sign * lerp(power * (0.67 + 4.65 * u), radius * h, close),
+          lerp(topY, y1 - up * radius * h - offset, close),
+          depth + 0.67,
+        )
+        c.lerp(joint, open)
+        normal.lerp(end.copy(forward).multiplyScalar(sign).addScaledVector(right, 0.129), open)
+        size = lerp(size, power * (main ? 0.294 : 0.122 - 0.049 * u) * (1 - 0.64 * close), open)
+        heat = lerp(heat, 0.49 + 0.19 * full - 0.47 * dip + 0.61 * hot, open)
+        opacity *= 1 - S(main ? 0.035 : 0.004, main ? 0.182 : 0.139, t)
+      }
+      blades.add(a, b, c, normal, size, heat, opacity, 0.12 + 0.76 * u)
+      // Short filaments between the floating blades flutter on alternating
+      // sides. They trail the hooks as the shoulder banks on contact.
+      if (open < 0.45 && forge > 0.02 && (i % 2 === 0 || !pipe.touch)) {
+        point(joint, a, sign * (0.24 + 0.23 * wave), -0.39 - 0.17 * wave, -0.22 - 0.18 * snap)
+        point(
+          end,
+          a,
+          sign * (0.3 + 0.16 * wave + 0.47 * dash),
+          -0.55 - 0.22 * wave + 0.21 * u,
+          -0.39 - 0.68 * dash,
+        )
+        blades.add(
+          a,
+          joint,
+          end,
+          normal,
+          0.041 + 0.012 * snap,
+          0.21 + birth,
+          0.69 * opacity * (1 - S(0, 0.45, open)),
+          -0.7,
+        )
+      }
+      // A streak of dye curls back from the point when the knife is forged.
+      if (!pipe.touch && (birth || dash || (open && i === 0))) {
+        end.copy(c).lerp(b, 0.06)
+        joint
+          .copy(b)
+          .addScaledVector(top, -size * 2.46)
+          .addScaledVector(forward, -0.28)
+        blades.add(a, joint, end, normal, size * 0.32, heat, opacity * max(birth, dash, open), -0.53)
+      }
+      if (r && !pipe.reduced && (!pipe.touch || i % 2 === 0)) {
+        const drop = (since * 0.96 + 0.33 * j) % 1
+        if (drop > 0) {
+          point(end, a, 0.17 * sign * sin(drop * 3.8), -0.92 * drop, -0.24 * drop)
+          petals.add(
+            end,
+            0.096,
+            wave + drop * 6,
+            sign * i + drop * 3.2,
+            0.19 + 0.48 * (i % 2),
+            opacity * sin(PI * drop),
+          )
+        }
+      }
+      if (r && (birth || awaken || dash)) {
+        joint.copy(c).lerp(b, 0.36)
         end
           .copy(c)
-          .lerp(b, 0.16)
-          .addScaledVector(top, -size * 1.38)
-        blades.add(a, joint, end, normal, size * 0.22, heat + 0.19, alpha * 0.69, 0.06)
-      }
-      if (r && (birth || open > 0.04 || pass)) {
-        joint.copy(c).lerp(b, 0.27)
-        end
-          .copy(c)
-          .addScaledVector(right, sign * (0.14 + 0.22 * birth))
-          .addScaledVector(forward, -pass)
+          .addScaledVector(right, sign * (0.16 + 0.21 * birth))
+          .addScaledVector(forward, -dash)
         normal.copy(top).multiplyScalar(0.027)
-        flake.add(joint, end, normal, -6, 0.81 + birth, max(birth, open, pass))
+        flake.add(joint, end, normal, -5, 0.77 + birth, max(birth, awaken, dash))
       }
     }
-    blades.draw(now, hot * reduce)
+    blades.draw(now, hot * motion)
+    petals.draw()
     flake.draw()
   }
   return { update, reset, hit }
 }
-const pow2 = (x) => x * x
