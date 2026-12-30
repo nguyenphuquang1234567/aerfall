@@ -165,7 +165,7 @@ try {
   if (!SOLO) {
     if (!TOUCH) {
       await page.keyboard.down('j')
-      await until('c', 0.58)
+      await until('c', LINK ? 0.84 : 0.58)
       await page.keyboard.up('j')
       if (!LINK) await until(null)
     }

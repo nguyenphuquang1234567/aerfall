@@ -193,7 +193,11 @@ export const zephyr = {
   ),
 }
 for (const [key, title] of entries) zephyr[key].name = title
-// Real seconds of contact hold. The four light needles overlap the vault.
+// Real seconds of contact hold. Keep the mirror pair light enough to
+// pass through the apex without freezing the descent.
+zephyr.a.stop = [0.046]
+zephyr.b.stop = [0.011, 0.038]
+zephyr.c.stop = [0.007, 0.007, 0.052]
 zephyr.f.stop = [0.014, 0.021, 0.016, 0.018, 0.006, 0.006, 0.006, 0.008, 0.059, 0.083]
 // Signed screen impulses. The two heavy downbeats arrive from opposite sides.
 zephyr.f.kick = [-0.19, 0.26, 0.23, -0.28, -0.1, 0.11, -0.12, 0.14, -0.91, 1]
@@ -292,6 +296,15 @@ export function contactRange(a, i) {
   if ((a.id === 'q' && i === 2) || (a.id === 'e' && i < 3)) return 3.05
   return a.move.reach
 }
+// At sword range the rear foot rolls onto its toe instead of lifting
+// for the long approach. Let go once the other heel has taken the load.
+export function glassSupport(a, side) {
+  const first = a?.id === 'a'
+  if ((!first && a?.id !== 'b') || side !== (first ? 0 : 1)) return 0
+  const f = a.t * 60
+  const weight = 1 - s(0.18, 0.49, a.range - (first ? 1.62 : 1.64))
+  return weight * s(1, 4, f) * (1 - s(first ? 14 : 11, first ? 18 : 15, f))
+}
 export function flight(g, a) {
   const f = a.t * 60,
     d = a.range
@@ -299,34 +312,36 @@ export function flight(g, a) {
     arc = 0
   switch (a.id) {
     case 'a':
-      r -= min(3.08, d - 1.62) * s(4, 12, f)
+      r -= max(0, min(3.08, d - 1.62)) * s(4, 11, f)
       break
     case 'b':
-      r -= min(2.96, d - 1.64) * s(4, 11, f)
-      arc = 0.76 * s(15, 26, f)
+      r -= max(0, min(2.96, d - 1.64)) * s(4, 10, f)
+      arc = 0.76 * s(15, 25, f)
       break
     case 'c':
-      r += 1.81 * (s(6, 21, f) - s(22, 39, f)) - min(4.1, d - 1.71) * s(22, 39, f)
+      r += 1.81 * s(6, 21, f) - (1.81 + min(4.1, d - 1.71)) * s(25, 38, f)
       arc = -0.48 * s(8, 35, f)
       break
     case 'q':
-      r -= min(10.3, d - 1.54) * s(19, 39, f)
-      arc = a.side * (0.36 * s(18, 32, f) + 0.27 * s(29, 40, f))
+      r -= min(10.3, d - 1.54) * s(19, 38, f)
+      arc = a.side * (0.36 * s(18, 32, f) + 0.27 * s(29, 38, f))
       break
     case 'e':
       r -= min(8.2, d - 1.65) * s(6, 16, f)
       r += 0.57 * (s(19, 31, f) - s(33, 44, f)) + 1.74 * (s(60, 81, f) - s(85, 103, f))
       arc = -1.15 * s(18, 41, f) + 1.51 * s(43, 60, f) + 0.33 * s(68, 101, f)
       break
-    case 'f':
-      // Bind, cut back in past the lead foot, vault away. Plant both
-      // feet before breaking the suspended blade. Never pull a distant
-      // out-of-range target across the arena to force a contact.
-      r += 1.09 * s(26, 49, f) - min(3.2, d - 0.61) * s(69, 99, f)
+    case 'f': {
+      // Use the first descent to get back into sword range. The second
+      // leap spends the remaining travel. Distant casts keep their reach.
+      const advance = min(3.2, d - 0.61)
+      const early = advance * 0.87 * (1 - s(4.42, 7, d))
+      r += 1.09 * s(26, 38, f) - early * s(37, 48, f) - (advance - early) * s(69, 91, f)
       r += 2.24 * s(111, 163, f)
-      arc = -0.41 * s(26, 48, f) + 0.83 * s(69, 99, f) - 0.63 * s(111, 189, f)
-      arc -= 0.61 * s(145, 193, f)
+      arc = -0.41 * s(26, 48, f) + 0.83 * s(69, 91, f) - 0.63 * s(111, 189, f)
+      arc -= 0.61 * s(145, 191, f)
       break
+    }
     case 'r':
       r -= min(13.6, d - 3.4) * s(32, 111, f)
       r += 1.16 * s(166, 207, f)

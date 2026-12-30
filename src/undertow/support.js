@@ -1,5 +1,6 @@
 import { Vector3, Quaternion } from 'three'
 import { ease, stepSupport } from './moves.js'
+import { glassSupport } from '../zephyr/moves.js'
 
 const { abs, atan2, sin, cos, sqrt, min, max, hypot, PI } = Math
 
@@ -126,8 +127,9 @@ export function support(nodes, skin, scalar) {
     time = g.time
     // On a short step, take the extra compression as the planted leg
     // lengthens. The initial coil already folds the hips under the pistol.
-    const right = g.glass ? 0 : stepSupport(g.action, 0)
-    const left = g.glass ? 0 : stepSupport(g.action, 1)
+    const brace = g.glass ? glassSupport : stepSupport
+    const right = brace(g.action, 0)
+    const left = brace(g.action, 1)
     const loading = (left + right) * (1 - blend) * ease(3.5, 6.5, (g.action?.t ?? 0) * 60)
     nodes.Hips.position.y -= 6.5 * loading
     for (let i = 0; i < 2; i++) {

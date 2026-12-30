@@ -4,6 +4,16 @@ const { sin, cos, min, max } = Math
 // roll in radians, change in vertical FOV, time to settle in seconds.
 // Index by confirmed hit, including an early E recall.
 const jolt = {
+  a: [[-0.023, -0.017, 0.008, -0.82, 0.148]],
+  b: [
+    [0.019, 0.012, -0.006, -0.58, 0.122],
+    [0.03, -0.014, 0.01, -1.06, 0.17],
+  ],
+  c: [
+    [0.01, 0.004, -0.002, -0.21, 0.079],
+    [-0.012, 0.005, 0.003, -0.28, 0.084],
+    [0.012, 0.044, -0.012, 1.62, 0.213],
+  ],
   q: [
     [0.017, 0.004, -0.005, -0.46, 0.102], // left mirror
     [-0.021, 0.006, 0.006, -0.58, 0.117], // right mirror

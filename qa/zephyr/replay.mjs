@@ -11,9 +11,21 @@ const {
   SOLO,
   COUNTER,
   PAIR,
-  TAKE = PAIR ? 'pair' : COUNTER ? 'counter' : SOLO ? 'sea-only' : BARE ? 'study' : 'reel',
+  NORMAL,
+  PROFILE,
+  TAKE = NORMAL
+    ? 'normal'
+    : PAIR
+      ? 'pair'
+      : COUNTER
+        ? 'counter'
+        : SOLO
+          ? 'sea-only'
+          : BARE
+            ? 'study'
+            : 'reel',
 } = process.env
-const expectedHits = PAIR || COUNTER ? 10 : SOLO ? 3 : 29
+const expectedHits = NORMAL ? 6 : PAIR || COUNTER ? 10 : SOLO ? 3 : 29
 const out = 'work/record/zephyr/' + TAKE
 mkdirSync(out, { recursive: true })
 const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal'] })
@@ -64,11 +76,18 @@ try {
   })
   await p.goto(BASE + '?style=zephyr&qa' + (BARE ? '&noFX' : ''))
   await p.waitForFunction(() => window.qa && !document.querySelector('#load'))
-  await p.evaluate(async () => {
+  await p.evaluate(async (profile) => {
     const { sfx, state, frame } = qa
     qa.freeze()
     await sfx.ready
     state.reset()
+    if (profile) {
+      // The near take starts inside the draw's reach. Keep the camera
+      // broadside to the lunge to read the weight transfer between boots.
+      Object.assign(qa.g, { x: 0, z: 1.5, yaw: Math.PI })
+      qa.cam.orbit(-250, -5)
+      qa.cam.zoom(-192)
+    }
     const canvas = document.querySelector('#game')
     const rate = 48000
     const ctx = new OfflineAudioContext(2, rate * 18, rate)
@@ -159,7 +178,7 @@ try {
         s += String.fromCharCode(...bytes.subarray(i, i + 16384))
       return { events, audio: btoa(s) }
     }
-  })
+  }, !!PROFILE)
   let prev, total, hits, key
   for (; frame < 1030; frame++) {
     let id, at, jpg
@@ -182,7 +201,7 @@ try {
             : 'attack'
           : (id === 'a' && at >= 26) || (id === 'b' && at >= 38)
             ? 'attack'
-            : id === 'c' && at >= 56
+            : !NORMAL && id === 'c' && at >= 56
               ? 'q'
               : id === 'q' && at >= 58
                 ? 'e'
@@ -191,23 +210,29 @@ try {
                   : id === 'f' && at >= 254
                     ? 'r'
                     : null
-    if (!id && hits === expectedHits && frame > events.at(-1)[1] + (COUNTER || PAIR ? 28 : 58)) {
+    if (
+      !id &&
+      hits === expectedHits &&
+      frame > events.at(-1)[1] + (NORMAL || COUNTER || PAIR ? 28 : 58)
+    ) {
       frame++
       break
     }
   }
   assert.deepEqual(
     events.map((e) => e[0]),
-    PAIR
-      ? [null, 'q', 'e', null]
-      : COUNTER
-        ? [null, 'f', null]
-        : SOLO
-          ? [null, 'r', null]
-          : [null, 'a', 'b', 'c', 'q', 'e', 'f', 'r', null],
+    NORMAL
+      ? [null, 'a', 'b', 'c', null]
+      : PAIR
+        ? [null, 'q', 'e', null]
+        : COUNTER
+          ? [null, 'f', null]
+          : SOLO
+            ? [null, 'r', null]
+            : [null, 'a', 'b', 'c', 'q', 'e', 'f', 'r', null],
   )
   assert.equal(hits, expectedHits)
-  assert.equal(total, PAIR ? 7123 : COUNTER ? 3177 : SOLO ? 13237 : 27170)
+  assert.equal(total, NORMAL ? 2907 : PAIR ? 7123 : COUNTER ? 3177 : SOLO ? 13237 : 27170)
   assert.deepEqual(errors, [])
   const { events: sounds, audio } = await p.evaluate((n) => window.soundtrack(n), frame)
   writeFileSync(out + '/game.pcm', Buffer.from(audio, 'base64'))

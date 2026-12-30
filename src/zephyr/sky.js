@@ -37,7 +37,8 @@ export function expose(g, camera, rig, stage, lens, focus, reduced, age, incomin
     ink,
     frame ? 1 : 0,
   )
-  if (a.id === 'q' || a.id === 'e') {
+  const normal = a.id === 'a' || a.id === 'b' || a.id === 'c'
+  if (normal || a.id === 'q' || a.id === 'e') {
     // Leave the windup intact. Optical displacement and the camera start
     // together on a confirmed contact, and recover even during hitstop.
     const i = 31 - Math.clz32(a.confirmed)
@@ -45,8 +46,20 @@ export function expose(g, camera, rig, stage, lens, focus, reduced, age, incomin
     if (i >= 0 && !incoming) {
       const d = f - a.move.hit[i] * 60
       const end = i === a.move.hit.length - 1
-      const needle = a.id === 'e' && i >= 3 && !end
-      const amount = end ? (a.id === 'q' ? 1.37 : 1.81) : needle ? 0.39 : 0.86
+      const needle = !end && (a.id === 'c' || (a.id === 'e' && i >= 3))
+      const amount = normal
+        ? needle
+          ? 0.23
+          : a.id === 'c'
+            ? 1.1
+            : 0.64
+        : end
+          ? a.id === 'q'
+            ? 1.37
+            : 1.81
+          : needle
+            ? 0.39
+            : 0.86
       if (d >= 0 && d < 10) stress = amount * (1 - s(0.016, end ? 0.145 : needle ? 0.062 : 0.089, age))
     }
   }

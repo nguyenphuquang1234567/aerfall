@@ -6,7 +6,7 @@ import { Group, Vector3, Quaternion, PerspectiveCamera, Vector4, PointLight } fr
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { Combat } from '../src/combat.js'
 import { readActions } from '../src/skymeasure/rig.js'
-import { zephyr, sounds, contacts, fractureFrame } from '../src/zephyr/moves.js'
+import { zephyr, sounds, contacts, fractureFrame, glassSupport } from '../src/zephyr/moves.js'
 import { glassRecoil } from '../src/zephyr/camera.js'
 import { expose } from '../src/zephyr/sky.js'
 import { volumes } from '../src/zephyr/volume.js'
@@ -89,6 +89,116 @@ test('Every 60 Hz pose and marker matches the shipped Blender data', () => {
       for (let k = 0; k <= data.bones.length; k++)
         assert.ok(Math.abs(data.rotation(q, k).length() - 1) < 0.00001)
     }
+  }
+})
+
+test('A short draw braces the trailing foot, a long draw releases it, and landings precede the cut', () => {
+  const file = readFileSync('public/assets/zephyr.bin')
+  const pose = readActions(file.buffer.slice(file.byteOffset, file.byteOffset + file.length))
+  for (const [id, rear] of [
+    ['a', 0],
+    ['b', 1],
+  ]) {
+    const t = 8 / 60
+    pose.select(id, t)
+    assert.ok(pose.scalar(7 + rear) > 0.06)
+    assert.equal(glassSupport({ id, range: 4.4, t }, rear), 0)
+    for (const range of [1.29, 1.5, 1.71]) {
+      const { g } = training(range)
+      g.chain = id === 'a' ? 0 : 1
+      g.chainUntil = 1
+      g.press('attack')
+      for (let i = 0; i < 24; i++) {
+        g.tick(1 / 120, 0, 0, false)
+        const a = g.action
+        assert.equal(a.id, id)
+        assert.ok(g.distance <= range + 1e-6)
+        pose.select(id, a.t)
+        const sole = (side) => pose.scalar(7 + side) * (1 - glassSupport(a, side))
+        assert.ok(Math.min(sole(0), sole(1)) < 0.018)
+      }
+    }
+  }
+  for (const [id, i, side] of [
+    ['a', 0, 1],
+    ['b', 0, 0],
+    ['b', 1, 0],
+    ['c', 2, 1],
+    ['q', 2, 1],
+    ['e', 6, 1],
+    ['f', 8, 1],
+  ]) {
+    for (const delta of [-1, 0, 1]) {
+      pose.select(id, zephyr[id].hit[i] + delta / 60)
+      assert.ok(pose.scalar(7 + side) < 0.025, id + ' ' + i + ' missed its plant')
+    }
+  }
+})
+
+test('Normal cuts and mirror skills kick on the confirmed stroke and settle during a held pose', () => {
+  // Right and down are positive, measured in the projection of a stationary point.
+  const directions = {
+    a: [[-1, -1]],
+    b: [
+      [1, 1],
+      [1, -1],
+    ],
+    c: [
+      [1, 1],
+      [-1, 1],
+      [1, 1],
+    ],
+    q: [
+      [1, 1],
+      [-1, 1],
+      [-1, 1],
+    ],
+    e: [
+      [1, -1],
+      [1, 1],
+      [1, -1],
+      [1, 1],
+      [0, 1],
+      [-1, 1],
+      [1, 1],
+    ],
+  }
+  for (const [id, strokes] of Object.entries(directions)) {
+    const move = zephyr[id]
+    assert.equal(strokes.length, move.hit.length)
+    const peaks = strokes.map(([x, y], i) => {
+      function sample(age, confirmed, quiet = false) {
+        const camera = new PerspectiveCamera(50, 1.8, 0.06, 180)
+        camera.position.z = 7
+        const action = { id, glass: true, move, t: move.hit[i], confirmed }
+        if (!quiet) glassRecoil(camera, action, i, age)
+        camera.updateProjectionMatrix()
+        camera.updateMatrixWorld()
+        const offset = new Vector3().project(camera)
+        const lens = new Vector4()
+        expose(
+          { action },
+          camera,
+          { blade: { visible: true } },
+          new Vector4(),
+          lens,
+          new Vector3(),
+          quiet,
+          age,
+          false,
+        )
+        return [(offset.x * camera.aspect) / 2, -offset.y / 2, camera.fov - 50, lens.w]
+      }
+      const bit = 1 << i
+      for (const missed of [sample(0, 0), sample(0, bit - 1), sample(0.28, bit), sample(0, bit, true)]) {
+        assert.ok(missed.every((v) => Math.abs(v) < 1e-8), [id,i,...missed].join(" "))
+      }
+      const [dx, dy, zoom, stress] = sample(0, bit)
+      assert.ok(x ? dx * x > 0 : Math.abs(dx) < 1e-6)
+      assert.ok(dy * y > 0 && Math.abs(zoom) > 0 && stress > 0)
+      return Math.hypot(dx, dy)
+    })
+    if (id !== 'a') assert.ok(peaks.at(-1) > Math.max(...peaks.slice(0, -1)))
   }
 })
 
