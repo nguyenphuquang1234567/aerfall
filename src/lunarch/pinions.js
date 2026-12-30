@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { smooth as S } from '../combat.js'
 import { wash } from './sumi.js'
+import { pigment } from './brush.js'
 
 const { sin, cos, abs, min, max } = Math
 const V = T.Vector3
@@ -61,8 +62,62 @@ void main(){
   paint(body,metal.x*(1.-.89*cover),.049);
 }`
 
-function pinions(group, pipe, atlas, name, capacity) {
-  const geo = new T.InstancedBufferGeometry()
+// A flung half leaves a fan of short hooked brush marks. Each feather has
+// three separate folded surfaces; the gold flick stops short of the tip.
+// The same per-feather sockets drive all three in a single draw.
+const quillVertex = /* glsl */ `
+attribute vec4 socket, elbow, point;
+attribute vec3 vane;
+uniform float age;
+varying vec3 posVS;
+varying vec2 st,pressure;
+varying vec4 ink;
+void main(){
+  float u=uv.x, v=uv.y, side=point.w, kind=position.z;
+  float t=age;
+  float seed=side*.31+.19*kind;
+  float arc=sin(3.141593*u);
+  float wave=sin(6.*u+side*3.-t*12.);
+  float span=u*(1.-.063*kind);
+  vec3 a=mix(socket.xyz,elbow.xyz,span), b=mix(elbow.xyz,point.xyz,span);
+  vec3 keel=cross(b-a,vane);
+  keel*=length(vane)/max(1.e-6,length(keel));
+  float spread=side*u*(2.4*u-1.1);
+  float lift=arc*(.57*wave+.39*side);
+  float w=arc*(1.36-.62*u)*(.97+.18*wave);
+  float offset=(kind-1.)*(.49+.31*wave);
+  float x=spread+lift+w*(offset+v*(kind<.5?1.47:kind<1.5?1.:.144));
+  float z=arc*((kind-1.)*.63+.56*(1.-v*v)+side*v+.43*wave);
+  vec3 p=mix(a,b,span)+vane*x+keel*z;
+  posVS=(modelViewMatrix*vec4(p,1.)).xyz;
+  gl_Position=projectionMatrix*vec4(posVS,1.);
+  st=uv;
+  float aInk=socket.w*(1.-smoothstep(.48,1.,u)*.74);
+  ink=vec4(kind,seed,t,aInk);
+  pressure=vec2(elbow.w*(1.18-.64*u),.24*u*u);
+}`
+function quillGeometry(geo, touch) {
+  const n = touch ? 12 : 22
+  const vertices = [],
+    tex = [],
+    indices = []
+  for (let kind = 0; kind < 3; kind++) {
+    for (let i = 0; i <= n; i++) {
+      const u = i / n
+      for (let j = -1; j <= 1; j++) {
+        const k = vertices.length / 3
+        vertices.push(u, j, kind)
+        tex.push(u, j)
+        if (i && j > -1) indices.push(k - 4, k - 1, k, k, k - 3, k - 4)
+      }
+    }
+  }
+  geo.setIndex(indices)
+  geo.setAttribute('position', new T.Float32BufferAttribute(vertices, 3))
+  geo.setAttribute('uv', new T.Float32BufferAttribute(tex, 2))
+}
+
+function metalGeometry(geo) {
   const vertices = [],
     uv = [],
     idx = []
@@ -87,6 +142,11 @@ function pinions(group, pipe, atlas, name, capacity) {
   geo.setIndex(idx)
   geo.setAttribute('position', new T.Float32BufferAttribute(vertices, 3))
   geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+}
+function pinions(group, pipe, atlas, name, capacity, trail = false) {
+  const geo = new T.InstancedBufferGeometry()
+  if (trail) quillGeometry(geo, pipe.touch)
+  else metalGeometry(geo)
   const buffer = (key, dim = 4) => {
     const attr = new T.InstancedBufferAttribute(new Float32Array(capacity * dim), dim).setUsage(
       T.DynamicDrawUsage,
@@ -98,22 +158,26 @@ function pinions(group, pipe, atlas, name, capacity) {
     bows = buffer('elbow'),
     tips = buffer('point'),
     widths = buffer('vane', 3)
-  const mesh = wash(group, pipe, atlas, name, 6, geo, fragment, {}, vertex)
+  const age = { value: 0 }
+  const mesh = trail
+    ? wash(group, pipe, atlas, name, 6, geo, pigment, { age }, quillVertex)
+    : wash(group, pipe, atlas, name, 6, geo, fragment, {}, vertex)
   geo.instanceCount = 0
   return {
     clear() {
       mesh.visible = false
       geo.instanceCount = 0
     },
-    set(a, b, c, across, alpha, heat, foil) {
+    set(a, b, c, across, alpha, heat, detail) {
       if (alpha < 0.007) return
       const i = geo.instanceCount++
       roots.setXYZW(i, a.x, a.y, a.z, alpha)
       bows.setXYZW(i, b.x, b.y, b.z, heat)
-      tips.setXYZW(i, c.x, c.y, c.z, foil)
+      tips.setXYZW(i, c.x, c.y, c.z, detail)
       widths.setXYZ(i, across.x, across.y, across.z)
     },
-    draw() {
+    draw(elapsed = 0) {
+      age.value = elapsed
       mesh.visible = geo.instanceCount > 0
       if (mesh.visible)
         roots.needsUpdate = bows.needsUpdate = tips.needsUpdate = widths.needsUpdate = true
@@ -125,7 +189,7 @@ function pinions(group, pipe, atlas, name, capacity) {
 // The outer feathers fall short and turn outwards. At a reversal, retract
 // the whole fan instead of leaving two opposing sweeps across the actor.
 export function plumage(group, pipe, atlas, side) {
-  const fan = pinions(group, pipe, atlas, 'Lunar • pinions ' + side, 7)
+  const fan = pinions(group, pipe, atlas, 'Lunar • pinions ' + side, 7, true)
   const root = new V(),
     mid = new V(),
     tip = new V(),
@@ -163,30 +227,30 @@ export function plumage(group, pipe, atlas, side) {
       if (broadside < 0.0001) return
       across.normalize()
       const count = pipe.reduced ? 1 : pipe.touch || !orbit ? 2 : 3
-      const size = min(scale, span * 1.14) * (orbit ? 1 : 0.87)
+      const size = min(scale, span * (0.32 + 0.76 * broadside)) * (orbit ? 1 : 0.87)
       for (let i = -count; i <= count; i++) {
         const u = i / count,
           a = abs(u)
         const outside = a === 1
-        const depth = (1 - 0.45 * a - 0.15 * u) * span
-        const spread = size * u * (0.62 + 0.38 * force)
+        const depth = (1 - 0.44 * a - 0.12 * u) * span
+        const spread = size * u * (0.56 + 0.34 * force)
         p.copy(root).addScaledVector(across, 0.084 * spread)
         q.copy(root)
           .addScaledVector(fly, 0.47 * depth)
-          .addScaledVector(curl, 1.63)
-          .addScaledVector(across, spread * 0.17)
+          .addScaledVector(curl, 0.96 + 0.45 * broadside)
+          .addScaledVector(across, spread * 0.095)
           .addScaledVector(eye, -0.11 * size * a)
         r.copy(root)
           .addScaledVector(fly, depth)
-          .addScaledVector(across, spread * 0.61)
+          .addScaledVector(across, spread * 0.54)
           .addScaledVector(eye, -0.21 * a * size)
         width
           .copy(across)
           .applyAxisAngle(fly, 0.58 * u + (side ? -0.23 : 0.23))
-          .multiplyScalar(size * (outside ? 0.035 : 0.124 - 0.047 * a))
-        fan.set(p, q, r, width, power * (1 - 0.23 * a), 1 - 0.64 * a, outside ? 0.54 : 0)
+          .multiplyScalar(size * (outside ? 0.046 : 0.137 - 0.057 * a))
+        fan.set(p, q, r, width, power * (1 - 0.23 * a), (1 - 0.51 * a) * (pipe.reduced ? 0.57 : 1), u)
       }
-      fan.draw()
+      fan.draw(recorded)
     },
   }
 }

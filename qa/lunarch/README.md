@@ -12,9 +12,33 @@ Hold **J** through five ground hits and four air hits. Steer **E** with A or D, 
 
 ## Blood Moon Rush
 
-[Training and Boss Rift with game audio](../../Aerfall-Xich-Nguyet-R.mp4) · [Moonfall at half speed](../../Aerfall-Xich-Nguyet-R-0.5x.mp4) · [Visual timing](../../work/lunarch/DESIGN.md)
+[Rush with game audio](../../Aerfall-Blood-Moon-Rush-Brush.mp4) · [Side by side at 0.25×](../../Aerfall-Blood-Moon-Rush-Compare.mp4) · [Full combo with game audio](../../Aerfall-BladeTrail-Combo.mp4) · [Visual timing](../../work/lunarch/DESIGN.md)
 
 Spend 100 energy with **R**. Hold **J** and steer for up to nine seconds. A hit opens a short window for **Space** to pass through the target. Follow a successful pass with **J** to cut back. Getting hit costs half the blades. Press **R** again with one or more blades to commit the strike. A target can still step out of the marked lane.
+
+### Opening strokes and blade trails
+
+The [opening](../../src/lunarch/rushStrokes.js) casts two fans from the cutting edges. Each side has a translucent wash, four plum-black shadows, four vermilion hooks and four glints of gold. The folded surfaces follow separate curves in depth and share one instanced draw across both hands. A second draw carries the ink spray. Touch and reduced motion keep six strokes per side. Bloodstep and the two confirmed Moonfall cuts each use three layers pinned to their endpoints.
+
+The [live trail](../../src/lunarch/trail.js) follows the edge and the roll of the steel. Seven strips open with speed, with four on touch or reduced motion. Only the fine gold edge turns towards the lens. The main hand catches the light at each hit. The trail spans up to 135 ms on a hook, 180 ms on Bloodstep and 173 ms on Moonfall. Reduced motion shortens this by 26% and drops the loose flecks. The [pigment shader](../../src/lunarch/brush.js) samples the existing flow atlas for split edges, dry patches and gold highlights. The rendering passes and texture count stay unchanged.
+
+The silent comparison shows the earlier effects from `922cf78` on the left. Both sides ran the same inputs at a fixed 120 Hz. All 354 sampled steps matched for action, time, damage, camera transform and both edge positions within 0.000001. The clips with sound use unpaused play. Reports and recordings are local under `work/record/lunarch/brush/`.
+
+| Unpaused Chrome on Mac | FPS | Frame time p95 | Calls at rest → peak | Effect calls at rest → peak → end |
+| --- | ---: | ---: | ---: | ---: |
+| Earlier opening and trails, training | 60.00 | 16.7 ms | 46 → 58 | 0 → 12 → 0 |
+| Training, 1440 × 810 | 60.00 | 16.7 ms | 46 → 61 | 0 → 15 → 0 |
+| Training, bloom off | 60.00 | 16.7 ms | 46 → 58 | 0 → 15 → 0 |
+| Touch emulation, 844 × 390, reduced motion, bloom off | 60.00 | 16.8 ms | 46 → 56 | 0 → 13 → 0 |
+| Orbit Breaker | 60.00 | 16.7 ms | 46 → 48 | 0 → 2 → 0 |
+| Nine normal attacks through flight, pursuit and Rush | 60.00 | 16.7 ms | 46 → 52 | 0 → 15 → 0 |
+| Boss Rift including enemy attacks | 59.86 | 16.7 ms | 42 → 57 | 1 → 18 → 1 |
+
+The touch route released nine blades. All desktop Rush runs reached twelve. Moonfall damage and thunder shared a tick. Four consecutive casts with full recharges returned to zero effect draws, 136 geometries, 25 textures and 173 scene nodes each time. The offline Aerfall launcher passed with networking disabled. Measurements cover browser frame intervals on this Mac. Physical phones and GPU timings remain unmeasured.
+
+### Earlier Moonfall recordings
+
+[Training and Boss Rift with game audio](../../Aerfall-Xich-Nguyet-R.mp4) · [Moonfall at half speed](../../Aerfall-Xich-Nguyet-R-0.5x.mp4)
 
 The first take holds the twelve knives for 350 ms before the recast. Boss Rift starts at 6.8 s. The silent comparison aligns the two recasts with the earlier Blood Moon Rush on the left. These local MP4s capture the canvas without the HTML overlay.
 
@@ -79,7 +103,7 @@ The rider's hips stayed in frame throughout E, F and R. Over 358 frames of R wit
 
 ## Xích Nguyệt effects
 
-- The [blade trail](../../src/lunarch/trail.js) uses [folded steel plates](../../src/lunarch/pinions.js) with notched tips and crescent inlays. They spread along the recent blade path and retract as the edge slows. E lights only the casting blade and uses at most one fan at a time. Its history spans 123 ms on a throw and 140 ms on the closing strike, before haste. The fan holds up to seven plates on desktop, five on touch and three with reduced motion. On impact, a short spray of gold leaf leaves the contact point. Only the fifth hit triggers local distortion, which reduced motion disables. J, Q and the R pursuit share the smaller fan. A weapon change, teleport or new move clears the history.
+- The [blade trail](../../src/lunarch/trail.js) on J, Q and E spreads [hooked strokes](../../src/lunarch/pinions.js) along the recent blade path. Each stroke folds three layers of ink, red and gold into one fan. E lights only the casting blade and uses at most one fan at a time. Its history spans 123 ms on a throw and 140 ms on the closing strike, before haste. E uses up to seven strokes on desktop, five on touch and three with reduced motion. On impact, a short spray of gold leaf leaves the contact point. Only the fifth hit triggers local distortion, which reduced motion disables. A weapon change, teleport or new move clears the history.
 - **[Gravity Waltz](../../src/lunarch/waltz.js)** locks the two blades into a wingless disc. A narrow trail follows takeoff and plunge. Light runs along the forged rim while the rider accelerates. Each shot matches the original three tapered octahedra from `53c8eac`, with one ivory point and two ruby sections aligned with velocity. The plunge cuts the ground at 0.56 s and again 18 ms later. Both marks cool within 0.4 s.
 - **[Blood Moon Rush](../../src/lunarch/rushFX.js)** uses two banks of curved knives and ink trails sampled from the blade edges. The sky waxes with the blade count. A confirmed [Moonfall](../../src/lunarch/moonfall.js) splits a red moon along a gilded seam and shakes petals from [plum branches](../../src/lunarch/plum.js). Only a full hit releases the [swallows](../../src/lunarch/swallows.js). A miss fades the intact moon.
 

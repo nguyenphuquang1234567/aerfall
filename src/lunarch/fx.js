@@ -123,6 +123,7 @@ function sweep(g, trail, b, j) {
     width = 0.9,
     detach = 0,
     ink = false,
+    flash = 0,
     token = a
   if (l.disc) {
     token = l.disc
@@ -162,20 +163,26 @@ function sweep(g, trail, b, j) {
     detach = 0.22 * b.free
   } else if (id === 'wake' || id === 'bloodstep' || id === 'moonfall' || g.moves[id]?.rush) {
     ink = true
-    if (id === 'wake') weight = windowAt(t, 0.016, 0.103, 0.204, 0.316)
-    else if (id === 'moonfall')
+    // The draw follows the clutch cue. Subsequent flashes follow the
+    // active hand at each contact, including the two-part finish.
+    if (id === 'wake') {
+      weight = windowAt(t, 0.016, 0.103, 0.204, 0.316)
+      flash = windowAt(t, 0.086, 0.13, 0.152, 0.218)
+    } else if (id === 'moonfall') {
       weight =
         0.53 * windowAt(t, 0.061, 0.115, 0.26, 0.35) + windowAt(t, 0.316, impact - 0.04, 0.488, 0.682)
-    else if (id === 'bloodstep') weight = windowAt(t, 0.015, 0.073, 0.254, 0.348)
-    else {
+      flash = windowAt(t, impact - 0.061, impact - 0.01, impact + 0.026, impact + 0.125)
+    } else if (id === 'bloodstep') {
+      weight = windowAt(t, 0.015, 0.073, 0.254, 0.348)
+      flash = windowAt(t, 0.16, 0.234, 0.256, 0.323)
+    } else {
       const hits = g.moves[id].hit
       const first = id === 'rake' || id === 'sunder' || id === 'riposte' ? 1 : 0
       for (let j = 0; j < hits.length; j++) {
         const age = t - hits[j]
-        weight = max(
-          weight,
-          windowAt(age, -0.134, -0.047, 0.039, 0.126) * (hand === (first ^ j) ? 1 : 0.19),
-        )
+        const lead = hand === (first ^ j)
+        weight = max(weight, windowAt(age, -0.134, -0.047, 0.039, 0.126) * (lead ? 1 : 0.19))
+        if (lead) flash = max(flash, windowAt(age, -0.071, -0.014, 0.024, 0.104))
       }
     }
     width = id === 'moonfall' ? 1.74 : id === 'bloodstep' ? 1.16 : 1.64
@@ -195,7 +202,7 @@ function sweep(g, trail, b, j) {
     width = 0.68
     detach = 0.45
   }
-  trail.draw(g, b, clamp(weight), life, width, detach, token, ink)
+  trail.draw(g, b, clamp(weight), life, width, detach, token, ink, flash)
 }
 
 export function lunarFX(scene, pipe, rig) {

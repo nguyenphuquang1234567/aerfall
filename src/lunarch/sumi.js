@@ -126,8 +126,7 @@ export function history(capacity = 64) {
   }
 }
 
-export function grid(n, rows) {
-  const geo = new T.BufferGeometry()
+export function grid(n, rows, geo = new T.BufferGeometry()) {
   const pos = new T.BufferAttribute(new Float32Array((n + 1) * (rows + 1) * 3), 3).setUsage(
     T.DynamicDrawUsage,
   )
@@ -202,7 +201,7 @@ void main(){
   paint(body,state.y*(1.-.86*occlude),.057);
 }`
 
-export function splinters(group, pipe, atlas, name, capacity) {
+export function splinters(group, pipe, atlas, name, capacity, fragment = lacquer) {
   const geo = new T.InstancedBufferGeometry()
   const positions = [],
     uv = [],
@@ -237,7 +236,7 @@ export function splinters(group, pipe, atlas, name, capacity) {
   const roots = buffer('originHeat'),
     ends = buffer('endAlpha'),
     widths = buffer('axisBend')
-  const mesh = wash(group, pipe, atlas, name, 6, geo, lacquer, {}, steelVertex)
+  const mesh = wash(group, pipe, atlas, name, 6, geo, fragment, {}, steelVertex)
   geo.instanceCount = 0
   return {
     clear() {

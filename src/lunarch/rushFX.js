@@ -2,6 +2,7 @@ import * as T from 'three'
 import { smooth as S, lerp, clamp } from '../combat.js'
 import { grid, splinters, wash } from './sumi.js'
 import { lunarMoves, laneWidth, rushLimit } from './moves.js'
+import { rushStrokes } from './rushStrokes.js'
 import { rushPetals } from './plum.js'
 import { moonfallTime } from './rush.js'
 import { moonfall } from './moonfall.js'
@@ -22,8 +23,8 @@ const bank = [
 ]
 const pulse = (a, b, c, d, t) => S(a, b, t) * (1 - S(c, d, t))
 
-// The same folded steel bevel implements the small stored blades and the two
-// opposing edges. A negative seed selects the wet ink attached to the bevel.
+// Stored knives and their trailing threads share the folded bevel. A
+// negative seed selects the thread. Free cuts have their own brush paths.
 const bladeVert = /* glsl */ `
 attribute vec4 rootGlow,hingeSize,tipFade,normalSeed;
 varying vec2 st;
@@ -217,6 +218,7 @@ void main(){
 
 export function bloodMoon(group, pipe, atlas) {
   const blades = vanes(group, pipe, atlas)
+  const brush = rushStrokes(group, pipe, atlas)
   const garden = moonfall(group, pipe, atlas)
   const petals = rushPetals(group, pipe, atlas)
   const strike = { value: new V() }
@@ -289,7 +291,7 @@ export function bloodMoon(group, pipe, atlas) {
           .lerp(c, 0.5)
           .addScaledVector(right, 1.63 * w)
         normal.copy(right)
-        blades.add(a, b, c, normal, 0.26 * w, 1.55, w, -0.47)
+        brush.slash(a, b, c, normal, 0.26 * w, elapsed, w, w)
       }
       for (let i = 0; i < (pipe.reduced ? 3 : pipe.touch ? 6 : 10); i++) {
         const seed = seeds[i + 8]
@@ -341,6 +343,7 @@ export function bloodMoon(group, pipe, atlas) {
     garden.clear()
     petals.clear()
     blades.clear()
+    brush.clear()
     flake.clear()
     seam.visible = false
   }
@@ -395,39 +398,20 @@ export function bloodMoon(group, pipe, atlas) {
   // before the first hit can earn a knife.
   function draw(rig, age, motion) {
     if (age >= 1.03) return
-    const sweep = S(0.042, 0.333, age)
-    const show = pulse(0.0, 0.08, 0.23, 0.56, age)
     for (let j = 0; j < 2; j++) {
       const dir = j ? 1 : -1
       const edge = rig.halves[j].edge
-      a.copy(edge).lerp(point(end, pivot, dir * (0.52 + 1.55 * sweep), -0.85, 0.14), sweep)
-      point(b, pivot, dir * (0.44 + 3.18 * sweep), -0.17 + 1.21 * sweep, -0.31)
-      point(c, pivot, dir * (1.07 + 1.83 * sweep), 2.15 * sweep, 0.62)
-      b.lerp(edge, 1 - sweep)
-      c.lerp(edge, 1 - sweep)
-      normal.copy(forward).multiplyScalar(dir)
-      blades.add(a, b, c, normal, 0.51 * show * S(0.01, 0.115, age), 0.81 * show, show, -0.24)
-      if (!pipe.touch && sweep > 0.02) {
-        joint
-          .copy(b)
-          .addScaledVector(right, 0.51 * dir)
-          .addScaledVector(top, -0.21)
-        end
-          .copy(c)
-          .addScaledVector(right, 0.2 * dir)
-          .addScaledVector(top, -0.39)
-        blades.add(a, joint, end, normal, 0.12 * show, 0.34 * show, show, -0.67)
-      }
+      brush.open(pivot, right, forward, edge, dir, age, motion)
       // A suction beat at the grip, then a rolling crest that scatters
       // the captured petals past the outside edge of the draw.
       for (let i = 0; i < (pipe.reduced ? 8 : pipe.touch ? 19 : 32); i++) {
-        const seed = seeds[i]
+        const seed = seeds[(i + 13 * j) % amount]
         const pull = 1 - S(0, 0.112, age)
         const flight = clamp((age - 0.051 - 0.092 * seed.z) / (0.37 + 0.51 * seed.x))
         const fly = 1 - (1 - flight) ** 3
         const theta = seed.p + 3.5 * fly
         const radius = (0.26 + 0.67 * seed.d) * motion
-        const outward = (1.2 + 1.87 * seed.d) * (0.48 + 0.52 * motion)
+        const outward = (1.38 + 2.06 * seed.d) * (0.48 + 0.52 * motion)
         point(
           a,
           pivot,
@@ -448,23 +432,6 @@ export function bloodMoon(group, pipe, atlas) {
           opacity,
         )
       }
-      if (!show) continue
-      const count = pipe.reduced ? 6 : pipe.touch ? 11 : 17
-      for (let k = 0; k < count; k++) {
-        const seed = seeds[k],
-          u = clamp((age - 0.034 * seed.d) / (0.34 + 0.17 * seed.x))
-        const s = S(0.13, 0.92, u),
-          pull = (1 - S(0, 0.21, u)) * 0.87
-        const reach = dir * (0.24 + s * (0.63 + 2.11 * seed.d) * motion)
-        const lift = -0.9 + s * (0.73 + 2.35 * seed.x)
-        point(a, pivot, reach, lift, 0.82 * seed.z - 0.45)
-        a.lerp(edge, 1 - s)
-          .addScaledVector(top, pull * sin(seed.p))
-          .addScaledVector(right, pull * cos(seed.p))
-        point(b, a, 0.36 * reach * (1 - u), (0.51 + lift * 0.3) * (1 - u), 0.17 * seed.z)
-        normal.copy(right).multiplyScalar(0.018 + 0.042 * seed.z)
-        flake.add(a, b, normal, -1.7, 1.34 * (1 - u), show)
-      }
     }
   }
 
@@ -484,7 +451,7 @@ export function bloodMoon(group, pipe, atlas) {
       point(a, origin, -span, y + span * lift * d, 0.28)
       point(b, origin, 0, y + 0.12 - 0.32 * pass, 0.09)
       point(c, origin, span, y - span * lift * d, 0.14)
-      blades.add(a, b, c, normal, fire * (j ? 0.171 : 0.32), 1.63 * fire, fire, -0.26)
+      brush.slash(a, b, c, normal, fire * (j ? 0.171 : 0.32), t, fire * motion, fire)
     }
   }
 
@@ -695,6 +662,7 @@ export function bloodMoon(group, pipe, atlas) {
         flake.add(joint, end, normal, -5, 0.77 + birth, max(birth, awaken, dash))
       }
     }
+    brush.draw()
     blades.draw(now, hot * motion)
     petals.draw()
     flake.draw()

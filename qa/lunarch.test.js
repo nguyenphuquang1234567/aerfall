@@ -633,6 +633,67 @@ test('The stroke follows a curved arc in seconds and never bridges a pause, rese
   }
 })
 
+test('The Rush brush follows the rim and roll of the blade and clears on discontinuities', () => {
+  for (const [hz, touch, reduced] of [
+    [30, true, false],
+    [60, false, false],
+    [120, false, true],
+  ]) {
+    const group = new Group()
+    const trail = bladeTrail(group, { touch, reduced }, null, 0)
+    const blade = { edge: new Vector3(), tip: new Vector3(), mesh: new Group() }
+    const g = { time: 0, action: { id: 'fang', t: 0 }, field: { ox: 0 } }
+    const draw = (x, roll) => {
+      blade.edge.set(x, 1, 0)
+      blade.mesh.position.set(x, 1 - Math.cos(roll), Math.sin(roll))
+      blade.tip.copy(blade.mesh.position).x += 0.5
+      g.action.t = g.time
+      trail.draw(g, blade, 1, 0.135, 1.64, 0, g.action, true, 1)
+    }
+    for (let i = 0; i <= hz / 5; i++) {
+      g.time = i / hz
+      draw(g.time * 20, g.time * 6)
+    }
+    const brush = group.getObjectByName('Gravity Waltz • dive edge 0')
+    const geo = brush.geometry
+    assert.ok(brush.visible)
+    assert.equal(geo.instanceCount, touch || reduced ? 4 : 7)
+    const { position, radialSize, bank, travel, bristle } = geo.attributes
+    assert.equal(position.getX(0), 4)
+    const tailX = 4 - 20 * 0.135 * (reduced ? 0.74 : 1)
+    assert.ok(Math.abs(position.getX(position.count - 1) - tailX) < 1e-5)
+    assert.ok(Math.abs(radialSize.getZ(0) - Math.sin(1.2)) < 1e-5)
+    assert.ok(Math.abs(bank.getZ(0) + Math.cos(1.2)) < 1e-5)
+    assert.equal(new Set(Array.from({ length: geo.instanceCount }, (_, i) => bristle.getX(i))).size, 3)
+    const samples = [position, radialSize, bank, travel]
+    const held = samples.map((a) => a.array.slice())
+    draw(4, 1.2)
+    assert.deepEqual(
+      samples.map((a) => a.array),
+      held,
+    )
+    // Shifting the field origin must move both ends together.
+    g.field.ox = 100
+    draw(-96, 1.2)
+    assert.ok(brush.visible)
+    assert.equal(position.getX(0), -96)
+    assert.ok(Math.abs(position.getX(position.count - 1) - (tailX - 100)) < 1e-4)
+    g.time += 1 / hz
+    draw(0, 1.2)
+    assert.equal(
+      group.children.some((o) => o.visible),
+      false,
+    )
+    g.time += 1 / hz
+    draw(1, 1.2)
+    assert.ok(brush.visible)
+    g.action = { id: 'rake' }
+    draw(2, 1.2)
+    assert.equal(geo.instanceCount, 0)
+    assert.ok(!brush.visible)
+  }
+})
+
 test('Full wings can still be punished during the wind-up', () => {
   const { g, signals } = setup()
   g.press('r')
@@ -864,11 +925,27 @@ test('Switching out of a ride or a split moon cannot leave a stroke on the next 
         assert.ok(advance(1.74).some((name) => name.startsWith('Gravity Waltz • dive edge ')))
         assert.equal(advance(1.99).filter((name) => name.startsWith('Gravity Waltz • cut ')).length, 2)
       } else {
-        assert.ok(advance(0.24).includes('Blood Moon • twelve plum knives'))
+        const opening = advance(0.24)
+        assert.ok(opening.includes('Blood Moon • split brush'))
+        assert.ok(opening.includes('Blood Moon • ink spray'))
+        assert.ok(!opening.includes('Blood Moon • twelve plum knives'))
+        const brush = fxScene.getObjectByName('Blood Moon • split brush').geometry
+        const { startWidth, lowerKind, upperSeed, facingAlpha } = brush.attributes
+        assert.equal(brush.instanceCount, touch ? 12 : 26)
+        const half = brush.instanceCount / 2
+        assert.ok(facingAlpha.getZ(0) * facingAlpha.getZ(half) < 0)
+        assert.ok(startWidth.getX(0) * startWidth.getX(half) < 0)
+        assert.ok(Math.abs(lowerKind.getZ(0) - lowerKind.getZ(2)) > 0.05)
+        const held = upperSeed.array.slice()
+        fx.update(g)
+        assert.deepEqual(upperSeed.array, held)
         g.press('attack')
-        advance(0.59)
+        const hunt = advance(0.59)
+        assert.ok(hunt.includes('Blood Moon • twelve plum knives'))
         g.press('r')
-        assert.ok(advance(0.81).includes('Moonfall • cutting lane'))
+        const recast = advance(0.81)
+        assert.ok(!recast.includes('Blood Moon • split brush'))
+        assert.ok(recast.includes('Moonfall • cutting lane'))
         const burst = advance(1.26)
         assert.ok(burst.includes('Blood Moon • gold leaf'))
         assert.ok(burst.includes('Moonfall • split cinnabar'))
@@ -945,6 +1022,9 @@ test('Moonfall splits on contact and only a confirmed twelve-cut release sends o
     draw()
     assert.equal(phase.x, 0)
     assert.equal(phase.y, mode === 'miss' ? 0 : 1)
+    const cut = scene.getObjectByName('Blood Moon • split brush')
+    assert.equal(cut.visible, mode !== 'miss')
+    assert.equal(cut.geometry.instanceCount, mode === 'miss' ? 0 : 6)
     const held = blades.geometry.attributes.rootGlow.array.slice()
     draw()
     assert.deepEqual(blades.geometry.attributes.rootGlow.array, held)

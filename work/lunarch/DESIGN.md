@@ -16,7 +16,7 @@ Start on the training dummy and try a one-hit release, a twelve-blade release, t
 
 | Event | Silhouette and palette | Timing in seconds |
 | --- | --- | --- |
-| Draw | Petals draw into the grips. Two red crescents spring apart as a sliver of moon appears above the arena. | Pull in for .11, open and settle by .56 |
+| Draw | Petals draw into the grips. Two vermilion fans spring from the blades. Uneven gold edges catch the light, then peel away from the darker hooks as the ink breaks into droplets. | Pull in for .11, flash near .14, open through .28. Strokes fade by .61 and spray clears by .78. |
 | Hunt | The live steel edges paint tapered ink strokes. New knives rise from the hands in alternating banks. Space folds the knives back through Bloodstep. | Each knife rises in .15. After 1.3 without a hit, one falls every .42. Each falls for .31. The hunt lasts up to 9. |
 | Recast | The knives frame a low moon behind the target. Plum branches grow from the sides. The ground marks the attack direction and width at commitment. | Open through .26, hold until .36, close at .45 |
 | Contact | The main edges cross on the damage marker. The two solid halves of the moon slide apart along the cut. The branches flower and the ground catches the reflection. | Frame 27 at 60 Hz. Use the actual strike tick and hold through hit stop. |
