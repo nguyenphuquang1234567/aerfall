@@ -5,7 +5,7 @@ import { cleaver } from './cleaver.js'
 import { strokes, nacre } from './strokes.js'
 import { wake } from './wake.js'
 import { volumes, phantoms, fragments } from './volume.js'
-import { fractureFrame, s } from './moves.js'
+import { fractureFrame, s, tideFrame } from './moves.js'
 import { surf } from './surf.js'
 import { invertedSea } from './sea.js'
 import { shatter } from './shatter.js'
@@ -648,7 +648,8 @@ export function glassFX(parent, pipe, hero, glow) {
     const id = a.id,
       t = a.t,
       f = t * 60
-    clock.value = t
+    const flow = id === 'r' ? tideFrame(a, g.stop) : f
+    clock.value = flow / 60
     const y = g.field?.elevation || 0
     base.set(g.x, y, g.z)
     target.set(0, 1.03, 0)
@@ -658,14 +659,14 @@ export function glassFX(parent, pipe, hero, glow) {
     const span = art.trace(t)
     stroke.update(a, f)
     if (id !== 'r' || f >= 150) cut(a, f, span)
-    if (id === 'e' || id === 'r') water.update(id, f, target, forward, side)
+    if (id === 'e' || id === 'r') water.update(id, flow, target, forward, side)
     if (id === 'q' || id === 'c') twins(a, f)
     if (id === 'e') skylark(f)
     if (id === 'f') stillWater(a, f, g.stop)
-    if (id === 'r') ultimate(f, pipe.reduced)
+    if (id === 'r') ultimate(flow, pipe.reduced)
     let light = 0
     for (let i = 0; i < a.move.hit.length; i++) {
-      const d = f - 60 * a.move.hit[i]
+      const d = flow - 60 * a.move.hit[i]
       const major = id === 'r' || (i === a.move.hit.length - 1 && (id === 'f' || id === 'e'))
       const size = major ? 1.61 : id === 'a' ? 0.83 : 1.12
       if (d < 0 && d >= -14 && id !== 'r') {

@@ -1,10 +1,15 @@
-import { fractureFrame, s } from './moves.js'
+import { fractureFrame, s, tideFrame } from './moves.js'
 const { sin, cos, min, max } = Math
 // Image displacement in fractions of frame height (+right, +down),
 // roll in radians, change in vertical FOV, time to settle in seconds.
 // Index by confirmed hit, including an early E recall.
 const jolt = {
   a: [[-0.023, -0.017, 0.008, -0.82, 0.148]],
+  r: [
+    [-0.014, 0.026, -0.007, -2.42, 0.182], // reflections fold
+    [0.029, 0.076, -0.021, -3.28, 0.249], // vertical cut
+    [-0.057, -0.017, 0.018, 2.97, 0.237], // low return
+  ],
   b: [
     [0.019, 0.012, -0.006, -0.58, 0.122],
     [0.03, -0.014, 0.01, -1.06, 0.17],
@@ -33,7 +38,7 @@ const jolt = {
 // Recoil is evaluated in view space, after framing and terrain clearance.
 // Do not feed it back into the orbit. Age is render time, even on hitstop.
 export function glassRecoil(camera, action, i, age) {
-  if (age >= 0.32 || !(action.confirmed & (1 << i)) || action.id === 'r') return
+  if (age >= 0.32 || !(action.confirmed & (1 << i))) return
   const amplitude = Math.tan((camera.fov * Math.PI) / 360) * 2
   const stroke = jolt[action.id]?.[i]
   if (stroke) {
@@ -48,6 +53,16 @@ export function glassRecoil(camera, action, i, age) {
     camera.rotateY(amplitude * x * fade * cos(phase * 0.91))
     camera.rotateZ(bank * fade * cos(phase * 0.83))
     camera.fov += zoom * fade * cos(phase * 0.69)
+    if (action.id === 'r' && i === 1) {
+      // The vertical cut lands in ink. The displaced water recoils up
+      // the frame as colour returns, after the blade has sunk in.
+      const t = age - action.move.stop[1]
+      const surge = s(-0.029, 0.015, t) * (1 - s(0.093, 0.176, t)) * Math.exp(-max(t, 0) * 13)
+      camera.rotateX(-amplitude * 0.063 * surge * cos(58 * t - 0.52))
+      camera.rotateY(-amplitude * 0.026 * surge * cos(71 * t - 0.91))
+      camera.rotateZ(0.017 * surge * cos(47 * t))
+      camera.fov -= 3.64 * surge * cos(38 * t - 0.27)
+    }
     return
   }
   const direction = i % 2 ? -1 : 1
@@ -170,10 +185,10 @@ export function glassShot(g, aspect, anchor, eye, look, fov, reduced, yaw, pitch
       } else {
         const u = s(164, 201, f)
         az = view + 1.81 + 0.24 * u
-        dist = 10.5 - 2.12 * u
+        dist = 10.5 - 2.12 * u - 1.14 * s(183, 200, f)
         level = -2.7 + 2.12 * u
         look.copy(face)
-        look.y += 1.42 + 0.36 * u
+        look.y += 1.42 + 0.36 * u - 0.32 * s(182, 200, f)
         pan = -1.71 + 0.72 * u
         fov = 54 - 6 * u
       }
@@ -185,15 +200,24 @@ export function glassShot(g, aspect, anchor, eye, look, fov, reduced, yaw, pitch
       return fov
     }
     if (!still && f >= 201) {
-      const u = 1 - s(259, 311, f),
-        slam = s(202, 212, f) - s(216, 245, f)
-      const turn = a.dir + Math.PI + 0.78 - yaw
-      yaw += max(-0.84, min(0.84, Math.atan2(sin(turn), cos(turn)))) * u
-      h += 0.42 * u
-      tilt += (0.038 - tilt) * u
-      k += 0.045 * u
-      d += u * (0.81 * slam - 0.91)
-      fov += u * (1.2 + 2.6 * slam)
+      // Cut back over the shoulder. Descend with the hand, hold the
+      // actor on the left third, then follow the return wave out.
+      const t = tideFrame(a, g.stop)
+      const plant = s(201, 211, t)
+      const sink = s(201, 206, t) - s(208, 215, t)
+      const retreat = s(213, 239, t)
+      const release = s(244, 266, t)
+      const framing = (1 - s(258, 311, t)) * (1 - s(5.6, 9.5, g.distance))
+      const turn = a.dir + Math.PI + 0.52 - yaw
+      yaw += max(-0.87, min(0.87, Math.atan2(sin(turn), cos(turn)))) * framing
+      tilt += (0.11 - 0.094 * plant + 0.17 * release - tilt) * framing
+      h += (2.21 - plant * 1.29 - 0.263 * sink + 0.27 * retreat + 0.13 * release - h) * framing
+      k += (0.575 - 0.07 * retreat - k) * framing
+      const push = min(1, aspect / 1.48) * framing
+      const depth = max(0, sin(yaw) * anchor.x + cos(yaw) * anchor.z)
+      const distance = 6.74 - 1.7 * plant + 0.98 * retreat + 1.46 * release
+      d += (distance - depth * 0.32 - d) * push
+      fov += (45.4 - 4.8 * plant + 2.4 * retreat + 3.8 * release - fov) * push
     }
   } else {
     h += 0.51 * lift

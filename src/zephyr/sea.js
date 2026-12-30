@@ -360,7 +360,41 @@ export function invertedSea({
     star(hub, 1.26 * scale, 1.73, show, 0.09)
     burst(hub, (f - 164) / 36, 4.9 * scale, show, 1280, 80)
   }
-  function sundering(f) {
+  // A few large, torn lobes ride out of the near lip. A thin ligament
+  // breaks behind each one. Keep the space around the sword arm clear.
+  function spindrift(f, quiet) {
+    const beat = f >= 244 ? 244 : 208
+    const t = (f - beat) / 60
+    if (t < 0 || t > 0.59) return
+    const back = beat === 244
+    const count = quiet ? 4 : mobile ? 11 : 23
+    for (let j = 0; j < count; j++) {
+      const k = (back ? 4830 : 4570) + j * 8
+      const age = t - 0.132 * seed[k]
+      if (age <= 0) continue
+      const sign = j % 4 === 0 ? 1 : -1
+      const u = age / (0.28 + 0.19 * seed[k + 1])
+      if (u >= 1) continue
+      const spread = (1 - (1 - u) ** 3) * (quiet ? 0.38 : 1)
+      const x = sign * (0.39 + (1.17 + 2.62 * seed[k + 2]) * spread)
+      const z = (sign > 0 ? -1.32 : -0.59) - spread * (1.48 + 2.47 * seed[k + 3])
+      const lift = (back ? 1.36 : 2.01) * (0.6 + seed[k + 4]) + (sign > 0 ? 0.61 : 0)
+      const y = -0.61 + lift * u * (3.21 - 2.57 * u)
+      const width = (0.032 + 0.137 * seed[k + 5] ** 2) * (1 - 0.59 * u)
+      const length = width * (1.47 + 1.86 * (1 - u))
+      const opacity = life(u, 0, 0.19, 0.63, 1)
+      local(p, target, x, y, z)
+      v.copy(side)
+        .multiplyScalar(sign * 2.11)
+        .addScaledVector(forward, -1.51)
+      v.y = lift * (2.01 - 3.51 * u)
+      v.normalize()
+      air.put(p, v, width, length, seed[k + 6], opacity, 2 + u)
+      w.copy(p).addScaledVector(v, -length * (1.12 + 1.84 * u))
+      air.put(w, v, width * 0.36, length * 0.53, seed[k + 7], opacity, 2 + u)
+    }
+  }
+  function sundering(f, quiet) {
     if (f < 201) return
     const hit = life(f, 200, 208, 213, 228)
     const second = life(f, 237, 244, 247, 261)
@@ -372,19 +406,19 @@ export function invertedSea({
       p.copy(far).lerp(near, s(198, 208, f))
       local(start, p, 0.84, 6.03, -4.25)
       ghost.sword(start, p, front, 0.08, hit * (1 - s(208, 214, f)), 0.56)
-      ray(far, near, 1.21, 0.05, hit)
+      ray(far, near, 1.21, 0.05, hit * (1 - s(208, 219, f)))
     }
     if (split) {
       // A pair of fine outlined mirror faces part in perspective.
       for (let i = 0; i < 2; i++) {
         const sign = i ? 1 : -1
-        local(root, target, sign * (0.39 + 1.63 * open), 0.84, 0.61)
+        local(root, target, sign * (0.39 + 0.88 * open), 0.78, 0.48 - 0.46 * open)
         cross
           .copy(side)
           .multiplyScalar(0.86)
           .addScaledVector(forward, sign * 0.61)
           .normalize()
-        diamond(root, cross, up, (1.93 + 0.83 * open) * s(198, 211, f), i ? 0.67 : 0.03, split * 0.69, i)
+        diamond(root, cross, up, (1.56 + 0.62 * open) * s(198, 211, f), i ? 0.67 : 0.03, split * 0.92, i)
       }
       for (let j = 0; j < 9; j++) {
         const rise = f - 208 - j * 0.94
@@ -402,9 +436,10 @@ export function invertedSea({
     const t = (f - 208) / 76,
       back = (f - 244) / 57
     wave(target, forward, side, -0.63, t, 7.94, 8.73, 10.91, 0.31)
-    wave(target, forward, side, -1.31, t - 0.046, 6.38, 6.93, 7.3, 0.83)
+    wave(target, forward, side, -1.26, t - 0.046, 5.37, 6.93, 6.13, 0.83)
     wave(target, forward, side, 0.58, t, 4.92, 4.19, 5.79, 0.46)
-    wave(target, forward, side, -2.08, t - 0.071, 4.31, 2.07, 4.78, 0.67)
+    wave(target, forward, side, -1.94, t * 1.14 - 0.033, 4.2, 5.3, 4.17, 0.67)
+    spindrift(f, quiet)
     wave(target, forward, side, 0.97, back, 4.78, 2.93, 6.18, 0.52)
     wave(target, forward, side, -1.76, back - 0.03, 4.89, 2.31, 5.59, 0.04)
     wave(target, forward, side, -0.36, back - 0.064, 7.61, 2.27, 6.44, 0.91)
@@ -412,11 +447,11 @@ export function invertedSea({
     // wave. The trailing fragments peel off as the bank bends away.
     const wake = life(f, 205, 215, 240, 271)
     if (wake) {
-      for (let i = 0; i < 4; i++) {
+      for (let i = 0; i < 2; i++) {
         const k = i * 0.24
         local(left, target, -1.6 + k, -0.97, -3.1 + k)
         local(right, target, -3.93 - k * 6, 2.62 + k * 4.9, 6.12 - k * 4)
-        plume(left, right, up, 1.86 + k, 0.72 - k, 0.24 + k * 0.67, wake * 0.83, k)
+        plume(left, right, up, 1.31 + k, 0.72 - k, 0.24 + k * 0.67, wake * 0.39, k)
         if (i === 1) strand(left, right, 0.016, 0.39, wake * 0.76, 0.57, -0.39, 0.49)
       }
       const shine = life(f, 211, 221, 232, 252)
@@ -472,6 +507,6 @@ export function invertedSea({
     oath(f, quiet)
     pinions(f, quiet)
     descent(f, quiet)
-    sundering(f)
+    sundering(f, quiet)
   }
 }

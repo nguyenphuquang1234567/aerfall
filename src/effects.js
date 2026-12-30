@@ -978,7 +978,9 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
     update,
     hold(g) {
       const a = g.action
-      if (a?.glass && a.id === 'f' && (a.confirmed & (1 << (a.move.hit.length - 1)))) prisms.update(g)
+      if (!a?.glass) return
+      const moving = a.id === 'r' ? a.confirmed & 6 : a.id === 'f' && (a.confirmed & (1 << (a.move.hit.length - 1)))
+      if (moving) prisms.update(g)
     },
     dispose() {
       hammerFX.dispose()

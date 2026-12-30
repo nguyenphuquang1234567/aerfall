@@ -339,7 +339,17 @@ void main(){
  st=uv;
  params=instanceColor;
  N=normalMatrix*mat3(instanceMatrix)*normal;
- gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
+ vec3 drop=position;
+ #ifdef WATER_DROP
+ if(instanceColor.z>1.5){
+    float u=position.y;
+    float phase=instanceColor.y*20.+instanceColor.z*6.;
+    drop.xz*=.77+.32*u+.12*sin(9.*u+phase);
+    drop.x+=.4*(1.-u*u)*sin(4.*u+phase);
+    drop.z+=.24*sin(3.*u+phase);
+ }
+ #endif
+ gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(drop,1.);
 }`
 const shardFrag = /*glsl*/ `
 varying vec3 params,N;
@@ -353,11 +363,22 @@ void main(){
 }`
 const bubbleFrag = /*glsl*/ `
 varying vec3 params,N;
+uniform sampler2D plate;
 void main(){
  vec3 n=normalize(N+1e-5);
  float f=1.-abs(n.z);
  float k=f*f;
  float gleam=exp(-32.*length(n.xy-vec2(-.45,.62)));
+ if(params.z>1.5){
+   vec2 uv=gl_FragCoord.xy/max(resolution,vec2(1.));
+   vec2 ray=clamp(uv+.041*n.xy,.002,.998);
+   vec3 refr=texture2D(plate,ray).rgb;
+   float edge=smoothstep(.26,.77,f);
+   float sun=1.-smoothstep(.04,.36,abs(n.y+.63+.18*n.x));
+   vec3 body=mix(vec3(.006,.044,.31),vec3(.04,.56,1.38),sun*.87+k*.13);
+   paint(.48*refr+body+vec3(.51,1.1,1.65)*edge+vec3(2.4)*gleam,params.x*(.45+.55*edge),.043);
+   return;
+ }
  vec3 c=mix(vec3(.017,.057,.192),vec3(.15,1.27,1.91),k);
  c+=vec3(.77,.45,.74)*smoothstep(.48,.87,-n.y)+gleam*vec3(3.,3.,3.);
  paint(c,params.x*(.067+k*1.46+gleam),.033);
@@ -373,8 +394,8 @@ export function fragments(root, pipe, bubbles = false) {
     69,
     g,
     bubbles ? bubbleFrag : shardFrag,
-    {},
-    shardVert,
+    bubbles ? { plate: pipe.sceneColor } : {},
+    bubbles ? '#define WATER_DROP\n' + shardVert : shardVert,
     capacity,
   )
   mesh.material.side = T.FrontSide

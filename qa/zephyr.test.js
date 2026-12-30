@@ -6,7 +6,7 @@ import { Group, Vector3, Quaternion, PerspectiveCamera, Vector4, PointLight } fr
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { Combat } from '../src/combat.js'
 import { readActions } from '../src/skymeasure/rig.js'
-import { zephyr, sounds, contacts, fractureFrame, glassSupport } from '../src/zephyr/moves.js'
+import { zephyr, sounds, contacts, fractureFrame, glassSupport, tideFrame } from '../src/zephyr/moves.js'
 import { glassRecoil } from '../src/zephyr/camera.js'
 import { expose } from '../src/zephyr/sky.js'
 import { volumes } from '../src/zephyr/volume.js'
@@ -127,6 +127,8 @@ test('A short draw braces the trailing foot, a long draw releases it, and landin
     ['q', 2, 1],
     ['e', 6, 1],
     ['f', 8, 1],
+    ['r', 1, 1],
+    ['r', 2, 0],
   ]) {
     for (const delta of [-1, 0, 1]) {
       pose.select(id, zephyr[id].hit[i] + delta / 60)
@@ -191,7 +193,10 @@ test('Normal cuts and mirror skills kick on the confirmed stroke and settle duri
       }
       const bit = 1 << i
       for (const missed of [sample(0, 0), sample(0, bit - 1), sample(0.28, bit), sample(0, bit, true)]) {
-        assert.ok(missed.every((v) => Math.abs(v) < 1e-8), [id,i,...missed].join(" "))
+        assert.ok(
+          missed.every((v) => Math.abs(v) < 1e-8),
+          [id, i, ...missed].join(' '),
+        )
       }
       const [dx, dy, zoom, stress] = sample(0, bit)
       assert.ok(x ? dx * x > 0 : Math.abs(dx) < 1e-6)
@@ -392,6 +397,42 @@ test('Twin Reflections can close from either flank and misses blocked strikes', 
   run(g)
   assert.equal(hits.length, 0)
   assert.equal(a.confirmed, 0)
+})
+
+test('R folds, strikes down, recoils with the breaking wave and cuts back across the view', () => {
+  const { g } = training()
+  g.press('r')
+  const a = g.action
+  const shot = (i, age, confirmed) => {
+    const view = new PerspectiveCamera(48, 16 / 9, 0.06, 180)
+    glassRecoil(view, { ...a, confirmed }, i, age)
+    view.updateProjectionMatrix()
+    view.updateMatrixWorld()
+    const p = new Vector3(0, 0, -7).project(view)
+    return [(p.x * view.aspect) / 2, -p.y / 2, view.fov - 48]
+  }
+  for (let i = 0; i < 3; i++) {
+    const bit = 1 << i
+    assert.ok(shot(i, 0, bit - 1).every((v) => v === 0))
+    assert.ok(shot(i, 0.3, bit).every((v) => v === 0))
+  }
+  const fold = shot(0, 0, 1),
+    cut = shot(1, 0, 3),
+    crest = shot(1, 0.084, 3),
+    back = shot(2, 0, 7)
+  assert.ok(fold[0] < 0 && fold[2] < 0)
+  assert.ok(cut[1] > 2 * fold[1] && cut[1] > Math.abs(cut[0]))
+  assert.ok(crest[1] < -0.025 && back[0] < -0.04 && back[2] > 0)
+  for (const i of [1, 2]) {
+    run(g, 120, a.move.hit[i] * 60)
+    const held = a.t
+    const start = tideFrame(a, g.stop)
+    for (let j = 0; j < 5; j++) g.tick(1 / 120, 0, 0, false)
+    assert.equal(a.t, held)
+    assert.ok(Math.abs(tideFrame(a, g.stop) - start - 2.5) < 1e-6)
+    assert.equal(tideFrame({ ...a, confirmed: 0 }, 0), held * 60)
+    assert.ok(Math.abs(tideFrame({ ...a, t: held + 0.5 }) - (held + 0.5) * 60) < 1e-6)
+  }
 })
 
 test('R uses the isolated stage only for the cinematic, with no flash on a miss or reduced motion', () => {

@@ -550,7 +550,7 @@ export function pipeline(renderer, scene, effects, camera, effectSamples = 0) {
       exposure(corsair, utLens.value, utStorm.value, reduced, touch, age, incoming, camera, view, g, pipe.undertowHeight)
       reflectedLight(corsair, utFoot.value, reduced)
       expose(g,camera,pipe.glass,zkStage.value,zkLens.value,view,reduced,age,incoming)
-      if (zkStage.value.w) zkOrigin.value.set(Math.sin(g.action.dir),0,Math.cos(g.action.dir))
+      if (zkStage.value.x > 0) zkOrigin.value.set(Math.sin(g.action.dir),0,Math.cos(g.action.dir))
       if (zkStage.value.y || utFoot.value.x > 0 || utStorm.value.x > 0)
         utWorld.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse)
       const spearFrame = g.spear && !g.bare ? t*60 : 0

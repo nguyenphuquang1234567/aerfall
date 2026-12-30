@@ -645,10 +645,7 @@ export class Combat {
                   : a.id === 'a' || a.id === 'b'
                     ? 0.043
                     : 0.063
-        if (a.glass) {
-          this.stop = big ? .064 : a.id === 'r' && i === 1 ? .072 : rapid ? .009 : .038
-          if (m.stop) this.stop = dealt > 0 ? m.stop[i] : 0
-        }
+        if (a.glass) this.stop = dealt > 0 ? (m.stop?.[i] ?? (rapid ? .009 : .038)) : 0
         if (a.corsair) this.stop = m.kinds[i] === 'anchor' ? .065 : big ? .051 : rapid ? .008 : .032
         if (a.spear) this.stop = big ? 0.078 : rapid ? 0.018 : a.id === 'f' ? 0.061 : 0.031
         this.emit('hit', { a, i, power: dealt, rapid, big, spent })

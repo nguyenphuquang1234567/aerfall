@@ -13,7 +13,14 @@ const report = JSON.parse(readFileSync(root + '/report.json'))
 const counter = report.events[1]?.[0] === 'f'
 const pair = report.events[1]?.[0] === 'q'
 const r = report.events.find(([id]) => id === 'r')?.[1]
-if (pair) {
+const solo = report.events[1]?.[0] === 'r'
+if (solo) {
+  assert.deepEqual(
+    report.events.map((x) => x[1]),
+    [0, 33, 353],
+  )
+  assert.equal(report.frame, 413)
+} else if (pair) {
   assert.deepEqual(
     report.events.map((x) => x[1]),
     [0, 14, 84, 229],
@@ -117,23 +124,28 @@ async function compare(name, left, label, sub) {
     out + '/' + name + '.mp4',
   ])
 }
-if (reference && reference !== '-' && counter) {
-  // Same five seconds at 1x on both sides, including every contact hold.
+if (reference && reference !== '-' && (counter || solo)) {
+  // Keep both cuts at 1x. Centre R on the white inversion at impact.
   const clip = out + '/reference.mp4'
   ff([
     '-ss',
-    '30',
+    solo ? String(23 + 10 / 60) : '30',
     '-i',
     reference,
     '-t',
-    '5',
+    solo ? String(report.frame / 60) : '5',
     '-an',
     '-vf',
     'scale=960:540:flags=lanczos',
     ...encode,
     clip,
   ])
-  await compare('reference-vs-game', clip, 'newweapon.mp4', '0:30 – 0:35   /   1×')
+  await compare(
+    'reference-vs-game',
+    clip,
+    'newweapon.mp4',
+    solo ? '0:23,17 – 0:30,05   /   1×' : '0:30 – 0:35   /   1×',
+  )
 } else if (reference && reference !== '-') {
   const files = []
   for (let i = 0; i < windows.length; i++) {
