@@ -139,9 +139,23 @@ test('Hải Táng Blender motion matches the shared Run clip before foot plantin
     hip.set(scalar(0), scalar(1), scalar(2)).multiplyScalar(100)
     assert.ok(hip.distanceTo(nodes.Hips.position) < 0.0001)
     for (const [index, name] of bones.entries()) {
-      if (/Arm|Hand|Guard/.test(name)) continue
       rotation(q, index + 1)
+      if (/Arm|Hand|Guard/.test(name)) {
+        if (nodes[name]) nodes[name].quaternion.copy(q)
+        continue
+      }
       assert.ok(q.angleTo(nodes[name].quaternion) < 0.0001, name + ' diverged at frame ' + f)
+    }
+    // Measure across the moving rib cage, even when the runner is leaning.
+    // The former cutlass elbow reached the centre of the jacket mid-stride.
+    const chest = nodes.Spine.getWorldPosition(new Vector3())
+    const inverse = nodes.Spine.getWorldQuaternion(q).invert()
+    for (const [side, sign] of [
+      ['Right', -1],
+      ['Left', 1],
+    ]) {
+      const elbow = nodes[side + 'ForeArm'].getWorldPosition(new Vector3())
+      assert.ok(sign * elbow.sub(chest).applyQuaternion(inverse).x > 0.195, side + ' elbow at ' + f)
     }
   }
 })
@@ -166,12 +180,14 @@ test('Hải Táng keeps the running seam closed and carries the knees through th
       })
     }
   }
-  select('run', 0)
-  const pose = bones.map((_, i) => rotation(new Quaternion(), i + 1)),
-    root = [scalar(0), scalar(1), scalar(2)]
-  select('run', corsairStride.frames / 60)
-  pose.forEach((q, i) => assert.ok(rotation(sample, i + 1).angleTo(q) < 0.001, bones[i]))
-  root.forEach((v, i) => assert.ok(Math.abs(v - scalar(i)) < 0.0001))
+  for (const id of ['idle', 'run']) {
+    select(id, 0)
+    const pose = bones.map((_, i) => rotation(new Quaternion(), i + 1)),
+      root = [scalar(0), scalar(1), scalar(2)]
+    select(id, clips[id][1] / 60)
+    pose.forEach((q, i) => assert.ok(rotation(sample, i + 1).angleTo(q) < 0.001, id + ' ' + bones[i]))
+    root.forEach((v, i) => assert.ok(Math.abs(v - scalar(i)) < 0.0001))
+  }
 })
 
 for (const hz of [24, 30, 60, 120, 144])

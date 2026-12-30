@@ -125,6 +125,18 @@ try {
   writeFileSync(dest + '/' + RECORD + '.json', JSON.stringify(rows))
   assert.deepEqual([...new Set(rows.links.map((r) => r.key))], ['a', 'b', 'c', 'q', 'e', 'f', 'r'])
   const deck = rows.r.filter(({ f }) => f > 91 && f < 125)
+  // At striking distance the rear toe carries the weight until the other
+  // boot is down. A hovering character would also have zero measured slip.
+  for (const [id, side, range, end] of [
+    ['a', 0, 1.58, 11],
+    ['b', 1, 1.61, 11],
+    ['f', 0, 1.77, 13],
+  ]) {
+    if (Math.abs(+RANGE - range) > 0.22) continue
+    const push = rows[id].filter(({ f }) => f >= 4 && f <= end)
+    assert.ok(push.length)
+    for (const row of push) assert.ok(row.roll[side].y < 0.017, id + ' lost support at ' + row.f)
+  }
   assert.ok(deck.length > 0)
   for (const sample of deck)
     for (const { y } of sample.roll)

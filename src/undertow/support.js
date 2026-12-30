@@ -1,5 +1,5 @@
 import { Vector3, Quaternion } from 'three'
-import { ease } from './moves.js'
+import { ease, stepSupport } from './moves.js'
 
 const { abs, atan2, sin, cos, sqrt, min, max, hypot, PI } = Math
 
@@ -124,9 +124,16 @@ export function support(nodes, skin, scalar) {
     if (landing >= 0) stopTime += dt
     previous = stride
     time = g.time
+    // On a short step, take the extra compression as the planted leg
+    // lengthens. The initial coil already folds the hips under the pistol.
+    const right = stepSupport(g.action, 0)
+    const left = stepSupport(g.action, 1)
+    const loading = (left + right) * (1 - blend) * ease(3.5, 6.5, (g.action?.t ?? 0) * 60)
+    nodes.Hips.position.y -= 6.5 * loading
     for (let i = 0; i < 2; i++) {
-      const leg = legs[i],
-        height = scalar(7 + i)
+      const leg = legs[i]
+      const hold = i ? left : right
+      const height = scalar(7 + i) * (1 - hold)
       if (stride) leg.lift = height
       const catching = i === landing
       // Do not clamp an airborne foot to the *next* clip's floor
@@ -139,7 +146,7 @@ export function support(nodes, skin, scalar) {
       const unpin = height >= 0.025
       if (unpin && leg.planted) {
         if (changed) leg.adjust = 0.112
-        else if (stride) leg.release = 0.085
+        else if (stride || hold) leg.release = 0.085
         leg.planted = false
       }
       // Retain only the correction on toe-off and fade it over the
@@ -152,7 +159,7 @@ export function support(nodes, skin, scalar) {
             bone.quaternion.premultiply(delta.copy(identity).slerp(offset, w))
         } else leg.release = 0
       }
-      if (unpin && !leg.adjust && !blend && !leg.release) continue
+      if (unpin && !leg.adjust && !blend && !leg.release && !loading) continue
       leg.foot.getWorldPosition(ankle)
       leg.foot.getWorldQuaternion(shoe)
       relative.copy(shoe).multiply(leg.inv)
@@ -197,7 +204,7 @@ export function support(nodes, skin, scalar) {
         if (
           abs(turn) > 0.72 ||
           (recover && gap > 0.06) ||
-          (!catching && ((changed && !stride) || gap > 0.28))
+          (!catching && ((changed && !stride) || gap > 0.28 + 0.27 * hold))
         ) {
           leg.planted = false
           leg.recover = recover
@@ -246,9 +253,10 @@ export function support(nodes, skin, scalar) {
         goal.y = max(goal.y, 0.002 - low + lift)
       }
       if (swing) goal.y = max(goal.y, 0.002 - low + swing)
-      if (stride && leg.planted) for (const j of leg.joints) j.before.copy(j.bone.quaternion).invert()
+      const saveOffset = (stride || hold) && leg.planted
+      if (saveOffset) for (const j of leg.joints) j.before.copy(j.bone.quaternion).invert()
       solveKnee(leg)
-      if (stride && leg.planted)
+      if (saveOffset)
         for (const j of leg.joints) j.offset.multiplyQuaternions(j.bone.quaternion, j.before)
     }
   }

@@ -269,27 +269,51 @@ export function castLine(g, a) {
 export function tideReach(a, i) {
   return a.move.kinds[i] === 'cut' ? min(2.7, a.move.reach) : a.move.reach
 }
+// Integral of a smooth velocity ramp. Once the toe leaves the floor the
+// body carries its momentum until the other leg reaches out to brake.
+function travel(first, last, frame, ramp = 0.19) {
+  const u = min(1, max(0, (frame - first) / (last - first)))
+  const t = min(u, 1 - u)
+  const k = t / ramp
+  const distance = (t < ramp ? ramp * k ** 3 * (1 - 0.5 * k) : t - 0.5 * ramp) / (1 - ramp)
+  return u < 0.5 ? distance : 1 - distance
+}
+
+// A close-range cut keeps one boot in contact throughout the transfer.
+// With room to chase, use the longer airborne stride baked in Blender.
+const strides = { a: [1.58, 4, 10, 0], b: [1.61, 4, 10, 1], f: [1.77, 4, 12, 0] }
+export function stepSupport(a, side) {
+  const stride = strides[a?.id]
+  if (!stride || stride[3] !== side) return 0
+  const [reach, start, end] = stride
+  const frame = a.t * 60
+  const weight = 1 - ease(0.22, 0.65, Math.abs(a.range - reach))
+  // A rolls back onto the same foot. B and F push off into the next jump.
+  const release = end + (a.id === 'a' ? 3 : 1.5)
+  return weight * (ease(start - 3, start - 0.5, frame) - ease(release, release + 3.5, frame))
+}
+
 export function haul(g, a) {
   const f = a.t * 60,
     d = a.range,
     s = ease
   let r = d,
     angle = 0
-  const approach = (end, l, h) => d - min(a.move.chase, d - end) * s(l, h, f)
+  const approach = (end, l, h) => d - min(a.move.chase, d - end) * travel(l, h, f)
   // Move the centre of mass over the planted boot in the pose itself.
   // Only the unsupported parts of each stride can scale with target range.
-  if (a.id === 'a') r = approach(1.58, 4, 11)
+  if (strides[a.id]) r = approach(...strides[a.id])
   if (a.id === 'b') {
-    r = approach(1.61, 4, 11) + 0.72 * s(17, 24, f) - 0.86 * s(24, 34, f)
-    angle = 0.84 * s(17, 34, f)
+    r += 0.56 * s(17, 24, f) - 0.7 * s(24, 34, f)
+    angle = 0.84 * travel(17, 34, f, 0.26)
   }
   if (a.id === 'c') {
     r = approach(1.57, 18, 33) + 1.28 * (s(7, 18, f) - s(18, 33, f))
-    angle = -0.66 * s(12, 33, f)
+    angle = -0.66 * travel(11, 33, f, 0.27)
   }
   if (a.id === 'q') {
     r = approach(1.5, 15, 31)
-    angle = a.side * 0.87 * s(15, 31, f)
+    angle = a.side * 0.87 * travel(16, 31, f, 0.32)
   }
   if (a.id === 'e') {
     if (f < 14) a.side = flank(g, a)
@@ -307,10 +331,10 @@ export function haul(g, a) {
         0.48 * s(131, 140, f))
   }
   if (a.id === 'f') {
-    r = approach(1.77, 4, 12) + 3.35 * s(16, 50, f)
-    angle = -a.side * 0.59 * s(16, 50, f)
+    r += 3.35 * travel(16, 50, f, 0.15)
+    angle = -a.side * 0.59 * travel(16, 50, f, 0.23)
   }
-  if (a.id === 'r') r = approach(2.45, 40, 75) + 1.96 * s(135, 177, f)
+  if (a.id === 'r') r = approach(2.45, 40, 75) + 1.96 * travel(135, 177, f, 0.15)
   if (a.slipStart != null) {
     // Keep the dodge input window. Finish lateral travel before heel strike.
     const start = a.id === 'f' ? max(16, a.slipStart) : a.slipStart,

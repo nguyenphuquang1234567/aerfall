@@ -210,7 +210,7 @@ def footprint(name, f, values, j):
     # During the ride the contact space is the top cap of the near fluke.
     floor = 0
     if name == "r" and 76 <= f <= 139:
-        floor = 5.964 + 5.6 * (1 - ease(40, 83, f)) + .17 * ease(127, 136, f)
+        floor = 5.964 + 5.6 * (1 - ease(40, 83, f)) + 0.17 * ease(127, 136, f)
     flat = rot(Y, yaw)
     pose = flat @ rot(X, pitch)
     pivot = pivots[j][int(pitch >= 0)]
@@ -222,6 +222,65 @@ def footprint(name, f, values, j):
 
 routes = json.loads(subprocess.check_output(["node", "work/undertow/routes.mjs"]))
 guard_pose = [None, None]
+
+
+def fair_swing(states):
+    """Round the IK / free-leg handoff without moving a planted sole."""
+    # Smooth in each joint's parent frame, so a somersault or a turning
+    # cut cannot pull the leg around the long way. Read every key from
+    # an immutable pass, including those on the far side of the apex.
+    for j, side in enumerate(sides):
+        up, knee, foot = [side + n for n in ("UpLeg", "Leg", "Foot")]
+        leg = ("right", "left")[j]
+        keys = []
+        for _, root, _, _, D, *_ in states:
+            keys.append(
+                (
+                    root.inverted() @ D[up],
+                    D[up].inverted() @ D[knee],
+                    D[knee].inverted() @ D[foot],
+                )
+            )
+        for f, (v, root, _, _, D, loc, put, _) in enumerate(states):
+            if not v[leg][2]:
+                continue
+            # Preserve the last key on approach. A broad filter on the
+            # first and last lifted frames would erase the heel strike.
+            weight = ease(0.02, 0.112, v[leg][2])
+            if not weight:
+                continue
+
+            def smooth(i):
+                q = keys[f][i]
+                tangent = V()
+                for step, scale in enumerate((0.218, 0.101, 0.028, 0.004), 1):
+                    for k in (max(0, f - step), min(len(keys) - 1, f + step)):
+                        delta = q.inverted() @ keys[k][i]
+                        if delta.w < 0:
+                            delta.negate()
+                        tangent += delta.to_exponential_map() * scale
+                return q @ Q(tangent * weight)
+
+            thigh = root @ smooth(0)
+            shin = thigh @ smooth(1)
+            shoe = shin @ smooth(2)
+            top = loc[up]
+            joint = top + thigh @ offset[knee]
+            ankle = joint + shin @ offset[foot]
+            # Respect both the floor and the moving cap of the anchor.
+            level = v["plants"][j][2]
+            flat = shoe @ world[foot].inverted()
+            low = level - min((flat @ p).y for p in soles[j])
+            if ankle.y < low:
+                ankle.y = low
+                joint, ankle = two(
+                    top, ankle, joint - top, offset[knee].length, offset[foot].length
+                )
+                thigh = follow(joint - top, Y, thigh)
+                shin = follow(ankle - joint, Y, shin)
+            put(up, thigh)
+            put(knee, shin)
+            put(foot, shoe)
 
 
 def clip(name, end, channels, shots, cuts):
@@ -254,7 +313,7 @@ def clip(name, end, channels, shots, cuts):
         values = data(f)
         if is_run:
             src = routes["source"][f % end]
-            hip = V(src["hip"]) * .01
+            hip = V(src["hip"]) * 0.01
             root = Q(src["rotation"]["Hips"])
         else:
             y, spin, flip, bank, pitch, twist, lean, gaze, x, z = values["body"]
@@ -265,15 +324,21 @@ def clip(name, end, channels, shots, cuts):
             values["plants"] = [footprint(name, f, values, j) for j in range(2)]
             for j, side in enumerate(sides):
                 ankle, _, _, free = values["plants"][j]
-                if free >= .999:
+                if free >= 0.999:
                     continue
                 shift = root @ offset[side + "UpLeg"]
                 delta = ankle - (hip + shift)
-                reach = offset[side + "Leg"].length + offset[side + "Foot"].length - .008
-                limit = ankle.y - shift.y + sqrt(max(0, reach*reach - delta.x**2 - delta.z**2))
+                reach = (
+                    offset[side + "Leg"].length + offset[side + "Foot"].length - 0.008
+                )
+                limit = (
+                    ankle.y
+                    - shift.y
+                    + sqrt(max(0, reach * reach - delta.x**2 - delta.z**2))
+                )
                 # Smooth the last few cm to avoid knee pops at maximum extension.
-                d = max(0, hip.y - limit + .038)
-                hip.y -= (1 - free)**2 * (d*d/.152 if d < .076 else d - .038)
+                d = max(0, hip.y - limit + 0.038)
+                hip.y -= (1 - free) ** 2 * (d * d / 0.152 if d < 0.076 else d - 0.038)
         D = {"Hips": root}
         loc = {"Hips": hip}
 
@@ -282,41 +347,126 @@ def clip(name, end, channels, shots, cuts):
             D[n] = q or D[p] @ rest[n]
             loc[n] = loc[p] + D[p] @ offset[n]
 
+        # Solve the legs first. A knee drawn up in a tuck can occupy the
+        # very same space as a glove following through after a low cut.
+        for j, (s, side) in enumerate(zip((-1, 1), sides)):
+            up, knee, foot = [side + n for n in ("UpLeg", "Leg", "Foot")]
+            if is_run:
+                for n in (up, knee, foot):
+                    put(n, D[parent[n]] @ Q(src["rotation"][n]))
+                shoe = D[foot] @ world[foot].inverted()
+                clearance = loc[foot].y + min((shoe @ v).y for v in soles[j])
+                forward_axis = shoe @ Z
+                pitch = degrees(atan2(-forward_axis.y, forward_axis.z))
+                values[("right", "left")[j]] = (0, 0, max(0, clearance), pitch)
+                continue
+            put(up)
+            ankle, plant, level, air = values["plants"][j]
+            start = loc[up]
+            # Keep the knee pointing over the instep even after a full turn.
+            heading = (values["body"][1] + 180) % 360 - 180
+            guide = rot(Y, s * 20 + 0.31 * heading)
+            K, B = two(
+                start, ankle, guide @ Z, offset[knee].length, offset[foot].length
+            )
+            q1 = follow(K - start, Y, guide @ world[up])
+            q2 = follow(B - K, Y, guide @ world[knee])
+            q3 = plant
+            if air:
+                # Mix knee and ankle in their parent's frame. Interpolating
+                # the two ankle positions through a tuck can collapse the
+                # knee plane and force a half-turn within a single frame.
+                thigh, sideway, bend, point = values["legs"][1 + j * 4 : 5 + j * 4]
+                femur = root @ rot(Z, s * sideway) @ rot(X, -thigh)
+                tibia = femur @ rot(X, bend)
+                upper = femur @ world[up]
+                lower = tibia @ world[knee]
+                ankle_fk = tibia @ rot(X, point)
+                joint = (q1.inverted() @ q2).slerp(upper.inverted() @ lower, air)
+                shoe = (q2.inverted() @ q3).slerp(lower.inverted() @ ankle_fk, air)
+                q1 = q1.slerp(upper, air)
+                q2 = q1 @ joint
+                q3 = q2 @ shoe
+                K = start + q1 @ offset[knee]
+                B = K + q2 @ offset[foot]
+                low = level - min((q3 @ v).y for v in soles[j])
+                if B.y < low:
+                    B.y = low
+                    K, B = two(
+                        start, B, K - start, offset[knee].length, offset[foot].length
+                    )
+                    q1 = follow(K - start, Y, q1)
+                    q2 = follow(B - K, Y, q2)
+            put(up, q1)
+            put(knee, q2)
+            put(foot, q3 @ world[foot])
+
         if is_run:
             # The original rotations are already in this rig's local axes.
             # Keep the hierarchy order of the combat score for the binary.
             def source(n):
                 put(n, D[parent[n]] @ Q(src["rotation"][n]))
+
             for n in ("Spine02", "Spine01", "Spine", "neck", "Head"):
                 source(n)
-            for j, side in enumerate(sides):
+            for side in sides:
                 for part in ("Shoulder", "Arm", "ForeArm", "Hand"):
                     source(side + part)
-            # The scimitar would sweep across the face in a bare-handed
-            # sprint. Reduce the arc of its loaded arm using the original
-            # forward reach of the hand. Retain the shoulder and elbow beat.
+            # Transfer the actual stride to two loaded arms. Use the elbow to
+            # drive the cutlass, then let the longer lever trail the shoulder.
             chest = D["Spine"]
-            wrist = chest.inverted() @ (loc["RightHand"] - loc["Spine"])
-            reach = clamp((wrist.z + .15) / .37)
-            values["arm"] = (-.337, -.298 + .42 * (wrist.y + .22), -.216 + .272 * reach,
-                             -156 + 9 * reach, -26 + 2 * reach)
+
+            def swing(side):
+                return chest.inverted() @ (loc[side] - loc["Spine"])
+
+            arm = swing("RightForeArm")
+            wrist = swing("RightHand")
+            reach = clamp((arm.z + 0.22) / 0.25)
+            values["arm"] = (
+                -0.385 + 0.042 * reach,
+                -0.275 + 0.5 * (wrist.y + 0.19),
+                -0.313 + 0.433 * reach,
+                -159 + 23 * reach,
+                -19 - 14 * reach,
+            )
             grip = loc["Spine"] + chest @ V(values["arm"][:3])
-            # Fan the pistol away from the belt on the backward swing.
-            sweep = rot(Z, 10)
-            for part in ("Arm", "ForeArm", "Hand"):
-                n = "Left" + part
-                put(n, sweep @ D[n])
-            put("LeftHand", rot(X, 9) @ D["LeftHand"])
+            # Barrel down on the backswing, then bring the pistol forward
+            # below the line of sight. Keep the elbow out past the belt.
+            fore = swing("LeftForeArm")
+            palm = swing("LeftHand")
+            drive = clamp((fore.z + 0.18) / 0.25)
+            fold = clamp((palm.y + 0.28) / 0.33)
+            values["free"] = [
+                -49 + 68 * drive,
+                -54 - 13 * drive,
+                18 - 42 * fold,
+                34 + 31 * fold + 19 * drive,
+                -21 - 12 * drive,
+                1,
+                -3 + 9 * fold,
+            ]
             return values, root, hip, chest, D, loc, put, grip
-        for n, k in zip(("Spine02", "Spine01", "Spine"), (0.27, 0.62, 1)):
-            put(n, root @ rot(Y, twist * k) @ rot(X, pitch * k) @ rot(Z, lean * k))
+        # Offset the ribs relative to the pelvis. Keep the intentional
+        # revolutions on the root. Only the local bends drag on a stop.
+        torso = curves["body"]
+        fade = ease(0, 4, min(f, end - f))
+        for n, k in zip(("Spine02", "Spine01", "Spine"), (0.24, 0.59, 1)):
+            delay = fade * k
+            pitch = torso[4].evaluate(f - 0.92 * delay) * k
+            twist = torso[5].evaluate(f - 0.68 * delay) * k
+            lean = torso[6].evaluate(f - 1.11 * delay) * k
+            put(n, root @ rot(Y, twist) @ rot(X, pitch) @ rot(Z, lean))
+        # Spot the next target before the shoulders finish turning.
+        gaze = torso[7].evaluate(f + 1.32 * fade)
+        look = max(-19, min(19, 0.57 * (torso[1].evaluate(f + 1.1) - spin))) * fade
+        gaze = max(-60, min(60, gaze + look))
         chest = D["Spine"]
         for n, k in [("neck", 0.61), ("Head", 1)]:
             put(
                 n,
                 chest
-                @ rot(Z, -lean * 0.57 * k)
-                @ rot(X, -pitch * 0.63 * k)
+                @ rot(Z, (-lean * 0.58 - bank * 0.44) * k)
+                @ rot(X, -pitch * 0.76 * k)
                 @ rot(Y, gaze * k)
                 @ world[n],
             )
@@ -324,12 +474,12 @@ def clip(name, end, channels, shots, cuts):
         return values, root, hip, chest, D, loc, put, grip
 
     # Pad both ends for a continuous wrist path across the seam.
-    pad = 14 if is_run else 0
-    states = [solve(f) for f in range(-pad, end + 1 + pad)]
+    pad = 14 if name in ("run", "idle") else 0
+    states = [solve(f % end if pad else f) for f in range(-pad, end + 1 + pad)]
+    if not is_run:
+        fair_swing(states)
     count = len(states)
     for j, (side, sign) in enumerate(zip(sides, (-1, 1))):
-        if is_run and j:
-            continue
         upper, lower, hand = [side + t for t in ("Arm", "ForeArm", "Hand")]
         mirror = M.Diagonal((sign, 1, 1))
         bind = [
@@ -338,15 +488,60 @@ def clip(name, end, channels, shots, cuts):
         ]
         neutral = [bind_axes(b) for b in bind]
         palm = neutral[2].T @ np.array(mirror @ socket[j][1])
-        barrel = neutral[2].T @ np.array(
-            mirror @ (socket[j][0].inverted() @ (X if j else Y))
+        weapon = neutral[2].T @ np.array(mirror @ socket[j][0].inverted().to_matrix())
+        barrel = weapon[:, 0 if j else 1]
+        # In the prop's own axes. The knuckle bow sticks out 13 cm and
+        # the entire pistol barrel rides above its grip, not through it.
+        samples = (
+            [
+                (0, 0, 0.073),
+                (-0.07, 0.134, 0.081),
+                (0.075, 0.12, 0.076),
+                (0.213, 0.111, 0.065),
+                (0.354, 0.111, 0.069),
+                (0.4, 0.032, 0.045),
+            ]
+            if j
+            else [
+                (0, 0, 0.075),
+                (0, -0.105, 0.036),
+                (0.122, 0, 0.042),
+                (-0.103, 0.152, 0.073),
+                (0.114, 0.156, 0.082),
+                (-0.045, 0.34, 0.11),
+                (-0.04, 0.55, 0.101),
+                (0, 0.76, 0.11),
+            ]
         )
+        landmarks = weapon @ np.array([p[:2] + (0,) for p in samples]).T
+        radii = np.array([0.058, 0.053, 0.052] + [p[2] for p in samples])
         lengths = [np.linalg.norm(d) for d in bind]
         targets = []
         axes = []
         frames = []
         obstacles = []
         raw = []
+        opposite = []
+        shoulder_height = []
+        vertical = []
+        # Check the hooked tip and cutting edge in stage space, including
+        # the end of a dash when the hips absorb the landing.
+        ground = (
+            [(0.39, 0.111), (0.425, 0.018), (0, -0.115)]
+            if j
+            else [
+                (0.173, 1.34),
+                (0.032, 1.205),
+                (0.131, 1.20),
+                (-0.082, 1.02),
+                (0.096, 1.02),
+                (-0.099, 0.79),
+                (0.058, 0.79),
+                (0, 0.44),
+                (0, -0.123),
+            ]
+        )
+        bottom = weapon @ np.array([(x, y, 0) for x, y in ground]).T
         weights = np.zeros(count)
         for f, (v, root, hip, chest, D, loc, put, g) in enumerate(states):
             if not is_run:
@@ -355,15 +550,20 @@ def clip(name, end, channels, shots, cuts):
             if j:
                 raw.append(v["free"])
                 for mark, az, el in shots:
-                    w = 1 - ease(1, 7, abs(f - mark))
+                    # On the draw cut the pistol passes behind the steel.
+                    # Let the elbow clear before the barrel starts tracking.
+                    lead = 3.5 if name == "a" and f < mark else 6.4
+                    w = 1 - ease(0.65, lead, abs(f - mark))
                     if w > weights[f]:
                         weights[f] = w
                         # Keep the barrel exact at ignition. The stock kicks first,
                         # then the elbow folds and the shoulder receives the shot.
                         kick = ease(0, 2, f - mark) - ease(2, 6, f - mark)
                         recoil = kick * (5 if el > 50 else 19)
-                        direction = rot(Y, az + .17 * recoil) @ rot(X, -el - recoil) @ Z
-                        raw[-1][3] += .84 * recoil
+                        direction = (
+                            rot(Y, az + 0.17 * recoil) @ rot(X, -el - recoil) @ Z
+                        )
+                        raw[-1][3] += 0.84 * recoil
             else:
                 for mark in cuts:
                     weights[f] = max(weights[f], 1 - ease(1, 6, abs(f - mark)))
@@ -377,22 +577,77 @@ def clip(name, end, channels, shots, cuts):
                 put(clav, follow(D[clav] @ Y + rise * pull, Y, D[clav]))
             put(upper)
             fr = mirror @ chest.inverted().to_matrix()
+            shoulder_height.append(loc[upper].y)
+            vertical.append(fr @ Y)
             frames.append(fr)
             targets.append(fr @ (g - loc[upper]))
             axes.append(fr @ direction)
-            obstacles.append(
-                [
-                    fr @ (loc[n] - loc[upper])
-                    for n in ("Head", "neck", "Spine", "Spine01", "Spine02", "Hips")
-                ]
+            if j:
+                sword = D["RightHand"] @ world["RightHand"].inverted()
+                anchor = loc["RightHand"] + sword @ socket[0][1]
+                hilt = sword @ socket[0][0].inverted()
+                opposite.append(
+                    [
+                        fr @ (c - loc[upper])
+                        for c in (
+                            loc["RightForeArm"],
+                            loc["RightHand"],
+                            anchor,
+                            anchor + hilt @ V((0.116, 0.031, 0)),
+                            anchor + hilt @ V((0, 0.145, 0)),
+                            *(
+                                anchor + hilt @ V((-0.026, y, 0))
+                                for y in (0.304, 0.493, 0.681, 0.87)
+                            ),
+                        )
+                    ]
+                )
+            body = [
+                loc[n] for n in ("Head", "neck", "Spine", "Spine01", "Spine02", "Hips")
+            ]
+            body.append(
+                loc["Head"]
+                + (D["Head"] @ world["Head"].inverted()) @ V((0, 0.119, 0.018))
             )
+            for limb in sides:
+                joint, knee, shoe = [loc[limb + t] for t in ("UpLeg", "Leg", "Foot")]
+                body.extend(
+                    [joint, mix(joint, knee, 0.47), knee, mix(knee, shoe, 0.33)]
+                )
+            obstacles.append([fr @ (c - loc[upper]) for c in body])
         targets, axes, obs = map(np.array, (targets, axes, obstacles))
         w = weights[:, None]
         guide = (
             np.deg2rad(raw)
             if j
-            else np.tile(np.deg2rad([9, -44, -32, 67, 5, 0, 0]), (count, 1))
+            else np.tile(
+                np.deg2rad(
+                    [-15, -55, -86, 22, -66, -5, -4]
+                    if is_run
+                    else [9, -44, -32, 67, 5, 0, 0]
+                ),
+                (count, 1),
+            )
         )
+        # Fit the entire sleeve and guard, not just a centreline through
+        # the steel. The receiving arm also sees the solved sword sweep.
+        vertical = np.array(vertical)
+        shoulder_height = np.array(shoulder_height)[:, None]
+        bounds = np.array(
+            [0.178, 0.103, 0.137, 0.142, 0.125, 0.187, 0.173]
+            + [0.143, 0.134, 0.107, 0.085] * 2
+        )
+        margins = radii[:, None] + bounds[None, :]
+        opposite = np.array(opposite)
+        other = radii[:, None] + np.array(
+            [0.065, 0.057, 0.072, 0.038, 0.113, 0.114, 0.102, 0.104, 0.103]
+        )
+
+        def penetrate(points, centres, allowed):
+            delta = points[:, :, None, :] - centres[:, None, :, :]
+            distance = np.sqrt(np.einsum("...i,...i->...", delta, delta) + 1e-12)
+            return np.maximum(0, allowed - distance).reshape(count, -1)
+
         x = guide.copy()
         lo = np.deg2rad([-76, -109, -103, 8, -76, -23, -26])
         hi = np.deg2rad([121, 113, 77, 121, 61, 24, 26])
@@ -400,9 +655,33 @@ def clip(name, end, channels, shots, cuts):
         def loss(q):
             U, F, H = forward(q)
             elbow = lengths[0] * U[:, :, 0]
-            centre = elbow + lengths[1] * F[:, :, 0] + H @ palm
+            cuff = elbow + lengths[1] * F[:, :, 0]
+            centre = cuff + H @ palm
+            probes = np.concatenate(
+                [
+                    np.stack([elbow, 0.5 * (elbow + cuff), cuff], axis=1),
+                    centre[:, None] + (H @ landmarks).transpose(0, 2, 1),
+                ],
+                axis=1,
+            )
+            rim = centre[:, :, None] + H @ bottom
+            gap = shoulder_height + np.einsum("ijk,ij->ik", rim, vertical)
+            costume = penetrate(probes, obs, margins)
+            other_arm = (
+                penetrate(probes, opposite, other) if j else np.zeros((count, 0))
+            )
+            # The elbow is free to cross in front of the chest on a backhand,
+            # but it must stay outside the ribs as it drops behind the hip.
+            out = elbow - obs[:, 2]
+            lateral = np.maximum(
+                0,
+                (0.211 if is_run else 0.221)
+                - out[:, 0]
+                - 6 * np.maximum(0, out[:, 2] - 0.089) ** 2,
+            )
+
             axis = H @ barrel
-            to = obs - centre[:, None]
+            to = obs[:, :6] - centre[:, None]
             d = (
                 (to * axis[:, None])
                 .sum(axis=2, keepdims=True)
@@ -413,12 +692,16 @@ def clip(name, end, channels, shots, cuts):
                 0, np.array([0.21, 0.154, 0.178, 0.192, 0.175, 0.213]) - sep
             )
             wrist = np.maximum(0, np.linalg.norm(q[:, 5:], axis=1) - 0.389)
-            elbowBack = np.maximum(0, -0.125 - elbow[:, 2])
+            elbowBack = np.maximum(0, (-0.182 if is_run else -0.152) - elbow[:, 2])
             bias = np.array([1, 1, 0.65, 0.82, 0.82, 2, 2])
-            rest = (q - guide) * bias * ((9 * (1 - w) + 0.84) if j else 0.77)
-            direction_weight = 8.0 if is_run else (w * 38 if j else 4.15 + 17 * w)
+            rest = (
+                (q - guide)
+                * bias
+                * ((8 * (1 - w) + 2.5) if j else 1.6 if is_run else 0.77)
+            )
+            direction_weight = w * 38 if j else (7.2 if is_run else 4.15 + 17 * w)
             error = (axis - axes) * direction_weight
-            contact = (centre - targets) * (0 if j else 29 + 7 * w)
+            contact = (centre - targets) * (0 if j else 35 if is_run else 29 + 7 * w)
             ends = np.zeros_like(q)
             if guard_pose[j] is not None and not is_run:
                 ends[[0, -1]] = (q[[0, -1]] - guard_pose[j]) * 80
@@ -426,7 +709,11 @@ def clip(name, end, channels, shots, cuts):
                 [
                     error,
                     contact,
+                    np.maximum(0, 0.084 - gap) * 98,
                     edge * 65,
+                    lateral * 104,
+                    costume * 183,
+                    other_arm * 159,
                     wrist * 24,
                     elbowBack * 95,
                     rest,
@@ -445,10 +732,10 @@ def clip(name, end, channels, shots, cuts):
             if abs(change).max() < 0.00003:
                 break
         x = x.clip(lo, hi)
-        if guard_pose[j] is None:
-            guard_pose[j] = 0.5 * (x[0] + x[-1])
-        if is_run:
-            x[[pad, pad + end]] = .5 * (x[pad] + x[pad + end])
+        if pad:
+            x[[pad, pad + end]] = 0.5 * (x[pad] + x[pad + end])
+            if name == "idle":
+                guard_pose[j] = x[pad].copy()
         else:
             x[[0, -1]] = guard_pose[j]
         results = [R @ B.T for R, B in zip(forward(x), neutral)]
@@ -456,7 +743,7 @@ def clip(name, end, channels, shots, cuts):
             for n, track in zip((upper, lower, hand), results):
                 delta = frames[f].transposed() @ M(track[f]) @ mirror
                 put(n, delta.to_quaternion() @ world[n])
-    states = states[pad:pad + end + 1]
+    states = states[pad : pad + end + 1]
 
     def go(f):
         values, root, hip, chest, D, loc, put, _ = states[f]
@@ -471,65 +758,26 @@ def clip(name, end, channels, shots, cuts):
             neutral = D[side + "Shoulder"] @ rest[guard]
             lifted = follow(D[side + "Arm"] @ Y, Y, neutral)
             put(guard, neutral.slerp(lifted, 0.54))
+            # Retain the same hilt centres. Tighten the last two fingers
+            # before the cut and take up the trigger travel before ignition.
+            pressure = max((1 - ease(1, 6, abs(f - t + 1)) for t in cuts), default=0)
+            trigger = max(
+                (1 - ease(0.5, 3.5, abs(f - t)) for t, _, _ in shots), default=0
+            )
             for k, digit in enumerate(("Index", "Middle", "Ring", "Pinky", "Thumb")):
+                squeeze = 1
+                if j and k == 0:
+                    squeeze = 0.67 + 0.18 * trigger
+                elif not j and k in (2, 3):
+                    squeeze = 0.956 + 0.054 * pressure
                 for i in range(3):
                     n = side + "Hand" + digit + str(i + 1)
                     phi = radians([17.3, 39.94, 98][i] if k == 4 else 0)
                     bend = world[n].inverted() @ V((0, s * sin(phi), -s * cos(phi)))
                     put(
                         n,
-                        D[parent[n]]
-                        @ rest[n]
-                        @ rot(bend, curl[j][k][i] * (0.77 if j and k == 0 else 1)),
+                        D[parent[n]] @ rest[n] @ rot(bend, curl[j][k][i] * squeeze),
                     )
-            up, knee, foot = [side + n for n in ("UpLeg", "Leg", "Foot")]
-            if is_run:
-                for n in (up, knee, foot):
-                    put(n, D[parent[n]] @ Q(routes["source"][f]["rotation"][n]))
-                shoe = D[foot] @ world[foot].inverted()
-                clearance = loc[foot].y + min((shoe @ v).y for v in soles[j])
-                forward_axis = shoe @ Z
-                pitch = degrees(atan2(-forward_axis.y, forward_axis.z))
-                values[("right", "left")[j]] = (0, 0, max(0, clearance), pitch)
-                continue
-            put(up)
-            ankle, plant, level, air = values["plants"][j]
-            start = loc[up]
-            # Keep the knee pointing over the instep even after a full turn.
-            heading = (values["body"][1] + 180) % 360 - 180
-            guide = rot(Y, s * 20 + .31 * heading)
-            K, B = two(start, ankle, guide @ Z, offset[knee].length, offset[foot].length)
-            q1 = follow(K - start, Y, guide @ world[up])
-            q2 = follow(B - K, Y, guide @ world[knee])
-            q3 = plant
-            if air:
-                # Mix knee and ankle in their parent's frame. Interpolating
-                # the two ankle positions through a tuck can collapse the
-                # knee plane and force a half-turn within a single frame.
-                thigh, sideway, bend, point = values["legs"][1+j*4:5+j*4]
-                femur = root @ rot(Z, s * sideway) @ rot(X, -thigh)
-                tibia = femur @ rot(X, bend)
-                upper = femur @ world[up]
-                lower = tibia @ world[knee]
-                ankle_fk = tibia @ rot(X, point)
-                joint = (q1.inverted() @ q2).slerp(upper.inverted() @ lower, air)
-                shoe = (q2.inverted() @ q3).slerp(lower.inverted() @ ankle_fk, air)
-                q1 = q1.slerp(upper, air)
-                q2 = q1 @ joint
-                q3 = q2 @ shoe
-                K = start + q1 @ offset[knee]
-                B = K + q2 @ offset[foot]
-                low = level - min((q3 @ v).y for v in soles[j])
-                if B.y < low:
-                    B.y = low
-                    K, B = two(start, B, K - start, offset[knee].length,
-                               offset[foot].length)
-                    q1 = follow(K - start, Y, q1)
-                    q2 = follow(B - K, Y, q2)
-            put(up, q1)
-            put(knee, q2)
-            put(foot, q3 @ world[foot])
-
         size = 0.00001
         posA = V((0, 0, 0))
         orient = Q()

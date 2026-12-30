@@ -10,13 +10,15 @@ The full combo and movement study cover the same 798 frames at 1920 × 1080, 60 
 
 ## Running
 
+[Compare the original and revised run](../../Aerfall-Hai-Tang-Run-Compare.mp4) from the front, rear and sword side. The first shot follows the sword arm at normal speed. The last plays at half speed. [Watch all ten actions](../../Aerfall-Hai-Tang-Studio.mp4) at normal speed in the viewer, with a short pause between actions.
+
 Open [the shared Run sample](../../work/undertow-viewer/Undertow-Anim-Viewer.html#sample) or [the armed run](../../work/undertow-viewer/Undertow-Anim-Viewer.html#run). In **Chạy**, switch between **Chạy mẫu** and **Hải Táng** at any point, including while paused. **Sau lưng** follows from behind. **Cố định** stops after one pass so the runner never snaps back across the stage. The other tracking views scroll the floor continuously.
 
 [Side-by-side clip](../../Aerfall-Hai-Tang-Run.mp4) shows the shared clip on the left and the armed pose on the right at the same phase. The final side view plays at half speed. [Live keyboard run with sound](../../Aerfall-Hai-Tang-Run-Game.mp4) includes two changes of direction, braking, a turning cut and the return to guard.
 
 [Run](../../public/assets/rig.glb) supplies the hip, leg, spine, shoulder and head motion via [sampleRun](../../src/gait.js). The [Blender input](../../work/undertow/run.mjs) reads the same action. The scimitar takes a shorter arc and the pistol clears the belt. The armoured boots pivot at the ankle, with a short release of the contact correction during toe-off. The game advances the phase by distance travelled. A complete pair of steps covers 3.32 m. The 19 intervals between source keys correspond to 38 frames on the Blender timeline.
 
-[Running checks](run.mjs) exercise straight travel, a corner, reversal, entry into a strike and eight different stopping phases. At 30, 60, 120 and 144 Hz the largest horizontal change of the same grounded boot vertex between adjacent samples was 1.88 mm during steady running, and 4.32 mm across all tested transitions. The six step events in each steady segment occurred with the respective boot approximately 2 mm above the floor. These measurements use the flat training stage.
+[Running checks](run.mjs) exercise straight travel, a corner, reversal, entry into a strike and eight different stopping phases. At 30, 60, 120 and 144 Hz the largest horizontal change of the same grounded boot vertex between adjacent samples was 1.88 mm during steady running, and 4.13 mm across all tested transitions. The six step events in each steady segment occurred with the respective boot approximately 2 mm above the floor. These measurements use the flat training stage.
 
 ## Timing
 
@@ -68,23 +70,27 @@ npm run offline
 
 ## Verification
 
+[Clearance checks](clearance.mjs) test the deformed arm, body, cutlass and pistol triangles after the game blends poses and places the feet. They exclude the connected shoulder seams, pauldrons, the hand holding each weapon and the anchor. At 120 Hz the suite found no intersections in 4,066 samples of the ten actions, straight running, a turning attack and the linked combo. The optional `entries` check covers the first 145 ms of A, dash, Q, E, F and R starting at twelve different running phases. All 1,296 samples passed. These discrete tests do not cover every possible player input.
+
+When already within striking distance, Liora pushes through the right boot for A and F and the left boot for B. The pelvis takes the extra compression after the pistol clears the thigh. The same attacks use a longer airborne stride when chasing. For the close-range checks, repeat both scripts below with `RANGE` set to 1.32, 1.58, 1.77, 1.96, 2.05 and 2.24 metres.
+
 The full training chain lands 24 hits for 28,405 on the practice dummy. Playing Q, E, F and R alone lands 18 hits for 25,343. The tests exercise the damage and cue schedule at 24, 30, 60, 120 and 144 Hz. The motion check samples the mesh against the flat training floor every 1/120 s, including time spent in hit holds. It excludes the intentional opening portrait from full-body framing checks. It does not certify arbitrary terrain or camera angles.
 
 [support.mjs](support.mjs) tracks the same skinned vertex on consecutive samples whenever the lowest point of the boot stays within 17 mm of the floor. Totals include the toe roll, compression and changes of support. Values below are cumulative horizontal travel in centimetres on the training floor, sampled at 120 Hz. The anchor cap has its own check on frames 91–125.
 
-| Motion | Previous right | Current right | Previous left | Current left |
-| --- | ---: | ---: | ---: | ---: |
-| A, full recovery | 298.76 | 0.09 | 324.99 | 0.19 |
-| A → B → C → Q → E → F → R | 1520.98 | 0.48 | 1331.08 | 0.98 |
-| Run, including turn from guard | 67.78 | 0.05 | 71.65 | 0.38 |
-| Run → turn → strike → run → stop | — | 0.08 | — | 0.50 |
+| Motion | Right boot (cm) | Left boot (cm) |
+| --- | ---: | ---: |
+| A, full recovery | 0.13 | 0.11 |
+| A → B → C → Q → E → F → R | 0.29 | 1.00 |
+| Run, including turn from guard | 0.05 | 0.38 |
+| Run → turn → strike → run → stop | 0.09 | 0.44 |
 
 The [unpaused browser recording](Live.mp4) includes the game audio from a separate run using keyboard input. The desktop and emulated touch runs used Chrome on the same Mac. The reported rates measure browser animation callbacks. Touch emulation exercises the reduced geometry and touch controls, without measuring a physical phone.
 
 | Training run | Average fps | p95 frame time | All draws, idle → peak | FX draws, idle → peak → end | Hits | Loaded weapon sounds |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1920 × 1080, linked combo, bloom on | 60.00 | 16.8 ms | 29 → 40 | 0 → 4 → 0 | 24 | 97 / 97 |
-| 844 × 390, touch, reduced motion, bloom off | 60.00 | 16.8 ms | 28 → 33 | 0 → 4 → 0 | 18 | 78 / 78 |
+| 1920 × 1080, linked combo, bloom on | 59.92 | 16.8 ms | 29 → 40 | 0 → 4 → 0 | 24 | 97 / 97 |
+| 844 × 390, touch, reduced motion, bloom off | 60.00 | 16.7 ms | 28 → 33 | 0 → 4 → 0 | 18 | 78 / 78 |
 
 Both runs used HDR and a depth texture. The maximum measured error at the two grip sockets was zero. The recovery check paused during the drop, verified audio suspension, reset the scene and repeated all four skills and the weapon swap four times. Geometry and texture counts settled at 124 and 28 after the second pass. The dedicated light and exposure tests cover misses, resets, hit holds and reduced motion.
 
@@ -92,6 +98,10 @@ Start Vite on port 5358 for the browser checks. The scripts write captures and r
 
 ```sh
 npm test
+node qa/undertow/clearance.mjs
+MOVES=entries RECORD=entries node qa/undertow/clearance.mjs
+RANGE=1.58 MOVES=a,b,f,links RECORD=near node qa/undertow/clearance.mjs
+RANGE=1.58 RECORD=near node qa/undertow/support.mjs
 node qa/undertow/support.mjs
 node qa/undertow/run.mjs
 MOVES=run,a,b,c,dash,q,e,f,r node qa/undertow/viewer.mjs
