@@ -92,6 +92,8 @@ await Promise.all(
     'kasane-dawn',
     'vela-sea',
     'fulmen-sky',
+    'undertow.sea',
+    'undertow.ink',
     'stone',
   ].map(async (name) => {
     if (name.endsWith('.bin')) {
@@ -152,6 +154,10 @@ const hero = makeHero(
   assets.undertow,
   assets.tideClips,
 )
+pipe.utBrush.value = assets['undertow.ink']
+pipe.utBrush.value.anisotropy = 4
+pipe.utSea.value = assets['undertow.sea']
+pipe.utSea.value.colorSpace = T.SRGBColorSpace
 pipe.fuSky.value = assets['fulmen-sky']
 pipe.fuSky.value.colorSpace = T.SRGBColorSpace
 pipe.vlSky.value = assets['vela-sea']
@@ -507,7 +513,7 @@ const frame = (dt, draw = true) => {
     const toll =
       g.hammer && g.action?.id === 'r' &&
       g.action.t >= (cam.reduced ? 0.26 : 0.58) && g.action.t < (cam.reduced ? 5.06 : 4.71)
-    world(g.time, (g.corsair && !g.bare && g.action?.id === 'r' && g.action.t >= .16 && g.action.t < 3.65) || (g.spear && g.action?.id === 'r' && g.action.t > .31 && g.action.t < 4.91) || toll || (t >= (cam.reduced ? 0.64 : 1.19) && t < 4.625))
+    world(g.time, (g.corsair && !g.bare && g.action?.id === 'r' && g.action.t >= .16 && g.action.t < 2.39) || (g.spear && g.action?.id === 'r' && g.action.t > .31 && g.action.t < 4.91) || toll || (t >= (cam.reduced ? 0.64 : 1.19) && t < 4.625))
   }
   if (g.field) state.lock = !!g.field.locked
   cam.update(g, dt, input.lock, input.walking)
@@ -591,6 +597,8 @@ window.addEventListener('pagehide', (event) => {
   hero.undertow.dispose()
   hero.spear.dispose()
   hero.hammer.dispose()
+  pipe.utSea.value.dispose()
+  pipe.utBrush.value.dispose()
   pipe.fuSky.value.dispose()
   hero.bow.dispose()
   pipe.vlSky.value.dispose()

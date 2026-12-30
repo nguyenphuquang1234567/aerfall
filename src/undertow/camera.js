@@ -43,29 +43,87 @@ export function broadside(g, aspect, anchor, eye, look, fov, reduced, yaw, pitch
       tilt = mix(tilt, 0.11, wide)
     } else if (f >= 10 && f < 36) {
       const u = s(10, 36, f)
-      const face = a.dir - 0.37 + 0.12 * u
-      const d = 1.36 - 0.23 * u
-      look.set(g.x + sin(a.dir) * 0.085, 1.542 - 0.268 * s(18, 34, f), g.z + cos(a.dir) * 0.085)
-      eye.set(look.x + sin(face) * d, look.y + 0.094 - 0.19 * u, look.z + cos(face) * d)
-      return 35 + 4 * (1 - u)
+      // Start on her eyes. Keep the passing barrel to the side of the lens.
+      const face = a.dir + 0.986 - 0.38 * u
+      const d = 0.77 + 0.76 * s(14, 31, f)
+      look.set(g.x + sin(a.dir) * 0.085, 1.535 - 0.256 * s(17, 32, f), g.z + cos(a.dir) * 0.085)
+      eye.set(look.x + sin(face) * d, look.y + 0.061 - 0.166 * u, look.z + cos(face) * d)
+      return 26 + 11 * s(12, 34, f)
     } else {
-      const cut = f >= 36 ? 1 - s(209, 255, f) : 0
-      const approach = max(0, g.distance - 5.8) * (1 - s(36, 69, f))
-      const focus = s(73, 107, f) - s(120, 147, f)
-      const slam = s(140, 164, f) - s(168, 199, f)
-      const framing = s(36, 71, f) - s(141, 173, f)
-      const held = s(149, 166, f) - s(199, 238, f)
-      k = mix(k, 0.22 + 0.55 * focus + 0.19 * held + min(0.27, 0.073 * approach), cut)
-      h = mix(h, 2.14 + 4.96 * framing - 0.29 * focus + 0.52 * slam - 0.46 * held, cut)
-      range = mix(
-        range,
-        7.77 + 2.66 * framing - 6.61 * focus + 3.41 * slam + 0.39 * held + 0.8 * approach,
+      // The ascent and fluke shot compose around the rider. Cut to the
+      // landing mark as the blade crosses the lens, then track the recoil.
+      const cut = f >= 36 ? 1 - s(211, 255, f) : 0
+      const approach = max(0, g.distance - 5.2) * (1 - s(36, 69, f))
+      const hook = s(57, 85, f)
+      const takeoff = s(37, 75, f)
+      const load = s(86, 127, f)
+      const jump = s(128, 145, f)
+      const plummet = s(145, 164, f)
+      const land = s(160, 184, f)
+      const retreat = s(202, 220, f)
+      const ride = 1 - s(135, 158, f)
+      const follow = s(169, 199, f)
+      k = mix(
+        k,
+        0.55 +
+          0.17 * hook +
+          0.16 * load -
+          0.55 * (1 - ride) +
+          0.31 * follow +
+          min(0.29, 0.06 * approach),
         cut,
       )
-      const side = a.dir - 1.19 - 0.25 * s(60, 124, f) - 0.39 * held
+      h = mix(
+        h,
+        1.36 +
+          5.98 * takeoff -
+          0.68 * hook +
+          0.5 * load +
+          0.31 * jump -
+          4.14 * plummet -
+          1.91 * land +
+          0.14 * retreat,
+        cut,
+      )
+      range = mix(
+        range,
+        5.94 +
+          1.5 * takeoff -
+          2.09 * hook -
+          1.18 * load +
+          0.77 * jump +
+          4.82 * s(139, 160, f) -
+          3.23 * follow +
+          1.63 * retreat +
+          0.74 * approach,
+        cut,
+      )
+      const side = a.dir - 1.16 + 0.37 * hook - 0.27 * load - 0.47 * (1 - ride) - 0.54 * follow
       az += Math.atan2(sin(side - az), cos(side - az)) * cut
-      tilt = mix(tilt, -0.128 - 0.15 * framing + 0.18 * focus + 0.285 * held, cut)
-      fov = mix(fov, 46.5 - 6 * focus + 4.5 * slam, cut)
+      tilt = mix(
+        tilt,
+        -0.106 -
+          0.235 * takeoff +
+          0.213 * hook -
+          0.071 * load +
+          0.08 * jump -
+          0.143 * plummet +
+          0.28 * land +
+          0.064 * retreat,
+        cut,
+      )
+      fov = mix(fov, 49 - 6 * hook - 1.4 * load + 7.3 * s(128, 157, f) - 6 * land + 4 * retreat, cut)
+    }
+  }
+  if (!steady && id !== 'r') {
+    // Give the first lunge and the two swings enough screen height to
+    // read the hands. Track the extension rather than changing heading.
+    const push = id === 'e' ? 0.43 : id === 'f' ? 0.51 : 0.86
+    range -= (push + 0.32) * (1 - s(3, 8, g.distance))
+    if (id === 'e') {
+      const drop = s(101, 138, f) - s(144, 165, f)
+      tilt += 0.08 * (s(92, 108, f) - s(122, 133, f)) - 0.32 * drop
+      h -= 0.33 * drop
     }
   }
   if (narrow) range *= min(2.12, 1.17 / aspect)

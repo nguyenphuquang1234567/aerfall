@@ -1,8 +1,74 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { PerspectiveCamera, Vector3, Vector4 } from 'three'
 import { Combat } from '../src/combat.js'
 import { tideKit, tideCues } from '../src/undertow/moves.js'
+import { exposure, reflectedLight } from '../src/undertow/dusk.js'
+
+test('Hải Táng keeps the anchor etching on confirmed contact and clears it during hitstop', () => {
+  const camera = new PerspectiveCamera(45, 16 / 9, 0.06, 180)
+  camera.position.set(4, 2, 7)
+  camera.lookAt(0, 1, 0)
+  camera.updateMatrixWorld()
+  const lens = new Vector4(),
+    storm = new Vector4(),
+    point = new Vector3()
+  const action = { id: 'r', t: 164 / 60, move: tideKit.r, confirmed: 1 }
+  const { g } = training()
+  const read = (age, reduced = false, incoming = false, current = action) =>
+    exposure(current, lens, storm, reduced, false, age, incoming, camera, point, g)
+  read(0)
+  assert.equal(storm.z, 0)
+  action.confirmed |= 2
+  read(0.01)
+  assert.equal(storm.z, 1)
+  assert.ok(lens.z > 0)
+  read(0.05)
+  assert.equal(storm.z, 1)
+  read(0.063)
+  assert.ok(storm.z < 0)
+  read(0.125)
+  assert.ok(storm.z === 0)
+  read(0, false, true)
+  assert.equal(storm.z, 0)
+  read(0, true)
+  assert.equal(lens.z, 0)
+  assert.equal(storm.w, 0)
+  camera.aspect = 9 / 16
+  read(0)
+  assert.equal(storm.z, 0)
+  read(0, false, false, null)
+  assert.deepEqual(storm.toArray(), [0, 0, 0, 0])
+  assert.deepEqual(lens.toArray(), [0.5, 0.5, 0, 0])
+})
+
+test('Hải Táng contact light follows impact colour and never survives a whiff or reset', () => {
+  const foot = new Vector4()
+  for (const [id, move] of Object.entries(tideKit)) {
+    for (const [i, t] of move.hit.entries()) {
+      const action = { id, t, dir: 0.24, move, confirmed: 0 }
+      reflectedLight(action, foot, false)
+      assert.equal(foot.x, 0)
+      action.confirmed = 1 << i
+      reflectedLight(action, foot, false)
+      if (id === 'r' && i === 0) {
+        assert.equal(foot.x, 0)
+        continue
+      }
+      assert.ok(foot.x > 0 && foot.y > 0 && foot.w === action.dir)
+      if (id === 'r') assert.equal(foot.z > 0.5, i === 2)
+      const full = foot.x
+      reflectedLight(action, foot, true)
+      assert.ok(foot.x > 0 && foot.x < full)
+      reflectedLight(null, foot, false)
+      assert.deepEqual(foot.toArray(), [0, 0, 0, 0])
+      action.t += 0.7
+      reflectedLight(action, foot, false)
+      assert.equal(foot.x, 0)
+    }
+  }
+})
 
 function training(range = 4.2) {
   const events = []

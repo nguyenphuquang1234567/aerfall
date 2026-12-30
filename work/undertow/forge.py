@@ -285,7 +285,7 @@ def build():
         [gold, steel, gold, ink, gold, purple, sun, gold, ink],
         "x",
         y=0.111,
-        n=12,
+        n=32,
     )
     roundbar(
         [(0.105, 0.009), (0.127, 0.014), (0.309, 0.014), (0.322, 0.012)],
@@ -324,6 +324,25 @@ def build():
             sun,
         )
     gem(0.033, 0.103, 0.049, 0.049)
+    # Brass ferrules, proof marks and the tiny tracks of an astrolabe.
+    brass = (0.74, 0.361, 0.108)
+    for x, r in [(-.073, .046), (-.051, .058), (.095, .057), (.118,.046), (.289,.036), (.317,.037), (.364,.053)]:
+        roundbar([(x-.006,r-.003),(x-.004,r),(x+.003,r),(x+.006,r-.003)],
+                 [sun,brass,gold],"x",y=.111,n=24)
+    for face in (-1,1):
+        for radius in (.051, .054):
+            wire([(.033+radius*cos(a*pi/24), .103+radius*sin(a*pi/24),
+                   face*.069) for a in range(49)],.0013,brass,5)
+        for i in range(12):
+            a=pi*i/6
+            wire([(.033+r*cos(a),.103+r*sin(a),face*.069) for r in (.044,.051)],.0011,glint,5)
+        for flip in (-1,1):
+            wire([(.114+i*.007, .111+flip*(.014+.007*sin(i*.47)),face*(.042-.00041*i))
+                  for i in range(30)],.0016,brass,5)
+        for i in range(6):
+            x=.136+i*.027
+            sweep([(x-.009,.111,.0001,.0002),(x,.111,.005,.003),
+                   (x+.009,.111,.0001,.0002)],[glint,brass,brass,brass,brass,sun],z=face*(.044-i*.0013))
     finish("Matchlock")
     # The anchor is a giant version of the guard, with twin barbs and a star compass.
     sweep(
@@ -447,6 +466,30 @@ def build():
         )
     gem(0, 1.277, 0.33, 0.701)
     gem(0, 5.05, 0.28, 0.32)
+    # The core is a compass rose with a suspended second scale.
+    # Put the fine marks on both faces. The camera sees the back on a flank.
+    for face in (-1,1):
+        for radius,depth in [(.716,.534),(.762,.51),(.541,.596)]:
+            wire([(radius*cos(j*pi/48),1.277+radius*sin(j*pi/48),face*depth)
+                  for j in range(97)],.011,brass,6)
+        for j in range(48):
+            a=j*pi/24
+            radius=.645 if j%3==0 else .685
+            wire([(r*cos(a),1.277+r*sin(a),face*.55) for r in (radius,.727)],.008,sun,5)
+        for mirror in (-1,1):
+            for m in (-1,1):
+                wire([(mirror*(.69+.073*j),.701+.0016*j*j+.0077*j+.155*m,
+                       face*(.352-j*.004)) for j in range(21)],.0095,brass,5)
+            for j in range(4):
+                x=.848+.344*j
+                y=.75+.046*j*j
+                wire([(mirror*(x+.119*cos(i*pi/12)*(.183+.023*i)), y+.154*sin(i*pi/12)*(.183+.023*i),
+                       face*(.353-.02*j)) for i in range(33)],.009,brass,5)
+            wire([(mirror*x,y,face*z) for x,y,z in [(.112,2.13,.267),(.123,2.47,.241),
+                   (.085,3.04,.225),(.073,4.05,.196),(.156,4.64,.188),(.113,4.85,.191)]],.013,brass,6)
+            for j in range(4):
+                y=2.78+.448*j
+                wire([(mirror*x,y+b,face*(.262-.016*j)) for x,b in [(0,-.169),(.065,0),(0,.169)]],.011,brass,5)
     finish("Leviathan")
     bpy.ops.export_scene.gltf(
         filepath=str(Path("public/assets/undertow.glb").resolve()),

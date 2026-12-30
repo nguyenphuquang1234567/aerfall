@@ -4,7 +4,9 @@ Liora carries a gold-edged cutlass in the right hand and a grappling pistol in t
 
 [Play](../../Aerfall-Hai-Tang.html) · [Play without attack effects](../../Aerfall-Hai-Tang-NoFX.html) · [Full combo](../../Aerfall-Hai-Tang.mp4) · [Movement study](../../Aerfall-Hai-Tang-NoFX.mp4) · [Blender file](../../work/undertow/Hai-Tang.blend)
 
-The MP4s are local review files. Both cover the same 798 frames at 1920 × 1080, 60 fps with the same sound cues. The movement study keeps the solid weapons and pulls back for a continuous view of the jump. To see the ultimate directly, jump to 7.9 s. The anchor hits at about 10.7 s, followed by the core blast at 11.38 s.
+The full combo and movement study cover the same 798 frames at 1920 × 1080, 60 fps with the same sound cues. The movement study keeps the solid weapons and pulls back for a continuous view of the jump. [Watch the ultimate alone](../../Aerfall-Hai-Tang-R.mp4) or jump to 7.92 s in the full combo. The anchor hits at 10.65 s, followed by the core blast at 11.38 s.
+
+The [side-by-side comparison](../../Aerfall-Hai-Tang-Before-After.mp4) lines up the previous build on the left and the current build on the right. It uses the new capture's audio. Local review videos are excluded from Git.
 
 ## Timing
 
@@ -20,10 +22,25 @@ Frame numbers count from the start of each move at 60 Hz. Contact briefly holds 
 
 Space during the airborne portion of E or F bends the arc for one dodge without interrupting the attack. It spends the shared dash cooldown and gives 14 simulation frames of evasion. A ground dash remains available in the gap between the two swings. R accepts a buffered exit during its last 0.35 s. Reduce camera motion disables the portrait cut and monochrome impact. The attack effects use the existing depth texture and HDR composite. The distant sea and sky are drawn in screen space. The steel, chain links, cutlass trails, tethers and breaking sheets of water are world-space geometry. Sea mist and powder glints use camera-facing instances.
 
+## Effect timing
+
+| Move | Windup | Release | Contact | Follow-through | Recovery |
+| --- | --- | --- | --- | --- | --- |
+| J, first attack | Blade draws from frame 2 | Grip and tip sweep together | 12, then shot at 21 | Violet cut at 12, amber embers in dark powder after 21 | Link at 26, finish at 38 |
+| Q | Pistol flares by 5 | Cable fires at 8 | Grapnel at 12 | Tension pulls Liora into a slash at 33 and a parting shot at 46 | Powder disperses through 67 |
+| E | Lift at 7 | Swing at 19 | Cut at 54, shots at 83 and 95 | An open helix closes under the blade at 116 and 126 | Vertical plunge at 142, low wakes through 173 |
+| F | Backstep at 4 | Cut at 14 | Rounds at 33, 40 and 47 | Amber and violet fuses close like scissors from 54 to 72 | Cross breaks at 72, clears by 105 |
+| R | Portrait and ignition at 10–24 | Grapnel at 28, vault at 36, fluke landing at 86 | Sword severs the chain at 131, anchor lands at 164 | Two curling wakes separate. The pistol ignites the core at 204 | The metal breaks along the shot, spray settles by 256 |
+
+[squall.js](../../src/undertow/squall.js) builds strokes on the moving weapons and the target. The blade carries a dark indigo wake, a violet body and a thin white edge. The anchor carries magenta fire on the dive. The last shot throws coral flames, hot white streaks and fragments of dark steel downrange. Each wide sheet has five vertices across its width on desktop and three on touch. [foam.js](../../src/undertow/foam.js) handles cooler powder and spray. The shaders soften contact against opaque depth and thin out near Liora.
+
+[dusk.js](../../src/undertow/dusk.js) uses the existing half-float composite, bloom and final grade. It reconstructs world positions from depth to light the stone around confirmed hits. The monochrome frame uses the actual anchor's opaque mask. It holds a positive exposure for 62 ms, changes to a dark negative, then clears by 123 ms. The game clock pauses for 65 ms at contact while that exposure continues. Reduced motion and narrow viewports suppress the portrait, radial blur, etched impact and speed lines. No extra render targets or dynamic point lights are needed.
+
 ## Source
 
-The user’s Weaponref.mp4 informed the sword and pistol combination, aerial timing and anchor drop. All three props were built in Blender on the existing Liora rig. The sunset, ink impact, shaders, sound recordings and motion tracks have their own source here. No frames or audio from the reference are embedded in the game.
+Weaponref.mp4 informed the sword and pistol combination, aerial timing and anchor drop. All three props were built in Blender on the existing Liora rig. No frames or audio from the reference are embedded in the game.
 
+- [Artwork and prompts](../../work/undertow/ART.md) cover the two ImageGen assets, a daylight ocean and a four-row brush atlas. The game applies the masks to 3D surfaces in [surface.js](../../src/undertow/surface.js).
 - [forge.py](../../work/undertow/forge.py) builds the three meshes, with bevels, wire wraps, compass points and vertex colours.
 - [score.py](../../work/undertow/score.py) holds the sparse poses. [studio.py](../../work/undertow/studio.py) evaluates Bézier curves in Blender, solves the shoulders and wrist directions, plants the feet and bakes the nine actions. [routes.mjs](../../work/undertow/routes.mjs) provides the preview path from the game. The file opens on frame 110 of **Undertow | r**. Pick an **Undertow** action in the Action Editor to inspect another take.
 - [moves.js](../../src/undertow/moves.js) is the runtime score. [rig.js](../../src/undertow/rig.js) samples the baked joints and attaches the props to the same fitted glove sockets as Kasane. It shares the pauldron weights and binary reader with Thiên Xích. To rebuild the game samples, edit the source poses before running the bake. The bake regenerates the Blender file.
@@ -42,7 +59,14 @@ npm run offline
 
 The full training chain lands 24 hits for 28,405 on the practice dummy. Playing Q, E, F and R alone lands 18 hits for 25,343. The tests exercise the damage and cue schedule at 24, 30, 60, 120 and 144 Hz. The motion check samples the mesh against the flat training floor every 1/120 s, including time spent in hit holds. It excludes the intentional opening portrait from full-body framing checks. It does not certify arbitrary terrain or camera angles.
 
-The [unpaused browser recording](Live.mp4) includes the game audio from a separate run using keyboard input. At 1920 × 1080 on this Mac, Chrome averaged 60.0 animation frames per second with a 95th percentile frame interval of 16.8 ms. All 97 weapon sound events had a loaded buffer. The effect pass peaked at four draws and returned to zero. The recovery check pauses during the drop, verifies audio suspension, resets the scene and repeats the skills and weapon swap four times.
+The [unpaused browser recording](Live.mp4) includes the game audio from a separate run using keyboard input. The desktop and emulated touch runs used Chrome on the same Mac. The reported rates measure browser animation callbacks. Touch emulation exercises the reduced geometry and touch controls, without measuring a physical phone.
+
+| Training run | Average fps | p95 frame time | All draws, idle → peak | FX draws, idle → peak → end | Hits | Loaded weapon sounds |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1920 × 1080, linked combo, bloom on | 59.54 | 16.7 ms | 29 → 40 | 0 → 4 → 0 | 24 | 97 / 97 |
+| 844 × 390, touch, reduced motion, bloom off | 60.00 | 16.7 ms | 28 → 33 | 0 → 4 → 0 | 18 | 78 / 78 |
+
+Both runs used HDR and a depth texture. The maximum measured error at the two grip sockets was zero. The recovery check paused during the drop, verified audio suspension, reset the scene and repeated all four skills and the weapon swap four times. Geometry and texture counts settled at 124 and 28 after the second pass. The dedicated light and exposure tests cover misses, resets, hit holds and reduced motion.
 
 Start Vite on port 5358 for the browser checks. The scripts write captures and reports beneath work/record/undertow. The live script uses real inputs and animation frames, taps the game’s output bus and checks for missing samples. MediaRecorder may drop frames during encoding. The paired review videos use the fixed-step replay and schedule the same sound events on an OfflineAudioContext. No interpolated frames are used.
 
@@ -50,10 +74,11 @@ Start Vite on port 5358 for the browser checks. The scripts write captures and r
 npm test
 node qa/undertow/motion.mjs
 BARE=1 node qa/undertow/motion.mjs
+QUIET=1 node qa/undertow/motion.mjs
 node qa/undertow/recovery.mjs
 node qa/undertow/picker.mjs
 TAKE=linked LINK=1 HD=1 node qa/undertow/live.mjs
-TAKE=phone TOUCH=1 QUIET=1 NOBLOOM=1 NOFILM=1 node qa/undertow/live.mjs
+TAKE=phone TOUCH=1 QUIET=1 NOBLOOM=1 node qa/undertow/live.mjs
 TAKE=rift MODE=rift SOLO=1 NOFILM=1 node qa/undertow/live.mjs
 TAKE=field MODE=expeditions SOLO=1 NOFILM=1 node qa/undertow/live.mjs
 node qa/undertow/replay.mjs

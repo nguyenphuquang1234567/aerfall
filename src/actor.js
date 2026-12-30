@@ -560,6 +560,12 @@ export function makeHero(
           : a?.id === 'e'
             ? 0.21
             : recoil * 0.26
+      if (a?.corsair && !g.bare && a.id === 'r') {
+        const f = a.t * 60
+        style.rim.value += .38 * (smooth(7, 17, f) - smooth(20, 34, f)) +
+          .49 * (smooth(50, 78, f) - smooth(111, 149, f)) +
+          .67 * (smooth(155, 164, f) - smooth(167, 181, f))
+      }
       if (g.lunar && g.moon.rush) style.rim.value += .11 + .022 * g.moon.rush.cuts
       if (!g.spear && !g.corsair) style.rim.value += gust * 0.52 + returnStroke * 0.91
       const spell = g.field?.cast
