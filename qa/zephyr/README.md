@@ -1,8 +1,10 @@
 # Thiên Kính
 
-[Play](../../Aerfall-Thien-Kinh.html) · [Play without effects](../../Aerfall-Thien-Kinh-NoFX.html) · [Blender file](../../work/zephyr/Thien-Kinh.blend)
+[Play](../../Aerfall-Thien-Kinh.html) · [Play without effects](../../Aerfall-Thien-Kinh-NoFX.html) · [Blender animation](../../work/zephyr/Thien-Kinh.blend) · [Blender effects](../../work/zephyr/Thien-Kinh-VFX.blend)
 
 The local [60 fps take](../../Aerfall-Thien-Kinh.mp4) and [motion study](../../Aerfall-Thien-Kinh-NoFX.mp4) follow identical inputs. R starts at 7.37 s. The [separate ultimate](../../Aerfall-Thien-Kinh-R.mp4) begins in idle. The [live recording](../../Aerfall-Thien-Kinh-Live.mp4) follows keyboard input with the game clock running and captures the output of its audio compressor. Videos are local exports and are ignored by Git.
+
+The [side-by-side comparison](../../Aerfall-Thien-Kinh-Compare.mp4) pairs the previous take on the left with the new take on the right. Both have 822 frames, identical action start frames, hit totals and sound cue times. Watch the first draw at 0.83 s, the Skylark landing at 5.63 s, the counter at 7.02 s and the breaking wave at 11.30 s.
 
 ## Timing
 
@@ -29,7 +31,9 @@ Frames are in the action's own 60 Hz timeline. Contact pauses briefly hold the a
 The shot reference guided timing, contrast and materials. The sword, animation channels, effects and sound sources were built for Liora. No video or sound from the reference is loaded.
 
 - Run `sh work/zephyr/bake.sh` from the project root. It invokes Blender, fits the 7,800-triangle Aster mesh, keys Liora's poses and exports the GLB and 52-bone animation data. The action editor contains ten clips. Locomotion uses the game's run cycle and fitted upper body. The opening vanes and the effects use runtime shaders.
-- The world-space blade sweep samples the posed gem and tip. It constructs elliptical cross sections along their paths. The mirrored blades share the original geometry. Each feather is a curved volume. A displaced grid with two moving crests refracts the underlying scene. Bloom, screen glints, storm lighting and the short ink frame are compositing passes. Reduced motion keeps the arena camera and disables the ink flash and zoom.
+- The second Blender pass runs [wake.py](../../work/zephyr/wake.py) to generate the VFX scene and [zephyr.wake.glb](../../public/assets/zephyr.wake.glb). For an effects-only rebuild, run `/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 -P work/zephyr/wake.py`. This regenerates both files from the script. Save any manual edits separately first.
+- In Blender, play frames 1–60 to inspect the crest. Frame 19 shows the open lip. Vertex colors preview the light and dark areas. The four double-sided surfaces have 7,136 triangles in total. All four passed the Blender game mesh checks. Foil, Rift and Plume have intentional display offsets from the ground plane. The game uses mesh-local coordinates.
+- [wake.js](../../src/zephyr/wake.js) bends the 65 rows of Foil around the moving gem and tip, instances Rift along crossing cuts and fans Plume into the wings. Each Breaker instance has its own Gather and Runout timing. [spray.js](../../src/zephyr/spray.js) samples the deformed lip at release so the droplets keep moving when the wave falls. The game shaders add refraction, foam, storm lighting and the short ink flash. Reduced motion uses the arena camera, a smaller fan and no ink flash or zoom.
 - `python3 work/zephyr/sound.py` uses the Stable Audio 3 Medium MLX environment at `SA3_MLX`, its same-l decoder and eight steps. The script preserves existing takes under `work/record/zephyr/raw`. Run `python3 work/zephyr/mix.py` with NumPy, SciPy and SoundFile to cut, layer, equalize and resample the 14 takes into 18 stereo 32 kHz, 16-bit PCM samples. The game triggers 79 weapon cues in the complete take.
 - `npm run offline` rebuilds the local HTML and its adjacent asset files. Keep them together. The shortcuts select the weapon.
 
@@ -50,4 +54,4 @@ mkdir -p work/record/zephyr/regression
 CAPTURES=work/record/zephyr/regression/ npm run checkbuild
 ```
 
-The live 1440 × 810 desktop run recorded 21 hits, 27,170 damage, 60.0 mean animation frames per second and 16.8 ms at the 95th percentile. R reached five effect draw calls. After recovery the effect count returned to zero. The 844 × 390 touch check is Chrome emulation on the same machine. Q, E, F and R recorded 15 hits and 23,689 damage. The two offline runs check damage, reset and the packaged bytes. The 1920 × 1080 video exports step the renderer at 60 Hz and schedule the same sounds in an offline audio context.
+The live 1440 × 810 desktop run recorded 21 hits, 27,170 damage, 59.9 mean animation frames per second and 16.8 ms at the 95th percentile. R reached eight effect draw calls. E and F peaked at nine. After recovery the effect count returned to zero. The 844 × 390 touch check uses Chrome emulation on the same machine with reduced motion enabled and bloom disabled. Q, E, F and R recorded 15 hits and 23,689 damage. The two offline runs check damage, reset and the packaged bytes. The 1920 × 1080 video exports step the renderer at 60 Hz and schedule the same sounds in an offline audio context.

@@ -25,7 +25,7 @@ function move(end, link, power, reach, area, cool, contacts, cues) {
   }
 }
 export const zephyr = {
-  a: move(38, 26, 523, 2.65, 1.86, 0, [[13, 1]], [[5, 'foil', 0.65, 1.12, -0.26]]),
+  a: move(38, 26, 523, 2.65, 1.86, 0, [[13, 1]], [[4, 'foil', 0.82, 1.07, -0.25]]),
   b: move(
     51,
     38,
@@ -38,9 +38,8 @@ export const zephyr = {
       [26, 1.2],
     ],
     [
-      [4, 'whisk', 0.56, 1.17, 0.28],
-      [18, 'foil', 0.63, 0.94, -0.4],
-      [29, 'lace', 0.25, 1.48],
+      [4, 'whisk', 0.8, 1.15, 0.28],
+      [16, 'foil', 0.81, 0.91, -0.36],
     ],
   ),
   c: move(
@@ -56,11 +55,10 @@ export const zephyr = {
       [39, 1.48],
     ],
     [
-      [6, 'lift', 0.49, 1.32],
-      [14, 'spear', 0.54, 1.3, 0.34],
-      [21, 'spear', 0.55, 1.15, -0.28],
-      [31, 'whisk', 0.69, 0.93],
-      [39, 'crack', 0.5, 1.27],
+      [1, 'lift', 0.36, 1.27],
+      [13, 'spear', 0.49, 1.12, 0.35],
+      [20, 'spear', 0.53, 0.97, -0.35],
+      [28, 'whisk', 0.94, 0.81, 0.27],
     ],
   ),
   dash: {
@@ -80,13 +78,11 @@ export const zephyr = {
       [40, 1.61],
     ],
     [
-      [0, 'mirror', 0.55, 1.38],
-      [14, 'spear', 0.69, 0.95, -0.51],
-      [21, 'spear', 0.73, 0.83, 0.51],
-      [26, 'whisk', 0.63, 0.84],
-      [32, 'foil', 0.7, 0.89],
-      [40, 'crack', 0.55, 1.11],
-      [48, 'lace', 0.32, 1.37],
+      [0, 'mirror', 0.37, 1.17],
+      [15, 'spear', 0.64, 0.91, -0.55],
+      [22, 'spear', 0.64, 0.79, 0.55],
+      [30, 'foil', 0.95, 0.87, -0.26],
+      [45, 'lace', 0.17, 1.32],
     ],
   ),
   e: move(
@@ -106,17 +102,16 @@ export const zephyr = {
       [104, 1.81],
     ],
     [
-      [4, 'lift', 0.61, 1.05],
-      [10, 'foil', 0.58, 1.19],
-      [33, 'whisk', 0.66, 1.02, 0.39],
-      [51, 'foil', 0.66, 0.91, -0.36],
-      [59, 'mirror', 0.57, 1.04],
-      [78, 'spear', 0.48, 1.46, -0.5],
-      [84, 'spear', 0.55, 1.23, 0.47],
-      [90, 'spear', 0.6, 1.03],
-      [93, 'dive', 0.67, 1.14],
-      [104, 'break', 0.82, 1.18],
-      [111, 'lace', 0.48],
+      [1, 'lift', 0.48, 1.16],
+      [9, 'foil', 0.68, 1.13, -0.27],
+      [33, 'whisk', 0.82, 1, 0.38],
+      [49, 'foil', 0.83, 0.92, -0.35],
+      [60, 'mirror', 0.28, 0.95],
+      [77, 'spear', 0.47, 1.24, -0.46],
+      [83, 'spear', 0.5, 1.07, 0.48],
+      [89, 'spear', 0.52, 0.95],
+      [92, 'dive', 0.41, 1.11],
+      [110, 'lace', 0.19, 1.12],
     ],
   ),
   f: move(
@@ -131,14 +126,12 @@ export const zephyr = {
       [62, 1.9],
     ],
     [
-      [0, 'mirror', 0.53, 0.82],
-      [18, 'lift', 0.52, 1.13],
-      [24, 'foil', 0.65, 0.98, 0.46],
-      [33, 'lace', 0.46, 1.33],
-      [47, 'dive', 0.52, 0.85],
-      [54, 'whisk', 0.71, 0.87, -0.31],
-      [62, 'crack', 0.68, 0.91],
-      [64, 'swell', 0.52, 1.43],
+      [0, 'mirror', 0.38, 0.86],
+      [21, 'foil', 0.76, 0.82, 0.33],
+      [37, 'lace', 0.14, 1.38],
+      [48, 'dive', 0.34, 1.01],
+      [51, 'whisk', 0.78, 0.79, -0.39],
+      [66, 'swell', 0.21, 1.52],
     ],
   ),
   r: move(
@@ -154,38 +147,75 @@ export const zephyr = {
       [244, 1.98],
     ],
     [
-      [0, 'undertone', 0.74],
-      [5, 'pour', 0.46],
-      [16, 'mirror', 0.61, 0.8],
-      [39, 'toll', 0.53, 1.11],
-      [51, 'refract', 0.69],
-      [67, 'foil', 0.34, 0.82, -0.48],
-      [78, 'foil', 0.34, 0.92, 0.48],
-      [89, 'foil', 0.37, 1.04],
-      [99, 'toll', 0.54, 0.78],
-      [114, 'lift', 0.68, 0.69],
-      [134, 'dive', 0.52, 0.81],
-      [164, 'crack', 0.83, 0.93],
-      [165, 'spear', 0.51, 0.68],
-      [173, 'fall', 0.64],
-      [190, 'whisk', 0.39, 1.54],
-      [208, 'thunder', 0.89],
-      [209, 'break', 0.78, 0.8],
-      [214, 'swell', 0.62, 0.78],
-      [229, 'dive', 0.58, 0.94],
-      [244, 'crack', 0.83, 0.79],
-      [245, 'toll', 0.56, 1.22],
-      [248, 'swell', 0.64],
-      [260, 'lace', 0.59, 0.84],
+      [0, 'undertone', 0.34],
+      [11, 'pour', 0.26, 1.18],
+      [39, 'toll', 0.65, 0.89],
+      [56, 'refract', 0.32, 1.31],
+      [66, 'foil', 0.4, 1.13, -0.51],
+      [77, 'foil', 0.38, 1.04, 0.49],
+      [92, 'guard', 0.47, 0.83],
+      [105, 'refract', 0.41, 1.13],
+      [118, 'toll', 0.58, 0.82],
+      [134, 'dive', 0.38, 0.91],
+      [173, 'fall', 0.49, 1.04],
+      [211, 'swell', 0.64, 0.93],
+      [231, 'whisk', 0.8, 0.78, -0.37],
+      [249, 'swell', 0.34, 1.28],
+      [257, 'lace', 0.24, 0.94],
     ],
   ),
 }
 for (const [key, title] of entries) zephyr[key].name = title
+// Key these by the resolved contact index. Wind-ups still play on a whiff.
+// Each take starts with its cutting transient, then the body and reflections.
+export const contacts = {
+  a: [['zk_touch', 1.16, 1]],
+  b: [
+    ['zk_cleave', 0.86, 1.09],
+    ['zk_touch', 1.08, 0.89],
+  ],
+  c: [
+    ['zk_pierce', 0.67, 1.08, 0.14],
+    ['zk_pierce', 0.72, 0.94, -0.14],
+    ['zk_crack', 1, 1.07],
+  ],
+  q: [
+    ['zk_pierce', 0.79, 0.96, -0.28],
+    ['zk_pierce', 0.84, 0.83, 0.28],
+    ['zk_crack', 1.03, 0.93],
+  ],
+  e: [
+    ['zk_cleave', 0.93, 1.11],
+    ['zk_touch', 1.02, 1.07],
+    ['zk_cleave', 0.89, 0.95],
+    ['zk_pierce', 0.63, 1.18, -0.25],
+    ['zk_pierce', 0.68, 1, 0.26],
+    ['zk_pierce', 0.74, 0.86],
+    ['zk_break', 1.13, 1.03],
+  ],
+  f: [
+    ['zk_touch', 1.08, 0.84],
+    ['zk_cross', 1.17, 0.91],
+  ],
+  r: [
+    ['zk_fold', 1.1, 1.04],
+    ['zk_thunder', 1.46, 1],
+    ['zk_return', 1.34, 0.92],
+  ],
+}
 export const sounds = [
-  ...new Set(['zk_touch', 'zk_guard', ...Object.values(zephyr).flatMap((m) => m.cues.map((c) => c[1]))]),
+  ...new Set([
+    ...Object.values(contacts)
+      .flat()
+      .map((c) => c[0]),
+    ...Object.values(zephyr).flatMap((m) => m.cues.map((c) => c[1])),
+  ]),
 ]
 
-export function begin(g, a) {
+export function begin(g, a, prior) {
+  // Do not flash back to daylight for one frame on a buffered link.
+  a.entryLight =
+    prior?.glass && prior.id !== 'dash' ? 1 - s(-15, 0, 60 * (prior.t - prior.move.length)) : 0
   a.move = zephyr[a.id]
   a.range = g.distance
   a.prevX = 0

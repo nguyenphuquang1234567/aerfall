@@ -20,119 +20,110 @@ uniform vec3 heroView;
 varying vec4 type;
 varying vec3 posVS;
 uniform sampler2D plate;
-vec2 drift(vec2 p,float time){
-  vec2 curl=texture2D(atlas,p*.64).ba-.5;
-  float t0=fract(time),t1=fract(time+.5);
-  return mix(texture2D(atlas,p+.138*curl*t0).rg,texture2D(atlas,p+.138*curl*t1).rg,abs(2.*t0-1.));
-}
 void main(){
-  float shape=type.x,dye=type.y,alpha=type.z,seed=type.w;
-  float t=clock+seed, u=st.x, y=st.y, x=abs(y);
-  float k=4.*u*(1.-u);
-  float orchid=min(1.,dye), sun=max(0.,dye-1.);
-  vec3 dark=mix(vec3(.003,.015,.108),vec3(.039,.006,.121),orchid);
-  vec3 shade=mix(vec3(.008,.061,.31),vec3(.071,.026,.29),orchid);
-  vec3 azure=mix(vec3(.024,.472,.87),vec3(.32,.17,.98),orchid);
-  vec3 edge=mix(vec3(.34,1.33,1.91),vec3(.89,.74,1.89),orchid);
-  vec3 hot=vec3(2.07,2.54,3.23);
-  azure=mix(azure,vec3(.87,.45,.19),sun);
-  edge=mix(edge,vec3(1.97,1.39,.72),sun);
-  hot=mix(hot,vec3(4.63,3.48,2.41),sun);
-  float soft=.043;
-  vec3 col;
-  if(shape<.5){
-    float pulse=1.-abs(fract(.83*u-.77*t)-.5)*2.;
-    float gleam=smoothstep(.14,.87,pulse);
-    col=mix(azure*.68,edge,.13+.51*gleam)+hot*.51*smoothstep(.85,.99,pulse);
-    alpha*=.85+.15*gleam;
-    soft=.019;
-  } else {
-    vec2 uv=vec2(u*.92-t*.44,y*.26+seed);
-    vec2 n=drift(uv,t*1.07);
-    float g=texture2D(atlas,uv*vec2(2.31,3.75)+n*.12).g;
-    float chop=(n.r-.49)*.55+(g-.49)*.43;
-    float star=texture2D(atlas,uv*vec2(3.,1.21)-n*.046).r;
-    float veins=smoothstep(.57,.81,star+.21*g);
-    float grain=texture2D(atlas,vec2(uv.x*.55,uv.y*8.+.17*n.g)).g;
-    if(shape<1.5){
-      // Swept edge, airy reverse face and a drowned violet belly.
-      float y1=y+.29*chop;
-      float leading=y1-.71;
-      float steel=line(leading,.048)+.42*line(leading+.108,.012);
-      float silver=line(leading-.17,.02)*smoothstep(.38,.64,g);
-      float split=smoothstep(.44,.59,grain+.16*chop);
-      float burn=smoothstep(.15,.93,y1+.18*split);
-      float crest=exp(-6.2*abs(leading));
-      col=mix(dark,shade,clamp(.65+chop,0.,1.));
-      col=mix(col,azure,.72*burn+.14*veins);
-      col+=edge*(crest*.61+silver+.14*veins*split)+hot*.77*steel;
-      alpha*=smoothstep(-.98,.18,y1+.33*split+.23*chop)*(.54+.34*burn+.17*split);
-      alpha*=1.-smoothstep(.69,.98,u+.15*chop);
-    } else if(shape<2.5){
-      // The water body bends the opaque light behind it. White water
-      // lives inside the folded surface and gets thinner at its lips.
-      float w=y+.54*chop+.077*sin(23.*u+t*7.);
-      float foam=abs(w)-.69+.19*(grain-.5);
-      float rim=line(foam,.047)+.41*line(foam+.113,.017);
-      float spume=smoothstep(.55,.77,veins*.39+grain*.38+abs(w)*.31);
-      float spark=smoothstep(.124,.39,chop)*smoothstep(.14,.73,star);
-      vec3 glass=texture2D(plate,clamp(gl_FragCoord.xy/max(vec2(1.),resolution)+.04*(n-.5),.002,.998)).rgb;
-      col=mix(dark,shade,smoothstep(.06,.72,n.r))+.106*min(glass,vec3(.41,.67,.85));
-      col+=azure*(.019+spume*.41+veins*.13+.26*x*x);
-      col+=edge*(.25*rim+.37*spark+spume*.69);
-      col+=hot*.43*line(foam,.026)*smoothstep(.37,.74,star);
-      alpha*=smoothstep(.19,.63,.43+n.r-.61*x+.19*grain)*(.64+.35*spume);
-      alpha*=1.-smoothstep(.71,1.,abs(w)-.18*spark);
-      soft=.12;
-    } else if(shape<3.5){
-      // Branching vanes with a vein down one edge and broken barbs.
-      float p=y+.28*chop;
-      float shaft=line(p-.31,.027)+.28*line(p-.2,.013);
-      float barbs=fract(19.*u-2.9*y+1.31*n.r);
-      float crest=smoothstep(.81,.98,barbs)*smoothstep(.15,.81,x);
-      float iridescence=.5+.5*sin(12.*u+seed*4.+2.*grain-3.7*clock);
-      col=mix(dark,shade,.19+.74*iridescence);
-      col=mix(col,azure,clamp(.05+.34*iridescence+.33*chop,0.,1.));
-      col+=edge*(.05*veins+.19*crest+.53*line(p-.88,.034))+
-           hot*(.47*shaft+.23*line(p+.85,.018)*grain);
-      col*=.32+.79*smoothstep(.13,.81,u);
-      col+=mix(vec3(.21,.59,.88),vec3(1.39,.73,.29),iridescence)*line(p+.43,.014)*smoothstep(.36,.83,grain);
-      alpha*=1.-smoothstep(.71,1.11,x-.32*chop+barbs*.119);
-    } else if(shape<4.5){
-      float w=y+.12*chop;
-      float core=line(w,.041)+.44*line(w-.12,.018);
-      float rim=line(abs(w)-.61,.027);
-      float a=exp(-abs(w)*5.4);
-      col=mix(dark,azure,a)+edge*(rim*.34+.057*veins+.23*a)+hot*core;
-      alpha*=(.2+.72*a+.28*rim+.15*grain)*(1.-smoothstep(.61,.96,abs(w)));
-    } else if(shape<5.5){
-      // Soft caustic shafts projected down from the water surface.
-      float sunbeam=texture2D(atlas,vec2(y*.82+.04*clock+seed,.18*u-.09*clock)).r;
-      col=mix(vec3(.016,.091,.32),vec3(.31,.89,1.28),sunbeam);
-      alpha*=(1.-smoothstep(.03,1.,x))*(.41+1.39*sunbeam*sunbeam);
-    } else {
-      // Separate the three dispersive faces along the descending edge.
-      // A rotating bevel leads the glass into silhouette at the end.
-      float fold=y+.17*chop;
-      float warm=smoothstep(-.6,.2,fold);
-      float bright=exp(-7.*abs(fold-.037));
-      float gold=line(fold-.08,.009)+.23*line(fold-.17,.019);
-      float white=line(fold-.66,.013);
-      vec3 indigo=vec3(.032,.013,.18);
-      vec3 rose=mix(vec3(.11,.007,.13),vec3(.93,.068,.19),smoothstep(.17,.8,fold));
-      vec3 tide=mix(indigo,vec3(.052,.49,1.2),smoothstep(.29,.94,-fold));
-      col=mix(tide,rose,warm)+vec3(.49,.36,.61)*bright;
-      col+=vec3(2.,1.45,.93)*gold+vec3(1.11,1.64,2.)*(.41*white+.19*veins);
-      col*=.79+.39*grain;
-      alpha*=(1.-smoothstep(.73,.97,x))*(.95-.69*x*x);
-    }
-    alpha*=smoothstep(.001,.13,k);
-    vec2 gap=posVS.xy*(-heroView.z/max(.001,-posVS.z))-heroView.xy;
-    alpha*=1.-.85*(1.-smoothstep(.27,.79,length(gap*vec2(1.,.64))))*smoothstep(-.19,.19,posVS.z-heroView.z);
-  }
-  float dz=room();
-  col+=edge*.34*(1.-smoothstep(.002,.19,dz));
-  paint(col,alpha,soft);
+ float shape=type.x,dye=type.y,alpha=type.z,seed=type.w;
+ float t=clock+seed, u=st.x, y=st.y, x=abs(y);
+ float orchid=min(1.,dye), sun=max(0.,dye-1.);
+ vec3 blue=mix(vec3(.031,.53,1.56),vec3(.34,.16,1.37),orchid);
+ vec3 edge=mix(vec3(.18,1.45,1.96),vec3(.67,.64,1.73),orchid);
+ vec3 hot=mix(vec3(2.4,2.8,3.2),vec3(3.28,2.13,1.09),sun);
+ blue=mix(blue,vec3(1.34,.56,.21),sun);
+ edge=mix(edge,vec3(1.97,1.39,.72),sun);
+ vec3 col;
+ if(shape<.5){
+   float gleam=1.-abs(fract(.83*u-.77*t)-.5)*2.;
+   col=mix(blue*.48,edge,.21+.61*gleam)+hot*.49*smoothstep(.86,.99,gleam);
+   alpha*=.79+.21*gleam;
+ } else if(shape<1.5){
+   // A prismatic cut with a polished white edge and a transparent body.
+   // The turquoise split moves up the blade; the return edge is gold.
+   vec2 uv=vec2(.91*u-.83*clock,.15*y+seed);
+   vec2 ripples=texture2D(atlas,uv).rg;
+   float wave=texture2D(atlas,uv*vec2(.74,3.2)+ripples*.048).r;
+   float h=y-.29+.1*(wave-.5)+.28*(u-.46);
+   float lobe=exp(-12.*(u-.72)*(u-.72));
+   float flare=exp(-65.*(u-.84)*(u-.84));
+   float seam=line(h,.021+.071*lobe);
+   float mirror=line(h+.22,.016)*smoothstep(.24,.57,ripples.r);
+   float hair=line(h-.36-.25*(wave-.55),.013);
+   float hotEdge=exp(-abs(h)*6.9);
+   float copper=clamp(dye+.39*smoothstep(.78,1.,u)-.36*(1.-u),0.,1.);
+   vec3 aqua=mix(vec3(.018,.19,1.13),vec3(.006,.83,1.17),smoothstep(.04,.58,u));
+   vec3 melt=mix(aqua,vec3(1.21,.62,.29),copper);
+   float glass=texture2D(atlas,uv*vec2(.74,5.3)).g;
+   float split=exp(-19.*abs(h+.57-.16*glass));
+   col=mix(vec3(.012,.037,.41),melt,.31+.43*glass+.29*hotEdge);
+   col+=vec3(.03,.54,1.14)*lobe*(.38+.39*wave)+melt*.56*split;
+   col+=mix(vec3(.78,2.24,3.01),vec3(2.26,1.53,.86),copper)*
+          (seam+.27*hotEdge*lobe+.42*mirror+.29*hair);
+   col+=vec3(.17,.56,.97)*flare*hotEdge;
+   float torn=smoothstep(-1.,-.17,y+.62*(glass-.39)+.29*(ripples.r-.6));
+   alpha*=clamp(.069*torn+.18*lobe*torn+seam+.74*hotEdge+.54*mirror+.39*hair+.24*split,0.,1.)
+       *(1.-smoothstep(.77,.985,x));
+ } else if(shape<2.5) {
+   // Four beveled facets refract the scene in opposite directions. A
+   // smaller suspended cut stone tumbles in the depth of each mirror.
+   float k=1.-abs(2.*u-1.);
+   vec2 p=vec2(y*k,2.*u-1.);
+   vec2 q=vec2(p.x+p.y,p.x-p.y);
+   float facet=sign(q.x*q.y);
+   vec2 n=texture2D(atlas,p*.34+vec2(dye,.18*clock)).rg;
+   vec2 screen=gl_FragCoord.xy/max(vec2(1.),resolution);
+   vec2 offset=vec2(p.x,p.y*facet)*.063+(n-.5)*.027;
+   vec3 glass=texture2D(plate,clamp(screen+offset,.002,.998)).rgb;
+   float rim=max(abs(q.x),abs(q.y));
+   float corner=smoothstep(.49,.93,max(abs(p.x),abs(p.y)));
+   float linework=line(rim-.94,.008)+.49*line(rim-.877,.004);
+   float gleam=exp(-21.*abs(rim-.91));
+   float refraction=exp(-34.*abs(q.x+.51*sin(5.*t)+n.r*.21));
+   float a=clock*2.4+dye;
+   vec2 g=mat2(cos(a),-sin(a),sin(a),cos(a))*p;
+   vec2 cut=abs(g*vec2(.87,1.24));
+   float trace=line(cut.x+cut.y-.5,.006)+.77*line(max(cut.x,cut.y)-.302,.004);
+   float wall=exp(-13.*abs(abs(p.x)-.84+.2*abs(p.y)));
+   float blade=exp(-23.*abs(abs(p.y)-.81+.32*abs(p.x)));
+   vec2 z=abs(p);
+   float bead=sqrt(z.x+.0001)+sqrt(z.y+.0001);
+   float radius=.27+.58*seed;
+   float star=1.-smoothstep(radius*.51,radius,bead);
+   float ring=exp(-48.*abs(bead-radius*.89));
+   float beam=exp(-abs(p.y)*31.-abs(p.x)*2.7)+.54*exp(-abs(p.x)*43.-abs(p.y)*3.9);
+   float depth=abs(abs(q.x)-.66)+abs(abs(q.y)-.66);
+   float split=line(abs(q.x)-.65,.007)*smoothstep(.34,.67,max(z.x,z.y));
+   float prism=exp(-23.*abs(rim-.76+.047*sin(3.*a)+.057*n.r));
+   vec3 iris=mix(vec3(.004,.013,.117),vec3(.032,.021,.32),smoothstep(.1,.76,rim));
+   col=iris+glass*vec3(.18,.29,.54)*(.68+.39*facet);
+   col+=blue*(.17*n.r+.091*facet+.14*gleam+.33*refraction+.29*prism);
+   col+=edge*(.34*linework+.61*trace+.077*gleam+.41*split+exp(-11.*depth));
+   col+=hot*(.31*linework+corner*(.24*gleam+.36*wall+.29*blade));
+   col+=vec3(.027,1.11,1.81)*(seed*(.71*prism+.43*rim+beam)+.36*ring);
+   col+=vec3(2.79,3.21,3.96)*(star+.89*beam*seed);
+   alpha*=.936+.084*gleam+.05*n.r+.19*refraction;
+ } else if(shape<3.5) {
+   // Optical path between the two mirrors. A wide, faint region of
+   // displaced background with a sharp front travelling across it.
+   vec2 screen=gl_FragCoord.xy/max(vec2(1.),resolution);
+   vec2 n=texture2D(atlas,vec2(u*.72-clock*.8,y*.44+seed)).rg;
+   vec3 glass=texture2D(plate,clamp(screen+vec2(.041*(n.r-.5),.084*y),.002,.998)).rgb;
+   float front=exp(-77.*abs(u-seed));
+   float shaft=exp(-12.*x);
+   float lip=line(x-.94,.007);
+   col=glass*vec3(.33,.39,.86)+vec3(.014,.072,.41);
+   col+=blue*(.49*shaft+.41*lip)+edge*(.78*lip+.7*front);
+   col+=hot*(line(y,.013)+.79*front*shaft);
+   alpha*=.37+.51*lip+.5*front+.64*shaft;
+ } else {
+   float shaft=texture2D(atlas,vec2(.13*u-.08*clock,y*.42+.05*clock+seed)).g;
+   float fog=texture2D(atlas,vec2(.47*u,.19*y+seed-.19*clock)).r;
+   col=mix(vec3(.003,.047,.18),vec3(.23,.79,1.36),shaft);
+   alpha*=exp(-3.2*x*x)*(1.-smoothstep(.48,1.,x))*(.18+1.28*shaft*shaft)*(.31+fog);
+ }
+ if(shape>.5) {
+   alpha*=smoothstep(.001,.11,4.*u*(1.-u));
+   vec2 gap=posVS.xy*(-heroView.z/max(.001,-posVS.z))-heroView.xy;
+   alpha*=1.-.85*(1.-smoothstep(.27,.79,length(gap*vec2(1.,.64))))*smoothstep(-.19,.19,posVS.z-heroView.z);
+ }
+ paint(col,alpha,shape<.5?.019:.061);
 }`
 
 // A batch of closed elliptic tubes. Each station has a spine and a

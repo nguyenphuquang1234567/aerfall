@@ -1,6 +1,8 @@
 """Run with the local Stable Audio 3 optimized/mlx environment. No sound from the reference."""
 
-import os, sys, subprocess
+import os
+import subprocess
+import sys
 from pathlib import Path
 
 mlx = Path(
@@ -8,78 +10,145 @@ mlx = Path(
         "SA3_MLX", "~/Documents/Codex/2026-12-02/st/work/stable-audio-3/optimized/mlx"
     )
 ).expanduser()
-raw = Path("work/record/zephyr/raw").resolve()
+raw = Path("work/record/zephyr/sessions").resolve()
 raw.mkdir(parents=True, exist_ok=True)
+# Render isolated physical sources. These are auditions. The edit list in
+# mix.py decides which seed and which instant of a recording make the cut.
 takes = {
-    "foil": (
+    "cutlass": (
         3,
-        45173,
-        "A fast precise fencing sword cuts through the air with a crystalline metallic singing shing and a whispering swish, single dry game sound effect, brilliant treble, silence after",
+        762501,
+        "A fast heavy broadsword slash cuts through leather armor with a short metallic zing and a hard ripping crunch. Powerful single cinematic sword hit, dry, clean close perspective.",
     ),
-    "lace": (
+    "edge": (
+        3,
+        156470,
+        "Sword fight foley, a heavy blade being unsheathed in one lightning-fast pull. Crisp steel scrape into a resonating blade ring, close, detailed, isolated.",
+    ),
+    "rip": (
+        3,
+        98783,
+        "Fierce katana blade slicing through a bundle of wet bamboo, sudden sharp ripping slash with a hard woody crack and heavy thump, isolated close action movie foley.",
+    ),
+    "hack": (
+        3,
+        851309,
+        "One extremely powerful axe chop into a tree trunk, thick resonant wood chunk impact, rich deep punch and crunch, high fidelity close microphone, dry.",
+    ),
+    "gut": (
+        3,
+        46803,
+        "Massive martial arts body blow. Single close movie fight punch, huge weighty bass thump, bone snap, dry meaty impact with a short tail.",
+    ),
+    "clout": (
+        3,
+        119483,
+        "Heavy boxing gloves thudding hard into a massive sand filled punching bag, deep tight impact and sharp leather slap in a large empty room, isolated foley.",
+    ),
+    "flick": (
+        3,
+        924843,
+        "Three very fast sharp whip-like swishes of a thin metal rod through the air, clean close foley sound effects.",
+    ),
+    "gust": (
+        3,
+        54192,
+        "One very fast powerful low whoosh past the microphone, a thick wooden staff swung at tremendous speed. Air displacement with a strong low-mid frequency whump. Isolated dry studio foley.",
+    ),
+    "swing": (
+        3,
+        128306,
+        "Cinematic battle axe swing by, fast aggressive tearing rush of air sweeping left to right, short tight bassy whoosh with a sudden stop, detailed sound design.",
+    ),
+    "snap": (
+        3,
+        31289,
+        "The crack of a heavy bullwhip in a large stone courtyard, single vicious crack with a whipping air swish and a short slapback echo.",
+    ),
+    "anvil": (
         4,
-        38923,
-        "A shower of tiny delicate glass splinters tinkling like a crystal wind chime in a cave, a single soft magical flourish, detailed stereo high fidelity sound effect",
+        109283,
+        "Big forged steel hammer strikes a large steel anvil once, weighty clang and full-bodied shimmering ring decays, close clear recording.",
+    ),
+    "duel": (
+        3,
+        77781,
+        "A greatsword is parried hard with a heavy steel blade. Sudden forceful metal clash, sharp metallic attack and rich deep ringing overtones trailing away into silence. Movie foley.",
+    ),
+    "shear": (
+        3,
+        145834,
+        "Two heavy steel blades scrape against each other and slide apart, a bright short metallic rasp and lingering singing steel, close foley.",
+    ),
+    "shards": (
+        4,
+        736672,
+        "A single large heavy pane of glass shatters violently into thousands of cascading glass shards, short sharp crunch then detailed sparkling debris raining on stone floor, high fidelity stereo.",
+    ),
+    "split": (
+        4,
+        827114,
+        "Massive ice sheet breaking apart with a huge sudden deep cracking bang and brittle crunching ice crystals scattering across frozen lake. Cinematic stereo sound effect.",
+    ),
+    "crush": (
+        3,
+        863146,
+        "A heavy boot crushes thick ice on concrete in one short powerful stomp, crunching and splintering, sharp detailed dry foley.",
+    ),
+    "slam": (
+        4,
+        438601,
+        "A vault door slams shut hard. Massive metal impact sound effect with a deep sub bass punch, rattling steel and a long natural cavernous reverb.",
+    ),
+    "blast": (
+        4,
+        310921,
+        "Enormous single cinematic explosive impact, violently ripping attack, extremely powerful deep bass blast, sharp crack, rolling low frequency thunder decay, huge open space, clean stereo recording.",
+    ),
+    "abyss": (
+        5,
+        605277,
+        "Huge deep underwater pressure implosion, hollow atmospheric boom with slow descending sub bass rumble resonating in the abyss. Wide immersive cinematic sound design.",
+    ),
+    "breaker": (
+        5,
+        971230,
+        "Ocean wave smashing into a rocky cliff, thunderous deep crashing wave with a wide spray of water and long fizzing wash receding, powerful close clean stereo field recording.",
+    ),
+    "sheet": (
+        3,
+        120372,
+        "A heavy bucket of water thrown hard across a stone floor, sudden slap of liquid and scattering spray in stereo, very close dry splash foley.",
     ),
     "rush": (
-        3,
-        78129,
-        "Very fast swoosh, a heavy weapon swinging past the ear with a sharp whump and an airy whistling streak, tight foley",
-    ),
-    "pour": (
         4,
-        91112,
-        "Underwater plunge, fast rushing water with trailing bright air bubbles floating to the surface, stereo close sound effect",
+        775093,
+        "Massive cinematic reverse suction whoosh, rising rumbling air pressure swelling rapidly from silence to a violent abrupt cutoff. Deep and dark, wide stereo sound design.",
     ),
-    "grip": (
-        3,
-        61345,
-        "A steel blade is caught against another blade, single sharp metallic parry clang with a long clear resonant ring, close mic foley",
-    ),
-    "cleave": (
-        3,
-        34779,
-        "Heavy silk cloth being ripped suddenly with a sharp whip crack and a fast air swoosh, violent tight close impact sound effect",
-    ),
-    "star": (
-        5,
-        43902,
-        "Massive ethereal magic spell charges up with a rising sparkling glass harmonic shimmer, then blooms into a sustained bright airy resonance, wide stereo cinematic sound effect",
-    ),
-    "pressure": (
-        5,
-        27081,
-        "A huge distant ship hull groans under enormous pressure very deep underwater, slow bass rumbling and haunting metallic wail, dark cinematic isolated sound effect",
-    ),
-    "fissure": (
+    "drop": (
         4,
-        53822,
-        "A glacier cracking apart, huge sudden brittle ice break, deep snapping crunch and shards scattering across ice, cinematic action impact sound effect",
+        82519,
+        "Huge fireball ripping through the sky past the listener, aggressive fast descending Doppler air blast, dark thundering flyby, cinematic sound effect.",
     ),
-    "storm": (
+    "vault": (
         5,
-        42803,
-        "A colossal lightning bolt strikes the ground nearby, one enormous bass heavy crack with a long rumbling thunder tail and deep boom, wide stereo cinema sound effect",
+        40911,
+        "A single resonant strike on a huge ancient bronze temple bell, deep blooming overtone resonance fading into a cavernous stone hall, immersive stereo field recording.",
     ),
-    "hit": (
-        3,
-        56391,
-        "A single hard punch impact sound effect, thick meaty thud and crunchy snapping attack, dry close foley",
-    ),
-    "jet": (
-        4,
-        62397,
-        "An extremely fast descending projectile screaming past at high speed, a rising whistling whoosh swooping down with doppler, powerful and airy cinematic sound effect",
-    ),
-    "dawn": (
+    "ice": (
         5,
-        39377,
-        "Enormous powerful ocean surf wave breaks over rocks with roaring water impact and a long fizzy sparkling spray tail, close wide stereo field recording",
+        187023,
+        "Deep eerie resonant creaking and pinging of a vast frozen lake captured by a hydrophone under the ice. Ethereal shimmering reverberation, stereo field recording.",
     ),
-    "chord": (
+    "halo": (
+        5,
+        574813,
+        "An enchanted crystal radiates energy with a deep shimmering ethereal hum rising and blooming into a powerful airy rush, luminous, very wide stereo magical sound effect.",
+    ),
+    "flurry": (
         4,
-        17403,
-        "One huge resonating ancient bronze bell struck hard with a mallet shimmering into the distance in an empty cathedral, deep clear solitary toll, isolated sound effect",
+        800134,
+        "Fine shards of metal raining onto marble in a cathedral, short cascade of bright tiny tinkling metal sounds with a smooth wide reverberant tail fading away.",
     ),
 }
 for take, (sec, seed, prompt) in takes.items():
@@ -106,8 +175,6 @@ for take, (sec, seed, prompt) in takes.items():
             str(seed),
             "--prompt",
             prompt,
-            "--negative-prompt",
-            "music, melody, drums, voices, speech, crowd, wind noise, low quality, distortion, clipping",
             "--out",
             out,
         ],

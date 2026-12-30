@@ -12,20 +12,25 @@ export function expose(g, camera, rig, stage, lens, focus, reduced, age, incomin
     r = a.id === 'r',
     end = a.move.length * 60
   const frame = r && !reduced && f >= 12 && f < 201
-  const dark = s(0, r ? 12 : 7, f) * (1 - s(end - (r ? 51 : 15), end, f))
+  const rise = s(0, r ? 12 : 8, f)
+  const dark = (rise + (1 - rise) * (a.entryLight || 0)) * (1 - s(end - (r ? 51 : 15), end, f))
   let stress = 0,
     light = 0
   for (let i = 0; i < a.move.hit.length; i++) {
     const d = f - a.move.hit[i] * 60
     const pulse = s(-5, -1, d) * (1 - s(1, 13, d))
     stress = Math.max(stress, pulse)
-    if (a.confirmed & (1 << i)) light = Math.max(light, (1 - s(0, 8, d)) * (d >= 0 ? 1 : 0))
+    if (a.confirmed & (1 << i) && d >= 0) {
+      const heavy = r || ((a.id === 'e' || a.id === 'f') && i === a.move.hit.length - 1)
+      const peak = heavy ? 1.82 : 1.12
+      light = Math.max(light, peak * (1 - s(0.6, heavy ? 12 : 7, d)))
+    }
   }
   const ink =
     r && !incoming && !reduced && f >= 208 && f < 218 && a.confirmed & 2
       ? (age < 0.051 ? 1 : -1) * (1 - s(0.066, 0.111, age))
       : 0
-  stage.set(r ? f : 0, dark * (r ? 1 : a.id === 'dash' ? 0.13 : 0.39 + 0.36 * stress), ink, frame ? 1 : 0)
+  stage.set(r ? f : 0, dark * (r ? 1 : a.id === 'dash' ? 0.13 : 0.78 + 0.18 * stress), ink, frame ? 1 : 0)
   if (frame) {
     const into = s(130, 155, f)
     focus.copy(rig.gem).lerp(rig.tip, into)
@@ -36,14 +41,23 @@ export function expose(g, camera, rig, stage, lens, focus, reduced, age, incomin
       1.15 * (s(125, 144, f) - s(150, 159, f)) +
       1.32 * (s(160, 164, f) - s(164, 176, f)) +
       0.84 * (s(169, 177, f) - s(183, 198, f))
-    stress = 0.79 * (s(151, 160, f) - s(165, 180, f)) + 0.56 * s(187, 200, f)
+    stress = 0.79 * (s(151, 160, f) - s(165, 180, f)) + (a.confirmed & 1 ? 0.56 * s(187, 200, f) : 0)
   } else {
     focus.set(0, r ? 1.14 : 1.05, 0)
     if (r) {
       light += 0.26 * (s(197, 207, f) - s(211, 229, f))
-      stress = Math.max(stress, 0.88 * (s(196, 201, f) - s(206, 208, f)))
+      const crest = a.confirmed & 2 ? s(208, 212, f) * (1 - s(228, 248, f)) : 0
+      const returnWave = a.confirmed & 4 ? s(244, 247, f) * (1 - s(251, 268, f)) : 0
+      light += 1.04 * crest + 0.54 * returnWave
+      stress = Math.max(
+        stress,
+        a.confirmed & 1 ? 0.88 * (s(196, 201, f) - s(206, 208, f)) : 0,
+        0.73 * crest,
+        0.42 * returnWave,
+      )
     }
   }
+  if (r && f >= 191 && f < 208 && (!(a.confirmed & 1) || incoming)) stress = 0
   focus.project(camera)
   if (focus.z > -1 && focus.z < 1)
     lens.set(
@@ -60,71 +74,90 @@ uniform vec3 zkEye, zkOrigin;
 float mist(vec2 u){
   return texture2D(apAtlas,u).r;
 }
-// Multiple wind-sheared strata around a torn opening. Trace the view
-// through the layers in world space, with an offset density sample for
-// backlighting the silver edges of the banks.
+// Seen from below, the ridges of a breaking sea hang like storm clouds.
+// Each bank is sampled along the eye ray, then again towards the light.
+// A lit lip, dark interior and fine spray are separate density intervals.
 vec3 stratus(vec3 rd,float f){
   float t=f/60.;
-
-  float zenith=smoothstep(-.43,.89,rd.y);
-  vec2 uv=rd.xz/(.64+abs(rd.y))+.02*zkEye.xz;
-  float beam=mist(vec2(uv.x*.58,uv.y*.52+t*.017));
-  vec3 dark=vec3(.002,.004,.029);
-  vec3 sky=mix(vec3(.008,.009,.045),vec3(.025,.27,.76),zenith);
-  float day=smoothstep(31.,80.,f)*(1.-smoothstep(145.,160.,f));
-  // In profile the backlight moves behind the sword hand as the sea folds.
-  float plunge=step(164.,f);
-  float breach=plunge*smoothstep(164.,173.,f)*(1.-smoothstep(183.,198.,f));
-  day+=breach*.85;
-  float opening=.175+.138*day+.147*breach;
-  // Centre the eye of the storm behind the caster in the reverse shot.
+  float crest=smoothstep(29.,64.,f)*(1.-smoothstep(141.,158.,f));
+  float profile=step(164.,f);
+  float breach=smoothstep(163.,172.,f)*(1.-smoothstep(181.,198.,f));
+  float day=crest+breach;
   vec3 av=normalize(zkOrigin+vec3(1e-5));
-  vec3 light=normalize(vec3(-av.x,.57+.19*day,-av.z)+vec3(1e-5));
   vec3 span=vec3(av.z,0.,-av.x);
-  light=mix(light,normalize(-span+.23*av+vec3(0.,.19,0.)),plunge);
+  float angle=f<43.?-.5:f<70.?.53:f<116.?-.51:f<164.?-.054:1.87;
+  vec3 up=vec3(0.,1.,0.);
+  vec3 axis=-cos(angle)*av-sin(angle)*span;
+  vec3 lateral=cross(axis,up);
+  float height=f<43.?.44:f<70.?.74:f<116.?.68:f<164.?.71:.56;
+  vec3 light=normalize(axis+up*height+lateral*(.12+.061*profile)+1e-5);
+  vec3 vertical=cross(lateral,light);
+  vec2 pos=vec2(dot(rd,lateral),dot(rd,vertical));
   float d=length(rd-light);
-  float lit=exp(-d*2.53);
-  sky+=vec3(.14,.57,1.36)*lit*(.15+1.07*day);
-  vec2 vorticity=vec2(dot(rd,vec3(av.z,0.,-av.x)),rd.y-light.y);
-  vec2 wind=mix(vorticity,vec2(-dot(rd,av),rd.y),smoothstep(.81,1.13,d))*.82+.017*zkEye.xz;
-  wind=mix(wind,vec2(dot(rd,av),rd.y-.18)*.96+vec2(.07,-.139)*(f-164.)/33.,plunge);
-  vec2 shear=texture2D(apAtlas,wind*.52+.008*t).ba-.5;
-  float cloud=0.;
-  vec3 bank=dark;
-  for(int i=0;i<5;i++){
-    float h=float(i)*.19;
-    vec2 p=wind*(.45+.21*h)+.063*shear+vec2(.012*t,-.054*h)+.026*h*wind.yx*vec2(-1.,1.);
-    float l=mist(p);
-    vec2 fold=p+vec2(.061,-.13)*l;
-    float detail=mist(3.1*fold);
-    float mass=l+.28*detail+.105*mist(fold*9.1)-.65;
-    float edge=d-opening+.38*mass-.041*h;
-    float k=smoothstep(-.014,.135,edge)*smoothstep(-.14,.157,mass+.028*h+.051);
-    float shade=clamp(.42+(mist(p-.021*wind)-l)*5.+.85*detail-1.7*mass,0.,1.);
-    float crest=exp(-9.*max(0.,edge))+.64*max(0.,l-mist(p+.016))*3.;
-    vec3 c=mix(dark,vec3(.033,.082,.279),shade);
-    c+=vec3(.14,.41,.91)*crest*(.19+.85*shade)*(.11+1.47*lit);
-    c+=vec3(.42,.67,1.33)*exp(-57.*abs(edge-.041))*(.16+.96*day);
-    c+=vec3(.053,.41,.81)*breach*exp(-16.*abs(edge-.083))*smoothstep(.31,.86,detail);
-    bank=mix(bank,c,k);
-    cloud+=k*(1.-cloud);
+  float lightFall=exp(-4.2*d);
+  float noon=exp(-14.*d);
+  vec3 sky=vec3(.003,.012,.074)+vec3(.067,.31,.88)*(.29+.8*lightFall);
+  sky+=vec3(.034,.43,.9)*lightFall*(.46+1.37*day);
+  sky+=vec3(.53,1.35,1.72)*noon*day;
+  float depth=1.-smoothstep(40.,72.,f);
+  vec2 advect=vec2(dot(zkEye,lateral),zkEye.y)*.012;
+  float track=.08*t;
+  float swirl=.93*exp(-1.6*d)+.17*track;
+  vec2 wind=mat2(cos(swirl),-sin(swirl),sin(swirl),cos(swirl))*pos;
+  vec2 bias=texture2D(apAtlas,wind*.41+vec2(track,-track)).rg-.5;
+  float shoal=mist(pos*.41+advect*.43+vec2(.13,-.018*t));
+  float under=mist(pos*.81+advect*.57+shoal*.14);
+  // Broad shelves shade the lower hemisphere. The open channel is
+  // torn across the current, narrower underneath than at its mouth.
+  float bay=length(vec2(pos.x*.75,pos.y*1.47))+.25*(shoal-.5)+.17*(under-.5);
+  float cover=smoothstep(.091,.32,bay);
+  for(int i=0;i<6;i++){
+    float h=float(i)*.2;
+    vec2 q=wind*(.38+.31*h)+advect*h+vec2(.011*t+h*.046,.17*h-.013*t);
+    q+=bias*.022+.044*wind.yx*vec2(-h,h);
+    float large=mist(q);
+    vec2 swell=q+vec2(.053,-.036)*(large-.45);
+    float middle=mist(swell*2.89);
+    float spray=mist(7.38*swell+vec2(.1*middle,.24*h));
+    float fold=mist(15.1*swell+.08*spray);
+    float vapour=.61*large+.24*middle+.109*spray+.041*fold;
+    float hole=.034+.056*day+h*.097;
+    float cloud=vapour-.52+.24*min(.6,d)-.19*max(0.,hole-d);
+    float radial=bay-hole+(.48-vapour)*.88;
+    float edge=min(radial,cloud*1.42);
+    float density=smoothstep(-.004,.036,edge);
+    vec2 dir=wind/max(.01,length(wind));
+    float nearSun=mist(swell*2.89-dir*.041);
+    float facing=smoothstep(-.08,.18,middle-nearSun+.08*spray);
+    float rim=exp(-max(0.,edge)*18.4)*(.17+facing*.83);
+    float crestFoam=exp(-max(0.,edge)*63.)*smoothstep(.22,.66,spray+.2*fold);
+    vec3 shadow=mix(vec3(.0007,.0019,.015),vec3(.008,.021,.073),facing);
+    vec3 bank=shadow+vec3(.012,.051,.21)*facing*(.27+.52*spray);
+    bank+=vec3(.067,.29,.81)*rim*(.16+2.21*lightFall);
+    bank+=vec3(.69,.92,1.46)*crestFoam*(.064+2.94*lightFall);
+    bank*=.34+.64*day+.34*facing;
+    sky=mix(sky,bank,density);
   }
-  sky=mix(sky,bank,cloud*.98);
-  float shaft=mist(vec2(uv.x*1.4+.013*t,uv.y*.5));
-  float threads=mist(vec2(uv.x*5.13+.008*t,uv.y*2.1));
-  float air=smoothstep(.37,.81,shaft+.13*threads);
-  float deep=1.-smoothstep(40.,85.,f);
-  sky+=vec3(.015,.14,.37)*air*(.23+zenith)*(.12+.65*deep+lit);
-  sky+=vec3(.024,.16,.46)*lit*(.28+.58*beam);
-  sky+=vec3(.17,.61,1.12)*exp(-d*8.)*day;
-  // Wind-scoured cloud wisps pass between the lit opening and the blade.
-  vec2 gust=wind*vec2(1.6,3.3)+shear*.24+vec2(.17*t,-.043*t);
-  float wisps=mist(gust)+.31*mist(gust*2.39+shear*.63);
-  sky=mix(sky,sky*vec3(.26,.52,.76),smoothstep(.49,.94,wisps)*lit*.77*day);
-  sky+=vec3(.043,.21,.36)*exp(-39.*abs(wisps-.64))*lit*breach;
-  sky*=mix(vec3(.31,.41,.67),vec3(.75,.82,1.),day);
-  float shutter=smoothstep(144.,159.,f)*(1.-smoothstep(163.,172.,f))+smoothstep(183.,200.,f);
-  return mix(sky,sky*vec3(.049,.071,.17),shutter);
+  // Reflected sunlight travels through the opening along the flow.
+  vec2 hit=wind+advect+bias*.079;
+  float fleck=mist(hit*1.13+.037*t);
+  float mistbank=mist(hit*2.13+fleck*.24);
+  float glimmer=exp(-116.*abs(fleck+.21*mistbank-.64));
+  float shaft=mist(vec2(pos.x*1.44-.031*t,pos.y*.137+.19*fleck));
+  float shaftB=mist(vec2(pos.x*4.68+.12*fleck,pos.y*.27));
+  float beam=smoothstep(.38,.73,.57*shaft+.43*shaftB);
+  vec3 scatter=vec3(.011,.136,.44)*beam*(.21+.35*depth+1.23*lightFall);
+  sky*=vec3(.47,.56,.81)*(.71+.25*under);
+  sky+=vec3(.002,.31,.73)*lightFall*(.14+.54*day);
+  sky+=vec3(.27,.61,1.04)*day*exp(-27.*abs(bay-.163))*(.11+.67*fleck)*lightFall;
+  sky+=vec3(.025,.33,.7)*day*(1.-cover)*(.43+mistbank*.67);
+  sky+=vec3(.47,1.07,1.76)*noon*day*(.13+1.62*mistbank);
+  sky+=vec3(.054,.48,1.03)*(.24*fleck+.41*glimmer)*lightFall*(.4+day);
+  sky+=scatter*.58;
+  float calm=1.-smoothstep(41.,69.,f);
+  sky=mix(sky,vec3(.002,.012,.061)+scatter*.53+vec3(.004,.061,.21)*mistbank*beam,calm*.96);
+  float shutter=smoothstep(139.,159.,f)*(1.-smoothstep(162.,171.,f))+smoothstep(183.,199.,f);
+  return sky*(1.-.92*shutter)*mix(vec3(.91,.91,1.),vec3(.67,.75,1.),profile);
 }
 vec3 underGlass(vec3 c,float z,float ink){
   if(zkStage.y<.001)return c;
@@ -135,18 +168,27 @@ vec3 underGlass(vec3 c,float z,float ink){
   if(zkStage.w>.5){
     if(z>145.)return stratus(rd,f);
     // Keep the actor in the ink pass. A blue rim leads the red scarf.
-    float gain=.9+.16*smoothstep(64.,79.,f)-.61*smoothstep(142.,158.,f)+.47*smoothstep(163.,174.,f);
+    float gain=.71+.07*smoothstep(64.,79.,f)-.55*smoothstep(142.,158.,f)+.39*smoothstep(163.,174.,f);
     c=c*vec3(.69,.81,1.13)*gain+.105*grey*vec3(.32,.58,1.);
-    c+=ink*vec3(.02,.12,.22);
+    float crown=smoothstep(29.,48.,f)-smoothstep(131.,155.,f);
+    float reef=smoothstep(163.,173.,f)-smoothstep(187.,196.,f);
+    c+=ink*vec3(.058,.21,.41)*(.34+.79*crown)+ink*vec3(.71,.032,.092)*reef;
+    c+=vec3(.116,.26,.54)*smoothstep(.55,.92,grey)*crown*.64;
     return c;
   }
   float shade=zkStage.y;
   float farAway=smoothstep(4.,17.,z);
-  float stone=1.-smoothstep(.025,.55,abs(wp.y));
+  float stone=(1.-smoothstep(.025,.55,abs(wp.y)))*(1.-smoothstep(11.,19.,z));
   float actor=smoothstep(.12,.58,wp.y)*(1.-smoothstep(5.7,14.,z));
-  vec3 cool=mix(c,vec3(grey),.28)*mix(vec3(.2,.32,.58),vec3(.051,.108,.26),farAway);
-  cool+=vec3(.008,.009,.047)+vec3(.003,.023,.041)*farAway;
-  cool+=actor*c*vec3(.29,.29,.38);
+  vec3 cool=mix(c,vec3(grey),.18)*mix(vec3(.16,.25,.54),vec3(.025,.051,.142),farAway);
+  float ordinary=1.-step(.1,f);
+  cool+=ordinary*stone*c*vec3(.57,.73,.82);
+  // The distant trees and buildings fall into blue shade while reflected
+  // light runs across the terrace. Preserve the contrast in both actors.
+  cool*=1.-ordinary*.62*smoothstep(7.,15.,z);
+
+  cool+=vec3(.002,.004,.026)+vec3(.001,.005,.022)*farAway;
+  cool+=actor*c*vec3(.41,.36,.38);
   float impact=(smoothstep(202.,209.,f)-smoothstep(210.,237.,f))+
                .85*(smoothstep(235.,244.,f)-smoothstep(245.,283.,f));
   vec2 p=wp.xz;
@@ -155,6 +197,8 @@ vec3 underGlass(vec3 c,float z,float ink){
   float scatter=exp(-.37*length(p));
   float pools=stone*scatter*(.09+.69*rays)*(1.15+2.9*impact);
   cool+=vec3(.029,.27,.59)*pools;
+  float glass=1.-smoothstep(.008,.085,abs(rays-.54));
+  cool+=vec3(.031,.39,.63)*glass*stone*scatter*(.52+impact);
   return mix(c,cool,shade);
 }
 `
@@ -166,24 +210,71 @@ export const glassPrint = /*glsl*/ `
    float dist=length(pRay);
    float gloss=zkLens.z;
    float fall=exp(-dist*6.2);
-   float halo=exp(-dist*19.);
-   float beam=exp(-abs(pRay.y)*690.-abs(pRay.x)*3.1);
+   float halo=exp(-dist*23.);
+   float beam=exp(-abs(pRay.y)*745.-abs(pRay.x)*6.7);
    float spark=exp(-abs(pRay.x+.24*pRay.y)*242.-abs(pRay.y)*20.);
-   col+=.67*gloss*(vec3(.032,.161,.44)*fall+vec3(.31,.66,1.06)*halo+
-               vec3(.94,.84,.81)*(beam+.57*spark));
+   float point=exp(-dist*41.);
+   float heavy=smoothstep(1.08,1.74,gloss);
+   float column=exp(-abs(pRay.x)*618.-abs(pRay.y)*6.1);
+   vec3 haloColor=mix(vec3(.054,.27,.89),vec3(.0,.64,1.),heavy);
+   col+=gloss*(haloColor*(.13*fall+halo*.84)+
+           vec3(.84,1.12,1.24)*point*(.87+.88*heavy)+
+           vec3(1.31,.96,.76)*(beam+.48*spark+column*(.19+heavy*.82)));
+   if(gloss>.01 && (f<.1 || f>211.)){
+     vec2 q=abs(pRay+vec2(pRay.y,-pRay.x)*.085);
+     float kite=sqrt(q.x+.00001)+sqrt(q.y+.00001);
+     float core=1.-smoothstep(.151,.201,kite/max(.26,min(1.37,gloss)));
+     float ray=exp(-205.*min(q.x,q.y)-11.*max(q.x,q.y));
+     float caustic=exp(-38.*abs(q.x-q.y)-14.*dist);
+     col+=vec3(.39,.89,1.42)*(.21*caustic+.26*ray)*gloss;
+     col+=vec3(1.77,1.5,1.17)*core;
+     col+=vec3(.0,.22,.59)*exp(-10.*dist)*gloss;
+   }
    col*=1.-.26*zkStage.y*smoothstep(.27,.81,length((v-.5)*vec2(1.23,1.)));
-   float dip=smoothstep(198.,204.,f)*(1.-smoothstep(206.,208.,f));
+   float dip=smoothstep(195.,201.,f)*(1.-smoothstep(206.,208.,f));
    col*=1.-dip*.81*zkLens.w;
+   if(f>=201. && f<208. && zkLens.w>.001){
+     float light=dot(col,vec3(.26,.64,.1));
+     float bend=pRay.x+.56*pRay.y;
+     float inkBlade=1.-smoothstep(.002,.005+.019*dist,abs(bend));
+     col=mix(col,vec3(.001,.003,.009)+vec3(.83,.94,1.)*max(inkBlade,smoothstep(.11,.63,light)),.98);
+   }
+   // Light carried through the spray along the two opposing cuts.
+   if(f>=208. && zkLens.w>.01 && gloss>.01){
+     float back=step(244.,f);
+     vec2 axis=vec2(pRay.x,pRay.y-mix(.59,.19,back)*pRay.x);
+     vec2 uv=axis*vec2(1.,3.)-vec2(.023,.017)*f;
+     vec2 wind=texture2D(utNoiseMap,uv).ba-.5;
+     float mist=texture2D(utNoiseMap,uv*1.41+.14*wind).r;
+     float scatter=exp(-3.9*abs(axis.x)-8.3*abs(axis.y+.066*wind.x));
+     float wash=zkLens.w*min(gloss*2.,1.)*scatter*(.29+mist*1.49);
+     col+=vec3(.009,.72,1.27)*wash;
+     // In the trough a warm reflection splits into two cooler bands.
+     float arc=axis.y+.085-.54*axis.x*axis.x+.023*wind.y;
+     float fringe=exp(-14.*abs(arc))*scatter;
+     col+=vec3(.057,.43,.97)*gloss*fringe*(.26+mist);
+     col+=vec3(1.24,.69,.28)*exp(-119.*abs(arc+.062))*scatter*gloss;
+   }
+   if(f>191. && f<208. && zkLens.w>.001 && zkStage.w>.5){
+     float u=smoothstep(191.,201.,f);
+     float intensity=dot(col,vec3(.28,.62,.1));
+     float cut=abs(pRay.x+.27*pRay.y);
+     float linework=smoothstep(.115,.49,intensity);
+     float edge=exp(-107.*cut/(.34+abs(pRay.y)));
+     col=mix(col,vec3(.001,.002,.008)+vec3(.78,.88,1.)*max(linework,edge),u);
+   }
    if(abs(zkStage.z)>.001){
      float grain=texture2D(utNoiseMap,v*vec2(6.,5.)).r;
-     float slope=pRay.y+.56*pRay.x;
-     float tooth=texture2D(utNoiseMap,vec2(slope*2.,pRay.x*4.)).g;
-     float wood=texture2D(utNoiseMap,vec2(slope*12.,pRay.x*1.2)).r;
+     float slope=pRay.y+1.14*pRay.x;
+     float tooth=texture2D(utNoiseMap,vec2(slope*7.,pRay.x*1.67)).g;
+     float wood=texture2D(utNoiseMap,vec2(slope*19.,pRay.x*2.1)).r;
      float light=dot(col,vec3(.21,.69,.1));
-     float sumi=smoothstep(.185,.29,light+.22*(grain-.5));
-     float cut=1.-smoothstep(.002,.044+tooth*.041,abs(slope+.033*(wood-.5)));
-     float rays=texture2D(utNoiseMap,vec2(atan(pRay.y+1e-5,pRay.x+1e-5)*8.,dist*.35)).g;
-     sumi=max(sumi,cut+smoothstep(.61,.77,rays)*smoothstep(.18,.69,dist));
+     float sumi=smoothstep(.26,.41,light+.23*(grain-.5));
+     float cut=1.-smoothstep(.001,.008+.063*tooth*dist,abs(slope+.012*(wood-.5)));
+     float echo=1.-smoothstep(.002,.008,abs(pRay.y-.43*pRay.x));
+     float jets=smoothstep(.57,.84,tooth)*smoothstep(.11,.51,-pRay.x)*
+                (1.-smoothstep(.1,.47,abs(slope)));
+     sumi=max(sumi,cut+jets+echo);
      if(zkStage.z<0.)sumi=1.-sumi;
      col=mix(col,mix(vec3(.001,.001,.007),vec3(1.65,1.78,1.95),clamp(sumi,0.,1.)),abs(zkStage.z));
    }
@@ -192,7 +283,7 @@ export const glassPrint = /*glsl*/ `
 export const prism = /*glsl*/ `
  if(zkLens.w>.01){
    vec2 mv=(p-zkLens.xy);
-   float k=smoothstep(.037,.81,length(mv))*zkLens.w;
+   float k=smoothstep(.009,.69,length(mv))*zkLens.w;
    vec2 delta=mv*k*.072;
    vec3 echo=texture2D(base,p-delta*.34).rgb+texture2D(base,p-delta*.7).rgb+texture2D(base,p-delta).rgb;
    col=mix(col,echo*.3333,k*.63);

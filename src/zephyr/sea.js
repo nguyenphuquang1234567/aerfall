@@ -1,11 +1,12 @@
 import { V, TAU } from '../mesh.js'
 import { s } from './moves.js'
 
-const { sin, cos, sqrt, abs, PI } = Math
+const { sin, cos, abs, PI } = Math
 const life = (f, a, b, c, d) => s(a, b, f) * (1 - s(c, d, f))
 
 export function invertedSea({
   rig,
+  camera,
   side,
   forward,
   up,
@@ -13,7 +14,6 @@ export function invertedSea({
   base,
   target,
   broad,
-  wire,
   flecks,
   air,
   ghost,
@@ -22,7 +22,9 @@ export function invertedSea({
   strand,
   diamond,
   burst,
-  breaker,
+  crest: wave,
+  edge,
+  plume,
   ray,
   imprint,
   mobile,
@@ -38,8 +40,7 @@ export function invertedSea({
     p = new V(),
     w = new V(),
     v = new V()
-  const normal = new V(),
-    fin = new V(),
+  const fin = new V(),
     cross = new V(),
     far = new V(),
     near = new V()
@@ -49,29 +50,6 @@ export function invertedSea({
     return out
   }
 
-  // Each feather is its own bowed, hollow loft with a curved ivory rachis.
-  // The shoulder end moves first. The tips follow several frames later.
-  function feather(a, b, curve, width, twist, dye, opacity, key, thread = false, body = 3) {
-    if (opacity < 0.003) return
-    normal.subVectors(b, a).cross(forward).normalize()
-    for (let j = 0; j <= broad.n; j++) {
-      const x = j / broad.n,
-        envelope = 4 * x * (1 - x)
-      const hook = envelope * (0.44 + x)
-      broad.points[j].lerpVectors(a, b, x).addScaledVector(curve, hook)
-      broad.width[j] = width * sqrt(envelope) * (0.21 + 1.18 * (1 - x))
-    }
-    broad.finish(body, dye, opacity, key, normal, 0.32, twist)
-    if (!thread) return
-    for (let j = 0; j <= wire.n; j++) {
-      const x = j / wire.n
-      wire.points[j]
-        .copy(broad.points[Math.round(x * broad.n)])
-        .addScaledVector(normal, width * 0.56 * sin(PI * x))
-      wire.width[j] = width * 0.016 * sin(PI * x) + 0.001
-    }
-    wire.finish(0, dye * 0.3 + 1.3, 0.91 * opacity, key, side, 0.72)
-  }
   function undertide(f, quiet) {
     const alpha = life(f, 11, 28, 138, 166)
     const t = f * 0.016667
@@ -120,8 +98,35 @@ export function invertedSea({
         p.copy(rig.gem).addScaledVector(v, r)
         flecks.put(p, v, 0.004 + 0.003 * seed[k], 0.039, sin(a) * 0.79 + 1, summon * 4 * x * (1 - x), 1)
       }
-      const scale = 0.16 * life(f, 11, 24, 31, 42)
-      diamond(rig.hand, side, up, scale, 1.97, summon)
+      const scale = 0.177 * life(f, 11, 24, 31, 42)
+      for (let j = 0; j < 3; j++) {
+        const a = 0.1 * f + j * 0.66
+        fin.copy(side).multiplyScalar(cos(a)).addScaledVector(up, sin(a))
+        cross.copy(up).multiplyScalar(cos(a)).addScaledVector(side, -sin(a))
+        local(w, rig.hand, 0, 0, 0.049 * j)
+        diamond(w, fin, cross, scale * (1 - j * 0.23), 1.87, summon * 0.84)
+      }
+    }
+    const beam = life(f, 34, 48, 57, 71)
+    if (beam) {
+      // Amber caustic inside a turbulent column. Its base rises with
+      // the glove, leaving a moment of stillness as the mirrors wake.
+      for (let j = 0; j < 3; j++) {
+        const sign = j - 1
+        for (let i = 0; i <= broad.n; i++) {
+          const u = i / broad.n
+          local(
+            broad.points[i],
+            rig.gem,
+            sign * 0.69 * u + 0.42 * sin(4 * u + j) * u,
+            10 * u,
+            -0.29 - u * 1.73,
+          )
+          broad.width[i] = (j === 1 ? 0.76 : 1.4) * (0.18 + u * 1.86) * beam
+        }
+        broad.finish(5, 0.03, beam * (j === 1 ? 1 : 0.56), j * 0.66, side, 0.63)
+      }
+      star(rig.gem, 1.12, 0.03, beam, 0.16)
     }
     if (awaken) {
       // The reflected swords rise at three pitches, not in an orbit.
@@ -144,6 +149,22 @@ export function invertedSea({
         local(p, start, sign * 0.25, 2.67 * spread + 0.41, -0.31)
         strand(p, start, 0.011, 0.3, awaken * 0.71, 0.09 * sign, 0.04, i)
       }
+      const swell = life(f, 68, 78, 95, 113)
+      for (let j = 0; j < 2; j++) {
+        const sign = j ? 1 : -1
+        for (let i = 0; i <= broad.n; i++) {
+          const u = i / broad.n
+          local(
+            broad.points[i],
+            rig.face,
+            sign * (u * 7 - 0.38),
+            -0.08 + 2.6 * u * u + 0.69 * (1 - swell),
+            -1.92 + u * u * 2.6,
+          )
+          broad.width[i] = (0.14 + 0.24 * u) * (0.11 + 0.89 * sin(PI * u))
+        }
+        broad.finish(1, 0.09, swell, 0.22 * j, up, 0.41)
+      }
       star(rig.gem, 0.25, 0.26, awaken)
     }
     const guide = life(f, 84, 112, 146, 161)
@@ -152,84 +173,112 @@ export function invertedSea({
       ray(rig.tip, end, quiet ? 0.24 : 0.53, 0.23, guide)
     }
   }
+  // Keep the six silhouettes separated even when the arena camera
+  // remains to one side of the hero in reduced motion mode.
+  const spreadAxis = new V(),
+    depthAxis = new V()
+  function fan(out, x, y, z, scale) {
+    return out
+      .copy(hinge)
+      .addScaledVector(spreadAxis, x * scale)
+      .addScaledVector(up, y * scale)
+      .addScaledVector(depthAxis, z * scale)
+  }
   function pinions(f, quiet) {
     const show = life(f, 115, 126, 153, 163)
     if (!show) return
+    const size = quiet ? 0.32 : 1
+    if (quiet) {
+      depthAxis.subVectors(camera.position, rig.face).setY(0).normalize()
+      spreadAxis.crossVectors(up, depthAxis)
+    } else {
+      spreadAxis.copy(side)
+      depthAxis.copy(forward)
+    }
     const reach = s(110, 139, f)
     const close = s(141, 163, f)
     const span = (0.35 + 0.65 * reach) * (1 - 0.91 * close)
     hub.copy(rig.tip)
-    local(hinge, rig.face, 0, 0.42, -1.32)
+    hinge
+      .copy(rig.face)
+      .addScaledVector(up, quiet ? -0.43 : 0.42)
+      .addScaledVector(depthAxis, -1.32 * size)
     hinge.lerp(hub, close * 0.85)
     for (let i = 0; i < 2; i++) {
       const sign = i ? 1 : -1
-      const count = mobile ? 10 : 17
+      // Stagger three overlapping tiers of banking glass. The tips follow
+      // the spreading shoulders. A deep notch separates the lower lobe.
+      const count = mobile ? 9 : 15
       for (let j = 0; j < count; j++) {
         const a = j / (count - 1),
-          k = 170 + i * 57 + j
-        const born = s(115 + 8 * a, 126 + 11 * a, f)
-        const flare = sin(PI * (0.17 + 0.73 * a)) * 0.73 + 0.29
-        const length = span * flare * born
-        const dx = (9.45 - 2.67 * a) * length * (1 + 0.2 * seed[k])
-        const dy = (8.1 - 11.61 * a) * length + 1.06 * span + 0.93 * close
-        local(left, hinge, sign * span * (0.06 + 0.69 * a), 0.19 * (1 - a), -0.33 * a)
-        local(right, hinge, sign * dx, dy, -0.64 - 2.33 * a + 2.86 * close + 0.34 * seed[k + 1])
-        fin
-          .copy(up)
-          .multiplyScalar(-span * (1.18 - 0.69 * a))
-          .addScaledVector(side, sign * 0.58 * span)
-        fin.addScaledVector(forward, span * (0.25 + 0.39 * sin(0.073 * f + a * 3.17)))
-        feather(
+          k = 171 + i * 57 + j
+        const born = s(112 + 11 * a, 125 + 9 * a, f)
+        const fold = s(139 + 6 * a, 162, f)
+        const extent = (0.26 + 0.74 * reach) * born * (1 - 0.965 * fold)
+        const top = a < 0.54
+        const h = top ? 1 - 0.52 * a : 1.24 - 0.81 * a
+        const dx = extent * (6.73 + 3.91 * sin(3.92 * a) + 0.91 * seed[k]) * h
+        const dy = extent * (8.36 - 12.74 * a + 0.59 * seed[k + 1]) + 1.13 * span + 0.36 * close
+        fan(left, sign * span * (0.07 + 0.39 * a), 0.19 * (1 - a), -0.33 * a, size)
+        fan(right, sign * dx, dy, -0.55 - 3.43 * a + 1.32 * close + 0.6 * seed[k + 2], size)
+        fin.copy(up).addScaledVector(spreadAxis, -sign * 0.18)
+        const width = (2.02 + 1.34 * (1 - a)) * extent * size
+        plume(
           left,
           right,
           fin,
-          (0.35 + 0.31 * (1 - a)) * span,
-          sign * (0.46 + 0.72 * a),
-          0.11 + 0.82 * a,
-          show * born * (j % 3 === 0 ? 0.94 : 0.77),
-          j * 0.31 + i,
-          j % 4 === 0,
-          j % 4 === 1 ? 2 : 3,
+          width,
+          sign * (0.49 - 0.89 * a),
+          0.09 + 0.81 * a,
+          show * born * (top ? 0.95 : 0.78),
+          j * 0.371 + i,
         )
+        if (j % 4 === 2 && j < 14) {
+          edge(left, right, fin, width * 0.91, sign * (a - 0.64), 0.033, show * born * 0.93, k)
+        }
+        if (j % 4 === 1) {
+          local(w, right, -sign * 0.32 * size, 0.16 * size, -0.28 * size)
+          ray(left, w, 0.096 * span * size, 0.3, show * born * 0.76, k * 0.27)
+        }
       }
       for (let j = 0; j < 3; j++) {
         const delay = 3.07 * j
         const fall = s(140 + delay, 162, f)
         const z = -2.2 - 0.32 * j
         const dist = (5.82 + 1.74 * j) * (0.44 + 0.56 * reach)
-        local(start, hinge, sign * dist * (0.56 + 0.15 * j), dist * (1.17 - 0.42 * j), z + 1.79)
-        local(end, hinge, sign * (1.18 + j * 0.67), 2.19 - 0.79 * j, -0.41)
+        fan(start, sign * dist * (0.56 + 0.15 * j), dist * (1.17 - 0.42 * j), z + 1.79, size)
+        fan(end, sign * (1.18 + j * 0.67), 2.19 - 0.79 * j, -0.41, size)
         end.lerp(hub, fall)
         start.lerp(hub, 0.91 * fall)
         const alpha = show * life(f, 114 + delay, 121 + delay, 154, 161)
         ghost.sword(start, end, front, j === 2 ? 0.92 : 0.14, alpha, 0.74)
-        star(start, 0.38 + 0.28 * span, j === 2 ? 1.86 : 0.18, alpha, 0.23)
-        local(p, start, sign * 3.83, 3.47 - j * 1.32, -1)
+        star(start, (0.38 + 0.28 * span) * size, j === 2 ? 1.86 : 0.18, alpha, 0.23)
+        local(p, start, sign * 3.83 * size, (3.47 - j * 1.32) * size, -size)
         strand(
           start,
           p,
-          0.021,
+          0.021 * size,
           j ? 0.18 : 1.76,
           alpha * 0.78 * (1 - fall),
           sign * 0.27,
           0.14,
           i + j * 0.11,
         )
-        if (f > 136) ray(start, end, 0.63 * fall + 0.08, 0.28 + j * 0.21, alpha * fall, j)
+        if (f > 136) ray(start, end, (0.63 * fall + 0.08) * size, 0.28 + j * 0.21, alpha * fall, j)
       }
       // Thin bright streamers cut through the deeper feathers.
       for (let j = 0; j < 4; j++) {
         const k = 460 + i * 49 + 5 * j
         const a = seed[k]
-        local(w, hinge, sign * 11 * span, (9 - 12 * a) * span, -1.51 - 1.73 * seed[k + 1])
+        fan(w, sign * 11 * span, (9 - 12 * a) * span, -1.51 - 1.73 * seed[k + 1], size)
         strand(
           w,
           hub,
-          0.009 + seed[k + 2] * 0.012,
+          (0.009 + seed[k + 2] * 0.012) * size,
           j % 3 ? 0.09 : 1.79,
           show * 0.64 * (1 - close),
-          sign * 1.32,
-          -1.46 - 0.5 * seed[k],
+          sign * 1.32 * size,
+          (-1.46 - 0.5 * seed[k]) * size,
           j,
         )
       }
@@ -240,7 +289,7 @@ export function invertedSea({
       const k = 3280 + j * 5,
         t = (seed[k] + 0.014 * f) % 1
       const a = seed[k + 1] * TAU,
-        d = (1 - t * t) * span * (4 + seed[k + 2] * 8)
+        d = (1 - t * t) * span * (4 + seed[k + 2] * 8) * size
       v.copy(side)
         .multiplyScalar(cos(a))
         .addScaledVector(up, sin(a))
@@ -249,8 +298,8 @@ export function invertedSea({
       flecks.put(
         p,
         v,
-        0.018 + 0.023 * seed[k],
-        0.067 + 0.24 * t,
+        (0.018 + 0.023 * seed[k]) * size,
+        (0.067 + 0.24 * t) * size,
         seed[k + 4] * 1.89,
         show * 4 * t * (1 - t),
         0.71,
@@ -258,154 +307,142 @@ export function invertedSea({
     }
     if (!quiet) star(hub, 1.27, 1.83, eclipse, 0.071)
   }
-  function descent(f) {
-    const k = life(f, 154, 165, 192, 204)
-    if (!k) return
-    const fall = s(181, 204, f)
-    // A single edge crosses the sky. Its upper and lower faces peel
-    // in opposite directions against the sword hand during the dive.
+  function descent(f, quiet) {
+    const show = life(f, 157, 165, 197, 202)
+    if (!show) return
+    const unfold = s(156, 171, f)
+    const fold = s(180, 201, f)
+    const crush = s(191, 203, f)
+    const scale = quiet ? 0.48 : 1
     hub.copy(rig.tip)
-    for (let j = 0; j < 9; j++) {
-      const sign = j % 2 ? 1 : -1
-      const z = j / 8
-      local(crest, hub, sign * (1.4 + z * 3.6), 5.5 + z * 6, -9.7 + 1.31 * z + fall * 4.3)
-      local(fin, zero, sign * 1.16, (1.24 + z * 1.47) * sign, -1.5)
-      const shape = j % 3 === 0 ? 2 : 3
-      feather(
-        hub,
-        crest,
-        fin,
-        0.45 + 0.44 * z,
-        sign * (0.71 + 0.65 * z),
-        j === 3 ? 1.96 : j * 0.11,
-        0.81 * k,
-        j * 0.71,
-        j % 2 === 1,
-        shape,
-      )
+    // Split along the long axis, then pinch the slivers into a single
+    // cutting plane above the wielder. The red core is only visible here.
+    const span = (1 - 0.92 * fold) * scale
+    for (let i = 0; i < 7; i++) {
+      const a = ((i % 2 ? 1 : -1) * Math.ceil(i / 2)) / 3
+      const startTime = 157 + 1.5 * i
+      const flare = s(startTime, startTime + 9, f)
+      const length = (0.36 + 0.64 * flare) * scale
+      const x = 1.4 + 2.7 * a * span
+      const y = 6.6 + 4.65 * a * span + 1.48 * fold
+      const z = 7.1 - 6.58 * a * span - 6.24 * fold
+      local(far, hub, x * length, y * length, z * length)
+      const breadth =
+        (i === 0 ? 3.87 : 2.41 - 0.13 * i) * (0.04 + 0.96 * unfold) * (1 - 0.88 * crush) * scale
+      const tint = i === 0 ? 1 : i < 4 ? 0.97 : 0.04
+      edge(hub, far, up, breadth, 0.14 + a * 0.96, tint, show * flare, 0.73 * i)
+      local(near, far, 0.18 * i, 0.29 * span, 0.07 * i)
+      if (i > 3) strand(hub, near, 0.008 + 0.005 * span, 0.28, show * 0.46, 0.42 * a, 0.3 * span, i)
     }
-    const focus = life(f, 163, 172, 187, 201)
-    if (focus) {
-      // The glass twists in the wake of the rising blade. A bowed,
-      // double-edged wedge flares open as the view cuts to profile.
-      local(crest, hub, 1.65, 7.7, -10.8 + fall * 4.3)
-      local(fin, zero, 0.27, 1.1, -0.96)
-      feather(hub, crest, fin, 1.39 * focus, 0.29, 0, focus, 0.07, false, 6)
-      for (let i = 0; i < (mobile ? 41 : 91); i++) {
-        const k = 1950 + 6 * i
-        const t = (seed[k] + 0.033 * (f - 162)) % 1
-        const a = seed[k + 1] * TAU
-        const d = (1 - t * t) * (3.2 + seed[k + 2] * 5.1)
-        v.copy(up)
-          .multiplyScalar(sin(a))
-          .addScaledVector(forward, cos(a))
-          .addScaledVector(side, seed[k + 3] - 0.85)
-        p.copy(hub).addScaledVector(v, d)
-        flecks.put(
-          p,
-          v,
-          0.009 + 0.018 * seed[k + 4],
-          0.06 + 0.38 * t * t,
-          seed[k + 5] * 1.7,
-          focus * 4 * t * (1 - t),
-          0.76,
+    // A curved lip of azure water rips away from the heel on each side.
+    // Stagger the fronts so the hero stays inside the negative space.
+    for (let j = 0; j < 3; j++) {
+      const sign = j === 1 ? 1 : -1
+      const d = s(162 + 3 * j, 179 + 3 * j, f)
+      const peel = life(f, 159 + 4 * j, 170 + 3 * j, 183 + 3 * j, 199)
+      if (!peel) continue
+      for (let i = 0; i <= broad.n; i++) {
+        const u = i / broad.n
+        const k = u * (0.52 + 0.48 * d)
+        const reach = (6.72 + 2.37 * j) * scale
+        const curl = sin(k * PI) * reach
+        local(
+          broad.points[i],
+          hub,
+          (k - 0.31) * reach * 0.88,
+          (-2.7 + 7.23 * k * k - 0.38 * j) * scale + 0.36 * sign * curl,
+          sign * reach * (0.92 - k * 1.98) + 0.32 * curl,
         )
+        broad.width[i] = scale * (0.64 - 0.21 * j) * sin(u * PI) * (0.29 + 1.12 * k)
       }
+      broad.finish(1, j === 2 ? 0.43 : 0.021, peel * 0.59, j * 0.17, up, 0.49, 0.59 * sign)
     }
-    local(crest, hub, 0, 11.34, -13.07 + fall * 7.2)
-    ray(hub, crest, 0.63, 0.01, k)
-    star(hub, 0.83, 0.25, k)
-    burst(hub, (f - 164) / 36, 3.01, k, 1280, 90)
+    star(hub, 1.26 * scale, 1.73, show, 0.09)
+    burst(hub, (f - 164) / 36, 4.9 * scale, show, 1280, 80)
   }
-  const zero = new V()
   function sundering(f) {
     if (f < 201) return
-    const hit = life(f, 200, 208, 214, 241)
-    const second = life(f, 232, 244, 249, 275)
-    const split = life(f, 198, 207, 229, 257)
-    const bloom = s(208, 237, f)
-    const sign = sin((f - 208) * 0.045)
-    local(far, target, 1.22, 10.36, -7.32)
-    local(near, target, -0.43, -1.74, 1.7)
-    // The large shard still has a recognisable guard as the tip grounds.
+    const hit = life(f, 200, 208, 213, 228)
+    const second = life(f, 237, 244, 247, 261)
+    const split = life(f, 199, 209, 231, 261)
+    const open = s(208, 226, f)
+    local(far, target, 1.16, 11.5, -8.2)
+    local(near, target, -0.38, -1.33, 1.18)
     if (hit) {
-      p.copy(far).lerp(near, s(195, 208, f))
+      p.copy(far).lerp(near, s(198, 208, f))
       local(start, p, 0.84, 6.03, -4.25)
-      ghost.sword(start, p, front, 0.08, hit, 0.56)
-      ray(far, near, 1.31, 0.05, hit)
-      star(p, 2.03, 1.86, hit, 0.23)
+      ghost.sword(start, p, front, 0.08, hit * (1 - s(208, 214, f)), 0.56)
+      ray(far, near, 1.21, 0.05, hit)
     }
     if (split) {
-      // The two faces fracture on different planes.
+      // A pair of fine outlined mirror faces part in perspective.
       for (let i = 0; i < 2; i++) {
-        const a = i ? 1 : -1
-        local(root, target, a * (1.03 + 0.78 * bloom), 0.87, 1.37)
+        const sign = i ? 1 : -1
+        local(root, target, sign * (0.39 + 1.63 * open), 0.84, 0.61)
         cross
           .copy(side)
-          .multiplyScalar(0.83)
-          .addScaledVector(forward, a * 0.57)
+          .multiplyScalar(0.86)
+          .addScaledVector(forward, sign * 0.61)
           .normalize()
-        diamond(root, cross, up, (2.36 + 0.72 * bloom) * s(198, 212, f), i ? 0.83 : 0.08, split * 0.81, i)
+        diamond(root, cross, up, (1.93 + 0.83 * open) * s(198, 211, f), i ? 0.67 : 0.03, split * 0.69, i)
       }
-      for (let j = 0; j < 6; j++) {
-        const a = j % 2 ? 1 : -1,
-          row = j >> 1
-        local(left, target, a * (2.03 + 1.13 * row), 4.9 - 0.94 * row, -0.94 + 1.43 * row)
-        local(right, target, a * (0.71 + 0.93 * row), -1.04, 1.12 * row)
-        const rise = s(209 + j * 1.61, 221 + j * 1.14, f)
-        const grow = rise * (1 - s(225 + j * 1.72, 245 + j, f))
-        left.lerp(right, 1 - grow)
-        ghost.sword(left, right, front, row === 1 ? 0.76 : 0.17, split * grow, 0.47)
-        strand(right, left, 0.014, 0.18, split * grow, 0.14, -0.09, j)
+      for (let j = 0; j < 9; j++) {
+        const rise = f - 208 - j * 0.94
+        const alpha = life(rise, 0, 3, 5, 17)
+        if (!alpha) continue
+        const d = (j - 4) * 0.66
+        local(left, target, d, -1.04, 0.34 + 0.35 * d)
+        local(right, left, 0.012, 1.62 + 3.1 * seed[j + 100], -0.03)
+        ray(left, right, (0.026 + 0.068 * seed[j + 98]) * alpha, 0.11, alpha, j * 0.133)
       }
     }
-    if (f >= 208 && f <= 268) {
-      const open = s(208, 224, f)
-      const dissolve = 1 - s(234, 265, f)
-      // An advancing wall of water breaks into asymmetric interleaved
-      // sheets. The roots stay embedded in the stone as the crests curl.
-      for (let i = 0; i < (mobile ? 13 : 22); i++) {
-        const a = i % 2 ? 1 : -1,
-          k = 800 + 7 * i,
-          frac = i / (mobile ? 13 : 22)
-        const size = (0.46 + 0.57 * seed[k]) * dissolve
-        local(left, target, a * seed[k + 1] * 0.85, -1.01, seed[k + 2] * 2 - 0.27)
-        local(
-          right,
-          left,
-          a * (1.63 + 4.57 * frac) * open * size,
-          (1.3 + 5.67 * (1 - frac)) * open * size,
-          (0.48 + 3.94 * seed[k + 3]) * open,
-        )
-        local(
-          fin,
-          zero,
-          a * (0.23 + 1.21 * seed[k + 4]) * open,
-          open * size * (1.52 + 1.17 * frac),
-          -2.03 * size * open,
-        )
-        feather(
-          left,
-          right,
-          fin,
-          size * (0.46 + 0.48 * seed[k + 5]) * open,
-          a * (0.45 + 1.5 * frac + 0.41 * sign),
-          i % 4 === 0 ? 0.88 : 0.16,
-          0.83 * dissolve * s(208, 213, f),
-          i * 0.21,
-          i % 6 === 0,
-          i % 4 === 0 ? 3 : 2,
-        )
+    // The stroke travels through the target away from the sword hand.
+    // A tall bank rolls over to one side, then its low countercurrent
+    // cuts through the first wave on the third damage marker.
+    const t = (f - 208) / 76,
+      back = (f - 244) / 57
+    wave(target, forward, side, -0.63, t, 7.94, 8.73, 10.91, 0.31)
+    wave(target, forward, side, -1.31, t - 0.046, 6.38, 6.93, 7.3, 0.83)
+    wave(target, forward, side, 0.58, t, 4.92, 4.19, 5.79, 0.46)
+    wave(target, forward, side, -2.08, t - 0.071, 4.31, 2.07, 4.78, 0.67)
+    wave(target, forward, side, 0.97, back, 4.78, 2.93, 6.18, 0.52)
+    wave(target, forward, side, -1.76, back - 0.03, 4.89, 2.31, 5.59, 0.04)
+    wave(target, forward, side, -0.36, back - 0.064, 7.61, 2.27, 6.44, 0.91)
+    // The release leaves a refracted furrow that travels *through* the
+    // wave. The trailing fragments peel off as the bank bends away.
+    const wake = life(f, 205, 215, 240, 271)
+    if (wake) {
+      for (let i = 0; i < 4; i++) {
+        const k = i * 0.24
+        local(left, target, -1.6 + k, -0.97, -3.1 + k)
+        local(right, target, -3.93 - k * 6, 2.62 + k * 4.9, 6.12 - k * 4)
+        plume(left, right, up, 1.86 + k, 0.72 - k, 0.24 + k * 0.67, wake * 0.83, k)
+        if (i === 1) strand(left, right, 0.016, 0.39, wake * 0.76, 0.57, -0.39, 0.49)
+      }
+      const shine = life(f, 211, 221, 232, 252)
+      for (let j = 0; j < 3; j++) {
+        local(left, target, -0.92 * j, 0.07 + 0.67 * j, -0.57 + 0.87 * j)
+        star(left, 1.14 - j * 0.19, j === 2 ? 1.84 : 0.04, shine, 0.09)
+        diamond(left, side, up, (0.41 + 0.15 * j) * shine, 0.23, shine)
       }
     }
     if (second) {
-      local(near, target, 4.64, -1.13, -3.6)
-      local(far, target, -5.27, 3.35, 3.78)
-      ray(near, far, 1.21, 1.39, second)
-      star(target, 2.3, 1.86, second, 0.46)
+      local(near, target, 4.9, -1.07, -4.46)
+      local(far, target, -6.3, 3.17, 6.87)
+      for (let j = 0; j <= broad.n; j++) {
+        const u = j / broad.n
+        broad.points[j]
+          .lerpVectors(near, far, u)
+          .addScaledVector(side, -2.63 * u * (1 - u))
+          .addScaledVector(up, -5.7 * u * (1 - u))
+        broad.width[j] = 0.43 * sin(PI * u)
+      }
+      broad.finish(1, 0.17, second, 0.29, up, 0.72, 0.51)
+      ray(near, far, 0.26, 0.18, second * 0.62)
+      local(near, target, -1.1, -1.07, 1.3)
+      local(far, target, 4.9, 5.42, -3.31)
+      plume(near, far, up, 2.36, -0.39, 0.43, second, 0.86)
     }
-    breaker(target, (f - 208) / 52, 5.37, mobile ? 8 : 14, 0.38, 0.07)
-    breaker(target, (f - 244) / 59, 5.98, mobile ? 11 : 19, 0.79, 0.32)
     imprint(target, (f - 208) / 96, 6.64, 0.19)
     burst(target, (f - 209) / 56, 4.69, 1, 3825, mobile ? 100 : 210)
     burst(target, (f - 244) / 62, 5.76, 1, 5622, mobile ? 87 : 181)
@@ -417,7 +454,7 @@ export function invertedSea({
         r = 0.41 + seed[k + 1] * 5.8
       const t = (seed[k + 2] + 0.012 * (f - 213)) % 1
       local(p, target, r * sin(a), 5.87 * (1 - t * t) - 1.03, r * cos(a))
-      const radius = 0.009 + 0.021 * seed[k + 4]
+      const radius = 0.006 + 0.014 * seed[k + 4]
       flecks.put(
         p,
         up,
@@ -434,7 +471,7 @@ export function invertedSea({
     undertide(f, quiet)
     oath(f, quiet)
     pinions(f, quiet)
-    descent(f)
+    descent(f, quiet)
     sundering(f)
   }
 }

@@ -8,6 +8,7 @@ import { zephyr, sounds } from '../../src/zephyr/moves.js'
 // appended so an audio edit doesn't force all earlier packs to change.
 const required = new Set([
   'assets/zephyr.glb',
+  'assets/zephyr.wake.glb',
   'assets/zephyr.bin',
   ...sounds.map((k) => 'sfx/' + k + '.wav'),
 ])
@@ -24,7 +25,7 @@ for (const [, name] of Array.from(html.matchAll(/src="\.\/(Aerfall\.assets-\d+\.
   if (!required.size) break
 }
 assert.deepEqual([...required], [])
-console.log('Verified packed GLB, Blender poses and', sounds.length, 'stereo samples')
+console.log('Verified packed sword, VFX meshes, Blender poses and', sounds.length, 'stereo samples')
 const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal'] })
 const out = 'work/record/zephyr/offline'
 mkdirSync(out, { recursive: true })

@@ -2,12 +2,14 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { NodeIO } from '@gltf-transform/core'
-import { Group, Vector3, Quaternion, PerspectiveCamera, Vector4 } from 'three'
+import { Group, Vector3, Quaternion, PerspectiveCamera, Vector4, PointLight } from 'three'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { Combat } from '../src/combat.js'
 import { readActions } from '../src/skymeasure/rig.js'
-import { zephyr, sounds } from '../src/zephyr/moves.js'
+import { zephyr, sounds, contacts } from '../src/zephyr/moves.js'
 import { expose } from '../src/zephyr/sky.js'
 import { volumes } from '../src/zephyr/volume.js'
+import { glassFX } from '../src/zephyr/fx.js'
 
 function training(distance = 4.2) {
   const hits = [],
@@ -89,8 +91,23 @@ test('Every 60 Hz pose and marker matches the shipped Blender data', () => {
   }
 })
 
-test('18 stereo samples are audible and leave headroom at 32 kHz', () => {
-  assert.equal(sounds.length, 18)
+test('Each confirmed cut has exactly one take with a transient in its first frame', () => {
+  for (const [id, m] of Object.entries(zephyr)) {
+    assert.equal(contacts[id]?.length ?? 0, m.hit.length)
+    for (const [key, gain, rate] of contacts[id] ?? []) {
+      assert.ok(sounds.includes(key) && gain > 0 && rate > 0)
+      const b = readFileSync('public/sfx/' + key + '.wav')
+      const start = b.indexOf('data') + 8
+      let peak = 0
+      for (let i = start; i < start + 4 * Math.floor((32000 * rate) / 60); i += 2)
+        peak = Math.max(peak, Math.abs(b.readInt16LE(i)))
+      assert.ok(peak > 4200, key)
+    }
+  }
+})
+
+test('23 stereo samples are audible and leave headroom at 32 kHz', () => {
+  assert.equal(sounds.length, 23)
   for (const key of sounds) {
     const b = readFileSync('public/sfx/' + key + '.wav')
     assert.equal(b.toString('ascii', 0, 4), 'RIFF')
@@ -252,4 +269,98 @@ test('Closed strokes retain depth at a grazing view and reset between kits', () 
   assert.equal(g.kit, 'undertow')
   g.selectKit('zephyr')
   assert.ok(g.cd.r > 0)
+})
+
+async function loadMesh(name) {
+  const file = readFileSync('public/assets/' + name + '.glb')
+  return (await new GLTFLoader().parseAsync(Uint8Array.from(file).buffer, '')).scene
+}
+
+test('Blender foil has 65 path samples and the rolling crest gathers, breaks and spreads', async () => {
+  const lib = await loadMesh('zephyr.wake')
+  const rows = new Set()
+  const uv = lib.getObjectByName('Foil').geometry.attributes.uv
+  for (let i = 0; i < uv.count; i++) rows.add(uv.getX(i))
+  assert.equal(rows.size, 65)
+  for (let i = 0; i <= 64; i++) assert.ok(rows.has(i / 64))
+  const wave = lib.getObjectByName('Breaker')
+  const geo = wave.geometry
+  assert.ok(geo.morphTargetsRelative)
+  const xyz = geo.attributes.position
+  function extent(axis, pose) {
+    const offset = pose && geo.morphAttributes.position[wave.morphTargetDictionary[pose]]
+    let high = -Infinity
+    for (let i = 0; i < xyz.count; i++) {
+      high = Math.max(high, xyz.getComponent(i, axis) + (pose ? offset.getComponent(i, axis) : 0))
+    }
+    return high
+  }
+  assert.ok(extent(1, 'Gather') < 0.5 * extent(1))
+  assert.ok(extent(0, 'Runout') > 2 * extent(0))
+  assert.ok(extent(1, 'Runout') < 0.3 * extent(1))
+})
+
+test('Every stroke plays through recovery and the same effect library survives a renderer restart', async () => {
+  const library = await loadMesh('zephyr.wake')
+  const blade = (await loadMesh('zephyr')).getObjectByName('Aster')
+  const glass = {
+    library,
+    blade,
+    tip: new Vector3(),
+    gem: new Vector3(0, 1, -2),
+    face: new Vector3(0, 1.6, -2),
+    hand: new Vector3(0, 1, -2),
+    charge: { value: 0.5 },
+  }
+  const spearCamera = new PerspectiveCamera()
+  spearCamera.position.set(-1, 2, 6)
+  const parent = new Group()
+  const glow = new PointLight()
+  for (const touch of [false, true]) {
+    const fx = glassFX(parent, { spearCamera, touch, reduced: touch }, { glass }, glow)
+    const group = parent.children[0]
+    const mesh = (name) => group.getObjectByName(name)
+    const g = { x: 0, z: -2 }
+    for (const [id, move] of Object.entries(zephyr)) {
+      const action = (g.action = {
+        glass: true,
+        id,
+        move,
+        range: 2,
+        dir: 0,
+        confirmed: 0,
+        parried: touch,
+      })
+      let swept = false
+      for (let f = 0; f <= Math.round(60 * move.length); f++) {
+        action.t = f / 60
+        for (let i = 0; i < move.hit.length; i++) if (action.t >= move.hit[i]) action.confirmed |= 1 << i
+        glass.tip.set(Math.sin(0.22 * f), 1.3, -2 + Math.cos(0.22 * f))
+        fx.update(g)
+        swept ||= mesh('Foil').visible
+        if (id === 'r' && f === 138) assert.ok(mesh('Plume').count >= 18)
+        if (id === 'r' && f === 207) assert.equal(mesh('Breaker').count, 0)
+        if (id === 'r' && f === 230) {
+          assert.equal(mesh('Breaker').count, 4)
+          const spray = mesh('Spindrift').geometry
+          assert.ok(spray.instanceCount > 0 && spray.instanceCount <= spray.attributes.location.count)
+          assert.ok(spray.attributes.location.array.every(Number.isFinite))
+        }
+        if (id === 'f' && f === 73) assert.equal(mesh('Rift').count, 2)
+        for (const m of group.children) {
+          if (!m.visible || !m.isInstancedMesh) continue
+          assert.ok(m.count > 0 && m.count <= m.instanceMatrix.count)
+          assert.ok(m.instanceMatrix.array.every(Number.isFinite), m.name)
+        }
+      }
+      assert.ok(swept, id)
+      assert.ok(mesh('Foil').geometry.attributes.position.array.every(Number.isFinite))
+      g.action = null
+      fx.update(g)
+      assert.ok(group.children.every((m) => !m.visible))
+      assert.equal(glow.intensity, 0)
+    }
+    fx.dispose()
+    assert.equal(parent.children.length, 0)
+  }
 })

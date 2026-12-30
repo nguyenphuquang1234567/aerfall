@@ -74,11 +74,11 @@ export function glassShot(g, aspect, anchor, eye, look, fov, reduced, yaw, pitch
       } else {
         const u = s(164, 201, f)
         az = view + 1.81 + 0.24 * u
-        dist = 7.26 - 2.37 * u
-        level = -0.91 + 1.29 * u
+        dist = 10.5 - 2.12 * u
+        level = -2.7 + 2.12 * u
         look.copy(face)
-        look.y -= 0.09 + 0.21 * u
-        pan = 1.16 - 0.42 * u
+        look.y += 1.42 + 0.36 * u
+        pan = -1.71 + 0.72 * u
         fov = 54 - 6 * u
       }
       look.y -= g.field?.elevation || 0
@@ -93,11 +93,11 @@ export function glassShot(g, aspect, anchor, eye, look, fov, reduced, yaw, pitch
         slam = s(202, 212, f) - s(216, 245, f)
       const turn = a.dir + Math.PI + 0.78 - yaw
       yaw += max(-0.84, min(0.84, Math.atan2(sin(turn), cos(turn)))) * u
-      h += 0.64 * u
-      tilt += (0.089 - tilt) * u
+      h += 0.42 * u
+      tilt += (0.038 - tilt) * u
       k += 0.045 * u
-      d += u * (1.74 * slam + 0.59)
-      fov += u * (2 + 4.4 * slam)
+      d += u * (0.81 * slam - 0.91)
+      fov += u * (1.2 + 2.6 * slam)
     }
   } else {
     h += 0.51 * lift

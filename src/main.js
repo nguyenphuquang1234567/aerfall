@@ -1,3 +1,4 @@
+import { contacts as glassContacts } from './zephyr/moves.js'
 import { IceQueen } from './ice/duel'
 import { iceLake } from './ice/stage'
 import { Athanasia } from './athy/duel'
@@ -69,7 +70,7 @@ const pipe = pipeline(renderer, scene, effects, camera, ice ? 4 : veil || ['zeph
 const loader = new GLTFLoader(),
   texture = new T.TextureLoader(),
   sfx = new Sound(expedition, rift, garden, rooftop, folio, veil, ferry, athy, ice)
-const glbs = ['rig', 'zephyr', 'undertow', 'skymeasure', 'fulmen', 'vela', 'vela-cetus', 'kasane', 'nightbloom', 'tideglass', 'vesper', 'viridia', 'cindermaw']
+const glbs = ['rig', 'zephyr', 'zephyr.wake', 'undertow', 'skymeasure', 'fulmen', 'vela', 'vela-cetus', 'kasane', 'nightbloom', 'tideglass', 'vesper', 'viridia', 'cindermaw']
 if (kits.includes('yozora')) glbs.push('yozora')
 if (rift)
   glbs.push(
@@ -157,6 +158,7 @@ const hero = makeHero(
   assets.zephyr,
   assets.glassClips,
 )
+hero.glass.library = assets['zephyr.wake'].scene
 cam.glass = pipe.glass = hero.glass
 // Isolate the hero in the rising sea without losing depth on her clothing.
 hero.obj.traverse(o => o.layers.enable(3))
@@ -330,9 +332,9 @@ function dispatch(event, data) {
       dye.flash.value = g.bare ? 0 : heavy ? .6 : .31
       if (!g.bare) {
         cam.impact(heavy ? .61 : rapid ? .1 : .24)
-        pipe.impact(heavy ? .87 : rapid ? .15 : .37, false, heavy)
+        pipe.impact(heavy ? .87 : rapid ? .15 : .37, false, false)
       }
-      if (data.power > 0) sfx.play('zk_touch', heavy ? .68 : rapid ? .42 : .55, heavy ? .73 : 1 + .08*(data.i%3))
+      if (data.power > 0) sfx.play(...glassContacts[a.id][data.i])
       return
     }
     if (a.corsair) {

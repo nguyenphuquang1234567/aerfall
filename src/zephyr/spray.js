@@ -1,0 +1,153 @@
+// Mist and suspended droplets only. All silhouettes underneath are meshes.
+// An emitter is a vertex on the animated lip, sampled at the instant of
+// separation. Droplets keep travelling even after the lip folds back.
+import * as T from 'three'
+import { V, rng } from '../mesh.js'
+import { wash } from '../lunarch/sumi.js'
+import { s } from './moves.js'
+
+const vert = /*glsl*/ `
+attribute vec4 location;
+attribute vec4 drift;
+attribute vec2 kind;
+varying vec2 st;
+varying vec3 data;
+varying vec3 posVS;
+void main(){
+ st=position.xy;
+ vec3 v=mat3(modelViewMatrix)*drift.xyz;
+ vec2 along=normalize(v.xy+vec2(.00001));
+ vec2 across=vec2(along.y,-along.x);
+ data=vec3(kind,drift.w);
+ posVS=(modelViewMatrix*vec4(location.xyz,1.)).xyz;
+ posVS.xy+=across*st.x*location.w+along*st.y*(location.w+length(v.xy));
+ gl_Position=projectionMatrix*vec4(posVS,1.);
+}`
+const frag = /*glsl*/ `
+varying vec3 data;
+varying vec3 posVS;
+uniform vec3 heroView;
+void main(){
+ float r=dot(st,st);
+ if(r>1.)discard;
+ float k=data.x;
+ vec3 col;
+ float alpha=data.z;
+ if(k<.5){
+   // Specks of sun on the spray.
+   col=mix(vec3(.23,1.64,2.85),vec3(3.52,3.06,2.17),smoothstep(.77,1.,data.y));
+   alpha*=exp(-3.3*r);
+ }else if(k<1.5){
+   // Mist in the trough is much softer than the last few drops.
+   vec2 uv=st*.21+data.y;
+   vec2 g=texture2D(atlas,uv).rg;
+   float flow=texture2D(atlas,uv*2.49+g*.09).r;
+   float n=.73*g.r+.27*flow;
+   float edge=r-.37*n;
+   alpha*=smoothstep(.21,.7,n)*(1.-smoothstep(.04,.81,edge));
+   col=mix(vec3(.014,.095,.58),vec3(.23,.98,1.58),smoothstep(.27,.83,n+.19*st.y));
+ }else{
+   float spec=exp(-36.*length(st-vec2(.18,.49)));
+   col=mix(vec3(.005,.21,.72),vec3(.34,1.36,1.93),smoothstep(.38,.79,r));
+   col+=vec3(1.62,2.27,2.84)*(spec+smoothstep(.12,.69,st.y)*(1.-abs(st.x)));
+   alpha*=(.42+.72*r)*(1.-smoothstep(.74,1.,r));
+ }
+ vec2 delta=posVS.xy*(-heroView.z/max(.001,-posVS.z))-heroView.xy;
+ alpha*=1.-.82*(1.-smoothstep(.23,.74,length(delta*vec2(1.,.67))))*smoothstep(.0,.27,posVS.z-heroView.z);
+ paint(col,alpha,k>.5 && k<1.5?.29:.026);
+}`
+
+export function spray(root, pipe, wave) {
+  const count = pipe.touch ? 340 : 980
+  const geo = new T.InstancedBufferGeometry()
+  geo.instanceCount = 0
+  geo.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3))
+  geo.setIndex([0, 1, 2, 0, 2, 3])
+  function attr(name, size) {
+    const a = new T.InstancedBufferAttribute(new Float32Array(size * count), size)
+    geo.setAttribute(name, a.setUsage(T.DynamicDrawUsage))
+    return a
+  }
+  const loc = attr('location', 4),
+    vel = attr('drift', 4),
+    style = attr('kind', 2)
+  const mist = wash(root, pipe, pipe.staffAtlas, 'Spindrift', 62, geo, frag, {}, vert)
+  const random = rng(178991)
+  const seed = Float32Array.from({ length: 4096 }, random)
+  const steam = new V(),
+    velocity = new V(),
+    temp = new V()
+  const { uv, position, gather, runout } = wave.attributes
+  const lip = []
+  for (let j = 0; j < uv.count; j++) {
+    if (uv.getX(j) > 0.84 && uv.getY(j) > 0.05 && uv.getY(j) < 0.95) lip.push(j)
+  }
+  function add(p, v, r, alpha, mode, key) {
+    if (geo.instanceCount >= count || alpha <= 0.003) return
+    const i = geo.instanceCount++
+    loc.setXYZW(i, p.x, p.y, p.z, r)
+    vel.setXYZW(i, v.x, v.y, v.z, alpha)
+    style.setXY(i, mode, key)
+  }
+  return {
+    release(m, x, z, age, reach, height, span, key, strength) {
+      const n = pipe.touch ? 52 : 164
+      for (let i = 0; i < n; i++) {
+        const k = (i * 13 + Math.floor(3471 * key)) % 4080
+        const birth = 0.061 + 0.54 * seed[k]
+        const t = (age - birth) / (0.18 + 0.24 * seed[k + 1])
+        if (t <= 0 || t >= 1) continue
+        const j = lip[Math.floor(lip.length * seed[k + 2])]
+        const f = birth - (uv.getY(j) - 0.44) * 0.09
+        steam
+          .fromBufferAttribute(position, j)
+          .addScaledVector(temp.fromBufferAttribute(gather, j), 1 - s(-0.065, 0.28, f))
+          .addScaledVector(temp.fromBufferAttribute(runout, j), s(0.31, 1, f))
+          .applyMatrix4(m)
+        const puff = i % 7 === 0
+        velocity
+          .copy(x)
+          .multiplyScalar(reach * (seed[k + 3] - 0.32) * 0.56)
+          .addScaledVector(z, (seed[k + 4] - 0.5) * span * 0.28)
+        velocity.y = height * (0.07 + 0.57 * seed[k + 5])
+        const gravity = (height * 0.5 + 0.27) * t
+        steam.addScaledVector(velocity, t)
+        steam.y -= gravity * t
+        velocity.y -= 2 * gravity
+        const width = (0.008 + 0.019 * seed[k + 6] ** 2) * (0.54 + 0.11 * height)
+        const alpha = strength * s(0, 0.11, t) * (1 - s(0.27, 1, t))
+        if (puff) {
+          velocity.multiplyScalar(0.041)
+          add(steam, velocity, (0.16 + height * 0.054) * (0.59 + t), alpha * 0.36, 1, seed[k + 7])
+        } else {
+          velocity.multiplyScalar(0.014 * seed[k + 8])
+          add(steam, velocity, width * (1 - t * 0.53), alpha, i % 3 === 0 ? 2 : 0, seed[k + 9])
+        }
+      }
+    },
+    skim(path, axis, alpha, size) {
+      const n = pipe.touch ? 19 : 43
+      for (let i = 0; i < n; i++) {
+        const k = i * 7
+        const j = 1 + Math.floor(seed[k] * (path.length - 2))
+        const u = j / (path.length - 1)
+        velocity.subVectors(path[j + 1], path[j - 1]).normalize()
+        steam
+          .copy(path[j])
+          .addScaledVector(axis[j], size * (0.16 + (seed[k + 1] - 0.61) * (0.21 + 0.39 * u)))
+        steam.y += 0.13 * u * (seed[k + 2] - 0.5)
+        const fade = alpha * s(0.06, 0.36, u) * (1 - s(0.41, 1, u))
+        velocity.multiplyScalar((0.009 + 0.091 * seed[k + 3] ** 2) * size)
+        add(steam, velocity, 0.0035 + 0.0075 * seed[k + 4], fade * 0.89, 0, seed[k + 5])
+      }
+    },
+    clear() {
+      mist.visible = false
+      geo.instanceCount = 0
+    },
+    draw() {
+      mist.visible = geo.instanceCount > 0
+      if (mist.visible) loc.needsUpdate = vel.needsUpdate = style.needsUpdate = true
+    },
+  }
+}

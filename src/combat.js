@@ -439,7 +439,7 @@ export class Combat {
                   Math.max(0, this.distance - (id === 'r' ? 2.68 : this.cinder ? 1.3 : 1.46)),
                 ),
     }
-    if (this.glass) beginGlass(this, this.action)
+    if (this.glass) beginGlass(this, this.action, prior)
     if (this.corsair) castLine(this, this.action)
     if (this.spear) beginSpear(this, this.action)
     if (this.hammer) beginHammer(this, this.action, prior)
