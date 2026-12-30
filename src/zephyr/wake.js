@@ -50,7 +50,7 @@ void main(){
  float shear=line(lip-.107,.009)*smoothstep(.39,.71,fibre);
  float lace=line(v-.13-.53*u-.16*n.r,.009)*smoothstep(.34,.64,brush);
  float flame=smoothstep(.39,.96,v+.24*brush)*head*cue.z;
- float amber=smoothstep(.53,.97,u+.26*warm+.09*n.g);
+ float amber=smoothstep(.61,.99,u+.19*warm+.09*n.g);
  float root=exp(-6.7*abs(lip));
  float vein=abs(v+.57*(brush-.5)+.38*(n.x-.5)-.53+.19*u);
  float lacework=(1.-smoothstep(.002,.064,vein))*smoothstep(.29,.62,fibre);
@@ -62,7 +62,7 @@ void main(){
  col+=mix(pearl,vec3(3.67,2.53,1.54),amber)*(.59*foil+.35*shear+.14*flame*root*(.29+flow));
  col+=gold*.52*lace+mix(jade,gold,amber)*.48*lacework;
  float torn=smoothstep(.27,.64,v+.53*(brush-.46)+.43*(n.r-.49)+.28*(fibre-.51));
- float alpha=(.12+.41*flow+.13*head)*torn;
+ float alpha=(.096+.39*flow+.12*head)*torn;
  alpha+=foil+shear+.81*lace+.38*flame+lacework*.57;
  alpha*=1.-smoothstep(.93,1.,v);
  alpha*=smoothstep(0.,.037,u)*(1.-smoothstep(.67,1.,u+.09*(1.-flow)));
@@ -82,6 +82,52 @@ void main(){
  float fibre=texture2D(atlas,vec2(p.x*1.28,v*4.9+.12*n.g)).g;
  float tip=4.*u*(1.-u);
  float ripple=(g-.5)*.44+.54*(n.x-.5)+.27*(fibre-.5);
+ vec3 refr=texture2D(plate,glassUV(vec2(.025,-.063)*sign(cut)*burn)).rgb;
+ vec3 col;
+ // The two cuts in Still Water should read as tears through a liquid
+ // surface. The shadow stays straight while the illuminated banks boil.
+ if(counter>.5){
+   float back=step(11.,cue.z);
+   float side=2.*back-1.;
+   float slide=(u-.5)*side;
+   float f=clock*60.;
+   float age=clamp((f-mix(46.,56.,back))/26.,0.,1.);
+   float hot=smoothstep(.04,.34,age)*(1.-smoothstep(.52,.94,age));
+   vec2 drift=vec2(2.31*slide+.77*age,1.62*cut+.54*back-.18*age);
+   vec2 wind=texture2D(atlas,drift).ba-.5;
+   vec2 billow=flowing(drift+wind*.143,clock*1.27);
+   vec2 grit=texture2D(atlas,drift*vec2(2.84,1.79)+.38*billow).rg;
+   float curl=.53*billow.r+.29*grit.r+.18*grit.g;
+   float chisel=.42*abs(fract(6.8*slide+.67*age+.49*wind.y)-.5);
+   float streak=abs(cut+.017*wind.x)-.11+.59*(curl-.54)+.29*chisel;
+   float ribbon=1.-smoothstep(-.055,.149,streak);
+   float foam=(1.-smoothstep(.002,.044,abs(streak)))*smoothstep(.25,.71,billow.g);
+   float core=cut+.009*wind.y;
+   float jet=exp(-19.*abs(core))*(.41+1.47*hot);
+   float trough=abs(core)-(.017+.016*back+.009*hot)*(.24+.84*tip);
+   float ocean=1.-smoothstep(.0,.009,trough);
+   float recede=smoothstep(.61,.96,age);
+   float troughEdge=line(trough-.013,.005);
+   float ridge=core-.048*side+.024*(grit.r-.31);
+   float needle=exp(-69.*abs(ridge));
+   float angle=core+.121*side+.048*sin(9.*slide+3.*age)+.137*wind.y;
+   float flash=line(angle,.005)*smoothstep(.33,.63,grit.r+.12);
+   float stria=exp(-60.*abs(angle-.022))*smoothstep(.28,.61,curl);
+   float cutout=exp(-11.*abs(streak))*(.21+grit.r);
+   vec3 iceBlue=mix(vec3(.01,.37,1.31),vec3(.22,.081,1.37),.23+.55*back);
+   vec3 white=mix(vec3(.05,1.57,1.91),vec3(.8,.6,1.83),.23+.39*back);
+   col=.086*refr+iceBlue*(.12+.34*ribbon+cutout*.47);
+   col+=white*(.43*jet+.69*foam+.48*stria)+surf*needle;
+   col+=mix(pearl,vec3(1.94,1.47,1.19),back)*(.54*needle+.37*troughEdge+.41*flash);
+   col+=vec3(.22,.58,.93)*hot*cutout*cutout;
+   col*=mix(vec3(1.),vec3(.38,.31,.78),recede);
+   col=mix(col,vec3(.0,.007,.062)+vec3(.006,.052,.35)*grit.r,ocean);
+   float sleeve=exp(-9.*abs(core))*(.28+.91*hot);
+   float opacity=min(1.,max(ocean,.47*ribbon+.33*cutout+foam+1.23*jet+flash+.43*stria+sleeve));
+   float ends=smoothstep(.0,.29,tip)*(1.-smoothstep(.26,.46,abs(cut)));
+   paint(col,opacity*ends*cue.x*cover(),.061);
+   return;
+ }
  float seam=cut-.19*ripple;
  float scar=line(seam,.048+.021*burn);
  float edge=exp(-13.*abs(seam-.088));
@@ -96,42 +142,10 @@ void main(){
  float chip=line(cut+.24+.17*(g-.5)+.08*sin(8.*u),.016)*smoothstep(.33,.71,fibre);
  vec3 dusk=mix(vec3(.008,.021,.24),vec3(.093,.009,.38),cue.y);
  vec3 glint=mix(vec3(.019,.47,1.99),vec3(.33,.097,1.73),cue.y);
- vec3 refr=texture2D(plate,glassUV(vec2(.025,-.063)*sign(cut)*burn)).rgb;
- vec3 col=dusk+refr*.09+glint*(.037*burn+.18*turn+.49*edge+.29*ice);
+
+ col=dusk+refr*.09+glint*(.037*burn+.18*turn+.49*edge+.29*ice);
  col+=vec3(.024,1.39,1.67)*edge*(.18+.66*turn)+vec3(.52,.47,1.28)*ice*.6;
  col+=mix(pearl,vec3(2.63,2.01,1.16),cue.y*.53)*(.74*ridge+.59*lace+.33*web+.4*chip+.46*veins);
- // The two faces peel apart at different speeds. Make the fracture
- // a cut in the glass itself with dark steps visible through the bloom.
- if(counter>.5){
-   float slide=(u-.5)*sign(cue.z-11.);
-   float spec=clock*1.29-slide;
-   float jag=abs(fract(5.7*slide+.16*clock+.17*sin(13.*slide))-.5);
-   float teeth=abs(fract(17.3*slide-1.9*cut+.13*sin(41.*u))-.5);
-   float breakage=.14*jag+.039*teeth+.023*sin(9.*spec);
-   float shoulder=cut+.064*sin(9.*u+cue.z)+.024*sin(34.*slide+.74*clock);
-   float track=abs(shoulder)-breakage*.46;
-   float trench=1.-smoothstep(.041,.059,track);
-   float upper=step(0.,shoulder);
-   float tipLight=.54+.46*sin(13.*slide-7.4*clock);
-   float slit=line(track-.064,.005+.008*tipLight);
-   float surfice=exp(-16.*abs(track-.084));
-   float notch=abs(shoulder+.045)-.16-breakage*1.59+.43*(fibre-.48);
-   float webbing=line(notch,.009)*smoothstep(.22,.84,tipLight+.37*g);
-   float sparks=line(notch-.046,.004)*smoothstep(.28,.46,teeth);
-   float feather=1.-smoothstep(-.04,.061,notch);
-   vec3 iceBlue=mix(vec3(.001,.38,.92),vec3(.043,.077,.71),cue.y);
-   vec3 water=mix(vec3(.03,.16,1.18),mix(vec3(.0,.89,1.24),vec3(.17,.41,1.34),cue.y),upper);
-   vec3 dark=vec3(.001,.002,.039)+vec3(.0,.041,.29)*pow(tipLight,3.);
-   vec3 foil=mix(vec3(1.49,.95,.71),vec3(.28,1.46,2.67),upper);
-   col=.049*refr+iceBlue*(.14+.48*tipLight+.32*upper)+water*surfice*(.63+.44*tipLight);
-   col=mix(col,dark,trench);
-   col+=foil*(slit*(.41+.9*tipLight)+.55*webbing+.32*sparks);
-   col+=mix(vec3(.0,.41,.85),vec3(.42,.12,.77),cue.y)*exp(-43.*abs(track-.145))*(.29+tipLight);
-   col+=vec3(.69,.42,.17)*line(shoulder+.17+.32*breakage,.006)*tipLight;
-   float opacity=max(trench,feather*(.54+.42*surfice)+webbing+sparks+slit);
-   paint(col,opacity*smoothstep(.001,.21,tip)*cue.x*cover(),.045);
-   return;
- }
  col=mix(col,deep*.39,scar);
  float alpha=1.-smoothstep(.077,.32,tear+.27*(1.-burn));
  alpha+=ridge+lace+scar+web+chip+veins+.89*edge+.52*ice;
@@ -251,8 +265,8 @@ void main(){
    float u=uv.x*2.-1.;
    float lip=uv.y-.5;
    float bank=sign(cue.z-11.);
-   p.y+=bank*(.27*u*u+.067*sin(7.*u)*lip);
-   p.z+=.29*u*u+.19*sin(u*3.14+clock*2.)*lip;
+   p.y+=bank*(.083*u*u+.047*sin(7.*u)*lip);
+   p.z+=.34*u*u+.34*sin(u*3.14+clock*2.)*lip;
  }
  #endif
  p=(instanceMatrix*vec4(p,1.)).xyz;
@@ -403,12 +417,14 @@ export function wake(root, pipe, rig, clock) {
     for (let j = 0; j <= n; j++) {
       // Ease the wrist reversal without moving either endpoint. Do not
       // recompute the radial direction by projecting against the tangent.
-      const d = min(j, n - j, 3)
+      const d = min(j, n - j, 8)
       smooth[j]
         .copy(spine[j])
-        .multiplyScalar(0.52)
-        .addScaledVector(spine[j - d], 0.24)
-        .addScaledVector(spine[j + d], 0.24)
+        .multiplyScalar(0.28)
+        .addScaledVector(spine[j - d], 0.135)
+        .addScaledVector(spine[j + d], 0.135)
+        .addScaledVector(spine[j - (d >> 1)], 0.225)
+        .addScaledVector(spine[j + (d >> 1)], 0.225)
       x.subVectors(spine[min(n, j + 2)], spine[max(0, j - 2)])
       z.crossVectors(x, axis[j]).normalize()
       if (j && z.dot(keel[j - 1]) < 0) z.negate()
@@ -433,6 +449,7 @@ export function wake(root, pipe, rig, clock) {
     plume,
     crest,
     trace,
+    tipAt: tip.at,
     swipe,
     forget() {
       tip.reset()

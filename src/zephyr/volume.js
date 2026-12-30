@@ -128,7 +128,7 @@ void main(){
 
 // A batch of closed elliptic tubes. Each station has a spine and a
 // transverse axis in world metres. No camera-facing cards or flat planes.
-export function volumes(root, pipe, clock, name, capacity, n, sides, order) {
+export function volumes(root, pipe, clock, name, capacity, n, sides, order, pigment = colour) {
   const rings = n + 1,
     span = rings * sides,
     g = new T.BufferGeometry()
@@ -163,7 +163,7 @@ export function volumes(root, pipe, clock, name, capacity, n, sides, order) {
     name,
     order,
     g,
-    colour,
+    pigment,
     { clock, plate: pipe.sceneColor },
     'varying vec2 st;\n' + skin,
   )

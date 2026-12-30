@@ -2,7 +2,7 @@ import * as T from 'three'
 import { V, rng, TAU } from '../mesh.js'
 import { bevels } from './bevels.js'
 import { cleaver } from './cleaver.js'
-import { strokes } from './strokes.js'
+import { strokes, nacre } from './strokes.js'
 import { wake } from './wake.js'
 import { volumes, phantoms, fragments } from './volume.js'
 import { s } from './moves.js'
@@ -39,6 +39,7 @@ export function glassFX(parent, pipe, hero, glow) {
     mobile ? 8 : 12,
     47,
   )
+  const edge = volumes(root, pipe, clock, 'Sword light', 3, mobile ? 40 : 72, mobile ? 10 : 16, 55, nacre)
   const wire = volumes(root, pipe, clock, 'Mercury threads', mobile ? 86 : 159, mobile ? 8 : 17, 5, 57)
   const ghost = phantoms(root, pipe, rig),
     flecks = fragments(root, pipe),
@@ -47,7 +48,7 @@ export function glassFX(parent, pipe, hero, glow) {
   const { ray, plume, crest } = art
   const keel = cleaver(root, pipe, clock)
   const mounts = bevels(root, pipe, clock)
-  const groups = [broad, wire, ghost, flecks, air, art, keel, mounts]
+  const groups = [broad, edge, wire, ghost, flecks, air, art, keel, mounts]
   const water = surf(root, pipe)
   const rand = rng(177451),
     seed = Float32Array.from({ length: 8192 }, rand)
@@ -236,7 +237,19 @@ export function glassFX(parent, pipe, hero, glow) {
       wire.finish(0, i % 3 === 0 ? 1.68 : 0.4, (1 - age) * 0.68, i, side, 0.71)
     }
   }
-  const stroke = strokes(broad, wire, rig, pipe.spearCamera, up, target, base, strand, star)
+  const stroke = strokes(
+    edge,
+    wire,
+    art,
+    pipe.spearCamera,
+    up,
+    target,
+    strand,
+    star,
+    flecks,
+    seed,
+    mobile,
+  )
   const { across, out } = stroke
   const ultimate = invertedSea({
     rig,
@@ -486,10 +499,10 @@ export function glassFX(parent, pipe, hero, glow) {
         const age = f - (i ? 56 : 46)
         const speed = s(0, i ? 7 : 10, age)
         const splinter = s(11, 26, age)
-        const span = i ? 4.73 : 5.12
-        const left = i ? 2.83 : -1.26
-        const right = i ? -2.08 : 1.91
-        const spread = i ? life(f, 56, 62, 69, 85) : life(f, 46, 55, 64, 79)
+        const span = i ? 4.94 : 5.39
+        const left = i ? 3.47 : -1.78
+        const right = i ? -2.43 : 2.74
+        const spread = i ? life(f, 56, 62, 69, 85) : life(f, 46, 55, 60, 76)
         // Run outwards from the crossing in two banks, with the leading
         // edge moving faster. Only one cleft is open at a time until f56.
         const lead = 0.11 + 0.94 * speed + 0.24 * splinter
@@ -507,13 +520,26 @@ export function glassFX(parent, pipe, hero, glow) {
         ray(
           start,
           end,
-          (a.parried ? 1.52 : i ? 1.23 : 1.09) * (0.47 + 0.53 * spread),
+          (a.parried ? 2.08 : i ? 1.62 : 1.74) * (0.47 + 0.53 * spread),
           i ? min(shade, 1) : 0.08,
           spread,
           0.24 + i,
           true,
         )
         star(i ? start : end, 0.69, 1.73, spread * (1 - splinter))
+        // A narrow low reflection lags the main cut. The two edges
+        // separate in projection as the reflected edge sinks.
+        if (!i && spread > 0.01) {
+          const wake = s(49, 61, f)
+          for (let j = 0; j <= broad.n; j++) {
+            const u = j / broad.n
+            broad.points[j].lerpVectors(start, end, u).addScaledVector(out, 0.29 + 0.76 * wake)
+            broad.points[j].y += (0.22 * wake - 0.06) * (1 - u) - 0.18 * wake * u
+            broad.points[j].y -= wake * (u - 0.33) * (4.18 + 1.93 * u)
+            broad.width[j] = spread * (0.064 + 0.19 * wake) * 4 * u * (1 - u)
+          }
+          broad.finish(1, 0.73, spread * 0.73, 1.64, up, 0.24, 0.17)
+        }
         // The receding banks twist into separate, torn points.
         for (let j = 0; j < 5; j++) {
           const k = 108 + j * 3 + i * 18

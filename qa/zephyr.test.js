@@ -338,6 +338,25 @@ test('Every stroke plays through recovery and the same effect library survives a
         glass.tip.set(Math.sin(0.22 * f), 1.3, -2 + Math.cos(0.22 * f))
         fx.update(g)
         swept ||= mesh('Foil').visible
+        const trail = mesh('Sword light')
+        // The last station of each held stroke has zero radius. Its
+        // vertices must stay on the tip until the reflection releases.
+        if (
+          (id === 'a' && (f === 11 || f === 12 || f === 13)) ||
+          (id === 'b' && (f === 12 || f === 26)) ||
+          (id === 'c' && f === 39) ||
+          (id === 'q' && f === 40) ||
+          (id === 'e' && (f === 17 || f === 104)) ||
+          (id === 'f' && f === 32)
+        ) {
+          assert.ok(trail.visible, id + ' @ ' + f)
+          const geo = trail.geometry
+          const last = geo.getIndex().getX(geo.drawRange.count - 1)
+          const point = new Vector3().fromBufferAttribute(geo.attributes.position, last)
+          assert.ok(point.distanceTo(glass.tip) < 1e-5, id + ' @ ' + f)
+        }
+        if (id === 'b' && f === 29)
+          assert.equal(trail.geometry.drawRange.count, 2 * (touch ? 40 * 10 : 72 * 16) * 6)
         if (id === 'r' && f === 138) assert.ok(mesh('Plume').count >= 18)
         if (id === 'r' && f === 207) assert.equal(mesh('Breaker').count, 0)
         if (id === 'r' && f === 230) {
