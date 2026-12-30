@@ -1,3 +1,4 @@
+import { broadside } from './undertow/camera.js'
 import { spearShot } from './skymeasure/camera.js'
 import { flightHeight } from './lunarch/state.js'
 import { execution } from './sayo/alibi.js'
@@ -133,7 +134,8 @@ export function director(camera) {
         id === 'r' &&
         !reduced &&
         t >= (a.bow && g.field?.enemies ? 0.096 : 0.16) &&
-        ((a.hammer && t < 0.653) ||
+        ((a.corsair && !g.bare && camera.aspect >= 1.12 && t >= 10/60 && t < 36/60) ||
+          (a.hammer && t < 0.653) ||
           (a.bow && t < 1.19) ||
           (a.staff && t < 1.12) ||
           (a.yozora && t < 1.08) ||
@@ -214,21 +216,21 @@ export function director(camera) {
       } else {
         rideWeight = lunarWeight = lunarHeight = holdYaw = 0
       }
-      if (auto && !g.lunar && !g.spear) pitch = lerp(pitch, field ? 0.28 : 0.16, 1 - Math.exp(-dt * 4))
+      if (auto && !g.lunar && !g.spear && !g.corsair) pitch = lerp(pitch, field ? 0.28 : 0.16, 1 - Math.exp(-dt * 4))
       // Open Training in profile. Lock frames both fighters without
       // overriding the player's chosen heading on a pass or recovery.
-      if (first && g.spear && !field && manualUntil < 0) {
-        yaw = 1.29
+      if (first && (g.spear || g.corsair) && !field && manualUntil < 0) {
+        yaw = g.corsair ? 1.06 : 1.29
         pitch = 0.275
       }
-      if (g.spear) {
+      if (g.spear || g.corsair) {
         let framing = field ? 0 : 1 - smooth(4.6, 8.4, g.distance)
         if (locked) framing = 1 - smooth(9, 16, g.distance)
         if (attack) framing = 1
         if (down || field?.flight) framing = 0
         spearWeight = first ? framing : lerp(spearWeight, framing, 1 - Math.exp(-dt * 6))
       } else spearWeight = 0
-      if (auto && !g.lunar && !g.spear)
+      if (auto && !g.lunar && !g.spear && !g.corsair)
         yaw = turn(
           yaw,
           (a?.hammer && a.track != null) || (a?.bow && id === 'f')
@@ -266,7 +268,7 @@ export function director(camera) {
         r += 1.12 * lunarWeight + 1.1 * rideWeight
       }
       const wide =
-        !a?.spear && !a?.hammer && !a?.twin && !a?.bow && !a?.lunar && id === 'e'
+        !a?.corsair && !a?.spear && !a?.hammer && !a?.twin && !a?.bow && !a?.lunar && id === 'e'
           ? smooth(0, 0.53, t) * (1 - smooth(0.85, 1.33, t))
           : 0
       fov += wide * 6
@@ -295,7 +297,7 @@ export function director(camera) {
       r += wide * 0.44
       // Retain one steady shoulder shot with enough headroom for the airborne pose.
       const steady =
-        reduced && id === 'r' && !a.spear && !a.hammer && !a.twin && !a.bow && !a.lunar
+        reduced && id === 'r' && !a.corsair && !a.spear && !a.hammer && !a.twin && !a.bow && !a.lunar
           ? smooth(0.16, 1.15, t) *
             (1 -
               smooth(
@@ -431,7 +433,10 @@ export function director(camera) {
       if (a?.staff && g.moves[id].align && !reduced && !field && !steering)
         fov = staffView(a, g, portrait, path, look, eye, target, fov)
       let roll = 0
-      if (g.spear) {
+      if (g.corsair) {
+        if (spearWeight > 0.001)
+          fov = broadside(g, camera.aspect, anchor, eye, target, fov, reduced, yaw, pitch, spearWeight, kick)
+      } else if (g.spear) {
         if (spearWeight > 0.001)
           spearShot(g, camera.aspect, anchor, eye, target, reduced, yaw, pitch, spearWeight)
       } else if (a?.hammer && id !== 'dash') {
@@ -695,7 +700,7 @@ export function director(camera) {
         roll *= f
       }
       // Keep the cutaway within the garden, with a high crane shot when the player is near a wall.
-      if (!field && id === 'r' && !a.spear && !a.hammer && !a.bow && !a.twin && !a.lunar && !a.staff && !reduced) {
+      if (!field && id === 'r' && !a.corsair && !a.spear && !a.hammer && !a.bow && !a.twin && !a.lunar && !a.staff && !reduced) {
         let distance = Math.hypot(eye.x, eye.z),
           u = smooth(9.3, 13, distance) * smooth(1.35, 1.65, t) * (1 - smooth(3.2, 3.79, t))
         if (u > 0) {
@@ -709,7 +714,7 @@ export function director(camera) {
         const blend = attack
           ? smooth(0, 0.34, t) * (1 - smooth(g.moves[id].length - 0.45, g.moves[id].length, t))
           : 0
-        if (field.target?.boss && id === 'r' && !reduced && !g.spear) {
+        if (field.target?.boss && id === 'r' && !reduced && !g.spear && !g.corsair) {
           const extra = blend * smooth(0.89, 1.39, t)
           eye.lerp(target, -0.36 * extra)
           eye.y += extra * 1.65
@@ -718,7 +723,7 @@ export function director(camera) {
         }
         const follow = (v) =>
           ground * (1 - blend * clamp(Math.hypot(v.x - x, v.z - z) / Math.max(3, g.distance)))
-        if (g.spear) {
+        if (g.spear || g.corsair) {
           // Maintain the view direction on slopes until terrain clearance
           // actually requires lifting the camera.
           const rise = id === 'r' ? follow(target) : ground
@@ -741,7 +746,7 @@ export function director(camera) {
         eye.lerp(cutEye, u)
         fov = lerp(fov, cutFov, u)
       }
-      if (!reduced && !g.spear) {
+      if (!reduced && !g.spear && !g.corsair) {
         if (id === 'q' && !a.hammer && !a.bow && !a.twin && !a.lunar && !a.staff)
           fov += 8 * smooth(0.13, 0.29, t) * (1 - smooth(0.4, 0.94, t))
         const impulse = shake * (g.lunar ? 0.26 : 1)

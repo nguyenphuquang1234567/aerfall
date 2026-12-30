@@ -1,3 +1,4 @@
+import { squall, engraving } from './undertow/dusk.js'
 import { rushLevel, moonfallTime } from './lunarch/rush.js'
 import { daybreak } from './skymeasure/daybreak.js'
 import { lunarSky } from './lunarch/sky.js'
@@ -84,6 +85,7 @@ export function pipeline(renderer, scene, effects, camera, effectSamples = 0) {
     vlOrigin = { value: new V() },
     vlLens = { value: new T.Vector2() }
   const sky = makeSky(touch)
+  const utStorm = {value: new T.Vector4()}
   const tx = { value: new T.Vector4() }, txPoint = { value: new V() }
   const lunation = { value: new T.Vector3() }
   const moonPhase = { value: new T.Vector2() }
@@ -91,6 +93,7 @@ export function pipeline(renderer, scene, effects, camera, effectSamples = 0) {
     `uniform bool icePaint; uniform vec4 deck,split,passage; uniform float verdict; uniform vec3 overdrive; uniform float dawnEye,dawn,aria,night,eclipse,ocean,dusk,jungle,furnace,festival,time;uniform sampler2D depthMap; uniform vec2 size;
  ${skyGLSL}
  ${daybreak}
+ ${squall}
  ${lunarSky}
  ${seaGLSL}
  ${skybellGLSL}
@@ -235,11 +238,12 @@ export function pipeline(renderer, scene, effects, camera, effectSamples = 0) {
     col=mix(col,col*vec3(.11,.48,.63)+abyss*.83,ocean*farAway);
     col*=mix(vec3(1.),mix(vec3(2.91,2.02,1.38),vec3(.68,1.,1.),portrait),ocean);
   }
+  col=utSky(col,z,ink);
   col=txHeaven(lunarGrade(col,z),z);
   gl_FragColor=vec4(skybell(invertSea(witnessSky(col,z,ink),z,ink),z,ink),1.);}`,
     {
       ...sky.uniforms,
-      tx, txPoint,
+      tx, txPoint, utStorm,
       moonPhase,
       lunation,
       vlSky,
@@ -292,7 +296,7 @@ export function pipeline(renderer, scene, effects, camera, effectSamples = 0) {
   const bx = blur(a.texture, 6, 0),
     by = blur(b.texture, 0, 6)
   const grade = screen(
-    `uniform bool icePaint; uniform float winterLight; uniform sampler2D paintMask; uniform vec3 lunation;uniform sampler2D soft;uniform vec3 royal,bowPrint; uniform vec4 woodcut;uniform float flash,wave,bloom,thermal,verdict;uniform vec4 pulse,split;uniform vec2 center,size;
+    `uniform bool icePaint; uniform vec4 utStorm; uniform float winterLight; uniform sampler2D paintMask; uniform vec3 lunation;uniform sampler2D soft;uniform vec3 royal,bowPrint; uniform vec4 woodcut;uniform float flash,wave,bloom,thermal,verdict;uniform vec4 pulse,split;uniform vec2 center,size;
  void main(){
   vec2 diff=v-center;
   float d=length(diff*vec2(size.x/size.y,1.));
@@ -404,6 +408,7 @@ export function pipeline(renderer, scene, effects, camera, effectSamples = 0) {
     ice*=1.-.37*smoothstep(.27,.73,length((v-.5)*vec2(1.12,1.)));
     col=mix(col,ice,winterLight);
   }
+  ${engraving}
   col=max(vec3(0.),col);
   vec3 over=max(vec3(0.),col-.77);
   col=min(col,vec3(.77))+.23*(1.-exp(-over*4.34));
@@ -415,7 +420,7 @@ export function pipeline(renderer, scene, effects, camera, effectSamples = 0) {
       base: { value: combined.texture },
       soft: { value: c.texture },
       icePaint,
-      winterLight,
+      winterLight, utStorm,
       paintMask: { value: opaque.texture },
       lunation,
       size,
@@ -529,7 +534,21 @@ export function pipeline(renderer, scene, effects, camera, effectSamples = 0) {
       renderer.info.reset()
       const t = g.action?.id === 'r' ? g.action.t : 0
       night.value = smooth(0.12, 0.85, t) * (1 - smooth(g.sword ? 2.97 : 2.45, g.sword ? 4.33 : 3.68, t))
-      if (g.staff || g.twin || g.bow || g.hammer || g.lunar || g.spear) night.value = 0
+      if (g.staff || g.twin || g.bow || g.hammer || g.lunar || g.spear || g.corsair) night.value = 0
+      const corsair = g.corsair && !g.bare && g.action
+      const reel = corsair ? t * 60 : 0
+      utStorm.value.set(0,0,0,0)
+      if (reel) {
+        const atHero = -view.set(g.x, pipe.undertowHeight ?? 1.1, g.z).applyMatrix4(camera.matrixWorldInverse).z
+        const atAnchor = -view.set(0, 1.1 + 9 * (smooth(32,70,reel) - smooth(140,164,reel)), 0).applyMatrix4(camera.matrixWorldInverse).z
+        const strike = !reduced && !incoming && reel >= 164 && reel < 168 && (corsair.confirmed & 2)
+        utStorm.value.set(reel, reel >= 10 && reel < 36 && !reduced && camera.aspect >= 1.12
+          ? Math.max(.96, atHero) : Math.max(3.3, atHero, atAnchor),
+          strike ? .94*(1-smooth(.023,.056,age)) : 0,0)
+      } else if (corsair && corsair.id !== 'dash') {
+        const cut= corsair.id === 'e' || corsair.id === 'f'
+        night.value = (cut ? .32 : .16) * smooth(0,.12,corsair.t) * (1-smooth(corsair.move.cancel-.16,corsair.move.cancel,corsair.t))
+      }
       const spearFrame = g.spear && !g.bare ? t*60 : 0
       tx.value.x = spearFrame
       if (spearFrame) {
@@ -722,14 +741,14 @@ export function pipeline(renderer, scene, effects, camera, effectSamples = 0) {
         (fulmenHit && !incoming ? 0 : 1 - smooth(0, 0.085, age)) *
         (reduced || cast?.funeral || cast?.moth
           ? 0.026
-          : (g.staff || g.hammer || (g.bow && t) || g.lunar || g.spear) && !incoming
+          : (g.staff || g.hammer || (g.bow && t) || g.lunar || g.spear || g.corsair) && !incoming
             ? 0.055
             : cast
               ? 0.1
               : 0.2)
       wave.value = ripple && age < 0.52 && strength > 0.4 && !reduced ? Math.sqrt(age / 0.52) : 0
       heroView.value
-        .set(g.x, 0.94 + g.loft + (g.field?.elevation || 0), g.z)
+        .set(g.x, corsair && pipe.undertowHeight != null ? pipe.undertowHeight : 0.94 + g.loft + (g.field?.elevation || 0), g.z)
         .applyMatrix4(camera.matrixWorldInverse)
       if (incoming) view.set(g.x, 1 + (g.field?.elevation || 0), g.z).project(camera)
       else view.set(0, 1, 0).project(camera)

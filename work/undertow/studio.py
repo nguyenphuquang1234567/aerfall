@@ -1,0 +1,589 @@
+"""Run Blender -b --factory-startup -P work/undertow/studio.py from the project root.
+Solve in the original bind axes (Y up, metres). Blender's importer keeps these
+in bone-local space. All game samples are read back from the evaluated actions.
+"""
+
+import json
+import os
+import struct
+import subprocess
+import sys
+from math import cos, radians, sin, sqrt
+from pathlib import Path
+
+import bpy
+import numpy as np
+from bpy_extras.anim_utils import action_ensure_channelbag_for_slot
+from mathutils import Matrix as M
+from mathutils import Quaternion as Q
+from mathutils import Vector as V
+
+sys.path.insert(0, str(Path(__file__).parent))
+sys.path.append(str(Path(__file__).parent.parent / "skymeasure"))
+from arms import forward, basis as bind_axes, smooth_step
+from forge import build
+from score import pieces
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+scene = bpy.context.scene
+scene.render.fps = 60
+bpy.ops.import_scene.gltf(
+    filepath=os.path.abspath("public/assets/rig.glb"),
+    import_pack_images=True,
+    bone_heuristic="BLENDER",
+)
+rig = next(o for o in bpy.data.objects if o.type == "ARMATURE")
+rig.animation_data_clear()
+rig.name = "Liora • Hải Táng"
+rig.show_in_front = False
+for a in list(bpy.data.actions):
+    bpy.data.actions.remove(a)
+X, Y, Z = V((1, 0, 0)), V((0, 1, 0)), V((0, 0, 1))
+
+
+def rot(axis, d):
+    return Q(axis, radians(d))
+
+
+conv = rot(X, 90)
+
+
+def clamp(x):
+    return max(0, min(1, x))
+
+
+def ease(a, b, x):
+    u = clamp((x - a) / (b - a))
+    return u * u * (3 - 2 * u)
+
+
+def mix(a, b, t):
+    return a * (1 - t) + b * t
+
+
+def basis(x, y):
+    return M((x, y, x.cross(y))).transposed().to_quaternion()
+
+
+def norm(p, alt):
+    return p.normalized() if p.length > 0.00001 else alt
+
+
+def plane(x, n):
+    return x - n * x.dot(n)
+
+
+def follow(target, source, frame):
+    return (frame @ source).rotation_difference(target.normalized()) @ frame
+
+
+rest, world, pos, offset = {}, {}, {}, {}
+parent = {}
+for b in rig.data.bones:
+    n = b.name
+    world[n] = conv.inverted() @ b.matrix_local.to_quaternion()
+    pos[n] = (conv.inverted() @ b.head_local) * 0.01
+    p = parent[n] = b.parent.name if b.parent else None
+    inv = world[p].inverted() if p else Q()
+    rest[n] = inv @ world[n]
+    offset[n] = inv @ (pos[n] - pos[p]) if p else pos[n]
+
+# The metal pauldrons are disconnected shells. Weld the UV seams for
+# selection only. The glTF importer preserves the original vertex order.
+skin = bpy.data.objects["char1"]
+sides = ["Right", "Left"]
+
+
+def plate_vertices():
+    verts = skin.data.vertices
+    points = [tuple(round(c * 0.01, 5) for c in v.co) for v in verts]
+    adjacent = {p: set() for p in points}
+    for edge in skin.data.edges:
+        i, j = edge.vertices
+        a, b = points[i], points[j]
+        adjacent[a].add(b)
+        adjacent[b].add(a)
+    result = {}
+    for side, sign in zip(sides, (-1, 1)):
+        seed = max(
+            (
+                p
+                for p in points
+                if 0.20 < sign * p[0] < 0.25 and abs(p[1]) < 0.08 and p[2] < 1.5
+            ),
+            key=lambda p: p[2],
+        )
+        seen, queue = {seed}, [seed]
+        while queue:
+            p = queue.pop()
+            for near in adjacent[p] - seen:
+                seen.add(near)
+                queue.append(near)
+        indices = [i for i, p in enumerate(points) if p in seen]
+        assert len(indices) == (764 if sign < 0 else 800), (side, seed, len(indices))
+        for group in skin.vertex_groups:
+            group.remove(indices)
+        skin.vertex_groups.new(name=side + "Guard").add(indices, 1.0, "REPLACE")
+        result[side + "Guard"] = indices
+    return result
+
+
+plates = plate_vertices()
+bpy.context.view_layer.objects.active = rig
+bpy.ops.object.mode_set(mode="EDIT")
+for side in sides:
+    arm = rig.data.edit_bones[side + "Arm"]
+    guard = rig.data.edit_bones.new(side + "Guard")
+    guard.head, guard.tail, guard.roll = arm.head.copy(), arm.tail.copy(), arm.roll
+    guard.parent = arm.parent
+bpy.ops.object.mode_set(mode="OBJECT")
+for side in sides:
+    n = side + "Guard"
+    src = side + "Arm"
+    parent[n], offset[n], rest[n] = parent[src], offset[src], rest[src]
+parts = build()
+for name in ("Siren", "Matchlock", "Leviathan"):
+    obj = bpy.data.objects[name]
+    bpy.context.view_layer.objects.active = rig
+    bpy.ops.object.mode_set(mode="EDIT")
+    bone = rig.data.edit_bones.new(name)
+    bone.head = (0, 0, 0)
+    bone.tail = (0, 0, 10)
+    bone.use_deform = False
+    bpy.ops.object.mode_set(mode="OBJECT")
+    # Bone parenting moves the origin to the tail. Compensate by 10 cm.
+    obj.parent = rig
+    obj.parent_type = "BONE"
+    obj.parent_bone = name
+    obj.location = (0, -10, 0)
+    obj.scale = (100,) * 3
+    obj.rotation_mode = "QUATERNION"
+    obj.rotation_quaternion = conv.inverted()
+bones = rig.pose.bones
+for b in bones:
+    b.rotation_mode = "QUATERNION"
+    b.matrix_basis = M.Identity(4)
+for b in rig.data.bones:
+    b.hide = True
+rig.animation_data_create()
+# Grip centres and curl axes measured on the same two gloves as Kasane.
+socket = []
+for side, s in zip(sides, (-1, 1)):
+    theta = radians(16.43)
+    B = basis(V((s * cos(theta), 0, -sin(theta))), V((s * sin(theta), 0, cos(theta))))
+    v = V((-0.64554 if s < 0 else 0.6507, 1.35836, -0.016)) - pos[side + "Hand"]
+    socket.append((B.inverted(), v + (B @ X) * (0.003 if s > 0 else 0)))
+curl = [
+    [[32, 26, 40], [55, 26, 59], [40, 27, 85], [59, 30, 73], [31.2, 17.7, 19.6]],
+    [[40, 27, 39], [56, 26, 58], [41, 27, 84], [49, 30, 74], [28.2, 18.7, 19.6]],
+]
+
+
+def two(start, end, bias, a, b):
+    d = end - start
+    l = min(max(d.length, abs(a - b) + 0.0001), a + b - 0.0001)
+    u = norm(d, Z)
+    h = (a * a + l * l - b * b) / 2 / l
+    elbow = start + h * u + sqrt(max(0, a * a - h * h)) * norm(plane(bias, u), X)
+    return elbow, start + l * u
+
+
+soles = [[], []]
+for vert in skin.data.vertices:
+    v = conv.inverted() @ vert.co * 0.01
+    if v.y < 0.21:
+        j = int(v.x > 0)
+        soles[j].append(v - pos[sides[j] + "Foot"])
+print("Boot samples", len(soles[0]), len(soles[1]))
+
+
+routes = json.loads(subprocess.check_output(["node", "work/undertow/routes.mjs"]))
+guard_pose = [None, None]
+
+
+def clip(name, end, channels, shots, cuts):
+    # Sparse artist controls live in the blend as editable F-curves on a separate action.
+    control = bpy.data.actions.new("Blocking | " + name)
+    control.use_fake_user = True
+    slot = control.slots.new(id_type="OBJECT", name="Control")
+    bag = action_ensure_channelbag_for_slot(control, slot)
+    curves = {}
+    for key, points in channels.items():
+        curves[key] = []
+        for j in range(len(points[0][1])):
+            fc = bag.fcurves.new(data_path='["' + key + '"]', index=j, group_name=key)
+            for f, v in points:
+                k = fc.keyframe_points.insert(f, v[j])
+                k.interpolation = "BEZIER"
+                k.handle_left_type = k.handle_right_type = "AUTO_CLAMPED"
+            fc.update()
+            curves[key].append(fc)
+
+    def data(f):
+        return {key: [c.evaluate(f) for c in row] for key, row in curves.items()}
+
+    def solve(f):
+        values = data(f)
+        y, spin, flip, bank, pitch, twist, lean, gaze, x, z = values["body"]
+        if name == "r":
+            y += 0.135 * (ease(72, 85, f) - ease(133, 143, f))
+        hip = V((x, y, z))
+        root = rot(Y, spin) @ rot(X, flip) @ rot(Z, bank)
+        D = {"Hips": root}
+        loc = {"Hips": hip}
+
+        def put(n, q=None):
+            p = parent[n]
+            D[n] = q or D[p] @ rest[n]
+            loc[n] = loc[p] + D[p] @ offset[n]
+
+        for n, k in zip(("Spine02", "Spine01", "Spine"), (0.27, 0.62, 1)):
+            put(n, root @ rot(Y, twist * k) @ rot(X, pitch * k) @ rot(Z, lean * k))
+        chest = D["Spine"]
+        for n, k in [("neck", 0.61), ("Head", 1)]:
+            put(
+                n,
+                chest
+                @ rot(Z, -lean * 0.57 * k)
+                @ rot(X, -pitch * 0.63 * k)
+                @ rot(Y, gaze * k)
+                @ world[n],
+            )
+        grip = loc["Spine"] + chest @ V(values["arm"][:3])
+        return values, root, hip, chest, D, loc, put, grip
+
+    states = [solve(f) for f in range(end + 1)]
+    for j, (side, sign) in enumerate(zip(sides, (-1, 1))):
+        upper, lower, hand = [side + t for t in ("Arm", "ForeArm", "Hand")]
+        mirror = M.Diagonal((sign, 1, 1))
+        bind = [
+            np.array(mirror @ (pos[b] - pos[a]))
+            for a, b in ((upper, lower), (lower, hand), (hand, hand + "Middle1"))
+        ]
+        neutral = [bind_axes(b) for b in bind]
+        palm = neutral[2].T @ np.array(mirror @ socket[j][1])
+        barrel = neutral[2].T @ np.array(
+            mirror @ (socket[j][0].inverted() @ (X if j else Y))
+        )
+        lengths = [np.linalg.norm(d) for d in bind]
+        targets = []
+        axes = []
+        frames = []
+        obstacles = []
+        raw = []
+        weights = np.zeros(end + 1)
+        for f, (v, root, hip, chest, D, loc, put, g) in enumerate(states):
+            put(side + "Shoulder")
+            direction = rot(Y, v["arm"][3]) @ rot(X, -v["arm"][4]) @ Z
+            if j:
+                raw.append(v["free"])
+                for mark, az, el in shots:
+                    w = 1 - ease(1, 7, abs(f - mark))
+                    if w > weights[f]:
+                        weights[f] = w
+                        direction = rot(Y, az) @ rot(X, -el) @ Z
+            else:
+                for mark in cuts:
+                    weights[f] = max(weights[f], 1 - ease(1, 6, abs(f - mark)))
+            put(upper)
+            clav = side + "Shoulder"
+            rise = norm(direction if j else g - loc[upper], Z)
+            pull = 0.36 * (
+                weights[f] if j else ease(0.34, 0.51, (g - loc[upper]).length)
+            )
+            put(clav, follow(D[clav] @ Y + rise * pull, Y, D[clav]))
+            put(upper)
+            fr = mirror @ chest.inverted().to_matrix()
+            frames.append(fr)
+            targets.append(fr @ (g - loc[upper]))
+            axes.append(fr @ direction)
+            obstacles.append(
+                [
+                    fr @ (loc[n] - loc[upper])
+                    for n in ("Head", "neck", "Spine", "Spine01", "Spine02", "Hips")
+                ]
+            )
+        targets, axes, obs = map(np.array, (targets, axes, obstacles))
+        w = weights[:, None]
+        guide = (
+            np.deg2rad(raw)
+            if j
+            else np.tile(np.deg2rad([9, -44, -32, 67, 5, 0, 0]), (end + 1, 1))
+        )
+        x = guide.copy()
+        lo = np.deg2rad([-76, -109, -103, 8, -76, -23, -26])
+        hi = np.deg2rad([121, 113, 77, 121, 61, 24, 26])
+
+        def loss(q):
+            U, F, H = forward(q)
+            elbow = lengths[0] * U[:, :, 0]
+            centre = elbow + lengths[1] * F[:, :, 0] + H @ palm
+            axis = H @ barrel
+            to = obs - centre[:, None]
+            d = (
+                (to * axis[:, None])
+                .sum(axis=2, keepdims=True)
+                .clip(-0.12, 0.41 if j else 1.31)
+            )
+            sep = np.linalg.norm(to - d * axis[:, None], axis=2)
+            edge = np.maximum(
+                0, np.array([0.21, 0.154, 0.178, 0.192, 0.175, 0.213]) - sep
+            )
+            wrist = np.maximum(0, np.linalg.norm(q[:, 5:], axis=1) - 0.389)
+            elbowBack = np.maximum(0, -0.125 - elbow[:, 2])
+            bias = np.array([1, 1, 0.65, 0.82, 0.82, 2, 2])
+            rest = (q - guide) * bias * ((9 * (1 - w) + 0.84) if j else 0.77)
+            error = (axis - axes) * (w * 38 if j else 4.15 + 17 * w)
+            contact = (centre - targets) * (0 if j else 29 + 7 * w)
+            ends = np.zeros_like(q)
+            if guard_pose[j] is not None:
+                ends[[0, -1]] = (q[[0, -1]] - guard_pose[j]) * 80
+            return np.column_stack(
+                [
+                    error,
+                    contact,
+                    edge * 65,
+                    wrist * 24,
+                    elbowBack * 95,
+                    rest,
+                    ends,
+                    (q - q.clip(lo, hi)) * 29,
+                ]
+            )
+
+        for iteration in range(32):
+            res = loss(x)
+            jac = np.stack(
+                [(loss(x + d) - res) * 1e5 for d in np.eye(7) * 1e-5], axis=2
+            )
+            change = smooth_step(x, res, jac, 1.7, 7, 26)
+            x += change * min(0.67, 0.39 / max(0.01, abs(change).max()))
+            if abs(change).max() < 0.00003:
+                break
+        x = x.clip(lo, hi)
+        if guard_pose[j] is None:
+            guard_pose[j] = 0.5 * (x[0] + x[-1])
+        x[[0, -1]] = guard_pose[j]
+        results = [R @ B.T for R, B in zip(forward(x), neutral)]
+        for f, (_, root, hip, chest, D, loc, put, g) in enumerate(states):
+            for n, track in zip((upper, lower, hand), results):
+                delta = frames[f].transposed() @ M(track[f]) @ mirror
+                put(n, delta.to_quaternion() @ world[n])
+            grip = D[hand] @ world[hand].inverted()
+            loc["Matchlock" if j else "Siren"] = loc[hand] + grip @ socket[j][1]
+            loc[side + "Pose"] = grip @ socket[j][0].inverted()
+
+    def go(f):
+        values, root, hip, chest, D, loc, put, _ = states[f]
+        # Ground the boots on the near tine before the heel kicks away.
+        floor = 5.965 if name == "r" and 82 <= f <= 134 else 0
+        for j, (s, side) in enumerate(zip((-1, 1), sides)):
+            # The armour follows elevation but does not wind up with
+            # the upper arm during pronation.
+            guard = side + "Guard"
+            neutral = D[side + "Shoulder"] @ rest[guard]
+            lifted = follow(D[side + "Arm"] @ Y, Y, neutral)
+            put(guard, neutral.slerp(lifted, 0.54))
+            for k, digit in enumerate(("Index", "Middle", "Ring", "Pinky", "Thumb")):
+                for i in range(3):
+                    n = side + "Hand" + digit + str(i + 1)
+                    phi = radians([17.3, 39.94, 98][i] if k == 4 else 0)
+                    bend = world[n].inverted() @ V((0, s * sin(phi), -s * cos(phi)))
+                    put(
+                        n,
+                        D[parent[n]]
+                        @ rest[n]
+                        @ rot(bend, curl[j][k][i] * (0.77 if j and k == 0 else 1)),
+                    )
+            up, knee, foot = [side + n for n in ("UpLeg", "Leg", "Foot")]
+            put(up)
+            px, pz, lift, toe = values["ground"][4 * j : 4 * j + 4]
+            ankle = V((px, (0.165 if j else 0.155) + lift, pz))
+            if floor:
+                ankle.y += floor
+            air = values["legs"][0]
+            thigh, sideways, bend, point = values["legs"][1 + j * 4 : 5 + j * 4]
+            base = Q()
+            start = loc[up]
+            kneePos, ank = two(
+                start,
+                ankle,
+                base @ V((s * 0.37, 0, 1)),
+                offset[knee].length,
+                offset[foot].length,
+            )
+            leg = base @ rot(Y, s * 13)
+            upperQ = follow(kneePos - start, world[up] @ Y, leg) @ world[up]
+            lowerQ = follow(ank - kneePos, world[knee] @ Y, leg) @ world[knee]
+            thighQ = root @ rot(Z, s * sideways) @ rot(X, -thigh)
+            shinQ = thighQ @ rot(X, bend)
+            q1 = upperQ.slerp(thighQ @ world[up], air)
+            q2 = lowerQ.slerp(shinQ @ world[knee], air)
+            q3 = leg @ rot(X, toe)
+            q3 = q3.slerp(shinQ @ rot(X, point), air)
+            # Re-solve the final ankle trajectory against the toe and heel.
+            A = start + q1 @ offset[knee]
+            B = A + q2 @ offset[foot]
+            low = min((q3 @ v).y for v in soles[j])
+            if B.y + low < floor + 0.003:
+                B.y = floor - low + 0.003
+                K, F = two(
+                    start, B, A - start, offset[knee].length, offset[foot].length
+                )
+                q1 = follow(K - start, Y, q1)
+                q2 = follow(F - K, Y, q2)
+            put(up, q1)
+            put(knee, q2)
+            put(foot, q3 @ world[foot])
+
+        size = 0.00001
+        posA = V((0, 0, 0))
+        orient = Q()
+        if name == "r":
+            size = max(size, ease(40, 76, f) * (1 - ease(204, 221, f)))
+            height = 4.18 + 5.6 * (1 - ease(40, 83, f)) + 0.17 * ease(127, 136, f)
+            height -= 4.98 * ease(141, 164, f) ** 1.65
+            height += 0.19 * ease(165, 172, f) - 0.19 * ease(173, 184, f)
+            y = 90 - 32 * (1 - ease(45, 84, f))
+            bank = (
+                21 * (1 - ease(50, 84, f))
+                - 19 * ease(133, 157, f)
+                + 9 * ease(164, 174, f)
+            )
+            orient = rot(Y, y) @ rot(Z, bank)
+            posA = V((0, height, routes[name][f][1]))
+        return hip, D, loc, posA, orient, size
+
+    action = bpy.data.actions.new("Undertow | " + name)
+    action.use_fake_user = True
+    slot = action.slots.new(id_type="OBJECT", name=rig.name)
+    bag = action_ensure_channelbag_for_slot(action, slot)
+    paths = {}
+    prev = {}
+
+    def keyed(n, path, value):
+        if path == "rotation_quaternion":
+            if n in prev:
+                value.make_compatible(prev[n])
+            prev[n] = value.copy()
+        paths.setdefault((n, path), []).append(tuple(value))
+
+    for f in range(end + 1):
+        hip, D, loc, base, orient, size = go(f)
+        names = list(D)
+        keyed("Hips", "location", rest["Hips"].inverted() @ ((hip - pos["Hips"]) * 100))
+        for n in names:
+            p = parent[n]
+            q = D[p].inverted() @ D[n] if p else D[n]
+            keyed(n, "rotation_quaternion", rest[n].inverted() @ q)
+        for n, k in (("Siren", "RightPose"), ("Matchlock", "LeftPose")):
+            keyed(n, "location", loc[n] * 100)
+            keyed(n, "rotation_quaternion", loc[k].copy())
+        keyed("Leviathan", "location", base * 100)
+        keyed("Leviathan", "rotation_quaternion", orient)
+        keyed("Leviathan", "scale", (size,) * 3)
+    for (n, path), vals in paths.items():
+        for i in range(len(vals[0])):
+            fc = bag.fcurves.new(
+                data_path=bones[n].path_from_id(path), index=i, group_name=n
+            )
+            fc.keyframe_points.add(end + 1)
+            fc.keyframe_points.foreach_set(
+                "co", [x for f, v in enumerate(vals) for x in (f, v[i])]
+            )
+            for k in fc.keyframe_points:
+                k.interpolation = "LINEAR"
+            fc.update()
+    rig.animation_data.action = action
+    rig.animation_data.action_slot = slot
+    print(name, len(names), end)
+    frames = bytearray()
+
+    def quat(q):
+        frames.extend(
+            struct.pack("<4h", *(round(x * 32767) for x in (q.x, q.y, q.z, q.w)))
+        )
+
+    for f in range(end + 1):
+        scene.frame_set(f)
+        tip = bones["Leviathan"]
+        root = conv.inverted() @ bones["Hips"].head * 0.01
+        frames.extend(
+            struct.pack(
+                "<11f",
+                *root,
+                *(tip.location * 0.01),
+                tip.scale.y,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+            )
+        )
+        quat(tip.rotation_quaternion)
+        for n in names:
+            quat((rest[n] @ bones[n].rotation_quaternion).normalized())
+    return frames, names
+
+
+data = bytearray()
+clips = {}
+for name, (end, channels, shots, cuts) in pieces.items():
+    frames, names = clip(name, end, channels, shots, cuts)
+    clips[name] = [len(data), end]
+    data.extend(frames)
+header = json.dumps({"bones": names, "clips": clips, "plates": plates}).encode()
+header += b" " * (-len(header) % 4)
+Path("public/assets/undertow.bin").write_bytes(
+    struct.pack("<I", len(header)) + header + data
+)
+# Keep object-level preview motion separate from local bone samples.
+# This also keeps the anchor stationary in the Blender viewport.
+
+rig.rotation_mode = "XYZ"
+for name, (end, *_) in pieces.items():
+    action = bpy.data.actions["Undertow | " + name]
+    bag = action_ensure_channelbag_for_slot(action, action.slots[0])
+    track = routes.get(name, [(0, 0, 0)] * (end + 1))
+    assert len(track) == end + 1
+    for k, (key, axis) in enumerate(
+        [("location", 0), ("location", 1), ("rotation_euler", 2)]
+    ):
+        fc = bag.fcurves.new(data_path=key, index=axis, group_name="Preview root")
+        fc.keyframe_points.add(end + 1)
+        fc.keyframe_points.foreach_set(
+            "co", [x for f, v in enumerate(track) for x in (f, v[k])]
+        )
+        for pt in fc.keyframe_points:
+            pt.interpolation = "LINEAR"
+        fc.update()
+    action.update_tag()
+scene.frame_start = 0
+
+scene.frame_end = 256
+for f, label in [
+    (24, "Pierce"),
+    (41, "Cast off"),
+    (86, "Foot on fluke"),
+    (131, "Sever cable"),
+    (154, "Reef"),
+    (164, "Strike bottom"),
+    (181, "Land"),
+    (204, "Powder flash"),
+]:
+    scene.timeline_markers.new(label, frame=f)
+scene.frame_set(110)
+for area in bpy.context.screen.areas:
+    if area.type == "VIEW_3D":
+        s = area.spaces.active
+        s.overlay.show_overlays = False
+        s.shading.type = "MATERIAL"
+        s.region_3d.view_distance = 10.5
+        s.region_3d.view_location = (0, 0, 7.25)
+        s.region_3d.view_rotation = rot(Z, -78) @ rot(X, 81)
+bpy.ops.object.select_all(action="DESELECT")
+rig.select_set(True)
+bpy.context.preferences.filepaths.save_version = 0
+bpy.ops.wm.save_as_mainfile(
+    filepath=os.path.abspath("work/undertow/Hai-Tang.blend"), compress=True
+)

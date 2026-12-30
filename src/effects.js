@@ -1,3 +1,4 @@
+import { undertowFX } from './undertow/fx.js'
 import { spearFX } from './skymeasure/fx.js'
 import { lunarFX } from './lunarch/fx.js'
 import { fulmenFX } from './fulmen/fx.js'
@@ -788,6 +789,7 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
   })
   const hammerFX = fulmenFX(scene, pipe, hero, glow)
   const bowFX = velaFX(scene, pipe, hero, glow)
+  const tideLine = undertowFX(scene, pipe, hero)
   const poleFX = spearFX(scene, pipe, hero)
   const moonFX = lunarFX(scene, pipe, hero.moon)
   const twinFX = kasaneFX(scene, pipe, hero, glow)
@@ -962,6 +964,7 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
     staffFX.update(g)
     twinFX.update(g, dt)
     moonFX.update(g)
+    tideLine.update(g)
     poleFX.update(g)
     hammerFX.update(g, dt)
     bowFX.update(g, dt)
@@ -975,6 +978,7 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
       bowFX.dispose()
       twinFX.dispose()
       moonFX.dispose()
+      tideLine.dispose()
       poleFX.dispose()
       staffFX.dispose()
       for (const o of sfx) {
@@ -985,6 +989,7 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
     },
     async warmup(camera, renderer) {
       sfx.forEach((o) => (o.visible = true))
+      tideLine.warm()
       poleFX.warm()
       hammerFX.warm()
       bowFX.warm()
@@ -996,6 +1001,7 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
         instances.forEach((o) => (o.count = 1))
         pipe.primeEffects()
       } finally {
+        tideLine.reset()
         poleFX.reset()
         hammerFX.reset()
         bowFX.reset()
@@ -1006,6 +1012,7 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
     },
     hit(data, g) {
       const { a, big, rapid, i } = data
+      if (a.corsair) return
       if (a.spear) return poleFX.hit(data)
       if (a.lunar) return moonFX.hit(data, g)
       if (a.hammer || a.twin || a.bow || a.staff) return
@@ -1039,6 +1046,7 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
       twinFX.reset()
       staffFX.reset()
       moonFX.reset()
+      tideLine.reset()
       poleFX.reset()
       old = null
       actions = []

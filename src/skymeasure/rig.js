@@ -182,7 +182,7 @@ export function makeSpear(model, buffer, ctrl, nodes, palm, skin) {
     pose(g, dt, run, amount) {
       const a = g.action
       root.visible = g.spear && !g.field?.down && !g.field?.lift
-      guards.equip(root.visible)
+      guards.equip(root.visible || (g.corsair && !g.field?.down && !g.field?.lift))
       if (!root.visible) {
         ready = active = false
         return

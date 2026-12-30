@@ -434,6 +434,14 @@ export function makeWorld(scene, assets) {
     drifting.setColorAt(i, new T.Color([0xffd250, 0xf06020, 0xf8330a, 0xfff2cb][i % 4]))
     data.push([rand() * 30, rand() * 9, rand() * 27 - 14, rand() + 0.45])
   }
+  // Let a falling leaf slip out of focus before it crosses the lens.
+  drifting.material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      `#include <begin_vertex>
+       transformed *= smoothstep(.69, 1.77, -(modelViewMatrix * instanceMatrix[3]).z);`,
+    )
+  }
   drifting.frustumCulled = false
   scene.add(drifting)
   const birds = new Brush()

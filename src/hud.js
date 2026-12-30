@@ -1,3 +1,5 @@
+import { undertowEntries } from './undertow/moves.js'
+import './undertow/hud.css'
 import { spearEntries } from './skymeasure/moves.js'
 import './skymeasure/hud.css'
 import { lunarEntries, rushTime, rushLimit } from './lunarch/moves.js'
@@ -70,6 +72,7 @@ const yozoraEntries = [
   ['r', 'Night of Nine Tails', 'Summon the nine-tailed guardian for three strikes and a diving finish.'],
 ]
 const styles = {
+  undertow: ['Hải Táng', 'hook', 'ut', undertowEntries],
   skymeasure: ['Thiên Xích', 'spear', 'tx', spearEntries],
   fulmen: ['Fulmen', 'hammer', 'fu', fulmenEntries],
   vela: ['Vela', 'bow', 'vl', bowEntries],
@@ -151,6 +154,7 @@ export function makeHUD() {
   function style(g) {
     if (kit === g.kit) return
     kit = g.kit
+    $('#hud').classList.toggle('undertow', g.corsair)
     $('#hud').classList.toggle('skymeasure', g.spear)
     $('#hud').classList.toggle('fulmen', g.hammer)
     $('#hud').classList.toggle('vela', g.bow)
@@ -387,7 +391,7 @@ export function makeHUD() {
         'cinematic',
         t > 0.02 &&
           t <
-            (g.spear ? 4.91 : g.hammer
+            (g.corsair ? 3.81 : g.spear ? 4.91 : g.hammer
                 ? 4.82
                 : g.bow
                   ? 4.49

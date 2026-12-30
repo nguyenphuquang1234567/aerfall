@@ -1,0 +1,19 @@
+.undertow #swap {
+  background: linear-gradient(110deg, #170e31, #703974);
+}
+.undertow .skill.q {
+  background: radial-gradient(ellipse at 30% 90%, #ef99dc, #7d398b 49%, #231736);
+}
+.undertow .skill.e {
+  background: radial-gradient(ellipse at 53% 91%, #edbfff, #5946b2 44%, #1c1432);
+}
+.undertow .skill.f {
+  background: radial-gradient(ellipse at 45% 90%, #ffcd66, #be3463 48%, #3b173f);
+}
+.undertow .skill.r {
+  background: radial-gradient(ellipse at 30% 91%, #ffb448, #c02e46 37%, #45144b 70%, #1b163f);
+}
+.undertow .skill svg {
+  color: #fff4d5;
+  filter: drop-shadow(0 0.1em 0.11em #25002b);
+}

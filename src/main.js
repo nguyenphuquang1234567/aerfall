@@ -64,12 +64,12 @@ renderer.shadowMap.type = T.PCFSoftShadowMap
 const scene = new T.Scene(),
   effects = new T.Scene(),
   camera = new T.PerspectiveCamera(43, innerWidth / innerHeight, 0.06, 180)
-const pipe = pipeline(renderer, scene, effects, camera, ice ? 4 : veil ? 2 : 0),
+const pipe = pipeline(renderer, scene, effects, camera, ice ? 4 : veil || params.get('style') === 'undertow' ? 2 : 0),
   cam = director(camera)
 const loader = new GLTFLoader(),
   texture = new T.TextureLoader(),
   sfx = new Sound(expedition, rift, garden, rooftop, folio, veil, ferry, athy, ice)
-const glbs = ['rig', 'skymeasure', 'fulmen', 'vela', 'vela-cetus', 'kasane', 'nightbloom', 'tideglass', 'vesper', 'viridia', 'cindermaw']
+const glbs = ['rig', 'undertow', 'skymeasure', 'fulmen', 'vela', 'vela-cetus', 'kasane', 'nightbloom', 'tideglass', 'vesper', 'viridia', 'cindermaw']
 if (kits.includes('yozora')) glbs.push('yozora')
 if (rift)
   glbs.push(
@@ -85,6 +85,7 @@ await Promise.all(
   [
     ...glbs,
     'skymeasure.bin',
+    'undertow.bin',
     ...(ice || athy || ferry || veil
       ? []
       : [folio ? 'folio' : rooftop ? 'eaves' : garden ? 'clockrose' : rift ? 'nocturne' : 'sky']),
@@ -93,9 +94,9 @@ await Promise.all(
     'fulmen-sky',
     'stone',
   ].map(async (name) => {
-    if (name === 'skymeasure.bin') {
+    if (name.endsWith('.bin')) {
       const response = await fetch(resource('./assets/' + name))
-      assets.spearClips = await response.arrayBuffer()
+      assets[name === 'skymeasure.bin' ? 'spearClips' : 'tideClips'] = await response.arrayBuffer()
       return
     }
     const model = glbs.includes(name)
@@ -148,6 +149,8 @@ const hero = makeHero(
   assets.fulmen,
   assets.skymeasure,
   assets.spearClips,
+  assets.undertow,
+  assets.tideClips,
 )
 pipe.fuSky.value = assets['fulmen-sky']
 pipe.fuSky.value.colorSpace = T.SRGBColorSpace
@@ -172,6 +175,7 @@ let kick = 0,
   hitAt = 0
 let explorer, lunarWind
 const swapCue = {
+  undertow: 'ut_lock',
   skymeasure: 'tx_clash',
   fulmen: 'fu_bell',
   vela: 'vl_taut',
@@ -273,7 +277,7 @@ function dispatch(event, data) {
   }
   if (
     (event === 'start' || event === 'end') &&
-    (data.spear || data.hammer || data.bow || data.twin || data.staff || data.sword || data.tide || data.vesper || data.viridia || data.cinder || data.yozora) &&
+    (data.corsair || data.spear || data.hammer || data.bow || data.twin || data.staff || data.sword || data.tide || data.vesper || data.viridia || data.cinder || data.yozora) &&
     data.id === 'r'
   )
     sfx.focus(event === 'start')
@@ -307,6 +311,20 @@ function dispatch(event, data) {
     angle = a.dir
     hitAt = g.time
     dye.flash.value = a.hammer ? (big ? 0.67 : 0.32) : a.twin ? (big ? 0.62 : 0.32) : 1
+    if (a.corsair) {
+      const kind = a.move.kinds[data.i]
+      const slam = big || kind === 'anchor' || kind === 'plunge' || kind === 'cross'
+      dye.flash.value = g.bare ? 0 : slam ? .48 : .28
+      if (!g.bare) {
+        cam.impact(slam ? .5 : rapid ? .085 : .23)
+        pipe.impact(slam ? .81 : rapid ? .11 : .32, false, false)
+      }
+      if (data.power > 0) {
+        sfx.play('ut_hit', slam ? .49 : kind === 'shot' ? .24 : .46, slam ? .73 : 1.01 + .073 * ((data.i+g.chain)%4))
+        if (kind === 'cut' || kind === 'hook') sfx.play('ut_iron', kind === 'hook' ? .51 : .34, 1.23 + .12 * (data.i%3))
+      }
+      return
+    }
     if (a.spear) {
       dye.flash.value = g.bare ? 0 : big ? .47 : .32
       if (!g.bare) {
@@ -489,7 +507,7 @@ const frame = (dt, draw = true) => {
     const toll =
       g.hammer && g.action?.id === 'r' &&
       g.action.t >= (cam.reduced ? 0.26 : 0.58) && g.action.t < (cam.reduced ? 5.06 : 4.71)
-    world(g.time, (g.spear && g.action?.id === 'r' && g.action.t > .31 && g.action.t < 4.91) || toll || (t >= (cam.reduced ? 0.64 : 1.19) && t < 4.625))
+    world(g.time, (g.corsair && !g.bare && g.action?.id === 'r' && g.action.t >= .16 && g.action.t < 3.65) || (g.spear && g.action?.id === 'r' && g.action.t > .31 && g.action.t < 4.91) || toll || (t >= (cam.reduced ? 0.64 : 1.19) && t < 4.625))
   }
   if (g.field) state.lock = !!g.field.locked
   cam.update(g, dt, input.lock, input.walking)
@@ -512,7 +530,7 @@ const frame = (dt, draw = true) => {
     castLayer.visible = playerEffects.visible = showPlayer
   }
   dummy.visible = !cam.reverseAngle
-  if (!g.field) sightline(g.spear, hero.nodes.Hips, camera)
+  if (!g.field) sightline(g.spear || g.corsair, hero.nodes.Hips, camera)
   if (!held) fx.update(g, sim)
   pipe.advance(dt)
   if (draw) {
@@ -570,6 +588,7 @@ window.addEventListener('pagehide', (event) => {
   manual = true
   world.dispose?.()
   fx.dispose()
+  hero.undertow.dispose()
   hero.spear.dispose()
   hero.hammer.dispose()
   pipe.fuSky.value.dispose()

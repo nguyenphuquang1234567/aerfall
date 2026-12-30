@@ -1,3 +1,4 @@
+import { makeUndertow } from './undertow/rig.js'
 import { makeSpear } from './skymeasure/rig.js'
 import { moonBody } from './lunarch/limbs.js'
 import { moonPose, boardRoll, moonChannels } from './lunarch/pose.js'
@@ -236,6 +237,8 @@ export function makeHero(
   fulmen,
   skymeasure,
   spearClips,
+  corsair,
+  tideClips,
 ) {
   const obj = new T.Group(),
     model = asset.scene,
@@ -274,6 +277,7 @@ export function makeHero(
   const twin = makeTwin(kasane, nodes),
     feet = footwork(nodes, skin)
   const spear = makeSpear(skymeasure, spearClips, ctrl, nodes, twin.right.socket, skin)
+  const undertow = makeUndertow(corsair, tideClips, ctrl, nodes, twin, skin)
   const poseLiora = moonBody(nodes, skin)
   const moon = moonRig(scene, [twin.right.socket, twin.left.socket], ctrl, nodes.Spine)
   const blade = makeSword(weapon, nodes),
@@ -303,6 +307,7 @@ export function makeHero(
     blade,
     hammer,
     spear,
+    undertow,
     twin,
     moon,
     bow,
@@ -347,7 +352,7 @@ export function makeHero(
       const strideResponse = g.hammer ? 14 : 23
       runAmount = a ? 0 : lerp(runAmount, clamp(speed / 4.3), 1 - Math.exp(-dt * strideResponse))
       if (clipStride && (runAmount < 0.001 || runAmount > 0.999)) runAmount = Math.round(runAmount)
-      if (g.spear) p.set(rest)
+      if (g.spear || g.corsair) p.set(rest)
       else if (g.hammer) hammerPose(g, p, runAmount, g.gait.phase)
       else if (g.bow) bowPose(a, t, p, runAmount, g.gait.phase)
       else if (g.lunar) moonPose(g, p, runAmount)
@@ -365,7 +370,7 @@ export function makeHero(
         n.position.copy(n.basePos)
       }
       const flying = smooth(0, 3, g.field?.lift || 0)
-      if (g.spear && !down && !flying) {
+      if ((g.spear || g.corsair) && !down && !flying) {
         feet.reset()
         poseLiora.reset()
         crossfade = 0
@@ -468,6 +473,7 @@ export function makeHero(
       hammer.pose(g, p, dt)
       vesper.pose(g, p, runAmount, dt)
       spear.pose(g, dt, run, runAmount)
+      undertow.pose(g, dt, run, runAmount)
       if (down) {
         runAmount = 0
         lastStand(nodes, down, point, setWorld, vec, side)
@@ -504,6 +510,7 @@ export function makeHero(
       twin.update()
       moon.place(g)
       spear.update(g, dt)
+      undertow.update()
       hammer.update(g, dt)
       bow.update(g)
       vesper.update()
@@ -530,7 +537,7 @@ export function makeHero(
           : 0
       const gust =
         lunarGust +
-        ((a?.spear || a?.hammer || a?.staff || a?.twin || a?.bow) && a.id !== 'dash'
+        ((a?.corsair || a?.spear || a?.hammer || a?.staff || a?.twin || a?.bow) && a.id !== 'dash'
           ? smooth(0, 0.24, a.t) * (1 - smooth(g.moves[a.id].hit.at(-1), g.moves[a.id].length, a.t))
           : 0)
       const returnStroke =
@@ -548,13 +555,13 @@ export function makeHero(
         g.field?.elevation || 0,
       )
       style.rim.value =
-        g.spear ? (g.bare ? 0 : .27 * gust + .08 * recoil) : a?.id === 'r'
+        g.spear || g.corsair ? (g.bare ? 0 : .27 * gust + .08 * recoil) : a?.id === 'r'
           ? 0.55 * smooth(0.35, 0.98, a.t) * (1 - smooth(2.8, 3.7, a.t))
           : a?.id === 'e'
             ? 0.21
             : recoil * 0.26
       if (g.lunar && g.moon.rush) style.rim.value += .11 + .022 * g.moon.rush.cuts
-      if (!g.spear) style.rim.value += gust * 0.52 + returnStroke * 0.91
+      if (!g.spear && !g.corsair) style.rim.value += gust * 0.52 + returnStroke * 0.91
       const spell = g.field?.cast
       if (spell?.id === 'orrery') {
         const light = smooth(0.37, 1.26, spell.t) * (1 - smooth(15.92, 17.36, spell.t))

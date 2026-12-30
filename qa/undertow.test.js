@@ -1,0 +1,159 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { Combat } from '../src/combat.js'
+import { tideKit, tideCues } from '../src/undertow/moves.js'
+
+function training(range = 4.2) {
+  const events = []
+  const g = new Combat((key, v) => {
+    if (key === 'hit') events.push({ key, index: v.i, t: v.a.t, id: v.a.id, power: v.power })
+    if (key === 'cue') events.push({ key, name: v[0] })
+  }, 'undertow')
+  g.immortal = true
+  g.z = range
+  g.x = 0
+  g.yaw = Math.PI
+  return { g, events }
+}
+function to(g, f = Infinity, hz = 60, dx = 0, auto = false) {
+  const a = g.action
+  for (let i = 0; i < 8 * hz; i++) {
+    if (!g.action || g.action !== a || g.action.t * 60 >= f) return
+    g.tick(1 / hz, dx, 0, auto)
+  }
+  assert.fail('Action has not released control')
+}
+test('Hải Táng uses a complete Blender score, shared pauldron weights and stereo samples', () => {
+  const data = readFileSync('public/assets/undertow.bin')
+  const start = 4 + data.readUInt32LE()
+  const { bones, clips, plates } = JSON.parse(data.subarray(4, start))
+  const sky = readFileSync('public/assets/skymeasure.bin')
+  const reference = JSON.parse(sky.subarray(4, 4 + sky.readUInt32LE()))
+  assert.deepEqual(plates, reference.plates)
+  assert.equal(new Set(bones).size, 52)
+  assert.deepEqual(Object.keys(clips).sort(), ['idle', ...Object.keys(tideKit)].sort())
+  const step = 44 + 8 * (bones.length + 1)
+  for (const [key, m] of Object.entries(tideKit)) {
+    assert.equal(m.length, clips[key][1] / 60)
+    assert.ok(m.hit.every((t) => t < m.cancel))
+    assert.ok(m.cues.every(([t, s]) => t < m.length && tideCues.includes(s)))
+    assert.equal(m.kinds.length, m.hit.length)
+    assert.equal(m.mult.length, m.hit.length)
+  }
+  const sample = (f, k) => data.readFloatLE(start + clips.r[0] + step * f + 4 * k)
+  assert.ok(sample(110, 1) > 6.5 && sample(110, 6) === 1)
+  assert.ok(sample(164, 4) < 0 && sample(164, 1) > 4)
+  assert.ok(sample(182, 1) < 0.8 && sample(204, 6) === 1 && sample(222, 6) < 0.001)
+  assert.equal(tideCues.length, 15)
+  for (const name of tideCues) {
+    const wave = readFileSync('public/sfx/' + name + '.wav')
+    assert.equal(wave.toString('ascii', 0, 4), 'RIFF')
+    assert.equal(wave.readUInt16LE(22), 2)
+    assert.equal(wave.readUInt32LE(24), 44100)
+    assert.equal(wave.readUInt16LE(34), 16)
+    assert.ok(wave.length > 44000)
+  }
+})
+for (const hz of [24, 30, 60, 120, 144])
+  test('All 24 contacts and their sound triggers fire exactly once at ' + hz + ' Hz', () => {
+    let count = 0
+    for (const [key, m] of Object.entries(tideKit)) {
+      const { g, events } = training()
+      if ('abc'.includes(key)) {
+        g.chain = 'abc'.indexOf(key)
+        g.chainUntil = 1
+        g.press('attack')
+      } else g.press(key)
+      const a = g.action
+      assert.equal(a.id, key)
+      to(g, Infinity, hz)
+      assert.equal(g.action, null)
+      const hits = events.filter((e) => e.key === 'hit')
+      count += hits.length
+      assert.deepEqual(
+        hits.map((e) => e.index),
+        m.hit.map((_, i) => i),
+      )
+      assert.equal(a.confirmed, (1 << hits.length) - 1)
+      for (const e of hits)
+        assert.ok(e.power > 0 && e.t >= m.hit[e.index] && e.t - m.hit[e.index] <= 1 / hz + 1e-6)
+      assert.deepEqual(
+        events.filter((e) => e.key === 'cue').map((e) => e.name),
+        m.cues.map((c) => c[1]),
+      )
+    }
+    assert.equal(count, 24)
+  })
+test('Steering is locked at takeoff. An air dash bends the swing without dropping a shot', () => {
+  const { g } = training(),
+    { g: mirror } = training(),
+    { g: baseline } = training()
+  for (const actor of [g, mirror, baseline]) {
+    actor.press('e')
+    to(actor, 15, 120, actor === mirror ? -1 : 1)
+    to(actor, 62, 120, actor === mirror ? 1 : -1)
+  }
+  assert.ok(Math.abs(g.x + mirror.x) < 0.00001 && Math.abs(g.z - mirror.z) < 0.00001)
+  assert.ok(Math.abs(g.x) > 1)
+  const a = g.action
+  g.press('dash')
+  assert.equal(g.evading, true)
+  assert.ok(g.kits.every((k) => k.dash === tideKit.dash.cool))
+  to(g, 71, 120)
+  to(baseline, 71, 120)
+  assert.ok(Math.hypot(g.x - baseline.x, g.z - baseline.z) > 0.75)
+  to(g, 91, 120)
+  assert.equal(g.evading, false)
+  to(baseline, 91, 120)
+  assert.ok(Math.hypot(g.x - baseline.x, g.z - baseline.z) < 0.00001)
+  assert.equal(g.action, a)
+  to(g)
+  assert.equal(g.hits, 7)
+})
+test('A zip can parry one evadable attack, reloading Crossfire only on success', () => {
+  const { g } = training()
+  g.cd.f = 6
+  g.press('q')
+  to(g, 11)
+  assert.equal(g.catchWound(200), false)
+  assert.ok(g.cd.f > 0)
+  to(g, 18)
+  assert.equal(g.catchWound(0), false)
+  assert.equal(g.catchWound(200), true)
+  assert.equal(g.cd.f, 0)
+  assert.equal(g.catchWound(200), false)
+})
+test('A missed cut never credits a contact. A ranged shot in the same action still lands', () => {
+  const { g, events } = training(9)
+  g.press('f')
+  const a = g.action
+  to(g)
+  assert.equal(a.confirmed, 30)
+  assert.deepEqual(
+    events.filter((e) => e.key === 'hit').map((e) => e.index),
+    [1, 2, 3, 4],
+  )
+})
+test('Holding attack chains three moves. R rejects early cancels but honors an exit buffered at the end', () => {
+  const { g } = training()
+  g.press('attack')
+  for (const id of ['a', 'b', 'c']) {
+    assert.equal(g.action.id, id)
+    to(g, Infinity, 60, 0, id !== 'c')
+  }
+  assert.equal(g.hits, 6)
+  g.press('r')
+  const a = g.action
+  to(g, 104)
+  g.press('dash')
+  assert.equal(g.next, null)
+  assert.equal(g.action, a)
+  to(g, 240)
+  g.press('q')
+  assert.equal(g.next.key, 'q')
+  to(g)
+  g.tick(1 / 60, 0, 0, false)
+  assert.equal(g.action.id, 'q')
+  assert.equal(a.confirmed, 7)
+})

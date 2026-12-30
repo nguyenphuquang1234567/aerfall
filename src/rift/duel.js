@@ -150,6 +150,7 @@ export class BossRift extends Combat {
       key === 'dash' &&
       !this.hammer &&
       !this.lunar &&
+      !this.corsair &&
       !this.spear &&
       this.action &&
       this.action.id !== 'r' &&

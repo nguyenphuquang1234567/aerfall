@@ -1,3 +1,4 @@
+import { tideCues } from './undertow/moves.js'
 import { iceClips } from './ice/duel.js'
 import { spearCues } from './skymeasure/moves.js'
 import { lunarCues } from './lunarch/moves.js'
@@ -107,6 +108,7 @@ export class Sound {
         .concat(
           extra,
           spearCues,
+          tideCues,
           twinCues,
           lunarCues,
           bowCues,
@@ -137,7 +139,7 @@ export class Sound {
     p.pan.value = pan
     // Follow the leading edge across the stereo image during a moving cut.
     if (
-      (k === 's_flight' ||
+      (k === 'ut_rip' || k === 'ut_cut' || k === 'ut_air' || k === 's_flight' ||
         k === 's_brush' ||
         k === 's_peel' ||
         k === 'il_draw' ||
@@ -175,9 +177,10 @@ export class Sound {
       )
     if (k === this.bedName) this.windLevel = gain.gain
     if (loop) src.level = gain.gain
-    gain.gain.value = vol
+    gain.gain.value = k.startsWith('ut_') ? vol * (k === 'ut_crash' || k === 'ut_broadside' ? .84 : .61) : vol
     const dry =
       k.startsWith('v_vt_') ||
+      k.startsWith('ut_') ||
       k.startsWith('tx_') ||
       k.startsWith('ln_') ||
       k === 'kn_mh_pin' ||
