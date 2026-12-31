@@ -2,6 +2,8 @@
 
 [Play](../../Aerfall-Thien-Kinh.html) · [Play without effects](../../Aerfall-Thien-Kinh-NoFX.html) · [Blender animation](../../work/zephyr/Thien-Kinh.blend) · [Blender effects](../../work/zephyr/Thien-Kinh-VFX.blend)
 
+The [side view](../../Aerfall-Thien-Kinh-Posture-Compare.mp4) shows the previous poses on the left and the revised cuts on the right. Both takes use the same inputs with effects off. J3, E and F repeat at half speed from 16.7 s. In the [animation viewer](../../work/zephyr-viewer/Zephyr-Anim-Viewer.html), check J3 at frame 19, E at 29 and F at 37 to see where Liora keeps her shoulders ahead of her hips while changing direction.
+
 The local [60 fps take](../../Aerfall-Thien-Kinh.mp4) and [motion study](../../Aerfall-Thien-Kinh-NoFX.mp4) follow identical inputs. E starts at 3.75 s, F at 5.87 s and R at 10.35 s. The [live recording](../../Aerfall-Thien-Kinh-Live.mp4) follows keyboard input with the game clock running and captures the output of its audio compressor. Videos are local exports and are ignored by Git.
 
 The [sound comparison](../../Aerfall-Thien-Kinh-Sound-AB.mp4) plays the old mix (A) and the new mix (B) over identical frames. Each excerpt was matched to −14.5 LUFS before encoding. Compare J–Q–E at 0:00, F at 0:12 and R at 0:23. The [live R take](../../Aerfall-Thien-Kinh-R-Live.mp4) uses the game's own levels.
@@ -20,7 +22,7 @@ Frames are in the action's own 60 Hz timeline. Contact pauses briefly hold the a
 | --- | --- | --- | --- | --- |
 | J or left click | Draw cut | 13 | 26 | 38 |
 | J again | Turn and return | 12, 26 | 38 | 51 |
-| J again | Recoil, two mirror blades, diving cut | 18, 25, 39 | 56 | 72 |
+| J again | Retreating hop, two mirror blades, diving cut | 18, 25, 39 | 56 | 72 |
 | Q | Twin Reflections | 21, 28, 40 | 56 | 77 |
 | E | Skylark | 17, 42, 59, 82, 88, 94, 104 | 120 | 140 |
 | F | Still Water | 32, 62, 87, 108, 137, 146, 155, 164, 194, 229 | 250 | 270 |

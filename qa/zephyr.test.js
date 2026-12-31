@@ -106,6 +106,51 @@ test('Every 60 Hz pose and marker matches the shipped Blender data', () => {
   }
 })
 
+test('Thiên Kính carries the shoulders forward through the retreat and the cut', async () => {
+  const pose = readActions(Uint8Array.from(readFileSync('public/assets/zephyr.bin')).buffer)
+  const rig = (await new NodeIO().read('public/assets/rig.glb')).getRoot()
+  // Rebuild the hip-to-neck line in the target plane (+Z is forward).
+  // Side bends can tip the chest backwards once the hips have turned.
+  const spine = ['Spine02', 'Spine01', 'Spine', 'neck'].map((name) => {
+    const node = rig.listNodes().find((joint) => joint.getName() === name)
+    return {
+      offset: new Vector3().fromArray(node.getTranslation()),
+      parent: pose.bones.indexOf(node.getParentNode().getName()) + 1,
+    }
+  })
+  const parentRotation = new Quaternion()
+  const rotation = new Quaternion()
+  const neck = new Vector3()
+  const step = new Vector3()
+  for (const id of ['a', 'b', 'c', 'q', 'e', 'f', 'r']) {
+    let previous = 0
+    let inversions = 0
+    for (let f = 0; f <= pose.clips[id][1]; f++) {
+      pose.select(id, f / 60)
+      rotation.identity()
+      neck.set(0, 0, 0)
+      for (const { offset, parent } of spine) {
+        rotation.multiply(pose.rotation(parentRotation, parent))
+        neck.add(step.copy(offset).applyQuaternion(rotation))
+      }
+      const tilt = (Math.atan2(neck.z, neck.y) * 180) / Math.PI
+      // E deliberately inverts once. It must keep rotating forward
+      // through the tuck and be upright before the leg reaches down.
+      if (id === 'e' && f >= 84 && f <= 97) {
+        const advance = (tilt - previous + 360) % 360
+        assert.ok(advance > 0 && advance < 45, 'stalled or reversed flip at ' + f)
+        if (tilt < previous) inversions++
+        if (f === 97) assert.ok(Math.abs(tilt) < 10, 'E did not open before landing')
+      } else {
+        assert.ok(tilt > -8, id + ' fell back at ' + f)
+        if (zephyr[id].hit.includes(f / 60)) assert.ok(tilt > 0, id + ' recoiled on contact at ' + f)
+      }
+      previous = tilt
+    }
+    if (id === 'e') assert.equal(inversions, 1, 'E must complete one forward flip')
+  }
+})
+
 test('Aster opens wide on the windup and stays in line with the forearm through release', async () => {
   const pose = readActions(Uint8Array.from(readFileSync('public/assets/zephyr.bin')).buffer)
   const rig = (await new NodeIO().read('public/assets/rig.glb')).getRoot()
@@ -133,7 +178,9 @@ test('Aster opens wide on the windup and stays in line with the forearm through 
       const wrist = lower.angleTo(palm.clone().applyQuaternion(rotation('RightHand')))
       const open = windups[id]?.includes(f)
       assert.ok(wrist < ((open ? 11 : 17) * Math.PI) / 180, id + ' bent wrist at ' + f)
-      if (open) {
+      const downswing =
+        (id === 'e' && f === 104) || (id === 'f' && f === 194) || (id === 'r' && f === 208)
+      if (open || downswing) {
         const elbow = upper.angleTo(lower.clone().applyQuaternion(rotation('RightForeArm')))
         assert.ok(elbow > 0.08 && elbow < 0.3, id + ' locked or folded elbow at ' + f)
       }
@@ -372,7 +419,11 @@ test('Each confirmed cut has exactly one take with a transient in its first fram
 })
 
 test('Air swings never play a contact and consecutive hits use different takes', () => {
-  const impacts = new Set(Object.values(contacts).flat().map(([key]) => key))
+  const impacts = new Set(
+    Object.values(contacts)
+      .flat()
+      .map(([key]) => key),
+  )
   for (const [id, m] of Object.entries(zephyr)) {
     for (const [, key] of m.cues) assert.ok(!impacts.has(key), id + ' plays ' + key + ' on a miss')
     for (let i = 1; i < m.hit.length; i++) assert.notEqual(contacts[id][i][0], contacts[id][i - 1][0])
