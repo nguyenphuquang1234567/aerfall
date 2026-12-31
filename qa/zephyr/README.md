@@ -2,13 +2,15 @@
 
 [Play](../../Aerfall-Thien-Kinh.html) · [Play without effects](../../Aerfall-Thien-Kinh-NoFX.html) · [Blender animation](../../work/zephyr/Thien-Kinh.blend) · [Blender effects](../../work/zephyr/Thien-Kinh-VFX.blend)
 
-The [R comparison](../../Aerfall-Thien-Kinh-R-Tide-Compare.mp4) shows the new version on the right. After the full cast it slows down the light shafts at 6.88 s, the plunge at 9.42 s, the mirrors at 11.22 s and the water plumes at 14.02 s. The [1080p replay](../../Aerfall-Thien-Kinh-R-Tide.mp4) and [live recording](../../Aerfall-Thien-Kinh-R-Tide-Live.mp4) show the full move with game audio.
+The [R mirror comparison](../../Aerfall-Thien-Kinh-R-Forward-Compare.mp4) shows the new version on the right. The whole cast plays at normal speed. Two fixed views of the mirror layer follow at quarter speed, from behind the wielder at 6.88 s and from above at 10.88 s. The [1080p replay](../../Aerfall-Thien-Kinh-R-Forward.mp4) and [live recording](../../Aerfall-Thien-Kinh-R-Forward-Live.mp4) use the game camera and sound.
 
 The [Q and F comparison](../../Aerfall-Thien-Kinh-QF-Compare.mp4) shows the new take on the right. At 3.90 s it isolates the Q mirrors at quarter speed. At 7.37 s it repeats the F counter at the same speed. The [60 fps replay](../../Aerfall-Thien-Kinh-QF.mp4) includes both moves through recovery. The [live combo](../../Aerfall-Thien-Kinh-QF-Live.mp4) uses keyboard input and game audio.
 
 The [Skylark replay](../../Aerfall-Thien-Kinh-E.mp4) shows E at 60 fps. The sword lands at 1.97 s. The [comparison](../../Aerfall-Thien-Kinh-E-Compare.mp4) opens with the old and new versions, switches the left panel to the reference at 3.00 s and repeats the landing at 0.4× from 4.90 s. Both strikes line up with 9.73 s in the reference. The [live combo](../../Aerfall-Thien-Kinh-E-Live.mp4) shows the early link into F with keyboard input and game audio.
 
 ## Earlier captures
+
+The earlier [R water comparison](../../Aerfall-Thien-Kinh-R-Tide-Compare.mp4) shows the new version on the right. After the full cast it slows down the light shafts at 6.88 s, the plunge at 9.42 s, the mirrors at 11.22 s and the water plumes at 14.02 s. The [1080p replay](../../Aerfall-Thien-Kinh-R-Tide.mp4) and [live recording](../../Aerfall-Thien-Kinh-R-Tide-Live.mp4) show the full move with game audio.
 
 The [Plume and Breaker comparison](../../Aerfall-Thien-Kinh-Plume-Breaker-Compare.mp4) shows the original on the left and the revision on the right. E starts at 0.35 s, F at 2.47 s and R at 6.95 s. In the [R replay](../../Aerfall-Thien-Kinh-Plume-R.mp4), watch the takeoff at 1.12–1.27 s, the original wings at 2.85 s and the first breaking crest at 4.45 s. The [live combo](../../Aerfall-Thien-Kinh-Plume-Breaker-Live.mp4) includes keyboard input and the game audio output.
 
@@ -61,7 +63,7 @@ The shot reference guided timing, contrast and materials. The sword, animation c
 - The second Blender pass runs [wake.py](../../work/zephyr/wake.py) to generate the VFX scene and [zephyr.wake.glb](../../public/assets/zephyr.wake.glb). For an effects-only rebuild, run `/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 -P work/zephyr/wake.py`. This regenerates both files from the script. Save any manual edits separately first.
 - In Blender, frames 1–60 preview the five shapes from Gather through the upright crest, Barrel, Impact and Runout. The five meshes total 8,816 triangles. The game reads mesh-local coordinates and ignores their display offsets. Quill is a closed solid with matching UVs on both sides. Breaker's back uses negative Flow U. Its 61 paired points at |U| = 0.75 let the shader fade the rear slope into the crest. Blender QA flagged 11 near-contact triangle pairs along this join at frame 19 and found no z-fighting. Tests check every pair of points through the roll.
 - [wake.js](../../src/zephyr/wake.js) bends Foil around the moving gem and tip and instances Rift along crossing cuts. E and F use Quill. The wings in R retain the original Plume mesh, material and choreography. Only R uses Breaker. [breaker.js](../../src/zephyr/breaker.js) lets the windward shoulder roll first. [spray.js](../../src/zephyr/spray.js) samples the moving shoulder and lip at release, then launches a second spray as each section lands. Touch keeps five banks on R, with one slot reserved for the returning wave.
-- For R, isolate **Mirrors and light shafts** at frames 50, 82, 182 and 230. [The Inverted Sea](../../src/zephyr/sea.js) opens columns above the gem and six reflected hilts, then parts the two mirrors around the target. [The shaders](../../src/zephyr/tidelight.js) shade the bevels and break the edges of the moving water into foam. **Plume (R)** uses separate closed volumes. Two rise at the landing and a third cuts back across them on the return.
+- For R, isolate **Mirrors and light shafts** at frames 50, 82, 182 and 230. [The Inverted Sea](../../src/zephyr/sea.js) opens columns above the gem and six reflected hilts, then aligns two parallel mirrors at the impact point. The cyan pane stays fixed. From frame 217 to 243 the violet pane slides 1.53 m past the target, away from the wielder. [The shaders](../../src/zephyr/tidelight.js) shade the bevels and break the edges of the moving water into foam. **Plume (R)** uses separate closed volumes. Two rise at the landing and a third cuts back across them on the return.
 - For Q, isolate **Mirrors and light shafts**. [Twin Reflections](../../src/zephyr/twins.js) sends each mirror face toward the target with a wedge of refracted light. The two faces arrive at frames 21 and 28, then fold across the final stroke at 40. Slash 3 keeps its own mirror sequence.
 - For F, inspect **Crossing blades (F)** with **Six refractions** at frames 62–87. [The two curved cuts](../../src/zephyr/crosscut.js) release four copies of Aster in two pairs. The blades advance during the contact pause. A parry widens the fan and adds a gold highlight. The floor reflection still spreads from the final impact at 229.
 - [Skylark](../../src/zephyr/skylark.js) builds the bevelled floor mirror, the four refractive faces and the falling blade with its smaller reflections. The glass advances through the landing hold and fades at the original target when F starts early. The camera and [lighting](../../src/zephyr/sky.js) follow the same contact.
@@ -86,17 +88,19 @@ node qa/zephyr/compare.mjs ../newweapon.mp4 skylark/final
 TAKE=final-reel node qa/zephyr/replay.mjs
 BARE=1 TAKE=study node qa/zephyr/replay.mjs
 COUNTER=1 TAKE=breaker/after node qa/zephyr/replay.mjs
-SOLO=1 TAKE=r-depth/final node qa/zephyr/replay.mjs
-SOLO=1 TAKE=r-depth/live node qa/zephyr/live.mjs
-SOLO=1 TOUCH=1 QUIET=1 NOBLOOM=1 TAKE=r-depth/mobile node qa/zephyr/live.mjs
+SOLO=1 TAKE=r-forward/final node qa/zephyr/replay.mjs
+SOLO=1 TAKE=r-forward/live node qa/zephyr/live.mjs
+SOLO=1 TOUCH=1 QUIET=1 NOBLOOM=1 TAKE=r-forward/mobile node qa/zephyr/live.mjs
 node qa/zephyr/offline.mjs
 mkdir -p work/record/zephyr/regression
 CAPTURES=work/record/zephyr/regression/ npm run checkbuild
 ```
 
-The two 413-frame R replays recorded the same three contacts, 13,237 damage and identical sound cue times. With the wings isolated, every frame from 115 through 163 matched the previous render pixel for pixel on desktop and in Chrome touch emulation. Both live R runs averaged 60 fps, peaked at 10 effect draws and returned to zero after recovery. The touch run used reduced motion with bloom off.
+The 413-frame R replays before and after the mirror change recorded the same three contacts, 13,237 damage and identical sound cue times. The mesh test checks that both panes start together, stay parallel and keep the first pane fixed as the second travels forward. It also checks the initial pose when scrubbing backwards. Both live R runs averaged 60 fps, peaked at 10 effect draws and returned to zero after recovery. The touch run used reduced motion with bloom off.
 
 ### Previous combo checks
+
+During the water revision, isolated wings at frames 115 through 163 matched the previous render pixel for pixel on desktop and in Chrome touch emulation.
 
 Both 433-frame Q and F replays recorded 13 hits, 5,801 damage and identical sound cue times. All 20 E and 29 R sample frames matched the previous captures byte for byte.
 

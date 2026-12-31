@@ -1392,6 +1392,9 @@ test('R opens deep shafts and separates its rising and returning water from the 
         out.push({
           foot: point(start),
           tip: point(start + n * sides),
+          axis: point(mid)
+            .sub(point(mid + sides / 2))
+            .normalize(),
           width: point(mid).distanceTo(point(mid + sides / 2)),
           depth: point(mid + sides / 4).distanceTo(point(mid + (3 * sides) / 4)),
         })
@@ -1429,6 +1432,29 @@ test('R opens deep shafts and separates its rising and returning water from the 
     assert.ok(sections(plume, 1)[0].tip.y < crest.tip.y - 1.5)
     at(230)
     assert.deepEqual(sections(plume, 1)[0], crest)
+    // In the landing hold both panes share one outline. Only the second
+    // moves, travelling past the target in the direction of the strike.
+    action.dir = touch ? 0.87 : 0
+    const side = new Vector3(Math.cos(action.dir), 0, -Math.sin(action.dir))
+    const forward = new Vector3(Math.sin(action.dir), 0, Math.cos(action.dir))
+    at(214)
+    const stacked = sections(light, 9)
+    assert.ok(stacked[0].tip.distanceTo(stacked[1].tip) < 0.03)
+    let last = 0
+    for (const f of [217, 222, 228, 235, 243]) {
+      at(f)
+      const [fixed, moving] = sections(light, 9)
+      assert.deepEqual(fixed, stacked[0])
+      assert.ok(fixed.axis.distanceTo(side) < 1e-5 && moving.axis.distanceTo(side) < 1e-5)
+      const offset = moving.tip.clone().sub(fixed.tip)
+      assert.ok(Math.abs(offset.dot(side)) < 1e-5 && Math.abs(offset.y) < 1e-5)
+      const depth = offset.dot(forward)
+      assert.ok(depth > last)
+      last = depth
+    }
+    assert.ok(last > 1.4)
+    at(215)
+    assert.deepEqual(sections(light, 9), stacked)
     fx.reset()
     assert.ok(!plume.visible && !light.visible && !wing.visible)
     fx.dispose()

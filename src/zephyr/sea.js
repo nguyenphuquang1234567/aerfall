@@ -416,8 +416,7 @@ export function invertedSea({
     if (f < 201) return
     const hit = life(f, 200, 208, 213, 228)
     const second = life(f, 237, 244, 247, 261)
-    const split = life(f, 199, 209, 231, 261)
-    const open = s(208, 226, f)
+    const glass = life(f, 199, 209, 231, 261)
     local(far, target, 1.16, 11.5, -8.2)
     local(near, target, -0.38, -1.33, 1.18)
     if (hit) {
@@ -426,24 +425,20 @@ export function invertedSea({
       ghost.sword(start, p, front, 0.08, hit * (1 - s(208, 214, f)), 0.56)
       ray(far, near, 1.21, 0.05, hit * (1 - s(208, 219, f)))
     }
-    if (split) {
-      // Two deep, open-centred mirrors part in perspective. Their outer
-      // bevels catch the reflection, leaving the struck target visible.
+    if (glass) {
+      // Both frames form on the same axis. Hold them together through
+      // the flash, then send the violet pane forward past the target.
+      const radius = 2.04 * s(198, 214, f)
+      const slide = 0.72 * s(217, 232, f) + 0.28 * s(217, 243, f)
+      local(root, target, 0, 0.36, 0)
       for (let i = 0; i < 2; i++) {
-        const sign = i ? 1 : -1
-        local(root, target, sign * (0.39 + 0.88 * open), 0.78, 0.48 - 0.46 * open)
-        cross
-          .copy(side)
-          .multiplyScalar(0.86)
-          .addScaledVector(forward, sign * 0.61)
-          .normalize()
-        const radius = (1.56 + 0.62 * open) * s(198, 211, f)
+        if (i) root.addScaledVector(forward, 0.02 + 1.53 * slide)
         for (let j = 0; j <= broad.n; j++) {
           const h = (2 * j) / broad.n - 1
           broad.points[j].copy(root).addScaledVector(up, radius * h)
           broad.width[j] = radius * (1 - abs(h))
         }
-        broad.finish(9, i ? 0.72 : 0.03, split, open, cross, 0.12)
+        broad.finish(9, i ? 0.72 : 0.03, glass * (i ? 0.58 + 0.42 * slide : 1), slide, side, 0.12)
       }
       for (let j = 0; j < 5; j++) {
         const rise = f - 208 - j * 1.72
