@@ -5,7 +5,8 @@ import { cleaver } from './cleaver.js'
 import { strokes, nacre, cutFrames } from './strokes.js'
 import { wake } from './wake.js'
 import { volumes, phantoms, fragments } from './volume.js'
-import { s, stillFrame, tideFrame } from './moves.js'
+import { fractureFrame, s, stillFrame, tideFrame } from './moves.js'
+import { skylarkGlass } from './skylark.js'
 import { surf } from './surf.js'
 import { invertedSea } from './sea.js'
 import { shatter } from './shatter.js'
@@ -44,6 +45,7 @@ export function glassFX(parent, pipe, hero, glow) {
   const rand = rng(177451),
     seed = Float32Array.from({ length: 8192 }, rand)
   const glass = shatter(root, pipe, seed)
+  const landing = skylarkGlass(root, pipe, seed, flecks, star)
   const groups = [broad, edge, wire, ghost, flecks, air, art, keel, mounts]
   const up = new V(0, 1, 0),
     forward = new V(),
@@ -361,7 +363,7 @@ export function glassFX(parent, pipe, hero, glow) {
       imprint(target, (f - 40) / 27, 2.95, 0.29)
     }
   }
-  function skylark(f, waterFrame) {
+  function skylark(f) {
     const lift = life(f, 7, 17, 21, 42)
     if (lift > 0.004) {
       for (let i = 0; i < 2; i++) {
@@ -385,7 +387,7 @@ export function glassFX(parent, pipe, hero, glow) {
       const d = f - 82 - 6 * i,
         k = i - 1,
         launch = s(-9, 0.5, d)
-      const show = life(d, -35, -19, 1, 16)
+      const show = life(d, -35, -19, 1, 12) * (1 - s(95, 101, f))
       if (!show) continue
       centre
         .copy(target)
@@ -402,14 +404,14 @@ export function glassFX(parent, pipe, hero, glow) {
       plume(q, p, across, 0.72 * gleam, 0.46 * k, i === 1 ? 0.75 : 0.09, gleam, 0.33 * i)
       strand(q, p, 0.026, i === 1 ? 1.88 : 0.23, gleam)
       if (gleam) star(p, 0.41, 0.19, gleam, 0.72 * k)
-      ray(centre, p, 0.31, (i % 2) * 0.65, life(d, -8, -1, 3, 14), i)
+      ray(centre, p, 0.31, (i % 2) * 0.65, life(d, -8, -1, 3, 14) * show, i)
     }
-    if (f >= 61 && f <= 113) {
-      const charge = life(f, 61, 78, 100, 113)
+    if (f >= 61 && f < 105) {
+      const charge = life(f, 61, 78, 95, 102)
       p.copy(target).addScaledVector(up, -0.93)
-      diamond(p, side, forward, 2.67 * charge, 0.49, charge)
-      const lid = life(f, 60, 75, 98, 111)
-      const drop = s(94, 105, f)
+      diamond(p, across, out, 2.18 * charge, 0.49, charge)
+      const lid = life(f, 60, 75, 98, 105)
+      const drop = s(96, 104, f)
       p.y += 3.18 + 0.51 * lid - 3.37 * drop
       axis
         .copy(out)
@@ -417,7 +419,7 @@ export function glassFX(parent, pipe, hero, glow) {
         .addScaledVector(up, 0.24 + 0.16 * s(66, 83, f) - 0.34 * drop)
         .normalize()
       const opening = life(f, 71, 78, 93, 98) * (0.42 + 0.17 * cos(((f - 82) * PI) / 3))
-      const radius = (1.94 + 0.19 * opening) * lid
+      const radius = (1.94 + 0.19 * opening) * (1 - s(100, 105, f))
       mirror(p, across, axis, radius, 0.32, 0.87 * lid, 0.38, opening + 0.78 * drop)
       // Echo the corners into the floor. Light runs down the cage in
       // sequence with the three blades and reaches ground as the lid falls.
@@ -435,15 +437,6 @@ export function glassFX(parent, pipe, hero, glow) {
         star(q, 0.23, 0.33, gleam, 0.046)
       }
     }
-    const fall = (waterFrame - 104) / 36
-    crest(target, forward, side, 0.75, fall, 1.94, 2.87, 2.45, 0.27)
-    crest(target, forward, side, -1.35, fall * 1.11 - 0.081, 1.79, 1.83, 2.87, 0.76)
-    crest(target, forward, side, 2.89, fall * 1.43 - 0.06, 1.58, 0.79, 2.45, 0.39, 0.74)
-    const pillar = life(f, 98, 104, 107, 123)
-    start.copy(target).addScaledVector(up, -1)
-    end.copy(target).addScaledVector(up, 6.83)
-    ray(start, end, 0.76, 0.06, pillar, 0.3)
-    imprint(target, (waterFrame - 104) / 35, 4.1, 0.56)
   }
   function stillWater(a, f, field, waterFrame) {
     counter(a, f, field)
@@ -546,12 +539,16 @@ export function glassFX(parent, pipe, hero, glow) {
   }
   function reset() {
     clearStroke()
+    landing.reset()
     glass.reset()
   }
   function update(g) {
     const a = g.action
     if (!a?.glass || g.bare || !rig.blade.visible) {
-      if (active) clearStroke()
+      if (active) {
+        clearStroke()
+        landing.reset()
+      }
       if (g.glass && !g.bare && rig.blade.visible) glass.update(g)
       else glass.reset()
       return
@@ -567,6 +564,7 @@ export function glassFX(parent, pipe, hero, glow) {
     const id = a.id,
       t = a.t,
       f = t * 60
+    const dive = id === 'e' ? fractureFrame(a, g.stop) : null
     const flow = id === 'r' ? tideFrame(a, g.stop) : id === 'f' ? stillFrame(a, g.stop) : f
     glass.update(g, id === 'f' ? flow : null, across, out)
     clock.value = flow / 60
@@ -579,10 +577,11 @@ export function glassFX(parent, pipe, hero, glow) {
     const span = art.trace(t)
     stroke.update(a, f)
     if (id !== 'r' || f >= 150) cut(a, f, span)
-    const waterFrame = id === 'e' || (id === 'f' && f < 97) ? tideFrame(a, g.stop) : flow
-    if (id === 'e' || id === 'f' || id === 'r') water.update(id, waterFrame, target, forward, side)
+    const waterFrame = id === 'f' && f < 97 ? tideFrame(a, g.stop) : flow
+    if (id === 'f' || id === 'r') water.update(id, waterFrame, target, forward, side)
     if (id === 'q' || id === 'c') twins(a, f)
-    if (id === 'e') skylark(f, waterFrame)
+    if (id === 'e') skylark(104 + dive)
+    landing.update(g, dive, across, out)
     if (id === 'f') stillWater(a, flow, g.field, waterFrame)
     if (id === 'r') ultimate(flow, pipe.reduced)
     let light = 0
@@ -608,7 +607,7 @@ export function glassFX(parent, pipe, hero, glow) {
       // The lens supplies the small contact glint over opaque enemies.
       // The broken edges behind them follow the actual impact plane.
       // Both final reflections have their own vertical impact geometry.
-      if (id === 'f' && i >= 8) continue
+      if ((id === 'f' && i >= 8) || (id === 'e' && i === 6)) continue
       if (major && d <= 15) {
         for (let j = 0; j < 3; j++) {
           const sign = j === 1 ? -1 : 1

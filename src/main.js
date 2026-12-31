@@ -332,7 +332,7 @@ function dispatch(event, data) {
       const heavy = big || (a.id === 'r' && data.i === 1) || (!rapid && (a.id === 'e' || a.id === 'f'))
       dye.flash.value = g.bare ? 0 : heavy ? .6 : .31
       if (!g.bare && data.power > 0) {
-        if (!g.field && !cam.reduced && a.id === 'f' && !rapid) launchedAt = g.time
+        if (!g.field && !cam.reduced && (a.id === 'f' || a.id === 'e') && !rapid) launchedAt = g.time
         cam.impact(heavy ? .61 : rapid ? .1 : .24, a, data.i)
         pipe.impact(heavy ? .87 : rapid ? .15 : .37, false, false)
       }

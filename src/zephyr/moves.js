@@ -198,7 +198,7 @@ zephyr.c.stop = [0.007, 0.007, 0.052]
 // Spend most of the existing hold on the planted edge. The airborne
 // mirror hits no longer arrest the wielder for half a frame each.
 zephyr.q.stop = [0.004, 0.004, 0.048]
-zephyr.e.stop = [0.011, 0.01, 0.011, 0.002, 0.003, 0.003, 0.052]
+zephyr.e.stop = [0.011, 0.01, 0.011, 0.002, 0.003, 0.003, 0.078]
 zephyr.f.stop = [0.014, 0.021, 0.016, 0.018, 0.006, 0.006, 0.006, 0.008, 0.059, 0.083]
 zephyr.r.stop = [0.009, 0.072, 0.064]
 // Signed screen impulses for the draw and volley. Pin and release use their own recoil.
@@ -225,7 +225,7 @@ export function stillFrame(a, remaining = 0) {
 // F's second wave is still draining when the next cut lands at 87.
 // Join that cut's clock before borrowing its hold, then settle by 97.
 export function tideFrame(a, remaining = 0) {
-  const i = a.id === 'e' ? 6 : a.t >= a.move.hit[2] ? 2 : 1
+  const i = a.t >= a.move.hit[2] ? 2 : 1
   if (a.t < a.move.hit[i]) return a.t * 60
   const rejoin = a.id !== 'f' ? 26 : i === 1 ? 25 : 10
   return a.move.hit[i] * 60 + releasedFrame(a, remaining, i, rejoin)

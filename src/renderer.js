@@ -762,7 +762,7 @@ export function pipeline(renderer, scene, effects, camera, effectSamples = 0) {
       renderer.setRenderTarget(opaque)
       renderer.clear()
       const layerMask = camera.layers.mask
-      if (zkStage.value.w) camera.layers.set(3)
+      if (zkStage.value.w > 0) camera.layers.set(3)
       renderer.render(scene, camera)
       camera.layers.mask = layerMask
       renderer.setRenderTarget(combined)

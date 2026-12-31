@@ -1081,7 +1081,6 @@ test('Breaker pitches over the foot, falls faster into contact and breaks in sec
 
 test('Breaker advances through impact holds while the hand stays still', () => {
   for (const [id, frame] of [
-    ['e', 104],
     ['f', 62],
     ['f', 87],
     ['r', 208],
@@ -1100,6 +1099,54 @@ test('Breaker advances through impact holds while the hand stays still', () => {
     assert.equal(a.t, at)
     assert.ok(Math.abs(tideFrame(a, g.stop) - start - dt * 60) < 1e-6)
   }
+})
+
+test('Skylark pins the hand, then kicks back as the mirror opens, only on contact', () => {
+  const { g } = training()
+  g.press('e')
+  run(g, 240, 104)
+  const a = g.action
+  const at = a.t
+  const hold = g.stop
+  assert.equal(hold, 0.078)
+  const start = fractureFrame(a, hold)
+  g.tick(hold / 2, 0, 0, false)
+  assert.equal(a.t, at)
+  assert.ok(Math.abs(fractureFrame(a, g.stop) - start - hold * 30) < 1e-6)
+  const sample = (age, confirmed, reduced = false) => {
+    const camera = new PerspectiveCamera(50, 16 / 9, 0.06, 180)
+    camera.position.z = 7
+    const action = { ...a, confirmed }
+    if (!reduced) glassRecoil(camera, action, 6, age)
+    camera.updateProjectionMatrix()
+    camera.updateMatrixWorld()
+    const stage = new Vector4(),
+      lens = new Vector4()
+    expose(
+      { action, stop: Math.max(0, hold - age) },
+      camera,
+      { blade: { visible: true } },
+      stage,
+      lens,
+      new Vector3(),
+      reduced,
+      age,
+      false,
+    )
+    return [camera.fov - 50, camera.rotation.x, lens.w, stage.w]
+  }
+  const impact = sample(0, a.confirmed)
+  const rise = sample(hold, a.confirmed)
+  assert.ok(impact[0] < -5 && impact[1] > 0.08 && impact[2] > 1)
+  assert.ok(rise[0] > 5 && rise[1] < -0.05 && rise[2] > 0.9)
+  assert.ok(rise[3] < impact[3] && impact[3] < 0)
+  assert.deepEqual(sample(0, 63), [0, 0, 0, 0])
+  assert.deepEqual(sample(0, a.confirmed, true), [0, 0, 0, 0])
+  assert.ok(
+    sample(0.27, a.confirmed)
+      .slice(0, 3)
+      .every((v) => Math.abs(v) < 1e-8),
+  )
 })
 
 async function glassRig() {
@@ -1164,6 +1211,38 @@ test('Released cuts advance in one direction without a folded tip or a second lo
     assert.ok(trail.visible && span() < peak)
     assert.equal(style.getX(0), 0)
   }
+  fx.dispose()
+})
+
+test('E leaves the mirror at the first target when F changes focus, then clears it on reset', async () => {
+  const glass = await glassRig()
+  const parent = new Group()
+  const spearCamera = new PerspectiveCamera()
+  spearCamera.position.set(-1, 2, 6)
+  const fx = glassFX(parent, { spearCamera, touch: false, reduced: false }, { glass }, new PointLight())
+  const floor = parent.getObjectByName('Skylark • silvering')
+  const blades = parent.getObjectByName('Skylark • falling glass')
+  const action = { glass: true, id: 'e', move: zephyr.e, range: 2, dir: 0, confirmed: 127, t: 120 / 60 }
+  const g = { x: 0, z: -2, action, time: 5, field: { ox: 3, oy: 1, oz: -2 } }
+  fx.update(g)
+  const old = floor.position.clone().add(new Vector3(3, 1, -2))
+  const angle = floor.rotation.y
+  g.action = { ...action, id: 'f', move: zephyr.f, confirmed: 0, t: 1 / 60, dir: 1 }
+  g.field = { ox: -2, oy: 0, oz: 4 }
+  g.time += 1 / 60
+  spearCamera.rotateY(0.4)
+  fx.update(g)
+  assert.ok(floor.visible && blades.visible)
+  assert.ok(
+    floor.position
+      .clone()
+      .add(new Vector3(-2, 0, 4))
+      .distanceTo(old) < 1e-6,
+  )
+  assert.equal(floor.rotation.y, angle)
+  fx.reset()
+  fx.update(g)
+  assert.ok(!floor.visible && !blades.visible)
   fx.dispose()
 })
 
@@ -1287,6 +1366,21 @@ test('Every stroke plays through recovery and the same effect library survives a
         }
         if (id === 'r' && f === 207) assert.equal(mesh('Breaker').count, 0)
         const waves = mesh('Breaker')
+        const silver = mesh('Skylark • silvering')
+        const glassBlades = mesh('Skylark • falling glass')
+        const refraction = mesh('Skylark • refraction')
+        if (id === 'e') {
+          assert.equal(waves.count, 0)
+          assert.ok(!mesh('Spill from the mirrored sky').visible)
+          if (f === 104 || f === 111) {
+            assert.ok(silver.visible && glassBlades.visible)
+            assert.equal(refraction.visible, !touch)
+            assert.ok(glassBlades.count <= (touch ? 10 : 16))
+          }
+          if (f === 111) assert.ok(glassBlades.count >= 5)
+        }
+        if (id !== 'e' || f >= 139 || f <= 98)
+          assert.ok(!silver.visible && !glassBlades.visible && !refraction.visible)
         for (let i = 0; i < waves.count; i++) {
           const key = waves.instanceColor.getZ(i)
           if (!banks.has(key)) {

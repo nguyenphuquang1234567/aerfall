@@ -114,6 +114,8 @@ export function director(camera) {
         cutDuration = (lastShot?.bow || lastShot?.hammer) && (a?.bow || a?.hammer) ? (id === 'r' ? 0.11 : 0.207) : 0
         if (lastShot?.glass && lastShot.id === 'f' && lastShot.t > 150 / 60 && a?.glass && !reduced && !g.bare)
           cutDuration = id === 'r' ? 0.16 : 0.24
+        if (lastShot?.glass && lastShot.id === 'e' && lastShot.t > 104 / 60 && a?.glass && !g.bare)
+          cutDuration = 0.14
         if (cutDuration) {
           cutEye.copy(eye)
           cutLook.copy(target)

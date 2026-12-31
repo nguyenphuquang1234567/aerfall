@@ -25,13 +25,12 @@ const jolt = {
     [-0.044, 0.022, -0.016, -1.79, 0.201], // diagonal cut
   ],
   e: [
-    [0.014, -0.034, -0.009, -0.81, 0.164], // lift
-    [0.019, 0.021, 0.009, -0.61, 0.122], // reversal
-    [0.024, -0.019, -0.011, -0.87, 0.147], // turn
-    [0.009, 0.011, -0.003, 0.21, 0.078],
-    [0, 0.015, 0, 0.28, 0.081],
-    [-0.012, 0.015, 0.004, 0.38, 0.091],
-    [0.006, 0.059, -0.012, 2.38, 0.244], // landing
+    [0.018, -0.046, -0.009, -1.61, 0.164], // lift
+    [0.025, 0.028, 0.009, -1.18, 0.122], // reversal
+    [0.031, -0.029, -0.011, -1.63, 0.147], // turn
+    [0.013, 0.017, -0.003, 0.45, 0.078],
+    [0, 0.022, 0, 0.65, 0.081],
+    [-0.018, 0.023, 0.004, 0.85, 0.091],
   ],
 }
 
@@ -57,6 +56,18 @@ export function glassLift(camera, f) {
 export function glassRecoil(camera, action, i, age) {
   if (age >= 0.32 || !(action.confirmed & (1 << i))) return
   const amplitude = Math.tan((camera.fov * Math.PI) / 360) * 2
+  if (action.id === 'e' && i === 6) {
+    // Punch into the planted sword. Pull back as the glass rises at
+    // the end of the hold. No orbit change, even on an early recall.
+    const fall = Math.exp(-age * 34) * (1 - s(0.046, 0.09, age))
+    const t = age - action.move.stop[i]
+    const rise = s(-0.048, 0, t) * Math.exp(-Math.max(0, t) * 15) * (1 - s(0.11, 0.19, t))
+    camera.rotateX(amplitude * (0.091 * fall * cos(71 * age) - 0.064 * rise * cos(66 * t)))
+    camera.rotateY(amplitude * (0.021 * fall - 0.017 * rise * cos(83 * t)))
+    camera.rotateZ(-0.011 * fall + 0.009 * rise * cos(49 * t))
+    camera.fov += -5.4 * fall + 5.8 * rise * cos(29 * t)
+    return
+  }
   if (action.id === 'f' && i >= 8) {
     // A short punch into the ground. The second blow travels back up
     // the blade in two stages, with the wider kick as the sky opens.
@@ -143,6 +154,25 @@ export function glassShot(g, aspect, anchor, eye, look, fov, reduced, yaw, pitch
     d += 1.19 * lift + 0.76 * high
     tilt += 0.081 * lift
     fov += 3.1 * lift
+    if (reduced && !g.bare) {
+      // One continuous pullback for the entire descent, no hit impulse.
+      const wide = s(81, 105, f) - s(110, 129, f)
+      d += 1.86 * wide
+      h -= 0.49 * wide
+      k -= 0.17 * wide
+    } else if (!still && f >= 90) {
+      const impact = fractureFrame(a, g.stop)
+      const follow = (s(-13, 0, impact) - s(17, 32, impact)) * (1 - s(5, 8, g.distance))
+      const reveal = s(0, 7, impact) * follow
+      const plunge = (s(-7, -0.6, impact) - s(0.6, 5.5, impact)) * follow * s(4.7, 6.6, d)
+      // Follow the falling mirror with the eye, then make space for its
+      // near point. Stay on the player's bearing through both jumps.
+      tilt += (0.16 - tilt) * follow - 0.058 * plunge
+      h += (0.94 - h) * follow + 0.2 * reveal
+      k -= 0.21 * follow
+      d += 0.2 * follow + 1.29 * reveal - 1.17 * plunge
+      fov += (44.5 - fov) * follow + 2.6 * reveal
+    }
   } else if (id === 'f') {
     const sweep = s(65, 81, f) - s(95, 110, f)
     const fan = s(106, 133, f) - s(179, 198, f)

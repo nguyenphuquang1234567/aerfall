@@ -1,7 +1,8 @@
-import { s, stillFrame, tideFrame } from './moves.js'
+import { fractureFrame, s, stillFrame, tideFrame } from './moves.js'
 
 // x is the R clock, or the inverted F clock. y is the arena exposure envelope. z is the real
-// time ink impulse. w selects the isolated sky stage. Projected glints
+// time ink impulse. Positive w isolates the R sky, negative w tracks the
+// E landing in action frames, including the contact hold. Projected glints
 // follow either the hand-set stone or the actual point of impact.
 export function expose(g, camera, rig, stage, lens, focus, reduced, age, incoming) {
   stage.set(0, 0, 0, 0)
@@ -62,6 +63,21 @@ export function expose(g, camera, rig, stage, lens, focus, reduced, age, incomin
             : 0.86
       if (d >= 0 && d < 10 && (end || a.t < a.move.hit[i + 1]))
         stress = amount * (1 - s(0.016, end ? 0.145 : needle ? 0.062 : 0.089, age))
+    }
+  }
+  if (a.id === 'e' && f >= 96 && !reduced) {
+    const d = fractureFrame(a, g.stop)
+    const landed = !incoming && a.confirmed & (1 << 6) && d >= 0
+    if (d < 0 || landed) {
+      stage.w = -(104 + d)
+      stage.y = Math.max(stage.y, s(-8, -2, d) - s(16, 28, d))
+    }
+    if (landed) {
+      // A short white cut, then the image of the sword pushes back out.
+      const strike = 1 - s(0.017, 0.086, age)
+      const lift = s(0.038, 0.079, age) * (1 - s(0.086, 0.198, age))
+      stress = 2.41 * strike + 1.87 * lift
+      light = 1.26 * strike + 0.51 * lift
     }
   }
   if (counter && f >= 180) {
@@ -282,6 +298,19 @@ vec3 underGlass(vec3 c,float z,float ink){
                    +vec3(.09,1.08,1.43)*sliver*(.12+.65*glass));
     cool+=vec3(.07,.52,1.19)*impact*actor*ink;
   }
+  if(zkStage.w<0.){
+    float d=-zkStage.w-104.;
+    float shade=smoothstep(-8.,-1.,d)-smoothstep(15.,27.,d);
+    float hit=smoothstep(-.5,.5,d)-smoothstep(2.,8.,d);
+    float returnLight=smoothstep(9.,15.,d)-smoothstep(17.,26.,d);
+    // Give the white facets a dark blue surround. Keep the actor's
+    // silhouette clear of the moving reflection across the stone.
+    cool*=mix(vec3(1.),vec3(.14,.16,.35),shade*(1.-.72*actor));
+    cool*=1.-.57*stone*shade;
+    float light=exp(-.47*length(p))*(.36+.86*rays);
+    cool+=vec3(.023,.42,1.49)*stone*light*(hit+returnLight);
+    cool+=vec3(.054,.44,.93)*ink*actor*shade;
+  }
   if(zkStage.x<0.){
     float t=-zkStage.x;
     float dip=smoothstep(182.,194.,t)-smoothstep(246.,269.,t);
@@ -337,6 +366,27 @@ export const glassPrint = /*glsl*/ `
      col+=vec3(.0,.22,.59)*exp(-10.*dist)*gloss;
    }
    col*=1.-.26*zkStage.y*smoothstep(.27,.81,length((v-.5)*vec2(1.23,1.)));
+   if(zkStage.w<0.){
+     float d=-zkStage.w-104.;
+     float strike=smoothstep(-.46,.12,d)*(1.-smoothstep(1.7,6.,d));
+     float flash=exp(-abs(pRay.x)*9.-dist*1.07);
+     float updraft=exp(-abs(pRay.x)*6.9)*smoothstep(-.19,.23,pRay.y);
+     float reflection=smoothstep(3.,8.,d)*(1.-smoothstep(15.,24.,d));
+     float rebound=smoothstep(10.,15.,d)*(1.-smoothstep(16.,23.,d));
+     col+=vec3(.014,.25,.93)*reflection*updraft;
+     col+=vec3(.013,.54,1.18)*rebound*exp(-9.*abs(pRay.x)-4.*abs(pRay.y+.15));
+     col+=vec3(.61,1.48,2.5)*strike*flash*(.91+.47*updraft);
+     col+=vec3(.042,.26,.93)*exp(-3.8*dist)*strike;
+     // A feather of air peels away on either side of the mirror.
+     // Keep it low and outside the actor silhouettes as the tips emerge.
+     vec2 gust=vec2(abs(pRay.x),pRay.y+.14);
+     float curl=gust.y-.32*gust.x*gust.x+.069*sin(6.*gust.x-.15*d+2.*pRay.y);
+     vec2 flow=texture2D(utNoiseMap,vec2(gust.x-.034*d,curl*2.3+.21*sign(pRay.x))).rg;
+     float thread=abs(curl+.28*(flow.r-.5));
+     float wisp=exp(-14.*thread)*(.16+.91*flow.g)+.28*exp(-110.*thread);
+     float travel=exp(-6.*abs(gust.x-.28-.022*d));
+     col+=vec3(.22,.36,.64)*wisp*travel*reflection*smoothstep(.19,.47,gust.x);
+   }
    if(f< -181.){
      float t=-f;
      float charge=smoothstep(222.,227.,t)-smoothstep(229.,232.,t);
@@ -428,6 +478,26 @@ export const prism = /*glsl*/ `
  if(zkLens.w>.01){
    vec2 mv=(p-zkLens.xy);
    float k=smoothstep(.009,.69,length(mv))*zkLens.w;
+   if(zkStage.w<0.){
+     float d=-zkStage.w-104.;
+     vec2 q=mv*vec2(size.x/size.y,1.);
+     float r=length(q);
+     // The pressure front leaves the base first. Bend the terrace and
+     // background vertically, with the blade itself in the quiet centre.
+     float wave=abs(q.x)+.28*abs(q.y+.19);
+     float delta=wave-.16-.073*d-.064*sin(8.*q.y-.77*d);
+     float front=exp(-54.*delta*delta);
+     float power=min(1.,zkLens.w)*smoothstep(.07,.49,r);
+     float bend=power*(.14+.86*smoothstep(-.26,.01,q.y));
+     vec2 warp=mv*(.14*front+.039)*bend;
+     warp.y+=.021*bend*front*cos(q.y*14.-.44*d);
+     p=clamp(p-warp,.001,.999);
+     vec2 drag=mv*power*.12;
+     vec3 smear=texture2D(base,p-drag*.27).rgb+texture2D(base,p-drag*.62).rgb+texture2D(base,p-drag).rgb;
+     col=mix(texture2D(base,p).rgb,smear*.333,power*.58);
+     col+=vec3(.042,.13,.51)*bend*front;
+     k=min(.8,k+.41*front*power);
+   }
    if(zkStage.x>37. && zkStage.x<54.){
      // The light contracts around the gem as the view snaps back. Keep
      // the grip in focus and pull the periphery into the same vanishing point.

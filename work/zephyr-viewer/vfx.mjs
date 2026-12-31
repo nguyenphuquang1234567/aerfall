@@ -5,7 +5,7 @@ import { handSocket } from '../../src/kasane/rig.js'
 import { fitPlates, readActions } from '../../src/skymeasure/rig.js'
 import { makeGlass } from '../../src/zephyr/rig.js'
 import { glassFX } from '../../src/zephyr/fx.js'
-import { glassLift } from '../../src/zephyr/camera.js'
+import { glassLift, glassRecoil } from '../../src/zephyr/camera.js'
 import { zephyr, begin, flight, s } from '../../src/zephyr/moves.js'
 import { pipeline } from '../../src/renderer.js'
 import { paint } from '../../src/mesh.js'
@@ -76,6 +76,7 @@ controls.maxDistance = 48
 // Real game HDR/bloom/refraction/zkStage pipeline
 const pipe = pipeline(renderer, scene, effects, camera, 2)
 pipe.bloom.value = 1
+pipe.reduce(!liftToggle.checked)
 
 // Studio lighting (also enabled on layer 3 for R's Inverted Sea stage)
 const hemi = new T.HemisphereLight(0xbbe8ff, 0x162638, 1.35)
@@ -215,7 +216,8 @@ function buildLayerToggles() {
       applyLayerMask()
     }
     const span = document.createElement('span')
-    span.textContent = label === 'Plume' ? 'Plume (R)' : label === 'Quill' ? 'Plume (E, F)' : label
+    span.textContent = label === 'Plume' ? 'Plume (R)' : label === 'Quill' ? 'Plume (E, F)' :
+      label === 'Breaker' ? 'Breaker (F, R)' : label
     const cnt = document.createElement('em')
     cnt.textContent = objs.length > 1 ? `×${objs.length}` : ''
     row.append(cb, span, cnt)
@@ -233,7 +235,8 @@ function applyLayerMask() {
 
 // ── Playback & Deterministic Scrubbing ──
 const DT = 1 / 60
-let currentId = 'f'
+let currentId = 'e'
+let landingHold = 0
 let playing = true
 let speed = 1
 let time = 0
@@ -250,6 +253,7 @@ let g = null
 let a = null
 
 function resetSim(id) {
+  landingHold = 0
   glass.pose({ glass: false }, 0, noRun)
   prisms.reset()
   g = {
@@ -302,14 +306,14 @@ function showPose(dt) {
 }
 
 function syncConfirmed() {
-  // This timeline has one sample per authored frame, with no extra ticks
-  // for hitstop. Leave each hold unspent, including both wave releases
-  // on R. Otherwise a single step over a hit skips the start of the wave.
+  // Scrubbing uses the authored frames. During E playback the contact
+  // pose holds still while the glass, lens and camera keep advancing.
   const hits = a?.move.hit || []
   let i = -1
   while (confirmHits && i + 1 < hits.length && a.t >= hits[i + 1]) i++
   if (a) a.confirmed = (1 << (i + 1)) - 1
-  g.stop = i < 0 ? 0 : a.move.stop[i]
+  const spent = a?.id === 'e' && i === 6 ? landingHold : 0
+  g.stop = i < 0 ? 0 : a.move.stop[i] - spent
   if (i < 0) {
     pipe.impact(0, false, false)
     pipe.advance(1)
@@ -318,10 +322,11 @@ function syncConfirmed() {
   const rapid = i < hits.length - 1
   const heavy = (a.id === 'r' && i >= 1) || (!rapid && (a.id === 'f' || a.id === 'e'))
   pipe.impact(heavy ? 0.87 : rapid ? 0.15 : 0.37, false, false)
-  pipe.advance(a.t - hits[i])
+  pipe.advance(a.t - hits[i] + spent)
 }
 
 function advanceSim(id, targetT) {
+  if (!playing) landingHold = 0
   const m = moveInfo(id)
   const clamped = max(0, min(m.length, targetT))
   if (!g || (id === 'idle' ? a !== null : !a || a.id !== id) || clamped < (a ? a.t : g.time) - 1e-4) {
@@ -539,7 +544,7 @@ addEventListener('resize', () => {
 // ── Init & Loop ──
 buildMoveList()
 buildLayerToggles()
-selectMove('f')
+selectMove(currentId)
 
 const orbitRotation = new Q()
 let lastNow = performance.now()
@@ -549,7 +554,12 @@ function loop(now) {
   lastNow = now
   if (playing) {
     const m = moveInfo(currentId)
-    time += dt * speed
+    const next = time + dt * speed
+    if (currentId === 'e' && confirmHits && time <= m.hit[6] && next >= m.hit[6]) {
+      const stop = min(m.stop[6] - landingHold, next - m.hit[6])
+      landingHold += stop
+      time = next - stop
+    } else time = next
     if (time > m.length) {
       time -= m.length
       resetSim(currentId)
@@ -562,16 +572,20 @@ function loop(now) {
   }
   controls.update()
   // Leave the orbit and paused inspection frames untouched.
-  const lift = playing && currentId === 'r' && liftToggle.checked
+  const kick = playing && liftToggle.checked && (currentId === 'r' || (currentId === 'e' && a.confirmed))
   const orbitFov = camera.fov
-  if (lift) {
+  if (kick) {
     orbitRotation.copy(camera.quaternion)
-    glassLift(camera, time * 60)
+    if (currentId === 'r') glassLift(camera, time * 60)
+    else {
+      const i = 31 - Math.clz32(a.confirmed)
+      glassRecoil(camera, a, i, max(0, a.t - a.move.hit[i]) + landingHold)
+    }
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
   }
   pipe.draw(dt, g)
-  if (lift) {
+  if (kick) {
     camera.quaternion.copy(orbitRotation)
     camera.fov = orbitFov
     camera.updateProjectionMatrix()

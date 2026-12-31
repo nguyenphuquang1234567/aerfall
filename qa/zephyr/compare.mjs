@@ -12,6 +12,7 @@ const ff = (args) => execFileSync(process.env.FFMPEG || 'ffmpeg', ['-v', 'error'
 const report = JSON.parse(readFileSync(root + '/report.json'))
 const counter = report.events[1]?.[0] === 'f'
 const pair = report.events[1]?.[0] === 'q'
+const f = report.events.find(([id]) => id === 'f')?.[1]
 const r = report.events.find(([id]) => id === 'r')?.[1]
 const solo = report.events[1]?.[0] === 'r'
 if (solo) {
@@ -21,11 +22,14 @@ if (solo) {
   )
   assert.equal(report.frame, 413)
 } else if (pair) {
+  // The 78 ms freeze extends the replay by two frames. Keep old takes readable.
+  const end = report.events.at(-1)[1]
+  assert.ok(end === 229 || end === 231)
   assert.deepEqual(
     report.events.map((x) => x[1]),
-    [0, 14, 84, 229],
+    [0, 14, 84, end],
   )
-  assert.equal(report.frame, 259)
+  assert.equal(report.frame, end + 30)
 } else if (counter) {
   assert.deepEqual(
     report.events.map((x) => x[1]),
@@ -33,46 +37,38 @@ if (solo) {
   )
   assert.equal(report.frame, 328)
 } else {
+  assert.ok(f === 352 || f === 354)
   assert.deepEqual(
     report.events.map((x) => x[1]),
-    [0, 33, 62, 103, 163, 225, 352, r, r + 320],
+    [0, 33, 62, 103, 163, 225, f, r, r + 320],
   )
   assert.equal(report.frame, r + 380)
 }
 const out = root + '/review'
 mkdirSync(out, { recursive: true })
 const game = root + '/combo.mp4'
-// Match beats, not clock speed. Frame ranges on the right stay untouched.
+// The E landing is at 9 s + 44 frames in the source, 106 frames into the cast.
+const eStart = 9 + (44 - 106) / 60
+// Match the beats in the full combo. Frame ranges on the right stay untouched.
 // Left-hand times are exclusive at the end of each excerpt.
-const windows = pair
-  ? [
-      [0, 1.04, 2.495],
-      [84, 44.99, 46.46],
-      [152, 2.36, 2.77],
-      [168, 41.645, 42.29],
-      [191, 42.29, 43.42],
-    ]
-  : [
-      [0, 0, 0.21],
-      [33, 0.21, 1.245],
-      [103, 1.245, 2.34],
-      [163, 1.27, 2.495],
-      [225, 44.99, 46.46],
-      [293, 2.36, 2.77],
-      [309, 41.645, 42.29],
-      [332, 42.29, 42.86],
-      [352, 30 + 14 / 60, 30 + (r - 338) / 60],
-      [r, 17.93, 18.6],
-      [r + 43, 18.6, 19.96],
-      [r + 70, 22.91, 24.28],
-      [r + 128, 24.28, 24.79],
-      [r + 164, 24.79, 25.38],
-      [r + 194, 25.38, 26.41],
-      [r + 208, 26.41, 27.18],
-      [r + 214, 27.18, 28.02],
-      [r + 249, 28.02, 28.77],
-      [r + 297, 28.77, 30.13],
-    ]
+const windows = [
+  [0, 0, 0.21],
+  [33, 0.21, 1.245],
+  [103, 1.245, 2.34],
+  [163, 1.27, 2.495],
+  [225, eStart, eStart + (f - 225) / 60],
+  [f, 30 + 14 / 60, 30 + (r - f + 14) / 60],
+  [r, 17.93, 18.6],
+  [r + 43, 18.6, 19.96],
+  [r + 70, 22.91, 24.28],
+  [r + 128, 24.28, 24.79],
+  [r + 164, 24.79, 25.38],
+  [r + 194, 25.38, 26.41],
+  [r + 208, 26.41, 27.18],
+  [r + 214, 27.18, 28.02],
+  [r + 249, 28.02, 28.77],
+  [r + 297, 28.77, 30.13],
+]
 const encode = [
   '-c:v',
   'libx264',
@@ -124,16 +120,16 @@ async function compare(name, left, label, sub) {
     out + '/' + name + '.mp4',
   ])
 }
-if (reference && reference !== '-' && (counter || solo)) {
-  // Keep both cuts at 1x. Centre R on the white inversion at impact.
+if (reference && reference !== '-' && (counter || solo || pair)) {
+  // Keep both cuts at 1x. Q occupies the first 84 frames in a Q → E take.
   const clip = out + '/reference.mp4'
   ff([
     '-ss',
-    solo ? String(23 + 10 / 60) : '30',
+    String(pair ? eStart - 84 / 60 : solo ? 23 + 10 / 60 : 30),
     '-i',
     reference,
     '-t',
-    solo ? String(report.frame / 60) : '5',
+    counter ? '5' : String(report.frame / 60),
     '-an',
     '-vf',
     'scale=960:540:flags=lanczos',
@@ -144,7 +140,7 @@ if (reference && reference !== '-' && (counter || solo)) {
     'reference-vs-game',
     clip,
     'newweapon.mp4',
-    solo ? '0:23,17 – 0:30,05   /   1×' : '0:30 – 0:35   /   1×',
+    pair ? 'Chạm đất lúc 0:09,73   /   1×' : solo ? '0:23,17 – 0:30,05   /   1×' : '0:30 – 0:35   /   1×',
   )
 } else if (reference && reference !== '-') {
   const files = []
