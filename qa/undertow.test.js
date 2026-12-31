@@ -281,6 +281,61 @@ test('Hải Táng Blender motion matches the shared Run clip before foot plantin
   }
 })
 
+test('Hải Táng carries the raised cutlass into Slash 2 and stays over the hips on attacks', async () => {
+  const { nodes } = await runSource()
+  const bytes = readFileSync('public/assets/undertow.bin')
+  const { select, rotation, bones, clips } = readActions(
+    bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
+  )
+  select('a', tideKit.a.cancel)
+  const link = bones.map((_, i) => rotation(new Quaternion(), i + 1))
+  select('b', 0)
+  for (const [i, name] of bones.entries())
+    assert.ok(link[i].angleTo(rotation(new Quaternion(), i + 1)) < 0.06, 'A → B discontinuity at ' + name)
+
+  // A positive local chest angle can still lean away from the target
+  // once the hips turn. Test the actual silhouette along the attack axis.
+  const hip = new Vector3(),
+    line = new Vector3()
+  const spine = ['Hips', 'Spine02', 'Spine01', 'Spine', 'neck', 'Head'].map((name) => [
+    nodes[name],
+    bones.indexOf(name) + 1,
+  ])
+  for (const id of ['a', 'b', 'c', 'q', 'e', 'f', 'r']) {
+    for (let f = 0; f <= clips[id][1]; f += 0.5) {
+      // Crossfire and the release from the anchor each include a full flip.
+      if ((id === 'f' && f > 14 && f < 31) || (id === 'r' && f > 133 && f < 165)) continue
+      select(id, f / 60)
+      for (const [bone, index] of spine) rotation(bone.quaternion, index)
+      nodes.Head.getWorldPosition(line).sub(nodes.Hips.getWorldPosition(hip))
+      const degrees = (Math.atan2(line.z, line.y) * 180) / Math.PI
+      assert.ok(degrees >= ('abc'.includes(id) ? -4 : -10), id + ' leans back at frame ' + f)
+    }
+  }
+})
+
+test('Both Hải Táng cuts land the closing step before contact and never backpedal at close range', () => {
+  for (const [id, end] of [
+    ['a', 1.58],
+    ['b', 1.61],
+  ]) {
+    for (const range of [1.32, 1.58, 1.9, 4.2, 7]) {
+      const { g } = training(range)
+      g.chain = id === 'b' ? 1 : 0
+      g.chainUntil = 1
+      g.press('attack')
+      const landing = range - Math.min(tideKit[id].chase, Math.max(0, range - end))
+      for (let f = 1; f <= 12; f++) {
+        const previous = g.distance
+        g.tick(1 / 60, 0, 0, false)
+        assert.ok(g.distance <= previous + 1e-6 && previous - g.distance < 0.43, id + ' stride at ' + f)
+        if (f <= 2) assert.ok(Math.abs(g.distance - range) < 1e-6)
+        if (f >= 11) assert.ok(Math.abs(g.distance - landing) < 1e-6)
+      }
+    }
+  }
+})
+
 test('Hải Táng keeps the running seam closed and carries the knees through the tuck', () => {
   const bytes = readFileSync('public/assets/undertow.bin')
   const { select, rotation, scalar, bones, clips } = readActions(

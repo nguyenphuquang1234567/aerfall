@@ -132,7 +132,22 @@ try {
     ['b', 1, 1.61, 11],
     ['f', 0, 1.77, 13],
   ]) {
-    if (Math.abs(+RANGE - range) > 0.22) continue
+    const distance = +RANGE || Math.hypot(...rows[id][0].root.slice(0, 2))
+    if (id !== 'f') {
+      const landing = rows[id].filter(({ f }) => f >= 11 && f <= 15)
+      assert.ok(landing.length)
+      for (const { f, roll } of landing)
+        assert.ok(roll[1 - side].y < 0.017, id + ' leading heel failed to catch at ' + f)
+      // A long chase must read as a jump, not two boots skimming the ground.
+      if (distance >= range + 0.95) {
+        const apex = rows[id].filter(({ f }) => f >= 6 && f <= 8)
+        assert.ok(
+          apex.some(({ roll }) => roll.every(({ y }) => y > 0.17)),
+          id + ' lost stride height',
+        )
+      }
+    }
+    if ((id === 'f' ? Math.abs(distance - range) : distance - range) > 0.22) continue
     const push = rows[id].filter(({ f }) => f >= 4 && f <= end)
     assert.ok(push.length)
     for (const row of push) assert.ok(row.roll[side].y < 0.017, id + ' lost support at ' + row.f)

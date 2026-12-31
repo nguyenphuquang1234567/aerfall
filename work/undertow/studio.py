@@ -233,7 +233,9 @@ guard_pose = [None, None]
 # On a chained draw, solve the next sleeve from the preceding cut's
 # actual joint angles. Pinning both ends to idle undoes the raised blade.
 link_pose = {}
-links = {"a": ("b", 26), "b": ("c", 38)} if mirror_kit else {}
+links = {"a": ("b", 26)}
+if mirror_kit:
+    links["b"] = ("c", 38)
 
 
 def fair_swing(states):

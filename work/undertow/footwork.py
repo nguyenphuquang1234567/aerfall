@@ -32,6 +32,7 @@ star=boot(-.118,-.154,yaw=-21)
 port=boot(.115,.072,yaw=6)
 # Only the first leg catches the weight of the dive.
 brake=boot(.207,.382,yaw=5)
+lead=boot(-.204,.383,yaw=-9)
 heel=boot(-.282,-.305,yaw=-34)
 air=move(R,.11,27,1)
 floatL=move(L,.11,7,1)
@@ -51,20 +52,26 @@ feet={
     track(L,1,L,5,boot(.131,.114,.173,27,3),10,boot(.096,.321,.29,22,2),
       14,boot(.125,.571,.163,-5,6),17,boot(.149,.405,.073,-13,5),18,reach,19,L)),
   'a':(
-    track(R,2,R,3,push,4,lift,7,boot(-.207,-.531,.119,45,-18),
-      10,boot(-.243,-.574,.166,54,-17),13,boot(-.274,-.366,.075,41,-21),
-      15,push,19,R,24,move(R,0,8),27,R),
-    track(L,1,L,4,boot(.146,.214,.114,13,6),7,boot(.144,.393,.224,9,4),
-      9,boot(.169,.497,.115,-5,5),10,reach,11,L,20,L,23,move(L,0,9),26,L)),
+    # Load the back toe, then trail the right shin through the draw.
+    # The heel lands ahead of the hip and stays out through the shot.
+    track(R,1,move(R,0,5),2,move(R,0,14),3,lift,6,boot(-.202,-.572,.214,52,-16),
+      9,boot(-.239,-.686,.304,65,-17),12,boot(-.269,-.529,.142,52,-22),
+      15,move(R,0,32),19,R,24,move(R,0,6),26,R),
+    track(L,1,L,4,boot(.142,.182,.167,29,5),6,boot(.13,.286,.305,22,3),
+      8,boot(.154,.442,.235,4,3),10,move(brake,.066,-12),11,move(brake,0,-6),
+      12,brake,19,brake,20,move(brake,0,10),23,boot(.192,.302,.096,16,6),26,L)),
   'b':(
-    track(R,1,R,4,boot(-.177,-.119,.121,18,-16),8,boot(-.171,.114,.148,7,-9),
-      10,boot(-.202,.092,.044,-7,-11),11,boot(-.202,.092,0,0,-11),
-      15,boot(-.202,.092,0,0,-11),16,boot(-.202,.092,0,19,-11),
-      17,boot(-.202,.092,.046,29,-11),21,air,29,air,
-      33,boot(-.193,-.41,.167,37,-25),37,push,42,R),
-    track(L,2,L,3,load,4,back,7,boot(.203,.088,.112,26,12),
-      10,boot(.218,.127,.082,18,13),13,load,15,move(L,0,24),17,move(L,.167,32),21,floatL,
-      29,floatL,33,boot(.175,.36,.135,5,9),34,reach,35,L)),
+    # Cross the right knee *past* the left, stamp, then vault from
+    # that same foot. The other leg folds straight into the turn.
+    track(R,1,R,4,boot(-.181,-.102,.18,28,-17),7,boot(-.153,.228,.321,18,-11),
+      9,boot(-.18,.364,.183,-5,-9),10,move(lead,.064,-10),11,move(lead,0,-6),
+      12,lead,15,lead,16,move(lead,0,18),17,move(lead,.061,31),
+      19,boot(-.218,.172,.27,47,-41,.27),22,air,29,air,
+      33,boot(-.213,-.503,.211,45,-25),37,push,42,R),
+    track(L,1,move(L,0,4),2,load,3,back,6,boot(.191,-.237,.192,43,13),
+      9,boot(.217,-.449,.263,51,15),12,boot(.222,-.302,.202,47,14),
+      15,boot(.229,.015,.216,38,13),17,boot(.204,.101,.337,43,14),21,floatL,
+      29,floatL,33,boot(.175,.391,.151,1,9),34,reach,35,L)),
   'c':(
     track(R,3,R,7,move(R,.119,43),11,air,28,air,
       32,boot(-.186,-.573,.272,57,-24),35,boot(-.263,-.402,.166,49,-33),39,push,44,R),

@@ -259,6 +259,9 @@ function flank(g, a) {
 export function castLine(g, a) {
   a.move = tideKit[a.id]
   a.range = g.distance
+  // Only close a gap. Inside sword range a step comes from the pose,
+  // so a point-blank cut never pulls the planted boots backwards.
+  if (a.id === 'a' || a.id === 'b') a.cutDistance = min(a.move.chase, max(0, a.range - strides[a.id][0]))
   a.side = 1
   a.side = flank(g, a)
   a.prevX = 0
@@ -281,16 +284,22 @@ function travel(first, last, frame, ramp = 0.19) {
 
 // A close-range cut keeps one boot in contact throughout the transfer.
 // With room to chase, use the longer airborne stride baked in Blender.
-const strides = { a: [1.58, 4, 10, 0], b: [1.61, 4, 10, 1], f: [1.77, 4, 12, 0] }
+// A and B push off on 2, catch on 11 and compress into the cut on 12/13.
+const strides = { a: [1.58, 2, 11, 0], b: [1.61, 2, 11, 1], f: [1.77, 4, 12, 0] }
 export function stepSupport(a, side) {
   const stride = strides[a?.id]
   if (!stride || stride[3] !== side) return 0
   const [reach, start, end] = stride
   const frame = a.t * 60
-  const weight = 1 - ease(0.22, 0.65, Math.abs(a.range - reach))
-  // A rolls back onto the same foot. B and F push off into the next jump.
-  const release = end + (a.id === 'a' ? 3 : 1.5)
-  return weight * (ease(start - 3, start - 0.5, frame) - ease(release, release + 3.5, frame))
+  if (a.id === 'f') {
+    const weight = 1 - ease(0.22, 0.65, Math.abs(a.range - reach))
+    return weight * (ease(start - 3, start - 0.5, frame) - ease(end + 1.5, end + 5, frame))
+  }
+  // Carry a short stride on the back boot until the new heel is down.
+  // On a longer draw let the rear knee fold before it reaches extension.
+  const distance = a.cutDistance
+  const release = end - (a.id === 'a' ? 3.5 * ease(0.25, 0.55, distance) : 0)
+  return (1 - ease(0.25, 0.95, distance)) * (1 - ease(release, a.id === 'a' ? 15 : 16, frame))
 }
 
 export function haul(g, a) {
@@ -300,11 +309,16 @@ export function haul(g, a) {
   let r = d,
     angle = 0
   const approach = (end, l, h) => d - min(a.move.chase, d - end) * travel(l, h, f)
-  // Move the centre of mass over the planted boot in the pose itself.
-  // Only the unsupported parts of each stride can scale with target range.
-  if (strides[a.id]) r = approach(...strides[a.id])
+  if (a.cutDistance != null) {
+    const [, push, plant] = strides[a.id]
+    r -= a.cutDistance * travel(push, plant, f)
+  }
+  if (a.id === 'f') r = approach(...strides.f)
   if (a.id === 'b') {
-    r += 0.56 * s(17, 24, f) - 0.7 * s(24, 34, f)
+    // Orbit on the vault. Stop the return at the usual 1.47 m or
+    // the existing range if already closer than that.
+    const advance = min(0.14, max(0, r - 1.47))
+    r += 0.31 * s(17, 25, f) - (0.31 + advance) * s(25, 34, f)
     angle = 0.84 * travel(17, 34, f, 0.26)
   }
   if (a.id === 'c') {

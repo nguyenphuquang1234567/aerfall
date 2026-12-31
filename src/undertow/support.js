@@ -97,6 +97,7 @@ export function support(nodes, skin, scalar) {
   function reset() {
     for (const leg of legs) {
       leg.planted = false
+      leg.push = null
       leg.adjust = leg.release = 0
       leg.recover = false
     }
@@ -130,12 +131,25 @@ export function support(nodes, skin, scalar) {
     const brace = g.glass ? glassSupport : stepSupport
     const right = brace(g.action, 0)
     const left = brace(g.action, 1)
-    const loading = (left + right) * (1 - blend) * ease(3.5, 6.5, (g.action?.t ?? 0) * 60)
-    nodes.Hips.position.y -= 6.5 * loading
+    const f = (g.action?.t ?? 0) * 60
+    const distance = g.action?.cutDistance
+    const shortCut = distance != null && (right > 0 || left > 0)
+    // A short cut travels over the instep instead of following the high
+    // arc of the chase. Rejoin the baked pelvis as the leading heel lands.
+    const loading = (left + right) * (1 - blend)
+    const arc = shortCut ? ease(2, 7, f) - ease(7, 12, f) : 0
+    const drop = shortCut ? (right ? 22 : 18) * arc : 6.5 * ease(3.5, 6.5, f)
+    nodes.Hips.position.y -= drop * loading
     for (let i = 0; i < 2; i++) {
       const leg = legs[i]
       const hold = i ? left : right
-      const height = scalar(7 + i) * (1 - hold)
+      // A compact leading step clears the floor without hiking the knee
+      // to the height needed to chase. Bring the trailing foot up only
+      // after the heel strike when the root has actually moved.
+      let height = scalar(7 + i) * (1 - hold)
+      if (shortCut && !hold) height *= 1 - 0.52 * loading * arc
+      if (shortCut && right && !i)
+        height = (height + 0.115 * right * ease(11, 13, f)) * ease(0.02, 0.17, distance)
       if (stride) leg.lift = height
       const catching = i === landing
       // Do not clamp an airborne foot to the *next* clip's floor
@@ -145,10 +159,16 @@ export function support(nodes, skin, scalar) {
         leg.recover = false
         leg.adjust = min(0.112, leg.adjust)
       }
-      const unpin = height >= 0.025
+      // Keep the takeoff footprint as a reference in the air. Switching
+      // to the long stride when the sole just clears 25 mm can move it
+      // half a metre, then pin it again with a fully extended knee.
+      if (!shortCut || !hold || changed) leg.push = null
+      else if (leg.planted && f <= 3) leg.push = g.action
+      const push = !!leg.push && leg.push === g.action
+      const unpin = height >= 0.025 || (push && !leg.planted)
       if (unpin && leg.planted) {
         if (changed) leg.adjust = 0.112
-        else if (stride || hold) leg.release = 0.085
+        else if (stride || (hold && !push)) leg.release = 0.085
         leg.planted = false
       }
       // Retain only the correction on toe-off and fade it over the
@@ -165,6 +185,13 @@ export function support(nodes, skin, scalar) {
       leg.foot.getWorldPosition(ankle)
       leg.foot.getWorldQuaternion(shoe)
       relative.copy(shoe).multiply(leg.inv)
+      if (push) {
+        // Keep the heel lower while the pelvis is still over the foot.
+        const pitch = Math.asin(max(-1, min(1, -sole.set(0, 0, 1).applyQuaternion(relative).y)))
+        const flatten = max(0, pitch - (i ? 0.32 : 0.56)) * hold * (1 - ease(0.17, 0.38, distance))
+        relative.multiply(delta.setFromAxisAngle(lateral, -flatten))
+        shoe.copy(relative).multiply(leg.foot.rest)
+      }
       // A trailing support boot must keep its heel raised while the
       // pelvis passes it. Flattening it here would straighten the knee
       // completely, followed by a snap as the player steps back to guard.
@@ -206,9 +233,10 @@ export function support(nodes, skin, scalar) {
         if (
           abs(turn) > 0.72 ||
           (recover && gap > 0.06) ||
-          (!catching && ((changed && !stride) || gap > 0.28 + 0.27 * hold))
+          (!catching && ((changed && !stride) || (!push && gap > 0.28 + 0.27 * hold)))
         ) {
           leg.planted = false
+          leg.push = null
           leg.recover = recover
           leg.adjust = recover ? 0.165 : 0.112
         }
@@ -227,12 +255,15 @@ export function support(nodes, skin, scalar) {
         leg.heading = heading
       }
       goal.copy(ankle)
-      if (leg.planted || leg.adjust) {
-        const w = leg.planted
-          ? 1
-          : leg.recover
-            ? ease(0.034, 0.149, leg.adjust)
-            : ease(0.045, 0.112, leg.adjust)
+      if (leg.planted || leg.adjust || push) {
+        let w = 1
+        if (leg.adjust) w = leg.recover ? ease(0.034, 0.149, leg.adjust) : ease(0.045, 0.112, leg.adjust)
+        else if (!leg.planted) {
+          // Once the leading heel catches, falling clearance must not
+          // draw the swing foot back toward its old contact.
+          const release = max(ease(0.018, 0.07, height), ease(10, 12.5, f))
+          w = 1 - (1 - hold) * release
+        }
         const turn = leg.heading - heading
         yaw.setFromAxisAngle(up, atan2(sin(turn), cos(turn)) * w)
         shoe.premultiply(yaw)
@@ -246,7 +277,7 @@ export function support(nodes, skin, scalar) {
       if (leg.adjust) {
         const u = leg.adjust / (leg.recover ? 0.165 : 0.112)
         goal.y = max(goal.y, 0.002 - low + (leg.recover ? 0.063 : 0.09) * sin(PI * u))
-      } else if (leg.planted) goal.y = 0.002 - low + height
+      } else if (leg.planted || (push && !blend)) goal.y = 0.002 - low + height
       else if (catching) goal.y = 0.002 - low + max(0, clearance - 0.002) * (1 - landingWeight)
       else {
         // Pass the original toe-off clearance before releasing the pin.

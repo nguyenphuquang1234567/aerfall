@@ -4,6 +4,14 @@ Liora carries a gold-edged cutlass in the right hand and a grappling pistol in t
 
 [Play](../../Aerfall-Hai-Tang.html) · [Play without attack effects](../../Aerfall-Hai-Tang-NoFX.html) · [Full combo](../../Aerfall-Hai-Tang.mp4) · [Movement study](../../Aerfall-Hai-Tang-NoFX.mp4) · [Blender file](../../work/undertow/Hai-Tang.blend)
 
+## Slash 1 and Slash 2
+
+[Compare the cuts in profile](../../Aerfall-Hai-Tang-Slash-Compare.mp4) · [Watch the revised combo in game](../../Aerfall-Hai-Tang-Slash-Live.mp4)
+
+The comparison plays the original on the left and the revision on the right at normal speed and half speed. Both sides use the same camera, starting distance and floor with attack effects off.
+
+The approach starts on frame 2 and ends on frame 11. The left heel catches before the first cut on frame 12. Holding J carries the raised sword into Slash 2, where the right foot passes the left and lands before contact on frame 13. The torso stays over the hips through the turn. On the third attack the shoulder and elbow absorb the shot as Liora jumps back.
+
 ## Cutlass trail
 
 [Compare the original and revised trail](../../Aerfall-Hai-Tang-Wake-Compare.mp4) · [View the cuts from eight angles and positions](../../Aerfall-Hai-Tang-Wake-Angles.mp4) · [Watch the full combo with sound](../../Aerfall-Hai-Tang-Wake.mp4)
@@ -25,7 +33,7 @@ The two comparison columns use the same orthographic camera and lights for each 
 | Leviathan | 21,600 | 16,392 | −5,208 |
 | All three | 34,824 | 31,656 | −3,168 |
 
-The cutlass and pistol together use 15,264 triangles during ordinary play, up from 13,224. Each prop has one primitive and they share one material. The GLB went from 2,300,932 to 1,643,888 bytes. The animation binary is unchanged.
+The cutlass and pistol together use 15,264 triangles during ordinary play, up from 13,224. Each prop has one primitive and they share one material. The GLB went from 2,300,932 to 1,643,888 bytes.
 
 Blender checks found no open boundaries, degenerate faces, duplicate vertices or inverted shells. The UVs intentionally overlap where paired surfaces share engraving strips and small areas sample solid colours. Use a separate UV layer for any future lightmap bake. The origins match the hand and anchor sockets, so parts of each prop extend below local zero.
 
@@ -99,7 +107,7 @@ npm run offline
 
 [Clearance checks](clearance.mjs) test the deformed arm, body, cutlass and pistol triangles after the game blends poses and places the feet. They exclude the connected shoulder seams, pauldrons, the hand holding each weapon and the anchor. At 120 Hz the suite found no intersections in 4,066 samples of the ten actions, straight running, a turning attack and the linked combo. The optional `entries` check covers the first 145 ms of A, dash, Q, E, F and R starting at twelve different running phases. All 1,296 samples passed. These discrete tests do not cover every possible player input.
 
-When already within striking distance, Liora pushes through the right boot for A and F and the left boot for B. The pelvis takes the extra compression after the pistol clears the thigh. The same attacks use a longer airborne stride when chasing. For the close-range checks, repeat both scripts below with `RANGE` set to 1.32, 1.58, 1.77, 1.96, 2.05 and 2.24 metres.
+At close range, Liora pushes through the right boot for A and F and the left boot for B. A and B shorten the swing and lower the hips as the gap closes. Neither opening step pulls her back from the target. For the close-range checks, repeat the clearance and support scripts with `RANGE` set to 1.32, 1.58, 1.77, 1.90, 1.96, 2.05 and 2.24 metres.
 
 The full training chain lands 24 hits for 28,405 on the practice dummy. Playing Q, E, F and R alone lands 18 hits for 25,343. The tests exercise the damage and cue schedule at 24, 30, 60, 120 and 144 Hz. The motion check samples the mesh against the flat training floor every 1/120 s, including time spent in hit holds. It excludes the intentional opening portrait from full-body framing checks. It does not certify arbitrary terrain or camera angles.
 
@@ -107,10 +115,11 @@ The full training chain lands 24 hits for 28,405 on the practice dummy. Playing 
 
 | Motion | Right boot (cm) | Left boot (cm) |
 | --- | ---: | ---: |
-| A, full recovery | 0.13 | 0.11 |
-| A → B → C → Q → E → F → R | 0.29 | 1.00 |
+| A, full recovery | 0.04 | 0.17 |
+| B, full recovery | 0.12 | 0.05 |
+| A → B → C → Q → E → F → R | 0.30 | 0.82 |
 | Run, including turn from guard | 0.05 | 0.38 |
-| Run → turn → strike → run → stop | 0.09 | 0.44 |
+| Run → turn → strike → run → stop | 0.09 | 0.49 |
 
 The [unpaused browser recording](../../work/record/undertow/wake/desktop/live.mp4) includes the game audio from the keyboard run. The desktop and emulated touch runs used Chrome on the same Mac. The reported rates measure browser animation callbacks. Touch emulation exercises the reduced geometry and touch controls, without measuring a physical phone.
 
