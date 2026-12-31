@@ -246,6 +246,8 @@ export function volumes(root, pipe, clock, name, capacity, n, sides, order, pigm
 
 const iceVert = /*glsl*/ `
 attribute vec3 color;
+uniform vec4 exitPlanes[12];
+varying float exitDistance;
 varying vec2 st;
 varying vec3 normalVS;
 varying vec3 tint;
@@ -257,16 +259,19 @@ void main(){
   tint=color;
   localP=hinged(position,uv.y,params.z);
   vec4 p=instanceMatrix*vec4(localP,1.);
+  exitDistance=dot(exitPlanes[gl_InstanceID],p);
   normalVS=normalMatrix*mat3(instanceMatrix)*normal;
   st=uv;
   gl_Position=projectionMatrix*modelViewMatrix*p;
 }`
 const iceFrag = /*glsl*/ `
+varying float exitDistance;
 varying vec3 normalVS;
 varying vec3 tint;
 varying vec3 localP;
 varying vec3 params;
 void main(){
+ if(exitDistance<0.)discard;
  vec3 n=normalize(normalVS+1e-5);
  float f=1.-abs(n.z);
  float w=texture2D(atlas,localP.xy*vec2(1.24,.51)).g;
@@ -278,11 +283,15 @@ void main(){
  vec3 enamel=mix(tint*glint*.58,vec3(1.05,.63,.21)*tint.r,gold);
  vec3 col=core*(.36+.71*w)+enamel+glint*(f*f*.62+.072*h)+vec3(.83,1.12,1.57)*sparkle;
  col+=vec3(.84,1.27,1.65)*line(localP.x,.005)*step(.18,localP.y);
+ col+=vec3(.67,1.84,2.78)*(1.-smoothstep(0.,.043,exitDistance));
  paint(col,params.x,.04);
 }`
 
 // The same forged mesh as the sword in the glove, including its guard.
 export function phantoms(root, pipe, rig) {
+  // Clip each passing blade at its own aperture. A positive constant
+  // passes the entire sword in the other casts that share this draw.
+  const exitPlanes = new Float32Array(12 * 4)
   const mesh = wash(
     root,
     pipe,
@@ -291,7 +300,7 @@ export function phantoms(root, pipe, rig) {
     52,
     rig.blade.geometry,
     iceFrag,
-    {},
+    { exitPlanes: { value: exitPlanes } },
     iceVert,
     12,
   )
@@ -310,7 +319,7 @@ export function phantoms(root, pipe, rig) {
       mesh.count = 0
       mesh.visible = false
     },
-    sword(start, end, front, dye, opacity, open = 0.53) {
+    sword(start, end, front, dye, opacity, open = 0.53, centre = null, normal = null) {
       if (opacity < 0.015 || mesh.count === 12) return
       y.subVectors(end, start)
       const length = y.length() / 1.346
@@ -321,6 +330,14 @@ export function phantoms(root, pipe, rig) {
         .makeBasis(x, y, z)
         .scale(scale.set(length * 1.18, length, length * 1.12))
         .setPosition(start)
+      const offset = mesh.count * 4
+      if (centre && normal) {
+        normal.toArray(exitPlanes, offset)
+        exitPlanes[offset + 3] = -normal.dot(centre)
+      } else {
+        exitPlanes.fill(0, offset, offset + 3)
+        exitPlanes[offset + 3] = 1
+      }
       mesh.setMatrixAt(mesh.count, matrix)
       mesh.setColorAt(mesh.count++, color.setRGB(opacity, dye, open))
     },

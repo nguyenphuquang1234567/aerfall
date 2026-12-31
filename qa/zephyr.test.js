@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { NodeIO } from '@gltf-transform/core'
-import { Group, Vector3, Quaternion, PerspectiveCamera, Vector4, PointLight } from 'three'
+import { Group, Matrix4, Vector3, Quaternion, PerspectiveCamera, Vector4, PointLight } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { Combat } from '../src/combat.js'
 import { readActions } from '../src/skymeasure/rig.js'
@@ -522,10 +522,10 @@ test('Blender foil has 65 path samples and the rolling crest gathers, breaks and
   assert.ok(extent(1, 'Runout') < 0.3 * extent(1))
 })
 
-test('Every stroke plays through recovery and the same effect library survives a renderer restart', async () => {
+async function glassRig() {
   const library = await loadMesh('zephyr.wake')
   const blade = (await loadMesh('zephyr')).getObjectByName('Aster')
-  const glass = {
+  return {
     library,
     blade,
     tip: new Vector3(),
@@ -534,6 +534,70 @@ test('Every stroke plays through recovery and the same effect library survives a
     hand: new Vector3(0, 1, -2),
     charge: { value: 0.5 },
   }
+}
+
+test('F fixes all four mirrors in the world and feeds each blade through its own centre', async () => {
+  const glass = await glassRig()
+  const parent = new Group()
+  const spearCamera = new PerspectiveCamera()
+  spearCamera.position.set(-1, 2, 6)
+  const fx = glassFX(parent, { spearCamera, touch: false, reduced: false }, { glass }, new PointLight())
+  const action = { glass: true, id: 'f', move: zephyr.f, range: 2, dir: 0, confirmed: 0 }
+  const lenses = parent.getObjectByName('Mirrors and light shafts')
+  const blades = parent.getObjectByName('Six refractions')
+  const planes = blades.material.uniforms.exitPlanes.value
+  const { position, style } = lenses.geometry.attributes
+  const fixed = new Map(),
+    emerging = new Set(),
+    clear = new Set()
+  const matrix = new Matrix4()
+  for (let f = 112; f <= 181; f += 0.5) {
+    // Follow a moving target on a slope while orbiting the camera.
+    const origin = new Vector3(10 + f * 0.009, f * 0.002, 8 - f * 0.004)
+    const field = { ox: origin.x, oy: origin.y, oz: origin.z }
+    spearCamera.rotateY(0.008)
+    action.t = f / 60
+    fx.update({ x: 0, z: -2, action, field })
+    // The two poles of each closed disc are symmetric about its centre.
+    const rows = 32,
+      sides = 12
+    const hubs = new Map()
+    const count = lenses.visible ? lenses.geometry.drawRange.count / (rows * sides * 6) : 0
+    for (let j = 0; j < count; j++) {
+      const base = j * (rows + 1) * sides
+      if (style.getX(base) !== 5) continue
+      const id = style.getW(base)
+      const hub = new Vector3().fromBufferAttribute(position, base)
+      hub.lerp(new Vector3().fromBufferAttribute(position, base + rows * sides), 0.5).add(origin)
+      if (!fixed.has(id)) fixed.set(id, hub)
+      assert.ok(hub.distanceTo(fixed.get(id)) < 1e-5, 'mirror moved at ' + f)
+      hubs.set(id, hub)
+    }
+    if (f >= 121 && f <= 166) assert.equal(hubs.size, 4)
+    if (f === 181) assert.equal(hubs.size, 0)
+    for (let i = 0; i < blades.count; i++) {
+      const normal = new Vector3().fromArray(planes, 4 * i)
+      if (!normal.lengthSq()) continue // The large finishing sword is never clipped.
+      blades.getMatrixAt(i, matrix)
+      const grip = new Vector3().setFromMatrixPosition(matrix)
+      const axis = new Vector3().setFromMatrixColumn(matrix, 1)
+      const distance = normal.dot(grip) + planes[4 * i + 3]
+      assert.ok(normal.dot(axis) > 0)
+      const crossing = grip.addScaledVector(axis, -distance / normal.dot(axis)).add(origin)
+      const match = [...hubs].find(([, hub]) => crossing.distanceTo(hub) < 1e-5)
+      assert.ok(match, 'off-centre sword at ' + f)
+      if (distance < 0) emerging.add(match[0])
+      else clear.add(match[0])
+    }
+  }
+  assert.equal(fixed.size, 4)
+  assert.equal(emerging.size, 4)
+  assert.equal(clear.size, 4)
+  fx.dispose()
+})
+
+test('Every stroke plays through recovery and the same effect library survives a renderer restart', async () => {
+  const glass = await glassRig()
   const spearCamera = new PerspectiveCamera()
   spearCamera.position.set(-1, 2, 6)
   const parent = new Group()

@@ -224,11 +224,22 @@ export function glassShot(g, aspect, anchor, eye, look, fov, reduced, yaw, pitch
     d += 0.74 * lift
     if (id === 'q') d += 1.42 * (s(2, 15, f) - s(31, 50, f))
   }
+  let x = anchor.x * k,
+    z = anchor.z * k
   const depth = sin(yaw) * anchor.x + cos(yaw) * anchor.z
   d += max(0, depth) * 0.32
+  // Hold the composition on the four apertures while the wielder
+  // crosses behind them. Manual orbit, zoom and confirmed kicks stay live.
+  if (id === 'f' && f > 96 && f < 194) {
+    const hold = (s(96, 115, f) - s(170, 194, f)) * (1 - s(5.5, 9, a.range))
+    const bearing = a.dir - 0.18
+    x += (-sin(bearing) * 1.27 - x) * hold
+    z += (-cos(bearing) * 1.27 - z) * hold
+    h += (2.08 - h) * hold
+    d += (eye.distanceTo(look) + 2.31 - d) * hold
+    if (!still) fov += 1.6 * (1 - s(106, 133, f)) * hold
+  }
   d += max(0, 1.01 / aspect - 1) * min(6, g.distance) * 0.73
-  const x = anchor.x * k,
-    z = anchor.z * k
   look.x += (x - look.x) * weight
   look.y += (h - look.y) * weight
   look.z += (z - look.z) * weight

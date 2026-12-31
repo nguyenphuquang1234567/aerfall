@@ -469,10 +469,10 @@ export function glassFX(parent, pipe, hero, glow) {
     ray(start, end, 0.76, 0.06, pillar, 0.3)
     imprint(target, (f - 104) / 35, 4.1, 0.56)
   }
-  function stillWater(a, f, stop) {
+  function stillWater(a, f, stop, field) {
     const release = 229 + fractureFrame(a, stop)
     water.update('f', release, target, forward, side)
-    counter(a, f, release)
+    counter(a, f, release, field)
     if (f >= 97) return
     const size = s(1, 11, f),
       shade = a.parried ? 1.92 : 0.87
@@ -662,7 +662,7 @@ export function glassFX(parent, pipe, hero, glow) {
     if (id === 'e' || id === 'r') water.update(id, flow, target, forward, side)
     if (id === 'q' || id === 'c') twins(a, f)
     if (id === 'e') skylark(f)
-    if (id === 'f') stillWater(a, f, g.stop)
+    if (id === 'f') stillWater(a, f, g.stop, g.field)
     if (id === 'r') ultimate(flow, pipe.reduced)
     let light = 0
     for (let i = 0; i < a.move.hit.length; i++) {

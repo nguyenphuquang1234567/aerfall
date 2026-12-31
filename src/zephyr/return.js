@@ -84,79 +84,88 @@ export function returnStroke({
     }
   }
 
-  // The four corners of the guard surface as separate, banked lenses.
-  // Each blade slides through its own hollow and crosses the previous
-  // path. The left hand sets their angle before they fire.
-  function volley(f, move) {
+  // The arena is rebased onto the moving target every tick. Store the
+  // origin once as the lenses open so they remain fixed in the world.
+  const origin = new V(),
+    offset = new V(),
+    face = new V()
+  let cast
+  function volley(f, action, field) {
+    offset.set(field?.ox ?? 0, field?.oy ?? 0, field?.oz ?? 0)
+    if (cast !== action) {
+      origin.copy(offset)
+      cast = action
+    }
+    offset.subVectors(origin, offset)
     for (let i = 0; i < 4; i++) {
       const sign = i % 2 ? 1 : -1
       const inner = i >= 2
-      const d = f - move.hit[4 + i] * 60
-      const alpha = envelope(f, 112 + i * 2, 128 + i * 2, 164 + i, 179 + i)
+      const d = f - action.move.hit[4 + i] * 60
+      const alpha = envelope(f, 112 + i, 121 + i, 166 + i, 178 + i)
       if (!alpha) continue
-      const rise = s(115 + 2 * i, 132 + i * 2, f)
-      const fold = s(161 + 2 * i, 179 + i, f)
-      const flash = envelope(d, -13, -8, -5, 2)
-      const split = (inner ? 0.96 : 2.37) * (0.37 + 0.63 * rise) * (1 - fold)
-      const height = (inner ? 2.43 : 1.78) + 0.22 * sin(0.117 * f + i * 1.91)
-      local(hub, sign * split, height - 1.41 * (1 - rise) + fold * 1.59, inner ? -1.21 : 0.68)
-      axis
-        .copy(across)
-        .addScaledVector(out, -sign * (inner ? 0.41 : 0.51) - 0.49 * sin(0.13 * f + i))
+      const flash = envelope(d, -18, -14, -10, -3)
+      const height = inner ? (i === 2 ? 2.58 : 2.34) : i === 0 ? 1.61 : 1.82
+      local(hub, sign * (inner ? 0.96 : 2.37), height, inner ? -1.21 : 0.68).add(offset)
+      // Bank the two pairs towards the impact. Neither the cast hand
+      // nor the camera changes the plane once the lens has been placed.
+      face
+        .copy(out)
+        .multiplyScalar(inner ? 1 : -1)
+        .addScaledVector(across, -sign * (inner ? 0.47 : 0.81))
+        .addScaledVector(up, -0.55)
         .normalize()
-      normal
-        .copy(up)
-        .addScaledVector(across, -0.38 * sign)
-        .addScaledVector(out, 0.44 * cos(0.17 * f + i))
-        .normalize()
-      const size = alpha * (0.37 + 0.12 * flash + (inner ? 0.028 : 0))
+      axis.crossVectors(up, face).normalize()
+      normal.crossVectors(face, axis)
+      const size = (inner ? 0.444 : 0.411) * alpha
       for (let j = 0; j <= broad.n; j++) {
         const y = (2 * j) / broad.n - 1
-        broad.points[j].copy(hub).addScaledVector(normal, 1.11 * y * size)
+        broad.points[j].copy(hub).addScaledVector(normal, y * size)
         broad.width[j] = size * sqrt(max(0, 1 - y * y))
       }
-      broad.finish(5, 0.34 + flash * 1.1, alpha, i * 0.74, axis, 0.29)
-      a.copy(hub).addScaledVector(normal, 1.1 * size)
-      b.copy(hub).addScaledVector(normal, -1.1 * size)
+      broad.finish(5, 0.34 + flash * 1.1, alpha, i * 0.74, axis, 0.076)
+      a.copy(hub).addScaledVector(normal, size)
+      b.copy(hub).addScaledVector(normal, -size)
       star(a, 0.29 * size, 1.89, alpha)
       star(b, 0.25 * size, 0.07, alpha)
-      const bind = envelope(d, -21, -14, -10, -4)
+      const bind = envelope(d, -21, -16, -15, -11) * alpha
       if (bind) {
-        strand(rig.hand, hub, 0.009, 0.21, 0.56 * bind, 0.28 * sign, 0.63)
-        star(rig.hand, bind * 0.71, 1.85, bind)
+        strand(rig.hand, hub, 0.007, 0.21, 0.42 * bind, 0.28 * sign, 0.63)
+        star(rig.hand, bind * 0.46, 1.85, bind)
       }
-      if (fold > 0) {
-        local(q, 0, 3.29 + 0.44 * fold, 0)
-        plume(hub, q, out, 0.67 * alpha, 0.21 * i, 0.28, alpha * fold, i)
-      }
-      if (d < -16 || d > 21) continue
+      if (d < -18 || d > 15) continue
+      star(hub, size * (0.27 + 1.17 * flash), 0.16, alpha * (0.36 + 0.64 * flash), 0.03)
+      if (d < -15) continue
       local(contact, -sign * 0.09, 0.28 - i * 0.081, 0.59)
       axis.subVectors(contact, hub).normalize()
-      const through = s(-8, 1, d) + 0.35 * s(1, 7, d)
-      const flight = envelope(d, -16, -8, 0, 9)
+      // The very first point of steel is at the centre. Keep the
+      // blade rigid and let the guard exit last, with no rear streak.
+      const u = Math.min(1, (d + 15) / 15)
+      const past = Math.min(1, max(0, d / 5))
+      const through = u * (0.29 + 0.71 * u * u) + 0.41 * past * (2 - past)
+      const flight = envelope(d, -15, -12, 1, 7)
       tip.lerpVectors(hub, contact, through)
       end.copy(tip).addScaledVector(axis, -1.31)
-      ghost.sword(end, tip, out, i % 2 ? 0.27 : 0.79, flight, 0.23)
-      star(hub, 1.21 * flash, 0.16, flash, 0.03)
-      star(tip, 0.38 * flight, 1.67, flight)
-      // Long perspective streak from the muzzle. The crossed reflection
-      // runs on beyond the target, straightening as the sword exits.
-      const trace = envelope(d, -8, 0, 3, 17)
-      if (trace) {
-        a.copy(hub).addScaledVector(axis, -1.1)
-        b.lerpVectors(a, tip, 0.17 + 0.74 * s(2, 17, d))
-        plume(tip, a, across, 0.55 * trace, 0.37, 0.57, trace, i)
-        ray(b, tip, 0.33 * trace, 0.25 * i, trace, i)
-        c.lerpVectors(hub, tip, 1.27)
-        strand(a, c, 0.024 * trace, 0.47, trace)
-        local(a, sign * (3.41 - 0.31 * i), 1.28 + i * 0.34, -0.32)
-        local(b, -sign * 1.44, -0.57, 1.21)
-        c.lerpVectors(contact, a, s(-3, 1, d))
-        strand(c, b, 0.023, 0.37, trace)
-        plume(contact, c, up, 0.49, 0.14 * sign, 0.83, trace * 0.66, i)
+      // An enemy can run behind an open lens in Expedition.
+      if (face.dot(axis) < 0) face.negate()
+      ghost.sword(end, tip, out, i % 2 ? 0.27 : 0.79, flight, 0.23, hub, face)
+      star(tip, 0.21 * flight, 1.67, flight)
+      // A wake opens between the lens and the departing pommel. A
+      // tip-length streak here would obscure the guard as it comes out.
+      const trace = envelope(d, -6, -1, 2, 13)
+      if (trace && hub.distanceToSquared(tip) > 1.5 * 1.5) {
+        b.copy(tip).addScaledVector(axis, -1.5)
+        a.lerpVectors(hub, b, s(1, 13, d) * 0.95)
+        plume(b, a, across, 0.26 * trace, 0.37, 0.57, trace * 0.64, i)
+        ray(a, b, 0.12 * trace, 0.25 * i, trace * 0.67, i)
+        strand(a, b, 0.012 * trace, 0.47, trace)
+        if (d > 0) {
+          c.lerpVectors(contact, tip, 1.28)
+          plume(contact, c, up, 0.37, 0.14 * sign, 0.83, trace * 0.66, i)
+        }
       }
     }
   }
+
   // Suspended point. Grow the guard first. The tip covers the whole
   // drop in six frames, and only the planted blade remains in the pause.
   function pin(f, caught) {
@@ -301,13 +310,13 @@ export function returnStroke({
     }
   }
 
-  return function score(action, f, release) {
+  return function score(action, f, release, field) {
     if (f < 77) return
     if (f < 132) {
       sweep(f, false)
       sweep(f, true)
     }
-    if (f >= 112 && f < 183) volley(f, action.move)
+    if (f >= 112 && f < 183) volley(f, action, field)
     if (f >= 165) pin(f, action.parried)
     if (f >= 222 && f < 269) {
       const d = release - 229
