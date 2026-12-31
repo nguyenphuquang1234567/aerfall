@@ -380,7 +380,7 @@ export const glassPrint = /*glsl*/ `
    if(f>191. && f<208. && zkLens.w>.001 && zkStage.w>.5){
      float u=smoothstep(191.,201.,f);
      float intensity=dot(col,vec3(.28,.62,.1));
-     float cut=abs(pRay.x+.27*pRay.y);
+     float cut=abs(pRay.x-.16*pRay.y);
      float linework=smoothstep(.115,.49,intensity);
      float edge=exp(-107.*cut/(.34+abs(pRay.y)));
      col=mix(col,vec3(.001,.002,.008)+vec3(.78,.88,1.)*max(linework,edge),u);

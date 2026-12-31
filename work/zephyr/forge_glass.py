@@ -1,234 +1,266 @@
-"""Thiên Kính. Relief section filigree, parrying quillons and floating vanes.
-The second UV coordinate encodes the hinge set for the runtime vertex shader.
+"""Aster, built in metres. The integer UV cells select alloy and hinge.
+Within a cell, (s,t) follows a curved surface across the bevel and along
+the spine. This lets the chasing follow the taper, including on moving vanes.
 """
 
-import bpy
 from pathlib import Path
-from forge import Forge, FIN
 
-INK, INDIGO, SEA, WATER, FOAM, PEARL, EDGE, BRASS, GOLD, LIGHT, OPAL, NIGHT = range(12)
+import bpy
+from forge import Forge, fair
+
+INK, INDIGO, SEA, WATER, FOAM, PEARL, EDGE, BRASS, GOLD, LIGHT, OPAL, NIGHT, CORD, JEWEL, STUD, INLAY = (
+    range(16)
+)
 palette = [
-    "121331",
-    "22265c",
-    "255ca4",
-    "42bfec",
-    "87f1fe",
-    "d4e2f8",
-    "fffaf5",
-    "865539",
-    "ebb370",
-    "ffedbe",
-    "73faff",
-    "140f28",
+    "101f30",
+    "193750",
+    "295670",
+    "5495ab",
+    "a4c8cc",
+    "b7c9d7",
+    "ebece3",
+    "785035",
+    "c8975c",
+    "efce90",
+    "6abcb7",
+    "292334",
+    "281f2d",
+    "238b9a",
+    "53a99e",
+    "244b5a",
+]
+
+# The ridge on each primary is part of the section. There are no rods
+# hovering over the faces, even at full extension.
+VANE = [(-1, 0), (-0.89, 0.53), (-0.67, 0.76), (-0.15, 0.92), (-0.04, 1), (0.76, 0.58), (1, 0)]
+BLADE = [
+    (-1, 0),
+    (-0.88, 0.48),
+    (-0.61, 0.78),
+    (-0.34, 0.97),
+    (-0.25, 0.75),
+    (-0.08, 0.82),
+    (0, 0.98),
+    (0.08, 0.82),
+    (0.25, 0.75),
+    (0.34, 0.97),
+    (0.61, 0.78),
+    (0.88, 0.48),
+    (1, 0),
 ]
 
 
 class Glass(Forge):
     hinge = 0
+    surface = None
 
     def face(self, ids, chip, box=None, grid=None):
         self.faces.append(ids)
-        self.uv.extend(
-            [((chip + 0.5) / 16, 1 - (0.125 + 0.25 * self.hinge))] * len(ids)
-        )
+        for i in ids:
+            s, t = self.surface.get(i, (0.5, 0.5)) if self.surface else (0.5, 0.5)
+            self.uv.append(((chip + 0.04 + 0.92 * s) / 16, 1 - (self.hinge + 0.04 + 0.92 * t) / 4))
 
+    def loft(self, rings, paint, **options):
+        # Reuse the section coordinates on the reverse. Interpolation never
+        # crosses a material or a hinge boundary, including on the end caps.
+        base, n = len(self.verts), len(rings[0])
+        if not options.get("turned"):
+            self.surface = {}
+            for row, ring in enumerate(rings):
+                for col in range(n):
+                    i = base + row * n + col
+                    self.surface[i] = (min(col, n - col) * 2 / n, row / (len(rings) - 1))
+                    # Flat facets meet at the lip of the fuller. Normals
+                    # stay continuous along the length and around the belly.
+                    if n == 24 and min(col, n - col) in (2, 3, 4, 6) and row:
+                        self.sharp.add((i - n, i))
+        super().loft(rings, paint, **options)
+        self.surface = None
 
-def build():
-    bpy.ops.object.select_all(action="DESELECT")
-    mat = bpy.data.materials.new("Silver leaf, blue enamel and moonstone")
-    bs = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-    attr = mat.node_tree.nodes.new("ShaderNodeVertexColor")
-    attr.layer_name = "Enamel"
-    mat.node_tree.links.new(attr.outputs[0], bs.inputs["Base Color"])
-    bs.inputs["Metallic"].default_value = 0.58
-    bs.inputs["Roughness"].default_value = 0.24
-    f = Glass(mat, 0.00055)
-    # The palm grips a 31 mm braided shaft. Raised gold wire winds between wraps.
-    f.lathe(
-        [
-            (-0.154, 0.007),
-            (-0.131, 0.021),
-            (-0.115, 0.023),
+    def grip(self):
+        # The raised bindings are turned into the shaft, with no hidden
+        # caps. Keep the palm diameter and the glove origin unchanged.
+        rows = [
+            (-0.151, 0.008),
+            (-0.139, 0.017),
+            (-0.126, 0.021),
+            (-0.117, 0.0215),
+            (-0.109, 0.019),
             (-0.101, 0.016),
-            (-0.094, 0.02),
-            (-0.086, 0.017),
-            (-0.069, 0.015),
-            (0.067, 0.015),
-            (0.077, 0.019),
-            (0.082, 0.022),
-            (0.092, 0.019),
-            (0.106, 0.028),
-            (0.132, 0.028),
-            (0.162, 0.011),
-        ],
-        [
-            LIGHT,
-            BRASS,
-            INDIGO,
-            GOLD,
-            LIGHT,
-            BRASS,
-            INK,
-            BRASS,
-            LIGHT,
-            INDIGO,
-            GOLD,
-            PEARL,
-            SEA,
-        ],
-        16,
-    )
-    for j in range(11):
-        f.lathe(
-            [(0, 0.0151), (0.002, 0.0166), (0.005, 0.0162), (0.008, 0.0152)],
-            [BRASS if j % 3 == 0 else INDIGO, GOLD if j % 3 == 0 else SEA, INK],
-            12,
-            (0, -0.073 + 0.013 * j, 0),
-        )
-    # Double bevel with a recessed dark channel and a fine central ridge.
-    sec = [
-        (-1, 0),
-        (-0.91, 0.45),
-        (-0.65, 0.71),
-        (-0.28, 0.93),
-        (-0.18, 0.77),
-        (-0.095, 0.89),
-        (0, 1),
-        (0.095, 0.89),
-        (0.18, 0.77),
-        (0.28, 0.93),
-        (0.65, 0.71),
-        (0.91, 0.45),
-        (1, 0),
-    ]
-    blade = [
-        (0.135, 0.028, 0.011),
-        (0.214, 0.047, 0.018),
-        (0.332, 0.059, 0.015),
-        (0.385, 0.044, 0.014),
-        (0.62, 0.038, 0.012),
-        (0.892, 0.033, 0.009),
-        (1.137, 0.021, 0.006),
-        (1.346, 0.00055, 0.00033),
-    ]
-    profile = sec + [(x, -y) for x, y in sec[-2:0:-1]]
-    f.loft(
-        [[(w * x, h, t * y) for x, y in profile] for h, w, t in blade],
-        [EDGE, PEARL, SEA, INDIGO, INK, OPAL, FOAM, INK, INDIGO, WATER, FOAM, EDGE],
-    )
-    for side in (-1, 1):
-        # Cross guard, negative space and opposing hooked tips.
-        f.sweep(
+            (-0.096, 0.016),
+            (-0.092, 0.020),
+            (-0.088, 0.020),
+            (-0.084, 0.016),
+            (-0.077, 0.0154),
+        ]
+        bands = [GOLD, BRASS, INDIGO, GOLD, BRASS, INK, GOLD, LIGHT, BRASS, INK]
+        for y in (-0.071, 0.063):
+            rows.extend([(y, 0.0154), (y + 0.0011, 0.0164), (y + 0.003, 0.0164), (y + 0.0044, 0.0154)])
+            bands.extend([CORD, BRASS, GOLD, BRASS])
+        rows.extend(
             [
-                (0.001, 0.134, 0.032, 0.022),
-                (0.06, 0.119, 0.023, 0.018),
-                (0.122, 0.145, 0.014, 0.012),
-                (0.177, 0.142, 0.01, 0.009),
-                (0.238, 0.106, 0.001, 0.001),
+                (0.073, 0.016),
+                (0.077, 0.020),
+                (0.08, 0.021),
+                (0.086, 0.021),
+                (0.089, 0.019),
+                (0.099, 0.024),
+                (0.114, 0.029),
+                (0.136, 0.026),
+            ]
+        )
+        bands.extend([CORD, BRASS, LIGHT, GOLD, BRASS, INDIGO, GOLD, BRASS])
+        self.lathe(rows, bands, 14)
+
+    def edge(self):
+        # Sample both silhouette rails. Spend loops on the rounded forte
+        # and the long changing radius at the tip, not the straight section.
+        stations = fair(
+            [
+                (0, 0.132, 0.024, 0.009),
+                (0, 0.20, 0.047, 0.017),
+                (0, 0.275, 0.058, 0.016),
+                (0, 0.319, 0.058, 0.015),
+                (0, 0.368, 0.045, 0.014),
+                (0, 0.448, 0.041, 0.013),
+                (0, 0.735, 0.036, 0.011),
+                (0, 0.95, 0.031, 0.009),
+                (0, 1.14, 0.022, 0.006),
+                (0, 1.26, 0.012, 0.004),
+                (0, 1.346, 0.00045, 0.00026),
+            ],
+            0.00047,
+        )
+        section = BLADE + [(x, -z) for x, z in BLADE[-2:0:-1]]
+        self.loft(
+            [[(w * x, y, t * z) for x, z in section] for _, y, w, t in stations],
+            [EDGE, PEARL, SEA, LIGHT, INLAY, OPAL, OPAL, INLAY, LIGHT, SEA, PEARL, EDGE],
+        )
+
+    def guard(self, side):
+        self.sweep(
+            [
+                (0.008, 0.14, 0.027, 0.021),
+                (0.055, 0.113, 0.022, 0.018),
+                (0.111, 0.136, 0.016, 0.014),
+                (0.166, 0.149, 0.011, 0.010),
+                (0.212, 0.13, 0.006, 0.005),
+                (0.239, 0.103, 0.0006, 0.0005),
             ],
             [BRASS, LIGHT, GOLD, BRASS],
             side=side,
+            tolerance=0.00037,
         )
-        f.sweep(
+        self.sweep(
             [
-                (0.02, 0.132, 0.014, 0.013),
-                (0.081, 0.104, 0.013, 0.009),
-                (0.149, 0.105, 0.007, 0.005),
-                (0.176, 0.135, 0.002, 0.001),
+                (0.023, 0.119, 0.012, 0.011),
+                (0.074, 0.094, 0.010, 0.007),
+                (0.133, 0.097, 0.005, 0.004),
+                (0.174, 0.139, 0.001, 0.001),
             ],
             [GOLD, INDIGO, SEA, LIGHT],
             side=side,
         )
-        f.sweep(
+        self.sweep(
             [
-                (0.012, -0.099, 0.009, 0.01),
-                (0.028, -0.139, 0.009, 0.007),
-                (0.011, -0.171, 0.005, 0.005),
-                (0, -0.203, 0.0007, 0.0007),
+                (0.013, -0.102, 0.008, 0.009),
+                (0.031, -0.134, 0.008, 0.006),
+                (0.012, -0.17, 0.004, 0.004),
+                (0, -0.203, 0.0005, 0.0004),
             ],
             [BRASS, GOLD, LIGHT, BRASS],
             side=side,
         )
         for face in (-1, 1):
-            for j in range(2):
-                h = 0.187 + 0.078 * j
-                f.sweep(
-                    [
-                        (0.002, h - 0.031, 0.004, 0.003, 0.026),
-                        (0.032, h + 0.025, 0.006, 0.004, 0.018),
-                        (0.015, h + 0.066, 0.0035, 0.003, 0.017),
-                        (0.001, h + 0.128, 0.0005, 0.0004, 0.016),
-                    ],
-                    [BRASS, GOLD, LIGHT, BRASS],
-                    side=side,
-                    face=face,
-                )
-        # Three independently hinged primaries, blue shadows between feathers.
-        for j in range(3):
-            f.hinge = j + 1
-            h = 0.135 + j * 0.031
-            ex = 0.317 - 0.044 * j
-            ey = 0.246 + 0.104 * j
-            path = [
-                (0.034, h, 0.013, 0.01),
-                (0.103 - j * 0.006, h + 0.013 + 0.024 * j, 0.026, 0.016),
-                (ex * 0.64, ey - 0.057 - 0.035 * j, 0.028 - 0.003 * j, 0.011),
-                (ex * 0.81, ey - 0.05, 0.014, 0.006),
-                (ex, ey, 0.00065, 0.0004),
-            ]
-            f.sweep(path, [GOLD, FOAM, SEA, INDIGO, PEARL], FIN, side=side)
-            for face in (-1, 1):
-                f.sweep(
-                    [
-                        (
-                            x,
-                            y,
-                            0.0034 if i < 4 else 0.0005,
-                            0.0016 if i < 4 else 0.00035,
-                            t + 0.0002,
-                        )
-                        for i, (x, y, w, t) in enumerate(path)
-                    ],
-                    [SEA, LIGHT, FOAM, SEA],
-                    side=side,
-                    face=face,
-                )
-        f.hinge = 0
-    f.lathe(
-        [
-            (-0.034, 0.025),
-            (-0.027, 0.046),
-            (-0.019, 0.05),
-            (0.019, 0.05),
-            (0.027, 0.046),
-            (0.034, 0.025),
-        ],
-        [LIGHT, GOLD, INDIGO, GOLD, LIGHT],
-        8,
-        (0, 0.151, 0),
-        "z",
-    )
-    for face in (-1, 1):
-        for y, r, z in [
-            (0.151, 0.031, 0.032),
-            (-0.137, 0.014, 0.016),
-            (0.324, 0.008, 0.015),
-        ]:
-            facets = [
-                (-r * 0.22 * face, r * 0.92),
-                (0, r),
-                (r * 0.35 * face, r * 0.82),
-                (r * 0.6 * face, r * 0.45),
-            ]
-            chips = [GOLD, [SEA, WATER, FOAM, SEA], [FOAM, OPAL, WATER, PEARL]]
-            f.lathe(
-                facets[::face],
-                chips[::face],
-                8,
-                (0, y, z * face),
-                "z",
-                caps=(GOLD, OPAL)[::face],
+            # Chased leaves continue from the bezel onto the blued steel.
+            self.sweep(
+                [
+                    (0.016, 0.181, 0.009, 0.005, 0.023),
+                    (0.038, 0.216, 0.007, 0.004, 0.016),
+                    (0.034, 0.258, 0.005, 0.003, 0.015),
+                    (0.009, 0.307, 0.003, 0.002, 0.015),
+                    (0.002, 0.332, 0.0005, 0.0005, 0.015),
+                ],
+                [BRASS, GOLD, LIGHT, BRASS],
+                side=side,
+                face=face,
+                tolerance=0.00039,
             )
+
+    def vanes(self, side):
+        for j in range(3):
+            self.hinge = j + 1
+            y = 0.136 + j * 0.023
+            u = 0.317 - 0.044 * j
+            v = 0.249 + 0.104 * j
+            self.sweep(
+                [
+                    (0.028, y, 0.009, 0.009),
+                    (0.088 - 0.007 * j, y + 0.01 + 0.029 * j, 0.021, 0.015),
+                    (0.54 * u, v - 0.066 - 0.045 * j, 0.029 - 0.002 * j, 0.012),
+                    (0.72 * u, v - 0.062 - 0.017 * j, 0.022, 0.009),
+                    (0.89 * u, v - 0.042, 0.01, 0.004),
+                    (u, v, 0.0005, 0.00032),
+                ],
+                [LIGHT, PEARL, INDIGO, GOLD, INLAY, EDGE],
+                VANE,
+                side=side,
+                tolerance=0.00038,
+            )
+        self.hinge = 0
+
+    def setting(self):
+        # Turned stepped bezel and two domed, flush-set stones. A deep seat
+        # surrounds the stone so the highlight never bleeds into the brass.
+        rim = [
+            (0.018, 0.051),
+            (0.024, 0.05),
+            (0.029, 0.046),
+            (0.03, 0.04),
+            (0.032, 0.036),
+            (0.033, 0.034),
+            (0.031, 0.029),
+        ]
+        self.lathe(
+            [(-h, r) for h, r in reversed(rim)] + rim,
+            [INK, LIGHT, GOLD, INDIGO, LIGHT, GOLD, BRASS, GOLD, LIGHT, INDIGO, GOLD, LIGHT, INK],
+            28,
+            (0, 0.151, 0),
+            "z",
+        )
+        for face in (-1, 1):
+            for y, r, z, sides, chip in [
+                (0.151, 0.0305, 0.030, 24, JEWEL),
+                (-0.134, 0.013, 0.017, 12, STUD),
+                (0.325, 0.009, 0.015, 10, STUD),
+            ]:
+                arc = [(-0.2, 0.9), (0, 1), (0.32, 0.86), (0.51, 0.55), (0.595, 0.22)]
+                self.lathe(
+                    [(h * r * face, k * r) for h, k in arc[::face]],
+                    [GOLD, chip, chip, chip][::face],
+                    sides,
+                    (0, y, z * face),
+                    "z",
+                    caps=(GOLD, chip)[::face],
+                )
+
+
+def build():
+    bpy.ops.object.select_all(action="DESELECT")
+    mat = bpy.data.materials.new("Honed silver, blued steel and tourmaline")
+    bs = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    attr = mat.node_tree.nodes.new("ShaderNodeVertexColor")
+    attr.layer_name = "Enamel"
+    mat.node_tree.links.new(attr.outputs[0], bs.inputs["Base Color"])
+    bs.inputs["Metallic"].default_value = 0.82
+    bs.inputs["Roughness"].default_value = 0.31
+    f = Glass(mat, 0.00054)
+    f.grip()
+    f.edge()
+    for side in (-1, 1):
+        f.guard(side)
+        f.vanes(side)
+    f.setting()
     obj = f.finish("Aster", recess_radius=0.073)
     mesh = obj.data
     ao = mesh.color_attributes["Recess"]

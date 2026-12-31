@@ -6,6 +6,8 @@ The local [60 fps take](../../Aerfall-Thien-Kinh.mp4) and [motion study](../../A
 
 The [grip comparison](../../Aerfall-Thien-Kinh-Grip-Compare.mp4) shows the previous take on the left and the new one on the right, at half speed with short holds. In the [animation viewer](../../work/zephyr-viewer/Zephyr-Anim-Viewer.html), check E frames 71 and 99, F frames 155 and 226, and R frames 96 and 148. The `sword_arm` channel in each attack's Blender blocking action controls how far the arm opens before the blade follows its strike path.
 
+The [R close-up](../../Aerfall-Thien-Kinh-R.mp4) shows the complete move. The [side-by-side study](../../Aerfall-Thien-Kinh-R-Motion.mp4) puts the earlier version on the left and the current one on the right. Both use the same camera and action frames with attack effects off. The ascent and landing repeat at half speed. The [sword comparison](aster.jpg) shows both models in the game renderer and a close-up of the new hilt.
+
 The earlier [motion comparison](../../Aerfall-Thien-Kinh-Motion-Compare.mp4) and [half-speed cut](../../Aerfall-Thien-Kinh-Air-0.5x.mp4) focus on footwork and the E and F jumps.
 
 ## Timing
@@ -25,14 +27,15 @@ Frames are in the action's own 60 Hz timeline. Contact pauses briefly hold the a
 
 - Steer Q at takeoff to choose a flank. E lands on the right foot at frame 44 and pushes off at frame 51. Tap E again on frames 58–79 to bring the three swords down early.
 - F catches one evadable strike on frames 6–24, resets Q and doubles the returning hit. From frame 81, Space can interrupt F. A successful parry also allows Q from that frame. Continuing the attack plants the feet between frames 147 and 163 before the dive. The training target does not attack.
-- R follows the hand through the first draw. The six reflections spread above the two wings, fold into the sword and refract into the descending edge. The second hit breaks the water surface. The return stroke sends a second front through it.
+- R rises once. Liora trails one leg and draws the opposite heel in as her free hand opens. The camera settles at frame 139. The six reflections fold into the sword as her hand closes at the first hit. Her foot lands at frame 207, one frame before the blade breaks the water surface. The return stroke sends a second wave through it.
 - Hit counts in the QA reports accumulate across the three-second HUD timeout during the windup.
 
 ## Authoring
 
 The shot reference guided timing, contrast and materials. The sword, animation channels, effects and sound sources were built for Liora. No video or sound from the reference is loaded.
 
-- Run `sh work/zephyr/bake.sh` from the project root. It invokes Blender, fits the 7,800-triangle Aster mesh, keys Liora's poses and exports the GLB and 52-bone animation data. The action editor contains ten Thiên Kính clips and nine blocking actions. Locomotion uses the game's run cycle and fitted upper body. The opening vanes and the effects use runtime shaders.
+- Run `sh work/zephyr/bake.sh` from the project root. It invokes Blender, fits the 7,672-triangle Aster mesh, keys Liora's poses and exports the GLB and 52-bone animation data. The action editor contains ten Thiên Kính clips and nine blocking actions. Locomotion uses the game's run cycle and fitted upper body.
+- [The mesh builder](../../work/zephyr/forge_glass.py) integrates the ridges into the six vanes and spends the saved triangles on the blade outline, guard and rounded gem setting. [Aster's shader](../../src/zephyr/aster.js) reads the material and hinge from the UV grid. The steel, gold, leather and stone share one mesh primitive. The vanes and their normals turn together on both the held sword and the reflections.
 - For animation alone, run `/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 -P work/undertow/studio.py -- zephyr` after editing [the pose keys](../../work/zephyr/glass_score.py) or [the movement paths](../../src/zephyr/moves.js). Run `node work/zephyr-viewer/build.mjs` to refresh the standalone viewer.
 - The second Blender pass runs [wake.py](../../work/zephyr/wake.py) to generate the VFX scene and [zephyr.wake.glb](../../public/assets/zephyr.wake.glb). For an effects-only rebuild, run `/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 -P work/zephyr/wake.py`. This regenerates both files from the script. Save any manual edits separately first.
 - In Blender, play frames 1–60 to inspect the crest. Frame 19 shows the open lip. Vertex colors preview the light and dark areas. The four double-sided surfaces have 7,136 triangles in total. All four passed the Blender game mesh checks. Foil, Rift and Plume have intentional display offsets from the ground plane. The game uses mesh-local coordinates.
@@ -58,4 +61,6 @@ mkdir -p work/record/zephyr/regression
 CAPTURES=work/record/zephyr/regression/ npm run checkbuild
 ```
 
-The live 1440 × 810 desktop run recorded 29 hits, 27,170 damage, 59.9 mean animation frames per second and 16.8 ms at the 95th percentile. E, F and R peaked at 12, 11 and 10 effect draw calls respectively. After recovery the effect count returned to zero. The 844 × 390 touch check used Chrome emulation with reduced motion, bloom disabled and an early second E. Q, E, F and R recorded 23 hits and 23,736 damage. Both offline shortcuts verified the same skill damage and a clean reset. The 1920 × 1080 video exports step the renderer at 60 Hz and schedule the same sounds in an offline audio context.
+The live 1440 × 810 desktop run recorded 29 hits, 27,170 damage, 60.0 mean animation frames per second and 16.8 ms at the 95th percentile. E, F and R peaked at 12, 11 and 10 effect draw calls respectively. After recovery the effect count returned to zero. R alone landed three hits for 13,237 damage with effects on and off. Between frames 117 and 169 the total vertical travel of the hips in the baked R clip fell from 1.24 m to 0.15 m.
+
+The 844 × 390 touch check used Chrome emulation with reduced motion, bloom disabled and an early second E. Q, E, F and R recorded 23 hits and 23,736 damage. Both offline shortcuts verified the same skill damage and a clean reset. The 1920 × 1080 gameplay exports step the renderer at 60 Hz and schedule the same sounds in an offline audio context.

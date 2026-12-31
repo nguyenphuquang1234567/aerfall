@@ -154,45 +154,47 @@ export function glassShot(g, aspect, anchor, eye, look, fov, reduced, yaw, pitch
         pan = 0
       if (f < 43) {
         const u = s(12, 43, f)
-        az = view - 0.32 + 0.27 * u
-        dist = 1.53 + 0.34 * u
-        level = 0.12 - 0.42 * u
-        look.copy(rig.gem).lerp(face, 0.52 + 0.06 * u)
-        fov = 32 + 9 * u
+        az = view - 0.14 + 0.21 * u
+        dist = 1.66 + 0.26 * u
+        level = 0.02 - 0.36 * u
+        look.copy(rig.gem).lerp(face, 0.54 + 0.08 * u)
+        fov = 34 + 6 * u
       } else if (f < 70) {
         const u = s(43, 70, f)
-        az = view + 0.67 - 0.25 * u
-        dist = 4.92 - 1.69 * u
-        level = -1.26
+        az = view + 0.38 - 0.23 * u
+        dist = 4.21 - 1.02 * u
+        level = -1.04
         look.copy(face)
         look.y -= 0.49
         fov = 42
       } else if (f < 116) {
         const u = s(70, 116, f)
         // Keep the extended sword hand and the eyes in the push-in.
-        az = view - 0.55 + 0.37 * u
-        dist = 1.97 - 0.5 * u
-        level = -0.71 + 0.52 * u
-        look.copy(face).lerp(rig.gem, 0.39)
-        look.y -= 0.08 * (1 - u)
-        fov = 39 - 5 * u
+        az = view - 0.41 + 0.22 * u
+        dist = 1.96 - 0.43 * u
+        level = -0.58 + 0.37 * u
+        look.copy(face).lerp(rig.gem, 0.34)
+        look.y -= 0.09 - 0.06 * u
+        fov = 39 - 4 * u
       } else if (f < 164) {
-        const u = 1 - (1 - s(116, 162, f)) ** 2
-        az = view - 0.32 + 0.31 * u
-        dist = 5.91 + 6.64 * u
-        level = -2.08 - 2.1 * u
+        // Let the wings grow around the standing figure. Arrest the dolly
+        // before the six tips meet so the sword supplies the only accent.
+        const u = s(116, 139, f)
+        az = view - 0.19 + 0.17 * u
+        dist = 4.94 + 3.73 * u
+        level = -1.52 - 1.19 * u
         look.copy(face)
-        look.y += 0.55 + 1.08 * u
-        fov = 49 + 6 * u
+        look.y += 0.28 + 0.69 * u
+        fov = 46 + 3 * u
       } else {
         const u = s(164, 201, f)
-        az = view + 1.81 + 0.24 * u
-        dist = 10.5 - 2.12 * u - 1.14 * s(183, 200, f)
-        level = -2.7 + 2.12 * u
+        az = view + 1.74 + 0.14 * u
+        dist = 8.45 - 1.11 * u - 1.09 * s(184, 201, f)
+        level = -2.06 + 1.36 * u
         look.copy(face)
-        look.y += 1.42 + 0.36 * u - 0.32 * s(182, 200, f)
-        pan = -1.71 + 0.72 * u
-        fov = 54 - 6 * u
+        look.y += 0.78 + 0.16 * u - 0.59 * s(182, 200, f)
+        pan = -1.65 + 0.43 * u
+        fov = 51 - 4 * u
       }
       look.y -= g.field?.elevation || 0
       look.x += cos(az) * pan

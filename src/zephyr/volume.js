@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { V, TAU } from '../mesh.js'
 import { wash } from '../lunarch/sumi.js'
-import { unfurl } from './rig.js'
+import { unfurl } from './aster.js'
 
 const { sin, cos, min, max, abs } = Math
 const skin = /*glsl*/ `
@@ -257,10 +257,11 @@ ${unfurl}
 void main(){
   params=instanceColor;
   tint=color;
-  localP=hinged(position,uv.y,params.z);
+  mat2 turn=hinge(position,uv.y,params.z);
+  localP=hinged(position,turn);
   vec4 p=instanceMatrix*vec4(localP,1.);
   exitDistance=dot(exitPlanes[gl_InstanceID],p);
-  normalVS=normalMatrix*mat3(instanceMatrix)*normal;
+  normalVS=normalMatrix*mat3(instanceMatrix)*vec3(turn*normal.xy,normal.z);
   st=uv;
   gl_Position=projectionMatrix*modelViewMatrix*p;
 }`

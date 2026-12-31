@@ -139,8 +139,8 @@ export function invertedSea({
         local(
           start,
           rig.face,
-          sign * (0.83 + j * 0.49),
-          0.02 + j * 0.28 + 0.45 * sin(0.069 * f + i) - 1.64 * (1 - lift),
+          sign * (1.13 + j * 0.49),
+          0.02 + j * 0.28 + 0.24 * sin(0.058 * f + i) - 1.64 * (1 - lift),
           -1.54 - j * 0.5,
         )
         local(end, start, sign * size * (0.39 + 0.22 * j), -size, 0.04)
@@ -187,7 +187,7 @@ export function invertedSea({
   function pinions(f, quiet) {
     const show = life(f, 115, 126, 153, 163)
     if (!show) return
-    const size = quiet ? 0.32 : 1
+    const size = quiet ? 0.32 : 0.72
     if (quiet) {
       depthAxis.subVectors(camera.position, rig.face).setY(0).normalize()
       spreadAxis.crossVectors(up, depthAxis)
@@ -196,12 +196,12 @@ export function invertedSea({
       depthAxis.copy(forward)
     }
     const reach = s(110, 139, f)
-    const close = s(141, 163, f)
+    const close = s(145, 162, f)
     const span = (0.35 + 0.65 * reach) * (1 - 0.91 * close)
     hub.copy(rig.tip)
     hinge
       .copy(rig.face)
-      .addScaledVector(up, quiet ? -0.43 : 0.42)
+      .addScaledVector(up, quiet ? -0.43 : -0.23)
       .addScaledVector(depthAxis, -1.32 * size)
     hinge.lerp(hub, close * 0.85)
     for (let i = 0; i < 2; i++) {
@@ -213,13 +213,15 @@ export function invertedSea({
         const a = j / (count - 1),
           k = 171 + i * 57 + j
         const born = s(112 + 11 * a, 125 + 9 * a, f)
-        const fold = s(139 + 6 * a, 162, f)
+        const fold = s(143 + 6 * a, 162, f)
         const extent = (0.26 + 0.74 * reach) * born * (1 - 0.965 * fold)
         const top = a < 0.54
         const h = top ? 1 - 0.52 * a : 1.24 - 0.81 * a
         const dx = extent * (6.73 + 3.91 * sin(3.92 * a) + 0.91 * seed[k]) * h
         const dy = extent * (8.36 - 12.74 * a + 0.59 * seed[k + 1]) + 1.13 * span + 0.36 * close
-        fan(left, sign * span * (0.07 + 0.39 * a), 0.19 * (1 - a), -0.33 * a, size)
+        // Leave a V of dark sky between the shoulders. The inner ends of
+        // the plumes only converge once the sword has begun to lift.
+        fan(left, sign * span * (0.25 + 0.32 * a), 0.17 * (1 - a), -0.33 * a, size)
         fan(right, sign * dx, dy, -0.55 - 3.43 * a + 1.32 * close + 0.6 * seed[k + 2], size)
         fin.copy(up).addScaledVector(spreadAxis, -sign * 0.18)
         const width = (2.02 + 1.34 * (1 - a)) * extent * size
@@ -243,11 +245,11 @@ export function invertedSea({
       }
       for (let j = 0; j < 3; j++) {
         const delay = 3.07 * j
-        const fall = s(140 + delay, 162, f)
+        const fall = s(144 + delay, 162, f)
         const z = -2.2 - 0.32 * j
         const dist = (5.82 + 1.74 * j) * (0.44 + 0.56 * reach)
         fan(start, sign * dist * (0.56 + 0.15 * j), dist * (1.17 - 0.42 * j), z + 1.79, size)
-        fan(end, sign * (1.18 + j * 0.67), 2.19 - 0.79 * j, -0.41, size)
+        fan(end, sign * (1.46 + j * 0.67), 2.19 - 0.79 * j, -0.41, size)
         end.lerp(hub, fall)
         start.lerp(hub, 0.91 * fall)
         const alpha = show * life(f, 114 + delay, 121 + delay, 154, 161)
@@ -305,7 +307,7 @@ export function invertedSea({
         0.71,
       )
     }
-    if (!quiet) star(hub, 1.27, 1.83, eclipse, 0.071)
+    if (!quiet) star(hub, 0.73, 1.83, eclipse, 0.071)
   }
   function descent(f, quiet) {
     const show = life(f, 157, 165, 197, 202)

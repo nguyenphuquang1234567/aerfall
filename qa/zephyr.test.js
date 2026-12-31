@@ -43,6 +43,8 @@ test('Thiên Kính uses a coloured, indexed double bevel and three moving pairs 
     .find((x) => x.getName() === 'Aster')
     .getMesh()
   const [p] = blade.listPrimitives()
+  assert.equal(blade.listPrimitives().length, 1)
+  assert.ok(p.getIndices().getCount() / 3 <= 7800, 'Aster exceeded the original triangle budget')
   const pos = p.getAttribute('POSITION'),
     uv = p.getAttribute('TEXCOORD_0')
   const color = p.getAttribute('COLOR_0')
@@ -51,6 +53,8 @@ test('Thiên Kính uses a coloured, indexed double bevel and three moving pairs 
   const vertex = [],
     texel = [],
     rgb = []
+  const edge = new Map(),
+    bezel = new Set()
   let high = 0,
     depth = 0
   for (let i = 0; i < pos.getCount(); i++) {
@@ -64,13 +68,23 @@ test('Thiên Kính uses a coloured, indexed double bevel and three moving pairs 
         .join(','),
     )
     channels[Math.floor(texel[1] * 4)].add(Math.sign(vertex[0]))
+    const [x, y, z] = vertex
+    if (texel[1] < 0.25 && x > 0 && y > 0.195 && Math.abs(z) < 1e-6) edge.set(y, x)
+    if (z > 0 && Math.abs(Math.hypot(x, y - 0.151) - 0.051) < 1e-5) bezel.add([x, y].join())
     high = Math.max(high, vertex[1])
     if (vertex[1] > 0.42) depth = Math.max(depth, Math.abs(vertex[2]))
   }
   for (const pair of channels) assert.ok(pair.has(1) && pair.has(-1))
   assert.ok(palette.size >= 10)
   assert.ok(depth > 0.009 && Math.abs(high - 1.346) < 0.001)
-  assert.equal(p.getIndices().getCount() / 3, 7800)
+  assert.ok(bezel.size >= 24, 'faceted gem setting')
+  // On the old blade the outline changed direction by 21.6° in a single
+  // step. Measure the actual cutting edge, irrespective of split normals.
+  const rail = [...edge].sort(([a], [b]) => a - b)
+  assert.ok(rail.length >= 12)
+  const angles = rail.slice(1).map(([y, x], i) => Math.atan2(x - rail[i][1], y - rail[i][0]))
+  for (let i = 1; i < angles.length; i++)
+    assert.ok(Math.abs(angles[i] - angles[i - 1]) < (8 * Math.PI) / 180, 'corner at ' + rail[i][0])
 })
 
 test('Every 60 Hz pose and marker matches the shipped Blender data', () => {
@@ -214,6 +228,35 @@ test('Skylark and Still Water plant, compress and push off before changing direc
   }
   assert.equal(glassSupport({ id: 'e', t: 10 / 60, range: 1.55 }, 0), 1)
   assert.equal(glassSupport({ id: 'e', t: 10 / 60, range: 4.2 }, 0), 0)
+})
+
+test('R has a single ascent and keeps the knees quiet through the wing fold', () => {
+  const pose = readActions(Uint8Array.from(readFileSync('public/assets/zephyr.bin')).buffer)
+  const legs = ['RightUpLeg', 'LeftUpLeg', 'RightLeg', 'LeftLeg'].map((name) => ({
+    index: pose.bones.indexOf(name) + 1,
+    last: new Quaternion(),
+  }))
+  const rotation = new Quaternion()
+  let peak = 0,
+    height = 0,
+    descending = false
+  for (let f = 34; f <= 207; f++) {
+    pose.select('r', f / 60)
+    const y = pose.scalar(1)
+    if (height - y > 0.001) descending = true
+    if (descending) assert.ok(y <= height + 0.001, 'second lift at ' + f)
+    if (y > height) peak = f
+    height = y
+    if (f < 70 || f > 190) continue
+    if (f >= 118 && f <= 169) assert.ok(y > 3.9 && y < 4.12, 'lost the apex at ' + f)
+    for (const leg of legs) {
+      pose.rotation(rotation, leg.index)
+      if (f > 70) assert.ok(rotation.angleTo(leg.last) < (3 * Math.PI) / 180, 'knee kick at ' + f)
+      leg.last.copy(rotation)
+    }
+  }
+  assert.ok(peak >= 145 && peak <= 164)
+  assert.ok(height < 1)
 })
 
 test('The Inverted Sea falls towards the target and comes to rest on the front heel', () => {
