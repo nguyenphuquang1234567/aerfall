@@ -2,7 +2,9 @@
 
 [Play](../../Aerfall-Thien-Kinh.html) · [Play without effects](../../Aerfall-Thien-Kinh-NoFX.html) · [Blender animation](../../work/zephyr/Thien-Kinh.blend) · [Blender effects](../../work/zephyr/Thien-Kinh-VFX.blend)
 
-The [side view](../../Aerfall-Thien-Kinh-Posture-Compare.mp4) shows the previous poses on the left and the revised cuts on the right. Both takes use the same inputs with effects off. J3, E and F repeat at half speed from 16.7 s. In the [animation viewer](../../work/zephyr-viewer/Zephyr-Anim-Viewer.html), check J3 at frame 19, E at 29 and F at 37 to see where Liora keeps her shoulders ahead of her hips while changing direction.
+The [latest comparison](../../Aerfall-Thien-Kinh-Power-Compare.mp4) shows Slash 2 and the E and F finishers with effects off. The new take is on the right. The cuts repeat at one-third speed from the side at 3.22 s and from a three-quarter angle at 12.87 s. In the [animation viewer](../../work/zephyr-viewer/Zephyr-Anim-Viewer.html), check the right heel at frames 12 and 26 of Slash 2, the E landing at 104 and the two F strikes at 194 and 229. The [live combo](../../Aerfall-Thien-Kinh-Power-Live.mp4) includes effects and game audio.
+
+The earlier [side view](../../Aerfall-Thien-Kinh-Posture-Compare.mp4) covers J3, E and F direction changes. They repeat at half speed from 16.7 s. Check J3 at frame 19, E at 29 and F at 37 to see where Liora keeps her shoulders ahead of her hips while changing direction.
 
 The local [60 fps take](../../Aerfall-Thien-Kinh.mp4) and [motion study](../../Aerfall-Thien-Kinh-NoFX.mp4) follow identical inputs. E starts at 3.75 s, F at 5.87 s and R at 10.35 s. The [live recording](../../Aerfall-Thien-Kinh-Live.mp4) follows keyboard input with the game clock running and captures the output of its audio compressor. Videos are local exports and are ignored by Git.
 
@@ -29,8 +31,10 @@ Frames are in the action's own 60 Hz timeline. Contact pauses briefly hold the a
 | R | The Inverted Sea | 164, 208, 244 | 312 | 312 |
 | Space | Dodge | — | 18 | 29 |
 
+- Slash 2 pushes off the left foot and brakes on the right heel before each cut. On confirmed hits, Slash 2 and the E and F finishers hold the exact contact pose during hitstop. The animation catches up to the combat clock during the follow-through.
 - Steer Q at takeoff to choose a flank. E lands on the right foot at frame 44 and pushes off at frame 51. Tap E again on frames 58–79 to bring the three swords down early.
 - F catches one evadable strike on frames 6–24, resets Q and doubles the returning hit. From frame 81, Space can interrupt F. A successful parry also allows Q from that frame. Continuing the attack plants the feet between frames 147 and 163 before the dive. The training target does not attack.
+- For a stationary target up to 4.2 m away at the start of F, the dive lands 2.04 m from its centre. Liora keeps her left foot planted through the rising cut. The extra travel tapers off between 4.2 and 5.9 m.
 - R rises once. Liora trails one leg and draws the opposite heel in as her free hand opens. The camera settles at frame 139. The six reflections fold into the sword as her hand closes at the first hit. Her foot lands at frame 207, one frame before the blade breaks the water surface. The return stroke sends a second wave through it.
 - Hit counts in the QA reports accumulate across the three-second HUD timeout during the windup.
 

@@ -8,6 +8,7 @@ import { Combat } from '../src/combat.js'
 import { readActions } from '../src/skymeasure/rig.js'
 import { zephyr, sounds, contacts, fractureFrame, glassSupport, tideFrame } from '../src/zephyr/moves.js'
 import { glassRecoil } from '../src/zephyr/camera.js'
+import { cutSampler } from '../src/zephyr/rig.js'
 import { expose } from '../src/zephyr/sky.js'
 import { volumes } from '../src/zephyr/volume.js'
 import { glassFX } from '../src/zephyr/fx.js'
@@ -246,6 +247,111 @@ test('The buffered draw and backhand pass the same shoulder, wrist and legs to t
       if (!/Shoulder|Arm|Hand$|Leg|Foot|Hips/.test(name)) continue
       const turn = from[i].angleTo(pose.rotation(new Quaternion(), i + 1))
       assert.ok(turn < 0.025, outgoing + ' to ' + incoming + ' snapped ' + name)
+    }
+  }
+})
+
+test('Slash 2 brakes on the right heel twice and the E and F finishers keep their footing', () => {
+  const pose = readActions(Uint8Array.from(readFileSync('public/assets/zephyr.bin')).buffer)
+  for (const range of [1.62, 3.4, 4.2]) {
+    for (const [id, start, end, boot] of [
+      ['b', 10, 15, 7],
+      ['b', 25, 30, 7],
+      ['e', 103, 110, 8],
+      ['f', 192, 236, 8],
+    ]) {
+      const { g } = training(range)
+      g.chain = 1
+      g.chainUntil = 1
+      g.press(id === 'b' ? 'attack' : id)
+      run(g, 240, start)
+      const { x, z, yaw } = g
+      if (id === 'f') assert.ok(Math.abs(g.distance - 2.04) < 0.01)
+      for (let f = start; f <= end; f++) {
+        run(g, 240, f)
+        pose.select(id, f / 60)
+        assert.ok(pose.scalar(boot) < 0.005, id + ' released the lead foot at ' + f)
+        assert.ok(Math.hypot(g.x - x, g.z - z, g.yaw - yaw) < 1e-6, id + ' slid at ' + f)
+      }
+    }
+  }
+  // Outside the close approach, F still dives its original 70 cm.
+  for (const range of [5.9, 9]) {
+    const { g } = training(range)
+    g.press('f')
+    run(g, 120, 158)
+    const takeoff = g.distance
+    run(g, 120, 194)
+    assert.ok(Math.abs(takeoff - g.distance - 0.7) < 1e-6)
+  }
+})
+
+test('Slash 2 and the E/F finishers drive low and through the centre of the training target', () => {
+  const pose = readActions(Uint8Array.from(readFileSync('public/assets/zephyr.bin')).buffer)
+  function blade(id, frame) {
+    pose.select(id, frame / 60)
+    const grip = new Vector3(pose.scalar(3), pose.scalar(4), pose.scalar(5))
+    const tip = new Vector3(0, 1.346, 0).applyQuaternion(pose.rotation(new Quaternion(), 0)).add(grip)
+    return { grip, tip, hip: pose.scalar(1) }
+  }
+  for (const [id, f, range] of [
+    ['b', 12, 1.64],
+    ['b', 26, 1.64],
+    ['e', 104, 1.65],
+    ['f', 194, 2.04],
+    ['f', 229, 2.04],
+  ]) {
+    const { grip, tip, hip } = blade(id, f)
+    const at = (range - grip.z) / (tip.z - grip.z)
+    assert.ok(at > 0 && at < 1 && Math.abs(grip.clone().lerp(tip, at).x) < 0.2, id + ' missed at ' + f)
+    assert.ok(hip < (id === 'b' ? 0.66 : 0.62), id + ' stood up before contact at ' + f)
+    assert.ok(grip.z > (id === 'b' ? 0.87 : 0.97), id + ' pulled the hilt in at ' + f)
+    for (let t = f - 3; t <= f + 7; t += 0.25) {
+      assert.ok(blade(id, t).tip.y > 0.05, id + ' struck the floor at ' + t)
+    }
+  }
+  for (const [id, contact] of [
+    ['e', 104],
+    ['f', 194],
+  ]) {
+    for (let f = contact + 2; f <= contact + 7; f++) {
+      assert.ok(blade(id, f).hip < 0.54, id + ' lost the lunge at ' + f)
+    }
+  }
+  const windup = blade('f', 226)
+  const finish = blade('f', 232)
+  assert.ok(windup.hip < 0.5 && windup.tip.x - finish.tip.x > 2.7 && finish.tip.y - windup.tip.y > 1.4)
+})
+
+test('Confirmed sword cuts hold the contact frame even when a display step overshoots it', () => {
+  for (const hz of [30, 60, 120, 144]) {
+    const sample = cutSampler()
+    for (const [id, first] of [
+      ['b', 0],
+      ['e', 6],
+      ['f', 8],
+    ]) {
+      const { g } = training()
+      g.chain = 1
+      g.chainUntil = 1
+      g.press(id === 'b' ? 'attack' : id)
+      const a = g.action
+      let last = 0
+      const held = new Set()
+      while (g.action) {
+        g.tick(1 / hz, 0, 0, false)
+        const time = sample(a, g.stop)
+        const hit = 31 - Math.clz32(a.confirmed)
+        if (hit >= first && g.stop > 0) {
+          assert.equal(time, a.move.hit[hit])
+          held.add(hit)
+        }
+        assert.ok(time >= last && time <= a.t)
+        last = time
+      }
+      assert.equal(held.size, a.move.hit.length - first)
+      assert.equal(last, a.t)
+      assert.equal(sample({ ...a, confirmed: 0 }, 0), a.t)
     }
   }
 })

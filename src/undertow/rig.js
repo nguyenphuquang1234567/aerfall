@@ -107,7 +107,7 @@ export function bakedPose(buffer, nodes, skin) {
     verticalSpeed = 0,
     carriedSpeed = 0,
     airborneExit = false
-  function apply(g, dt, run, on) {
+  function apply(g, dt, run, on, poseTime = g.action?.t) {
     const a = g.action
     if (!on) {
       active = running = false
@@ -125,7 +125,7 @@ export function bakedPose(buffer, nodes, skin) {
       (g.gait.speed > (braking ? 3.65 : running ? 0.42 : 0.85) ||
         (running && g.moveDir != null && g.gait.idle < 0.08))
     if (stride) select('run', (g.gait.phase * corsairStride.frames) / 60)
-    else select(a?.id ?? 'idle', a?.t ?? g.time % 2.6)
+    else select(a?.id ?? 'idle', poseTime ?? g.time % 2.6)
     if (active && (a !== was || stride !== running)) {
       for (let i = 0; i < last.length; i++) from[i].copy(last[i])
       hip.copy(saved)

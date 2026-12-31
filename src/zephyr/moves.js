@@ -318,7 +318,7 @@ export function glassSupport(a, side) {
   if ((!first && a?.id !== 'b') || side !== (first ? 0 : 1)) return 0
   const f = a.t * 60
   const weight = 1 - s(0.18, 0.49, a.range - (first ? 1.62 : 1.64))
-  return weight * s(1, 4, f) * (1 - s(first ? 14 : 11, first ? 18 : 15, f))
+  return weight * s(1, 4, f) * (1 - s(first ? 14 : 10, first ? 18 : 12, f))
 }
 
 // Integrate a speed profile with separate toe-off and braking intervals.
@@ -344,8 +344,9 @@ export function flight(g, a) {
       r -= max(0, min(3.08, d - 1.62)) * stride(f, 4, 11, 1.8, 2.4)
       break
     case 'b':
-      r -= max(0, min(2.96, d - 1.64)) * stride(f, 4, 10, 1.6, 2.1)
-      arc = 0.76 * stride(f, 15.5, 25, 2, 2.5)
+      // Travel only between left toe-off and the right heel strikes.
+      r -= max(0, min(2.96, d - 1.64)) * stride(f, 3, 10, 1.9, 2.6)
+      arc = 0.76 * stride(f, 15.5, 25, 2.5, 3)
       break
     case 'c':
       // A quick kick off the front leg. Fold back over the sword as the
@@ -371,9 +372,12 @@ export function flight(g, a) {
       const early = advance * 0.86 * (1 - s(4.42, 7, d))
       r += 0.58 * stride(f, 26, 36, 2, 6) - (0.58 + early) * stride(f, 36, 47, 7, 2)
       r -= (advance - early) * stride(f, 70, 91, 4, 6)
-      // Give ground on the first pair, brace for the inner pair, then
-      // drive in with the pin. Keep both feet still during the reload.
-      r += 1.85 * stride(f, 111, 147, 4, 14) - 0.7 * stride(f, 163, 192, 19, 3)
+      // Land the pin 2.04 m from a nearby target and hold both footprints
+      // through the return. Distant casts keep the original 0.7 m dive.
+      const retreat = 1.85
+      const dive = min(1.91, d - advance + retreat - 2.04)
+      const travel = dive + (0.7 - dive) * s(4.2, 5.9, d)
+      r += retreat * stride(f, 111, 147, 4, 14) - travel * stride(f, 163, 192, 19, 3)
       arc = -0.41 * stride(f, 26, 47, 3, 4) + 0.83 * stride(f, 70, 91, 3, 4)
       arc -= 0.78 * stride(f, 111, 147, 4, 10) + 0.46 * stride(f, 163, 192, 3, 6)
       break
