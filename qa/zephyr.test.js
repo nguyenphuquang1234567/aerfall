@@ -371,8 +371,17 @@ test('Each confirmed cut has exactly one take with a transient in its first fram
   }
 })
 
-test('23 stereo samples are audible and leave headroom at 32 kHz', () => {
-  assert.equal(sounds.length, 23)
+test('Air swings never play a contact and consecutive hits use different takes', () => {
+  const impacts = new Set(Object.values(contacts).flat().map(([key]) => key))
+  for (const [id, m] of Object.entries(zephyr)) {
+    for (const [, key] of m.cues) assert.ok(!impacts.has(key), id + ' plays ' + key + ' on a miss')
+    for (let i = 1; i < m.hit.length; i++) assert.notEqual(contacts[id][i][0], contacts[id][i - 1][0])
+  }
+  assert.notEqual(contacts.f.at(-1)[0], contacts.r[1][0])
+})
+
+test('27 stereo samples are audible and leave headroom at 32 kHz', () => {
+  assert.equal(sounds.length, 27)
   for (const key of sounds) {
     const b = readFileSync('public/sfx/' + key + '.wav')
     assert.equal(b.toString('ascii', 0, 4), 'RIFF')

@@ -4,6 +4,7 @@ import { chromium } from 'playwright'
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
+import { contacts } from '../../src/zephyr/moves.js'
 const {
   TAKE = 'live',
   TOUCH,
@@ -246,12 +247,19 @@ try {
   assert.equal(report.bad, 0)
   assert.equal(errors.length, 0)
   assert.ok(report.cues.some((c) => c[0] === 'zk_thunder'))
-  // The ultimate also uses zk_guard at frame 93.
+  // The ultimate also uses zk_guard during the wing fold.
   if (CALLDOWN)
     assert.equal(report.cues.filter(([key, , , id]) => key === 'zk_guard' && id === 'e').length, 1)
   assert.ok(report.starts.some((c) => c[0] === 'r'))
   if (MODE === 'training') {
     assert.equal(report.hits.length, SOLO ? 3 : TOUCH ? 23 : 29)
+    // Check what reached Sound.play, including any extra impact layered
+    // by the main hit handler outside the move table.
+    const impacts = new Set(Object.values(contacts).flat().map(([key]) => key))
+    assert.deepEqual(
+      report.cues.filter(([key]) => impacts.has(key)).map(([key, , , id]) => [id, key]),
+      report.hits.map(([id, i]) => [id, contacts[id][i][0]]),
+    )
     assert.equal(report.final.fx, 0)
     if (QUIET || BARE) assert.ok(report.maxBody < 1)
     const peak = Math.max(...Object.values(report.phases).map((phase) => phase.fx))

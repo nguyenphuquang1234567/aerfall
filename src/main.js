@@ -336,11 +336,7 @@ function dispatch(event, data) {
         cam.impact(heavy ? .61 : rapid ? .1 : .24, a, data.i)
         pipe.impact(heavy ? .87 : rapid ? .15 : .37, false, false)
       }
-      if (data.power > 0) {
-        sfx.play(...glassContacts[a.id][data.i])
-        // Keep the brittle attack above the low body of the last strike.
-        if (a.id === 'f' && !rapid) sfx.play('zk_crack', .74, 1.18, .19)
-      }
+      if (data.power > 0) sfx.play(...glassContacts[a.id][data.i])
       return
     }
     if (a.corsair) {
