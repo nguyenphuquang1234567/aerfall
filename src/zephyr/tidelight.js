@@ -1,5 +1,19 @@
-// Inverted Sea only. The columns, curling light and two parting mirrors
-// share one draw. u runs along a volume, y across [-1,1].
+import { s } from './moves.js'
+
+// The light source in the water and its image in the lens travel together.
+// Both strikes land at the target. The last reflection runs out along the cut.
+export function tideFocus(out, dir, f) {
+  const rise = s(209, 222, f) - s(222, 244, f)
+  const echo = s(244, 270, f)
+  const along = 0.71 * rise + 4.6 * echo
+  const across = -0.22 * rise - 0.16 * echo
+  const x = Math.sin(dir)
+  const z = Math.cos(dir)
+  return out.set(along * x + across * z, 1.14 + 0.42 * rise - 0.98 * echo, along * z - across * x)
+}
+
+// The columns, curling light, two parting mirrors and the incision share
+// one draw. u runs along a volume, y across [-1,1].
 const column = /*glsl*/ `
    // A column has a soft blue penumbra and a moving, wedge-shaped core.
    // Keep the white source at the gem. The shoulders and the reflections
@@ -58,6 +72,11 @@ const current = /*glsl*/ `
    float fray=1.-smoothstep(.25,.91,abs(bank+breaker));
    alpha*=max(.92*core,.63*fray+.61*lip)*(1.-smoothstep(.8,1.,x));
    alpha*=smoothstep(.0,.068,u)*(1.-smoothstep(.81,1.,u));
+   if(clock<2.){
+     float flare=exp(-11.*abs(u-.09-.89*(clock-1.24)));
+     col+=vec3(.45,1.54,2.14)*(flare+.71*lip)*(.33+.79*ice);
+     alpha*=.34+.43*lit+.41*lip;
+   }
 `
 
 const splitMirror = /*glsl*/ `
@@ -77,7 +96,7 @@ const splitMirror = /*glsl*/ `
    float glint=exp(-13.*abs(dart));
    float wedge=abs(along-.29-.17*side);
    float bevel=r-.74-.33*wedge-.04*side;
-   float thin=line(r-.958,.015);
+   float thin=line(r-.958,.007);
    float solid=smoothstep(-.01,.019,bevel);
    float fold=smoothstep(.68,.92,r);
    float corner=smoothstep(.73,.99,max(abs(p.x),abs(p.y)));
@@ -94,8 +113,39 @@ const splitMirror = /*glsl*/ `
    col+=vec3(.012,.81,1.32)*(.47*thin+.29*glint+.33*corner+.21*inset)*(.83+.17*side);
    col+=mix(vec3(.83,1.94,2.48),vec3(2.16,1.06,.43),step(.54,orchid))*
          (thin*(.16+.14*side+.61*glint)+corner*corner*.47+.21*inset);
-   alpha*=.53*solid+.19*fold+.48*thin+.21*inset+.22*glint*fold+.26*corner*corner+
-          inner*(.25+.21*glint)+.47*gleam;
+   alpha*=.22*solid+.08*fold+.76*thin+.14*inset+.23*glint*fold+.16*corner*corner+
+          inner*(.09+.18*glint)+.29*gleam;
+   col+=vec3(1.32,1.83,2.04)*thin*(.4+.72*glint);
+`
+
+// Long, torn filaments travel up the reflected cut. Projecting the
+// thickness onto its narrow axis gives the hot centre a soft penumbra.
+const incision = /*glsl*/ `
+   float surge=dye;
+   float t=clock-3.47;
+   vec2 q=vec2(1.66*u-1.39*t,.63*y+.09*seed);
+   vec2 curl=texture2D(atlas,q*.61).ba-.5;
+   vec2 fog=texture2D(atlas,q+.17*curl).rg-.5;
+   vec2 vein=texture2D(atlas,q*vec2(2.34,3.83)+.22*fog+.12*curl).rg-.5;
+   float river=y+.41*curl.x+.66*fog.r+.31*vein.g+.15*sin(12.*u-9.*t);
+   float lobe=.49*fog.g+.35*vein.r+.31*curl.y;
+   float edge=abs(river)-.15-.77*lobe;
+   float cut=1.-smoothstep(-.04,.18,edge);
+   float crack=exp(-41.*abs(edge-.06));
+   float fleck=exp(-36.*abs(river+.38-.63*lobe));
+   float core=exp(-12.*abs(river+.05*lobe));
+   float body=exp(-2.76*abs(river))*(.78+.61*surge);
+   float flash=exp(-11.*abs(u-.36-.31*seed+.084*sin(16.*t)));
+   float face=smoothstep(-.13,.16,lobe+.27*surge+.23*flash);
+   vec3 cold=mix(vec3(.006,.019,.24),vec3(.007,.46,1.04),face);
+   col=cold*(.28+.62*body)+vec3(.0,.62,.73)*(.59*cut+.3*fleck+.62*body);
+   col+=vec3(.93,1.62,1.84)*(crack+.46*fleck+.66*core)*(.29+.63*face);
+   col+=vec3(.69,.77,.68)*flash*(.16+cut+.53*surge);
+   float torn=u+.26*vein.r+.17*fog.g+.12*curl.y;
+   alpha*=smoothstep(.03,.32,torn)*(1.-smoothstep(.57,.95,torn))*(1.-smoothstep(.49,.98,x));
+   alpha*=.06+.46*body+.43*cut+.63*crack+.61*fleck;
+   // Feather each filament separately where the beam meets the stone.
+   alpha*=smoothstep(.03,.68+.41*vein.g+.31*curl.x,room());
 `
 
 export const reflections = /*glsl*/ `
@@ -108,7 +158,9 @@ void main(){
  float shape=type.x,dye=type.y,alpha=type.z,seed=type.w;
  float u=st.x,y=st.y,x=abs(y),orchid=min(1.,dye);
  vec3 col;
- if(shape>8.5) {
+ if(shape>9.5) {
+   ${incision}
+ } else if(shape>8.5) {
    ${splitMirror}
  } else if(shape>7.5) {
    ${current}
@@ -133,7 +185,7 @@ void main(){
   float back=step(1.5,type.x);
   float high=1.-abs(type.x-1.);
   float fall=smoothstep(.46,1.,age);
-  float drive=age*(1.-.43*age);
+  float drive=age*(1.29-.36*age);
   // Compress the flow coordinates at the ends with the cross-section.
   float taper=smoothstep(.0,.24,min(u,1.-u));
   vec2 p=vec2(1.67*u-1.42*drive,.49*v*(.24+.76*taper)+seed+.1*fall);
@@ -154,6 +206,7 @@ void main(){
   float chop=.62*ridge.r+.37*grit.r+.33*curl.x;
   float hollow=-bank-.79+.72*comb+.91*chop+.63*fall;
   float breakUp=max(hollow,lip-.11-.41*chop)+.49*fall*(.45+chop);
+  breakUp+=.37*smoothstep(.31,.81,age)*lee+.35*grit.r;
   float tip=smoothstep(.64,.97,u);
   breakUp+=tip*(.22+.61*ridge.g+.39*curl.x);
   float body=1.-smoothstep(-.13,.067,breakUp);
@@ -176,8 +229,10 @@ void main(){
   vec3 col=mix(deep,blue,.09+.53*plume+.17*light);
   col=mix(col,foamBlue,(.22*pool+.53*light+.033*back)*(.71+.53*surge));
   col=mix(col,deep,.66*under*(.41+lee));
-  col+=min(glass,vec3(1.2))*vec3(.064,.14,.36)*(.72+.39*chop);
-  col+=vec3(.014,.76,1.56)*(.5*cap+.42*crack+.22*foam);
+  float lift=smoothstep(.36,.77,u+.21*chop);
+  col*=1.-.64*lift;
+  col+=min(glass,vec3(1.2))*vec3(.51,.27,.42)*(.72+.39*chop);
+  col+=mix(vec3(.014,1.26,1.56),vec3(.73,.41,1.25),lift)*(.61*cap+.47*crack+.26*foam);
   col+=vec3(1.32,1.86,2.17)*(foam*foam+.21*crack)*(.27+.68*light+.18*back);
   float alpha=max(body*(.72+.23*pool),foam*smoothstep(-.38,.34,bank+.42*ridge.r));
   alpha*=smoothstep(.0,.16,u)*(1.-smoothstep(.87,1.,u));

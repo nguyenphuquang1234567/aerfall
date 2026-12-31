@@ -28,6 +28,7 @@ const frag = /*glsl*/ `
 varying vec3 data;
 varying vec3 posVS;
 uniform vec3 heroView;
+uniform sampler2D plate;
 void main(){
  float r=dot(st,st);
  if(r>1.)discard;
@@ -52,7 +53,7 @@ void main(){
    col=mix(vec3(.005,.21,.72),vec3(.34,1.36,1.93),smoothstep(.38,.79,r));
    col+=vec3(1.62,2.27,2.84)*(spec+smoothstep(.12,.69,st.y)*(1.-abs(st.x)));
    alpha*=(.42+.72*r)*(1.-smoothstep(.74,1.,r));
- }else{
+ }else if(k<3.5){
    // A crest tears into streaks with a denser tip and a ragged tail.
    // Warp the strands across the projected velocity, never along it.
    vec2 uv=vec2(.43*st.y,.28*st.x)+data.y;
@@ -64,6 +65,22 @@ void main(){
    float fleck=texture2D(atlas,uv*4.8+jet*.18).r;
    col=mix(vec3(.01,.21,.63),vec3(.97,1.51,1.94),mask);
    alpha*=head*mask*smoothstep(.28,.61,fleck+.14*st.y);
+ }else{
+   // Thin splashes peel off in the direction of the crest velocity.
+   // Refraction stays inside the broken outline. Only the sunward
+   // edges go white as the water separates into smaller drops.
+   vec2 uv=st*vec2(.44,.28)+data.y;
+   vec2 n=texture2D(atlas,uv).rg-.5;
+   vec2 fold=texture2D(atlas,uv*2.7+.21*n).rg-.5;
+   float lip=r-.37+1.13*n.x+.49*fold.g+.27*(.19-st.y)+.24*abs(st.x);
+   float rim=1.-smoothstep(.016,.045+fwidth(lip),abs(lip));
+   float glint=smoothstep(-.08,.39,n.y+.67*fold.r+.19*st.y);
+   vec2 sampleAt=gl_FragCoord.xy/max(resolution,vec2(1.))+.039*(st+.44*n);
+   vec3 glass=texture2D(plate,clamp(sampleAt,.002,.998)).rgb;
+   col=vec3(.01,.046,.36)+min(glass,vec3(1.))*vec3(.21,.38,.73);
+   col+=vec3(.03,.77,1.62)*exp(-11.*abs(lip))*(.28+.72*glint);
+   col+=vec3(1.39,1.92,2.38)*rim*(.08+1.17*glint);
+   alpha*=((1.-smoothstep(-.057,.027,lip))*.41+.86*rim)*(1.-smoothstep(.69,1.,r));
  }
  vec2 delta=posVS.xy*(-heroView.z/max(.001,-posVS.z))-heroView.xy;
  alpha*=1.-.82*(1.-smoothstep(.23,.74,length(delta*vec2(1.,.67))))*smoothstep(.0,.27,posVS.z-heroView.z);
@@ -84,7 +101,17 @@ export function spray(root, pipe, wave) {
   const loc = attr('location', 4),
     vel = attr('drift', 4),
     style = attr('kind', 2)
-  const mist = wash(root, pipe, pipe.staffAtlas, 'Spindrift', 62, geo, frag, {}, vert)
+  const mist = wash(
+    root,
+    pipe,
+    pipe.staffAtlas,
+    'Spindrift',
+    62,
+    geo,
+    frag,
+    { plate: pipe.sceneColor },
+    vert,
+  )
   const random = rng(178991)
   const seed = Float32Array.from({ length: 4096 }, random)
   const steam = new V(),
@@ -126,7 +153,8 @@ export function spray(root, pipe, wave) {
         // ejected sideways by the contact and has its own, shorter arc.
         sampleBreaker(velocity, temp, wave.attributes, j, birth - 0.008, key).applyMatrix4(m)
         velocity.subVectors(steam, velocity).multiplyScalar(life / 0.008)
-        const puff = i % 5 === 0
+        const sheet = height > 2 && !bounce && i % 7 === 3
+        const puff = !sheet && i % 5 === 0
         const jet = i % 5 === 2
         velocity
           .multiplyScalar(bounce ? 0.37 : 0.62 + 0.36 * seed[k + 10])
@@ -134,7 +162,10 @@ export function spray(root, pipe, wave) {
           .addScaledVector(z, span * (seed[k + 4] - 0.5) * (bounce ? 0.44 : 0.25))
         if (bounce) velocity.y = (0.22 + height * 0.64) * (0.48 + seed[k + 5])
         else velocity.y += height * (0.13 + 0.46 * seed[k + 5])
-        if (puff) velocity.multiplyScalar(0.58)
+        if (sheet) {
+          velocity.multiplyScalar(0.74)
+          velocity.addScaledVector(x, -(0.12 + seed[k + 4] * 0.41) * reach)
+        } else if (puff) velocity.multiplyScalar(0.58)
         const gravity = (height + 0.55) * life * life * (puff ? 2.9 : 6.4) * t
         steam.addScaledVector(velocity, t)
         steam.y -= gravity * t
@@ -142,7 +173,11 @@ export function spray(root, pipe, wave) {
         if (steam.y < 0) continue
         const width = (0.009 + 0.023 * seed[k + 6] ** 2) * (0.61 + 0.13 * height)
         const alpha = strength * s(0, 0.11, t) * (1 - s(0.27, 1, t)) * (1 - s(0.81, 1, age))
-        if (puff) {
+        if (sheet) {
+          const r = (0.083 + height * 0.021) * (0.53 + seed[k + 6]) * (1 - 0.67 * t)
+          velocity.multiplyScalar(0.074)
+          add(steam, velocity, r, alpha, 4, seed[k + 7])
+        } else if (puff) {
           velocity.multiplyScalar(0.18)
           add(steam, velocity, (0.14 + height * 0.072) * (0.62 + t), alpha * 0.79, 1, seed[k + 7])
         } else if (jet) {

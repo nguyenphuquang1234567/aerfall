@@ -219,9 +219,9 @@ void main(){
  float wash=smoothstep(.59,.97,age);
  // Carry the same filaments from the shallow trough into the falling
  // crest. Compress them across the roll and stretch them down its face.
- float drift=.44*age+.14*pitch+.11*crash;
- vec2 q=vec2(u-drift,v+.078*sin(4.8*u-3.*age)+cue.z);
- vec2 tide=flowing(q*vec2(.62,1.18),age+.53*cue.z)-.5;
+ float drift=.76*age+.23*pitch+.16*crash;
+ vec2 q=vec2(u-drift,v+.29*age+.062*sin(4.8*u-3.*age)+cue.z);
+ vec2 tide=flowing(q*vec2(.41,1.67),age+.53*cue.z)-.5;
  vec2 p=q+vec2(.107,.046)*tide;
  vec4 ripples=texture2D(atlas,p*vec2(.93,2.53)+vec2(-.21*age,.0));
  vec2 m=texture2D(atlas,vec2(p.x*1.46-.17*age,p.y*3.82)+.078*ripples.rg).rg-.5;
@@ -235,7 +235,8 @@ void main(){
  float lip=u+.36*tide.x+.23*m.x+.127*grit.y;
  float cap=smoothstep(.74,.98,lip+.058*pitch+.093*crash);
  float root=1.-smoothstep(.19,.65,u+.15*tide.x);
- float seam=1.-smoothstep(.0,.17,room());
+ float gap=room();
+ float seam=1.-smoothstep(.0,.24,gap);
  // The apex reflects the sky, while the hollow refracts the terrace
  // and the dark underside. Curve the image with the changing slope.
  vec3 N=faceNormal();
@@ -248,16 +249,22 @@ void main(){
  vec3 glass=texture2D(plate,glassUV(offset)).rgb;
  glass.r=texture2D(plate,glassUV(offset*1.11)).r;
  glass.b=texture2D(plate,glassUV(offset*.87)).b;
- vec3 trough=vec3(.002,.009,.054);
- vec3 flint=mix(vec3(.006,.011,.077),vec3(.082,.033,.24),sky);
- vec3 green=mix(vec3(.0,.18,.46),vec3(.002,.96,1.45),rush);
- float silver=rim*rim*.55+.22*sky+.32*spec;
- vec3 col=mix(trough,flint,.16+.53*rush+.28*sky);
- col+=glass/(1.+glass)*vec3(.49,.62,.96)*(.47+.51*sky);
- col+=green*(.021+.11*silver+.19*root+.047*rush);
- col+=vec3(.11,.21,.54)*(.24*stria+.13*thread+.58*silver)*(.37+.67*rush);
- col+=vec3(.81,.62,1.13)*spec*(.08+.25*rush);
- col*=1.-.37*rear;
+ // A moving band of transmitted light climbs the wall from the incision.
+ // Leave an indigo shadow under the turning shoulder. The thin upper
+ // sheet catches the warmer reflection from the arena.
+ float through=u-.12-.96*age+.21*fold+.11*m.x;
+ float glow=exp(-5.3*abs(through))*(.16+.84*rush)*(1.-crash);
+ float caustic=exp(-52.*abs(through+.11*stream))*(.21+.79*rush);
+ float hollow=1.-smoothstep(.016,.24,abs(u-.58+.15*stream-.19*pitch));
+ float silver=rim*rim*.67+.24*sky+.4*spec;
+ float gold=smoothstep(.16,.47,sun+.31*stream)*smoothstep(.33,.72,u);
+ vec3 col=mix(vec3(.003,.008,.065),vec3(.033,.052,.31),.23+.39*rush+.33*sky);
+ col+=glass/(1.+glass)*vec3(.24,.32,.81)*(.32+.68*sky);
+ col+=mix(vec3(.056,.21,.71),vec3(.72,.29,.61),gold)*
+      (.27*stria+.12*thread+.36*silver+.43*spec)*(.22+.67*rush);
+ col*=1.-.53*hollow;
+ col+=vec3(.013,.71,1.24)*glow+vec3(.49,1.86,2.36)*caustic*(1.-crash);
+ col*=1.-.51*rear;
  // A sheet of white water splits into irregular tongues with open
  // pockets of air. The white apex falls with the geometry, then foams
  // up at the foot only after that part of the crest has struck.
@@ -265,24 +272,38 @@ void main(){
  float bubbles=1.-smoothstep(.005,.061,lace);
  float cells=smoothstep(-.21,.24,m.x+.67*grit.y+froth-.54);
  float edge=2.*abs(v-.5);
+ float chop=.53*m.y+.38*grit.y+.46*tide.x;
+ float fringe=edge+.62*chop+.09*crash;
+ float laceEdge=exp(-20.*abs(fringe-.68))*(.19+.81*cells);
  float cut=u+.24*tide.y+.31*m.x+.19*grit.x+.13*(froth-.5)+.14*edge*edge;
  float cusp=exp(-23.*abs(cut-.926));
- float foam=cap*(.04+.43*cells+.32*bubbles)+.47*cusp;
+ float foam=cap*(.034+.32*cells+.27*bubbles)+.49*cusp+.56*laceEdge;
  float spit=smoothstep(.05,.22,stream)*(.37*bubbles+.51*cells);
- foam+=spit*(.11+.39*cap)+crash*(.06+.27*cells)*smoothstep(.32,.79,lip);
+ foam+=spit*(.07+.31*cap)+crash*(.04+.19*cells)*smoothstep(.32,.79,lip);
  foam*=1.-.71*rear;
  foam+=.36*seam*(.29+cells);
- float head=smoothstep(.43,.97,foam+.14*grit.x);
- col+=vec3(.039,.23,.39)*foam+vec3(1.16,1.35,1.52)*head;
- col+=vec3(.0,.41,.64)*root*(.09+.84*rush+.62*stria);
- float opacity=.66+.17*rush+.11*rim+.39*foam;
+ float head=smoothstep(.43,.86,foam+.14*grit.x);
+ col+=vec3(.113,.16,.38)*foam+vec3(1.53,1.94,2.36)*head;
+ col+=vec3(.0,.52,.78)*root*(.13+1.13*rush+.43*stria);
+ float opacity=.63+.14*rush+.09*rim+.49*foam;
  opacity*=smoothstep(.0,.23,u+.21*tide.x);
- opacity*=1.-smoothstep(.72,.998,edge+.39*tide.x+.29*grit.x);
- opacity*=1.-smoothstep(.883,.991,cut);
+ opacity*=(1.-smoothstep(.46,.89,fringe))*(1.-smoothstep(.71,.99,edge));
+ opacity*=1.-smoothstep(.905,1.04,cut);
  opacity*=1.-smoothstep(.95,1.,u);
- opacity*=smoothstep(-.21,.02,stream+.23-.53*wash-.21*cap-.18*crash);
+ // Tear the lip in the direction of travel before it hits the floor.
+ // The trailing film dissolves in streaks, not as a solid shrinking mound.
+ float torn=.17*cap+.21*crash+.39*wash+.14*pitch*smoothstep(.58,.86,u);
+ float surge=smoothstep(.28,.47,age)*(1.-smoothstep(.56,.71,age));
+ float fingers=smoothstep(.37,.81,.5+chop+.27*grit.x)*cap*surge;
+ opacity*=smoothstep(-.15,.06,stream+.27+.13*grit.y+.22*fingers-torn);
+ // The approaching toe runs almost parallel to the view. Dissolve
+ // its last folded rows into the floor film before they turn edge-on.
+ float toe=v+.14*(1.-smoothstep(.27,.74,u))+.25*chop+.14*grit.x;
+ opacity*=1.-smoothstep(.67,.92,toe)*smoothstep(.07,.31,age);
+ opacity*=smoothstep(.07,.36,rush+.29-.32*crash+.16*grit.x);
+ opacity*=smoothstep(1.7,4.8,-posVS.z+.51*grit.y);
  if(st.x<0.) opacity*=(1.-smoothstep(.64,.75,u))*(1.-smoothstep(.42,.79,age));
- paint(col,cue.x*cover()*opacity,.096);
+ paint(col,cue.x*cover()*opacity*smoothstep(.024,.16,gap),.009);
 }`
 
 const vertex = /*glsl*/ `
@@ -418,7 +439,7 @@ export function wake(root, pipe, rig, clock) {
   }
   function crest(at, axis, lateral, angle, age, reach, height, span, key, strength = 1) {
     if (age <= 0 || age >= 1) return
-    const alpha = s(0, 0.061, age) * (1 - s(0.54, 1, age)) * strength
+    const alpha = s(0, 0.093, age) * (1 - s(0.54, 0.93, age)) * strength
     x.copy(axis).multiplyScalar(cos(angle)).addScaledVector(lateral, sin(angle))
     y.set(0, 1, 0)
     z.crossVectors(x, y)

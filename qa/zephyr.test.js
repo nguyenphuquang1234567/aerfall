@@ -1065,7 +1065,13 @@ test('Breaker pitches over the foot, falls faster into contact and breaks in sec
     }
   }
   assert.ok(at(-0.375, 0.35).x < at(0.5, 0.35).x - 0.5, 'wave lost depth at the foot')
+  assert.ok(at(0.75, 0.54).z < at(0.75, 0.24).z - 0.35, 'crest stalled along the cut')
+  const height = (v, age) => sampleBreaker(point, delta, attrs, crest.get(v), age, 0.31).y
+  assert.ok(height(0.75, 0.16) > height(0.25, 0.16) + 0.6, 'the near shoulder must rise first')
+  assert.ok(height(0.75, 0.48) < height(0.25, 0.48) - 0.6, 'the far shoulder must stay up')
   for (const key of [0.13, 0.27, 0.31, 0.76, 0.91]) {
+    const middle = splashTime(0.5, key)
+    assert.ok(splashTime(0.75, key) + 0.06 < middle && middle + 0.06 < splashTime(0.25, key))
     const hits = []
     for (const j of edge) {
       const contact = splashTime(attrs.uv.getY(j), key)
@@ -1361,6 +1367,48 @@ test('F fixes all four mirrors in the world and feeds each blade through its own
   fx.dispose()
 })
 
+test('R keeps the lens on the moving light through the roll, return and release', async () => {
+  const glass = await glassRig()
+  const camera = new PerspectiveCamera(50, 16 / 9, 0.06, 180)
+  camera.position.set(0, 2, 9)
+  camera.updateMatrixWorld()
+  const pipe = { spearCamera: camera, touch: false, reduced: false }
+  const lamp = new PointLight()
+  const fx = glassFX(new Group(), pipe, { glass }, lamp)
+  const stage = new Vector4(),
+    lens = new Vector4(),
+    focus = new Vector3()
+  const action = { glass: true, id: 'r', move: zephyr.r, dir: Math.PI / 2, range: 3 }
+  const g = { x: -3, z: 0, glass: true, action }
+  function at(frame, hits, stop = 0) {
+    action.t = frame / 60
+    action.confirmed = hits
+    g.stop = stop
+    fx.update(g)
+    expose(g, camera, glass, stage, lens, focus, pipe.reduced, 0.1, false)
+    const point = lamp.position.clone().project(camera)
+    assert.ok(Math.abs(2 * lens.x - 1 - point.x) < 1e-6 && Math.abs(2 * lens.y - 1 - point.y) < 1e-6)
+    return lamp.intensity
+  }
+  const peak = at(222, 3)
+  assert.ok(peak > 0 && lamp.position.x > 0.5 && lamp.position.y > 1.4 && lens.z > 1)
+  pipe.reduced = true
+  const dim = at(222, 3)
+  assert.ok(dim > 0 && dim < peak / 2 && lens.w === 0)
+  pipe.reduced = false
+  at(244, 7, zephyr.r.stop[2])
+  assert.ok(lamp.position.distanceTo(new Vector3(0, 1.14, 0)) < 1e-5)
+  const release = at(255, 7)
+  assert.ok(lamp.position.x > 1 && lamp.position.y < 1)
+  assert.ok(at(269, 7) < release && lamp.position.x > 4 && lamp.position.y < 0.25)
+  assert.equal(at(232, 0), 0)
+  assert.equal(lens.z + Math.abs(stage.z) + lens.w, 0)
+  at(222, 3)
+  fx.reset()
+  assert.equal(lamp.intensity, 0)
+  fx.dispose()
+})
+
 test('R opens deep shafts and separates its rising and returning water from the folding wings', async () => {
   const glass = await glassRig()
   const spearCamera = new PerspectiveCamera()
@@ -1419,6 +1467,10 @@ test('R opens deep shafts and separates its rising and returning water from the 
     const faces = sections(light, 9)
     assert.equal(faces.length, 2)
     assert.ok(faces.every((x) => x.width > 4 && x.depth > 0.45))
+    const cuts = sections(light, 10)
+    assert.equal(cuts.length, 1)
+    const [cut] = cuts
+    assert.ok(cut.foot.y < 0 && cut.tip.y > 2 && cut.width > 1 && cut.depth > 0.5)
     const crest = sections(plume, 1)[0]
     assert.ok(crest.foot.distanceTo(rising.foot) < 1e-5 && Math.abs(crest.foot.y) < 0.02)
     assert.ok(crest.tip.y > rising.tip.y + 2 && crest.tip.y > 5)
@@ -1432,6 +1484,7 @@ test('R opens deep shafts and separates its rising and returning water from the 
     assert.ok(sections(plume, 1)[0].tip.y < crest.tip.y - 1.5)
     at(230)
     assert.deepEqual(sections(plume, 1)[0], crest)
+    assert.deepEqual(sections(light, 10), cuts)
     // In the landing hold both panes share one outline. Only the second
     // moves, travelling past the target in the direction of the strike.
     action.dir = touch ? 0.87 : 0

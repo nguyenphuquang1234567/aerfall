@@ -95,7 +95,18 @@ void main(){
   float margin=max(abs(p.x),abs(p.y))/max(.01,flood.y);
   mask*=1.-smoothstep(.81,.99,margin);
   mask*=smoothstep(.18,.63,broken+.21*lace+.35*pull+.11*fold);
-  paint(col,opacity*mask*(.51+.42*foam+.23*grazing+pull*.39),.086);
+  float coverage=opacity*mask*(.51+.42*foam+.23*grazing+pull*.39);
+  if(bearing.z>.8){
+    // The return draws the film into the incision. Break the outside
+    // into small pools instead of fading a single disc on the paving.
+    float drain=smoothstep(.49,1.26,t);
+    float channel=exp(-run*(.71+drain))*smoothstep(-5.,-1.6,axis.x);
+    float brokenEdge=smoothstep(.26,.69,broken+.16*lace+.16*lip-.31*drain);
+    col*=vec3(.52,.61,.87);
+    col+=vec3(.012,.83,1.34)*channel*(.36+.87*lace+.69*rift);
+    coverage*=mix(.18+.71*brokenEdge,1.,channel)*smoothstep(.022,.16,room());
+    paint(col,coverage,.009);
+  }else paint(col,coverage,.086);
 }`
 export function surf(root, pipe) {
   const flood = { value: new T.Vector4() },
@@ -124,13 +135,13 @@ export function surf(root, pipe) {
       const t = f - (major ? 208 : 229)
       if (t <= 0) return
       const max = major ? 6.37 : 4.49
-      const alpha = s(0, 5, t) * (1 - s(major ? 56 : 21, major ? 94 : 41, t))
+      const alpha = s(0, 5, t) * (1 - s(major ? 45 : 21, major ? 84 : 41, t))
       if (alpha < 0.003) return
       flood.value.set(
         t / 60,
         max * 1.72,
         max * (1 - (1 - Math.min(1, t / (major ? 62 : 17))) ** 2),
-        major ? max * 1.02 * s(36, 70, t) : 0,
+        major ? max * 0.78 * s(36, 63, t) : 0,
       )
       const lead = major ? -0.09 : 1.34
       bearing.value.set(

@@ -9,7 +9,7 @@ import { fractureFrame, s, stillFrame, tideFrame } from './moves.js'
 import { skylarkGlass } from './skylark.js'
 import { surf } from './surf.js'
 import { invertedSea } from './sea.js'
-import { reflections, whitewater } from './tidelight.js'
+import { reflections, tideFocus, whitewater } from './tidelight.js'
 import { shatter } from './shatter.js'
 import { returnStroke } from './return.js'
 import { twinReflections } from './twins.js'
@@ -590,7 +590,14 @@ export function glassFX(parent, pipe, hero, glow) {
     glow.color.set(0x68d9ff)
     const planted = id === 'f' && f > 183
     glow.intensity = light * 3.9 + rig.charge.value * 1.08
-    if (planted) {
+    if (id === 'r' && flow >= 208) {
+      const opened = a.confirmed & 2 ? life(flow, 208, 215, 224, 249) : 0
+      const returning = a.confirmed & 4 ? life(flow, 244, 247, 253, 273) : 0
+      const power = pipe.reduced ? 0.39 : 1
+      tideFocus(glow.position, a.dir, flow)
+      glow.color.set(0x46ebff)
+      glow.intensity = power * (5.1 * light + 6.7 * opened + 5.8 * returning)
+    } else if (planted) {
       // Keep the existing point light on the reflection during the hold.
       // The second bounce climbs with the crack, then fades into the spray.
       const rise = life(flow, 229, 235, 240, 257)

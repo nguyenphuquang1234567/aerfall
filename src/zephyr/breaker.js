@@ -2,23 +2,20 @@
 // on the GPU and at the instant a drop separates from the surface.
 import { s } from './moves.js'
 
-const lift = [-0.055, 0.34]
-const roll = [0.14, 0.54]
-const drop = [0.36, 0.69]
-const wash = [0.51, 1.09]
-const apex = 0.265
+const lift = [-0.016, 0.305]
+const roll = [0.12, 0.51]
+const drop = [0.37, 0.703]
+const wash = [0.52, 1.045]
+const apex = 0.292
 const contact = 0.62
 
-// A windward shoulder rolls first and the break runs along the bank.
-// For keys in [0,1], |lead| < .25 so phase never runs backwards.
+// +V is the near end of the cut. The barrel unzips towards -V.
+// |lead| <= .222, so even the last section always moves forward.
 function lead(v, key) {
-  const w = 2 * v - 1
   return (
-    0.026 -
-    0.078 * w * w +
-    0.108 * w * Math.sin(7 * key) +
-    0.034 * Math.sin(12 * v + 6 * key) +
-    0.019 * Math.sin(28 * v - 14 * key)
+    0.19 * (2 * s(0.055, 0.945, v) - 1) +
+    0.021 * Math.sin(11 * v + 6 * key) +
+    0.011 * Math.sin(23 * v - 14 * key)
   )
 }
 
@@ -30,7 +27,11 @@ export function splashTime(v, key) {
 
 export function sampleBreaker(out, temp, attributes, j, age, key = 0) {
   const { uv, position, gather, barrel, impact, runout } = attributes
-  const t = age + 4 * lead(uv.getY(j), key) * age * (1 - age) * (0.38 + 0.62 * s(0, 0.42, age))
+  const v = uv.getY(j)
+  const phase = age + 4 * lead(v, key) * age * (1 - age)
+  // Give the impulse time to push the foot out first. Rejoin the
+  // section clock before the tip enters free fall.
+  const t = phase * (0.62 + 0.38 * s(0, 0.26, phase))
   const pitch = s(roll[0], roll[1], t)
   const fall = s(drop[0], drop[1], t)
   const spread = s(wash[0], wash[1], t)
@@ -45,20 +46,24 @@ export function sampleBreaker(out, temp, attributes, j, age, key = 0) {
   // stays high a little longer, then feeds the low foaming bore.
   const u = Math.abs(uv.getX(j))
   const lip = s(0.74, 1, u)
-  const launch = apex - 0.048 * lip
-  const rise = s(-0.026, launch, t)
-  const top = (1 - rise) * gather.getY(j) - 0.162 * lip * rise * position.getY(j)
+  const launch = apex - 0.032 * lip
+  const rise = s(0.015, launch, t)
+  const top = (1 - rise) * gather.getY(j) - 0.137 * lip * rise * position.getY(j)
   const flight = Math.min(1, Math.max(0, (t - launch) / (contact - launch)))
   const air = top + flight * flight * (impact.getY(j) - top)
   const tail = spread * (runout.getY(j) - impact.getY(j))
   const rebound = s(contact, 0.73, t) * (1 - s(0.73, 0.92, t))
   out.y += s(0.56, 0.96, u) * (position.getY(j) + air + tail - out.y)
-  const crown = s(0.53, 0.76, u) * (1 - lip) * pitch * (1 - fall)
-  // A ridge travels across the rising shoulder, leaving the tip in
-  // free fall. The two sides at |u|=.75 must receive the same offset.
-  const ripple = Math.sin(23 * uv.getY(j) + 9 * key - 17 * t)
-  out.y += (0.14 + 0.09 * ripple) * position.getY(j) * crown + 0.38 * lip * rebound
-  out.z += 0.24 * crown * ripple
+  // Carry water down the cut as it curls. Pin the base of the hollow,
+  // accelerate the tip over it, then let the crown feed the runout.
+  // Use absolute U on both sides of the welded shoulder.
+  const curl = s(0.35, 0.75, u) * (1 - lip) * pitch * (1 - fall)
+  const ripple = Math.sin(19 * v + 9 * key - 12 * t)
+  out.x += 0.53 * t + 0.38 * lip * pitch - 0.51 * curl
+  out.y *= 1 - 0.48 * s(0.51, 0.99, v)
+  out.y += (0.12 + 0.055 * ripple) * position.getY(j) * curl + 0.32 * lip * rebound
+  const shear = Math.sin(14 * v - 6 * t + 5 * u + key) * s(0.16, 0.73, u)
+  out.z += 0.12 * curl * ripple - 2.14 * age - (0.52 * u * u + 0.18 * shear) * rise
   return out
 }
 
@@ -68,9 +73,10 @@ attribute vec3 barrel;
 attribute vec3 impact;
 attribute vec3 runout;
 vec3 breakWave(inout float age, float key) {
-  float v=uv.y, w=2.*v-1.;
-  float lead=.026-.078*w*w+.108*w*sin(7.*key)+.034*sin(12.*v+6.*key)+.019*sin(28.*v-14.*key);
-  age+=4.*lead*age*(1.-age)*(.38+.62*smoothstep(0.,.42,age));
+  float v=uv.y, travel=age;
+  float lead=.19*(2.*smoothstep(.055,.945,v)-1.)+.021*sin(11.*v+6.*key)+.011*sin(23.*v-14.*key);
+  age+=4.*lead*age*(1.-age);
+  age*=.62+.38*smoothstep(0.,.26,age);
   float pitch=smoothstep(${roll},age);
   float fall=smoothstep(${drop},age);
   float spread=smoothstep(${wash},age);
@@ -78,18 +84,21 @@ vec3 breakWave(inout float age, float key) {
         +barrel*(pitch-fall)+impact*(fall-spread)+runout*spread;
   float u=abs(uv.x);
   float lip=smoothstep(.74,1.,u);
-  float launch=${apex}-.048*lip;
-  float rise=smoothstep(-.026,launch,age);
-  float top=(1.-rise)*gather.y-.162*lip*rise*position.y;
+  float launch=${apex}-.032*lip;
+  float rise=smoothstep(.015,launch,age);
+  float top=(1.-rise)*gather.y-.137*lip*rise*position.y;
   float flight=clamp((age-launch)/(${contact}-launch),0.,1.);
   float air=mix(top,impact.y,flight*flight);
   float tail=spread*(runout.y-impact.y);
   float rebound=smoothstep(${contact},.73,age)*(1.-smoothstep(.73,.92,age));
-  float crown=smoothstep(.53,.76,u)*(1.-lip)*pitch*(1.-fall);
+  float curl=smoothstep(.35,.75,u)*(1.-lip)*pitch*(1.-fall);
   p.y=mix(p.y,position.y+air+tail,smoothstep(.56,.96,u));
-  float ripple=sin(23.*v+9.*key-17.*age);
-  p.y+=(.14+.09*ripple)*position.y*crown+.38*lip*rebound;
-  p.z+=.24*crown*ripple;
+  float ripple=sin(19.*v+9.*key-12.*age);
+  p.x+=.53*age+.38*lip*pitch-.51*curl;
+  p.y*=1.-.48*smoothstep(.51,.99,v);
+  p.y+=(.12+.055*ripple)*position.y*curl+.32*lip*rebound;
+  float shear=sin(14.*v-6.*age+5.*u+key)*smoothstep(.16,.73,u);
+  p.z+=.12*curl*ripple-2.14*travel-(.52*u*u+.18*shear)*rise;
   return p;
 }
 `

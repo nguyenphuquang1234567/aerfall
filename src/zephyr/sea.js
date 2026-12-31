@@ -35,7 +35,6 @@ export function invertedSea({
     left = new V(),
     right = new V(),
     hinge = new V(),
-    crest = new V(),
     root = new V()
   const start = new V(),
     end = new V(),
@@ -170,12 +169,12 @@ export function invertedSea({
             broad.points[i],
             rig.face,
             sign * (u * 7 - 0.38),
-            -0.08 + 2.6 * u * u + 0.69 * (1 - swell),
+            0.31 + 2.6 * u * u + 0.69 * (1 - swell) - 0.49 * s(78, 106, f),
             -1.92 + u * u * 2.6,
           )
-          broad.width[i] = (0.25 + 0.78 * u) * (0.28 + 0.72 * sin(PI * u)) * (0.4 + 0.6 * swell)
+          broad.width[i] = (0.22 + 0.66 * u) * (0.28 + 0.72 * sin(PI * u)) * (0.4 + 0.6 * swell)
         }
-        broad.finish(8, 0.09, swell * 0.87, 0.22 * j, up, 0.56, 0.31)
+        broad.finish(8, 0.09, swell * 0.87, 0.22 * j, up, 0.61, 0.31)
       }
       star(rig.gem, 0.25, 0.26, awaken)
     }
@@ -391,28 +390,55 @@ export function invertedSea({
     const age = back ? (f - 237) / 24 : (f - 205 - 2 * i) / 64
     const rush = 1 - (1 - s(0, back ? 0.55 : 0.41, age)) ** 2
     const fall = s(0.46, 1, age)
-    const reach = 0.28 + 0.72 * rush
+    const reach = 0.23 + 0.6 * rush + 0.51 * age
     const height = (back ? 5.87 : i ? 5.63 : 2.76) * rush * (1 - 0.67 * fall)
     const breadth = (back ? 1.63 : i ? 1.24 : 1.52) * (0.33 + 0.67 * rush)
     for (let j = 0; j <= spray.n; j++) {
       const u = j / spray.n
       const curl = sin(PI * u)
-      const arc = u * (0.25 + 0.75 * u * u)
-      const along = reach * (u + (0.12 + 0.06 * fall) * curl)
-      const roll = curl * (0.39 + 0.81 * age) * (back ? -1 : 1)
+      const arc = u * (0.19 + 0.81 * u * u)
+      const along = reach * (u + (0.1 + 0.19 * fall) * curl)
+      const roll = curl * (0.42 + 1.57 * age) * (back ? -1 : 1)
+      const peel = s(0.16, 0.6, age) * u * u
       local(
         spray.points[j],
         target,
-        back ? -1.1 + 6.32 * along - roll : -1.38 - (2.4 + 1.17 * i) * along + roll,
-        -1.04 + height * arc + (back ? 0.26 : i ? 0.81 : 0.14) * curl * rush,
-        back ? 1.3 - 4.7 * along + roll : -2.62 + (9.83 - 2.22 * i) * along + roll,
+        back ? -1.1 + 6.32 * along - roll : -0.61 - (2.06 + 1.65 * i) * along + roll + 1.63 * peel,
+        -1.04 + height * arc + (back ? 0.26 : i ? 0.4 : 0.1) * curl * rush,
+        back ? 1.3 - 4.7 * along + roll : -2.62 + (8.81 - 2.22 * i) * along + roll + 1.81 * peel,
       )
       const rake = sin(16 * u + i * 2.71 - 4.2 * age)
       spray.width[j] = breadth * curl * (0.53 + 1.1 * u + 0.18 * rake) * (1 - 0.47 * fall)
     }
-    spray.finish(i, age, alpha, 0.391 * i, up, 0.52, back ? -0.91 : 0.87 - 1.29 * i + 0.46 * age)
+    spray.finish(i, age, alpha, 0.391 * i, up, 0.52, back ? -0.91 : 0.87 - 1.29 * i + 1.43 * age)
   }
-  function sundering(f) {
+
+  // A diagonal seam of light cut through the hollow, in world space.
+  // Begin just below the floor, open on the near face of the first
+  // mirror, and carry the hot edge beyond the second as the water turns.
+  function incision(f, quiet) {
+    const open = life(f, 206, 214, 247, 271)
+    if (!open) return
+    const throwOut = s(208, 231, f)
+    const follow = s(237, 263, f)
+    const swell = life(f, 208, 214, 217, 232) + 0.73 * life(f, 240, 245, 247, 257)
+    const length = 0.54 + 0.46 * throwOut + 0.43 * follow
+    for (let j = 0; j <= broad.n; j++) {
+      const u = j / broad.n
+      const d = u - 0.42
+      const bend = sin(PI * u)
+      local(
+        broad.points[j],
+        target,
+        -0.31 - d * (1.22 - 0.69 * follow) + 0.13 * sin(6 * u - 3.4 * throwOut),
+        -0.24 + 3.23 * d + 0.56 * d * d - 1.29 * follow,
+        -0.96 + d * length * 6.8 + 1.96 * follow,
+      )
+      broad.width[j] = bend * (1.09 + 0.33 * swell + 0.19 * sin(10 * u - f * 0.19))
+    }
+    broad.finish(10, swell, open * (quiet ? 0.54 : 1), follow, side, 0.74, 0.42)
+  }
+  function sundering(f, quiet) {
     if (f < 201) return
     const hit = life(f, 200, 208, 213, 228)
     const second = life(f, 237, 244, 247, 261)
@@ -455,28 +481,39 @@ export function invertedSea({
         broad.finish(4, 0.55, 0.85 * alpha, j * 0.133, side, 0.67)
       }
     }
+    incision(f, quiet)
     // The stroke travels through the target away from the sword hand.
     // A tall bank rolls over to one side, then its low countercurrent
     // cuts through the first wave on the third damage marker.
-    const t = (f - 208) / 76,
-      back = (f - 244) / 57
-    // One high wall down the cut. Its leading foot throws a much
-    // smaller bow wave to each side, leaving the near shoulder open.
-    wave(target, forward, side, -0.48, t, 5.49, 5.86, 9.46, 0.31)
-    wave(target, forward, side, -1.19, t * 1.08 - 0.079, 4.1, 2.48, 4.51, 0.83, 0.8)
-    wave(target, forward, side, 0.67, t * 1.27, 4.3, 1.54, 3.79, 0.46, 0.65)
-    wave(target, forward, side, -1.84, t * 1.39 - 0.062, 3.4, 1.06, 3.87, 0.67, 0.76)
-    wave(target, forward, side, 0.97, back, 4.93, 2.31, 5.38, 0.52)
+    const t = (f - 208) / 71,
+      back = (f - 244) / 46
+    // Lay one long hollow along the sword path. The near and far
+    // shoulders peel off the same bank at different points on the cut.
+    // Keep the transforms fixed for the entire life of the spray.
+    local(root, target, -0.21, 0, -0.78)
+    wave(root, forward, side, -1.12, t, 3.26, 6.46, 9.16, 0.31)
+    local(root, target, -0.47, 0, 0.92)
+    wave(root, forward, side, -1.28, (f - 215) / 63, 2.87, 3.86, 7.29, 0.83, 0.56)
+    local(root, target, -0.12, 0, -1.53)
+    wave(root, forward, side, -0.66, (f - 210) / 48, 2.32, 0.89, 5.41, 0.46, 0.57)
+    local(root, target, 0.18, 0, -1.37)
+    wave(root, forward, side, 0.59, t * 1.4, 2.94, 0.48, 4.07, 0.67, 0.4)
+    // A low, oblique return shears off the base, leaving a clear view
+    // through the glass instead of raising a second wall over the target.
+    local(root, target, 0.22, 0, -0.62)
+    wave(root, forward, side, 0.41, back, 3.54, 1.21, 6.71, 0.52, 0.74)
     if (!mobile) {
-      wave(target, forward, side, -1.76, back - 0.03, 4.02, 1.38, 5.19, 0.04, 0.83)
-      wave(target, forward, side, -0.36, back - 0.064, 6.67, 1.18, 4.84, 0.91, 0.77)
+      local(root, target, -0.86, 0, 1.26)
+      wave(root, forward, side, -0.44, (f - 247) / 41, 3.71, 0.87, 4.62, 0.04, 0.49)
+      local(root, target, 0.74, 0, -2.31)
+      wave(root, forward, side, 0.83, (f - 250) / 32, 2.14, 0.54, 3.29, 0.91, 0.43)
     }
     // The release leaves a refracted furrow that travels *through* the
     // wave. The trailing fragments peel off as the bank bends away.
     const wake = life(f, 205, 215, 240, 271)
     if (wake) {
-      waterPlume(f, 0, wake)
-      waterPlume(f, 1, life(f, 207, 218, 239, 271))
+      waterPlume(f, 0, 0.87 * wake)
+      waterPlume(f, 1, 0.73 * life(f, 207, 218, 239, 271))
       const shine = life(f, 211, 221, 232, 252)
       for (let j = 0; j < 3; j++) {
         local(left, target, -0.92 * j, 0.07 + 0.67 * j, -0.57 + 0.87 * j)
@@ -507,16 +544,16 @@ export function invertedSea({
       const k = 6651 + j * 6,
         a = seed[k] * TAU,
         r = 0.41 + seed[k + 1] * 5.8
-      const t = (seed[k + 2] + 0.012 * (f - 213)) % 1
-      local(p, target, r * sin(a), 5.87 * (1 - t * t) - 1.03, r * cos(a))
-      const radius = 0.006 + 0.014 * seed[k + 4]
+      const t = (seed[k + 2] + (0.009 + 0.007 * seed[k + 3]) * (f - 208)) % 1
+      local(p, target, r * sin(a) - 0.72 * t, 5.87 * (1 - t * t) - 1.03, r * cos(a) + 1.07 * t)
+      const radius = 0.003 + 0.007 * seed[k + 4]
       flecks.put(
         p,
         up,
         radius,
-        radius * (1.3 + 4.62 * t),
+        radius * (1.8 + 9.6 * t),
         0.79 * seed[k + 5],
-        rain * 4 * t * (1 - t),
+        rain * 2.71 * t * (1 - t),
         0.86,
       )
       if (j % 9 === 0) star(p, 0.17, 0.52, rain * sin(PI * t), 0.16)
@@ -527,6 +564,6 @@ export function invertedSea({
     oath(f, quiet)
     pinions(f, quiet)
     descent(f, quiet)
-    sundering(f)
+    sundering(f, quiet)
   }
 }

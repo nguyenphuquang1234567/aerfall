@@ -274,12 +274,14 @@ export function glassShot(g, aspect, anchor, eye, look, fov, reduced, yaw, pitch
       const framing = (1 - s(258, 311, t)) * (1 - s(5.6, 9.5, g.distance))
       const turn = a.dir + Math.PI + 0.52 - yaw
       yaw += max(-0.87, min(0.87, Math.atan2(sin(turn), cos(turn)))) * framing
-      tilt += (0.11 - 0.094 * plant + 0.17 * release - tilt) * framing
-      h += (2.21 - plant * 1.29 - 0.263 * sink + 0.27 * retreat + 0.13 * release - h) * framing
-      k += (0.575 - 0.07 * retreat - k) * framing
+      // See into the hollow and along the illuminated floor. The camera
+      // rises with the retreat without turning across the blade.
+      tilt += (0.16 + 0.023 * plant + 0.065 * retreat + 0.031 * release - tilt) * framing
+      h += (2.21 - plant * 1.46 - 0.21 * sink + 0.13 * retreat + 0.12 * release - h) * framing
+      k += (0.497 - 0.067 * retreat - k) * framing
       const push = min(1, aspect / 1.48) * framing
       const depth = max(0, sin(yaw) * anchor.x + cos(yaw) * anchor.z)
-      const distance = 6.74 - 1.7 * plant + 0.98 * retreat + 1.46 * release
+      const distance = 6.74 - 1.19 * plant + 1.21 * retreat + 1.18 * release
       d += (distance - depth * 0.32 - d) * push
       fov += (45.4 - 4.8 * plant + 2.4 * retreat + 3.8 * release - fov) * push
     }
