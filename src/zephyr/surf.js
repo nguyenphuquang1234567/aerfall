@@ -25,15 +25,19 @@ float swellHeight(vec2 p, out vec2 offsets, out float crest){
   vec2 wake=q+pull*.38+.42*(swell-.5);
   float reach=bearing.z;
   float tear=.46*sin(1.17*q.x+.36*q.y+1.6*swell)+.72*(swell-.5);
-  float firstD=length(wake*vec2(.94,1.13))-.29*q.x*reach;
-  float backD=length(wake*vec2(1.17,.91))-.19*q.y;
-  float front=flood.z-firstD+tear*reach;
-  float echo=flood.w-backD-tear*.77;
+  // The displaced film runs much farther along the cut than across it.
+  // Eddies trail the two shoulders, and recede as the backwash crosses.
+  vec2 tongue=vec2(wake.x,wake.y-.12*q.x-.36*tear);
+  float firstD=length(tongue*vec2(.86,1.43))-.28*q.x*reach;
+  float backD=length(wake*vec2(1.53,.96))-.28*q.y;
+  float trough=.37*sin(1.61*q.x-2.74*seconds+q.y*.39)+.42*(swell-.5);
+  float front=flood.z-firstD+tear*reach+trough*reach;
+  float echo=flood.w-backD-tear*.77-trough;
   float first=exp(-4.7*abs(front-.17));
   float second=exp(-3.3*abs(echo-.34))*smoothstep(.0,1.3,flood.w);
-  crest=(first+second)*(.22+1.17*swell);
+  crest=(first+second)*smoothstep(.26,.81,swell+.23*trough);
   float chop=.026*sin(8.*front+pull.x*5.)+.021*cos(7.*echo+pull.y*3.);
-  float h=.044+crest*.26+chop*smoothstep(-.1,1.,front)+swell*.032;
+  float h=.044+crest*.33+chop*smoothstep(-.1,1.,front)+swell*.032;
   offsets=vec2(front,echo);
   return h;
 }
@@ -74,11 +78,11 @@ void main(){
   float light=texture2D(atlas,refl.xz*.27+current*.08).r;
   vec3 sky=mix(vec3(.007,.028,.148),vec3(.036,.51,.91),light*light);
   vec3 col=depth*vec3(.045,.23,.32)+sky*(.47+.73*grazing);
-  float spec=pow(max(.0,dot(refl,normalize(vec3(.26,.46,-.73)))),44.);
+  float spec=pow(max(.0001,dot(refl,normalize(vec3(.26,.46,-.73)))),44.);
   float broken=seam.g*.59+fleck.r*.41;
   float lace=1.-smoothstep(.0,.067,abs(broken-.57));
-  float foam=smoothstep(.45,.9,lip*.41+broken*.74)*(.31+.69*lace);
-  foam+=smoothstep(.47,.74,broken)*(1.-smoothstep(.11,.45,fold));
+  float foam=smoothstep(.41,.78,lip*.53+broken*.59)*(.18+.82*lace);
+  foam+=smoothstep(.5,.79,broken)*(1.-smoothstep(.09,.66,fold));
   vec2 axis=vec2(dot(p,bearing.xy),dot(p,vec2(-bearing.y,bearing.x)));
   float run=abs(axis.y+.3*(seam.x-.5)+.11*(fleck.r-.5));
   float pull=exp(-run*1.43)*(.35+seam.r+.52*lace);
@@ -86,8 +90,8 @@ void main(){
   float washout=smoothstep(.11,.64,broken)*smoothstep(.0,1.,fold);
   col=mix(col,col*vec3(.43,.68,.99),washout);
   col+=vec3(.081,.49,1.27)*(.19*lace+lip*.16);
-  col+=vec3(.0,.82,1.43)*(.78*pull+1.63*rift)*bearing.w;
-  col+=vec3(1.2,1.83,2.12)*(spec*.82+foam);
+  col+=vec3(.0,.83,1.12)*(.68*pull+1.83*rift)*bearing.w;
+  col+=vec3(.92,1.33,1.74)*(spec*.82+foam);
   float margin=max(abs(p.x),abs(p.y))/max(.01,flood.y);
   mask*=1.-smoothstep(.81,.99,margin);
   mask*=smoothstep(.18,.63,broken+.21*lace+.35*pull+.11*fold);
@@ -130,7 +134,7 @@ export function surf(root, pipe) {
         max * (1 - (1 - Math.min(1, t / (major ? 62 : release ? 17 : 29))) ** 2),
         major ? max * 1.02 * s(36, 70, t) : 0,
       )
-      const lead = major ? -0.62 : id === 'f' ? 1.34 : -0.28
+      const lead = major ? -0.09 : id === 'f' ? 1.34 : -0.28
       bearing.value.set(
         forward.x * Math.cos(lead) + side.x * Math.sin(lead),
         forward.z * Math.cos(lead) + side.z * Math.sin(lead),

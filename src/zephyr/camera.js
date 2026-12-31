@@ -35,6 +35,23 @@ const jolt = {
   ],
 }
 
+// The launch is part of the cast. It must work before any hit, even in
+// empty space. Evaluate on the pose clock so scrubbing never adds a kick.
+export function glassLift(camera, f) {
+  if (f < 30 || f >= 69) return
+  // A brief toe-off, then a harder pull back into the wide shot.
+  // Let the picture settle before the close-up and the wings.
+  const toe = f < 43
+  const d = f - (toe ? 34 : 43)
+  const gain = toe ? 0.48 : 1
+  const fade = s(-4, 0, d) * (1 - s(5, toe ? 9 : 26, d))
+  const impulse = gain * fade * Math.exp(-0.18 * max(0, d))
+  const scale = 2 * Math.tan((camera.fov * Math.PI) / 360) * impulse
+  camera.rotateX(scale * (-0.046 * cos(1.21 * d) + 0.012 * sin(1.83 * d)))
+  camera.rotateY(scale * (0.014 * sin(1.52 * d - 0.68) + 0.006 * sin(0.73 * d)))
+  camera.fov += impulse * (4.8 * cos(0.73 * d) + 0.89 * sin(1.61 * d))
+}
+
 // Recoil is evaluated in view space, after framing and terrain clearance.
 // Do not feed it back into the orbit. Age is render time, even on hitstop.
 export function glassRecoil(camera, action, i, age) {

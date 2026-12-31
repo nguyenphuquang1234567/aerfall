@@ -84,15 +84,20 @@ export function expose(g, camera, rig, stage, lens, focus, reduced, age, incomin
   if (frame) {
     const into = s(130, 155, f)
     focus.copy(rig.gem).lerp(rig.tip, into)
+    const lift = s(38, 43, f) - s(44, 53, f)
     light =
       0.09 +
+      1.69 * lift +
       0.68 * (s(14, 22, f) - s(27, 42, f)) +
       0.5 * (s(65, 101, f) - s(108, 121, f)) +
       1.15 * (s(125, 144, f) - s(150, 159, f)) +
       1.32 * (s(160, 164, f) - s(164, 176, f)) +
       0.84 * (s(169, 177, f) - s(183, 198, f)) +
       0.92 * (s(181, 192, f) - s(193, 200, f))
-    stress = 0.79 * (s(151, 160, f) - s(165, 180, f)) + (a.confirmed & 1 ? 0.56 * s(187, 200, f) : 0)
+    stress =
+      1.37 * lift +
+      0.79 * (s(151, 160, f) - s(165, 180, f)) +
+      (a.confirmed & 1 ? 0.56 * s(187, 200, f) : 0)
   } else {
     focus.set(0, r ? 1.14 : 1.05, 0)
     if (r) {
@@ -423,6 +428,21 @@ export const prism = /*glsl*/ `
  if(zkLens.w>.01){
    vec2 mv=(p-zkLens.xy);
    float k=smoothstep(.009,.69,length(mv))*zkLens.w;
+   if(zkStage.x>37. && zkStage.x<54.){
+     // The light contracts around the gem as the view snaps back. Keep
+     // the grip in focus and pull the periphery into the same vanishing point.
+     float power=smoothstep(.0,1.36,zkLens.w);
+     float r=length(mv*vec2(size.x/size.y,1.));
+     vec2 dir=mv*power*.23;
+     float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
+     vec3 trail=vec3(0.);
+     for(int i=0;i<10;i++){
+       trail+=texture2D(base,p-dir*((float(i)+jitter)*.1)).rgb;
+     }
+     col=mix(col,trail*vec3(.096,.116,.128),power*smoothstep(.05,.42,r)*.78);
+     col+=power*vec3(.18,.84,1.22)*exp(-7.*r);
+     k*=.39;
+   }
    if(zkStage.x<=-193. && zkStage.x> -243.){
      float t=-zkStage.x;
      float d=t<218.?t-194.:t-229.;

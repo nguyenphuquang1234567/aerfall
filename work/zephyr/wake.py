@@ -1,9 +1,10 @@
 """Author the Thiên Kính effects library in Blender. Run from the game root.
 
 The blade sweeps from the hand (u=0) to the oldest sample (u=1). For the
-other three meshes u goes from impact to tip. v crosses a folded surface.
-These are open two-sided FX membranes. The runtime reads local vertex
-coordinates, not the display arrangement of the four objects in this file.
+other meshes u goes from impact to tip. v crosses the surface.
+Quill is a solid. The other meshes are open two-sided FX membranes.
+The runtime reads local vertex
+coordinates, not the display arrangement of the five objects in this file.
 """
 import math
 from pathlib import Path
@@ -41,14 +42,17 @@ def studio_color(name, u, v):
     elif name == "Foil":
         w = v ** 2 * (1 - u ** 2)
         white = 1.37 * crest(v, .84, .115) * crest(u, .22, .29)
-    else:
+    elif name == "Plume":
         w = v ** 2 * (.7 + .25 * sin(11 * u))
         white = .81 * crest(v, .88 - .32 * u, .068)
+    else:
+        w = .19 + .62 * u + (.27 if v > .625 else -.09)
+        white = .69 * crest(v, .95, .055) + .54 * crest(v, .625, .045)
     return (.009 + w * w * .065 + white, .016 + .61 * w + white,
             .103 + 1.26 * w + .84 * white, 1)
 
 
-def sheet(name, length, width, shape, display, back_rows=0):
+def sheet(name, length, width, shape, display, back_rows=0, solid=False):
     # Local X,Y,Z here match glTF/Three coordinates, +Y is up.
     def station(i):
         return .75*i/back_rows if i < 0 else i/length
@@ -66,6 +70,19 @@ def sheet(name, length, width, shape, display, back_rows=0):
             if i > -back_rows and j:
                 k = len(pts) - 1
                 faces.append((k-width-2, k-1, k, k-width-1))
+    if solid:
+        # The two faces share a knife edge around the entire perimeter.
+        # Keep the same Flow coordinates on the underside as on the top.
+        underside = list(range(len(pts)))
+        for i in range(1, length):
+            for j in range(1, width):
+                k = i * (width + 1) + j
+                underside[k] = len(pts)
+                x, y, z = pts[k]
+                pts.append((x, -y, z))
+                uv.append(uv[k])
+                rgb.append(rgb[k])
+        faces += [tuple(underside[k] for k in reversed(face)) for face in faces]
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata(pts, [], faces)
     assert not mesh.validate()
@@ -155,20 +172,44 @@ def plume(u, v, _):
     return 2.95*u, y, z
 
 
+# Stations run down the central ridge. The two figures at each station
+# are the trailing and leading half-widths. A shear rakes the three
+# deep clefts towards the point without twisting the edge into a spiral.
+QUILL = [
+    (0, .012, .009), (.06, .067, .04), (.19, .23, .097),
+    (.30, .42, .15), (.322, .13, .16), (.35, .34, .17),
+    (.468, .57, .22), (.489, .16, .23), (.53, .39, .245),
+    (.614, .48, .25), (.64, .086, .25), (.68, .29, .234),
+    (.741, .324, .208), (.81, .202, .153), (.926, .066, .067),
+    (1, .006, .006),
+]
+
+
+def quill(u, v, _):
+    t, lower, upper = QUILL[round(u * (len(QUILL)-1))]
+    h = (v - .625) * (lower / .625 if v < .625 else upper / .375)
+    x = t * 2.95 - .79 * h
+    y = h - .125 * sin(pi*t)
+    # A narrow bevel, broad polished planes and an off-centre spine.
+    section = (0, .31, .49, .65, .75, 1, .78, .53, 0)
+    z = section[round(v*8)] * .133 * sin(pi*t)**.68 if 0 < t < 1 else 0
+    return x, y, z
+
+
 # Sections in the direction of travel. The same material points on the
 # backwash, face, crown and lip are tracked through all five shapes. The
 # curled profile doubles back in X so air can actually pass under the lip.
 SECTIONS = {
-    -1: [(0, 0), (.15,.03), (.36,.11), (.57,.28), (.65,.46), (.56,.64),
-         (.45,.76), (.32,.81), (.24,.74)],
-     0: [(0, 0), (.95,.055), (1.71,.15), (1.79,.57), (1.47,1.38), (1.17,2.26),
-         (1.14,2.97), (1.36,3.36), (1.86,3.54)],
-     1: [(.21,0), (1.31,.06), (2.27,.18), (2.22,.61), (1.85,1.46), (1.78,2.32),
-         (2.31,2.94), (3.04,2.78), (3.36,1.9)],
-     2: [(.84,0), (1.59,.055), (2.09,.15), (2.38,.43), (2.52,.8), (2.82,1.11),
-         (3.39,1.16), (3.88,.78), (4.06,.065)],
-     3: [(1.49,0), (2.15,.06), (2.76,.12), (3.36,.1), (3.93,.14), (4.45,.19),
-         (4.87,.31), (5.24,.22), (5.6,.045)],
+    -1: [(0, 0), (.13,.012), (.31,.046), (.54,.123), (.69,.24), (.68,.35),
+         (.54,.39), (.32,.38), (.17,.31)],
+     0: [(0, 0), (.48,.052), (.97,.21), (1.24,.59), (1.28,1.27), (1.22,2.21),
+         (1.34,3.03), (1.74,3.43), (2.29,3.67)],
+     1: [(.12,0), (.81,.037), (1.74,.13), (2.07,.41), (1.79,1.1), (1.57,2.04),
+         (1.94,2.81), (2.91,2.88), (3.74,1.71)],
+     2: [(.53,0), (1.03,.035), (1.51,.11), (2.08,.39), (2.39,.78), (2.68,1.13),
+         (3.32,1.29), (4.06,.96), (4.44,.056)],
+     3: [(1.12,0), (1.71,.03), (2.31,.087), (3.03,.1), (3.71,.16), (4.59,.28),
+         (5.24,.43), (5.77,.26), (6.3,.041)],
 }
 
 
@@ -193,25 +234,27 @@ def breaker(u, v, phase):
 
     x, y = interpolate(0), interpolate(1)
     w = 2*v-1
-    lip = u**5
-    # Swells travel on a bowed front. Fine corrugations grow into tongues
-    # of water as the lip pitches over, then fan out onto the floor.
-    shoulder = .34 + .66 * (1-w*w)**.78
-    swell = .094*sin(13*v+1.2) + .061*sin(23*v-.6)
-    comb = (.071*sin(38*v+1.7+.83*phase) + .043*sin(68*v+3*u-.97*phase)
-            + .026*sin(101*v-4*u+1.74*phase))
-    finger = .28*crest(v,.31,.032) + .18*crest(v,.73,.045) - .14*crest(v,.46,.057)
-    x *= 1-.15*w*w + u*.048*sin(11*v-3*u)
-    x += (.35*u+.4*lip)*(comb+finger)*(1+.24*phase)
-    y *= shoulder * (1+swell*u+.82*comb*u*u+finger*lip*.43)
-    breadth = {-1:.64, 0:1.75, 1:1.97, 2:2.23, 3:2.83}[phase]
-    z = breadth*(w*(.59+.54*sin(u*2.16))+.09*u*u+.04*sin(8*v+6*u)*u)
+    # The foot stays broad and shallow. The shoulder narrows into a
+    # wind-loaded peak. Three crests separate above a shared hollow.
+    lip = u**6
+    arch = max(0, 1-w*w)
+    shoulder = .073 + .927 * arch**1.14 * (1.02 + .19*w)
+    swell = .084*sin(10*v-.84) + .055*sin(21*v+.31)
+    tooth = .17*crest(v,.29,.04) + .22*crest(v,.63,.052) - .18*crest(v,.47,.031)
+    fleck = (.061*sin(44*v+phase) + .047*sin(75*v-3*u+.64*phase)
+             + .023*sin(118*v+11*u))
+    x *= .77+.23*arch + .091*w
+    x += (.84*lip+.12*u*u)*(tooth+fleck)
+    y *= shoulder*(1+swell*u+(tooth+fleck)*u**3)
+    breadth = {-1:.72, 0:1.71, 1:1.93, 2:2.22, 3:2.81}[phase]
+    z = breadth*(w*(.88+.26*sin(2.43*u))+.22*u*u-.061*u*sin(10*v+4*u))
     return x, y, z
 
 
 sheet("Foil", 64, 12, foil, (-2.15, 0, 3.12))
 sheet("Rift", 24, 10, rift, (-3.97, 0, 1.86))
 sheet("Plume", 40, 10, plume, (-3.66, 0, .76))
+sheet("Quill", len(QUILL)-1, 8, quill, (-3.66, 0, -.30), solid=True)
 sheet("Breaker", 36, 60, breaker, (.05, 0, 0), back_rows=10)
 scene.frame_set(19)
 for f, label in [(1, "Gather"), (6, "Lift"), (19, "Overturn"), (28, "Barrel"), (39, "Impact"), (60, "Runout")]:

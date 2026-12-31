@@ -16,7 +16,7 @@ import {
   stillFrame,
   tideFrame,
 } from '../src/zephyr/moves.js'
-import { glassRecoil } from '../src/zephyr/camera.js'
+import { glassLift, glassRecoil } from '../src/zephyr/camera.js'
 import { cutSampler } from '../src/zephyr/rig.js'
 import { expose } from '../src/zephyr/sky.js'
 import { volumes } from '../src/zephyr/volume.js'
@@ -869,6 +869,28 @@ test('R folds, strikes down, recoils with the breaking wave and cuts back across
   }
 })
 
+test('R kicks on takeoff before any hit and settles before the wings open', () => {
+  function view(frame) {
+    const camera = new PerspectiveCamera(42, 16 / 9, 0.06, 180)
+    camera.position.z = 7
+    glassLift(camera, frame)
+    camera.updateProjectionMatrix()
+    camera.updateMatrixWorld()
+    const projected = new Vector3().project(camera)
+    return { x: (projected.x * camera.aspect) / 2, y: -projected.y / 2, zoom: camera.fov - 42 }
+  }
+  const toe = view(34),
+    launch = view(43)
+  assert.ok(toe.y < -0.015 && launch.y < 1.6 * toe.y)
+  assert.ok(launch.zoom > 4 && view(46).zoom < -1 && view(46).y > 0.01)
+  for (let f = 30; f < 69; f += 0.25) {
+    const { x, y, zoom } = view(f)
+    assert.ok(Math.abs(x) < 0.02 && Math.abs(y) < 0.05 && Math.abs(zoom) < 5)
+  }
+  for (const f of [29, 69, 116, 138, 160, 208]) assert.deepEqual(view(f), view(0))
+  assert.deepEqual(view(43), launch)
+})
+
 test('R uses the isolated stage only for the cinematic, with no flash on a miss or reduced motion', () => {
   const { g } = training()
   g.press('r')
@@ -884,7 +906,12 @@ test('R uses the isolated stage only for the cinematic, with no flash on a miss 
     expose(g, camera, rig, stage, lens, focus, quiet, 0.02, false)
     assert.ok(Number.isFinite(stage.length() + lens.length()))
   }
+  grade(43)
+  assert.ok(lens.w > 1)
+  grade(43, true)
+  assert.equal(lens.w, 0)
   grade(138)
+  assert.equal(lens.w, 0)
   assert.equal(stage.w, 1)
   grade(138, true)
   assert.equal(stage.w, 0)
@@ -896,7 +923,8 @@ test('R uses the isolated stage only for the cinematic, with no flash on a miss 
   grade(209, true)
   assert.equal(stage.z, 0)
   g.bare = true
-  grade(138)
+  grade(43)
+  assert.equal(lens.w, 0)
   assert.equal(stage.length(), 0)
 })
 
@@ -964,6 +992,29 @@ test('Blender foil has 65 path samples and the rolling crest gathers, breaks and
   assert.ok(extent(1, 'Runout') < 0.3 * extent(1))
 })
 
+test('E and F use a closed, two-sided quill solid separate from the R wing', async () => {
+  const library = await loadMesh('zephyr.wake')
+  const quill = library.getObjectByName('Quill').geometry
+  const wing = library.getObjectByName('Plume').geometry
+  assert.equal(wing.index.count, 800 * 3)
+  quill.computeBoundingBox()
+  assert.ok(quill.boundingBox.max.z > 0.12 && quill.boundingBox.min.z < -0.12)
+  // Each edge must have a neighbour running in the opposite direction,
+  // including the notches and the two very narrow ends.
+  const edges = new Set()
+  const indices = quill.index.array
+  for (let i = 0; i < indices.length; i++) {
+    const a = indices[i],
+      b = indices[i % 3 === 2 ? i - 2 : i + 1]
+    assert.notEqual(a, b)
+    if (!edges.delete(b + ',' + a)) {
+      assert.ok(!edges.has(a + ',' + b))
+      edges.add(a + ',' + b)
+    }
+  }
+  assert.equal(edges.size, 0)
+})
+
 test('Breaker pitches over the foot, falls faster into contact and breaks in sections', async () => {
   const wave = (await loadMesh('zephyr.wake')).getObjectByName('Breaker')
   const geo = wave.geometry
@@ -980,8 +1031,12 @@ test('Breaker pitches over the foot, falls faster into contact and breaks in sec
     delta = new Vector3()
   const edge = []
   const section = new Map()
+  const back = new Map(),
+    crest = new Map()
   for (let j = 0; j < attrs.uv.count; j++) {
     const u = attrs.uv.getX(j)
+    if (u === -0.75) back.set(attrs.uv.getY(j), j)
+    if (u === 0.75) crest.set(attrs.uv.getY(j), j)
     if (attrs.uv.getY(j) === 0.5) section.set(u, j)
     if (u === 1) edge.push(j)
     if (u < 0.84) continue
@@ -998,8 +1053,16 @@ test('Breaker pitches over the foot, falls faster into contact and breaks in sec
   const crown = at(0.75, 0.4),
     lip = at(1, 0.4)
   assert.ok(lip.x > crown.x + 0.75 && lip.y < crown.y - 0.5, 'no overhang')
-  for (const age of [0, 0.25, 0.4, 0.6, 0.85, 1]) {
-    assert.ok(at(-0.75, age).distanceTo(at(0.75, age)) < 1e-5, 'back separated from crown')
+  // The two UV directions must meet across the entire moving shoulder.
+  assert.equal(back.size, edge.length)
+  assert.equal(crest.size, edge.length)
+  const rear = new Vector3()
+  for (const [v, j] of back) {
+    for (const age of [0, 0.25, 0.4, 0.6, 0.85, 1]) {
+      sampleBreaker(rear, delta, attrs, j, age, 0.31)
+      sampleBreaker(point, delta, attrs, crest.get(v), age, 0.31)
+      assert.ok(rear.distanceTo(point) < 1e-5, 'back separated from crown at ' + v)
+    }
   }
   assert.ok(at(-0.375, 0.35).x < at(0.5, 0.35).x - 0.5, 'wave lost depth at the foot')
   for (const key of [0.13, 0.27, 0.31, 0.76, 0.91]) {
@@ -1212,7 +1275,16 @@ test('Every stroke plays through recovery and the same effect library survives a
         }
         if (id === 'b' && f === 29)
           assert.equal(trail.geometry.drawRange.count, 2 * (touch ? 40 * 10 : 72 * 16) * 6)
-        if (id === 'r' && f === 138) assert.ok(mesh('Plume').count >= 18)
+        if (id === 'r') {
+          assert.equal(mesh('Quill').count, 0)
+          if (f === 138) assert.equal(mesh('Plume').count, touch ? 18 : 30)
+          if (f === 230) assert.equal(mesh('Plume').count, 2)
+          if (f === 247) assert.equal(mesh('Plume').count, 3)
+        } else {
+          assert.equal(mesh('Plume').count, 0)
+          if (id === 'e' && f === 24) assert.equal(mesh('Quill').count, 2)
+          if (id === 'f' && f === 194) assert.equal(mesh('Quill').count, 3)
+        }
         if (id === 'r' && f === 207) assert.equal(mesh('Breaker').count, 0)
         const waves = mesh('Breaker')
         for (let i = 0; i < waves.count; i++) {

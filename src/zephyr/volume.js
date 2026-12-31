@@ -143,7 +143,10 @@ void main(){
    float shaft=texture2D(atlas,vec2(.13*u-.08*clock,y*.42+.05*clock+seed)).g;
    float fog=texture2D(atlas,vec2(.47*u,.19*y+seed-.19*clock)).r;
    col=mix(vec3(.003,.047,.18),vec3(.23,.79,1.36),shaft);
+   float core=exp(-3.8*x*x)*dye;
+   col+=vec3(.29,1.06,1.77)*shaft*fog+core*vec3(1.72,2.14,2.27);
    alpha*=exp(-3.2*x*x)*(1.-smoothstep(.48,1.,x))*(.18+1.28*shaft*shaft)*(.31+fog);
+   alpha+=type.z*core*.57;
  }
  if(shape>.5) {
    alpha*=smoothstep(.001,.11,4.*u*(1.-u));

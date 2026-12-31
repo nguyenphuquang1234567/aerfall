@@ -172,74 +172,117 @@ void main(){
  paint(color,alpha*cue.x*cover(),.073);
 }`
 
+const quill =
+  common +
+  /*glsl*/ `
+void main(){
+ // The quill has two unequal facets. Reflections sweep across the
+ // bevels in succession as the leading edge rotates towards the eye.
+ float u=st.x,v=st.y;
+ float spine=v-.625;
+ float plane=smoothstep(-.012,.012,spine);
+ float t=clock*1.76+.18*cue.z;
+ vec3 N=faceNormal();
+ vec2 ice=texture2D(atlas,vec2(.61*u-.11*clock,.24*v+cue.z)).rg;
+ float light=clamp(.5+dot(N,vec3(.21,.57,-.16))+.19*plane,0.,1.);
+ float glint=fract(.61*u-.103*v-.4*t+.4);
+ float flash=exp(-17.*abs(glint-.48));
+ float back=1.-smoothstep(.0,.31,v);
+ float blade=smoothstep(.83,.98,v);
+ float ridge=line(spine,.009);
+ float slant=u-.34*v+.08*ice.y;
+ float inset=smoothstep(.62,.64,slant)*(1.-smoothstep(.68,.69,slant));
+ float pearlEdge=line(1.-v,.023)+line(v,.014);
+ vec3 enamel=mix(vec3(.001,.006,.093),vec3(.021,.003,.096),cue.y);
+ vec3 fire=mix(vec3(.002,.83,1.74),vec3(.38,.14,1.73),cue.y);
+ vec3 sky=texture2D(plate,glassUV(.091*N.xy+vec2(.08*spine,.01*plane))).rgb;
+ float lit=light*light*(.03+.65*plane)+.11*ice.x+.21*flash;
+ float gleam=.64*blade+.26*back+.17*inset+.13*ridge;
+ float vein=exp(-27.*abs(slant-.27-.054*ice.x));
+ float pool=smoothstep(.08,.81,u+.17*ice.y-.24*plane);
+ vec3 color=enamel*(.48+ice.y)+sky*vec3(.08,.11,.19);
+ color+=fire*(.43*lit+gleam+.19*u*u+.097*flash+.24*vein)*(.19+.81*pool);
+ color+=pearl*(.11*flash*plane+.14*light*blade+.19*ridge*light+
+                pearlEdge*(.18+.34*flash+.17*u)+.29*smoothstep(.89,1.,u));
+ color+=gold*(.47*ridge+.24*inset)*flash;
+ paint(color,cover()*cue.x*(.85+.13*light+.3*gleam),.058);
+}`
+
 const ocean =
   common +
   /*glsl*/ `
 void main(){
- // Flow follows the surface into the curl. Carry the larger patches
- // with it, then stretch the smaller bubbles as they pour down the face.
- float u=abs(st.x),v=st.y,age=cue.y;
- float plunge=smoothstep(.31,.63,age);
- float crash=smoothstep(.56,.68,age);
- float drift=.29*age+.095*plunge;
- vec2 p=vec2(.97*u-drift,1.21*v+cue.z);
- vec2 n=flowing(p,.77*age+cue.z);
- vec2 m=flowing(p*vec2(1.46,2.32)+.11*n+vec2(-.16*age,.023*age),1.14*age);
- vec2 curl=texture2D(atlas,p*1.91+m*.12).ba-.5;
- vec2 fine=texture2D(atlas,p*vec2(3.81,5.54)+n*.08+m*.06).rg;
- float grain=texture2D(atlas,p*vec2(8.9,12.8)+fine*.04).r;
- float billow=.56*n.r+.29*m.g+.15*fine.r;
- float ridge=abs(m.x+.29*n.y+.17*fine.r-.73);
- float frost=1.-smoothstep(.003,.048,ridge);
- float web=1.-smoothstep(.002,.032,abs(billow+.11*m.r-.61));
- vec3 N=normalize(faceNormal()+.39*vec3(curl,m.x-.5)+1e-5);
- float fres=1.-abs(N.z);
- float spec=exp(-27.*abs(dot(N,vec3(.54,.75,.31))-.34));
- vec2 offset=.044*N.xy+.028*curl;
- vec3 refr=texture2D(plate,glassUV(offset)).rgb;
- refr.r=texture2D(plate,glassUV(offset*1.12)).r;
- refr.b=texture2D(plate,glassUV(offset*.88)).b;
-
- float edge=abs(v-.5)*2.;
- float rag=.24*(n.g-.5)+.37*(m.x-.5)+.19*(fine.y-.5)+.084*(grain-.5);
- // Foam collects on the shoulder before the lip drops. The impact
- // sends it back up the face as well as forward along the floor.
- float shoulder=.91-.12*plunge-.09*crash;
- float lip=u+rag+.09*edge*edge;
- float mouth=smoothstep(.43,.91,lip);
- float cap=smoothstep(shoulder-.11,shoulder+.08,lip);
- float streak=smoothstep(.38,.86,u+.23*rag)*smoothstep(.53,.76,n.g+.18*fine.g);
- float cells=.38*grain+.37*fine.x+.25*m.y;
- float lace=1.-smoothstep(.01,.067,abs(cells+.11*web-.58));
- float foam=smoothstep(.46,.83,cells+.095*lace+.07*web+.06*spec)*cap;
- foam+=.21*streak*(.49*lace+.51*frost);
- float foil=smoothstep(.41,.8,billow+.23*abs(N.y));
- float fold=smoothstep(.37,.78,billow+.21*curl.r);
- vec3 water=mix(deep*.61,vec3(.005,.135,.51),fold);
- water+=vec3(.0,.108,.31)*foil*fold+vec3(.0,.041,.18)*fres;
- water+=.24*min(refr,vec3(.39,.67,.92))*(.42+.57*abs(N.z));
- water+=vec3(.0,.47,.57)*mouth*(.14+.42*fold+.21*foil);
- water+=vec3(.01,.62,1.18)*(.23*web+.14*frost+.19*spec)*foil;
- water+=vec3(.08,.56,1.14)*web*(.16+.47*fold);
- water+=vec3(.073,.44,.68)*cap*(.21+.32*lace);
- water+=vec3(1.07,1.22,1.38)*(foam+.12*spec*foil+.05*frost*mouth);
- water+=jade*.27*(1.-smoothstep(.0,.16,room()))*(.19+foam);
- // Erode thin sheets into separated jets. Mask the parameter boundary
- // even where perspective stretches the last row towards the camera.
- float breakup=.35*(fine.g-.5)+.27*(grain-.5)+.21*(n.g-.5)+.12*(m.y-.5);
- float cut=u+breakup*(.68+.46*plunge)+.14*edge*edge;
- float alpha=.28+.24*foil+.29*mouth+.15*web+.67*foam;
- alpha*=1.-smoothstep(.86,1.03,cut);
- alpha*=smoothstep(.06,.48,u+.62*rag);
- alpha*=smoothstep(.13,.41,billow+.21*m.r-.49*smoothstep(.53,1.,age)+.32*cap);
- alpha*=(1.-smoothstep(.9,1.,u))*(1.-smoothstep(.51,1.,edge-.83*rag));
- // Light travels through more water on the rear slope. Fade it out
- // where it joins the crown and once the water spreads into the film.
- if(st.x<0.){
-   water*=vec3(.39,.59,.82);
-   alpha*=(1.-smoothstep(.59,.75,u))*(1.-smoothstep(.56,.87,age));
- }
- paint(water,cue.x*cover()*alpha,.092);
+ float u=abs(st.x), v=st.y, age=cue.y;
+ float rear=1.-step(0.,st.x);
+ float pitch=smoothstep(.16,.54,age);
+ float crash=smoothstep(.46,.68,age);
+ float wash=smoothstep(.59,.97,age);
+ // Carry the same filaments from the shallow trough into the falling
+ // crest. Compress them across the roll and stretch them down its face.
+ float drift=.44*age+.14*pitch+.11*crash;
+ vec2 q=vec2(u-drift,v+.078*sin(4.8*u-3.*age)+cue.z);
+ vec2 tide=flowing(q*vec2(.62,1.18),age+.53*cue.z)-.5;
+ vec2 p=q+vec2(.107,.046)*tide;
+ vec4 ripples=texture2D(atlas,p*vec2(.93,2.53)+vec2(-.21*age,.0));
+ vec2 m=texture2D(atlas,vec2(p.x*1.46-.17*age,p.y*3.82)+.078*ripples.rg).rg-.5;
+ vec2 grit=texture2D(atlas,p*vec2(5.74,9.32)+.15*m+.31*tide).rg-.5;
+ float froth=texture2D(atlas,vec2(11.13,16.22)*q+.33*m-.22*grit).r;
+ float fold=.58*tide.y+.31*(ripples.g-.5)+.11*m.y;
+ float stream=fold+.33*m.x+.23*grit.y;
+ float rush=smoothstep(-.09,.23,stream);
+ float stria=exp(-37.*abs(stream-.11));
+ float thread=exp(-63.*abs(stream+.134));
+ float lip=u+.36*tide.x+.23*m.x+.127*grit.y;
+ float cap=smoothstep(.74,.98,lip+.058*pitch+.093*crash);
+ float root=1.-smoothstep(.19,.65,u+.15*tide.x);
+ float seam=1.-smoothstep(.0,.17,room());
+ // The apex reflects the sky, while the hollow refracts the terrace
+ // and the dark underside. Curve the image with the changing slope.
+ vec3 N=faceNormal();
+ vec2 slope=.66*N.xy+.25*tide+.23*(ripples.ba-.5)+.13*m;
+ float rim=1.-abs(N.z);
+ float sun=dot(slope,vec2(.39,.91))+.27*stream;
+ float sky=smoothstep(-.27,.48,sun);
+ float spec=exp(-31.*abs(sun-.31));
+ vec2 offset=slope*vec2(.119,.173)+vec2(.045*stream,.082*(u-.43));
+ vec3 glass=texture2D(plate,glassUV(offset)).rgb;
+ glass.r=texture2D(plate,glassUV(offset*1.11)).r;
+ glass.b=texture2D(plate,glassUV(offset*.87)).b;
+ vec3 trough=vec3(.002,.009,.054);
+ vec3 flint=mix(vec3(.006,.011,.077),vec3(.082,.033,.24),sky);
+ vec3 green=mix(vec3(.0,.18,.46),vec3(.002,.96,1.45),rush);
+ float silver=rim*rim*.55+.22*sky+.32*spec;
+ vec3 col=mix(trough,flint,.16+.53*rush+.28*sky);
+ col+=glass/(1.+glass)*vec3(.49,.62,.96)*(.47+.51*sky);
+ col+=green*(.021+.11*silver+.19*root+.047*rush);
+ col+=vec3(.11,.21,.54)*(.24*stria+.13*thread+.58*silver)*(.37+.67*rush);
+ col+=vec3(.81,.62,1.13)*spec*(.08+.25*rush);
+ col*=1.-.37*rear;
+ // A sheet of white water splits into irregular tongues with open
+ // pockets of air. The white apex falls with the geometry, then foams
+ // up at the foot only after that part of the crest has struck.
+ float lace=abs(grit.x+.53*m.y+.41*(froth-.5));
+ float bubbles=1.-smoothstep(.005,.061,lace);
+ float cells=smoothstep(-.21,.24,m.x+.67*grit.y+froth-.54);
+ float edge=2.*abs(v-.5);
+ float cut=u+.24*tide.y+.31*m.x+.19*grit.x+.13*(froth-.5)+.14*edge*edge;
+ float cusp=exp(-23.*abs(cut-.926));
+ float foam=cap*(.04+.43*cells+.32*bubbles)+.47*cusp;
+ float spit=smoothstep(.05,.22,stream)*(.37*bubbles+.51*cells);
+ foam+=spit*(.11+.39*cap)+crash*(.06+.27*cells)*smoothstep(.32,.79,lip);
+ foam*=1.-.71*rear;
+ foam+=.36*seam*(.29+cells);
+ float head=smoothstep(.43,.97,foam+.14*grit.x);
+ col+=vec3(.039,.23,.39)*foam+vec3(1.16,1.35,1.52)*head;
+ col+=vec3(.0,.41,.64)*root*(.09+.84*rush+.62*stria);
+ float opacity=.66+.17*rush+.11*rim+.39*foam;
+ opacity*=smoothstep(.0,.23,u+.21*tide.x);
+ opacity*=1.-smoothstep(.72,.998,edge+.39*tide.x+.29*grit.x);
+ opacity*=1.-smoothstep(.883,.991,cut);
+ opacity*=1.-smoothstep(.95,1.,u);
+ opacity*=smoothstep(-.21,.02,stream+.23-.53*wash-.21*cap-.18*crash);
+ if(st.x<0.) opacity*=(1.-smoothstep(.64,.75,u))*(1.-smoothstep(.42,.79,age));
+ paint(col,cue.x*cover()*opacity,.096);
 }`
 
 const vertex = /*glsl*/ `
@@ -258,6 +301,9 @@ void main(){
  vec3 p=position;
  #ifdef USE_INSTANCING
  cue=instanceColor;
+ #ifdef QUILL
+ st.x=clamp(position.x/2.95,0.,1.);
+ #endif
  #ifdef SURGE
  p=breakWave(cue.y,cue.z);
  #endif
@@ -322,6 +368,11 @@ export function wake(root, pipe, rig, clock) {
   const cuts = surface('Rift', fissure, 56, 14)
   cuts.material.defines.COUNTER = 1
   const pinion = surface('Plume', vane, 48, pipe.touch ? 25 : 48)
+  // R keeps its translucent, articulated wings. The shorter E and F
+  // accents have a closed profile and can cull their back faces.
+  const barb = surface('Quill', quill, 48, 12)
+  barb.material.defines.QUILL = 1
+  barb.material.side = T.FrontSide
   const waves = surface('Breaker', ocean, 45, pipe.touch ? 5 : 8)
   const foam = spray(root, pipe, waves.geometry)
   const color = new T.Color(),
@@ -354,7 +405,7 @@ export function wake(root, pipe, rig, clock) {
     scale.set(dist / 3.6, width * 1.68, width * 1.54)
     put(cuts, a, alpha, dye, key)
   }
-  function plume(a, b, across, width, roll, dye, alpha, key) {
+  function feather(mesh, a, b, across, width, roll, dye, alpha, key) {
     if (alpha < 0.006 || width < 0.006) return
     const dist = x.subVectors(b, a).length()
     if (dist < 0.035) return
@@ -363,7 +414,7 @@ export function wake(root, pipe, rig, clock) {
     z.normalize().applyAxisAngle(x, roll)
     y.crossVectors(z, x)
     scale.set(dist / 2.95, width, width * 0.93)
-    put(pinion, a, alpha, dye, key)
+    put(mesh, a, alpha, dye, key)
   }
   function crest(at, axis, lateral, angle, age, reach, height, span, key, strength = 1) {
     if (age <= 0 || age >= 1) return
@@ -449,7 +500,8 @@ export function wake(root, pipe, rig, clock) {
   }
   return {
     ray,
-    plume,
+    plume: feather.bind(null, barb),
+    wing: feather.bind(null, pinion),
     crest,
     trace,
     tipAt: tip.at,

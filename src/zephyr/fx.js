@@ -268,7 +268,7 @@ export function glassFX(parent, pipe, hero, glow) {
     burst,
     edge: keel.edge,
     crest,
-    plume,
+    plume: art.wing,
     ray,
     imprint,
     mobile,
@@ -369,15 +369,16 @@ export function glassFX(parent, pipe, hero, glow) {
         const rise = s(7 + i * 2, 24 + i * 2, f)
         start
           .copy(base)
-          .addScaledVector(forward, 0.76)
-          .addScaledVector(side, -sign * 0.56)
+          .addScaledVector(forward, 0.54)
+          .addScaledVector(out, -0.73)
+          .addScaledVector(across, sign * 0.29)
         end
           .copy(start)
-          .addScaledVector(side, sign * 2.27 * rise)
-          .addScaledVector(forward, -1.21 * rise)
-        end.y += 4.33 * rise
-        axis.copy(side).multiplyScalar(sign)
-        plume(start, end, axis, 1.33 * rise, sign * 0.24, i * 0.41, lift, i + 0.31)
+          .addScaledVector(across, sign * 1.79 * rise)
+          .addScaledVector(forward, 0.61 * rise)
+        end.y += (3.78 - 0.63 * i) * rise
+        axis.copy(across).multiplyScalar(-sign)
+        plume(start, end, axis, 0.77 * rise, sign * 0.41, i * 0.41, lift, i + 0.31)
       }
     }
     for (let i = 0; i < 3; i++) {
@@ -435,9 +436,9 @@ export function glassFX(parent, pipe, hero, glow) {
       }
     }
     const fall = (waterFrame - 104) / 36
-    crest(target, forward, side, 0.75, fall, 1.74, 3.32, 2.45, 0.27)
-    crest(target, forward, side, -1.35, fall, 1.65, 2.27, 2.67, 0.76)
-    crest(target, forward, side, 2.89, fall, 1.78, 1.15, 2.45, 0.39)
+    crest(target, forward, side, 0.75, fall, 1.94, 2.87, 2.45, 0.27)
+    crest(target, forward, side, -1.35, fall * 1.11 - 0.081, 1.79, 1.83, 2.87, 0.76)
+    crest(target, forward, side, 2.89, fall * 1.43 - 0.06, 1.58, 0.79, 2.45, 0.39, 0.74)
     const pillar = life(f, 98, 104, 107, 123)
     start.copy(target).addScaledVector(up, -1)
     end.copy(target).addScaledVector(up, 6.83)

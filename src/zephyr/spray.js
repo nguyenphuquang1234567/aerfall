@@ -47,11 +47,23 @@ void main(){
    float fleck=smoothstep(.58,.83,texture2D(atlas,uv*5.81+g*.16).r);
    alpha*=smoothstep(.35,.77,n+.21*(g.g-.5))*(1.-smoothstep(.0,.95,r))*(.15+1.73*fleck);
    col=mix(vec3(.012,.52,1.12),vec3(1.36,1.91,2.19),.47*n+.53*fleck);
- }else{
+ }else if(k<2.5){
    float spec=exp(-36.*length(st-vec2(.18,.49)));
    col=mix(vec3(.005,.21,.72),vec3(.34,1.36,1.93),smoothstep(.38,.79,r));
    col+=vec3(1.62,2.27,2.84)*(spec+smoothstep(.12,.69,st.y)*(1.-abs(st.x)));
    alpha*=(.42+.72*r)*(1.-smoothstep(.74,1.,r));
+ }else{
+   // A crest tears into streaks with a denser tip and a ragged tail.
+   // Warp the strands across the projected velocity, never along it.
+   vec2 uv=vec2(.43*st.y,.28*st.x)+data.y;
+   vec2 warp=texture2D(atlas,uv).rg;
+   vec2 jet=texture2D(atlas,uv*vec2(1.42,2.33)+.122*warp).rg;
+   float tear=jet.g*.71+.29*jet.r+.21*warp.r;
+   float head=1.-smoothstep(.04,.86,r+.14*(.43-st.y));
+   float mask=smoothstep(.51,.83,tear);
+   float fleck=texture2D(atlas,uv*4.8+jet*.18).r;
+   col=mix(vec3(.01,.21,.63),vec3(.97,1.51,1.94),mask);
+   alpha*=head*mask*smoothstep(.28,.61,fleck+.14*st.y);
  }
  vec2 delta=posVS.xy*(-heroView.z/max(.001,-posVS.z))-heroView.xy;
  alpha*=1.-.82*(1.-smoothstep(.23,.74,length(delta*vec2(1.,.67))))*smoothstep(.0,.27,posVS.z-heroView.z);
@@ -79,10 +91,12 @@ export function spray(root, pipe, wave) {
     velocity = new V(),
     temp = new V()
   const { uv } = wave.attributes
-  const lip = [],
+  const shoulder = [],
+    lip = [],
     edge = []
   for (let j = 0; j < uv.count; j++) {
     if (uv.getY(j) <= 0.05 || uv.getY(j) >= 0.95) continue
+    if (uv.getX(j) >= 0.69 && uv.getX(j) <= 0.81) shoulder.push(j)
     if (uv.getX(j) > 0.84) lip.push(j)
     if (uv.getX(j) === 1) edge.push(j)
   }
@@ -95,14 +109,16 @@ export function spray(root, pipe, wave) {
   }
   return {
     release(m, x, z, age, reach, height, span, key, strength) {
-      const n = pipe.touch ? 52 : 164
+      const n = pipe.touch ? 70 : 210
       for (let i = 0; i < n; i++) {
         const k = (i * 13 + Math.floor(3471 * key)) % 4080
         const bounce = i % 3 === 1
-        const source = bounce ? edge : lip
+        const wind = i % 3 === 0
+        const source = bounce ? edge : wind ? shoulder : lip
         const j = source[Math.floor(source.length * seed[k + 2])]
-        const birth = bounce ? splashTime(uv.getY(j), key) + 0.046 * seed[k] : 0.08 + 0.43 * seed[k]
-        const life = (bounce ? 0.14 : 0.21) + 0.18 * seed[k + 1]
+        const impact = splashTime(uv.getY(j), key)
+        const birth = bounce ? impact + 0.046 * seed[k] : 0.07 + (impact - 0.18) * seed[k]
+        const life = (bounce ? 0.14 : 0.19) + 0.17 * seed[k + 1]
         const t = (age - birth) / life
         if (t <= 0 || t >= 1) continue
         sampleBreaker(steam, temp, wave.attributes, j, birth, key).applyMatrix4(m)
@@ -111,23 +127,37 @@ export function spray(root, pipe, wave) {
         sampleBreaker(velocity, temp, wave.attributes, j, birth - 0.008, key).applyMatrix4(m)
         velocity.subVectors(steam, velocity).multiplyScalar(life / 0.008)
         const puff = i % 5 === 0
+        const jet = i % 5 === 2
         velocity
-          .multiplyScalar(bounce ? 0.37 : 0.68 + 0.35 * seed[k + 10])
-          .addScaledVector(x, reach * (seed[k + 3] - 0.45) * 0.32)
+          .multiplyScalar(bounce ? 0.37 : 0.62 + 0.36 * seed[k + 10])
+          .addScaledVector(x, reach * ((seed[k + 3] - 0.45) * 0.37 - (wind ? 0.29 : 0)))
           .addScaledVector(z, span * (seed[k + 4] - 0.5) * (bounce ? 0.44 : 0.25))
         if (bounce) velocity.y = (0.22 + height * 0.64) * (0.48 + seed[k + 5])
-        else velocity.y += height * (0.08 + 0.35 * seed[k + 5])
+        else velocity.y += height * (0.13 + 0.46 * seed[k + 5])
         if (puff) velocity.multiplyScalar(0.58)
         const gravity = (height + 0.55) * life * life * (puff ? 2.9 : 6.4) * t
         steam.addScaledVector(velocity, t)
         steam.y -= gravity * t
         velocity.y -= 2 * gravity
         if (steam.y < 0) continue
-        const width = (0.008 + 0.019 * seed[k + 6] ** 2) * (0.54 + 0.11 * height)
+        const width = (0.009 + 0.023 * seed[k + 6] ** 2) * (0.61 + 0.13 * height)
         const alpha = strength * s(0, 0.11, t) * (1 - s(0.27, 1, t)) * (1 - s(0.81, 1, age))
         if (puff) {
-          velocity.multiplyScalar(0.12)
-          add(steam, velocity, (0.081 + height * 0.033) * (0.52 + t), alpha * 0.34, 1, seed[k + 7])
+          velocity.multiplyScalar(0.18)
+          add(steam, velocity, (0.14 + height * 0.072) * (0.62 + t), alpha * 0.79, 1, seed[k + 7])
+        } else if (jet) {
+          // The head pulls free first. Two smaller beads keep the same
+          // birth velocity but fall behind as the water breaks apart.
+          const r = (0.041 + height * 0.022) * (0.74 + seed[k + 6]) * (1 - 0.67 * t)
+          const lag = 0.089 * (1 - 0.74 * t)
+          steam.addScaledVector(velocity, -lag)
+          velocity.multiplyScalar(lag)
+          add(steam, velocity, r, alpha * 0.76, 3, seed[k + 7])
+          steam.add(velocity)
+          velocity.multiplyScalar(0.095)
+          add(steam, velocity, width, alpha, 2, seed[k + 9])
+          steam.addScaledVector(velocity, 1.43)
+          add(steam, velocity, width * 0.49, alpha * 0.9, 2, seed[k + 9])
         } else {
           velocity.multiplyScalar(0.014 * seed[k + 8])
           add(steam, velocity, width * (1 - t * 0.53), alpha, i % 3 === 0 ? 2 : 0, seed[k + 9])

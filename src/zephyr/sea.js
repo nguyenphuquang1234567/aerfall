@@ -77,7 +77,7 @@ export function invertedSea({
           broad.points[m].lerpVectors(start, end, t)
           broad.width[m] = (0.34 + 0.87 * seed[k + 1]) * (1 - 0.7 * t)
         }
-        broad.finish(5, 0, light * (quiet ? 0.12 : 0.24), seed[k + 3], side, 0.52)
+        broad.finish(4, 0, light * (quiet ? 0.1 : 0.23), seed[k + 3], side, 0.52)
       }
     }
   }
@@ -109,8 +109,8 @@ export function invertedSea({
     }
     const beam = life(f, 34, 48, 57, 71)
     if (beam) {
-      // Amber caustic inside a turbulent column. Its base rises with
-      // the glove, leaving a moment of stillness as the mirrors wake.
+      // Anchor the white column to the gem. The outer shafts diverge
+      // behind the hand and dissolve before the face close-up.
       for (let j = 0; j < 3; j++) {
         const sign = j - 1
         for (let i = 0; i <= broad.n; i++) {
@@ -122,9 +122,9 @@ export function invertedSea({
             10 * u,
             -0.29 - u * 1.73,
           )
-          broad.width[i] = (j === 1 ? 0.76 : 1.4) * (0.18 + u * 1.86) * beam
+          broad.width[i] = (j === 1 ? 0.45 : 1.4) * (0.38 + u * 1.36) * beam
         }
-        broad.finish(5, 0.03, beam * (j === 1 ? 1 : 0.56), j * 0.66, side, 0.63)
+        broad.finish(4, j === 1 ? 1 : 0, beam * (j === 1 ? 1 : 0.67), j * 0.66, side, 0.63)
       }
       star(rig.gem, 1.12, 0.03, beam, 0.16)
     }
@@ -362,41 +362,7 @@ export function invertedSea({
     star(hub, 1.26 * scale, 1.73, show, 0.09)
     burst(hub, (f - 164) / 36, 4.9 * scale, show, 1280, 80)
   }
-  // A few large, torn lobes ride out of the near lip. A thin ligament
-  // breaks behind each one. Keep the space around the sword arm clear.
-  function spindrift(f, quiet) {
-    const beat = f >= 244 ? 244 : 208
-    const t = (f - beat) / 60
-    if (t < 0 || t > 0.59) return
-    const back = beat === 244
-    const count = quiet ? 4 : mobile ? 11 : 23
-    for (let j = 0; j < count; j++) {
-      const k = (back ? 4830 : 4570) + j * 8
-      const age = t - 0.132 * seed[k]
-      if (age <= 0) continue
-      const sign = j % 4 === 0 ? 1 : -1
-      const u = age / (0.28 + 0.19 * seed[k + 1])
-      if (u >= 1) continue
-      const spread = (1 - (1 - u) ** 3) * (quiet ? 0.38 : 1)
-      const x = sign * (0.39 + (1.17 + 2.62 * seed[k + 2]) * spread)
-      const z = (sign > 0 ? -1.32 : -0.59) - spread * (1.48 + 2.47 * seed[k + 3])
-      const lift = (back ? 1.36 : 2.01) * (0.6 + seed[k + 4]) + (sign > 0 ? 0.61 : 0)
-      const y = -0.61 + lift * u * (3.21 - 2.57 * u)
-      const width = (0.032 + 0.137 * seed[k + 5] ** 2) * (1 - 0.59 * u)
-      const length = width * (1.47 + 1.86 * (1 - u))
-      const opacity = life(u, 0, 0.19, 0.63, 1)
-      local(p, target, x, y, z)
-      v.copy(side)
-        .multiplyScalar(sign * 2.11)
-        .addScaledVector(forward, -1.51)
-      v.y = lift * (2.01 - 3.51 * u)
-      v.normalize()
-      air.put(p, v, width, length, seed[k + 6], opacity, 2 + u)
-      w.copy(p).addScaledVector(v, -length * (1.12 + 1.84 * u))
-      air.put(w, v, width * 0.36, length * 0.53, seed[k + 7], opacity, 2 + u)
-    }
-  }
-  function sundering(f, quiet) {
+  function sundering(f) {
     if (f < 201) return
     const hit = life(f, 200, 208, 213, 228)
     const second = life(f, 237, 244, 247, 261)
@@ -437,17 +403,16 @@ export function invertedSea({
     // cuts through the first wave on the third damage marker.
     const t = (f - 208) / 76,
       back = (f - 244) / 57
-    wave(target, forward, side, -0.52, t, 7.12, 8.02, 11.45, 0.31)
-    wave(target, forward, side, -1.26, t - 0.028, 5.37, 7.08, 6.67, 0.83)
-    wave(target, forward, side, 0.58, t, 4.92, 4.19, 5.79, 0.46)
-    wave(target, forward, side, -1.94, t * 1.14 - 0.033, 4.2, 5.3, 4.17, 0.67)
-    spindrift(f, quiet)
-    wave(target, forward, side, 0.97, back, 4.78, 2.93, 6.18, 0.52)
-    // The five slots on touch fit four banks and the return. Never
-    // introduce a previously culled crest halfway through its lifetime.
+    // One high wall down the cut. Its leading foot throws a much
+    // smaller bow wave to each side, leaving the near shoulder open.
+    wave(target, forward, side, -0.48, t, 5.49, 5.86, 9.46, 0.31)
+    wave(target, forward, side, -1.19, t * 1.08 - 0.079, 4.1, 2.48, 4.51, 0.83, 0.8)
+    wave(target, forward, side, 0.67, t * 1.27, 4.3, 1.54, 3.79, 0.46, 0.65)
+    wave(target, forward, side, -1.84, t * 1.39 - 0.062, 3.4, 1.06, 3.87, 0.67, 0.76)
+    wave(target, forward, side, 0.97, back, 4.93, 2.31, 5.38, 0.52)
     if (!mobile) {
-      wave(target, forward, side, -1.76, back - 0.03, 4.89, 2.31, 5.59, 0.04)
-      wave(target, forward, side, -0.36, back - 0.064, 7.61, 2.27, 6.44, 0.91)
+      wave(target, forward, side, -1.76, back - 0.03, 4.02, 1.38, 5.19, 0.04, 0.83)
+      wave(target, forward, side, -0.36, back - 0.064, 6.67, 1.18, 4.84, 0.91, 0.77)
     }
     // The release leaves a refracted furrow that travels *through* the
     // wave. The trailing fragments peel off as the bank bends away.
@@ -485,8 +450,8 @@ export function invertedSea({
       plume(near, far, up, 2.36, -0.39, 0.43, second, 0.86)
     }
     imprint(target, (f - 208) / 96, 6.64, 0.19)
-    burst(target, (f - 209) / 56, 4.69, 1, 3825, mobile ? 100 : 210)
-    burst(target, (f - 244) / 62, 5.76, 1, 5622, mobile ? 87 : 181)
+    burst(target, (f - 209) / 56, 4.69, 0.69, 3825, mobile ? 46 : 90)
+    burst(target, (f - 244) / 62, 5.76, 0.72, 5622, mobile ? 38 : 88)
     const rain = life(f, 208, 227, 260, 304)
     if (!rain) return
     for (let j = 0; j < (mobile ? 74 : 171); j++) {
@@ -513,6 +478,6 @@ export function invertedSea({
     oath(f, quiet)
     pinions(f, quiet)
     descent(f, quiet)
-    sundering(f, quiet)
+    sundering(f)
   }
 }

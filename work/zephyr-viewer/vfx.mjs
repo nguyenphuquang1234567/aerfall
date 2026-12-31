@@ -5,7 +5,8 @@ import { handSocket } from '../../src/kasane/rig.js'
 import { fitPlates, readActions } from '../../src/skymeasure/rig.js'
 import { makeGlass } from '../../src/zephyr/rig.js'
 import { glassFX } from '../../src/zephyr/fx.js'
-import { zephyr, begin, flight } from '../../src/zephyr/moves.js'
+import { glassLift } from '../../src/zephyr/camera.js'
+import { zephyr, begin, flight, s } from '../../src/zephyr/moves.js'
 import { pipeline } from '../../src/renderer.js'
 import { paint } from '../../src/mesh.js'
 
@@ -34,6 +35,8 @@ const layersNoneBtn = document.getElementById('layers-none')
 const confirmToggle = document.getElementById('opt-confirm')
 const parryToggle = document.getElementById('opt-parry')
 const bloomToggle = document.getElementById('opt-bloom')
+const liftToggle = document.getElementById('opt-lift')
+liftToggle.checked = !matchMedia('(prefers-reduced-motion: reduce)').matches
 const playBtn = document.getElementById('play')
 const prevBtn = document.getElementById('prev')
 const nextBtn = document.getElementById('next')
@@ -212,7 +215,7 @@ function buildLayerToggles() {
       applyLayerMask()
     }
     const span = document.createElement('span')
-    span.textContent = label
+    span.textContent = label === 'Plume' ? 'Plume (R)' : label === 'Quill' ? 'Plume (E, F)' : label
     const cnt = document.createElement('em')
     cnt.textContent = objs.length > 1 ? `×${objs.length}` : ''
     row.append(cb, span, cnt)
@@ -345,6 +348,7 @@ function advanceSim(id, targetT) {
     prisms.update(g)
   }
   applyLayerMask()
+  updateCamTrack()
 }
 
 const hipWorld = new V(),
@@ -358,7 +362,18 @@ function focus() {
     nodes[arm + 'Arm'].getWorldPosition(hipWorld)
     return currentFocus.lerp(hipWorld, 0.42)
   }
-  if (currentId === 'r') return currentFocus.set(hipWorld.x * 0.4, max(1.6, hipWorld.y * 0.65 + 0.8), hipWorld.z * 0.4)
+  if (currentId === 'r') {
+    // On the wide views the wing tips rise above the sword. At impact the
+    // crest travels away from the character and over the target.
+    const f = time * 60
+    const wing = camMode === 'close' ? 0 : s(104, 131, f) - s(150, 176, f)
+    const wave = camMode === 'close' ? 0 : s(199, 227, f) - s(259, 302, f)
+    return currentFocus.set(
+      hipWorld.x * 0.4 - 1.3 * wave,
+      max(1.6, hipWorld.y * 0.65 + 0.8) + 3.35 * wing + 0.78 * wave,
+      hipWorld.z * 0.4 - 1.64 * wing + 2.42 * wave,
+    )
+  }
   if (currentId === 'f' || currentId === 'e') return currentFocus.set(hipWorld.x * 0.35, max(1.2, hipWorld.y * 0.6 + 0.55), hipWorld.z * 0.35)
   return currentFocus.set(hipWorld.x * 0.5, max(1.05, hipWorld.y + 0.05), hipWorld.z * 0.5)
 }
@@ -373,7 +388,7 @@ function setCamera(mode) {
   camMode = mode
   camBtns.forEach((b) => b.classList.toggle('active', b.dataset.cam === mode))
   const mid = focus()
-  const wide = currentId === 'r' ? 1.75 : currentId === 'f' || currentId === 'e' ? 1.25 : 1.0
+  const wide = currentId === 'r' ? 2.32 : currentId === 'f' || currentId === 'e' ? 1.25 : 1.0
   if (mode === 'right' || mode === 'left')
     camera.position.set(mid.x + (mode === 'right' ? -0.9 : 0.9), mid.y + 0.22, mid.z + 1.25)
   else if (mode === 'front') camera.position.set(mid.x, mid.y + 0.35, mid.z + 6.8 * wide)
@@ -509,9 +524,15 @@ addEventListener('keydown', (e) => {
   } else if (e.code === 'ArrowLeft') prevBtn.click()
   else if (e.code === 'ArrowRight') nextBtn.click()
 })
+function frameViewport() {
+  // Centre the orbit in the visible space beside the layer inspector.
+  const left = document.getElementById('side').getBoundingClientRect().right
+  const bottom = document.getElementById('bar').getBoundingClientRect().top
+  camera.setViewOffset(innerWidth, innerHeight, -left / 2, (innerHeight - bottom) / 2, innerWidth, innerHeight)
+}
+frameViewport()
 addEventListener('resize', () => {
-  camera.aspect = innerWidth / innerHeight
-  camera.updateProjectionMatrix()
+  frameViewport()
   pipe.resize()
 })
 
@@ -520,6 +541,7 @@ buildMoveList()
 buildLayerToggles()
 selectMove('f')
 
+const orbitRotation = new Q()
 let lastNow = performance.now()
 function loop(now) {
   requestAnimationFrame(loop)
@@ -533,13 +555,27 @@ function loop(now) {
       resetSim(currentId)
     }
     advanceSim(currentId, time)
-    updateCamTrack()
     updateUI()
   } else if (g) {
     prisms.update(g)
     applyLayerMask()
   }
   controls.update()
+  // Leave the orbit and paused inspection frames untouched.
+  const lift = playing && currentId === 'r' && liftToggle.checked
+  const orbitFov = camera.fov
+  if (lift) {
+    orbitRotation.copy(camera.quaternion)
+    glassLift(camera, time * 60)
+    camera.updateProjectionMatrix()
+    camera.updateMatrixWorld()
+  }
   pipe.draw(dt, g)
+  if (lift) {
+    camera.quaternion.copy(orbitRotation)
+    camera.fov = orbitFov
+    camera.updateProjectionMatrix()
+    camera.updateMatrixWorld()
+  }
 }
 requestAnimationFrame(loop)
