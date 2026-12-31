@@ -38,35 +38,24 @@ const sweep =
   common +
   /*glsl*/ `
 void main(){
- float u=st.x, v=st.y, warm=cue.y;
- float head=exp(-34.*(u-.164)*(u-.164));
- vec2 uv=vec2(1.47*u-1.13*clock,.23*v+.057*sin(7.*u)+warm);
- vec2 n=flowing(uv,clock*1.7);
- float brush=texture2D(atlas,uv*vec2(.92,1.23)+.084*n).g;
- float fibre=texture2D(atlas,uv*vec2(1.98,2.91)+.066*n).r;
- float lip=v-.827-.11*(n.r-.45)-.042*(brush-.5)+.06*sin(8.*u);
- float flow=smoothstep(.41,.71,brush+.36*fibre-.11);
- float foil=line(lip,.011+.027*head*(.49+flow));
- float shear=line(lip-.107,.009)*smoothstep(.39,.71,fibre);
- float lace=line(v-.13-.53*u-.16*n.r,.009)*smoothstep(.34,.64,brush);
- float flame=smoothstep(.39,.96,v+.24*brush)*head*cue.z;
- float amber=smoothstep(.61,.99,u+.19*warm+.09*n.g);
- float root=exp(-6.7*abs(lip));
- float vein=abs(v+.57*(brush-.5)+.38*(n.x-.5)-.53+.19*u);
- float lacework=(1.-smoothstep(.002,.064,vein))*smoothstep(.29,.62,fibre);
- vec3 reflected=texture2D(plate,glassUV(.043*faceNormal().xy+.021*(n-.5))).rgb;
- vec3 ice=mix(vec3(.014,.11,.71),vec3(.01,.93,1.33),smoothstep(.53,.93,v));
- vec3 col=mix(deep,ice,.12+.42*flow+.39*root)+.12*min(reflected,vec3(1.));
- col=mix(col,vec3(1.21,.78,.39),amber*(.37+.39*flow));
- col+=mix(surf,gold,amber)*(.41*flow+.51*flame)*root;
- col+=mix(pearl,vec3(3.67,2.53,1.54),amber)*(.59*foil+.35*shear+.14*flame*root*(.29+flow));
- col+=gold*.52*lace+mix(jade,gold,amber)*.48*lacework;
- float torn=smoothstep(.27,.64,v+.53*(brush-.46)+.43*(n.r-.49)+.28*(fibre-.51));
- float alpha=(.096+.39*flow+.12*head)*torn;
- alpha+=foil+shear+.81*lace+.38*flame+lacework*.57;
- alpha*=1.-smoothstep(.93,1.,v);
- alpha*=smoothstep(0.,.037,u)*(1.-smoothstep(.67,1.,u+.09*(1.-flow)));
- paint(col,alpha*cue.x*cover(),.041);
+ // This is the physical sweep. It only catches light at the moving
+ // end of the sword. The released cut has its own world-space geometry.
+ float u=st.x, v=st.y;
+ float head=1.-smoothstep(.08,.78,u);
+ float lip=.88-v;
+ float apex=max(0.,1.-abs((u-.19)*2.43));
+ float breadth=.31*head*cue.z*(.17+.83*apex);
+ float face=1.-smoothstep(breadth-.009,breadth+.018,abs(lip-.68*breadth));
+ float edge=line(lip,.018+.028*head);
+ float light=exp(-16.*abs(lip));
+ float tine=1.-smoothstep(.001,.016,abs(lip-.52+.74*u)-.058*apex);
+ float spark=tine*(1.-smoothstep(.21,.55,u));
+ float fade=smoothstep(0.,.064,u)*head;
+ vec3 tint=mix(vec3(.0,.64,2.31),vec3(2.27,.82,.19),cue.y*smoothstep(.12,.73,u));
+ vec3 col=blue*.35+tint*(.18+.58*face+.39*light+.36*spark);
+ col+=pearl*(.85*edge+.13*face*apex+.23*spark);
+ float alpha=.88*edge+.72*face+.37*light+.54*spark;
+ paint(col,alpha*cue.x*cover()*fade,.041);
 }`
 const fissure =
   common +

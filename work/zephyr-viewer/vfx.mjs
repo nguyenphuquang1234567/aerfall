@@ -61,7 +61,8 @@ scene.fog = new T.Fog(0x0b1622, 28, 95)
 
 const effects = new T.Scene()
 
-const camera = new T.PerspectiveCamera(44, innerWidth / innerHeight, 0.05, 220)
+// Match the near/far planes used by the game's depth reconstruction.
+const camera = new T.PerspectiveCamera(44, innerWidth / innerHeight, 0.06, 180)
 const controls = new OrbitControls(camera, canvas)
 controls.enableDamping = true
 controls.dampingFactor = 0.08
@@ -286,6 +287,7 @@ function resetSim(id) {
 
 const noRun = () => {}
 function showPose(dt) {
+  g.stop = 0
   obj.position.set(0, 0, 0)
   obj.rotation.set(0, 0, 0)
   obj.updateMatrixWorld(true)
@@ -297,17 +299,23 @@ function showPose(dt) {
 }
 
 function syncConfirmed() {
-  if (!a) return
-  if (!confirmHits) {
-    a.confirmed = 0
+  // This timeline has one sample per authored frame, with no extra ticks
+  // for hitstop. Keep the full hold unspent so stillFrame doesn't skip
+  // the first 5 frames of the explosion. Seek the lens with the same clock.
+  const hits = a?.move.hit || []
+  let i = -1
+  while (confirmHits && i + 1 < hits.length && a.t >= hits[i + 1]) i++
+  if (a) a.confirmed = (1 << (i + 1)) - 1
+  if (i < 0) {
+    pipe.impact(0, false, false)
+    pipe.advance(1)
     return
   }
-  let mask = 0
-  const hits = a.move?.hit || []
-  for (let i = 0; i < hits.length; i++) {
-    if (a.t >= hits[i]) mask |= 1 << i
-  }
-  a.confirmed = mask
+  if (a.id === 'f' && i >= 8) g.stop = a.move.stop[i]
+  const rapid = i < hits.length - 1
+  const heavy = (a.id === 'r' && i >= 1) || (!rapid && (a.id === 'f' || a.id === 'e'))
+  pipe.impact(heavy ? 0.87 : rapid ? 0.15 : 0.37, false, false)
+  pipe.advance(a.t - hits[i])
 }
 
 function advanceSim(id, targetT) {
@@ -323,16 +331,17 @@ function advanceSim(id, targetT) {
   for (let i = 0; i < steps; i++) {
     g.time += stepDt
     if (a) {
-      a.t = min(m.length, a.t + stepDt)
+      a.t = i === steps - 1 ? clamped : startT + (i + 1) * stepDt
+      for (const hit of a.move.hit) if (Math.abs(a.t - hit) < 1e-7) a.t = hit
       if (id === 'dash') {
         const [start, end, travel] = m.move
         const u = max(0, min(1, (a.t - start) / (end - start)))
         g.z = -g.distance + travel * u * u * (3 - 2 * u)
       } else flight(g, a)
       a.parried = id === 'f' && parryF
-      syncConfirmed()
     }
     showPose(stepDt || DT)
+    syncConfirmed()
     prisms.update(g)
   }
   applyLayerMask()

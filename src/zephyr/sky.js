@@ -78,7 +78,7 @@ export function expose(g, camera, rig, stage, lens, focus, reduced, age, incomin
       f < 229 && !incoming && a.confirmed & (1 << 8) ? s(222, 228, phase) * (1 - s(228, 230, phase)) : 0
     const release = strike && !pin ? s(0.034, 0.073, age) * (1 - s(0.079, 0.167, age)) : 0
     stress = pin ? 1.76 * pulse : Math.max(1.83 * draw, 2.04 * pulse + 0.57 * release)
-    light = pin ? pulse * 1.14 : pulse * 1.21 + 0.18 * release
+    light = pin ? pulse * 1.33 : pulse * 1.58 + 0.39 * release
     if (!reduced) stage.y = Math.max(stage.y, 0.89 * (s(179, 194, f) - s(245, 269, f)))
   }
   if (frame) {
@@ -291,13 +291,13 @@ vec3 underGlass(vec3 c,float z,float ink){
     float splash=exp(-.57*r)*stone*(.35+.79*rays+.76*crack);
     cool*=mix(vec3(1.),vec3(.51,.45,.71),dip*stone);
     cool*=mix(vec3(1.),vec3(.23,.22,.58),dip*farAway);
-    cool+=vec3(.136,.28,.98)*(frost+surge)*splash;
+    cool+=vec3(.037,.53,1.76)*(frost+surge)*splash;
     // The overhead mirror casts light back onto the existing paving.
     // Push the bright edge out ahead of the water, then fade the bounce.
     float rim=exp(-4.3*abs(r-.31*(t-230.)+.21*curl.y));
-    cool+=vec3(.59,.79,1.17)*surge*stone*exp(-.26*r)*(.21+.39*rays+.41*rim+.51*crack);
-    cool+=vec3(.74,.84,1.29)*pool*(.51*frost+1.33*surge);
-    cool+=vec3(.11,.13,.47)*surge*ink*actor*(.39+.61*scatter);
+    cool+=vec3(.24,1.05,1.94)*surge*stone*exp(-.29*r)*(.21+.39*rays+.61*rim+.51*crack);
+    cool+=vec3(.68,1.31,2.31)*pool*(.81*frost+1.64*surge);
+    cool+=vec3(.07,.24,.71)*surge*ink*actor*(.39+.61*scatter);
     cool*=1.-.51*farAway*(smoothstep(111.,138.,t)-smoothstep(244.,269.,t));
   }
   return mix(c,cool,shade);
@@ -342,8 +342,8 @@ export const glassPrint = /*glsl*/ `
      float dim=1.-smoothstep(.11,.71,dist);
      col*=mix(vec3(1.),vec3(.53,.52,.78),charge*(1.-.61*dim));
      col*=1.-.27*sky*smoothstep(.4,.78,abs(pRay.x));
-     col+=vec3(.086,.43,1.17)*(.34*pin+.58*burst)*flare;
-     col+=vec3(.098,.14,.58)*sky*exp(-6.*abs(pRay.y-.429)-2.6*abs(pRay.x));
+     col+=vec3(.018,.93,2.05)*(.58*pin+.82*burst)*flare;
+     col+=vec3(.037,.15,.84)*sky*exp(-6.*abs(pRay.y-.429)-2.6*abs(pRay.x));
      // Short radial caustics in the lens, strongest on the exposed
      // shoulder of the blast. Keep the axis of the sword sharp.
      float light=zkLens.w*(.43*pin+burst);

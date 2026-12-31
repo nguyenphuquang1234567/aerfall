@@ -83,8 +83,8 @@ void main(){
   float gloss=exp(-36.*abs(mirror-.39+.12*sin(t*.24+key)+.05*(mist.x-.5)));
   float lip=exp(-7.*abs(abs(v)-.95));
   float iridescence=.5+.5*sin(7.*mirror+key+u*4.-t*.17);
-  vec3 glacier=mix(vec3(.053,.047,.68),vec3(.007,.83,1.51),iridescence);
-  vec3 reflection=mix(vec3(.39,1.58,2.29),vec3(2.81,1.57,.78),step(.87,iridescence));
+  vec3 glacier=mix(vec3(.036,.012,1.05),vec3(.002,1.26,2.11),iridescence);
+  vec3 reflection=mix(vec3(.11,1.83,2.94),vec3(3.41,1.62,.28),step(.87,iridescence));
   vec3 pearl=vec3(3.97,3.83,3.75);
   vec3 color;
   float alpha;
@@ -97,9 +97,9 @@ void main(){
   }else if(chip>.5){
     // Each sliver catches the canopy at a different angle. Alternating
     // wide and edge-on faces keep the drift visible between glints.
-    float sheen=pow(.5+.5*sin(key*11.+t*.36+4.7*mirror),5.);
-    float white=.047+.15*seam+.36*sheen+.61*gloss;
-    color=glacier*.46*current.y+reflection*.16+pearl*white;
+    float sheen=pow(max(.0001,.5+.5*sin(key*11.+t*.36+4.7*mirror)),5.);
+    float white=.01+.077*seam+.44*sheen+.76*gloss;
+    color=glacier*.63*current.y+reflection*.27+pearl*white;
     alpha=.41+.37*mirror+.39*sheen;
   }else{
     // Splinters forced up through the terrace. A bright front travels
@@ -107,15 +107,17 @@ void main(){
     float edge=smoothstep(.62,.98,abs(v))+.46*ridge;
     float front=exp(-11.*abs(u-.237*t+.47+.13*v+.043*key));
     float bevel=exp(-47.*abs(u-.31+.12*v+.021*mist.g));
-    float root=exp(-5.6*u)*(1.-.93*smoothstep(19.,34.,t));
+    float root=exp(-7.4*u)*(1.-.93*smoothstep(8.,29.,t));
     float heat=1.-smoothstep(1.5,7.1,t);
-    float split=.31+step(.19,v)*.54;
+    float split=step(.23,v);
     float filament=line(abs(v)-.962,.02)+.51*line(v-.231,.012);
-    color=refr*vec3(.37,.49,.93)+vec3(.044,.043,.32)*(.22+.49*mirror);
-    color+=glacier*(.034+.066*gloss)+vec3(.39,.41,.96)*(.26*seam+.28*lip);
-    color+=pearl*(.44*root+.034*edge+.21*front+.11*bevel+.034*gloss);
-    color+=vec3(.97,1.22,1.85)*(.48*filament+root+.69*heat*split);
-    alpha=.09+.17*split+.11*edge+.38*root+.19*heat+.48*filament;
+    float ignite=exp(-10.*abs(u-.08*t+.47+.14*v+.024*key));
+    color=refr*vec3(.061,.14,.49)+vec3(.021,.027,.62)*(.25+.49*mirror);
+    color+=glacier*(.026+.17*gloss+.41*split)+vec3(.09,1.39,2.77)*(.43*seam+.46*lip);
+    color+=pearl*(.34*root+.027*edge+.36*front+.11*bevel+.071*gloss);
+    color+=vec3(.84,1.81,2.91)*(.69*filament+.72*root+.54*heat*split);
+    color+=vec3(2.77,1.21,.27)*ignite*(.19+.41*split+edge);
+    alpha=.57-.19*split+.17*edge+.42*root+.21*heat+.62*filament+.27*ignite;
   }
   vec2 gap=posVS.xy*(-heroView.z/max(.001,-posVS.z))-heroView.xy;
   float cover=1.-.94*(1.-smoothstep(.18,.73,length(gap*vec2(1.,.58))))*smoothstep(-.12,.24,posVS.z-heroView.z);
@@ -191,14 +193,14 @@ void main(){
     float curl=abs(rad-.65-.49*scroll-.27*bands+.17*cos(uvw.x*3.57+.15*t));
     float wall=exp(-6.4*curl)*fog*(.32+bands+.47*opening)*fade;
     float facet=tip*brim*fade*(.17+bands);
-    vec3 hue=mix(vec3(.066,.029,.62),vec3(.013,.41,1.41),turbulence);
-    light+=hue*(cloud*.64+wall*.91)+vec3(.28,.52,1.33)*facet;
-    light+=vec3(.59,.71,1.37)*column+vec3(.19,.47,.92)*wall*scroll;
+    vec3 hue=mix(vec3(.063,.012,.94),vec3(.0,.41,1.9),smoothstep(.31,.76,turbulence));
+    light+=hue*(cloud*.73+wall*1.02)+vec3(.15,1.45,2.73)*facet;
+    light+=vec3(.083,.47,1.81)*column+vec3(.053,.87,1.91)*wall*scroll;
     veil+=cloud+column+wall;
   }
   float age=(1.-cool)*smoothstep(-2.3,.9,t)*vigor;
   if(veil*age<.01)discard;
-  gl_FragColor=vec4(min(vec3(3.),light*(1.39/(.49+veil))),clamp((1.-exp(-veil))*age,0.,.86));
+  gl_FragColor=vec4(min(vec3(3.),light*(1.39/(.49+veil))),clamp((1.-exp(-veil))*age,0.,.71));
 }`
 
 export function shatter(root, pipe, seed) {

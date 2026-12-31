@@ -307,12 +307,17 @@ void main(){
    float high=smoothstep(.14,.82,bevel);
    float streak=line(abs(localP.x)-.019,.003)*step(.32,localP.y);
    float band=exp(-12.*abs(localP.y-.36*localP.x-.23));
-   vec3 shade=mix(vec3(.023,.018,.207),vec3(.16,.27,.99),high);
-   col=shade*(.32+.77*w)+vec3(.47,.78,1.72)*(.12+f*f+.27*h+.48*band+.41*streak);
-   col+=vec3(.77,1.26,1.59)*(.45*sparkle+.57*line(localP.x,.003));
-   col+=vec3(.23,.07,.32)*params.y;
+   float steel=step(.43,tint.b);
+   float throat=1.-smoothstep(.014,.055,abs(localP.x));
+   vec3 shade=mix(vec3(.012,.014,.34),vec3(.005,.39,1.55),high);
+   col=shade*(.52+.89*w)+vec3(.017,1.19,2.47)*(.08+f*f+.23*h+.52*band+.45*streak);
+   col+=vec3(.17,.31,.68)*steel;
+   col=mix(col,vec3(2.31,1.02,.21)*(.53+high),gold*.89);
+   col+=vec3(.07,.18,.36)*params.z*throat;
+   col+=vec3(1.51,2.44,3.32)*(.61*sparkle+.78*line(localP.x,.004));
+   col+=vec3(.27,.04,.41)*params.y;
  }
- paint(col,params.x*(1.-.16*planted),.04);
+ paint(col,params.x,.04);
 }`
 
 // The same forged mesh as the sword in the glove, including its guard.

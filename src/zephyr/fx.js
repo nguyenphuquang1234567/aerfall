@@ -2,7 +2,7 @@ import * as T from 'three'
 import { V, rng, TAU } from '../mesh.js'
 import { bevels } from './bevels.js'
 import { cleaver } from './cleaver.js'
-import { strokes, nacre } from './strokes.js'
+import { strokes, nacre, cutFrames } from './strokes.js'
 import { wake } from './wake.js'
 import { volumes, phantoms, fragments } from './volume.js'
 import { s, stillFrame, tideFrame } from './moves.js'
@@ -13,16 +13,6 @@ import { returnStroke } from './return.js'
 
 const { sin, cos, min, max, abs, sqrt, PI } = Math
 export const life = (f, a, b, c, d) => s(a, b, f) * (1 - s(c, d, f))
-const cuts = {
-  a: [13],
-  b: [12, 26],
-  c: [39],
-  q: [40],
-  e: [17, 42, 59, 104],
-  f: [32, 62, 87, 108, 194, 229],
-  r: [164, 208, 244],
-  dash: [11],
-}
 
 export function glassFX(parent, pipe, hero, glow) {
   const root = new T.Group()
@@ -198,13 +188,13 @@ export function glassFX(parent, pipe, hero, glow) {
   // Leave the slash in the air briefly as the hand recovers. Clamp the
   // history to this stroke, so a return cut cannot fold into the first.
   function cut(a, f, span) {
-    const marks = cuts[a.id]
+    const marks = cutFrames[a.id]
     let gain = 0,
       age = 0,
       index = 0
     for (let i = 0; i < marks.length; i++) {
       const d = f - marks[i]
-      const strength = life(d, -8, -2, 3, 14)
+      const strength = life(d, -5, -1.5, -0.31, 2.6)
       if (strength > gain) {
         gain = strength
         age = d
@@ -214,10 +204,10 @@ export function glassFX(parent, pipe, hero, glow) {
     if (gain < 0.003 || span < 0.002) return
     const r = a.id === 'r',
       dash = a.id === 'dash'
-    const width = dash ? 0.49 : 1.38
+    const width = dash ? 0.38 : 0.83
     const warm = a.id === 'f' || (a.id === 'e' && index % 2) ? 0.89 : 0.03
-    const end = a.t - max(0, age - 4) / 60
-    const start = max(a.t - span, (marks[index] - 9) / 60, end - (r ? 0.196 : 0.154))
+    const end = a.t - max(0, age - 0.85) / 60
+    const start = max(a.t - span, (marks[index] - 9) / 60, end - (r ? 0.118 : 0.069))
     art.swipe(start, end, gain, warm, 0.41 + 0.72 * life(age, -6, -1, 2, 9), width)
     star(rig.tip, 0.13 * gain, warm, 0.87 * gain, 0.43)
   }
@@ -240,19 +230,7 @@ export function glassFX(parent, pipe, hero, glow) {
       wire.finish(0, i % 3 === 0 ? 1.68 : 0.4, (1 - age) * 0.68, i, side, 0.71)
     }
   }
-  const stroke = strokes(
-    edge,
-    wire,
-    art,
-    pipe.spearCamera,
-    up,
-    target,
-    strand,
-    star,
-    flecks,
-    seed,
-    mobile,
-  )
+  const stroke = strokes(edge, art, pipe.spearCamera, up, target, star, flecks, seed, mobile)
   const { across, out } = stroke
   const counter = returnStroke({
     rig,
@@ -261,7 +239,6 @@ export function glassFX(parent, pipe, hero, glow) {
     out,
     up,
     broad,
-    edge,
     ghost,
     flecks,
     seed,
@@ -512,7 +489,7 @@ export function glassFX(parent, pipe, hero, glow) {
             .addScaledVector(up, 1.63 * sin(PI * roll))
             .addScaledVector(across, sign * 1.11 * sin(PI * roll))
           start.lerp(q, roll * 0.74)
-          plume(start, end, up, 0.81 * hinge, 0.51 * sign, high > 0 ? 0.63 : 0.15, 0.84 * hinge, i)
+          strand(start, end, 0.017 * hinge, high > 0 ? 1.63 : 0.15, 0.74 * hinge)
           star(end, 0.39, 1.82, hinge, 0.47 * sign)
         }
         ghost.sword(q, p, forward, (i % 2) * 0.76, show, 0.31)
@@ -543,43 +520,13 @@ export function glassFX(parent, pipe, hero, glow) {
         ray(
           start,
           end,
-          (a.parried ? 2.08 : i ? 1.62 : 1.74) * (0.47 + 0.53 * spread),
+          (a.parried ? 1.21 : i ? 0.94 : 1.07) * (0.19 + 0.81 * spread) * (1 - 0.64 * splinter),
           i ? min(shade, 1) : 0.08,
           spread,
           0.24 + i,
           true,
         )
         star(i ? start : end, 0.69, 1.73, spread * (1 - splinter))
-        // A narrow low reflection lags the main cut. The two edges
-        // separate in projection as the reflected edge sinks.
-        if (!i && spread > 0.01) {
-          const wake = s(49, 61, f)
-          for (let j = 0; j <= broad.n; j++) {
-            const u = j / broad.n
-            broad.points[j].lerpVectors(start, end, u).addScaledVector(out, 0.29 + 0.76 * wake)
-            broad.points[j].y += (0.22 * wake - 0.06) * (1 - u) - 0.18 * wake * u
-            broad.points[j].y -= wake * (u - 0.33) * (4.18 + 1.93 * u)
-            broad.width[j] = spread * (0.064 + 0.19 * wake) * 4 * u * (1 - u)
-          }
-          broad.finish(1, 0.73, spread * 0.73, 1.64, up, 0.24, 0.17)
-        }
-        // The receding banks twist into separate, torn points.
-        for (let j = 0; j < 5; j++) {
-          const k = 108 + j * 3 + i * 18
-          const lean = j % 2 ? 1 : -1
-          const bend = lean * (0.23 + s(56, 78, f) * 1.03)
-          p1.lerpVectors(start, end, 0.21 + 0.59 * seed[k])
-          d1.lerpVectors(start, end, j % 2 ? 1.06 : -0.09)
-            .addScaledVector(up, bend * seed[k + 1])
-            .addScaledVector(out, lean * 0.4)
-          p1.y += 0.42 * lean * seed[k + 1]
-          plume(p1, d1, up, (0.31 + 0.77 * seed[k + 2]) * spread, lean * 0.57, i * 0.68, spread * 0.87, k)
-        }
-        // A fragment peels off each bevel after the four reflections collide.
-        const split = s(56, 77, f)
-        q.lerpVectors(start, end, 0.28).addScaledVector(up, sign * 0.6 * split)
-        p.copy(end).addScaledVector(forward, -0.64 * split)
-        plume(q, p, up, 1.53 * split, 0.43 * sign, i * 0.84, spread * split, 0.49 * i)
       }
     }
     const returnAge = (f - 62) / 35,
@@ -589,37 +536,6 @@ export function glassFX(parent, pipe, hero, glow) {
     imprint(target, (f - 62) / 35, 3.8, 0.15)
   }
 
-  // A struck mirror sheds its two bevels in opposite directions.
-  // The shorter bevel turns away while the tip catches the light.
-  function splinter(at, d, tilt, size, key) {
-    const age = d / 16
-    const split = 1 - (1 - age) ** 3
-    const flash = 1 - s(0.22, 1, age)
-    for (let j = 0; j < 2; j++) {
-      const sign = j ? 1 : -1
-      const theta = tilt + sign * 0.31 * split
-      const reach = sign * size * split * (j ? 2.13 : 1.48)
-      dir.copy(side).multiplyScalar(cos(theta)).addScaledVector(up, sin(theta))
-      axis.copy(up).multiplyScalar(cos(theta)).addScaledVector(side, -sin(theta))
-      p.copy(at)
-        .addScaledVector(dir, reach * (0.17 + 0.49 * age))
-        .addScaledVector(forward, -0.48)
-      q.copy(at)
-        .addScaledVector(dir, reach)
-        .addScaledVector(forward, -0.67 + reach * 0.14)
-      plume(
-        p,
-        q,
-        axis,
-        0.83 * size * split,
-        sign * (age * 2.12 - 0.43),
-        j ? 0.05 : 0.72,
-        flash * 0.92,
-        key + j * 0.62,
-      )
-      star(q, size * 0.19, j ? 1.83 : 0.18, flash * split, theta)
-    }
-  }
   function clearStroke() {
     water.clear()
     for (const group of groups) group.clear()
@@ -706,35 +622,22 @@ export function glassFX(parent, pipe, hero, glow) {
         }
       }
       burst(target, d / (major ? 39 : 23), size * 1.71, 1, i * 237, major ? 116 : 48)
-      if (id !== 'r' && d < 16) {
-        const tilt =
-          id === 'a'
-            ? 0.18
-            : id === 'b'
-              ? i
-                ? 0.93
-                : -0.44
-              : id === 'e'
-                ? i % 2
-                  ? -0.88
-                  : 1.11
-                : i % 2
-                  ? 0.47
-                  : -0.46
-        splinter(target, d, tilt, size, i * 0.15)
-        if (!major && d <= 8) {
-          dir.copy(side).multiplyScalar(cos(tilt)).addScaledVector(up, sin(tilt))
-          p.copy(target).addScaledVector(dir, -1.73)
-          q.copy(target).addScaledVector(dir, 1.82)
-          ray(p, q, 0.13, 0.13, fade, 0.73 * i)
-        }
-      }
     }
     glow.position.copy(light > 0.51 ? target : rig.gem)
     glow.color.set(0x68d9ff)
     const planted = id === 'f' && f > 183
-    glow.intensity = light * (planted ? 1.8 : 3.9) + rig.charge.value * (planted ? 0.49 : 1.08)
-    if (planted) glow.color.set(0x8299ff)
+    glow.intensity = light * 3.9 + rig.charge.value * 1.08
+    if (planted) {
+      // Keep the existing point light on the reflection during the hold.
+      // The second bounce climbs with the crack, then fades into the spray.
+      const rise = life(flow, 229, 235, 240, 257)
+      const charge = life(flow, 187, 194, 217, 227)
+      glow.position.copy(target).addScaledVector(out, 0.53)
+      glow.position.y += 1.36 * rise
+      glow.color.set(0x239dff)
+      const power = pipe.reduced ? 0.49 : 1
+      glow.intensity = power * (4.62 * light + 1.31 * charge + 3.47 * rise)
+    }
     for (const group of groups) group.draw()
   }
   return {

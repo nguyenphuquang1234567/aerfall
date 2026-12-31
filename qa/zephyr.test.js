@@ -946,6 +946,57 @@ async function glassRig() {
   }
 }
 
+test('Released cuts advance in one direction without a folded tip or a second loop', async () => {
+  const glass = await glassRig()
+  glass.tip.set(0.8, 1.4, -0.2)
+  const parent = new Group()
+  const spearCamera = new PerspectiveCamera()
+  spearCamera.position.z = 6
+  const fx = glassFX(parent, { spearCamera, touch: false, reduced: false }, { glass }, new PointLight())
+  const trail = parent.getObjectByName('Sword light')
+  const { position, style } = trail.geometry.attributes
+  const steps = 72,
+    sides = 16
+  // Opposite points on each closed section share a midpoint on the cut.
+  const point = (i) => new Vector3().fromBufferAttribute(position, i)
+  const centre = (j) => point(j * sides).lerp(point(j * sides + sides / 2), 0.5)
+  for (const [id, hit] of [
+    ['a', 0],
+    ['b', 0],
+    ['e', 0],
+    ['f', 2],
+    ['f', 3],
+  ]) {
+    const move = zephyr[id]
+    const action = { glass: true, id, move, dir: 0, confirmed: 1 << hit, range: 2 }
+    const update = (age) => {
+      action.t = move.hit[hit] + age / 60
+      fx.update({ x: 0, z: -2, action })
+    }
+    update(0)
+    update(3)
+    assert.ok(trail.visible)
+    assert.equal(trail.geometry.drawRange.count, steps * sides * 6)
+    const along = centre(steps).sub(centre(0)).setZ(0).normalize()
+    for (let j = 1; j <= steps; j++) {
+      assert.ok(
+        centre(j)
+          .sub(centre(j - 1))
+          .dot(along) > 0,
+        id + ' folded at ' + j,
+      )
+    }
+    const mid = (steps / 2) * sides
+    const span = () => point(mid).distanceTo(point(mid + sides / 2))
+    const peak = span()
+    assert.ok(style.getX(0) > 0)
+    update(10)
+    assert.ok(trail.visible && span() < peak)
+    assert.equal(style.getX(0), 0)
+  }
+  fx.dispose()
+})
+
 test('F fixes all four mirrors in the world and feeds each blade through its own centre', async () => {
   const glass = await glassRig()
   const parent = new Group()

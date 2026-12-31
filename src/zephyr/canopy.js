@@ -26,9 +26,9 @@ void main(){
   vec2 normal=abs(st.x)>abs(st.y)?vec2(sign(st.x),.0):vec2(.0,sign(st.y));
   vec3 scene=texture2D(plate,clamp(uv+.047*normal,.001,.999)).rgb;
   float gleam=exp(-12.*abs(st.x+.76*st.y+cue.z));
-  vec3 cold=vec3(.112,.36,2.05);
-  vec3 color=scene*vec3(.15,.41,.69)+cold*(.1+.47*gleam)+vec3(.51,.79,1.05)*cue.y;
-  color+=vec3(.51,1.66,2.79)*(edge+.42*point+.14*fold);
+  vec3 cold=vec3(.009,.49,2.55);
+  vec3 color=scene*vec3(.07,.24,.57)+cold*(.17+.64*gleam)+vec3(.12,1.42,2.46)*cue.y;
+  color+=vec3(.93,2.84,3.82)*(edge+.57*point+.21*fold);
   float opacity=.051+.4*cue.y+.19*gleam+.14*point;
   float lane=abs(abs(st.x)-abs(st.y));
   float split=line(lane-.122,.008)+line(lane-.17,.004);
@@ -130,13 +130,19 @@ void main(){
   float gleam=smoothstep(.24,.74,scatter+.31*gloss);
   float chip=smoothstep(.19,.54,scatter+.29*root-.27*smoothstep(15.,33.,d));
   float hue=clamp(.28+.45*sin(key*37.+4.*u-.167*d)+.59*wind.x+.23*gloss,0.,1.);
-  vec3 blue=mix(vec3(.041,.003,.29),vec3(.003,.36,.94),hue);
-  vec3 rim=mix(vec3(.066,.73,1.57),vec3(.76,.32,1.21),step(.69,key));
-  vec3 col=vec3(.003,.002,.043)+blue*(.11+.69*gleam+.31*fire+.63*flash)*(.16+scatter);
-  col+=mirror*vec3(.126,.23,.54)*(.31+gloss);
-  col+=rim*(.47*edge+.31*streak+.34*leading+.28*gloss+.14*lace*gleam);
-  col+=vec3(1.46,1.48,1.63)*(.13*veins+.37*edge*gleam+.17*fire+root*(.38+flash));
-  float alpha=life*chip*(.42+.33*gleam+.24*streak+.6*edge+.3*veins+.21*lace+.29*root);
+  // A second reflection chases the first out to the tips. Leave an
+  // indigo face below the lip so the bright facets stay distinct.
+  float chase=exp(-15.*abs(u-.081*(d-9.)+.13*key-.066*v));
+  float bank=smoothstep(-.12,.16,ridge);
+  float flare=flash+.69*fire+.35*chase;
+  vec3 blue=mix(vec3(.065,.006,.86),vec3(.003,.49,2.1),hue);
+  vec3 rim=mix(vec3(.006,1.87,3.29),vec3(.71,.16,2.82),step(.62,key));
+  vec3 col=blue*(.17+.73*gleam+.63*flare)*(.33+scatter)*(.27+.87*bank);
+  col+=mirror*vec3(.034,.13,.38)*(.29+gloss);
+  col+=rim*(.64*edge+.42*streak+.51*leading+.33*gloss+.17*lace*gleam+.44*chase);
+  col+=vec3(1.57,2.27,2.68)*(.29*veins+.41*edge*gleam+.13*fire);
+  col+=vec3(3.39,1.97,.74)*(root*(.57+flare)+.47*fire*veins+.51*leading*chase);
+  float alpha=life*chip*(.53+.33*gleam+.24*streak+.6*edge+.3*veins+.21*lace+.29*root+.33*chase);
   paint(col,alpha,.079);
 }`
 
@@ -200,13 +206,16 @@ void main(){
   float tear=1.-smoothstep(.72,1.07,fray+.21*drop);
   float mist=exp(-2.7*abs(tide))*(.39+.61*grain.y);
   float spark=exp(-17.*abs(.92*u-.076*d+.23*turn.x+.26*key+.19));
-  float edge=.29*seam+.24*lip+.087*pearl;
-  vec3 blue=mix(vec3(.063,.038,.56),vec3(.013,.47,1.24),grain.x);
-  vec3 tint=mix(vec3(.059,1.31,2.29),vec3(.83,.43,1.71),smoothstep(.27,.78,key));
-  vec3 col=scene*vec3(.21,.37,.74)+blue*(.41+.51*mist+.37*rush);
-  col+=tint*(edge+.31*mist+.37*spark);
-  col+=vec3(1.64,1.88,2.11)*(.19*lip+.18*seam+.37*spark+.087*rush);
-  float alpha=life*tear*cut*(.13+.29*mist+.28*edge+.065*rush+.26*spark);
+  float edge=.43*seam+.37*lip+.16*pearl;
+  vec3 blue=mix(vec3(.041,.009,.81),vec3(.001,.34,1.68),grain.x);
+  vec3 tint=mix(vec3(.002,1.56,2.78),vec3(.31,.088,2.39),smoothstep(.26,.76,key));
+  vec3 col=scene*vec3(.051,.14,.48)+blue*(.34+.45*mist+.49*rush);
+  col+=tint*(.96*edge+.31*mist+.77*spark);
+  col+=vec3(1.38,2.38,2.75)*(.19*lip+.21*seam+.47*spark);
+  // Only the inner folds pick up the yellow-white flare at each joint.
+  float flight=exp(-15.*abs(u-.059*d+.19*key));
+  col+=vec3(3.17,1.79,.52)*flight*(1.-outer)*(.48+edge);
+  float alpha=life*tear*cut*(.105+.25*mist+.46*edge+.04*rush+.36*spark);
   vec2 gap=posVS.xy*(-heroView.z/max(.001,-posVS.z))-heroView.xy;
   float cover=1.-.94*(1.-smoothstep(.18,.8,length(gap*vec2(1.,.6))))*smoothstep(-.18,.24,posVS.z-heroView.z);
   paint(col,alpha*cover*min(1.04,vigor),.082);

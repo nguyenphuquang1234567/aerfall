@@ -13,7 +13,6 @@ export function returnStroke({
   out,
   up,
   broad,
-  edge,
   ghost,
   flecks,
   seed,
@@ -37,49 +36,6 @@ export function returnStroke({
     contact = new V()
   function local(v, x, y, z) {
     return v.copy(target).addScaledVector(across, x).addScaledVector(up, y).addScaledVector(out, z)
-  }
-
-  // A broad turn at belt height, cutting first behind the target then
-  // in front. The silver lip overtakes the wider body and runs off the tip.
-  function sweep(f, returning) {
-    const d = f - (returning ? 108 : 87)
-    const alpha = envelope(d, -10, -1, 9, 23)
-    if (!alpha) return
-    const sign = returning ? -1 : 1
-    const front = s(-11, 8, d)
-    const back = s(-4, 24, d)
-    for (let j = 0; j <= edge.n; j++) {
-      const u = j / edge.n
-      const t = back + u * (front - back)
-      const turn = (t - 0.49) * 5.18
-      const w = sin(PI * u)
-      const radius = 2.28 + 0.58 * t + 0.37 * sin(turn * 1.7)
-      local(
-        edge.points[j],
-        sign * sin(turn) * radius,
-        0.15 + sign * (0.59 - 1.24 * t) + 0.52 * (1 - cos(turn)) + 0.69 * back,
-        -0.26 + cos(turn) * 1.48,
-      )
-      edge.width[j] = w * (0.22 + 0.36 * u) * alpha
-    }
-    edge.finish(1, returning ? 0.68 : 0.06, alpha, sign * 1.71, up, 0.52, -0.74 * sign)
-    const head = edge.points[Math.floor(edge.n * 0.84)]
-    star(head, alpha * 0.78, 1.7, alpha, 0.07)
-    // Split the inner edge into two fine filaments with different rise.
-    for (let i = 0; i < 2; i++) {
-      for (let j = 0; j <= broad.n; j++) {
-        const u = j / broad.n
-        const t = (back + u * (front - back)) * 5.18 - 2.54 - i * 0.59
-        local(
-          broad.points[j],
-          sign * sin(t) * (2.94 + i * 0.33),
-          0.24 + 0.31 * i + sign * (0.45 - u) + sin(1.4 * t) * 0.37 + back * 1.1,
-          cos(t) * 1.34 + 0.29 * i,
-        )
-        broad.width[j] = sin(PI * u) * alpha * (i ? 0.031 : 0.107)
-      }
-      broad.finish(i ? 0 : 1, i ? 1.81 : 0.17, 0.84 * alpha, i, up, 0.53)
-    }
   }
 
   // The arena is rebased onto the moving target every tick. Store the
@@ -304,7 +260,7 @@ export function returnStroke({
       }
       broad.finish(0, i === 1 ? 1.72 : 0.36, life * 0.93, i * 0.76, across, 0.83, 0.67)
     }
-    strand(foot, hub, 0.018 + 0.074 * pulse, 1.82, life, 0.031)
+    strand(foot, hub, 0.013 + 0.042 * pulse, 1.95, life, 0.031)
     // A small flare at the underside of the mirror, carried away
     // with the last glint along each of its curling edges.
     const flash = envelope(d, 3, 9, 13, 26)
@@ -323,11 +279,6 @@ export function returnStroke({
   }
 
   return function score(action, f, field) {
-    if (f < 77) return
-    if (f < 132) {
-      sweep(f, false)
-      sweep(f, true)
-    }
     if (f >= 112 && f < 183) volley(f, action, field)
     if (f >= 170) pin(f, action.parried)
     if (f >= 229) {
