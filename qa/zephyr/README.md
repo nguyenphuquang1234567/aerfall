@@ -4,7 +4,9 @@
 
 The local [60 fps take](../../Aerfall-Thien-Kinh.mp4) and [motion study](../../Aerfall-Thien-Kinh-NoFX.mp4) follow identical inputs. E starts at 3.75 s, F at 5.87 s and R at 10.35 s. The [live recording](../../Aerfall-Thien-Kinh-Live.mp4) follows keyboard input with the game clock running and captures the output of its audio compressor. Videos are local exports and are ignored by Git.
 
-The [motion comparison](../../Aerfall-Thien-Kinh-Motion-Compare.mp4) shows the previous take on the left and the new one on the right. Both have 1,001 frames, matching action starts and 29 hits. The [silent half-speed cut](../../Aerfall-Thien-Kinh-Air-0.5x.mp4) isolates E and F. To inspect individual poses, open the [animation viewer](../../work/zephyr-viewer/Zephyr-Anim-Viewer.html), select Side and scrub to E frame 47 or F frame 150.
+The [grip comparison](../../Aerfall-Thien-Kinh-Grip-Compare.mp4) shows the previous take on the left and the new one on the right, at half speed with short holds. In the [animation viewer](../../work/zephyr-viewer/Zephyr-Anim-Viewer.html), check E frames 71 and 99, F frames 155 and 226, and R frames 96 and 148. The `sword_arm` channel in each attack's Blender blocking action controls how far the arm opens before the blade follows its strike path.
+
+The earlier [motion comparison](../../Aerfall-Thien-Kinh-Motion-Compare.mp4) and [half-speed cut](../../Aerfall-Thien-Kinh-Air-0.5x.mp4) focus on footwork and the E and F jumps.
 
 ## Timing
 

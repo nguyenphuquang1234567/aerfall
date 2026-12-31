@@ -154,7 +154,7 @@ export function glassShot(g, aspect, anchor, eye, look, fov, reduced, yaw, pitch
         pan = 0
       if (f < 43) {
         const u = s(12, 43, f)
-        az = view - 0.86 + 0.42 * u
+        az = view - 0.32 + 0.27 * u
         dist = 1.53 + 0.34 * u
         level = 0.12 - 0.42 * u
         look.copy(rig.gem).lerp(face, 0.52 + 0.06 * u)
@@ -169,13 +169,13 @@ export function glassShot(g, aspect, anchor, eye, look, fov, reduced, yaw, pitch
         fov = 42
       } else if (f < 116) {
         const u = s(70, 116, f)
-        az = view - 0.75 + 0.48 * u
-        dist = 1.83 - 0.65 * u
+        // Keep the extended sword hand and the eyes in the push-in.
+        az = view - 0.55 + 0.37 * u
+        dist = 1.97 - 0.5 * u
         level = -0.71 + 0.52 * u
-        pan = -0.11
-        look.copy(face)
-        look.y -= 0.19 - 0.18 * u
-        fov = 39 - 6 * u
+        look.copy(face).lerp(rig.gem, 0.39)
+        look.y -= 0.08 * (1 - u)
+        fov = 39 - 5 * u
       } else if (f < 164) {
         const u = 1 - (1 - s(116, 162, f)) ** 2
         az = view - 0.32 + 0.31 * u

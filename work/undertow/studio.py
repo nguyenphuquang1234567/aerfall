@@ -664,6 +664,15 @@ def clip(name, end, channels, shots, cuts):
                 (count, 1),
             )
         )
+        # Aster's grip is fixed in the glove. Lead the backswing with the
+        # humerus and forearm instead of pulling the fist to a close target.
+        sword_arm = mirror_kit and not j
+        if sword_arm:
+            line = np.array([v.get("sword_arm", (0,) * 6) for v, *_ in states])
+            lead = line[:, :1]
+            arm_angles = np.deg2rad(line[:, 1:])
+            guide[:, :5] += lead * (arm_angles - guide[:, :5])
+            guide[:, 5:] = 0
         # Fit the entire sleeve and guard, not just a centreline through
         # the steel. The receiving arm also sees the solved sword sweep.
         vertical = np.array(vertical)
@@ -688,6 +697,9 @@ def clip(name, end, channels, shots, cuts):
         entrance = link_pose.get((name, j), guard_pose[j])
         lo = np.deg2rad([-76, -109, -103, 8, -76, -23, -26])
         hi = np.deg2rad([121, 113, 77, 121, 61, 24, 26])
+        if sword_arm:
+            lo[5:] = np.deg2rad(-8)
+            hi[5:] = np.deg2rad(8)
 
         def loss(q):
             U, F, H = forward(q)
@@ -737,8 +749,20 @@ def clip(name, end, channels, shots, cuts):
                 * ((8 * (1 - w) + 2.5) if j else 1.6 if is_run else 0.77)
             )
             direction_weight = w * 38 if j else (7.2 if is_run else 4.15 + 17 * w)
-            error = (axis - axes) * direction_weight
             contact = (centre - targets) * (0 if j else 35 if is_run else 29 + 7 * w)
+            if sword_arm:
+                # Free the point on the windup. Bring the aim back for
+                # contact and allow a small wrist break only at release.
+                direction_weight = direction_weight * (1 - 0.88 * lead)
+                contact *= 1 - 0.91 * lead
+                rest[:, :5] += lead * np.array([12, 12, 4, 15, 5]) * (
+                    q[:, :5] - arm_angles
+                )
+                rest[:, 5:] = q[:, 5:] * (10 - 3 * w)
+                wrist = np.maximum(
+                    0, np.linalg.norm(q[:, 5:], axis=1) - np.deg2rad(5 + 3 * weights)
+                ) * 3.2
+            error = (axis - axes) * direction_weight
             ends = np.zeros_like(q)
             if guard_pose[j] is not None and not is_run:
                 ends[0] = (q[0] - entrance) * 80

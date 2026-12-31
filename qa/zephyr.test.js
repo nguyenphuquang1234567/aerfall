@@ -92,6 +92,41 @@ test('Every 60 Hz pose and marker matches the shipped Blender data', () => {
   }
 })
 
+test('Aster opens wide on the windup and stays in line with the forearm through release', async () => {
+  const pose = readActions(Uint8Array.from(readFileSync('public/assets/zephyr.bin')).buffer)
+  const rig = (await new NodeIO().read('public/assets/rig.glb')).getRoot()
+  const joint = (name) => rig.listNodes().find((node) => node.getName() === name)
+  const upper = new Vector3().fromArray(joint('RightForeArm').getTranslation())
+  const lower = new Vector3().fromArray(joint('RightHand').getTranslation())
+  // The glove points along world -X in the bind pose. Convert to the same
+  // local space as the baked hand keys so forearm roll isn't counted as bend.
+  const palm = new Vector3(-1, 0, 0).transformDirection(
+    new Matrix4().fromArray(joint('RightHand').getWorldMatrix()).invert(),
+  )
+  const rotation = (name) => pose.rotation(new Quaternion(), pose.bones.indexOf(name) + 1)
+  const windups = {
+    a: [7],
+    b: [34, 38],
+    c: [13, 32, 35],
+    q: [27, 33, 36],
+    e: [7, 29, 48, 71, 98, 99, 134],
+    f: [58, 129, 155, 188, 226, 239],
+    r: [43, 83, 96, 110, 148, 158, 192, 204, 264],
+  }
+  for (const [id, [, end]] of Object.entries(pose.clips)) {
+    for (let f = 0; f <= end; f++) {
+      pose.select(id, f / 60)
+      const wrist = lower.angleTo(palm.clone().applyQuaternion(rotation('RightHand')))
+      const open = windups[id]?.includes(f)
+      assert.ok(wrist < ((open ? 11 : 17) * Math.PI) / 180, id + ' bent wrist at ' + f)
+      if (open) {
+        const elbow = upper.angleTo(lower.clone().applyQuaternion(rotation('RightForeArm')))
+        assert.ok(elbow > 0.08 && elbow < 0.3, id + ' locked or folded elbow at ' + f)
+      }
+    }
+  }
+})
+
 test('A short draw braces the trailing foot, a long draw releases it, and landings precede the cut', () => {
   const file = readFileSync('public/assets/zephyr.bin')
   const pose = readActions(file.buffer.slice(file.byteOffset, file.byteOffset + file.length))
