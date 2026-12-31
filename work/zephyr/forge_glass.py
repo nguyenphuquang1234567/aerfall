@@ -1,6 +1,7 @@
-"""Aster, built in metres. The integer UV cells select alloy and hinge.
-Within a cell, (s,t) follows a curved surface across the bevel and along
-the spine. This lets the chasing follow the taper, including on moving vanes.
+"""Load the fitted Meshy sword into Liora's animation scene.
+
+The procedural design that provided the single image for Meshy is kept
+below as build_reference(). Only the guide uses the original UV grid.
 """
 
 from pathlib import Path
@@ -246,6 +247,15 @@ class Glass(Forge):
 
 
 def build():
+    path = Path(__file__).resolve().parents[2] / "public/assets/zephyr.glb"
+    bpy.ops.object.select_all(action="DESELECT")
+    bpy.ops.import_scene.gltf(filepath=str(path), import_pack_images=True)
+    obj = bpy.data.objects["Aster"]
+    assert obj.type == "MESH" and len(obj.data.polygons) <= 7800
+    return [obj]
+
+
+def build_reference():
     bpy.ops.object.select_all(action="DESELECT")
     mat = bpy.data.materials.new("Honed silver, blued steel and tourmaline")
     bs = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
@@ -278,7 +288,7 @@ def build():
     mesh.calc_loop_triangles()
     print("Aster triangles", len(mesh.loop_triangles))
     bpy.ops.export_scene.gltf(
-        filepath=str(Path("public/assets/zephyr.glb").resolve()),
+        filepath=str(Path("work/zephyr/meshy/Aster-guide.glb").resolve()),
         use_selection=True,
         export_animations=False,
         export_yup=True,

@@ -1,10 +1,11 @@
-// Geometry, flow UVs and the breaking wave's two poses come from wake.py.
+// Geometry, flow UVs and the breaking wave's poses come from wake.py.
 // Mesh-local coordinates are intentional. The Blender display offsets stay in the library.
 import * as T from 'three'
 import { V } from '../mesh.js'
 import { wash, history } from '../lunarch/sumi.js'
 import { s } from './moves.js'
 import { spray } from './spray.js'
+import { breakerVertex } from './breaker.js'
 
 const { min, max, cos, sin } = Math
 const common = /*glsl*/ `
@@ -175,55 +176,70 @@ const ocean =
   common +
   /*glsl*/ `
 void main(){
- // Face gradients follow both Blender shape keys. Small caustic cells are
- // carried up the sheet, separate from the motion of the open crest.
- float u=st.x,v=st.y,age=cue.y;
- float t=clock+cue.z;
- vec2 p=vec2(u*.84-age*.53,v*1.11+cue.z);
- vec2 n=flowing(p,t*1.7);
- vec2 m=flowing(p*vec2(1.39,2.38)+.13*n+vec2(-age*.47,.026*t),t);
+ // Flow follows the surface into the curl. Carry the larger patches
+ // with it, then stretch the smaller bubbles as they pour down the face.
+ float u=abs(st.x),v=st.y,age=cue.y;
+ float plunge=smoothstep(.31,.63,age);
+ float crash=smoothstep(.56,.68,age);
+ float drift=.29*age+.095*plunge;
+ vec2 p=vec2(.97*u-drift,1.21*v+cue.z);
+ vec2 n=flowing(p,.77*age+cue.z);
+ vec2 m=flowing(p*vec2(1.46,2.32)+.11*n+vec2(-.16*age,.023*age),1.14*age);
  vec2 curl=texture2D(atlas,p*1.91+m*.12).ba-.5;
- vec2 fine=texture2D(atlas,p*vec2(3.41,6.72)+n*.25+m*.13).rg;
- float grain=texture2D(atlas,p*vec2(9.9,13.8)+fine*.13).r;
- float billow=.52*n.r+.33*m.g+.15*fine.r;
+ vec2 fine=texture2D(atlas,p*vec2(3.81,5.54)+n*.08+m*.06).rg;
+ float grain=texture2D(atlas,p*vec2(8.9,12.8)+fine*.04).r;
+ float billow=.56*n.r+.29*m.g+.15*fine.r;
  float ridge=abs(m.x+.29*n.y+.17*fine.r-.73);
  float frost=1.-smoothstep(.003,.048,ridge);
  float web=1.-smoothstep(.002,.032,abs(billow+.11*m.r-.61));
- vec3 face=faceNormal();
- vec3 N=normalize(face+.49*vec3(curl,m.x-.5)+1e-5);
+ vec3 N=normalize(faceNormal()+.39*vec3(curl,m.x-.5)+1e-5);
  float fres=1.-abs(N.z);
- float spec=exp(-22.*abs(dot(N,vec3(.54,.75,.31))-.34));
- vec2 offset=.068*N.xy+.052*curl;
+ float spec=exp(-27.*abs(dot(N,vec3(.54,.75,.31))-.34));
+ vec2 offset=.044*N.xy+.028*curl;
  vec3 refr=texture2D(plate,glassUV(offset)).rgb;
- refr.r=texture2D(plate,glassUV(offset*1.19)).r;
- refr.b=texture2D(plate,glassUV(offset*.83)).b;
+ refr.r=texture2D(plate,glassUV(offset*1.12)).r;
+ refr.b=texture2D(plate,glassUV(offset*.88)).b;
+
  float edge=abs(v-.5)*2.;
- float lip=u+.38*(billow-.5)+.114*(fine.y-.5)+.081*(grain-.5);
- float mouth=smoothstep(.62,.97,lip);
- float cut=lip+.32*edge*edge+.14*age+.14*(fine.x-.5);
- float tear=smoothstep(.63,.97,cut)*smoothstep(.23,.75,fine.r+.17*grain);
- float foil=smoothstep(.49,.93,billow+.25*abs(N.y)+.08*mouth);
- float foam=smoothstep(.78,1.07,cut+.19*(m.y-.5))*
-            smoothstep(.48,.86,grain*.43+fine.x*.49+.15*web+.11*frost+.12*spec);
- float charge=(1.-smoothstep(.137,.49,age))*(1.-smoothstep(.04,.7,u));
- float spine=pow(max(.0001,1.-edge),3.)*charge;
- float fold=smoothstep(.38,.77,billow+.23*curl.r);
- vec3 water=mix(deep*.54,vec3(.008,.085,.55),.15+.72*fold);
- water+=vec3(.004,.12,.36)*foil*fold+vec3(.0,.038,.17)*fres;
- water=mix(water,vec3(.002,.007,.055),.72*smoothstep(.27,.8,u)*(1.-spec));
- water+=vec3(.083,.19,.61)*smoothstep(.09,.54,billow)*fres;
- water+=.27*min(refr,vec3(.39,.67,.92))*(.37+.57*abs(N.z));
- water+=vec3(.0,1.29,1.44)*charge*(.18+.49*foil)+jade*spine*spine;
- water+=vec3(.01,.56,1.13)*(.31*web+.13*frost+.23*mouth+.27*spec+.45*tear)*foil;
- water+=vec3(.79,1.17,1.82)*(foam+.12*spec*foil+.12*frost*mouth);
- water+=vec3(.062,.56,1.04)*web*fold*.59;
- water+=vec3(.23,.087,.36)*smoothstep(.42,.71,fold)*mouth*billow;
- water+=mix(jade,pearl,fine.r)*.43*(1.-smoothstep(.0,.13,room()));
- float alpha=(.48+.4*foil+.21*foam+.21*web)*(1.-smoothstep(.63,1.03,cut-.23*foam));
- alpha*=smoothstep(.17,.47,billow+.19*m.r-.57*smoothstep(.39,1.,age));
- alpha+=.72*foam+.22*tear;
- alpha*=(1.-smoothstep(.84,1.,u))*(1.-smoothstep(.59,1.,edge+.23*(fine.g-.45)));
- paint(water,cue.x*cover()*alpha,.12);
+ float rag=.24*(n.g-.5)+.37*(m.x-.5)+.19*(fine.y-.5)+.084*(grain-.5);
+ // Foam collects on the shoulder before the lip drops. The impact
+ // sends it back up the face as well as forward along the floor.
+ float shoulder=.91-.12*plunge-.09*crash;
+ float lip=u+rag+.09*edge*edge;
+ float mouth=smoothstep(.43,.91,lip);
+ float cap=smoothstep(shoulder-.11,shoulder+.08,lip);
+ float streak=smoothstep(.38,.86,u+.23*rag)*smoothstep(.53,.76,n.g+.18*fine.g);
+ float cells=.38*grain+.37*fine.x+.25*m.y;
+ float lace=1.-smoothstep(.01,.067,abs(cells+.11*web-.58));
+ float foam=smoothstep(.46,.83,cells+.095*lace+.07*web+.06*spec)*cap;
+ foam+=.21*streak*(.49*lace+.51*frost);
+ float foil=smoothstep(.41,.8,billow+.23*abs(N.y));
+ float fold=smoothstep(.37,.78,billow+.21*curl.r);
+ vec3 water=mix(deep*.61,vec3(.005,.135,.51),fold);
+ water+=vec3(.0,.108,.31)*foil*fold+vec3(.0,.041,.18)*fres;
+ water+=.24*min(refr,vec3(.39,.67,.92))*(.42+.57*abs(N.z));
+ water+=vec3(.0,.47,.57)*mouth*(.14+.42*fold+.21*foil);
+ water+=vec3(.01,.62,1.18)*(.23*web+.14*frost+.19*spec)*foil;
+ water+=vec3(.08,.56,1.14)*web*(.16+.47*fold);
+ water+=vec3(.073,.44,.68)*cap*(.21+.32*lace);
+ water+=vec3(1.07,1.22,1.38)*(foam+.12*spec*foil+.05*frost*mouth);
+ water+=jade*.27*(1.-smoothstep(.0,.16,room()))*(.19+foam);
+ // Erode thin sheets into separated jets. Mask the parameter boundary
+ // even where perspective stretches the last row towards the camera.
+ float breakup=.35*(fine.g-.5)+.27*(grain-.5)+.21*(n.g-.5)+.12*(m.y-.5);
+ float cut=u+breakup*(.68+.46*plunge)+.14*edge*edge;
+ float alpha=.28+.24*foil+.29*mouth+.15*web+.67*foam;
+ alpha*=1.-smoothstep(.86,1.03,cut);
+ alpha*=smoothstep(.06,.48,u+.62*rag);
+ alpha*=smoothstep(.13,.41,billow+.21*m.r-.49*smoothstep(.53,1.,age)+.32*cap);
+ alpha*=(1.-smoothstep(.9,1.,u))*(1.-smoothstep(.51,1.,edge-.83*rag));
+ // Light travels through more water on the rear slope. Fade it out
+ // where it joins the crown and once the water spreads into the film.
+ if(st.x<0.){
+   water*=vec3(.39,.59,.82);
+   alpha*=(1.-smoothstep(.59,.75,u))*(1.-smoothstep(.56,.87,age));
+ }
+ paint(water,cue.x*cover()*alpha,.092);
 }`
 
 const vertex = /*glsl*/ `
@@ -232,8 +248,7 @@ varying vec2 st;
 varying vec3 cue;
 varying vec3 posVS;
 #ifdef SURGE
-attribute vec3 gather;
-attribute vec3 runout;
+${breakerVertex}
 #endif
 #ifndef USE_INSTANCING
 uniform vec3 brush;
@@ -244,10 +259,7 @@ void main(){
  #ifdef USE_INSTANCING
  cue=instanceColor;
  #ifdef SURGE
- float age=cue.y;
- float stagger=(uv.y-.44)*.09;
- p+=gather*(1.-smoothstep(-.065,.28,age-stagger))+
-    runout*smoothstep(.31,1.,age-stagger);
+ p=breakWave(cue.y,cue.z);
  #endif
  #ifdef COUNTER
  if(cue.z>10.){
@@ -281,6 +293,8 @@ export function wake(root, pipe, rig, clock) {
       // Per-instance timing, no per-copy morph texture or AnimationMixer.
       const morph = src.geometry.morphAttributes.position
       geo.setAttribute('gather', morph[src.morphTargetDictionary.Gather])
+      geo.setAttribute('barrel', morph[src.morphTargetDictionary.Barrel])
+      geo.setAttribute('impact', morph[src.morphTargetDictionary.Impact])
       geo.setAttribute('runout', morph[src.morphTargetDictionary.Runout])
     }
     const mesh = wash(

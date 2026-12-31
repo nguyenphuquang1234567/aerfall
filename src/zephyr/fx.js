@@ -361,7 +361,7 @@ export function glassFX(parent, pipe, hero, glow) {
       imprint(target, (f - 40) / 27, 2.95, 0.29)
     }
   }
-  function skylark(f) {
+  function skylark(f, waterFrame) {
     const lift = life(f, 7, 17, 21, 42)
     if (lift > 0.004) {
       for (let i = 0; i < 2; i++) {
@@ -434,7 +434,7 @@ export function glassFX(parent, pipe, hero, glow) {
         star(q, 0.23, 0.33, gleam, 0.046)
       }
     }
-    const fall = (f - 104) / 36
+    const fall = (waterFrame - 104) / 36
     crest(target, forward, side, 0.75, fall, 1.74, 3.32, 2.45, 0.27)
     crest(target, forward, side, -1.35, fall, 1.65, 2.27, 2.67, 0.76)
     crest(target, forward, side, 2.89, fall, 1.78, 1.15, 2.45, 0.39)
@@ -442,10 +442,9 @@ export function glassFX(parent, pipe, hero, glow) {
     start.copy(target).addScaledVector(up, -1)
     end.copy(target).addScaledVector(up, 6.83)
     ray(start, end, 0.76, 0.06, pillar, 0.3)
-    imprint(target, (f - 104) / 35, 4.1, 0.56)
+    imprint(target, (waterFrame - 104) / 35, 4.1, 0.56)
   }
-  function stillWater(a, f, field) {
-    water.update('f', f, target, forward, side)
+  function stillWater(a, f, field, waterFrame) {
     counter(a, f, field)
     if (f >= 97) return
     const size = s(1, 11, f),
@@ -529,11 +528,11 @@ export function glassFX(parent, pipe, hero, glow) {
         star(i ? start : end, 0.69, 1.73, spread * (1 - splinter))
       }
     }
-    const returnAge = (f - 62) / 35,
+    const returnAge = (waterFrame - 62) / 35,
       reach = a.parried ? 3.36 : 2.13
     crest(target, forward, side, -1.36, returnAge, reach, 1.43, 2.39, 0.13)
     crest(target, forward, side, 1.78, returnAge, reach, 1.13, 2.48, 0.66)
-    imprint(target, (f - 62) / 35, 3.8, 0.15)
+    imprint(target, returnAge, 3.8, 0.15)
   }
 
   function clearStroke() {
@@ -579,10 +578,11 @@ export function glassFX(parent, pipe, hero, glow) {
     const span = art.trace(t)
     stroke.update(a, f)
     if (id !== 'r' || f >= 150) cut(a, f, span)
-    if (id === 'e' || id === 'r') water.update(id, flow, target, forward, side)
+    const waterFrame = id === 'e' || (id === 'f' && f < 97) ? tideFrame(a, g.stop) : flow
+    if (id === 'e' || id === 'f' || id === 'r') water.update(id, waterFrame, target, forward, side)
     if (id === 'q' || id === 'c') twins(a, f)
-    if (id === 'e') skylark(f)
-    if (id === 'f') stillWater(a, flow, g.field)
+    if (id === 'e') skylark(f, waterFrame)
+    if (id === 'f') stillWater(a, flow, g.field, waterFrame)
     if (id === 'r') ultimate(flow, pipe.reduced)
     let light = 0
     for (let i = 0; i < a.move.hit.length; i++) {

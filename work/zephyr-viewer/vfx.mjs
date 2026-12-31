@@ -300,18 +300,18 @@ function showPose(dt) {
 
 function syncConfirmed() {
   // This timeline has one sample per authored frame, with no extra ticks
-  // for hitstop. Keep the full hold unspent so stillFrame doesn't skip
-  // the first 5 frames of the explosion. Seek the lens with the same clock.
+  // for hitstop. Leave each hold unspent, including both wave releases
+  // on R. Otherwise a single step over a hit skips the start of the wave.
   const hits = a?.move.hit || []
   let i = -1
   while (confirmHits && i + 1 < hits.length && a.t >= hits[i + 1]) i++
   if (a) a.confirmed = (1 << (i + 1)) - 1
+  g.stop = i < 0 ? 0 : a.move.stop[i]
   if (i < 0) {
     pipe.impact(0, false, false)
     pipe.advance(1)
     return
   }
-  if (a.id === 'f' && i >= 8) g.stop = a.move.stop[i]
   const rapid = i < hits.length - 1
   const heavy = (a.id === 'r' && i >= 1) || (!rapid && (a.id === 'f' || a.id === 'e'))
   pipe.impact(heavy ? 0.87 : rapid ? 0.15 : 0.37, false, false)

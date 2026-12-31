@@ -5,6 +5,7 @@ import * as T from 'three'
 import { V, rng } from '../mesh.js'
 import { wash } from '../lunarch/sumi.js'
 import { s } from './moves.js'
+import { sampleBreaker, splashTime } from './breaker.js'
 
 const vert = /*glsl*/ `
 attribute vec4 location;
@@ -38,14 +39,14 @@ void main(){
    col=mix(vec3(.23,1.64,2.85),vec3(3.52,3.06,2.17),smoothstep(.77,1.,data.y));
    alpha*=exp(-3.3*r);
  }else if(k<1.5){
-   // Mist in the trough is much softer than the last few drops.
-   vec2 uv=st*.21+data.y;
+   // White spray separates into flecks with a soft mist underneath.
+   vec2 uv=st*vec2(.24,.16)+data.y;
    vec2 g=texture2D(atlas,uv).rg;
    float flow=texture2D(atlas,uv*2.49+g*.09).r;
    float n=.73*g.r+.27*flow;
-   float edge=r-.37*n;
-   alpha*=smoothstep(.21,.7,n)*(1.-smoothstep(.04,.81,edge));
-   col=mix(vec3(.014,.095,.58),vec3(.23,.98,1.58),smoothstep(.27,.83,n+.19*st.y));
+   float fleck=smoothstep(.58,.83,texture2D(atlas,uv*5.81+g*.16).r);
+   alpha*=smoothstep(.35,.77,n+.21*(g.g-.5))*(1.-smoothstep(.0,.95,r))*(.15+1.73*fleck);
+   col=mix(vec3(.012,.52,1.12),vec3(1.36,1.91,2.19),.47*n+.53*fleck);
  }else{
    float spec=exp(-36.*length(st-vec2(.18,.49)));
    col=mix(vec3(.005,.21,.72),vec3(.34,1.36,1.93),smoothstep(.38,.79,r));
@@ -77,10 +78,13 @@ export function spray(root, pipe, wave) {
   const steam = new V(),
     velocity = new V(),
     temp = new V()
-  const { uv, position, gather, runout } = wave.attributes
-  const lip = []
+  const { uv } = wave.attributes
+  const lip = [],
+    edge = []
   for (let j = 0; j < uv.count; j++) {
-    if (uv.getX(j) > 0.84 && uv.getY(j) > 0.05 && uv.getY(j) < 0.95) lip.push(j)
+    if (uv.getY(j) <= 0.05 || uv.getY(j) >= 0.95) continue
+    if (uv.getX(j) > 0.84) lip.push(j)
+    if (uv.getX(j) === 1) edge.push(j)
   }
   function add(p, v, r, alpha, mode, key) {
     if (geo.instanceCount >= count || alpha <= 0.003) return
@@ -94,31 +98,36 @@ export function spray(root, pipe, wave) {
       const n = pipe.touch ? 52 : 164
       for (let i = 0; i < n; i++) {
         const k = (i * 13 + Math.floor(3471 * key)) % 4080
-        const birth = 0.061 + 0.54 * seed[k]
-        const t = (age - birth) / (0.18 + 0.24 * seed[k + 1])
+        const bounce = i % 3 === 1
+        const source = bounce ? edge : lip
+        const j = source[Math.floor(source.length * seed[k + 2])]
+        const birth = bounce ? splashTime(uv.getY(j), key) + 0.046 * seed[k] : 0.08 + 0.43 * seed[k]
+        const life = (bounce ? 0.14 : 0.21) + 0.18 * seed[k + 1]
+        const t = (age - birth) / life
         if (t <= 0 || t >= 1) continue
-        const j = lip[Math.floor(lip.length * seed[k + 2])]
-        const f = birth - (uv.getY(j) - 0.44) * 0.09
-        steam
-          .fromBufferAttribute(position, j)
-          .addScaledVector(temp.fromBufferAttribute(gather, j), 1 - s(-0.065, 0.28, f))
-          .addScaledVector(temp.fromBufferAttribute(runout, j), s(0.31, 1, f))
-          .applyMatrix4(m)
-        const puff = i % 7 === 0
+        sampleBreaker(steam, temp, wave.attributes, j, birth, key).applyMatrix4(m)
+        // Take the lip's world velocity at release. The second spray is
+        // ejected sideways by the contact and has its own, shorter arc.
+        sampleBreaker(velocity, temp, wave.attributes, j, birth - 0.008, key).applyMatrix4(m)
+        velocity.subVectors(steam, velocity).multiplyScalar(life / 0.008)
+        const puff = i % 5 === 0
         velocity
-          .copy(x)
-          .multiplyScalar(reach * (seed[k + 3] - 0.32) * 0.56)
-          .addScaledVector(z, (seed[k + 4] - 0.5) * span * 0.28)
-        velocity.y = height * (0.07 + 0.57 * seed[k + 5])
-        const gravity = (height * 0.5 + 0.27) * t
+          .multiplyScalar(bounce ? 0.37 : 0.68 + 0.35 * seed[k + 10])
+          .addScaledVector(x, reach * (seed[k + 3] - 0.45) * 0.32)
+          .addScaledVector(z, span * (seed[k + 4] - 0.5) * (bounce ? 0.44 : 0.25))
+        if (bounce) velocity.y = (0.22 + height * 0.64) * (0.48 + seed[k + 5])
+        else velocity.y += height * (0.08 + 0.35 * seed[k + 5])
+        if (puff) velocity.multiplyScalar(0.58)
+        const gravity = (height + 0.55) * life * life * (puff ? 2.9 : 6.4) * t
         steam.addScaledVector(velocity, t)
         steam.y -= gravity * t
         velocity.y -= 2 * gravity
+        if (steam.y < 0) continue
         const width = (0.008 + 0.019 * seed[k + 6] ** 2) * (0.54 + 0.11 * height)
-        const alpha = strength * s(0, 0.11, t) * (1 - s(0.27, 1, t))
+        const alpha = strength * s(0, 0.11, t) * (1 - s(0.27, 1, t)) * (1 - s(0.81, 1, age))
         if (puff) {
-          velocity.multiplyScalar(0.041)
-          add(steam, velocity, (0.16 + height * 0.054) * (0.59 + t), alpha * 0.36, 1, seed[k + 7])
+          velocity.multiplyScalar(0.12)
+          add(steam, velocity, (0.081 + height * 0.033) * (0.52 + t), alpha * 0.34, 1, seed[k + 7])
         } else {
           velocity.multiplyScalar(0.014 * seed[k + 8])
           add(steam, velocity, width * (1 - t * 0.53), alpha, i % 3 === 0 ? 2 : 0, seed[k + 9])

@@ -257,13 +257,11 @@ export function volumes(root, pipe, clock, name, capacity, n, sides, order, pigm
 }
 
 const iceVert = /*glsl*/ `
-attribute vec3 color;
 uniform vec4 exitPlanes[12];
 varying float planted;
 varying float exitDistance;
 varying vec2 st;
 varying vec3 normalVS;
-varying vec3 tint;
 varying vec3 localP;
 varying vec3 params;
 ${unfurl}
@@ -271,8 +269,7 @@ void main(){
   params=instanceColor;
   planted=step(1.5,params.z);
   params.z-=2.*planted;
-  tint=color;
-  mat2 turn=hinge(position,uv.y,params.z);
+  mat2 turn=hinge(position,params.z);
   localP=hinged(position,turn);
   vec4 p=instanceMatrix*vec4(localP,1.);
   exitDistance=dot(exitPlanes[gl_InstanceID],p);
@@ -281,14 +278,15 @@ void main(){
   gl_Position=projectionMatrix*modelViewMatrix*p;
 }`
 const iceFrag = /*glsl*/ `
+uniform sampler2D coloring;
 varying float exitDistance;
 varying float planted;
 varying vec3 normalVS;
-varying vec3 tint;
 varying vec3 localP;
 varying vec3 params;
 void main(){
  if(exitDistance<0.)discard;
+ vec3 tint=texture2D(coloring,st).rgb;
  vec3 n=normalize(normalVS+1e-5);
  float f=1.-abs(n.z);
  float w=texture2D(atlas,localP.xy*vec2(1.24,.51)).g;
@@ -333,7 +331,7 @@ export function phantoms(root, pipe, rig) {
     52,
     rig.blade.geometry,
     iceFrag,
-    { exitPlanes: { value: exitPlanes } },
+    { exitPlanes: { value: exitPlanes }, coloring: { value: rig.enamel } },
     iceVert,
     12,
   )

@@ -979,9 +979,11 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
     hold(g) {
       const a = g.action
       if (!a?.glass) return
-      // Both Still Water contacts displace glass during hitstop.
-      const moving = a.id === 'r' ? a.confirmed & 6 : a.id === 'f' && (a.confirmed & ((1 << 8) | (1 << 9)))
-      if (moving) prisms.update(g)
+      // Keep released water and glass moving while the sword is held.
+      const tide = a.id === 'r' || (a.id === 'f' && a.t < 97 / 60)
+      const water = (tide && (a.confirmed & 6)) || (a.id === 'e' && (a.confirmed & (1 << 6)))
+      const mirrors = a.id === 'f' && (a.confirmed & ((1 << 8) | (1 << 9)))
+      if (water || mirrors) prisms.update(g)
     },
     dispose() {
       hammerFX.dispose()

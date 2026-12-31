@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { NodeIO } from '@gltf-transform/core'
+import sharp from 'sharp'
 import { Group, Matrix4, Vector3, Quaternion, PerspectiveCamera, Vector4, PointLight } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { Combat } from '../src/combat.js'
@@ -20,6 +21,7 @@ import { cutSampler } from '../src/zephyr/rig.js'
 import { expose } from '../src/zephyr/sky.js'
 import { volumes } from '../src/zephyr/volume.js'
 import { glassFX } from '../src/zephyr/fx.js'
+import { sampleBreaker, splashTime } from '../src/zephyr/breaker.js'
 
 function training(distance = 4.2) {
   const hits = [],
@@ -45,55 +47,77 @@ function run(g, hz = 120, frame = Infinity) {
   assert.fail('Did not release ' + a.id)
 }
 
-test('Thiên Kính uses a coloured, indexed double bevel and three moving pairs of vanes', async () => {
+test('Thiên Kính fits the Meshy blade and its three moving pairs to the original sockets', async () => {
   const root = (await new NodeIO().read('public/assets/zephyr.glb')).getRoot()
-  const blade = root
-    .listNodes()
-    .find((x) => x.getName() === 'Aster')
-    .getMesh()
-  const [p] = blade.listPrimitives()
-  assert.equal(blade.listPrimitives().length, 1)
-  assert.ok(p.getIndices().getCount() / 3 <= 7800, 'Aster exceeded the original triangle budget')
+  const node = root.listNodes().find((x) => x.getName() === 'Aster')
+  assert.equal(node.getExtras().geometry, 'meshy-t2.5')
+  assert.equal(node.getExtras().texture, 'meshy-n1')
+  const [p] = node.getMesh().listPrimitives()
+  assert.equal(node.getMesh().listPrimitives().length, 1)
+  const indices = p.getIndices().getArray()
+  assert.ok(indices.length / 3 <= 7800, 'Aster exceeded the original triangle budget')
+  const color = p.getMaterial().getBaseColorTexture()
+  assert.deepEqual(color.getSize(), [2048, 2048])
+  const pixels = await sharp(color.getImage()).removeAlpha().raw().toBuffer()
   const pos = p.getAttribute('POSITION'),
     uv = p.getAttribute('TEXCOORD_0')
-  const color = p.getAttribute('COLOR_0')
-  const channels = Array.from({ length: 4 }, () => new Set()),
-    palette = new Set()
-  const vertex = [],
-    texel = [],
-    rgb = []
-  const edge = new Map(),
+  const parts = p.getAttribute('_PART').getArray()
+  const wings = new Set(),
+    palette = new Set(),
     bezel = new Set()
+  const xyz = [],
+    st = []
   let high = 0,
-    depth = 0
+    depth = 0,
+    grip = 0
   for (let i = 0; i < pos.getCount(); i++) {
-    pos.getElement(i, vertex)
-    uv.getElement(i, texel)
-    color.getElement(i, rgb)
-    palette.add(
-      rgb
-        .slice(0, 3)
-        .map((x) => Math.round(x * 10))
-        .join(','),
-    )
-    channels[Math.floor(texel[1] * 4)].add(Math.sign(vertex[0]))
-    const [x, y, z] = vertex
-    if (texel[1] < 0.25 && x > 0 && y > 0.195 && Math.abs(z) < 1e-6) edge.set(y, x)
-    if (z > 0 && Math.abs(Math.hypot(x, y - 0.151) - 0.051) < 1e-5) bezel.add([x, y].join())
-    high = Math.max(high, vertex[1])
-    if (vertex[1] > 0.42) depth = Math.max(depth, Math.abs(vertex[2]))
+    const [x, y, z] = pos.getElement(i, xyz)
+    const [u, v] = uv.getElement(i, st)
+    assert.ok(u >= 0 && u <= 1 && v >= 0 && v <= 1)
+    const index = 3 * (Math.round(u * 2047) + Math.round(v * 2047) * 2048)
+    palette.add([0, 1, 2].map((c) => pixels[index + c] >> 5).join())
+    if (parts[i] >= 1 && parts[i] <= 3) wings.add(Math.sign(x) * parts[i])
+    if (parts[i] === 5 && z > 0 && Math.abs(Math.hypot(x, y - 0.151) - 0.05) < 0.003)
+      bezel.add([x, y].join())
+    if (parts[i] === 6 && Math.abs(y) < 0.06) {
+      assert.ok(Math.abs(Math.hypot(x, z) - 0.0155) < 0.001, 'handle no longer fits the glove')
+      grip++
+    }
+    high = Math.max(high, y)
+    if (y > 0.42 && parts[i] === 4) depth = Math.max(depth, Math.abs(z))
   }
-  for (const pair of channels) assert.ok(pair.has(1) && pair.has(-1))
-  assert.ok(palette.size >= 10)
+  assert.deepEqual(wings, new Set([-3, -2, -1, 1, 2, 3]))
+  assert.ok(palette.size >= 10 && grip > 30)
   assert.ok(depth > 0.009 && Math.abs(high - 1.346) < 0.001)
   assert.ok(bezel.size >= 24, 'faceted gem setting')
-  // On the old blade the outline changed direction by 21.6° in a single
-  // step. Measure the actual cutting edge, irrespective of split normals.
-  const rail = [...edge].sort(([a], [b]) => a - b)
-  assert.ok(rail.length >= 12)
-  const angles = rail.slice(1).map(([y, x], i) => Math.atan2(x - rail[i][1], y - rail[i][0]))
-  for (let i = 1; i < angles.length; i++)
-    assert.ok(Math.abs(angles[i] - angles[i - 1]) < (8 * Math.PI) / 180, 'corner at ' + rail[i][0])
+  // Meshy triangulates the bevels without regular edge loops. Sample both
+  // sides every 2 cm and reject angular jumps in the actual cutting edge.
+  const rails = [new Float64Array(57), new Float64Array(57)]
+  const points = pos.getArray()
+  for (let k = 0; k < indices.length; k += 3) {
+    const part = parts[indices[k]]
+    for (let j = 0; j < 3; j++) {
+      const a = indices[k + j],
+        b = indices[k + ((j + 1) % 3)]
+      assert.equal(parts[b], part, 'triangle spans two hinge groups')
+      if (part !== 4) continue
+      const y0 = points[a * 3 + 1],
+        y1 = points[b * 3 + 1]
+      for (let i = 0; i < rails[0].length; i++) {
+        const y = 0.2 + 0.02 * i
+        if (y0 <= y === y1 <= y) continue
+        const x = points[a * 3] + ((points[b * 3] - points[a * 3]) * (y - y0)) / (y1 - y0)
+        const rail = rails[x < 0 ? 0 : 1]
+        rail[i] = Math.max(rail[i], Math.abs(x))
+      }
+    }
+  }
+  for (const rail of rails) {
+    assert.ok(rail.every((w) => w > 0))
+    const angles = rail.slice(1).map((x, i) => Math.atan2(x - rail[i], 0.02))
+    for (let i = 1; i < angles.length; i++)
+      assert.ok(Math.abs(angles[i] - angles[i - 1]) < (8 * Math.PI) / 180, 'corner at ' + i)
+  }
 })
 
 test('Every 60 Hz pose and marker matches the shipped Blender data', () => {
@@ -904,7 +928,15 @@ test('Closed strokes retain depth at a grazing view and reset between kits', () 
 })
 
 async function loadMesh(name) {
-  const file = readFileSync('public/assets/' + name + '.glb')
+  let file = readFileSync('public/assets/' + name + '.glb')
+  if (name === 'zephyr') {
+    // Node has no browser image loader. Exercise the real geometry here
+    // and check the embedded colour map on the source asset above.
+    const io = new NodeIO()
+    const doc = await io.readBinary(file)
+    for (const texture of doc.getRoot().listTextures()) texture.dispose()
+    file = await io.writeBinary(doc)
+  }
   return (await new GLTFLoader().parseAsync(Uint8Array.from(file).buffer, '')).scene
 }
 
@@ -930,6 +962,81 @@ test('Blender foil has 65 path samples and the rolling crest gathers, breaks and
   assert.ok(extent(1, 'Gather') < 0.5 * extent(1))
   assert.ok(extent(0, 'Runout') > 2 * extent(0))
   assert.ok(extent(1, 'Runout') < 0.3 * extent(1))
+})
+
+test('Breaker pitches over the foot, falls faster into contact and breaks in sections', async () => {
+  const wave = (await loadMesh('zephyr.wake')).getObjectByName('Breaker')
+  const geo = wave.geometry
+  // Follow every finger through the handoff from lift to spill. A frame
+  // on which both weights were zero used to pin the whole lip in place.
+  const attrs = {
+    ...geo.attributes,
+    gather: geo.morphAttributes.position[wave.morphTargetDictionary.Gather],
+    barrel: geo.morphAttributes.position[wave.morphTargetDictionary.Barrel],
+    impact: geo.morphAttributes.position[wave.morphTargetDictionary.Impact],
+    runout: geo.morphAttributes.position[wave.morphTargetDictionary.Runout],
+  }
+  const point = new Vector3(),
+    delta = new Vector3()
+  const edge = []
+  const section = new Map()
+  for (let j = 0; j < attrs.uv.count; j++) {
+    const u = attrs.uv.getX(j)
+    if (attrs.uv.getY(j) === 0.5) section.set(u, j)
+    if (u === 1) edge.push(j)
+    if (u < 0.84) continue
+    let x = -Infinity
+    for (let f = 0; f <= 120; f++) {
+      sampleBreaker(point, delta, attrs, j, f / 120)
+      assert.ok(point.x > x, 'Breaker stopped or reversed at ' + f)
+      x = point.x
+    }
+  }
+  assert.equal(edge.length, 61)
+  const at = (u, age) => sampleBreaker(point, delta, attrs, section.get(u), age, 0.31).clone()
+  assert.ok(at(1, 0.07).x < at(0.5, 0.07).x, 'the foot must lead during lift')
+  const crown = at(0.75, 0.4),
+    lip = at(1, 0.4)
+  assert.ok(lip.x > crown.x + 0.75 && lip.y < crown.y - 0.5, 'no overhang')
+  for (const age of [0, 0.25, 0.4, 0.6, 0.85, 1]) {
+    assert.ok(at(-0.75, age).distanceTo(at(0.75, age)) < 1e-5, 'back separated from crown')
+  }
+  assert.ok(at(-0.375, 0.35).x < at(0.5, 0.35).x - 0.5, 'wave lost depth at the foot')
+  for (const key of [0.13, 0.27, 0.31, 0.76, 0.91]) {
+    const hits = []
+    for (const j of edge) {
+      const contact = splashTime(attrs.uv.getY(j), key)
+      hits.push(contact)
+      const y = (dt) => sampleBreaker(point, delta, attrs, j, contact + dt, key).y
+      assert.ok(y(-0.08) - y(0) > y(-0.16) - y(-0.08), 'lip decelerated in midair')
+      assert.ok(y(0) >= 0 && y(0) < 0.1, 'spray must start at water level')
+      assert.ok(y(0.09) > y(0) + 0.1, 'missing splash after contact')
+    }
+    assert.ok(Math.max(...hits) - Math.min(...hits) > 0.1, 'whole crest broke in unison')
+  }
+})
+
+test('Breaker advances through impact holds while the hand stays still', () => {
+  for (const [id, frame] of [
+    ['e', 104],
+    ['f', 62],
+    ['f', 87],
+    ['r', 208],
+    ['r', 244],
+  ]) {
+    const { g } = training()
+    g.press(id)
+    run(g, 240, frame)
+    const a = g.action
+    const at = a.t
+    const start = tideFrame(a, g.stop)
+    assert.ok(Math.abs(start - at * 60) < 1e-6)
+    const dt = g.stop / 2
+    assert.ok(dt > 0)
+    g.tick(dt, 0, 0, false)
+    assert.equal(a.t, at)
+    assert.ok(Math.abs(tideFrame(a, g.stop) - start - dt * 60) < 1e-6)
+  }
 })
 
 async function glassRig() {
@@ -1079,6 +1186,7 @@ test('Every stroke plays through recovery and the same effect library survives a
         parried: touch,
       })
       let swept = false
+      const banks = new Set()
       for (let f = 0; f <= Math.round(60 * move.length); f++) {
         action.t = f / 60
         for (let i = 0; i < move.hit.length; i++) if (action.t >= move.hit[i]) action.confirmed |= 1 << i
@@ -1106,6 +1214,14 @@ test('Every stroke plays through recovery and the same effect library survives a
           assert.equal(trail.geometry.drawRange.count, 2 * (touch ? 40 * 10 : 72 * 16) * 6)
         if (id === 'r' && f === 138) assert.ok(mesh('Plume').count >= 18)
         if (id === 'r' && f === 207) assert.equal(mesh('Breaker').count, 0)
+        const waves = mesh('Breaker')
+        for (let i = 0; i < waves.count; i++) {
+          const key = waves.instanceColor.getZ(i)
+          if (!banks.has(key)) {
+            assert.ok(waves.instanceColor.getY(i) < 0.09, id + ' spawned a wave mid-flight')
+            banks.add(key)
+          }
+        }
         if (id === 'r' && f === 230) {
           assert.equal(mesh('Breaker').count, 4)
           const spray = mesh('Spindrift').geometry

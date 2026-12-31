@@ -48,19 +48,22 @@ def studio_color(name, u, v):
             .103 + 1.26 * w + .84 * white, 1)
 
 
-def sheet(name, length, width, shape, display):
+def sheet(name, length, width, shape, display, back_rows=0):
     # Local X,Y,Z here match glTF/Three coordinates, +Y is up.
+    def station(i):
+        return .75*i/back_rows if i < 0 else i/length
+
     def sample(i, j, phase=0):
-        x, y, z = shape(i / length, j / width, phase)
+        x, y, z = shape(station(i), j / width, phase)
         return x, -z, y
     pts, faces, uv, rgb = [], [], [], []
-    for i in range(length + 1):
+    for i in range(-back_rows, length + 1):
         for j in range(width + 1):
-            u, v = i / length, j / width
+            u, v = station(i), j / width
             pts.append(sample(i, j))
             uv.append((u, 1 - v))
-            rgb.append(studio_color(name, u, v))
-            if i and j:
+            rgb.append(studio_color(name, abs(u), v))
+            if i > -back_rows and j:
                 k = len(pts) - 1
                 faces.append((k-width-2, k-1, k, k-width-1))
     mesh = bpy.data.meshes.new(name)
@@ -94,16 +97,23 @@ def sheet(name, length, width, shape, display):
         poly.use_smooth = True
     if name == "Breaker":
         ob.shape_key_add(name="Breaking crest")
-        for phase, label, keys in [
-            (-1, "Gather", [(1, 1), (6, .48), (19, 0), (60, 0)]),
-            (1, "Runout", [(1, 0), (19, 0), (34, .29), (48, .87), (60, 1)]),
-        ]:
+        # Preview a section through the main breaker. At runtime the
+        # sections either side of it roll over at slightly different times.
+        def ease(a, b, t):
+            k = min(1., max(0., (t-a) / (b-a)))
+            return k*k*(3-2*k)
+
+        for index, (phase, label) in enumerate([(-1, "Gather"), (1, "Barrel"), (2, "Impact"), (3, "Runout")]):
             key = ob.shape_key_add(name=label, from_mix=False)
             for i, pt in enumerate(key.data):
                 row, col = divmod(i, width + 1)
-                pt.co = sample(row, col, phase)
-            for f, k in keys:
-                key.value = k
+                pt.co = sample(row-back_rows, col, phase)
+            for f in range(1, 61):
+                t = (f-1)/59
+                roll = ease(.14, .54, t)
+                fall = ease(.36, .69, t)
+                wash = ease(.51, 1.09, t)
+                key.value = (1-ease(-.055, .34, t), roll-fall, fall-wash, wash)[index]
                 key.keyframe_insert(data_path="value", frame=f)
     print(name, len(faces) * 2, "tris", len(pts), "verts")
 
@@ -145,41 +155,66 @@ def plume(u, v, _):
     return 2.95*u, y, z
 
 
+# Sections in the direction of travel. The same material points on the
+# backwash, face, crown and lip are tracked through all five shapes. The
+# curled profile doubles back in X so air can actually pass under the lip.
+SECTIONS = {
+    -1: [(0, 0), (.15,.03), (.36,.11), (.57,.28), (.65,.46), (.56,.64),
+         (.45,.76), (.32,.81), (.24,.74)],
+     0: [(0, 0), (.95,.055), (1.71,.15), (1.79,.57), (1.47,1.38), (1.17,2.26),
+         (1.14,2.97), (1.36,3.36), (1.86,3.54)],
+     1: [(.21,0), (1.31,.06), (2.27,.18), (2.22,.61), (1.85,1.46), (1.78,2.32),
+         (2.31,2.94), (3.04,2.78), (3.36,1.9)],
+     2: [(.84,0), (1.59,.055), (2.09,.15), (2.38,.43), (2.52,.8), (2.82,1.11),
+         (3.39,1.16), (3.88,.78), (4.06,.065)],
+     3: [(1.49,0), (2.15,.06), (2.76,.12), (3.36,.1), (3.93,.14), (4.45,.19),
+         (4.87,.31), (5.24,.22), (5.6,.045)],
+}
+
+
 def breaker(u, v, phase):
-    # A single advancing wall. All three poses have corresponding roots,
-    # crests and spray fingers, so the lip can roll over and fall forward.
+    if u < 0:
+        # The inclined back climbs from the wake into the underside of
+        # the crown. Both sides meet at |u|=.75 even as the lip rolls out.
+        root = breaker(0, v, phase)
+        x, y, z = breaker(.75, v, phase)
+        k = -u/.75
+        belly = k*(1-k)
+        return (root[0] + k*(x-root[0]) - .61*belly,
+                y*k*(.19+.81*k) + .09*belly*sin(16*v+phase),
+                root[2] + k*(z-root[2]) + belly*(2*v-1))
+    # Catmull-Rom interpolation of an open cross-section, clamped at the ends.
+    profile = SECTIONS[phase]
+    i = min(int(u*8), 7)
+    t = u*8-i
+    def interpolate(axis):
+        a, b, c, d = (profile[min(8, max(0, j))][axis] for j in range(i-1, i+3))
+        return b+.5*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a)))
+
+    x, y = interpolate(0), interpolate(1)
     w = 2*v-1
-    swell = .45 + .55 * (1-w*w) ** .7
-    fingers = (crest(v,.06,.044)*.24 + crest(v,.19,.061)*.45 +
-               crest(v,.4,.097)*.63 + crest(v,.535,.035)*.32 +
-               crest(v,.71,.078)*.51 + crest(v,.908,.029)*.27)
-    tear = .09*sin(37*v+2) + .05*sin(71*v+u) + .031*sin(106*v-4*u)
-    height = swell + (fingers + tear - .38) * u**2
-    fold = (.13*sin(17*v+4*u)+.075*sin(36*v-5*u)+.033*sin(86*v+2*u))*u
-    curl = crest(u,.93,.25)
-    x = .59*u + .21*sin(pi*u) - .14*u**5 + .1*w*u + fold*.31
-    y = (.092 + 1.21*u*u*(1.72-.99*u))*height + .045*fold
-    z = (w*(.21+.85*u) + .22*u**2 + .045*sin(7*u+8*v)*u)
-    x += .18*curl*height - .28*u**7
-    y -= .087*u**8
-    if phase < 0:
-        x = x*.28 + .21*u**4 + .057*u
-        y = (.11*u + .24*u**3)*height
-        z = .45*z - .16*u**2
-    elif phase > 0:
-        x = x*1.18 + .98*u**2 + .16*u
-        y = .03 + (.17*sin(pi*u) + .06*u) * height + .02*fold
-        z = z*1.25 + .13*u
-    y *= min(1., u*4.5)
-    return 3.4*x, 3.4*y, 1.8*z
+    lip = u**5
+    # Swells travel on a bowed front. Fine corrugations grow into tongues
+    # of water as the lip pitches over, then fan out onto the floor.
+    shoulder = .34 + .66 * (1-w*w)**.78
+    swell = .094*sin(13*v+1.2) + .061*sin(23*v-.6)
+    comb = (.071*sin(38*v+1.7+.83*phase) + .043*sin(68*v+3*u-.97*phase)
+            + .026*sin(101*v-4*u+1.74*phase))
+    finger = .28*crest(v,.31,.032) + .18*crest(v,.73,.045) - .14*crest(v,.46,.057)
+    x *= 1-.15*w*w + u*.048*sin(11*v-3*u)
+    x += (.35*u+.4*lip)*(comb+finger)*(1+.24*phase)
+    y *= shoulder * (1+swell*u+.82*comb*u*u+finger*lip*.43)
+    breadth = {-1:.64, 0:1.75, 1:1.97, 2:2.23, 3:2.83}[phase]
+    z = breadth*(w*(.59+.54*sin(u*2.16))+.09*u*u+.04*sin(8*v+6*u)*u)
+    return x, y, z
 
 
 sheet("Foil", 64, 12, foil, (-2.15, 0, 3.12))
 sheet("Rift", 24, 10, rift, (-3.97, 0, 1.86))
 sheet("Plume", 40, 10, plume, (-3.66, 0, .76))
-sheet("Breaker", 36, 60, breaker, (.05, 0, 0))
+sheet("Breaker", 36, 60, breaker, (.05, 0, 0), back_rows=10)
 scene.frame_set(19)
-for f, label in [(1, "Impact"), (6, "Lift"), (19, "Overturn"), (34, "Break"), (60, "Runout")]:
+for f, label in [(1, "Gather"), (6, "Lift"), (19, "Overturn"), (28, "Barrel"), (39, "Impact"), (60, "Runout")]:
     scene.timeline_markers.new(label, frame=f)
 for screen in bpy.data.screens:
     for area in screen.areas:

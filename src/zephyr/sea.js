@@ -437,14 +437,18 @@ export function invertedSea({
     // cuts through the first wave on the third damage marker.
     const t = (f - 208) / 76,
       back = (f - 244) / 57
-    wave(target, forward, side, -0.63, t, 7.94, 8.73, 10.91, 0.31)
-    wave(target, forward, side, -1.26, t - 0.046, 5.37, 6.93, 6.13, 0.83)
+    wave(target, forward, side, -0.52, t, 7.12, 8.02, 11.45, 0.31)
+    wave(target, forward, side, -1.26, t - 0.028, 5.37, 7.08, 6.67, 0.83)
     wave(target, forward, side, 0.58, t, 4.92, 4.19, 5.79, 0.46)
     wave(target, forward, side, -1.94, t * 1.14 - 0.033, 4.2, 5.3, 4.17, 0.67)
     spindrift(f, quiet)
     wave(target, forward, side, 0.97, back, 4.78, 2.93, 6.18, 0.52)
-    wave(target, forward, side, -1.76, back - 0.03, 4.89, 2.31, 5.59, 0.04)
-    wave(target, forward, side, -0.36, back - 0.064, 7.61, 2.27, 6.44, 0.91)
+    // The five slots on touch fit four banks and the return. Never
+    // introduce a previously culled crest halfway through its lifetime.
+    if (!mobile) {
+      wave(target, forward, side, -1.76, back - 0.03, 4.89, 2.31, 5.59, 0.04)
+      wave(target, forward, side, -0.36, back - 0.064, 7.61, 2.27, 6.44, 0.91)
+    }
     // The release leaves a refracted furrow that travels *through* the
     // wave. The trailing fragments peel off as the bank bends away.
     const wake = life(f, 205, 215, 240, 271)

@@ -206,11 +206,11 @@ zephyr.f.kick = [-0.19, 0.26, 0.23, -0.28, -0.1, 0.11, -0.12, 0.14]
 // During the last hitstop the sword stays in contact, but the glass is
 // already flying. Use the time consumed by this hold, then ease the debris
 // back onto the authored timeline before recovery. Never advance on a miss.
-function releasedFrame(a, remaining, i) {
+function releasedFrame(a, remaining, i, rejoin = 26) {
   const d = (a.t - a.move.hit[i]) * 60
   if (!(a.confirmed & (1 << i)) || d < 0) return d
   const elapsed = max(0, a.move.stop[i] - remaining)
-  return d + 60 * elapsed * (1 - s(6, 26, d))
+  return d + 60 * elapsed * (1 - s(min(6, rejoin / 4), rejoin, d))
 }
 export function fractureFrame(a, remaining = 0) {
   return releasedFrame(a, remaining, a.move.hit.length - 1)
@@ -222,12 +222,13 @@ export function stillFrame(a, remaining = 0) {
   const i = a.t < a.move.hit[9] ? 8 : 9
   return a.move.hit[i] * 60 + releasedFrame(a, remaining, i)
 }
-// Water is already in flight during the two holds. Keep the motion of
-// the foam and the light travelling together, independent of the wrist.
+// F's second wave is still draining when the next cut lands at 87.
+// Join that cut's clock before borrowing its hold, then settle by 97.
 export function tideFrame(a, remaining = 0) {
-  if (a.t < a.move.hit[1]) return a.t * 60
-  const i = a.t >= a.move.hit[2] ? 2 : 1
-  return a.move.hit[i] * 60 + releasedFrame(a, remaining, i)
+  const i = a.id === 'e' ? 6 : a.t >= a.move.hit[2] ? 2 : 1
+  if (a.t < a.move.hit[i]) return a.t * 60
+  const rejoin = a.id !== 'f' ? 26 : i === 1 ? 25 : 10
+  return a.move.hit[i] * 60 + releasedFrame(a, remaining, i, rejoin)
 }
 // Key these by the resolved contact index. Wind-ups still play on a whiff.
 // Each take starts with its cutting transient, then the body and reflections.

@@ -35,13 +35,16 @@ export function makeGlass(asset, clips, nodes, twin, skin) {
     gem = grip.clone(),
     hand = grip.clone(),
     face = grip.clone()
+  const enamel = blade.material.map
+  enamel.anisotropy = 4
   blade.material.dispose()
-  blade.material = asterMaterial(charge, opening)
+  blade.material = asterMaterial(charge, opening, enamel)
   blade.frustumCulled = false
   blade.castShadow = true
   twin.right.socket.add(blade)
   return {
     blade,
+    enamel,
     charge,
     opening,
     grip,
@@ -77,6 +80,7 @@ export function makeGlass(asset, clips, nodes, twin, skin) {
     dispose() {
       blade.removeFromParent()
       blade.material.dispose()
+      enamel.dispose()
       blade.geometry.dispose()
     },
   }
