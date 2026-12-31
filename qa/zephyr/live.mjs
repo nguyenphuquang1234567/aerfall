@@ -92,7 +92,7 @@ try {
     sfx.play = (name, ...args) => {
       const voice = play(name, ...args)
       if (name.startsWith('zk_')) {
-        result.cues.push([name, g.action?.t, sfx.ctx.currentTime])
+        result.cues.push([name, g.action?.t, sfx.ctx.currentTime, g.action?.id])
         if (!voice?.buffer || sfx.ctx.state !== 'running') result.bad++
       }
       return voice
@@ -246,7 +246,9 @@ try {
   assert.equal(report.bad, 0)
   assert.equal(errors.length, 0)
   assert.ok(report.cues.some((c) => c[0] === 'zk_thunder'))
-  if (CALLDOWN) assert.equal(report.cues.filter((c) => c[0] === 'zk_guard').length, 1)
+  // The ultimate also uses zk_guard at frame 93.
+  if (CALLDOWN)
+    assert.equal(report.cues.filter(([key, , , id]) => key === 'zk_guard' && id === 'e').length, 1)
   assert.ok(report.starts.some((c) => c[0] === 'r'))
   if (MODE === 'training') {
     assert.equal(report.hits.length, SOLO ? 3 : TOUCH ? 23 : 29)

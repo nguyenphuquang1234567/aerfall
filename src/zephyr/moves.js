@@ -198,6 +198,10 @@ for (const [key, title] of entries) zephyr[key].name = title
 zephyr.a.stop = [0.046]
 zephyr.b.stop = [0.011, 0.038]
 zephyr.c.stop = [0.007, 0.007, 0.052]
+// Spend most of the existing hold on the planted edge. The airborne
+// mirror hits no longer arrest the wielder for half a frame each.
+zephyr.q.stop = [0.004, 0.004, 0.048]
+zephyr.e.stop = [0.011, 0.01, 0.011, 0.002, 0.003, 0.003, 0.052]
 zephyr.f.stop = [0.014, 0.021, 0.016, 0.018, 0.006, 0.006, 0.006, 0.008, 0.059, 0.083]
 zephyr.r.stop = [0.009, 0.072, 0.064]
 // Signed screen impulses. The two heavy downbeats arrive from opposite sides.
@@ -309,11 +313,29 @@ export function contactRange(a, i) {
 // At sword range the rear foot rolls onto its toe instead of lifting
 // for the long approach. Let go once the other heel has taken the load.
 export function glassSupport(a, side) {
+  if (a?.id === 'e' && side === 0) {
+    const f = a.t * 60
+    return (1 - s(1.81, 2.14, a.range)) * s(1, 4, f) * (1 - s(12, 15, f))
+  }
   const first = a?.id === 'a'
   if ((!first && a?.id !== 'b') || side !== (first ? 0 : 1)) return 0
   const f = a.t * 60
   const weight = 1 - s(0.18, 0.49, a.range - (first ? 1.62 : 1.64))
   return weight * s(1, 4, f) * (1 - s(first ? 14 : 11, first ? 18 : 15, f))
+}
+
+// Integrate a speed profile with separate toe-off and braking intervals.
+// Coast between them. Sampling distance (not velocity) keeps the same
+// footprints on a buffered link, early E, or a long render frame.
+function stride(f, start, end, push, brake) {
+  if (f <= start) return 0
+  if (f >= end) return 1
+  const span = end - start - (push + brake) / 2
+  const t = f - start
+  const left = end - f
+  if (t < push) return (t * t) / (2 * push * span)
+  if (left < brake) return 1 - (left * left) / (2 * brake * span)
+  return (t - push / 2) / span
 }
 export function flight(g, a) {
   const f = a.t * 60,
@@ -322,39 +344,48 @@ export function flight(g, a) {
     arc = 0
   switch (a.id) {
     case 'a':
-      r -= max(0, min(3.08, d - 1.62)) * s(4, 11, f)
+      r -= max(0, min(3.08, d - 1.62)) * stride(f, 4, 11, 1.8, 2.4)
       break
     case 'b':
-      r -= max(0, min(2.96, d - 1.64)) * s(4, 10, f)
-      arc = 0.76 * s(15, 25, f)
+      r -= max(0, min(2.96, d - 1.64)) * stride(f, 4, 10, 1.6, 2.1)
+      arc = 0.76 * stride(f, 15.5, 25, 2, 2.5)
       break
     case 'c':
-      r += 1.81 * s(6, 21, f) - (1.81 + min(4.1, d - 1.71)) * s(25, 38, f)
-      arc = -0.48 * s(8, 35, f)
+      // A quick kick off the front leg. Fold back over the sword as the
+      // second mirror fires, then accelerate into the descending cut.
+      r += 1.22 * stride(f, 6, 23, 2.4, 12) - (1.22 + min(4.1, d - 1.71)) * stride(f, 23, 38, 11, 2.4)
+      arc = -0.48 * stride(f, 7, 38, 5, 5)
       break
     case 'q':
-      r -= min(10.3, d - 1.54) * s(19, 38, f)
-      arc = a.side * (0.36 * s(18, 32, f) + 0.27 * s(29, 38, f))
+      r -= min(10.3, d - 1.54) * stride(f, 19, 38, 3, 4)
+      arc = a.side * 0.63 * stride(f, 19, 38, 5, 3)
       break
     case 'e':
-      r -= min(8.2, d - 1.65) * s(6, 16, f)
-      r += 0.57 * (s(19, 31, f) - s(33, 44, f)) + 1.74 * (s(60, 81, f) - s(85, 103, f))
-      arc = -1.15 * s(18, 41, f) + 1.51 * s(43, 60, f) + 0.33 * s(68, 101, f)
+      // Low approach, rising cut, outside plant. Only reverse once the
+      // boot has caught the body. The final dive follows the somersault.
+      r -= min(8.2, d - 1.65) * stride(f, 6, 15, 2, 2.6)
+      // Keep the original evasion radius at the apex. Carry the turn
+      // across it and square up just before the heel catches the dive.
+      r += 1.74 * (stride(f, 56, 80, 4, 17) - stride(f, 80, 103, 19, 2))
+      arc = -0.63 * stride(f, 16, 44, 3, 4) + 1.32 * stride(f, 51, 100, 4, 5)
       break
     case 'f': {
-      // Use the first descent to get back into sword range. The second
-      // leap spends the remaining travel. Distant casts keep their reach.
-      const advance = min(3.2, d - 0.61)
-      const early = advance * 0.87 * (1 - s(4.42, 7, d))
-      r += 1.09 * s(26, 38, f) - early * s(37, 48, f) - (advance - early) * s(69, 91, f)
-      r += 2.24 * s(111, 163, f)
-      arc = -0.41 * s(26, 48, f) + 0.83 * s(69, 91, f) - 0.63 * s(111, 189, f)
-      arc -= 0.61 * s(145, 191, f)
+      const advance = min(2.11, d - 1.7)
+      const early = advance * 0.86 * (1 - s(4.42, 7, d))
+      r += 0.58 * stride(f, 26, 36, 2, 6) - (0.58 + early) * stride(f, 36, 47, 7, 2)
+      r -= (advance - early) * stride(f, 70, 91, 4, 6)
+      // Give ground on the first pair, brace for the inner pair, then
+      // drive in with the pin. Keep both feet still during the reload.
+      r += 1.85 * stride(f, 111, 147, 4, 14) - 0.7 * stride(f, 163, 192, 19, 3)
+      arc = -0.41 * stride(f, 26, 47, 3, 4) + 0.83 * stride(f, 70, 91, 3, 4)
+      arc -= 0.78 * stride(f, 111, 147, 4, 10) + 0.46 * stride(f, 163, 192, 3, 6)
       break
     }
     case 'r':
-      r -= min(13.6, d - 3.4) * s(32, 111, f)
-      r += 1.16 * s(166, 207, f)
+      // Make room for the wings on launch, not while falling. The
+      // backswing carries the body out and the blade pulls it back in.
+      r -= min(13.6, d - 4.56) * stride(f, 32, 72, 6, 22)
+      r += 0.64 * (stride(f, 165, 183, 3, 11) - stride(f, 184, 207, 19, 2))
       break
   }
   // A distant Expedition lock must not turn a sidestep into a 20 m sweep.

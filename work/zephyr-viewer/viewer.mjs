@@ -2,6 +2,7 @@ import * as T from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { handSocket } from '../../src/kasane/rig.js'
+import { fitPlates, readActions } from '../../src/skymeasure/rig.js'
 import { makeGlass } from '../../src/zephyr/rig.js'
 import { zephyr, begin, flight } from '../../src/zephyr/moves.js'
 import { paint } from '../../src/mesh.js'
@@ -148,20 +149,8 @@ model.traverse((n) => {
   n.basePos = n.position.clone()
 })
 
-// makeSpear creates RightGuard/LeftGuard bones on nodes before bakedPose runs.
-for (const key of ['RightGuard', 'LeftGuard']) {
-  const arm = nodes[key.replace('Guard', 'Arm')]
-  const bone = new T.Bone()
-  bone.name = key
-  bone.position.copy(arm.basePos)
-  bone.quaternion.copy(arm.base)
-  bone.basePos = arm.basePos.clone()
-  bone.base = arm.base.clone()
-  bone.rest = arm.rest.clone()
-  bone.axis = arm.axis.clone()
-  arm.parent.add(bone)
-  nodes[key] = bone
-}
+// Weight the armour to its own bones, as in the playable rig.
+fitPlates(skin, nodes, readActions(glassBuf).plates).equip(true)
 
 const twin = {
   right: { socket: handSocket(nodes, -1) },
@@ -192,6 +181,8 @@ let g = null
 let a = null
 
 function resetSim(id) {
+  // Scrubbing starts a fresh take. Do not carry a previous vault's height.
+  glass.pose({ glass: false }, 0, noRun)
   g = {
     glass: true,
     bare: false,

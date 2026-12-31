@@ -230,6 +230,10 @@ def footprint(name, f, values, j):
 
 routes = json.loads(subprocess.check_output(["node", f"work/{style}/routes.mjs"]))
 guard_pose = [None, None]
+# On a chained draw, solve the next sleeve from the preceding cut's
+# actual joint angles. Pinning both ends to idle undoes the raised blade.
+link_pose = {}
+links = {"a": ("b", 26), "b": ("c", 38)} if mirror_kit else {}
 
 
 def fair_swing(states):
@@ -293,6 +297,18 @@ def fair_swing(states):
 
 def clip(name, end, channels, shots, cuts):
     is_run = name == "run"
+    # Aster's hinged tips sweep well beyond the grip when the fan opens.
+    # Use the same envelope for the wrist solve and the opposing forearm.
+    vanes = []
+    if mirror_kit and name not in ("idle", "run", "dash"):
+        vanes = [
+            (sign * x, y, radius)
+            for sign in (-1, 1)
+            for x, y, radius in (
+                (.208, .067, .085), (.292, .074, .079), (.291, .204, .079),
+                (.276, .329, .087), (.199, .264, .083),
+            )
+        ]
     if is_run:
         assert len(routes["source"]) == end + 1
 
@@ -523,8 +539,9 @@ def clip(name, end, channels, shots, cuts):
         )
         if mirror_kit:
             samples = [(0, 0, .081)] if j else [
-                (0, 0, .073), (0, -.153, .032), (-.14, .15, .066), (.14, .15, .066),
-                (-.207, .259, .096), (.207, .259, .096), (0, .45, .11), (0, .79, .1)
+                (0, 0, .073), (0, -.183, .063), (-.14, .15, .066), (.14, .15, .066),
+                (-.207, .259, .096), (.207, .259, .096), (0, .45, .11), (0, .79, .1),
+                *vanes,
             ]
         landmarks = weapon @ np.array([p[:2] + (0,) for p in samples]).T
         radii = np.array([0.058, 0.053, 0.052] + [p[2] for p in samples])
@@ -614,6 +631,7 @@ def clip(name, end, channels, shots, cuts):
                                 anchor + hilt @ V((-0.026, y, 0))
                                 for y in (0.304, 0.493, 0.681, 0.87)
                             ),
+                            *(anchor + hilt @ V((x, y, 0)) for x, y, _ in vanes),
                         )
                     ]
                 )
@@ -629,6 +647,8 @@ def clip(name, end, channels, shots, cuts):
                 body.extend(
                     [joint, mix(joint, knee, 0.47), knee, mix(knee, shoe, 0.33)]
                 )
+                if vanes:
+                    body.extend([mix(knee, shoe, .69), shoe])
             obstacles.append([fr @ (c - loc[upper]) for c in body])
         targets, axes, obs = map(np.array, (targets, axes, obstacles))
         w = weights[:, None]
@@ -650,12 +670,13 @@ def clip(name, end, channels, shots, cuts):
         shoulder_height = np.array(shoulder_height)[:, None]
         bounds = np.array(
             [0.178, 0.103, 0.137, 0.142, 0.125, 0.187, 0.173]
-            + [0.143, 0.134, 0.107, 0.085] * 2
+            + ([0.143, 0.134, 0.107, 0.085] + ([.082, .084] if vanes else [])) * 2
         )
         margins = radii[:, None] + bounds[None, :]
         opposite = np.array(opposite)
         other = radii[:, None] + np.array(
             [0.065, 0.057, 0.072, 0.038, 0.113, 0.114, 0.102, 0.104, 0.103]
+            + [r for _, _, r in vanes]
         )
 
         def penetrate(points, centres, allowed):
@@ -664,6 +685,7 @@ def clip(name, end, channels, shots, cuts):
             return np.maximum(0, allowed - distance).reshape(count, -1)
 
         x = guide.copy()
+        entrance = link_pose.get((name, j), guard_pose[j])
         lo = np.deg2rad([-76, -109, -103, 8, -76, -23, -26])
         hi = np.deg2rad([121, 113, 77, 121, 61, 24, 26])
 
@@ -719,7 +741,8 @@ def clip(name, end, channels, shots, cuts):
             contact = (centre - targets) * (0 if j else 35 if is_run else 29 + 7 * w)
             ends = np.zeros_like(q)
             if guard_pose[j] is not None and not is_run:
-                ends[[0, -1]] = (q[[0, -1]] - guard_pose[j]) * 80
+                ends[0] = (q[0] - entrance) * 80
+                ends[-1] = (q[-1] - guard_pose[j]) * 80
             return np.column_stack(
                 [
                     error,
@@ -752,7 +775,10 @@ def clip(name, end, channels, shots, cuts):
             if name == "idle":
                 guard_pose[j] = x[pad].copy()
         else:
-            x[[0, -1]] = guard_pose[j]
+            x[0], x[-1] = entrance, guard_pose[j]
+        if name in links:
+            following, frame = links[name]
+            link_pose[following, j] = x[frame].copy()
         results = [R @ B.T for R, B in zip(forward(x), neutral)]
         for f, (_, root, hip, chest, D, loc, put, g) in enumerate(states):
             for n, track in zip((upper, lower, hand), results):

@@ -112,7 +112,9 @@ export function glassShot(g, aspect, anchor, eye, look, fov, reduced, yaw, pitch
             : 0
   if (id === 'e') {
     const high = s(50, 73, f) - s(94, 110, f)
-    h += 1.29 * lift + 0.51 * high
+    // Frame the outside plant between the two jumps without panning down
+    // and back up over the seven frames of the actual turn.
+    h += 0.78 * lift + 1.02 * high
     d += 1.19 * lift + 0.76 * high
     tilt += 0.081 * lift
     fov += 3.1 * lift
@@ -232,11 +234,15 @@ export function glassShot(g, aspect, anchor, eye, look, fov, reduced, yaw, pitch
   // crosses behind them. Manual orbit, zoom and confirmed kicks stay live.
   if (id === 'f' && f > 96 && f < 194) {
     const hold = (s(96, 115, f) - s(170, 194, f)) * (1 - s(5.5, 9, a.range))
-    const bearing = a.dir - 0.18
-    x += (-sin(bearing) * 1.27 - x) * hold
-    z += (-cos(bearing) * 1.27 - z) * hold
-    h += (2.08 - h) * hold
-    d += (eye.distanceTo(look) + 2.31 - d) * hold
+    const bearing = a.dir + 0.18
+    const extra = max(0, a.range - 3.81)
+    // Keep a single wide shot through the planted pair and the vault.
+    // Include the heel at the rear of the cast, even if cast from range.
+    const centre = 1.76 + 0.45 * extra
+    x += (-sin(bearing) * centre - x) * hold
+    z += (-cos(bearing) * centre - z) * hold
+    h += (1.57 - h) * hold
+    d += (eye.distanceTo(look) + 3.02 + 0.83 * extra - d) * hold
     if (!still) fov += 1.6 * (1 - s(106, 133, f)) * hold
   }
   d += max(0, 1.01 / aspect - 1) * min(6, g.distance) * 0.73

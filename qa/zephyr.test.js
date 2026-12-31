@@ -137,6 +137,77 @@ test('A short draw braces the trailing foot, a long draw releases it, and landin
   }
 })
 
+test('The buffered draw and backhand pass the same shoulder, wrist and legs to the next cut', () => {
+  const pose = readActions(Uint8Array.from(readFileSync('public/assets/zephyr.bin')).buffer)
+  for (const [outgoing, incoming] of [
+    ['a', 'b'],
+    ['b', 'c'],
+  ]) {
+    pose.select(outgoing, zephyr[outgoing].cancel)
+    const from = pose.bones.map((_, i) => pose.rotation(new Quaternion(), i + 1))
+    pose.select(incoming, 0)
+    for (const [i, name] of pose.bones.entries()) {
+      if (!/Shoulder|Arm|Hand$|Leg|Foot|Hips/.test(name)) continue
+      const turn = from[i].angleTo(pose.rotation(new Quaternion(), i + 1))
+      assert.ok(turn < 0.025, outgoing + ' to ' + incoming + ' snapped ' + name)
+    }
+  }
+})
+
+test('Skylark and Still Water plant, compress and push off before changing direction', () => {
+  const pose = readActions(Uint8Array.from(readFileSync('public/assets/zephyr.bin')).buffer)
+  for (const [id, start, low, end] of [
+    ['e', 44, 47, 50],
+    ['f', 148, 150, 160],
+  ]) {
+    const { g } = training()
+    g.press(id)
+    run(g, 240, start)
+    const { x, z, yaw } = g
+    for (let f = start; f <= end; f++) {
+      run(g, 240, f)
+      pose.select(id, f / 60)
+      assert.ok(Math.min(pose.scalar(7), pose.scalar(8)) < 0.016, id + ' floated at ' + f)
+      assert.ok(Math.hypot(g.x - x, g.z - z, g.yaw - yaw) < 1e-6, id + ' slid at ' + f)
+    }
+    pose.select(id, low / 60)
+    const crouch = pose.scalar(1)
+    for (const f of [start - 2, end + 4]) {
+      pose.select(id, f / 60)
+      assert.ok(pose.scalar(1) > crouch + 0.3, id + ' lost its weight transfer at ' + f)
+    }
+  }
+  assert.equal(glassSupport({ id: 'e', t: 10 / 60, range: 1.55 }, 0), 1)
+  assert.equal(glassSupport({ id: 'e', t: 10 / 60, range: 4.2 }, 0), 0)
+})
+
+test('The Inverted Sea falls towards the target and comes to rest on the front heel', () => {
+  for (const distance of [1.55, 4.2, 9]) {
+    const { g } = training(distance)
+    g.press('r')
+    run(g, 120, 183)
+    const apex = g.distance
+    run(g, 120, 207)
+    assert.ok(g.distance < apex - 0.6)
+    const landing = g.distance
+    run(g, 120, 244)
+    assert.ok(Math.abs(g.distance - landing) < 1e-6)
+  }
+})
+
+test('Skylark clears melee range on the second jump, even on an early call-down', () => {
+  for (const early of [false, true]) {
+    const { g } = training(1.54)
+    g.press('e')
+    run(g, 120, 60)
+    if (early) g.press('e')
+    run(g, 120, 80)
+    assert.ok(Math.abs(g.distance - 3.39) < 0.01)
+    run(g, 120, 104)
+    assert.ok(Math.abs(g.distance - 1.65) < 1e-6)
+  }
+})
+
 test('Normal cuts and mirror skills kick on the confirmed stroke and settle during a held pose', () => {
   // Right and down are positive, measured in the projection of a stationary point.
   const directions = {

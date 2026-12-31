@@ -103,13 +103,18 @@ export function bakedPose(buffer, nodes, skin) {
     strideChange = false,
     active = false,
     blend = 0,
-    fade = 0.09
+    fade = 0.09,
+    verticalSpeed = 0,
+    carriedSpeed = 0,
+    airborneExit = false
   function apply(g, dt, run, on) {
     const a = g.action
     if (!on) {
       active = running = false
       feet.reset()
       blend = 0
+      verticalSpeed = 0
+      airborneExit = false
       return
     }
     // Start settling as input is released. A reversal crosses zero
@@ -125,6 +130,11 @@ export function bakedPose(buffer, nodes, skin) {
       for (let i = 0; i < last.length; i++) from[i].copy(last[i])
       hip.copy(saved)
       strideChange = stride || running
+      // Still Water can be interrupted at any point in the vault. Start
+      // the dodge or parry follow-up now, carrying the height and vertical
+      // velocity of the last displayed frame into the new leg pose.
+      airborneExit = a?.glass && was?.id === 'f' && hip.y > 111
+      carriedSpeed = Math.max(-1050, Math.min(620, verticalSpeed))
       blend = fade = a
         ? running
           ? 0.109
@@ -136,13 +146,14 @@ export function bakedPose(buffer, nodes, skin) {
           : stride
             ? 0.157
             : 0.115
+      if (airborneExit) fade = blend = 0.088 + 0.011 * Math.sqrt(hip.y - 100)
     }
     was = a
     running = stride
     active = true
     blend = Math.max(0, blend - dt)
     const w = ease(0, fade, blend)
-    const legWeight = strideChange ? w : ease(0, fade * 0.76, blend - fade * 0.24)
+    const legWeight = strideChange || airborneExit ? w : ease(0, fade * 0.76, blend - fade * 0.24)
     if (stride) {
       run(g.gait.phase, 1)
       for (const toe of toes) toe.quaternion.copy(toe.base)
@@ -151,7 +162,12 @@ export function bakedPose(buffer, nodes, skin) {
       if (!stride || carry[i]) rotation(joints[i].quaternion, i + 1)
       if (w) joints[i].quaternion.slerp(from[i], lower[i] ? legWeight : w)
     }
-    if (w) nodes.Hips.position.lerp(hip, legWeight)
+    if (w) {
+      nodes.Hips.position.lerp(hip, legWeight)
+      // Cubic Hermite tangent in centimetres. It vanishes with zero
+      // slope as the receiving animation takes over.
+      if (airborneExit) nodes.Hips.position.y += carriedSpeed * (fade - blend) * (blend / fade) ** 2
+    }
     // Absorb the last step through the pelvis as the swing foot lands.
     if (strideChange && !stride && !a && w) nodes.Hips.position.y -= 21 * w * (1 - w)
     feet.solve(g, dt, legWeight, stride)
@@ -168,6 +184,7 @@ export function bakedPose(buffer, nodes, skin) {
         )
       nodes.Hips.position.y -= low * 100
     }
+    if (dt > 0) verticalSpeed = (nodes.Hips.position.y - saved.y) / dt
     saved.copy(nodes.Hips.position)
   }
   return {apply, scalar, rotation}

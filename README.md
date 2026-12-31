@@ -2,11 +2,11 @@
 
 ## Thiên Kính · the mirror sword
 
-[Play offline](Aerfall-Thien-Kinh.html) · [Play without effects](Aerfall-Thien-Kinh-NoFX.html) · [Full combo](Aerfall-Thien-Kinh.mp4) · [VFX comparison](Aerfall-Thien-Kinh-Compare.mp4) · [The Inverted Sea](Aerfall-Thien-Kinh-R.mp4) · [Motion study](Aerfall-Thien-Kinh-NoFX.mp4) · [Blender animation](work/zephyr/Thien-Kinh.blend) · [Blender effects](work/zephyr/Thien-Kinh-VFX.blend) · [Timing and tests](qa/zephyr/README.md)
+[Play offline](Aerfall-Thien-Kinh.html) · [Play without effects](Aerfall-Thien-Kinh-NoFX.html) · [Full combo](Aerfall-Thien-Kinh.mp4) · [Motion comparison](Aerfall-Thien-Kinh-Motion-Compare.mp4) · [E and F at half speed](Aerfall-Thien-Kinh-Air-0.5x.mp4) · [Animation viewer](work/zephyr-viewer/Zephyr-Anim-Viewer.html) · [Blender animation](work/zephyr/Thien-Kinh.blend) · [Blender effects](work/zephyr/Thien-Kinh-VFX.blend) · [Timing and tests](qa/zephyr/README.md)
 
 Hold **J** or left click for three attacks. Steer **Q** to lunge between two mirrors. **E** launches Liora above the target. Tap **E** again at the apex to bring the three blades down early. **F** parries one incoming strike during the draw, restores Q and doubles the return hit. **R** opens six swords above a pair of glass wings, then folds them into one falling edge.
 
-Select **Thiên Kính** in the armory or open the shortcut. The full combo shows 21 hits and starts the ultimate at 7.37 s. [Training](http://127.0.0.1:5367/?style=zephyr) · [Boss Rift](http://127.0.0.1:5367/?style=zephyr&mode=rift) · [Expeditions](http://127.0.0.1:5367/?style=zephyr&mode=expeditions)
+Select **Thiên Kính** in the armory or open the shortcut. The full combo lands 29 hits. E starts at 3.75 s, F at 5.87 s and R at 10.35 s. [Training](http://127.0.0.1:5367/?style=zephyr) · [Boss Rift](http://127.0.0.1:5367/?style=zephyr&mode=rift) · [Expeditions](http://127.0.0.1:5367/?style=zephyr&mode=expeditions)
 
 ## Hải Táng · cutlass and grappling pistol
 
