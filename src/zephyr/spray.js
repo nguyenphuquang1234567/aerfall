@@ -65,7 +65,7 @@ void main(){
    float fleck=texture2D(atlas,uv*4.8+jet*.18).r;
    col=mix(vec3(.01,.21,.63),vec3(.97,1.51,1.94),mask);
    alpha*=head*mask*smoothstep(.28,.61,fleck+.14*st.y);
- }else{
+ }else if(k<4.5){
    // Thin splashes peel off in the direction of the crest velocity.
    // Refraction stays inside the broken outline. Only the sunward
    // edges go white as the water separates into smaller drops.
@@ -81,6 +81,18 @@ void main(){
    col+=vec3(.03,.77,1.62)*exp(-11.*abs(lip))*(.28+.72*glint);
    col+=vec3(1.39,1.92,2.38)*rim*(.08+1.17*glint);
    alpha*=((1.-smoothstep(-.057,.027,lip))*.41+.86*rim)*(1.-smoothstep(.69,1.,r));
+ }else{
+   // Foamy water overtakes the impact point in short, ragged fans.
+   vec2 uv=vec2(st.x*.63,st.y*.32)+data.y;
+   vec2 eddy=texture2D(atlas,uv).rg-.5;
+   vec2 spray=texture2D(atlas,uv*3.46+.26*eddy).rg-.5;
+   float mist=texture2D(atlas,uv*9.2+.31*spray).r-.5;
+   float foam=.72*eddy.r+.56*spray.g+.41*mist;
+   float lace=exp(-24.*abs(foam-.085));
+   float body=smoothstep(-.17,.26,foam+.12*st.y);
+   col=mix(vec3(.016,.19,.61),vec3(.61,1.02,1.35),body);
+   col+=vec3(.54,.7,.86)*lace*(.39+.71*body);
+   alpha*=smoothstep(-.16,.21,foam-.17*r)*(1.-smoothstep(.16,.95,r+.24*eddy.g));
  }
  vec2 delta=posVS.xy*(-heroView.z/max(.001,-posVS.z))-heroView.xy;
  alpha*=1.-.82*(1.-smoothstep(.23,.74,length(delta*vec2(1.,.67))))*smoothstep(.0,.27,posVS.z-heroView.z);
@@ -142,44 +154,52 @@ export function spray(root, pipe, wave) {
       const n = high ? (pipe.touch ? 108 : 324) : pipe.touch ? 58 : 172
       for (let i = 0; i < n; i++) {
         const k = (i * 13 + Math.floor(3471 * key)) % 4080
-        const bounce = i % 3 === 1
+        const bounce = i % 3 === 1 || (high && i % 12 === 0)
         const wind = i % 3 === 0
         const source = bounce ? edge : wind ? shoulder : lip
         const j = source[Math.floor(source.length * seed[k + 2])]
         const impact = splashTime(uv.getY(j), key)
         const birth = bounce
-          ? impact + 0.046 * seed[k]
+          ? impact + (high ? 0.081 * seed[k] : 0.046) * seed[k]
           : high
             ? impact * (0.29 + 0.68 * seed[k])
             : 0.07 + (impact - 0.18) * seed[k]
-        const life = (bounce ? 0.14 : 0.19) + 0.17 * seed[k + 1]
+        const life = high
+          ? (bounce ? 0.151 : 0.136) + 0.11 * seed[k + 1]
+          : (bounce ? 0.14 : 0.19) + 0.17 * seed[k + 1]
         const t = (age - birth) / life
         if (t <= 0 || t >= 1) continue
         sampleBreaker(steam, temp, wave.attributes, j, birth, key).applyMatrix4(m)
-        // Take the lip's world velocity at release. The second spray is
-        // ejected sideways by the contact and has its own, shorter arc.
-        sampleBreaker(velocity, temp, wave.attributes, j, birth - 0.008, key).applyMatrix4(m)
-        velocity.subVectors(steam, velocity).multiplyScalar(life / 0.008)
         const sheet = high && !bounce && birth < 0.43 && i % 7 === 3
         const puff = !sheet && i % 5 === 0
         const jet = i % 5 === 2
-        velocity
-          .multiplyScalar(bounce ? 0.37 : 0.62 + 0.36 * seed[k + 10])
-          .addScaledVector(x, reach * ((seed[k + 3] - 0.45) * 0.37 - (wind ? 0.29 : 0)))
-          .addScaledVector(z, span * (seed[k + 4] - 0.5) * (bounce ? 0.44 : 0.25))
-        if (bounce) velocity.y = (0.22 + height * 0.64) * (0.48 + seed[k + 5])
-        else velocity.y += height * (0.13 + 0.46 * seed[k + 5])
         if (high && bounce) {
-          // The impact throws a low fan of short-lived droplets across the floor.
-          velocity.clampLength(0, 1.45 + 0.52 * seed[k + 4])
-        } else if (sheet) {
-          velocity.multiplyScalar(0.74)
-          velocity.addScaledVector(x, -(0.12 + seed[k + 4] * 0.41) * reach)
-        } else if (puff) velocity.multiplyScalar(0.58)
-        // Allow the water to follow the bend. A detached drop keeps
-        // the tangent but cannot keep accelerating around the hollow.
-        if (high && !bounce) velocity.clampLength(0, 1.47 + seed[k + 4])
-        const gravity = (height + 0.55) * life * life * (puff ? 2.9 : 6.4) * t
+          // The falling jet splits. Most of the spray races ahead, some
+          // rebounds into the hollow and meets the advancing wall.
+          const back = seed[k + 7] < 0.32
+          velocity.copy(x).multiplyScalar((back ? -1 : 1) * (0.64 + 2.32 * seed[k + 4]))
+          velocity.addScaledVector(z, 2.14 * (seed[k + 3] - 0.5))
+          velocity.y = 1.17 + 2.32 * seed[k + 5]
+        } else {
+          // A detached drop inherits the local tangent at release.
+          sampleBreaker(velocity, temp, wave.attributes, j, birth - 0.008, key).applyMatrix4(m)
+          velocity.subVectors(steam, velocity).multiplyScalar(life / 0.008)
+          velocity
+            .multiplyScalar(bounce ? 0.37 : 0.62 + 0.36 * seed[k + 10])
+            .addScaledVector(x, reach * ((seed[k + 3] - 0.45) * 0.37 - (wind ? 0.29 : 0)))
+            .addScaledVector(z, span * (seed[k + 4] - 0.5) * (bounce ? 0.44 : 0.25))
+          if (bounce) velocity.y = (0.22 + height * 0.64) * (0.48 + seed[k + 5])
+          else velocity.y += height * (0.13 + 0.46 * seed[k + 5])
+          if (sheet) {
+            velocity.multiplyScalar(0.74)
+            velocity.addScaledVector(x, -(0.12 + seed[k + 4] * 0.41) * reach)
+          } else if (puff) velocity.multiplyScalar(0.58)
+          if (high) velocity.clampLength(0, 1.47 + seed[k + 4])
+        }
+        const gravity =
+          high && bounce
+            ? (velocity.y + 0.48) * t
+            : (height + 0.55) * life * life * (puff && !high ? 2.9 : 6.4) * t
         steam.addScaledVector(velocity, t)
         steam.y -= gravity * t
         velocity.y -= 2 * gravity
@@ -189,14 +209,14 @@ export function spray(root, pipe, wave) {
         if (high && bounce) {
           // A broken fringe of water fans out at the advancing contact.
           // Vary the splash width along the bank to avoid a line of beads.
-          const fan = seed[k + 9] < 0.43
-          velocity.multiplyScalar(fan ? 0.19 : 0.06)
+          const fan = seed[k + 9] < 0.63
+          velocity.multiplyScalar(fan ? 0.134 : 0.094)
           add(
             steam,
             velocity,
-            (0.12 + 0.21 * seed[k + 11]) * (1 - 0.42 * t),
-            alpha * (fan ? 1 : 0.81),
-            fan ? 3 : 1,
+            (0.123 + 0.236 * seed[k + 11]) * (1 - 0.42 * t),
+            alpha * (fan ? 0.73 : 0.86),
+            fan ? 5 : 3,
             seed[k + 8],
           )
           velocity.multiplyScalar(fan ? 0.09 : 0.23)
@@ -207,7 +227,14 @@ export function spray(root, pipe, wave) {
           add(steam, velocity, r, alpha, 4, seed[k + 7])
         } else if (puff) {
           velocity.multiplyScalar(0.13)
-          add(steam, velocity, (0.09 + height * 0.038) * (0.62 + t), alpha * 0.71, 1, seed[k + 7])
+          add(
+            steam,
+            velocity,
+            (0.09 + height * 0.034) * (0.62 + t),
+            alpha * (high ? 0.45 : 0.71),
+            1,
+            seed[k + 7],
+          )
           if (high) {
             // Strands pull off the same point before drifting apart.
             steam.addScaledVector(velocity, -0.71).addScaledVector(z, t * (seed[k + 6] - 0.5))

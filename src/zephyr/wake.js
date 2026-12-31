@@ -212,6 +212,7 @@ const ocean =
   common +
   /*glsl*/ `
 varying vec4 bank;
+varying vec2 washLevel;
 void main(){
  float u=abs(st.x), v=st.y, age=cue.y;
  float barrelWeight=smoothstep(.28,.75,bank.x);
@@ -223,6 +224,7 @@ void main(){
  // reflected light down to the floor with the falling water.
  float coast=clamp(age-.32,0.,.2);
  float drift=.76*(min(age,.52)-2.5*coast*coast)+.23*pitch;
+ drift+=barrelWeight*.48*max(0.,age-.45)*smoothstep(.45,.62,age);
  vec2 q=vec2(u-drift,v+.22*age+.082*sin(4.8*u-3.*age)+cue.z);
  vec2 tide=flowing(q*vec2(.41,1.67),age+.53*cue.z)-.5;
  vec2 p=q+vec2(.107,.046)*tide;
@@ -343,10 +345,11 @@ void main(){
    float eddy=smoothstep(-.12,.22,.52*chop+.48*spray+.31*ridge.g);
    opacity*=(1.-smoothstep(.52,.75,u))*(1.-smoothstep(.3,.61,age))*(.04+.32*eddy);
  }
- // As the sheet collapses its UVs fold together. Sample the broken water
- // in metres along and across the cut so the foam keeps its size.
- float falling=smoothstep(.612,.798,age);
- vec2 bed=bank.zw*vec2(.69,1.47)-vec2(.6*bank.y,0.);
+ // Follow the collision up the plunging face. Project the froth along
+ // the falling water too, so it will not stretch into vertical stripes.
+ float landing=smoothstep(.58,.65,age);
+ float falling=landing*washLevel.y;
+ vec2 bed=bank.zw*vec2(.69,1.47)+vec2(.71*washLevel.x-1.91*bank.y,.36*washLevel.x);
  vec2 boil=texture2D(atlas,bed+.13*grit).rg-.5;
  vec2 frothUV=bed*3.41+.33*boil+.17*churn;
  vec2 frothField=texture2D(atlas,frothUV).rg-.5;
@@ -358,16 +361,19 @@ void main(){
  whitewater+=vec3(.29,.37,.57)*flecks;
  // Follow the impact line up the sheet. At the foot, coarser foam
  // replaces the long reflections before the surface settles.
- float breaker=barrelWeight*smoothstep(.581,.672,age)*(1.-smoothstep(.73,.911,age));
- float rushFront=breaker*smoothstep(.45,.89,u+.22*boil.g);
- float churned=smoothstep(.04,.94,falling+.21*(u-.53)+.41*boil.g+.41*rushFront);
+ float breaker=barrelWeight*landing*(1.-smoothstep(.77,.927,age));
+ float rushFront=breaker*smoothstep(.42,.84,u+.22*boil.g);
+ float sprayEdge=1.-smoothstep(.55,1.73,washLevel.x+.51*boil.g);
+ float backwash=breaker*root*(1.-smoothstep(.18,1.45,washLevel.x+.38*boil.r));
+ float churned=smoothstep(.04,.94,falling+.41*boil.g+.73*rushFront*sprayEdge+.42*crash+.69*backwash);
  whitewater+=vec3(.12,.33,.49)*rushFront*(.34+1.3*fizz+.68*white);
  col=mix(col,whitewater,churned);
  float crestMask=smoothstep(.07,.45,u)*(1.-smoothstep(.74,1.02,edge+.23*boil.g));
  float patches=smoothstep(-.21,.18,frothMask+.33*boil.g-.29*wash);
- float foamEdge=1.-smoothstep(.71,1.,u+.25*boil.r+.21*frothField.g-.14*rushFront);
- float brokenWater=crestMask*foamEdge*max(patches,breaker*(.15+.54*white+.49*fizz))*
-                   (.35+.36*white+.29*breaker)*(1.-rear);
+ float foamEdge=1.-smoothstep(.78,1.03,u+.25*boil.r+.21*frothField.g-.11*rushFront);
+ float brokenWater=crestMask*foamEdge*max(patches,breaker*(.39+.54*white+.49*fizz))*
+                   (.45+.36*white+.31*breaker)*(1.-rear);
+ brokenWater*=1.-.68*backwash;
  brokenWater*=1.-smoothstep(.65,.97,v+.43*boil.r+.18*frothField.g);
  opacity=mix(opacity,brokenWater,churned)*(1.-smoothstep(.79,.965,age));
  // Keep the secondary swash low and translucent.
@@ -384,6 +390,7 @@ varying vec3 cue;
 varying vec3 posVS;
 #ifdef SURGE
 varying vec4 bank;
+varying vec2 washLevel;
 ${breakerVertex}
 #endif
 #ifndef USE_INSTANCING
@@ -399,7 +406,7 @@ void main(){
  #endif
  #ifdef SURGE
  float elapsed=cue.y;
- p=breakWave(cue.y,cue.z);
+ p=breakWave(cue.y,cue.z,washLevel);
  bank=vec4(instanceMatrix[1].y,elapsed,p.xz);
  #endif
  #ifdef COUNTER

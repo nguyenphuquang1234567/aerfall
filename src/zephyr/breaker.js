@@ -64,27 +64,39 @@ export function sampleBreaker(out, temp, attributes, j, age, key = 0) {
     (1.75 * taper + 0.16 * Math.sin(7 * v + key) + 0.132 * Math.sin(10 * v + 3 * u + key) + chop) *
     (1 - 0.14 * curl)
   const depth = (0.44 + 0.27 * Math.sin(angle)) * outside
-  // Every section must reach the floor before it can spread. Using the
-  // instance age here would flatten the far end while it is still airborne.
-  const flight = Math.min(1, Math.max(0, (t - 0.408) / (contact - 0.408)))
-  const collapse = s(0.492, 0.792, t)
-  const fall = collapse * (1 - curl) + flight * flight * curl
-  const spread = s(contact, 0.95, t)
   const bore = (1.71 * taper + ripple + 0.059 * crest + 0.78 * chop) * rise
   const face = (1 - Math.cos(angle)) * bore * (1 - toe) + 0.069 * u + 0.24 * outside * rise
   const finger = Math.sin(58 * v + 13 * u - 9 * wind) + 0.47 * Math.sin(85 * v + key - 21 * wind)
   const crestHeight = face + 0.22 * finger * curl * roll
-  const splash = s(contact, 0.704, t) * (1 - s(0.704, 0.916, t))
-  const foam = splash * s(0.28, 0.75, u) * (0.314 + 0.102 * finger + 0.79 * chop)
-  const y = crestHeight * (1 - fall) + fall * (0.22 * broken * (1 - spread) + 0.47 * tail * spread) + foam
+
+  // The lip leaves first. The rising face still feeds the crown behind it.
+  // Drop each parcel along a parabola until it runs into the surface below.
+  const release =
+    0.574 - 0.166 * s(0.448, 1, u) + 0.006 * finger + 0.03 * chop + 0.006 * Math.sin(31 * v + key)
+  const free = Math.max(0, t - release)
+  const flight = Math.max(0, (t - 0.408) / (contact - 0.408))
+  const drop = (54 + 12 * (1 - s(0.48, 0.69, u))) * free * free
+  const plunge = crestHeight - drop * (1 - curl) - crestHeight * flight * flight * curl
+
+  // The lower wall catches up with the lip, closing the hollow from
+  // behind. The first water to land keeps running ahead of the crest.
   const drive = 1.14 * t + rise * (0.39 * v - 0.17) + 0.24 * pitch
   const wall = draw - radius * Math.sin(angle + bend) - depth
-  const run = 3.87 * u - 1.45 + (1.23 * u + 0.24) * spread
-  const forward = s(contact, 0.796, t)
-  // As it breaks, the shoulder pours forward over the planted lip.
-  // Bleed off the motion down the cut as the water fans across it.
-  const push = 0.79 * s(0.54, 0.736, t) * s(0.22, 0.62, u) * (1 - s(0.71, 0.84, u))
-  const x = drive + (wall + push) * (1 - forward) + run * forward
+  const feed = s(0.092, 0.31, u) * (1 - s(0.5, 0.98, u))
+  const push = 3.32 * feed * s(0.522, 0.801, t)
+  const spread = s(0.672, 0.998, t)
+  const run = 3.37 * u - 0.36 + (0.95 * u + 0.13) * spread
+  const pour = s(0.662 - 0.048 * curl, 0.817 - 0.016 * curl, t)
+  const x = drive + (wall + push) * (1 - pour) + run * pour
+
+  // A second front of water springs up under the plunging jet. The
+  // crest trails this splash and drives a wider, lower ridge behind it.
+  const strike = contact + (1 - s(0.48, 1, u)) * (0.047 + 0.009 * finger)
+  const pulse = Math.min(1, Math.max(0, (t - strike) / 0.17))
+  const spray = 4 * pulse * (1 - pulse) * s(0.38, 0.9, u)
+  const foam = spray * (0.69 + 0.139 * finger + 0.92 * chop + 0.089 * Math.sin(21 * v - 16 * u + key))
+  const bed = s(0.523, contact, t) * (0.19 * broken * (1 - spread) + 0.47 * tail * spread)
+  const y = Math.max(plunge, bed + foam)
   const shear = Math.sin(15 * v + 3 * u - 7 * t + key)
   const travel = 1.82 * age - 0.62 * s(0.42, 0.99, age)
   const z = 3.8 * (v - 0.5) - travel - rise * (0.21 * u + 0.091 * shear + 0.41 * chop + 0.083 * outside)
@@ -96,7 +108,7 @@ export const breakerVertex = /*glsl*/ `
 attribute vec3 barrel;
 attribute vec3 impact;
 attribute vec3 runout;
-vec3 breakWave(inout float age, float key) {
+vec3 breakWave(inout float age, float key, out vec2 washLevel) {
   float v=uv.y, u=abs(uv.x), back=1.-step(0.,uv.x);
   float crest=position.y+barrel.y;
   float lead=.137*(2.*smoothstep(.055,.945,v)-1.)+.009*sin(11.*v+6.*key)+.005*sin(23.*v-14.*key);
@@ -121,28 +133,42 @@ vec3 breakWave(inout float age, float key) {
   float bend = 0.49 * pitch * smoothstep(0.4, 1., u);
   float radius = (1.75 * taper + 0.16 * sin(7. * v + key) + 0.132 * sin(10. * v + 3. * u + key) + chop) * (1. - 0.14 * curl);
   float depth = (0.44 + 0.27 * sin(angle)) * outside;
-  // The falling lip leads. The shoulder drops into its footprint, then
-  // the whole cross section flattens into a shallow surge along the floor.
-  float flight = min(1., max(0., (t - 0.408) / (0.62 - 0.408)));
-  float collapse = smoothstep(0.492, 0.792, t);
-  float fall = collapse * (1. - curl) + flight * flight * curl;
-  float spread = smoothstep(0.62, 0.95, t);
   float bore = (1.71 * taper + ripple + 0.059 * crest + 0.78 * chop) * rise;
   float face = (1. - cos(angle)) * bore * (1. - toe) + 0.069 * u + 0.24 * outside * rise;
   float finger = sin(58. * v + 13. * u - 9. * wind) + 0.47 * sin(85. * v + key - 21. * wind);
   float crestHeight = face + 0.22 * finger * curl * roll;
-  float splash = smoothstep(0.62, 0.704, t) * (1. - smoothstep(0.704, 0.916, t));
-  float foam = splash * smoothstep(0.28, 0.75, u) * (0.314 + 0.102 * finger + 0.79 * chop);
-  float y = crestHeight * (1. - fall) + fall * (0.22 * broken * (1. - spread) + 0.47 * tail * spread) + foam;
+
+  // The lip leaves first. The rising face still feeds the crown behind it.
+  // Drop each parcel along a parabola until it runs into the surface below.
+  float release = 0.574 - 0.166 * smoothstep(0.448, 1., u) + 0.006 * finger + 0.03 * chop + 0.006 * sin(31. * v + key);
+  float free = max(0., t - release);
+  float flight = max(0., (t - 0.408) / (0.62 - 0.408));
+  float drop = (54. + 12. * (1. - smoothstep(0.48, 0.69, u))) * free * free;
+  float plunge = crestHeight - drop * (1. - curl) - crestHeight * flight * flight * curl;
+
+  // The lower wall catches up with the lip, closing the hollow from
+  // behind. The first water to land keeps running ahead of the crest.
   float drive = 1.14 * t + rise * (0.39 * v - 0.17) + 0.24 * pitch;
   float wall = draw - radius * sin(angle + bend) - depth;
-  float run = 3.87 * u - 1.45 + (1.23 * u + 0.24) * spread;
-  float forward = smoothstep(0.62, 0.796, t);
-  float push = 0.79 * smoothstep(0.54, 0.736, t) * smoothstep(0.22, 0.62, u) * (1. - smoothstep(0.71, 0.84, u));
-  float x = drive + (wall + push) * (1. - forward) + run * forward;
+  float feed = smoothstep(0.092, 0.31, u) * (1. - smoothstep(0.5, 0.98, u));
+  float push = 3.32 * feed * smoothstep(0.522, 0.801, t);
+  float spread = smoothstep(0.672, 0.998, t);
+  float run = 3.37 * u - 0.36 + (0.95 * u + 0.13) * spread;
+  float pour = smoothstep(0.662 - 0.048 * curl, 0.817 - 0.016 * curl, t);
+  float x = drive + (wall + push) * (1. - pour) + run * pour;
+
+  // A second front of water springs up under the plunging jet. The
+  // crest trails this splash and drives a wider, lower ridge behind it.
+  float strike = 0.62 + (1. - smoothstep(0.48, 1., u)) * (0.047 + 0.009 * finger);
+  float pulse = min(1., max(0., (t - strike) / 0.17));
+  float spray = 4. * pulse * (1. - pulse) * smoothstep(0.38, 0.9, u);
+  float foam = spray * (0.69 + 0.139 * finger + 0.92 * chop + 0.089 * sin(21. * v - 16. * u + key));
+  float bed = smoothstep(0.523, 0.62, t) * (0.19 * broken * (1. - spread) + 0.47 * tail * spread);
+  float y = max(plunge, bed + foam);
   float shear = sin(15. * v + 3. * u - 7. * t + key);
   float travel = 1.82 * age - 0.62 * smoothstep(0.42, 0.99, age);
   float z = 3.8 * (v - 0.5) - travel - rise * (0.21 * u + 0.091 * shear + 0.41 * chop + 0.083 * outside);
+  washLevel = vec2(y, smoothstep(-0.27, 0.12, bed + foam - plunge));
   age=t;
   return vec3(x,y,z);
 }

@@ -9,7 +9,21 @@ import { breakerAge } from './breaker.js'
 export const waterEnd = 420
 const firstHit = 208
 
+// Approximate the lip's landing along the sword axis in world metres.
+// Both the raised ridge and its foam drift start on that same line.
+const swash = /*glsl*/ `
+float landingTime(float along){
+  return clamp(.727+.058*along,.66,1.124);
+}
+float landingSide(float along){
+  return 1.67-.125*along-1.22*smoothstep(3.8,8.,along);
+}
+float carry(float age){
+  return age*(6.47-3.31*age);
+}`
+
 const vertex = /*glsl*/ `
+${swash}
 uniform vec4 flood;
 uniform vec3 centre;
 uniform vec4 bearing;
@@ -21,10 +35,10 @@ varying vec3 crestNormal;
 // The near end of the lip hits first. Its low ridge travels out across
 // the paving while the far end is still falling.
 float runup(vec2 q, float seconds, float chop){
-  float dt=seconds-(.71+.025*q.x);
+  float dt=seconds-landingTime(q.x);
   float travel=max(0.,dt);
-  float d=q.y+1.34+.095*q.x+travel*(5.27-2.68*travel)+.81*chop;
-  float edge=exp(-4.9*d*d)+.56*exp(-3.7*(d-1.27)*(d-1.27));
+  float d=q.y+landingSide(q.x)+carry(travel)+.55*chop;
+  float edge=exp(-4.9*d*d)+.56*exp(-3.7*(d-1.27)*(d-1.27))*smoothstep(.0,.18,dt);
   return smoothstep(-.095,.08,dt)*(1.-smoothstep(.06,1.31,dt))*edge;
 }
 float swellHeight(vec2 p, out vec2 offsets, out float crest){
@@ -76,6 +90,7 @@ void main(){
   gl_Position=projectionMatrix*modelViewMatrix*vec4(point,1.);
 }`
 const fragment = /*glsl*/ `
+${swash}
 uniform vec4 flood;
 uniform float opacity;
 uniform vec3 centre;
@@ -128,8 +143,8 @@ void main(){
     float channel=exp(-run*(.71+drain))*smoothstep(-5.,-1.6,axis.x);
     // Carry clusters of foam out with the ridge. Their drift slows,
     // then reverses as the water slides back over the paving.
-    float age=clamp(t-.71-.60*second-.025*axis.x,0.,1.37);
-    float travel=age*(5.27-2.68*age);
+    float age=clamp(t-landingTime(axis.x)-.60*second,0.,1.37);
+    float travel=landingSide(axis.x)+carry(age);
     vec2 drift=vec2(.29*axis.x-.14*t,.62*(abs(axis.y+.09*axis.x)-travel));
     vec2 eddy=texture2D(atlas,drift+.23*current).rg;
     float pockets=.57*eddy.x+.19*fleck.y+.24*seam.y;

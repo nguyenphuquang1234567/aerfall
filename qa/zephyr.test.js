@@ -1130,6 +1130,36 @@ test('Breaker pitches over the foot, falls faster into contact and breaks in sec
   }
 })
 
+test('The Breaker wall chases the plunging lip instead of sinking with it', async () => {
+  const attrs = await breakerAttributes()
+  const { uv } = attrs
+  const rows = new Map()
+  for (let j = 0; j < uv.count; j++) {
+    const u = uv.getX(j),
+      v = uv.getY(j)
+    if (u !== 0.5 && u !== 1) continue
+    if (!rows.has(v)) rows.set(v, new Map())
+    rows.get(v).set(u, j)
+  }
+  assert.equal(rows.size, 61)
+  const temp = new Vector3()
+  for (const [v, row] of rows) {
+    for (const key of [0.31, 0.52]) {
+      const hit = splashTime(v, key)
+      const at = (u, dt) => sampleBreaker(new Vector3(), temp, attrs, row.get(u), hit + dt, key)
+      // Sample each wall at the instant its own lip touches down. A tall
+      // silhouette alone can hide one section squashing behind another.
+      const wall = at(0.5, 0)
+      const lip = at(1, 0)
+      assert.ok(wall.y > 0.82 * at(0.5, -0.12).y && lip.y < 0.1, 'compressed barrel at ' + v)
+      const chase = at(0.5, 0.055)
+      const splash = at(1, 0.055)
+      assert.ok(chase.x - wall.x > splash.x - lip.x + 0.39, 'wall did not catch the lip at ' + v)
+      assert.ok(chase.y > 0.72 && splash.y > 0.27, 'no rebound in the hollow at ' + v)
+    }
+  }
+})
+
 test('Each Breaker section keeps its shoulder until contact, then spreads without curling back', async () => {
   const attrs = await breakerAttributes()
   const { uv } = attrs
