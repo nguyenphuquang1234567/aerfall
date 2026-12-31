@@ -112,6 +112,18 @@ void main(){
    col+=blue*(.49*shaft+.41*lip)+edge*(.78*lip+.7*front);
    col+=hot*(line(y,.013)+.79*front*shaft);
    alpha*=.37+.51*lip+.5*front+.64*shaft;
+ } else if(shape>5.5) {
+   // The feathered edge left behind after the large facets peel away.
+   vec2 n=texture2D(atlas,vec2(u*.59-.37*clock,.19*y+.27*seed)).rg;
+   float v=y-.19+.47*(u-.48)+.38*(n.x-.5);
+   float rim=line(x-.93,.018)+.41*line(v-.42,.009);
+   float spine=exp(-13.*abs(v+.21));
+   float fire=exp(-9.*abs(u-1.53*(clock-4.02)+.07*seed-.1*y));
+   float notch=smoothstep(.18,.52,n.y+.22*u-.19*v);
+   vec3 enamel=mix(vec3(.018,.03,.61),vec3(.003,.47,1.19),clamp(u+.46*n.x-.36*dye,0.,1.));
+   col=enamel*(.52+.81*n.x+.61*fire)+edge*(spine+.51*rim);
+   col+=vec3(1.41,1.63,2.14)*(.42*rim+.18*line(v,.024)+.26*fire);
+   alpha*=.39+.37*notch+.51*rim+.23*spine;
  } else if(shape>4.5) {
    // Looking into the polished hollow of a water lens. A sliver of
    // the inverted arena crosses the blue silvering before the launch.
@@ -247,6 +259,7 @@ export function volumes(root, pipe, clock, name, capacity, n, sides, order, pigm
 const iceVert = /*glsl*/ `
 attribute vec3 color;
 uniform vec4 exitPlanes[12];
+varying float planted;
 varying float exitDistance;
 varying vec2 st;
 varying vec3 normalVS;
@@ -256,6 +269,8 @@ varying vec3 params;
 ${unfurl}
 void main(){
   params=instanceColor;
+  planted=step(1.5,params.z);
+  params.z-=2.*planted;
   tint=color;
   mat2 turn=hinge(position,uv.y,params.z);
   localP=hinged(position,turn);
@@ -267,6 +282,7 @@ void main(){
 }`
 const iceFrag = /*glsl*/ `
 varying float exitDistance;
+varying float planted;
 varying vec3 normalVS;
 varying vec3 tint;
 varying vec3 localP;
@@ -285,7 +301,18 @@ void main(){
  vec3 col=core*(.36+.71*w)+enamel+glint*(f*f*.62+.072*h)+vec3(.83,1.12,1.57)*sparkle;
  col+=vec3(.84,1.27,1.65)*line(localP.x,.005)*step(.18,localP.y);
  col+=vec3(.67,1.84,2.78)*(1.-smoothstep(0.,.043,exitDistance));
- paint(col,params.x,.04);
+ if(planted>.5){
+   // Silvering and a narrow seam in the reflection left by Still Water.
+   float bevel=abs(n.x*.53+n.y*.71+n.z*.44);
+   float high=smoothstep(.14,.82,bevel);
+   float streak=line(abs(localP.x)-.019,.003)*step(.32,localP.y);
+   float band=exp(-12.*abs(localP.y-.36*localP.x-.23));
+   vec3 shade=mix(vec3(.023,.018,.207),vec3(.16,.27,.99),high);
+   col=shade*(.32+.77*w)+vec3(.47,.78,1.72)*(.12+f*f+.27*h+.48*band+.41*streak);
+   col+=vec3(.77,1.26,1.59)*(.45*sparkle+.57*line(localP.x,.003));
+   col+=vec3(.23,.07,.32)*params.y;
+ }
+ paint(col,params.x*(1.-.16*planted),.04);
 }`
 
 // The same forged mesh as the sword in the glove, including its guard.
@@ -320,7 +347,7 @@ export function phantoms(root, pipe, rig) {
       mesh.count = 0
       mesh.visible = false
     },
-    sword(start, end, front, dye, opacity, open = 0.53, centre = null, normal = null) {
+    sword(start, end, front, dye, opacity, open = 0.53, centre = null, normal = null, planted = false) {
       if (opacity < 0.015 || mesh.count === 12) return
       y.subVectors(end, start)
       const length = y.length() / 1.346
@@ -329,7 +356,7 @@ export function phantoms(root, pipe, rig) {
       z.crossVectors(x, y)
       matrix
         .makeBasis(x, y, z)
-        .scale(scale.set(length * 1.18, length, length * 1.12))
+        .scale(scale.set(length * (planted ? 0.95 : 1.18), length, length * 1.12))
         .setPosition(start)
       const offset = mesh.count * 4
       if (centre && normal) {
@@ -340,7 +367,9 @@ export function phantoms(root, pipe, rig) {
         exitPlanes[offset + 3] = 1
       }
       mesh.setMatrixAt(mesh.count, matrix)
-      mesh.setColorAt(mesh.count++, color.setRGB(opacity, dye, open))
+      // Openness is in [0, 1]. Use [2, 3] to select the planted
+      // reflection in the same instance batch as the other swords.
+      mesh.setColorAt(mesh.count++, color.setRGB(opacity, dye, planted ? open + 2 : open))
     },
     draw() {
       mesh.visible = mesh.count > 0

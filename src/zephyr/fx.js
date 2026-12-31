@@ -5,7 +5,7 @@ import { cleaver } from './cleaver.js'
 import { strokes, nacre } from './strokes.js'
 import { wake } from './wake.js'
 import { volumes, phantoms, fragments } from './volume.js'
-import { fractureFrame, s, tideFrame } from './moves.js'
+import { s, stillFrame, tideFrame } from './moves.js'
 import { surf } from './surf.js'
 import { invertedSea } from './sea.js'
 import { shatter } from './shatter.js'
@@ -54,7 +54,7 @@ export function glassFX(parent, pipe, hero, glow) {
   const rand = rng(177451),
     seed = Float32Array.from({ length: 8192 }, rand)
   const glass = shatter(root, pipe, seed)
-  const groups = [broad, edge, wire, ghost, flecks, air, art, keel, mounts, glass]
+  const groups = [broad, edge, wire, ghost, flecks, air, art, keel, mounts]
   const up = new V(0, 1, 0),
     forward = new V(),
     side = new V(),
@@ -267,10 +267,8 @@ export function glassFX(parent, pipe, hero, glow) {
     seed,
     star,
     strand,
-    diamond,
     plume,
     ray,
-    glass,
     imprint,
   })
   const ultimate = invertedSea({
@@ -469,10 +467,9 @@ export function glassFX(parent, pipe, hero, glow) {
     ray(start, end, 0.76, 0.06, pillar, 0.3)
     imprint(target, (f - 104) / 35, 4.1, 0.56)
   }
-  function stillWater(a, f, stop, field) {
-    const release = 229 + fractureFrame(a, stop)
-    water.update('f', release, target, forward, side)
-    counter(a, f, release, field)
+  function stillWater(a, f, field) {
+    water.update('f', f, target, forward, side)
+    counter(a, f, field)
     if (f >= 97) return
     const size = s(1, 11, f),
       shade = a.parried ? 1.92 : 0.87
@@ -623,7 +620,7 @@ export function glassFX(parent, pipe, hero, glow) {
       star(q, size * 0.19, j ? 1.83 : 0.18, flash * split, theta)
     }
   }
-  function reset() {
+  function clearStroke() {
     water.clear()
     for (const group of groups) group.clear()
     art.forget()
@@ -631,14 +628,20 @@ export function glassFX(parent, pipe, hero, glow) {
     if (active) glow.intensity = 0
     active = false
   }
+  function reset() {
+    clearStroke()
+    glass.reset()
+  }
   function update(g) {
     const a = g.action
     if (!a?.glass || g.bare || !rig.blade.visible) {
-      if (active) reset()
+      if (active) clearStroke()
+      if (g.glass && !g.bare && rig.blade.visible) glass.update(g)
+      else glass.reset()
       return
     }
     if (a !== was) {
-      reset()
+      clearStroke()
       was = a
       stroke.open()
     }
@@ -648,7 +651,8 @@ export function glassFX(parent, pipe, hero, glow) {
     const id = a.id,
       t = a.t,
       f = t * 60
-    const flow = id === 'r' ? tideFrame(a, g.stop) : f
+    const flow = id === 'r' ? tideFrame(a, g.stop) : id === 'f' ? stillFrame(a, g.stop) : f
+    glass.update(g, id === 'f' ? flow : null, across, out)
     clock.value = flow / 60
     const y = g.field?.elevation || 0
     base.set(g.x, y, g.z)
@@ -662,7 +666,7 @@ export function glassFX(parent, pipe, hero, glow) {
     if (id === 'e' || id === 'r') water.update(id, flow, target, forward, side)
     if (id === 'q' || id === 'c') twins(a, f)
     if (id === 'e') skylark(f)
-    if (id === 'f') stillWater(a, f, g.stop, g.field)
+    if (id === 'f') stillWater(a, flow, g.field)
     if (id === 'r') ultimate(flow, pipe.reduced)
     let light = 0
     for (let i = 0; i < a.move.hit.length; i++) {
@@ -686,6 +690,8 @@ export function glassFX(parent, pipe, hero, glow) {
       light = max(light, fade * size)
       // The lens supplies the small contact glint over opaque enemies.
       // The broken edges behind them follow the actual impact plane.
+      // Both final reflections have their own vertical impact geometry.
+      if (id === 'f' && i >= 8) continue
       if (major && d <= 15) {
         for (let j = 0; j < 3; j++) {
           const sign = j === 1 ? -1 : 1
@@ -726,7 +732,9 @@ export function glassFX(parent, pipe, hero, glow) {
     }
     glow.position.copy(light > 0.51 ? target : rig.gem)
     glow.color.set(0x68d9ff)
-    glow.intensity = light * 3.9 + rig.charge.value * 1.08
+    const planted = id === 'f' && f > 183
+    glow.intensity = light * (planted ? 1.8 : 3.9) + rig.charge.value * (planted ? 0.49 : 1.08)
+    if (planted) glow.color.set(0x8299ff)
     for (const group of groups) group.draw()
   }
   return {

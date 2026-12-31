@@ -1,6 +1,6 @@
 // Third stroke onward. All paths share the bearing captured on the draw.
 // The player is free to orbit the actual volumes during the entire cast.
-import { V, TAU } from '../mesh.js'
+import { V } from '../mesh.js'
 import { s } from './moves.js'
 
 const { sin, cos, max, sqrt, PI } = Math
@@ -19,10 +19,8 @@ export function returnStroke({
   seed,
   star,
   strand,
-  diamond,
   plume,
   ray,
-  glass,
   imprint,
 }) {
   const a = new V(),
@@ -166,164 +164,177 @@ export function returnStroke({
     }
   }
 
-  // Suspended point. Grow the guard first. The tip covers the whole
-  // drop in six frames, and only the planted blade remains in the pause.
+  // The reflection drops through its own image. Keep the tip and the
+  // mouth of the fracture on the same line, even on a side view.
   function pin(f, caught) {
-    const show = envelope(f, 165, 179, 225, 229)
+    const show = envelope(f, 170, 183, 223, 227)
     if (!show) return
-    const fall = s(187, 194, f)
-    const impact = envelope(f, 188, 194, 196, 207)
-    const wind = s(202, 222, f)
-    const sink = 1 - s(224, 229, f)
-    const y = (1 - fall) * (2.42 + 0.49 * s(167, 185, f)) - 1.17
-    local(tip, 0, y, 0.75)
-    const size = (2.59 + 0.18 * wind + 0.13 * sin(f * 0.17)) * sink
-    end.copy(tip).addScaledVector(up, size)
-    ghost.sword(end, tip, out, caught ? 0.61 : 0.22, show, 0.35 + 0.61 * wind)
-    hub.lerpVectors(end, tip, 0.12)
-    star(hub, 0.34 + 0.83 * wind + 1.42 * s(222, 226, f), 1.83, show, 0.02)
-    for (let i = 0; i < 2; i++) {
-      const sign = i ? 1 : -1
-      a.copy(hub).addScaledVector(across, sign * 0.08)
-      b.copy(a).addScaledVector(across, sign * (0.71 + 0.33 * wind) * show)
-      b.y += 0.46 - 0.33 * wind
-      plume(a, b, up, 0.48 * show, sign * 0.3, 0.3, show, 0.67 * i)
-      strand(a, b, 0.017, 1.81, show, 0, -0.09)
-      p.copy(hub).addScaledVector(across, sign * 0.15)
-      strand(p, tip, 0.013, 0.18, show)
-      if (wind) {
-        q.copy(hub)
-          .addScaledVector(across, sign * (1.51 - wind))
-          .addScaledVector(up, 1.04 - wind)
-        star(q, 0.34 * wind, 0.46, wind * show)
-        strand(q, b, 0.009, 0.31, wind * show)
-      }
+    const drop = s(187, 194, f)
+    const drive = envelope(f, 189, 194, 198, 206)
+    const pull = s(220, 227, f)
+    const y = 3.39 * (1 - drop) - 1.18
+    local(tip, 0, y, 0.53)
+    const height = (2.63 - 0.18 * s(194, 197, f) + 0.09 * s(197, 207, f)) * (1 - pull)
+    end.copy(tip).addScaledVector(up, height)
+    const open = 0.19 + 0.74 * s(186, 200, f) - 0.84 * pull
+    ghost.sword(end, tip, out, caught ? 0.88 : 0.43, show, open, null, null, true)
+    hub.lerpVectors(end, tip, 0.116)
+    star(hub, 0.16 + 0.38 * drive + 0.37 * pull, 0.33, show, 0.041)
+    // A silver leading edge runs down the fuller. The two halves of the
+    // guard fold in before the sword is drawn through the stone.
+    for (let i = -1; i <= 1; i += 2) {
+      a.copy(hub).addScaledVector(out, 0.088)
+      b.copy(a).addScaledVector(across, i * (0.28 + 0.27 * open) * show)
+      b.y += (0.33 + 0.16 * open) * show
+      plume(a, b, up, 0.23 * show, -0.29, 0.47, 0.7 * show, i + 1.3)
+      strand(a, b, 0.014, 0.24, show, 0, -0.07)
+      p.copy(a).addScaledVector(across, i * 0.084 * show)
+      q.copy(tip).addScaledVector(out, 0.043)
+      strand(p, q, 0.011, 0.42, 0.85 * show)
     }
-    if (impact > 0.002) {
-      local(p, 0, 7.5, 0.77)
-      q.copy(tip).addScaledVector(out, 0.03)
-      ray(p, q, 1.26, 0.16, impact)
-      plume(q, p, across, 1.07, 0.03, 0.21, impact, 0.13)
-      for (let i = 0; i < 3; i++) {
-        for (let j = 0; j <= broad.n; j++) {
-          const u = j / broad.n
-          broad.points[j].lerpVectors(q, p, u)
-          broad.width[j] = (0.66 - 0.27 * i) * (0.87 + u)
-        }
-        broad.finish(i ? 0 : 4, i === 2 ? 1.84 : 0.17, (i ? 0.81 : 1) * impact, i, across)
-      }
-      star(tip, 1.41 * impact, 0.24, impact)
-      imprint(target, (f - 194) / 24, 2.44)
-    }
-    // Floor bevel visible through the brief lull. Five filaments converge
-    // from each corner before the polish breaks in the opposite direction.
-    const seal = envelope(f, 183, 194, 211, 229)
-    local(foot, 0, -0.98, 0)
-    diamond(foot, across, out, (1.89 - 1.08 * wind) * seal, 0.32, seal, 0.37)
-    const gather = envelope(f, 201, 214, 220, 224)
-    if (gather) {
-      for (let i = 0; i < 20; i++) {
-        const sign = i % 2 ? 1 : -1
-        const phase = ((i % 4) * PI) / 2
-        const k = s(202 + 12 * seed[120 + i], 225 + 5 * seed[133 + i], f)
-        const r = (2.3 + 1.21 * seed[555 + i]) * (1 - k)
-        local(a, cos(phase) * r, -0.96, sin(phase) * r)
-        a.lerp(hub, k).addScaledVector(across, sign * sin(k * PI) * seed[241 + i] * 0.71)
-        b.subVectors(hub, a).normalize()
-        flecks.put(a, b, 0.011, 0.14 * sink, i % 3 ? 0.73 : 1.87, gather * sink, 1.23)
+    if (drive > 0.002) {
+      local(p, 0, 6.1, 0.53)
+      q.copy(tip)
+      ray(p, q, 0.42, 0.19, drive)
+      plume(q, p, across, 0.45, 0.01, 0.27, drive, 0.07)
+      // Thin, offset splinters torn away at the point. They disappear
+      // before the quiet beat, leaving only the reflection.
+      for (let i = 0; i < 19; i++) {
+        const u = s(193 + seed[563 + i] * 3, 204 + seed[218 + i] * 6, f)
+        if (!u || u === 1) continue
+        const phi = i * 2.4
+        const r = (0.38 + seed[127 + i] * 0.98) * u
+        local(a, r * cos(phi), -1.02 + u * (2.2 + 2.73 * seed[648 + i] - u * 4.1), 0.53 + r * sin(phi))
+        if (a.y <= 0) continue
+        b.copy(across)
+          .multiplyScalar(cos(phi))
+          .addScaledVector(out, sin(phi))
+          .addScaledVector(up, 2.8 - 4.7 * u)
+          .normalize()
+        flecks.put(a, b, 0.008, 0.24 * (1 - u) + 0.026, 0.31, drive, 1.35)
       }
     }
   }
 
-  function breach(d, power) {
-    const lash = envelope(d, -1, 2, 12, 24)
-    const rise = s(-1, 6, d)
-    const cool = s(12, 26, d)
-    const height = 0.19 + 4.27 * rise + 0.83 * cool
-    // The dying point pulls flat against the floor before the release.
-    const pull = envelope(d, -7, -4, -1, 3)
-    local(foot, 0, -0.93, 0.83)
-    if (pull) {
-      a.copy(foot).addScaledVector(across, -2.67 * pull)
-      b.copy(foot).addScaledVector(across, 2.67 * pull)
-      strand(a, b, 0.019, 1.94, pull)
-      star(foot, 0.28 * pull, 1.92, pull, 0)
-    }
-    if (lash) {
-      local(hub, 0, height - 1.03, 0.32)
-      // Two faces of a twisting fracture with a hot core. Keep the same
-      // nodes throughout the shot, including during the five-frame hold.
-      for (let i = 0; i < 3; i++) {
+  // The last two leaves of the canopy carry the outline of Aster's
+  // guard. Each quill banks outwards and loses its silvering at the tip.
+  function crest(d, power) {
+    const show = envelope(d, 7, 18, 31, 41)
+    if (!show) return
+    const fan = s(9, 27, d)
+    const peel = s(27, 41, d)
+    for (let sign = -1; sign <= 1; sign += 2) {
+      for (let i = 0; i < 4; i++) {
+        const span = (1.51 - 0.207 * i) * (0.76 + 0.24 * fan) * power
         for (let j = 0; j <= broad.n; j++) {
           const u = j / broad.n
-          const phase = 11.7 * u - d * 0.217
-          const w = 0.41 + 0.86 * u
-          const twist = sin(phase) * 0.19 + 0.1 * sin(phase * 2.4 + 0.41)
-          const shard = 1 - Math.abs(2 * ((u * 6.41 + d * 0.041) % 1) - 1)
-          const drift = cos(phase * 1.5 + 0.21) * 0.14
+          const lobe = sin(PI * u)
+          const x = 0.09 + span * u + 0.047 * i + 0.17 * peel
+          const y = u * (0.41 - 0.199 * i) - lobe * (0.112 - 0.024 * i) + peel * (0.14 - 0.13 * i)
+          const z = u * (0.27 + 0.12 * i) + 0.19 * lobe
           broad.points[j]
-            .lerpVectors(foot, hub, u)
-            .addScaledVector(across, w * (twist + drift * (i - 1) + 0.14 * (seed[841 + j] - 0.5)))
-            .addScaledVector(out, 0.24 * sin(phase * 1.36) + 0.18 * u * i)
-          broad.width[j] = (i ? 0.034 + (i === 1 ? 0.102 : 0.24) * shard : 0.26 + 0.37 * shard) * w * lash
+            .copy(hub)
+            .addScaledVector(across, sign * x)
+            .addScaledVector(out, z)
+            .addScaledVector(up, y)
+          broad.width[j] = (0.107 + 0.088 * lobe) * sqrt(max(0, lobe)) * (1 - 0.59 * u)
         }
-        broad.finish(
-          i === 0 ? 4 : i === 1 ? 0 : 1,
-          i === 1 ? 1.77 : 0.31,
-          lash,
-          0.13 * i,
-          across,
-          0.74,
-          0.63,
-        )
-      }
-      star(hub, 1.31 * lash, 1.89, lash, 0.16)
-      for (let i = 0; i < 7; i++) {
-        a.lerpVectors(foot, hub, i / 7).addScaledVector(out, 0.18)
-        const angle = i * 2.53 - d * 0.15
-        b.copy(a)
-          .addScaledVector(across, 0.46 * cos(angle))
-          .addScaledVector(up, 0.74)
-        b.addScaledVector(out, 0.46 * sin(angle))
-        plume(a, b, across, 0.66 * lash, 0.39 * sin(angle), 0.21, lash, 0.6 * i)
-        if (i % 2 === 0) star(a, 0.79 * lash, 1.87, lash, angle)
-      }
-    }
-    // The canopy sheds curved blades of water at different speeds.
-    const open = envelope(d, 1, 8, 16, 31)
-    if (open) {
-      for (let i = 0; i < 5; i++) {
-        const t = s(1 + i, 22 + i, d)
-        const angle = (TAU * i) / 5 + 1.67 * t
-        const h = 2.01 + 1.31 * rise + 0.33 * seed[281 + i] + 0.83 * cool
-        const span = (1.14 + 2.85 * rise) * power
-        for (let j = 0; j <= broad.n; j++) {
-          const u = j / broad.n
-          const r = span * (0.09 + 0.93 * u + 0.21 * t)
-          const phi = angle + (u - 0.5) * 1.39
-          local(broad.points[j], r * cos(phi), h + 0.27 * sin(phi * 3.6) + u * 0.28, r * sin(phi) * 0.83)
-          broad.width[j] = 0.37 * open * sin(u * PI) * (0.19 + seed[285 + i])
-        }
-        broad.finish(1, i % 3 ? 0.09 : 0.93, open, 0.36 * i, up, 0.5, 1.38)
-        star(broad.points[Math.floor(broad.n * 0.71)], 0.63 * open, 0.38, open)
+        const alpha = show * (1 - s(30 - i, 41 - i, d))
+        broad.finish(6, sign < 0 ? 0.16 : 0.75, alpha, i + 0.57, up, 0.32, sign * 0.67)
+        a.copy(broad.points[0])
+        b.copy(broad.points[broad.n])
+        strand(a, b, 0.007, i === 0 ? 1.61 : 0.53, alpha * 0.56, 0.04 * sign, -0.047)
+        if (!i) star(b, 0.21, 0.17, alpha, 0.21 * sign)
       }
     }
   }
 
-  return function score(action, f, release, field) {
+  // The outer spray draws three broken arcs that climb through the
+  // airborne glass. Leave a gap in the foreground over the weapon hand.
+  function drafts(d, power) {
+    const show = envelope(d, 2, 9, 17, 34)
+    if (!show) return
+    for (let i = 0; i < 3; i++) {
+      const travel = s(2 + 2 * i, 34, d)
+      for (let j = 0; j <= broad.n; j++) {
+        const u = j / broad.n
+        const angle = 2.34 * i + 2.56 * u + 1.97 * travel
+        const r = power * (1.04 + 2.13 * travel + 0.57 * u)
+        const y = -0.91 + 0.91 * i + 0.56 * travel + 0.83 * u + 0.18 * sin(4.71 * u + i)
+        local(broad.points[j], r * cos(angle), y, r * sin(angle))
+        broad.width[j] = sin(PI * u) * (0.047 + 0.105 * u)
+      }
+      broad.finish(1, i === 0 ? 0.71 : 0.31, show * 0.33, i * 0.64, up, 0.47, 0.79)
+    }
+  }
+
+  // A chain of hollow, double-pointed prisms connects the socket to the
+  // underside of the breaking sky. Light overtakes each joint in turn.
+  function breach(d, power) {
+    const life = envelope(d, -0.37, 1.7, 26, 41)
+    if (!life) return
+    const rise = 1 - (1 - s(-0.13, 6.9, d)) ** 3
+    const lift = s(25, 40, d)
+    const h = 3.67 * rise - 0.66 * s(11, 36, d) + 0.19 * lift
+    local(foot, 0, -1.02 + 2.32 * lift, 0.53)
+    local(hub, 0, h - 1.03, 0.06)
+    // A final glint runs along the real blade as the hand comes down.
+    const gleam = envelope(d, 21, 28, 30, 39)
+    if (gleam) {
+      a.lerpVectors(rig.gem, rig.tip, s(21, 38, d))
+      star(a, 0.43 * gleam, 0.18, gleam, 0.155)
+      strand(rig.gem, rig.tip, 0.017, 0.14, 0.83 * gleam)
+    }
+    crest(d, power)
+    drafts(d, power)
+    const pulse = 1 - s(6, 24, d)
+    for (let i = 0; i < 4; i++) {
+      const phi = i * PI * 0.5 + d * 0.047
+      for (let j = 0; j <= broad.n; j++) {
+        const u = j / broad.n
+        const t = 3 * u
+        const bevel = 1 - Math.abs(2 * (t % 1) - 1)
+        const turn = phi + u * 2.61
+        const radius = life * bevel * bevel * (0.261 + 0.219 * u)
+        broad.points[j]
+          .lerpVectors(foot, hub, u)
+          .addScaledVector(across, cos(turn) * radius + 0.031 * sin(17 * u - d * 0.54))
+          .addScaledVector(out, sin(turn) * radius)
+        broad.width[j] = life * (0.009 + 0.013 * bevel + 0.021 * pulse)
+      }
+      broad.finish(0, i === 1 ? 1.72 : 0.36, life * 0.93, i * 0.76, across, 0.83, 0.67)
+    }
+    strand(foot, hub, 0.018 + 0.074 * pulse, 1.82, life, 0.031)
+    // A small flare at the underside of the mirror, carried away
+    // with the last glint along each of its curling edges.
+    const flash = envelope(d, 3, 9, 13, 26)
+    star(hub, 1.48 * flash * power, 0.23, flash, 0.013)
+    for (let i = -1; i <= 1; i += 2) {
+      const spread = s(4 + i, 16 + i, d)
+      local(a, i * (0.21 + 3.13 * spread), h - 1.19 + i * 0.093, 0.38 + i * 0.53)
+      strand(hub, a, 0.014, 0.25, flash, 0.24 * i, -0.12 * spread)
+      star(a, flash * 0.22, 1.78, flash, -0.13 * i)
+    }
+    for (let i = 1; i <= 3; i++) {
+      a.lerpVectors(foot, hub, i / 3)
+      const shine = envelope(d, i * 1.15, 1.3 * i + 1.31, 6 + i, 10 + i)
+      star(a, (0.24 + 0.83 * shine) * power, 1.76, 0.88 * life, -0.13)
+    }
+  }
+
+  return function score(action, f, field) {
     if (f < 77) return
     if (f < 132) {
       sweep(f, false)
       sweep(f, true)
     }
     if (f >= 112 && f < 183) volley(f, action, field)
-    if (f >= 165) pin(f, action.parried)
-    if (f >= 222 && f < 269) {
-      const d = release - 229
+    if (f >= 170) pin(f, action.parried)
+    if (f >= 229) {
+      const d = f - 229
       const scale = action.parried ? 1.19 : 1
-      glass.fracture(d, scale)
       breach(d, scale)
-      imprint(target, d / 39, 5.63, 0.51)
+      imprint(target, d / 41, 5.63, 0.51)
     }
   }
 }

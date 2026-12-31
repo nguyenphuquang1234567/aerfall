@@ -40,6 +40,24 @@ const jolt = {
 export function glassRecoil(camera, action, i, age) {
   if (age >= 0.32 || !(action.confirmed & (1 << i))) return
   const amplitude = Math.tan((camera.fov * Math.PI) / 360) * 2
+  if (action.id === 'f' && i >= 8) {
+    // A short punch into the ground. The second blow travels back up
+    // the blade in two stages, with the wider kick as the sky opens.
+    const pin = i === 8
+    const u = age / (pin ? 0.205 : 0.305)
+    if (u >= 1) return
+    const fade = Math.exp(-4.15 * u) * (1 - s(0.64, 1, u))
+    const beat = age * (pin ? 88 : 86)
+    const t = age - 0.068
+    const surge = pin ? 0 : s(-0.027, 0.002, t) * Math.exp(-max(0, t) * 13) * (1 - s(0.127, 0.232, t))
+    const x = (pin ? -0.024 : 0.032) * fade * cos(beat * 0.77) - 0.038 * surge * cos(68 * t)
+    const y = (pin ? 0.083 : 0.092) * fade * cos(beat) - 0.086 * surge * cos(61 * t)
+    camera.rotateX(amplitude * y)
+    camera.rotateY(amplitude * x)
+    camera.rotateZ((pin ? -0.013 : 0.016) * fade * cos(beat * 0.69) - 0.017 * surge * cos(55 * t))
+    camera.fov += (pin ? -3.85 : -5.1) * fade * cos(beat * 0.66) + 4.5 * surge * cos(43 * t)
+    return
+  }
   const stroke = jolt[action.id]?.[i]
   if (stroke) {
     const [x, y, bank, zoom, duration] = stroke
@@ -78,16 +96,6 @@ export function glassRecoil(camera, action, i, age) {
   camera.rotateY(amplitude * (0.032 - 0.019 * heavy) * swing * horizontal)
   camera.rotateZ(swing * 0.017 * cos(beat * 0.88))
   camera.fov += Math.abs(swing) * (0.35 + 0.58 * heavy) * cos(beat * 0.7)
-  if (force > 0.95) {
-    // The first jolt is the sword. A second, shorter shove comes from
-    // below as the large shards reach full extension during the hold.
-    const t = age - 0.052
-    const rise = s(-0.034, 0.009, t) * (1 - s(0.13, 0.24, t)) * Math.exp(-max(0, t) * 14)
-    camera.rotateX(amplitude * 0.059 * rise * cos(66 * t - 0.41))
-    camera.rotateY(-amplitude * 0.021 * rise * cos(73 * t))
-    camera.rotateZ(-0.028 * rise * sin(69 * t + 0.3))
-    camera.fov += 2.57 * rise * cos(t * 52) - 2.39 * (1 - s(0.019, 0.064, age))
-  }
 }
 // Keep world yaw during turns. Only the held ultimate cuts to the reverse.
 export function glassShot(g, aspect, anchor, eye, look, fov, reduced, yaw, pitch, weight, kick, rig) {
@@ -121,24 +129,29 @@ export function glassShot(g, aspect, anchor, eye, look, fov, reduced, yaw, pitch
   } else if (id === 'f') {
     const sweep = s(65, 81, f) - s(95, 110, f)
     const fan = s(106, 133, f) - s(179, 198, f)
-    const liftOff = s(-3, 6, fractureFrame(a, g.stop))
-    const release = liftOff - s(248, 269, f)
+    const liftOff = s(-0.5, 8.2, fractureFrame(a, g.stop))
+    const release = liftOff - s(250, 270, f)
     h += 0.39 * lift + 0.22 * sweep + 0.98 * fan + 0.45 * release
     d += 0.57 * lift + 0.73 * sweep + 1.16 * fan + 0.78 * release
     k -= 0.08 * fan
     if (!still) {
-      const pin = s(178, 197, f) - liftOff
-      const close = s(147, 199, f) - s(247, 270, f)
+      const pin = s(174, 194, f) - liftOff
+      const close = s(147, 196, f) - s(244, 270, f)
       const draw = s(202, 223, f) - s(225, 235, f)
       const near = min(1, aspect / 1.48) * (1 - s(5.4, 8.8, g.distance))
-      // Stay on the same bearing. Descend with the sword, then lift the
-      // sightline off the paving just as the reflection tears upwards.
+      // Descend with the sword. Lift the sightline off the paving
+      // just as the reflection tears upwards.
       tilt += -0.073 * sweep + 0.04 * fan
-      tilt += (0.284 - pitch) * pin + (-0.103 - pitch) * release
-      h -= 0.38 * pin
-      k += 0.089 * close
-      d -= near * (1.12 * close + 0.36 * draw + 0.33 * release)
-      fov += 1.6 * fan - 1.42 * draw + 1.76 * release
+      // Ease sideways during the vault to keep the hilt clear of the
+      // leading shoulder. Preserve the player's view on wider orbits.
+      const bearing = yaw - a.dir - 0.82
+      const truck = near * (s(150, 194, f) - s(240, 270, f))
+      yaw += 0.47 * truck * (1 - s(0.26, 0.98, Math.abs(sin(bearing))))
+      tilt += (0.245 - pitch) * pin + (-0.104 - pitch) * release
+      h += 0.073 * release - 0.253 * pin
+      k += 0.018 * close
+      d -= near * (0.35 * close + 0.09 * draw + 0.28 * release)
+      fov += 1.6 * fan - 1.66 * draw + 2.5 * release
     }
   } else if (id === 'r') {
     const raise = s(28, 64, f) - s(190, 219, f)

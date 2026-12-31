@@ -121,7 +121,8 @@ export function surf(root, pipe) {
       const t = f - (major ? 208 : id === 'e' ? 104 : release ? 229 : 62)
       if (t <= 0) return
       const max = major ? 6.37 : id === 'e' ? 3.32 : release ? 4.49 : 2.73
-      const alpha = s(0, 5, t) * (1 - s(major ? 56 : 17, major ? 94 : 34, t))
+      const alpha =
+        s(0, 5, t) * (1 - s(major ? 56 : release ? 21 : 17, major ? 94 : release ? 41 : 34, t))
       if (alpha < 0.003) return
       flood.value.set(
         t / 60,

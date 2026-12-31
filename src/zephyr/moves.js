@@ -154,9 +154,9 @@ export const zephyr = {
       [149, 'spear', 0.48, 1.06, -0.29],
       [158, 'spear', 0.51, 0.97, 0.26],
       [165, 'mirror', 0.42, 0.96],
-      [180, 'dive', 0.54, 0.89],
-      [213, 'fall', 0.46, 1.46],
-      [232, 'swell', 0.29, 1.38],
+      [182, 'dive', 0.51, 1.18],
+      [210, 'fall', 0.092, 1.43],
+      [232, 'swell', 0.18, 1.24],
     ],
   ),
   r: move(
@@ -201,8 +201,8 @@ zephyr.q.stop = [0.004, 0.004, 0.048]
 zephyr.e.stop = [0.011, 0.01, 0.011, 0.002, 0.003, 0.003, 0.052]
 zephyr.f.stop = [0.014, 0.021, 0.016, 0.018, 0.006, 0.006, 0.006, 0.008, 0.059, 0.083]
 zephyr.r.stop = [0.009, 0.072, 0.064]
-// Signed screen impulses. The two heavy downbeats arrive from opposite sides.
-zephyr.f.kick = [-0.19, 0.26, 0.23, -0.28, -0.1, 0.11, -0.12, 0.14, -0.91, 1]
+// Signed screen impulses for the draw and volley. Pin and release use their own recoil.
+zephyr.f.kick = [-0.19, 0.26, 0.23, -0.28, -0.1, 0.11, -0.12, 0.14]
 // During the last hitstop the sword stays in contact, but the glass is
 // already flying. Use the time consumed by this hold, then ease the debris
 // back onto the authored timeline before recovery. Never advance on a miss.
@@ -214,6 +214,13 @@ function releasedFrame(a, remaining, i) {
 }
 export function fractureFrame(a, remaining = 0) {
   return releasedFrame(a, remaining, a.move.hit.length - 1)
+}
+// The impact travels down the reflection while the hand is held at
+// contact. Rejoin the animation clock before winding up the second cut.
+export function stillFrame(a, remaining = 0) {
+  if (a.t < a.move.hit[8]) return a.t * 60
+  const i = a.t < a.move.hit[9] ? 8 : 9
+  return a.move.hit[i] * 60 + releasedFrame(a, remaining, i)
 }
 // Water is already in flight during the two holds. Keep the motion of
 // the foam and the light travelling together, independent of the wrist.
@@ -258,8 +265,8 @@ export const contacts = {
     ['zk_pierce', 0.81, 1.12, 0.41],
     ['zk_stitch', 0.87, 0.97, -0.23],
     ['zk_pierce', 0.91, 0.84, 0.23],
-    ['zk_pin', 1.33, 0.95],
-    ['zk_rift', 1.47, 1],
+    ['zk_pin', 1.48, 1],
+    ['zk_rift', 1.73, 1],
   ],
   r: [
     ['zk_fold', 1.53, 1.04],

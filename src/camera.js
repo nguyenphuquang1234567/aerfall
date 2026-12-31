@@ -36,10 +36,10 @@ export function director(camera) {
     eye = new V(),
     path = new V(),
     look = new V()
-  // Hold the outgoing shot across a cancelled draw, bank or cable ride.
+  // Hold the outgoing shot across a cancelled draw, bank, cable ride or late counter.
   const cutEye = new V(),
     cutLook = new V()
-  let lastBow,
+  let lastShot,
     cutFov,
     cutDuration = 0
   let first = true
@@ -92,7 +92,7 @@ export function director(camera) {
       // Replaying a cast must restore the recoil phase as well as the pose.
       // Aporia's lifted wings use this camera's axes for their world vertices.
       clock = 0
-      lastBow = null
+      lastShot = null
       cutDuration = 0
       manualUntil = -1
       kick = shake = spearWeight = twinWeight = bossWeight = 0
@@ -110,8 +110,10 @@ export function director(camera) {
         // A thrown hammer stays on the normal gameplay camera until E, F or R.
         attack = a && id !== 'dash' && !(a.hammer && (id === 'q' || a.remote))
       clock += dt
-      if (a !== lastBow) {
-        cutDuration = lastBow && (a?.bow || a?.hammer) ? (id === 'r' ? 0.11 : 0.207) : 0
+      if (a !== lastShot) {
+        cutDuration = (lastShot?.bow || lastShot?.hammer) && (a?.bow || a?.hammer) ? (id === 'r' ? 0.11 : 0.207) : 0
+        if (lastShot?.glass && lastShot.id === 'f' && lastShot.t > 150 / 60 && a?.glass && !reduced && !g.bare)
+          cutDuration = id === 'r' ? 0.16 : 0.24
         if (cutDuration) {
           cutEye.copy(eye)
           cutLook.copy(target)
@@ -132,9 +134,9 @@ export function director(camera) {
           // A broadside to only the entry leg can hide the exit behind a boss.
           const chord = Math.atan2(a.startX - a.endX, a.startZ - a.endZ)
           const side = sin(yaw - chord) < 0 ? -1 : 1
-          a.track = lastBow?.track ?? (reduced ? yaw : chord + side * 1.47)
+          a.track = lastShot?.track ?? (reduced ? yaw : chord + side * 1.47)
         }
-        lastBow = a?.bow || a?.hammer ? a : null
+        lastShot = a?.bow || a?.hammer || a?.glass ? a : null
       }
       // The shot between the two hard cuts looks back at the player from
       // the dummy's position. Omit its mesh only for that reverse angle.
@@ -751,7 +753,7 @@ export function director(camera) {
           eye.y = Math.max(eye.y, ground + 1 + (h - ground - 0.74) / k)
         }
       }
-      if ((a?.bow || a?.hammer) && cutDuration && t < cutDuration) {
+      if (cutDuration && t < cutDuration) {
         const u = 1 - smooth(0, cutDuration, t)
         target.lerp(cutLook, u)
         eye.lerp(cutEye, u)

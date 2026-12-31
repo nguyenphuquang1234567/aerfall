@@ -6,7 +6,15 @@ import { Group, Matrix4, Vector3, Quaternion, PerspectiveCamera, Vector4, PointL
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { Combat } from '../src/combat.js'
 import { readActions } from '../src/skymeasure/rig.js'
-import { zephyr, sounds, contacts, fractureFrame, glassSupport, tideFrame } from '../src/zephyr/moves.js'
+import {
+  zephyr,
+  sounds,
+  contacts,
+  fractureFrame,
+  glassSupport,
+  stillFrame,
+  tideFrame,
+} from '../src/zephyr/moves.js'
 import { glassRecoil } from '../src/zephyr/camera.js'
 import { cutSampler } from '../src/zephyr/rig.js'
 import { expose } from '../src/zephyr/sky.js'
@@ -648,6 +656,82 @@ test('Still Water can break away after the cross. Only a parry allows early Q', 
   }
 })
 
+test('F lifts the reflected panes during the first hold, then opens the sky on release', async () => {
+  const { g } = training()
+  const parent = new Group()
+  const spearCamera = new PerspectiveCamera(50, 1.8, 0.06, 180)
+  spearCamera.position.z = 7
+  spearCamera.updateMatrixWorld()
+  const glass = await glassRig()
+  const fx = glassFX(parent, { spearCamera, touch: false, reduced: false }, { glass }, new PointLight())
+  const pane = parent.getObjectByName('Falling facets')
+  const sky = parent.getObjectByName('Inverted mirror')
+  g.press('f')
+  const a = g.action
+  run(g, 120, 194)
+  const start = stillFrame(a, g.stop)
+  const held = a.t
+  fx.update(g)
+  assert.equal(pane.count, 1)
+  assert.ok(!sky.visible)
+  for (let j = 0; j < 3; j++) g.tick(1 / 60, 0, 0, false)
+  fx.update(g)
+  assert.equal(a.t, held)
+  assert.ok(Math.abs(stillFrame(a, g.stop) - start - 3) < 1e-6)
+  assert.equal(pane.count, 3)
+  const ground = new Matrix4(),
+    lifted = new Matrix4()
+  pane.getMatrixAt(0, ground)
+  pane.getMatrixAt(1, lifted)
+  assert.ok(lifted.elements[13] > ground.elements[13])
+  run(g, 120, 222)
+  assert.equal(stillFrame(a, g.stop), a.t * 60)
+  run(g, 120, 229)
+  g.tick(1 / 60, 0, 0, false)
+  fx.update(g)
+  assert.ok(!pane.visible && sky.visible)
+  assert.ok(Math.abs(sky.material.uniforms.clock.value * 60 - stillFrame(a, g.stop)) < 1e-6)
+  g.press('dash')
+  assert.equal(g.action.id, 'dash')
+  fx.update(g)
+  assert.ok(!sky.visible && !pane.visible)
+  const debris = parent.getObjectByName('Broken firmament')
+  run(g, 120, 16)
+  fx.update(g)
+  assert.ok(debris.visible && debris.count > 100)
+  assert.ok(parent.getObjectByName('Upwelling').visible)
+  run(g)
+  fx.update(g)
+  assert.ok(!g.action && debris.visible, 'fallout should survive a dodge')
+  for (let i = 0; i < 60; i++) g.tick(1 / 60, 0, 0, false)
+  fx.update(g)
+  assert.ok(!debris.visible && !debris.count)
+  assert.ok(!parent.getObjectByName('Upwelling').visible)
+  fx.dispose()
+})
+
+test('F leaves glass at the old target after recovery and clears it on reset', async () => {
+  const { g } = training()
+  const parent = new Group()
+  const glass = await glassRig()
+  const spearCamera = new PerspectiveCamera()
+  const fx = glassFX(parent, { spearCamera, touch: false, reduced: false }, { glass }, new PointLight())
+  const debris = parent.getObjectByName('Broken firmament')
+  g.press('f')
+  run(g, 120, 262)
+  fx.update(g)
+  run(g)
+  g.field = { ox: 4, oy: 0.2, oz: -5 }
+  fx.update(g)
+  assert.ok(debris.visible && debris.count > 50)
+  assert.deepEqual(debris.position.toArray(), [-4, -0.2, 5])
+  assert.ok(parent.getObjectByName('Upwelling').position.equals(debris.position))
+  fx.reset()
+  fx.update(g)
+  assert.ok(!debris.visible)
+  fx.dispose()
+})
+
 test('F holds the blade while glass moves and the impact fades in real time', () => {
   const { g } = training()
   g.press('f')
@@ -664,6 +748,17 @@ test('F holds the blade while glass moves and the impact fades in real time', ()
     assert.equal(stage.z, 0)
     return lens.w
   }
+  run(g, 120, 194)
+  assert.ok(sample(0.01) > 0.9)
+  assert.equal(sample(0.01, true), 0)
+  assert.equal(sample(0.16), 0)
+  const pin = camera.clone()
+  glassRecoil(pin, a, 8, 0)
+  assert.ok(pin.rotation.x > 0.07 && pin.fov < 47)
+  const blocked = { ...a, confirmed: 0 }
+  assert.equal(stillFrame(blocked, 0), a.t * 60)
+  glassRecoil(camera, blocked, 8, 0)
+  assert.equal(camera.fov, 50)
   run(g, 120, 229)
   const held = a.t
   const start = fractureFrame(a, g.stop)
@@ -682,8 +777,8 @@ test('F holds the blade while glass moves and the impact fades in real time', ()
     glassRecoil(cam, a, 9, age)
     return cam
   }
-  assert.ok(view(1, 0).rotation.x > 0 && view(1, 0.04).rotation.x < 0)
-  assert.ok(view(1, 0.07).fov > 50)
+  assert.ok(view(1, 0).rotation.x > pin.rotation.x && view(1, 0.04).rotation.x < 0)
+  assert.ok(view(1, 0.068).rotation.x < -0.04 && view(1, 0.068).fov > 54)
   assert.equal(view(1, 0.32).rotation.x, 0)
   assert.equal(view(0, 0).fov, 50)
 })
@@ -967,9 +1062,16 @@ test('Every stroke plays through recovery and the same effect library survives a
           assert.ok(spray.attributes.location.array.every(Number.isFinite))
         }
         if (id === 'f' && f === 73) assert.equal(mesh('Rift').count, 2)
-        if (id === 'f' && (f === 227 || f === 269)) assert.ok(!mesh('Broken firmament').visible)
-        if (id === 'f' && f === 265) assert.ok(!mesh('Ascending current').visible)
+        if (id === 'f' && f === 227) assert.ok(!mesh('Broken firmament').visible)
+        if (id === 'f' && f === 269) assert.ok(mesh('Broken firmament').count >= (touch ? 20 : 50))
+        if (id === 'f' && (f === 227 || f === 269))
+          assert.ok(!mesh('Inverted mirror').visible && !mesh('Falling facets').visible)
+        if (id === 'f' && f === 269) {
+          assert.ok(!mesh('Ascending current').visible)
+          assert.ok(mesh('Upwelling').visible)
+        }
         if (id === 'f' && f === 240) {
+          assert.ok(mesh('Inverted mirror').visible)
           assert.ok(mesh('Broken firmament').count >= 40)
           assert.ok(mesh('Ascending current').visible)
         }

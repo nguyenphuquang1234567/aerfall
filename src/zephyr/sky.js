@@ -1,4 +1,4 @@
-import { fractureFrame, s, tideFrame } from './moves.js'
+import { s, stillFrame, tideFrame } from './moves.js'
 
 // x is the R clock, or the inverted F clock. y is the arena exposure envelope. z is the real
 // time ink impulse. w selects the isolated sky stage. Projected glints
@@ -65,24 +65,21 @@ export function expose(g, camera, rig, stage, lens, focus, reduced, age, incomin
     }
   }
   if (counter && f >= 180) {
-    // The two downstrokes have different hold durations. The prism
-    // recedes in real time while the sword and its shadow are held.
-    const i = f < 216 ? 8 : 9
+    // The sword stays in the hand through hitstop. The reflection,
+    // terrace light and lens pressure use the same moving clock.
+    const phase = stillFrame(a, g.stop)
+    stage.x = -phase
+    const pin = f < 216
+    const i = pin ? 8 : 9
     const d = f - 60 * a.move.hit[i]
-    const strike = d >= 0 && d < 16 && !incoming && a.confirmed & (1 << i)
-    const pulse = strike ? 1 - s(0.026, i === 8 ? 0.138 : 0.18, age) : 0
-    stress = 0.35 * stress + 1.58 * pulse
-    if (i === 8) light = Math.max(light, pulse * 1.61)
-    else {
-      const t = fractureFrame(a, g.stop)
-      stage.x = -229 - t
-      // Clear the centre within two frames so the silhouettes read as
-      // they erupt. Only the outer image carries the pressure wave.
-      const burst = strike ? s(0.019, 0.057, age) * (1 - s(0.057, 0.132, age)) : 0
-      stress += 0.69 * burst
-      light *= 0.37 + 0.63 * (1 - s(0.25, 2.5, t))
-      light = Math.max(light, pulse * 1.24)
-    }
+    const strike = d >= 0 && d < 15 && !incoming && a.confirmed & (1 << i)
+    const pulse = strike ? 1 - s(0.022, pin ? 0.151 : 0.175, age) : 0
+    const draw =
+      f < 229 && !incoming && a.confirmed & (1 << 8) ? s(222, 228, phase) * (1 - s(228, 230, phase)) : 0
+    const release = strike && !pin ? s(0.034, 0.073, age) * (1 - s(0.079, 0.167, age)) : 0
+    stress = pin ? 1.76 * pulse : Math.max(1.83 * draw, 2.04 * pulse + 0.57 * release)
+    light = pin ? pulse * 1.14 : pulse * 1.21 + 0.18 * release
+    if (!reduced) stage.y = Math.max(stage.y, 0.89 * (s(179, 194, f) - s(245, 269, f)))
   }
   if (frame) {
     const into = s(130, 155, f)
@@ -282,12 +279,25 @@ vec3 underGlass(vec3 c,float z,float ink){
   }
   if(zkStage.x<0.){
     float t=-zkStage.x;
-    float frost=smoothstep(186.,194.,t)-smoothstep(198.,209.,t);
-    float surge=smoothstep(228.,232.,t)-smoothstep(243.,265.,t);
-    float crack=exp(-21.*abs(.46-mist(p*.25+curl*.12)));
-    float splash=exp(-.28*length(p))*stone*(.56+1.41*rays+.61*crack);
-    cool+=vec3(.26,.56,1.18)*(frost+surge)*splash;
-    cool+=vec3(.74,.72,.94)*surge*exp(-.74*length(p))*stone;
+    float dip=smoothstep(182.,194.,t)-smoothstep(246.,269.,t);
+    float frost=smoothstep(191.,194.,t)-smoothstep(197.,207.,t);
+    float surge=smoothstep(229.,232.,t)-smoothstep(251.,270.,t);
+    float crack=exp(-28.*abs(.46-mist(p*.25+curl*.12)));
+    float r=length(p);
+    // The flash reflects in a narrow diamond under the blade. Darken
+    // the rest of the stone so the scattered light has somewhere to go.
+    float distanceToEdge=abs(p.x+.06*curl.x)+abs(p.y+.08*curl.y);
+    float pool=exp(-1.31*distanceToEdge)*stone;
+    float splash=exp(-.57*r)*stone*(.35+.79*rays+.76*crack);
+    cool*=mix(vec3(1.),vec3(.51,.45,.71),dip*stone);
+    cool*=mix(vec3(1.),vec3(.23,.22,.58),dip*farAway);
+    cool+=vec3(.136,.28,.98)*(frost+surge)*splash;
+    // The overhead mirror casts light back onto the existing paving.
+    // Push the bright edge out ahead of the water, then fade the bounce.
+    float rim=exp(-4.3*abs(r-.31*(t-230.)+.21*curl.y));
+    cool+=vec3(.59,.79,1.17)*surge*stone*exp(-.26*r)*(.21+.39*rays+.41*rim+.51*crack);
+    cool+=vec3(.74,.84,1.29)*pool*(.51*frost+1.33*surge);
+    cool+=vec3(.11,.13,.47)*surge*ink*actor*(.39+.61*scatter);
     cool*=1.-.51*farAway*(smoothstep(111.,138.,t)-smoothstep(244.,269.,t));
   }
   return mix(c,cool,shade);
@@ -323,19 +333,26 @@ export const glassPrint = /*glsl*/ `
    }
    col*=1.-.26*zkStage.y*smoothstep(.27,.81,length((v-.5)*vec2(1.23,1.)));
    if(f< -181.){
-     float shock=zkLens.w*smoothstep(.32,1.,gloss);
-     float flare=exp(-abs(pRay.x)*24.-abs(pRay.y)*1.64);
-     float noon=smoothstep(228.,234.,-f)-smoothstep(240.,261.,-f);
-     float veil=exp(-6.*abs(pRay.y-.35)-2.*abs(pRay.x));
-     col+=shock*(vec3(.13,.47,1.21)*flare+.27*vec3(.056,.39,.91)*fall);
-     float hush=smoothstep(219.,226.,-f)-smoothstep(229.,231.,-f);
-     col=mix(col,vec3(.26,.38,.69)*col,hush);
-     col*=1.-noon*.49*smoothstep(.3,.74,abs(pRay.x))*(1.-smoothstep(.12,.74,-pRay.y));
-     col+=noon*(vec3(.124,.27,.76)*veil+vec3(.56,.37,.51)*flare);
-     // A streak of sunlight caught by the underside as it folds open.
-     float gleam=exp(-51.*abs(pRay.y+.048*pRay.x-.37)-4.*abs(pRay.x));
-     col+=vec3(1.07,.86,.43)*gleam*noon;
-     col+=vec3(.46,.39,.86)*noon*exp(-33.*abs(pRay.x)-7.*abs(pRay.y-.38));
+     float t=-f;
+     float charge=smoothstep(222.,227.,t)-smoothstep(229.,232.,t);
+     float burst=smoothstep(229.,230.4,t)-smoothstep(231.,237.,t);
+     float pin=smoothstep(192.,194.,t)-smoothstep(196.,203.,t);
+     float sky=smoothstep(230.,236.,t)-smoothstep(248.,267.,t);
+     float flare=exp(-abs(pRay.x)*37.-abs(pRay.y)*3.81);
+     float dim=1.-smoothstep(.11,.71,dist);
+     col*=mix(vec3(1.),vec3(.53,.52,.78),charge*(1.-.61*dim));
+     col*=1.-.27*sky*smoothstep(.4,.78,abs(pRay.x));
+     col+=vec3(.086,.43,1.17)*(.34*pin+.58*burst)*flare;
+     col+=vec3(.098,.14,.58)*sky*exp(-6.*abs(pRay.y-.429)-2.6*abs(pRay.x));
+     // Short radial caustics in the lens, strongest on the exposed
+     // shoulder of the blast. Keep the axis of the sword sharp.
+     float light=zkLens.w*(.43*pin+burst);
+     if(light>.003){
+       vec2 uv=pRay/max(.02,dist);
+       float beam=texture2D(utNoiseMap,vec2(uv.x*1.51,uv.y*.84+.008*t)).r;
+       float shaft=smoothstep(.53,.83,beam)*exp(-4.7*dist);
+       col+=vec3(.39,.62,1.25)*shaft*light*.61;
+     }
    }
    float dip=smoothstep(195.,201.,f)*(1.-smoothstep(206.,208.,f));
    col*=1.-dip*.81*zkLens.w;
@@ -406,15 +423,26 @@ export const prism = /*glsl*/ `
  if(zkLens.w>.01){
    vec2 mv=(p-zkLens.xy);
    float k=smoothstep(.009,.69,length(mv))*zkLens.w;
-   if(zkStage.x<=-229. && zkStage.x> -240.){
-     float blast=smoothstep(.43,1.21,zkLens.w);
+   if(zkStage.x<=-193. && zkStage.x> -243.){
+     float t=-zkStage.x;
+     float d=t<218.?t-194.:t-229.;
      float radius=length(mv*vec2(size.x/size.y,1.));
-     float travel=(-zkStage.x-229.)*.128;
-     float front=1.-smoothstep(.04,.37,abs(radius-travel));
-     float shock=blast*front*smoothstep(.11,.56,radius);
-     p=clamp(p-mv*shock*.105,.001,.999);
-     col=texture2D(base,p).rgb;
-     k=min(1.44,k+.55*shock);
+     float skirt=smoothstep(.074,.64,radius);
+     float rush=smoothstep(.08,1.04,zkLens.w);
+     // Squeeze toward the point, then send a bent front through the
+     // outside of the image. Preserve the target at the optical centre.
+     float travel=d*.113;
+     float front=1.-smoothstep(.012,.29,abs(radius-travel));
+     float shock=rush*front*skirt;
+     float pinch=smoothstep(223.,228.,t)*(1.-smoothstep(229.,230.,t));
+     float strength=(t<218.?.68:.89)*rush*skirt;
+     vec2 warp=mv*(.168*shock+(.046-.152*pinch)*strength);
+     p=clamp(p-warp,.001,.999);
+     vec2 streak=mv*strength*(.17+.066*pinch);
+     vec3 smear=texture2D(base,p-streak*.19).rgb+texture2D(base,p-streak*.44).rgb;
+     smear+=texture2D(base,p-streak*.71).rgb+texture2D(base,p-streak).rgb;
+     col=mix(texture2D(base,p).rgb,smear*.25,.71*strength);
+     k=min(1.18,k+.61*strength);
    }
    if(zkStage.x>=208. && zkStage.x<256.){
      // A narrow rush out of the ink. Keep the core and the wielder
