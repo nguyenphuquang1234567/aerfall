@@ -2,6 +2,7 @@ import * as T from 'three'
 import { V, TAU } from '../mesh.js'
 import { wash } from '../lunarch/sumi.js'
 import { unfurl } from './aster.js'
+import { shaft, silvering } from './twins.js'
 
 const { sin, cos, min, max, abs } = Math
 const skin = /*glsl*/ `
@@ -100,18 +101,9 @@ void main(){
    col+=vec3(2.79,3.21,3.96)*(star+.89*beam*seed);
    alpha*=.936+.084*gleam+.05*n.r+.19*refraction;
  } else if(shape<3.5) {
-   // Optical path between the two mirrors. A wide, faint region of
-   // displaced background with a sharp front travelling across it.
-   vec2 screen=gl_FragCoord.xy/max(vec2(1.),resolution);
-   vec2 n=texture2D(atlas,vec2(u*.72-clock*.8,y*.44+seed)).rg;
-   vec3 glass=texture2D(plate,clamp(screen+vec2(.041*(n.r-.5),.084*y),.002,.998)).rgb;
-   float front=exp(-77.*abs(u-seed));
-   float shaft=exp(-12.*x);
-   float lip=line(x-.94,.007);
-   col=glass*vec3(.33,.39,.86)+vec3(.014,.072,.41);
-   col+=blue*(.49*shaft+.41*lip)+edge*(.78*lip+.7*front);
-   col+=hot*(line(y,.013)+.79*front*shaft);
-   alpha*=.37+.51*lip+.5*front+.64*shaft;
+   ${shaft}
+ } else if(shape>6.5) {
+   ${silvering}
  } else if(shape>5.5) {
    // The feathered edge left behind after the large facets peel away.
    vec2 n=texture2D(atlas,vec2(u*.59-.37*clock,.19*y+.27*seed)).rg;

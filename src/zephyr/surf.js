@@ -121,17 +121,15 @@ export function surf(root, pipe) {
     },
     update(id, f, at, forward, side) {
       const major = id === 'r'
-      const release = id === 'f' && f >= 229
-      const t = f - (major ? 208 : release ? 229 : 62)
+      const t = f - (major ? 208 : 229)
       if (t <= 0) return
-      const max = major ? 6.37 : release ? 4.49 : 2.73
-      const alpha =
-        s(0, 5, t) * (1 - s(major ? 56 : release ? 21 : 17, major ? 94 : release ? 41 : 34, t))
+      const max = major ? 6.37 : 4.49
+      const alpha = s(0, 5, t) * (1 - s(major ? 56 : 21, major ? 94 : 41, t))
       if (alpha < 0.003) return
       flood.value.set(
         t / 60,
         max * 1.72,
-        max * (1 - (1 - Math.min(1, t / (major ? 62 : release ? 17 : 29))) ** 2),
+        max * (1 - (1 - Math.min(1, t / (major ? 62 : 17))) ** 2),
         major ? max * 1.02 * s(36, 70, t) : 0,
       )
       const lead = major ? -0.09 : 1.34

@@ -222,7 +222,7 @@ export function stillFrame(a, remaining = 0) {
   const i = a.t < a.move.hit[9] ? 8 : 9
   return a.move.hit[i] * 60 + releasedFrame(a, remaining, i)
 }
-// F's second wave is still draining when the next cut lands at 87.
+// F's last fragments are still falling when the next cut lands at 87.
 // Join that cut's clock before borrowing its hold, then settle by 97.
 export function tideFrame(a, remaining = 0) {
   const i = a.t >= a.move.hit[2] ? 2 : 1

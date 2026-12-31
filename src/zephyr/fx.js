@@ -11,6 +11,8 @@ import { surf } from './surf.js'
 import { invertedSea } from './sea.js'
 import { shatter } from './shatter.js'
 import { returnStroke } from './return.js'
+import { twinReflections } from './twins.js'
+import { crosscut } from './crosscut.js'
 
 const { sin, cos, min, max, abs, sqrt, PI } = Math
 export const life = (f, a, b, c, d) => s(a, b, f) * (1 - s(c, d, f))
@@ -46,7 +48,6 @@ export function glassFX(parent, pipe, hero, glow) {
     seed = Float32Array.from({ length: 8192 }, rand)
   const glass = shatter(root, pipe, seed)
   const landing = skylarkGlass(root, pipe, seed, flecks, star)
-  const groups = [broad, edge, wire, ghost, flecks, air, art, keel, mounts]
   const up = new V(0, 1, 0),
     forward = new V(),
     side = new V(),
@@ -234,6 +235,8 @@ export function glassFX(parent, pipe, hero, glow) {
   }
   const stroke = strokes(edge, art, pipe.spearCamera, up, target, star, flecks, seed, mobile)
   const { across, out } = stroke
+  const cross = crosscut(root, pipe, clock, { target, across, out, up, ghost, star, flecks, seed })
+  const groups = [broad, edge, wire, ghost, flecks, air, art, keel, mounts, cross]
   const counter = returnStroke({
     rig,
     target,
@@ -275,22 +278,21 @@ export function glassFX(parent, pipe, hero, glow) {
     imprint,
     mobile,
   })
-  function twins(a, f) {
-    const thrust = a.id === 'q'
-    const release = thrust ? 21 : 18
-    const size = thrust ? 1.29 : 0.96
+  const twins = twinReflections({ broad, mounts, ghost, target, across, out, up, star, imprint })
+  function finisher(f) {
+    const size = 0.96
     for (let i = 0; i < 2; i++) {
       const sign = i ? 1 : -1,
-        at = release + 7 * i,
+        at = 18 + 7 * i,
         d = f - at
-      const show = life(d, -21, -9, 7, thrust ? 21 : 18)
+      const show = life(d, -21, -9, 7, 18)
       if (!show) continue
       const spread = s(-20, -8, d)
       centre
         .copy(target)
-        .addScaledVector(across, sign * (thrust ? 2.49 : 1.69) * spread)
+        .addScaledVector(across, sign * 1.69 * spread)
         .addScaledVector(out, sign * 0.38 - 0.17)
-      centre.y += 0.43 + sign * (thrust ? 0.07 : 0.31) + (thrust ? 0 : 0.65)
+      centre.y += 0.43 + sign * 0.31 + 0.65
       const flash = life(d, -10, -6, -3, 3)
       const flex = 0.91 * flash + 0.63 * s(5, 18, d)
       axis
@@ -314,53 +316,6 @@ export function glassFX(parent, pipe, hero, glow) {
       ghost.sword(start, p, forward, i * 0.84, show, 0.48)
       ray(centre, p, 0.43 * size, i * 0.76, life(d, -8, -1, 3, 12), i)
       star(centre, 0.61 * size, i * 0.91, life(d, -10, -4, 0, 9))
-      if (thrust) {
-        for (let j = 0; j < 3; j++)
-          strand(
-            centre,
-            rig.hand,
-            0.012 - 0.002 * j,
-            j ? 0.22 : 1.85,
-            life(d, -17, -10, -6, 1),
-            sign * j * 0.25,
-            (j - 1) * 0.32,
-            j,
-          )
-      }
-    }
-    if (thrust) {
-      const gleam = life(f, 8, 17, 32, 44)
-      if (gleam) {
-        const width = s(8, 15, f) * 2.49
-        for (let i = 0; i <= broad.n; i++) {
-          const u = i / broad.n
-          broad.points[i]
-            .copy(target)
-            .addScaledVector(across, (u * 2 - 1) * width)
-            .addScaledVector(out, (u * 2 - 1) * 0.38 - 0.17)
-          broad.points[i].y += 0.36 + 0.14 * u
-          broad.width[i] = (0.12 + 0.79 * gleam) * (0.92 + 0.08 * sin(u * PI))
-        }
-        broad.finish(3, 0.18, 0.76 * gleam, s(13, 21, f) - s(22, 31, f), up, 0.17)
-      }
-      // When the two panels collapse, their common image snaps shut on the cut.
-      const close = life(f, 23, 32, 37, 46)
-      if (close) {
-        const bank = 0.82 - 1.31 * s(24, 43, f)
-        axis.copy(across).multiplyScalar(cos(bank)).addScaledVector(up, sin(bank))
-        dir.copy(across).multiplyScalar(-sin(bank)).addScaledVector(up, cos(bank))
-        centre.copy(target).addScaledVector(out, 0.84)
-        diamond(centre, axis, dir, close * (1.74 - 0.93 * s(29, 42, f)), 0.38, close * 0.81)
-      }
-      const hit = life(f, 31, 39, 43, 57)
-      start
-        .copy(target)
-        .addScaledVector(across, -3.37)
-        .addScaledVector(up, -0.96)
-        .addScaledVector(out, 0.79)
-      end.copy(target).addScaledVector(across, 3.37).addScaledVector(up, 1.78).addScaledVector(out, -0.72)
-      ray(start, end, 0.17, 0.04, hit * 0.67)
-      imprint(target, (f - 40) / 27, 2.95, 0.29)
     }
   }
   function skylark(f) {
@@ -438,9 +393,10 @@ export function glassFX(parent, pipe, hero, glow) {
       }
     }
   }
-  function stillWater(a, f, field, waterFrame) {
+  function stillWater(a, f, field, stop) {
     counter(a, f, field)
     if (f >= 97) return
+    cross.update(tideFrame(a, stop), a.parried)
     const size = s(1, 11, f),
       shade = a.parried ? 1.92 : 0.87
     const bias = life(f, 1, 8, 22, 33)
@@ -460,7 +416,7 @@ export function glassFX(parent, pipe, hero, glow) {
       const sign = i % 2 ? 1 : -1,
         high = i > 1 ? 1 : -1
       const t = s(21, 44, f) - s(52, 62, f)
-      const show = life(f, 24, 41, 58, 70)
+      const show = life(f, 24, 41, 58, 64)
       if (show) {
         p.copy(target)
           .addScaledVector(side, sign * 1.67 * t)
@@ -488,14 +444,16 @@ export function glassFX(parent, pipe, hero, glow) {
         ghost.sword(q, p, forward, (i % 2) * 0.76, show, 0.31)
         strand(q, target, 0.023, shade, show * 0.67)
       }
-      if (i < 2 && f >= 46 && f < 86) {
+      if (i < 2 && f >= 46 && f < 75) {
         const age = f - (i ? 56 : 46)
         const speed = s(0, i ? 7 : 10, age)
         const splinter = s(11, 26, age)
         const span = i ? 4.94 : 5.39
         const left = i ? 3.47 : -1.78
         const right = i ? -2.43 : 2.74
-        const spread = i ? life(f, 56, 62, 69, 85) : life(f, 46, 55, 60, 76)
+        // Hand the light from the X to the two curved cuts on the return.
+        const split = i ? life(f, 56, 62, 63, 75) : life(f, 46, 55, 58, 75)
+        const spread = split * (1 - 0.78 * s(62, 68, f))
         // Run outwards from the crossing in two banks, with the leading
         // edge moving faster. Only one cleft is open at a time until f56.
         const lead = 0.11 + 0.94 * speed + 0.24 * splinter
@@ -522,11 +480,6 @@ export function glassFX(parent, pipe, hero, glow) {
         star(i ? start : end, 0.69, 1.73, spread * (1 - splinter))
       }
     }
-    const returnAge = (waterFrame - 62) / 35,
-      reach = a.parried ? 3.36 : 2.13
-    crest(target, forward, side, -1.36, returnAge, reach, 1.43, 2.39, 0.13)
-    crest(target, forward, side, 1.78, returnAge, reach, 1.13, 2.48, 0.66)
-    imprint(target, returnAge, 3.8, 0.15)
   }
 
   function clearStroke() {
@@ -577,12 +530,12 @@ export function glassFX(parent, pipe, hero, glow) {
     const span = art.trace(t)
     stroke.update(a, f)
     if (id !== 'r' || f >= 150) cut(a, f, span)
-    const waterFrame = id === 'f' && f < 97 ? tideFrame(a, g.stop) : flow
-    if (id === 'f' || id === 'r') water.update(id, waterFrame, target, forward, side)
-    if (id === 'q' || id === 'c') twins(a, f)
+    if (id === 'f' || id === 'r') water.update(id, flow, target, forward, side)
+    if (id === 'c') finisher(f)
+    if (id === 'q') twins(f, pipe.reduced)
     if (id === 'e') skylark(104 + dive)
     landing.update(g, dive, across, out)
-    if (id === 'f') stillWater(a, flow, g.field, waterFrame)
+    if (id === 'f') stillWater(a, flow, g.field, g.stop)
     if (id === 'r') ultimate(flow, pipe.reduced)
     let light = 0
     for (let i = 0; i < a.move.hit.length; i++) {

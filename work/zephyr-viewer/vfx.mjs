@@ -217,7 +217,7 @@ function buildLayerToggles() {
     }
     const span = document.createElement('span')
     span.textContent = label === 'Plume' ? 'Plume (R)' : label === 'Quill' ? 'Plume (E, F)' :
-      label === 'Breaker' ? 'Breaker (F, R)' : label
+      label === 'Breaker' ? 'Breaker (R)' : label
     const cnt = document.createElement('em')
     cnt.textContent = objs.length > 1 ? `×${objs.length}` : ''
     row.append(cb, span, cnt)

@@ -1079,7 +1079,7 @@ test('Breaker pitches over the foot, falls faster into contact and breaks in sec
   }
 })
 
-test('Breaker advances through impact holds while the hand stays still', () => {
+test('F reflections and R Breaker advance through impact holds while the hand stays still', () => {
   for (const [id, frame] of [
     ['f', 62],
     ['f', 87],
@@ -1246,6 +1246,61 @@ test('E leaves the mirror at the first target when F changes focus, then clears 
   fx.dispose()
 })
 
+test('Q sends two broad reflections from opposite sides and closes the panes on the lunge', async () => {
+  const glass = await glassRig()
+  const parent = new Group()
+  const spearCamera = new PerspectiveCamera()
+  spearCamera.position.z = 6
+  const fx = glassFX(parent, { spearCamera }, { glass }, new PointLight())
+  const action = { glass: true, id: 'q', move: zephyr.q, dir: 0, range: 3, confirmed: 0 }
+  const mirrors = parent.getObjectByName('Mirrors and light shafts')
+  const { position, style } = mirrors.geometry.attributes
+  const n = 32,
+    sides = 12
+  const point = (i) => new Vector3().fromBufferAttribute(position, i)
+  const centre = (i) => point(i).lerp(point(i + sides / 2), 0.5)
+  function at(frame, kind) {
+    action.t = frame / 60
+    fx.update({ x: 0, z: -3, action })
+    const indices = []
+    if (!mirrors.visible) return indices
+    const count = mirrors.geometry.drawRange.count / (6 * n * sides)
+    for (let j = 0; j < count; j++) {
+      const base = j * (n + 1) * sides
+      if (style.getX(base) === kind) indices.push(base)
+    }
+    return indices
+  }
+  assert.equal(at(12, 2).length, 2)
+  for (const [f, sign] of [
+    [21, -1],
+    [28, 1],
+  ]) {
+    const start = at(f - 3, 3).find((i) => centre(i).x * sign > 2)
+    assert.ok(start != null)
+    const flight = centre(start + n * sides)
+    assert.ok(flight.x * sign > 0.5)
+    assert.ok(!parent.getObjectByName('Mercury threads').visible)
+    const index = at(f, 3).find((i) => centre(i).x * sign > 2)
+    assert.ok(index != null)
+    assert.ok(centre(index + n * sides).distanceTo(new Vector3(0, 1.03, 0)) < 1e-5)
+    // Across and through the middle of the shaft, measured in world metres.
+    const mid = index + (n / 2) * sides
+    assert.ok(point(mid).distanceTo(point(mid + 6)) > 1.5)
+    assert.ok(point(mid + 3).distanceTo(point(mid + 9)) > 0.5)
+  }
+  const panes = (f) => at(f, 7).map((i) => Math.abs(centre(i + (n / 2) * sides).x))
+  // At 35 the second travelling face has cleared the two closing ones.
+  const open = panes(35),
+    closed = panes(40)
+  assert.equal(open.length, 2)
+  assert.equal(closed.length, 2)
+  assert.ok(open.every((x) => x > 1.2) && closed.every((x) => x < 0.01))
+  at(50, 7)
+  assert.ok(!mirrors.visible)
+  fx.dispose()
+})
+
 test('F fixes all four mirrors in the world and feeds each blade through its own centre', async () => {
   const glass = await glassRig()
   const parent = new Group()
@@ -1366,11 +1421,46 @@ test('Every stroke plays through recovery and the same effect library survives a
         }
         if (id === 'r' && f === 207) assert.equal(mesh('Breaker').count, 0)
         const waves = mesh('Breaker')
+        const cross = mesh('Crossing blades (F)')
+        if (id !== 'r') assert.equal(waves.count, 0)
+        if (id !== 'f' || f <= 57 || f >= 88) assert.ok(!cross.visible)
+        if (id === 'f') {
+          if (f < 229) assert.ok(!mesh('Spill from the mirrored sky').visible)
+          if (f === 240) assert.ok(mesh('Spill from the mirrored sky').visible)
+          if (f === 62 || f === 74) {
+            assert.ok(cross.visible)
+            assert.ok(cross.geometry.attributes.position.array.every(Number.isFinite))
+            const perCut = 6 * (touch ? 32 * 8 : 56 * 12)
+            if (f === 62) {
+              // Both cuts are already visible at contact. The first
+              // outgoing blade starts moving during the 21 ms hold.
+              fx.update({ ...g, stop: move.stop[1] })
+              assert.equal(cross.geometry.drawRange.count, 2 * perCut)
+              fx.update({ ...g, stop: 0 })
+              assert.equal(cross.geometry.drawRange.count, 3 * perCut)
+            } else assert.equal(cross.geometry.drawRange.count, 6 * perCut)
+          }
+          if (f === 74) {
+            const blades = mesh('Six refractions')
+            assert.equal(blades.count, 4)
+            const directions = []
+            for (let i = 0; i < 4; i++) {
+              const matrix = new Matrix4()
+              blades.getMatrixAt(i, matrix)
+              directions.push(new Vector3().setFromMatrixColumn(matrix, 1).normalize())
+            }
+            for (let i = 0; i < 2; i++) {
+              const low = directions[i],
+                high = directions[i + 2]
+              assert.ok(low.x * (i ? 1 : -1) > 0.8 && high.x * low.x > 0)
+              assert.ok(high.y > low.y + 0.16 && high.z < low.z - 0.3)
+            }
+          }
+        }
         const silver = mesh('Skylark • silvering')
         const glassBlades = mesh('Skylark • falling glass')
         const refraction = mesh('Skylark • refraction')
         if (id === 'e') {
-          assert.equal(waves.count, 0)
           assert.ok(!mesh('Spill from the mirrored sky').visible)
           if (f === 104 || f === 111) {
             assert.ok(silver.visible && glassBlades.visible)
