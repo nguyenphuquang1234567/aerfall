@@ -16740,6 +16740,7 @@ void main(){
   gl_Position = projectionMatrix*vec4(-V,1.);
 }`,luA=`
 uniform float charge;
+uniform mat4 projectionMatrix;
 varying vec3 tint,N,V,P;
 varying vec2 st;
 varying float alloy,wing;
@@ -16752,7 +16753,7 @@ float grain(vec2 p){
   h += dot(h,h.yzx+19.19);
   return fract((h.x+h.y)*h.z);
 }
-vec3 tourmaline(vec2 p,vec3 n,vec3 eye,float edge){
+vec3 tourmaline(vec2 p,vec3 n,vec3 eye,float edge,float farView){
   // Light refracts into the dark blue seat. The star is below the
   // polished dome, so it shifts slightly relative to the surface glint.
   vec2 q = p+.12*(n.xy-eye.xy);
@@ -16769,6 +16770,8 @@ vec3 tourmaline(vec2 p,vec3 n,vec3 eye,float edge){
   base += vec3(.0,.76,1.01)*(pool+.8*lip)+vec3(.23,.94,1.27)*caustic;
   base += vec3(.74,1.96,2.46)*(star+.46*rays)*(1.17+1.44*charge);
   base += vec3(.21,.74,1.)*(.13*edge+charge*(.09+.35*pool));
+  float heart=1.-smoothstep(.13,.78,d);
+  base+=(vec3(.003,1.04,2.97)*(.036+.964*heart)+vec3(.49,1.26,1.83)*star)*farView;
   return base+vec3(1.05,1.18,1.27)*flash;
 }
 
@@ -16809,6 +16812,11 @@ void main(){
   float polish=1.-shade*(.66*mid+.16);
   float facet=.5+.5*sin(31.*y+10.*P.x+5.*r.x);
   float glint=exp(-31.*abs(along+.23*r.y-.39));
+  // Aster is only a few pixels across in the running camera. Keep
+  // colour on broad facets when the fine engravings fall below a pixel.
+  float viewHeight=2.*V.z/max(.001,projectionMatrix[1][1]);
+  float farView=smoothstep(1.24,3.26,viewHeight);
+  float glow=farView*(1.-.28*charge);
   vec3 gilt=vec3(1.44,.66,.136);
   vec3 frost=vec3(.37,1.36,1.98);
   vec3 rgb=tint*(.22+.85*reflection);
@@ -16820,6 +16828,9 @@ void main(){
     rgb=mix(vec3(.065,.012,.003),gilt,face*face);
     rgb+=vec3(1.93,1.21,.49)*(shine+.34*glint+.61*glancing)*(.29+.64*face);
     rgb+=vec3(1.,.93,.56)*smoothstep(.75,1.,face)*.49;
+    float rim=(.029+.78*tone+.19*face)*(.21+.79*polish);
+    rgb+=vec3(2.13,.565,.003)*rim*glow;
+    rgb.gb*=1.-vec2(.26,.61)*glow*(1.-.67*face);
   }else if(steel>.5){
     float lip=step(5.5,alloy);
     float lightness=(.15+.83*reflection+.16*brush)*polish;
@@ -16827,8 +16838,11 @@ void main(){
     rgb=silver*(lightness+.29*lip+.11*charge);
     rgb+=vec3(.69,1.18,1.58)*(.71*shine+.59*glancing)+vec3(1.,.76,.5)*glint;
     rgb+=vec3(.01,.27,.54)*smoothstep(.81,1.35,y);
+    // Blue steel beneath the silver edge separates it from the paving.
+    rgb*=mix(vec3(1.),vec3(.049,.28,1.),glow*(1.-.52*lip));
+    rgb+=mix(vec3(.0,.081,1.69),vec3(.01,1.36,3.98),lip)*glow*(.26+.74*polish);
   }else if(alloy>12.5 && alloy<14.5){
-    rgb=tourmaline(st,n,eye,edge);
+    rgb=tourmaline(st,n,eye,edge,farView);
   }else if(abs(alloy-12.)<.5){
     float a=atan(P.z,P.x)*.159155;
     vec2 cord=abs(fract(y*52.+vec2(2.,-2.)*a)-.5);
@@ -16853,6 +16867,8 @@ void main(){
     float seam=hairline(u-.62-.12*crest,.009,du);
     float hatch=hairline(split-.47,.012,.021);
     rgb+=frost*mid*crest*(.62*seam+.31*hatch);
+    float vein=(.34+.66*crest)*(.37+.63*polish);
+    rgb+=mix(vec3(.0,.196,2.76),vec3(.0,1.81,3.79),cut)*vein*glow*(1.-.87*depth);
   }else if(y>.19){
     // Recessed blue fuller around an opalescent ridge. The opposed
     // facets refract at different angles on either face of the spine.
@@ -16877,6 +16893,9 @@ void main(){
     float trace=hairline(x-.233-.078*leaf,.006,du);
     rgb+=gilt*trace*leaf*(1.-smoothstep(.011,.049,du));
     rgb+=frost*exp(-24.*abs(y-charge*1.55))*charge;
+    // The inlay stays dark between the opal and the bright bevels.
+    float energy=glow*(.39+.61*polish);
+    rgb+=mix(vec3(.0,.108,2.83),vec3(.043,2.99,4.12),opal)*energy*(1.-.94*rail);
   }
   gl_FragColor=vec4(clamp(rgb,0.,4.5),1.);
   #include <colorspace_fragment>
