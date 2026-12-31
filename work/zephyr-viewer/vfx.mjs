@@ -5,6 +5,7 @@ import { handSocket } from '../../src/kasane/rig.js'
 import { fitPlates, readActions } from '../../src/skymeasure/rig.js'
 import { makeGlass } from '../../src/zephyr/rig.js'
 import { glassFX } from '../../src/zephyr/fx.js'
+import { waterEnd } from '../../src/zephyr/surf.js'
 import { glassLift, glassRecoil } from '../../src/zephyr/camera.js'
 import { zephyr, begin, flight, s } from '../../src/zephyr/moves.js'
 import { pipeline } from '../../src/renderer.js'
@@ -244,9 +245,12 @@ let time = 0
 let camMode = '34'
 let confirmHits = true
 let parryF = false
+// Include the water's retreat in the preview. The playable move still ends at 5.20 s.
+const seaPreview = { ...zephyr.r, length: waterEnd / 60 }
 
 function moveInfo(id) {
   if (id === 'idle') return { name: 'Idle', length: 2.6, cancel: 2.6, hit: [] }
+  if (id === 'r') return seaPreview
   return zephyr[id]
 }
 
@@ -330,17 +334,18 @@ function advanceSim(id, targetT) {
   if (!playing) landingHold = 0
   const m = moveInfo(id)
   const clamped = max(0, min(m.length, targetT))
-  if (!g || (id === 'idle' ? a !== null : !a || a.id !== id) || clamped < (a ? a.t : g.time) - 1e-4) {
-    resetSim(id)
-  }
-  const startT = a ? a.t : g.time
+  // Selecting a different move already resets the simulation. During
+  // the water tail the character is idle and only g.time advances.
+  if (!g || clamped < g.time - 1e-4) resetSim(id)
+  const startT = g.time
   const diff = clamped - startT
   const steps = max(1, Math.ceil(diff / DT))
   const stepDt = diff / steps
   for (let i = 0; i < steps; i++) {
-    g.time += stepDt
+    g.time = i === steps - 1 ? clamped : startT + (i + 1) * stepDt
+    if (id === 'r' && g.time >= zephyr.r.length) g.action = a = null
     if (a) {
-      a.t = i === steps - 1 ? clamped : startT + (i + 1) * stepDt
+      a.t = g.time
       for (const hit of a.move.hit) if (Math.abs(a.t - hit) < 1e-7) a.t = hit
       if (id === 'dash') {
         const [start, end, travel] = m.move
@@ -369,15 +374,15 @@ function focus() {
     return currentFocus.lerp(hipWorld, 0.42)
   }
   if (currentId === 'r') {
-    // On the wide views the wing tips rise above the sword. At impact the
-    // crest travels away from the character and over the target.
+    // Follow the wing tips, then frame the two opposing breakers in turn.
     const f = time * 60
     const wing = camMode === 'close' ? 0 : s(104, 131, f) - s(150, 176, f)
     const wave = camMode === 'close' ? 0 : s(199, 227, f) - s(259, 302, f)
+    const returning = wave * s(238, 272, f)
     return currentFocus.set(
-      hipWorld.x * 0.4 - 1.3 * wave,
+      hipWorld.x * 0.4 - 1.3 * wave + 2.57 * returning,
       max(1.6, hipWorld.y * 0.65 + 0.8) + 3.35 * wing + 0.78 * wave,
-      hipWorld.z * 0.4 - 1.64 * wing + 2.42 * wave,
+      hipWorld.z * 0.4 - 1.64 * wing + 2.42 * wave - 0.97 * returning,
     )
   }
   if (currentId === 'f' || currentId === 'e') return currentFocus.set(hipWorld.x * 0.35, max(1.2, hipWorld.y * 0.6 + 0.55), hipWorld.z * 0.35)

@@ -41,12 +41,12 @@ void main(){
    alpha*=exp(-3.3*r);
  }else if(k<1.5){
    // White spray separates into flecks with a soft mist underneath.
-   vec2 uv=st*vec2(.24,.16)+data.y;
+   vec2 uv=st*vec2(.27,.21)+data.y;
    vec2 g=texture2D(atlas,uv).rg;
    float flow=texture2D(atlas,uv*2.49+g*.09).r;
    float n=.73*g.r+.27*flow;
    float fleck=smoothstep(.58,.83,texture2D(atlas,uv*5.81+g*.16).r);
-   alpha*=smoothstep(.35,.77,n+.21*(g.g-.5))*(1.-smoothstep(.0,.95,r))*(.15+1.73*fleck);
+   alpha*=smoothstep(.31,.75,n+.21*(g.g-.5))*(1.-smoothstep(.0,.95,r))*(.056+1.55*fleck);
    col=mix(vec3(.012,.52,1.12),vec3(1.36,1.91,2.19),.47*n+.53*fleck);
  }else if(k<2.5){
    float spec=exp(-36.*length(st-vec2(.18,.49)));
@@ -136,7 +136,10 @@ export function spray(root, pipe, wave) {
   }
   return {
     release(m, x, z, age, reach, height, span, key, strength) {
-      const n = pipe.touch ? 70 : 210
+      const high = height > 2
+      // Spend the existing particle pool on the rolling lip. Most of the
+      // shallow water is foam in the floor material.
+      const n = high ? (pipe.touch ? 108 : 324) : pipe.touch ? 58 : 172
       for (let i = 0; i < n; i++) {
         const k = (i * 13 + Math.floor(3471 * key)) % 4080
         const bounce = i % 3 === 1
@@ -144,7 +147,11 @@ export function spray(root, pipe, wave) {
         const source = bounce ? edge : wind ? shoulder : lip
         const j = source[Math.floor(source.length * seed[k + 2])]
         const impact = splashTime(uv.getY(j), key)
-        const birth = bounce ? impact + 0.046 * seed[k] : 0.07 + (impact - 0.18) * seed[k]
+        const birth = bounce
+          ? impact + 0.046 * seed[k]
+          : high
+            ? impact * (0.29 + 0.68 * seed[k])
+            : 0.07 + (impact - 0.18) * seed[k]
         const life = (bounce ? 0.14 : 0.19) + 0.17 * seed[k + 1]
         const t = (age - birth) / life
         if (t <= 0 || t >= 1) continue
@@ -153,7 +160,7 @@ export function spray(root, pipe, wave) {
         // ejected sideways by the contact and has its own, shorter arc.
         sampleBreaker(velocity, temp, wave.attributes, j, birth - 0.008, key).applyMatrix4(m)
         velocity.subVectors(steam, velocity).multiplyScalar(life / 0.008)
-        const sheet = height > 2 && !bounce && i % 7 === 3
+        const sheet = high && !bounce && birth < 0.43 && i % 7 === 3
         const puff = !sheet && i % 5 === 0
         const jet = i % 5 === 2
         velocity
@@ -162,10 +169,16 @@ export function spray(root, pipe, wave) {
           .addScaledVector(z, span * (seed[k + 4] - 0.5) * (bounce ? 0.44 : 0.25))
         if (bounce) velocity.y = (0.22 + height * 0.64) * (0.48 + seed[k + 5])
         else velocity.y += height * (0.13 + 0.46 * seed[k + 5])
-        if (sheet) {
+        if (high && bounce) {
+          // The impact throws a low fan of short-lived droplets across the floor.
+          velocity.clampLength(0, 1.45 + 0.52 * seed[k + 4])
+        } else if (sheet) {
           velocity.multiplyScalar(0.74)
           velocity.addScaledVector(x, -(0.12 + seed[k + 4] * 0.41) * reach)
         } else if (puff) velocity.multiplyScalar(0.58)
+        // Allow the water to follow the bend. A detached drop keeps
+        // the tangent but cannot keep accelerating around the hollow.
+        if (high && !bounce) velocity.clampLength(0, 1.47 + seed[k + 4])
         const gravity = (height + 0.55) * life * life * (puff ? 2.9 : 6.4) * t
         steam.addScaledVector(velocity, t)
         steam.y -= gravity * t
@@ -173,13 +186,34 @@ export function spray(root, pipe, wave) {
         if (steam.y < 0) continue
         const width = (0.009 + 0.023 * seed[k + 6] ** 2) * (0.61 + 0.13 * height)
         const alpha = strength * s(0, 0.11, t) * (1 - s(0.27, 1, t)) * (1 - s(0.81, 1, age))
-        if (sheet) {
-          const r = (0.083 + height * 0.021) * (0.53 + seed[k + 6]) * (1 - 0.67 * t)
-          velocity.multiplyScalar(0.074)
+        if (high && bounce) {
+          velocity.multiplyScalar(0.06)
+          add(
+            steam,
+            velocity,
+            (0.12 + 0.15 * seed[k + 11]) * (1 - 0.42 * t),
+            alpha * 0.81,
+            1,
+            seed[k + 8],
+          )
+          velocity.multiplyScalar(0.23)
+          add(steam, velocity, width, alpha, 2, seed[k + 6])
+        } else if (sheet) {
+          const r = (0.056 + height * 0.018) * (0.53 + seed[k + 6]) * (1 - 0.67 * t)
+          velocity.multiplyScalar(0.108)
           add(steam, velocity, r, alpha, 4, seed[k + 7])
         } else if (puff) {
-          velocity.multiplyScalar(0.18)
-          add(steam, velocity, (0.14 + height * 0.072) * (0.62 + t), alpha * 0.79, 1, seed[k + 7])
+          velocity.multiplyScalar(0.13)
+          add(steam, velocity, (0.09 + height * 0.038) * (0.62 + t), alpha * 0.71, 1, seed[k + 7])
+          if (high) {
+            // Strands pull off the same point before drifting apart.
+            steam.addScaledVector(velocity, -0.71).addScaledVector(z, t * (seed[k + 6] - 0.5))
+            velocity.multiplyScalar(0.54)
+            add(steam, velocity, 0.027 + width, alpha, 3, seed[k + 11])
+            steam.addScaledVector(velocity, 1.27).addScaledVector(x, 0.11 * t)
+            velocity.multiplyScalar(0.31)
+            add(steam, velocity, width * 0.77, alpha, 2, seed[k + 9])
+          }
         } else if (jet) {
           // The head pulls free first. Two smaller beads keep the same
           // birth velocity but fall behind as the water breaks apart.

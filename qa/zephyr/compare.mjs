@@ -20,7 +20,8 @@ if (solo) {
     report.events.map((x) => x[1]),
     [0, 33, 353],
   )
-  assert.equal(report.frame, 413)
+  // Older takes stopped one second into recovery. New takes include the backwash.
+  assert.ok(report.frame === 413 || report.frame === 473)
 } else if (pair) {
   // The 78 ms freeze extends the replay by two frames. Keep old takes readable.
   const end = report.events.at(-1)[1]
@@ -111,6 +112,7 @@ async function compare(name, left, label, sub) {
     '[done]',
     '-map',
     '1:a:0',
+    '-shortest',
     ...(counter ? ['-t', '5'] : []),
     '-c:a',
     'copy',

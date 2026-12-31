@@ -493,7 +493,6 @@ export function glassFX(parent, pipe, hero, glow) {
   }
 
   function clearStroke() {
-    water.clear()
     for (const group of groups) group.clear()
     art.forget()
     was = null
@@ -502,6 +501,7 @@ export function glassFX(parent, pipe, hero, glow) {
   }
   function reset() {
     clearStroke()
+    water.reset()
     landing.reset()
     glass.reset()
   }
@@ -512,8 +512,13 @@ export function glassFX(parent, pipe, hero, glow) {
         clearStroke()
         landing.reset()
       }
-      if (g.glass && !g.bare && rig.blade.visible) glass.update(g)
-      else glass.reset()
+      if (g.glass && !g.bare && rig.blade.visible) {
+        glass.update(g)
+        water.update(g)
+      } else {
+        glass.reset()
+        water.reset()
+      }
       return
     }
     if (a !== was) {
@@ -522,7 +527,6 @@ export function glassFX(parent, pipe, hero, glow) {
       stroke.open()
     }
     active = true
-    water.clear()
     for (const group of groups) group.clear()
     const id = a.id,
       t = a.t,
@@ -540,7 +544,7 @@ export function glassFX(parent, pipe, hero, glow) {
     const span = art.trace(t)
     stroke.update(a, f)
     if (id !== 'r' || f >= 150) cut(a, f, span)
-    if (id === 'f' || id === 'r') water.update(id, flow, target, forward, side)
+    water.update(g, flow, target, forward, side)
     if (id === 'c') finisher(f)
     if (id === 'q') twins(f, pipe.reduced)
     if (id === 'e') skylark(104 + dive)

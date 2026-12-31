@@ -26,6 +26,8 @@ const {
             : 'reel',
 } = process.env
 const expectedHits = NORMAL ? 6 : PAIR || COUNTER ? 10 : SOLO ? 3 : 29
+// Keep the entire retreat of R's water in the solo shot.
+const recoveryFrames = NORMAL || COUNTER || PAIR ? 30 : SOLO ? 120 : 60
 const out = 'work/record/zephyr/' + TAKE
 mkdirSync(out, { recursive: true })
 const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal'] })
@@ -210,11 +212,7 @@ try {
                   : id === 'f' && at >= 254
                     ? 'r'
                     : null
-    if (
-      !id &&
-      hits === expectedHits &&
-      frame > events.at(-1)[1] + (NORMAL || COUNTER || PAIR ? 28 : 58)
-    ) {
+    if (!id && hits === expectedHits && frame + 1 >= events.at(-1)[1] + recoveryFrames) {
       frame++
       break
     }

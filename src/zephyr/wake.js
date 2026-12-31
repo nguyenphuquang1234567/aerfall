@@ -211,29 +211,41 @@ void main(){
 const ocean =
   common +
   /*glsl*/ `
+varying vec4 bank;
 void main(){
  float u=abs(st.x), v=st.y, age=cue.y;
+ float barrelWeight=smoothstep(.28,.75,bank.x);
  float rear=1.-step(0.,st.x);
  float pitch=smoothstep(.16,.54,age);
  float crash=smoothstep(.46,.68,age);
  float wash=smoothstep(.59,.97,age);
- // Carry the same filaments from the shallow trough into the falling
- // crest. Compress them across the roll and stretch them down its face.
- float drift=.76*age+.23*pitch+.16*crash;
- vec2 q=vec2(u-drift,v+.29*age+.062*sin(4.8*u-3.*age)+cue.z);
+ // The surface current slows at the crown. After release, carry the
+ // reflected light down to the floor with the falling water.
+ float coast=clamp(age-.32,0.,.2);
+ float drift=.76*(min(age,.52)-2.5*coast*coast)+.23*pitch;
+ vec2 q=vec2(u-drift,v+.22*age+.082*sin(4.8*u-3.*age)+cue.z);
  vec2 tide=flowing(q*vec2(.41,1.67),age+.53*cue.z)-.5;
  vec2 p=q+vec2(.107,.046)*tide;
  vec4 ripples=texture2D(atlas,p*vec2(.93,2.53)+vec2(-.21*age,.0));
  vec2 m=texture2D(atlas,vec2(p.x*1.46-.17*age,p.y*3.82)+.078*ripples.rg).rg-.5;
  vec2 grit=texture2D(atlas,p*vec2(5.74,9.32)+.15*m+.31*tide).rg-.5;
+ // Resolve the current around the barrel, from foot to lip. Wider
+ // bands move below the surface, narrow combs pull over the crest.
+ vec2 turn=vec2(u-.85*drift+.031*grit.x,v+.17*age+.047*sin(9.*u-5.*age));
+ vec2 ridge=texture2D(atlas,turn*vec2(1.49,4.22)+.26*m+.17*tide).rg-.5;
+ vec2 fine=texture2D(atlas,turn*vec2(3.87,16.57)+.28*ridge+.23*tide).rg-.5;
+ float rib=.59*ridge.g+.41*fine.r+.33*m.g;
+ vec2 churn=texture2D(atlas,turn*vec2(6.2,22.1)+.32*ridge+.14*grit+.13*fine).rg-.5;
+ float frothLine=abs(.57*churn.g+.31*grit.y+.51*ridge.r+.21*fine.g);
+ float flecks=smoothstep(.12,.36,.43*ridge.g+.61*fine.g+.46*churn.r);
+ float rill=exp(-28.*frothLine)*(.23+.78*flecks);
  float froth=texture2D(atlas,vec2(11.13,16.22)*q+.33*m-.22*grit).r;
  float fold=.58*tide.y+.31*(ripples.g-.5)+.11*m.y;
  float stream=fold+.33*m.x+.23*grit.y;
  float rush=smoothstep(-.09,.23,stream);
- float stria=exp(-37.*abs(stream-.11));
- float thread=exp(-63.*abs(stream+.134));
+ float stria=exp(-17.*abs(stream-.11));
  float lip=u+.36*tide.x+.23*m.x+.127*grit.y;
- float cap=smoothstep(.74,.98,lip+.058*pitch+.093*crash);
+ float cap=smoothstep(.72,.986,lip+.023*pitch+.062*crash);
  float root=1.-smoothstep(.19,.65,u+.15*tide.x);
  float gap=room();
  float seam=1.-smoothstep(.0,.24,gap);
@@ -261,10 +273,22 @@ void main(){
  vec3 col=mix(vec3(.003,.008,.065),vec3(.033,.052,.31),.23+.39*rush+.33*sky);
  col+=glass/(1.+glass)*vec3(.24,.32,.81)*(.32+.68*sky);
  col+=mix(vec3(.056,.21,.71),vec3(.72,.29,.61),gold)*
-      (.27*stria+.12*thread+.36*silver+.43*spec)*(.22+.67*rush);
- col*=1.-.53*hollow;
+      (.24*stria+.36*silver+.43*spec)*(.22+.67*rush);
+ col*=1.-.66*hollow;
  col+=vec3(.013,.71,1.24)*glow+vec3(.49,1.86,2.36)*caustic*(1.-crash);
- col*=1.-.51*rear;
+ float wall=smoothstep(.13,.5,u)*(1.-wash);
+ float glint=exp(-30.*abs(rib-.085))*(.14+.86*rush);
+ float streak=smoothstep(-.04,.25,rib+.29*fold);
+ float warm=smoothstep(-.07,.25,stream-.52*ridge.r+.13*fine.g);
+ vec3 iridescence=mix(vec3(.003,.19,.71),vec3(.69,.21,.73),warm);
+ col+=wall*(iridescence*(.21+1.1*streak)+vec3(.68,.91,1.13)*glint);
+ col+=vec3(.12,.63,1.01)*streak*root;
+ // Broken seams of reflected sky bend with the water along its length.
+ float comb=abs(.67*ridge.r+.37*fine.r+.4*m.x+.11*grit.x);
+ float curlLight=exp(-31.*comb)*smoothstep(.02,.26,ridge.g+.5*fine.g);
+ col*=mix(vec3(.43,.37,.63),vec3(1.),smoothstep(-.21,.21,fold+.66*fine.r));
+ col+=wall*vec3(.61,.76,1.29)*curlLight;
+ col*=1.-.35*rear;
  // A sheet of white water splits into irregular tongues with open
  // pockets of air. The white apex falls with the geometry, then foams
  // up at the foot only after that part of the crest has struck.
@@ -275,34 +299,71 @@ void main(){
  float chop=.53*m.y+.38*grit.y+.46*tide.x;
  float fringe=edge+.62*chop+.09*crash;
  float laceEdge=exp(-20.*abs(fringe-.68))*(.19+.81*cells);
- float cut=u+.24*tide.y+.31*m.x+.19*grit.x+.13*(froth-.5)+.14*edge*edge;
+ float spray=.19*ridge.r+.23*fine.r+.11*(froth-.5)+.31*grit.y;
+ float cut=u+.098*tide.y+.11*m.x+.15*grit.x+.05*edge*edge+.64*spray+.13*churn.r;
  float cusp=exp(-23.*abs(cut-.926));
- float foam=cap*(.034+.32*cells+.27*bubbles)+.49*cusp+.56*laceEdge;
+ float foam=cap*(.033+.22*cells+.26*bubbles)+.32*cusp+.46*laceEdge;
  float spit=smoothstep(.05,.22,stream)*(.37*bubbles+.51*cells);
  foam+=spit*(.07+.31*cap)+crash*(.04+.19*cells)*smoothstep(.32,.79,lip);
  foam*=1.-.71*rear;
  foam+=.36*seam*(.29+cells);
- float head=smoothstep(.43,.86,foam+.14*grit.x);
- col+=vec3(.113,.16,.38)*foam+vec3(1.53,1.94,2.36)*head;
+ foam+=cap*(.52*exp(-31.*abs(cut-.891))+.67*smoothstep(.18,.36,spray+.57*ridge.g));
+ float plume=smoothstep(.16,.34,age);
+ foam*=.36+.64*plume;
+ foam+=.43*cap*(flecks+.48*rill)+.18*wall*rill;
+ float head=smoothstep(.395,.99,foam+.28*grit.x+.16*fine.r);
+ col*=mix(vec3(.36,.41,.72),vec3(.84,.92,1.),smoothstep(-.16,.32,rib+.31*ridge.r+.23*grit.y));
+ col+=vec3(.83,.36,.48)*wall*smoothstep(.39,.73,warm+.13*churn.r)*(.09+.87*rill+.33*flecks);
+ col+=vec3(.44,.93,1.27)*(.41*rill+.13*flecks)*wall;
+ col+=vec3(.113,.16,.38)*foam+vec3(1.19,1.69,2.01)*head;
  col+=vec3(.0,.52,.78)*root*(.13+1.13*rush+.43*stria);
- float opacity=.63+.14*rush+.09*rim+.49*foam;
+ float opacity=.76+.14*rush+.09*rim+.49*foam;
  opacity*=smoothstep(.0,.23,u+.21*tide.x);
- opacity*=(1.-smoothstep(.46,.89,fringe))*(1.-smoothstep(.71,.99,edge));
- opacity*=1.-smoothstep(.905,1.04,cut);
- opacity*=1.-smoothstep(.95,1.,u);
+ opacity*=(1.-smoothstep(.51,.92,fringe+.24*spray))*(1.-smoothstep(.73,.99,edge));
+ opacity*=1.-smoothstep(.9,1.03,cut);
+ opacity*=1.-smoothstep(.94,1.,u);
  // Tear the lip in the direction of travel before it hits the floor.
- // The trailing film dissolves in streaks, not as a solid shrinking mound.
- float torn=.17*cap+.21*crash+.39*wash+.14*pitch*smoothstep(.58,.86,u);
+ float torn=.18*cap+.16*crash+.36*wash+.09*pitch*smoothstep(.58,.86,u);
  float surge=smoothstep(.28,.47,age)*(1.-smoothstep(.56,.71,age));
  float fingers=smoothstep(.37,.81,.5+chop+.27*grit.x)*cap*surge;
- opacity*=smoothstep(-.15,.06,stream+.27+.13*grit.y+.22*fingers-torn);
+ opacity*=smoothstep(-.12,.074,stream+.33+.16*grit.y+.24*fingers+.21*churn.r-torn);
  // The approaching toe runs almost parallel to the view. Dissolve
  // its last folded rows into the floor film before they turn edge-on.
  float toe=v+.14*(1.-smoothstep(.27,.74,u))+.25*chop+.14*grit.x;
- opacity*=1.-smoothstep(.67,.92,toe)*smoothstep(.07,.31,age);
+ opacity*=1.-smoothstep(.74,.95,toe)*smoothstep(.07,.31,age);
  opacity*=smoothstep(.07,.36,rush+.29-.32*crash+.16*grit.x);
  opacity*=smoothstep(1.7,4.8,-posVS.z+.51*grit.y);
- if(st.x<0.) opacity*=(1.-smoothstep(.64,.75,u))*(1.-smoothstep(.42,.79,age));
+ if(st.x<0.){
+   // The shallow outer slope is visible behind the returning crest.
+   // Break up its silhouette before it turns edge-on to the camera.
+   float eddy=smoothstep(-.12,.22,.52*chop+.48*spray+.31*ridge.g);
+   opacity*=(1.-smoothstep(.52,.75,u))*(1.-smoothstep(.3,.61,age))*(.04+.32*eddy);
+ }
+ // As the sheet collapses its UVs fold together. Sample the broken water
+ // in metres along and across the cut so the foam keeps its size.
+ float falling=smoothstep(.46,.672,.34*age+.66*bank.y);
+ vec2 bed=bank.zw*vec2(.69,1.47)-vec2(.6*bank.y,0.);
+ vec2 boil=texture2D(atlas,bed+.13*grit).rg-.5;
+ vec2 frothUV=bed*3.41+.33*boil+.17*churn;
+ vec2 frothField=texture2D(atlas,frothUV).rg-.5;
+ float frothMask=.8*boil.r+.63*frothField.g+.52*churn.r+.17*grit.y;
+ float white=smoothstep(.091,.44,frothMask+.081*cap+.11*seam);
+ float fizz=exp(-12.*abs(frothMask-.09))*(.26+.74*cells);
+ vec3 whitewater=mix(vec3(.008,.096,.36),vec3(.041,.29,.84),.21+.79*sky);
+ whitewater+=vec3(.86,1.24,1.45)*(white+.35*fizz);
+ whitewater+=vec3(.29,.37,.57)*flecks;
+ float churned=smoothstep(.04,.94,falling+.21*(u-.53)+.41*boil.g);
+ col=mix(col,whitewater,churned);
+ float crestMask=smoothstep(.07,.45,u)*(1.-smoothstep(.74,1.02,edge+.23*boil.g));
+ float patches=smoothstep(-.21,.18,frothMask+.33*boil.g-.29*wash);
+ float foamEdge=1.-smoothstep(.71,1.,u+.25*boil.r+.21*frothField.g);
+ float brokenWater=crestMask*foamEdge*patches*(.35+.36*white)*(1.-rear);
+ brokenWater*=1.-smoothstep(.65,.97,v+.43*boil.r+.18*frothField.g);
+ opacity=mix(opacity,brokenWater,churned)*(1.-smoothstep(.71,.89,bank.y));
+ // Keep the secondary swash low and translucent.
+ float broken=smoothstep(.06,.49,chop+spray+.47*stream+.2*foam);
+ float low=(.13+.81*broken)*smoothstep(.04,.32,gap);
+ opacity*=mix(low,1.,barrelWeight*(1.-smoothstep(.69,.92,age)));
  paint(col,cue.x*cover()*opacity*smoothstep(.024,.16,gap),.009);
 }`
 
@@ -312,6 +373,7 @@ varying vec2 st;
 varying vec3 cue;
 varying vec3 posVS;
 #ifdef SURGE
+varying vec4 bank;
 ${breakerVertex}
 #endif
 #ifndef USE_INSTANCING
@@ -326,7 +388,9 @@ void main(){
  st.x=clamp(position.x/2.95,0.,1.);
  #endif
  #ifdef SURGE
+ float elapsed=cue.y;
  p=breakWave(cue.y,cue.z);
+ bank=vec4(instanceMatrix[1].y,elapsed,p.xz);
  #endif
  #ifdef COUNTER
  if(cue.z>10.){
@@ -359,7 +423,6 @@ export function wake(root, pipe, rig, clock) {
     if (name === 'Breaker') {
       // Per-instance timing, no per-copy morph texture or AnimationMixer.
       const morph = src.geometry.morphAttributes.position
-      geo.setAttribute('gather', morph[src.morphTargetDictionary.Gather])
       geo.setAttribute('barrel', morph[src.morphTargetDictionary.Barrel])
       geo.setAttribute('impact', morph[src.morphTargetDictionary.Impact])
       geo.setAttribute('runout', morph[src.morphTargetDictionary.Runout])
@@ -442,7 +505,10 @@ export function wake(root, pipe, rig, clock) {
     const alpha = s(0, 0.093, age) * (1 - s(0.54, 0.93, age)) * strength
     x.copy(axis).multiplyScalar(cos(angle)).addScaledVector(lateral, sin(angle))
     y.set(0, 1, 0)
-    z.crossVectors(x, y)
+    // Reverse the cross section for the other slash, keeping positive
+    // Flow V toward the caster so both crests break away from the blade.
+    z.crossVectors(y, x)
+    if (angle < 0) z.negate()
     pivot.copy(at)
     pivot.y -= 1.03
     scale.set(reach / 2.66, height / 3.63, span / 3.8)

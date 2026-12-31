@@ -189,7 +189,8 @@ try {
   await fire('r')
   await until('r', 4.1)
   await until(null)
-  await wait(1170)
+  // The floor keeps moving independently after control returns.
+  await wait(2070)
   const report = await page.evaluate(async () => {
     cancelAnimationFrame(raf)
     result.final = { ...qa.pipe.stats, damage: qa.g.total }
@@ -261,6 +262,7 @@ try {
       report.hits.map(([id, i]) => [id, contacts[id][i][0]]),
     )
     assert.equal(report.final.fx, 0)
+    if (SOLO && !BARE) assert.ok(report.phases.rest.fx > 0, 'missing water during recovery')
     if (QUIET || BARE) assert.ok(report.maxBody < 1)
     const peak = Math.max(...Object.values(report.phases).map((phase) => phase.fx))
     if (BARE) assert.equal(peak, 0)

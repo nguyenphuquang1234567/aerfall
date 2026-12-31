@@ -436,13 +436,23 @@ export function invertedSea({
       )
       broad.width[j] = bend * (1.09 + 0.33 * swell + 0.19 * sin(10 * u - f * 0.19))
     }
-    broad.finish(10, swell, open * (quiet ? 0.54 : 1), follow, side, 0.74, 0.42)
+    const gleam = open * (1 - 0.82 * life(f, 214, 224, 238, 248))
+    broad.finish(10, swell, gleam * (quiet ? 0.54 : 1), follow, side, 0.74, 0.42)
+  }
+  // Mirror the same bank about the sword path. Only the contact time
+  // and small surface ripples differ between the two strokes.
+  function breaker(f, hit, sign, key) {
+    local(root, target, -2.04 * sign, 0, -1.04)
+    const age = (f - hit) / 82
+    const lift = 0.078 * s(0, 0.15, age) * (1 - s(0.21, 0.53, age))
+    const phase = age + lift + 0.12 * s(0.572, 0.929, age)
+    wave(root, forward, side, sign * 1.335, phase, 4.72, 4.34, 10.65, key)
   }
   function sundering(f, quiet) {
     if (f < 201) return
     const hit = life(f, 200, 208, 213, 228)
     const second = life(f, 237, 244, 247, 261)
-    const glass = life(f, 199, 209, 231, 261)
+    const glass = life(f, 199, 209, 214, 244)
     local(far, target, 1.16, 11.5, -8.2)
     local(near, target, -0.38, -1.33, 1.18)
     if (hit) {
@@ -482,39 +492,29 @@ export function invertedSea({
       }
     }
     incision(f, quiet)
-    // The stroke travels through the target away from the sword hand.
-    // A tall bank rolls over to one side, then its low countercurrent
-    // cuts through the first wave on the third damage marker.
-    const t = (f - 208) / 71,
-      back = (f - 244) / 46
-    // Lay one long hollow along the sword path. The near and far
-    // shoulders peel off the same bank at different points on the cut.
-    // Keep the transforms fixed for the entire life of the spray.
-    local(root, target, -0.21, 0, -0.78)
-    wave(root, forward, side, -1.12, t, 3.26, 6.46, 9.16, 0.31)
-    local(root, target, -0.47, 0, 0.92)
-    wave(root, forward, side, -1.28, (f - 215) / 63, 2.87, 3.86, 7.29, 0.83, 0.56)
-    local(root, target, -0.12, 0, -1.53)
-    wave(root, forward, side, -0.66, (f - 210) / 48, 2.32, 0.89, 5.41, 0.46, 0.57)
-    local(root, target, 0.18, 0, -1.37)
-    wave(root, forward, side, 0.59, t * 1.4, 2.94, 0.48, 4.07, 0.67, 0.4)
-    // A low, oblique return shears off the base, leaving a clear view
-    // through the glass instead of raising a second wall over the target.
-    local(root, target, 0.22, 0, -0.62)
-    wave(root, forward, side, 0.41, back, 3.54, 1.21, 6.71, 0.52, 0.74)
+    // Both strokes fit the touch budget. Keep the shallow wash below
+    // the two crests, with extra cross currents on desktop.
+    breaker(f, 208, 1, 0.31)
+    breaker(f, 244, -1, 0.52)
+    local(root, target, -1.09, 0, 0.92)
+    wave(root, forward, side, 1.41, (f - 215) / 63, 2.19, 0.49, 5.89, 0.83, 0.56)
+    local(root, target, -0.42, 0, -0.19)
+    wave(root, forward, side, -1.35, (f - 210) / 48, 1.26, 0.45, 4.34, 0.46, 0.57)
+    local(root, target, 0.03, 0, 0.14)
+    wave(root, forward, side, 1.73, (f - 208) / 54, 1.66, 0.32, 4.07, 0.67, 0.4)
     if (!mobile) {
       local(root, target, -0.86, 0, 1.26)
-      wave(root, forward, side, -0.44, (f - 247) / 41, 3.71, 0.87, 4.62, 0.04, 0.49)
+      wave(root, forward, side, -0.44, (f - 247) / 41, 2.79, 0.59, 4.62, 0.04, 0.49)
       local(root, target, 0.74, 0, -2.31)
       wave(root, forward, side, 0.83, (f - 250) / 32, 2.14, 0.54, 3.29, 0.91, 0.43)
     }
     // The release leaves a refracted furrow that travels *through* the
     // wave. The trailing fragments peel off as the bank bends away.
-    const wake = life(f, 205, 215, 240, 271)
+    const wake = life(f, 205, 215, 225, 271)
     if (wake) {
-      waterPlume(f, 0, 0.87 * wake)
-      waterPlume(f, 1, 0.73 * life(f, 207, 218, 239, 271))
-      const shine = life(f, 211, 221, 232, 252)
+      waterPlume(f, 0, 0.22 * wake)
+      waterPlume(f, 1, (0.67 - 0.55 * s(216, 229, f)) * life(f, 207, 218, 239, 271))
+      const shine = life(f, 211, 218, 222, 238)
       for (let j = 0; j < 3; j++) {
         local(left, target, -0.92 * j, 0.07 + 0.67 * j, -0.57 + 0.87 * j)
         star(left, 1.14 - j * 0.19, j === 2 ? 1.84 : 0.04, shine, 0.09)

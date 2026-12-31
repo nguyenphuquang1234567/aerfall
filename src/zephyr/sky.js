@@ -15,7 +15,7 @@ export function expose(g, camera, rig, stage, lens, focus, reduced, age, incomin
     end = a.move.length * 60
   const frame = r && !reduced && f >= 12 && f < 201
   const rise = s(0, r ? 12 : 8, f)
-  const dark = (rise + (1 - rise) * (a.entryLight || 0)) * (1 - s(end - (r ? 51 : 15), end, f))
+  const dark = (rise + (1 - rise) * (a.entryLight || 0)) * (1 - s(end - (r ? 32 : 15), end, f))
   let stress = 0,
     light = 0
   for (let i = 0; i < a.move.hit.length; i++) {
@@ -119,9 +119,9 @@ export function expose(g, camera, rig, stage, lens, focus, reduced, age, incomin
     focus.set(0, r ? 1.14 : 1.05, 0)
     if (r) {
       light += 0.26 * (s(197, 207, f) - s(211, 229, f))
-      const crest = a.confirmed & 2 ? s(208, 214, f) * (1 - s(223, 245, f)) : 0
+      const crest = a.confirmed & 2 ? s(208, 214, f) * (1 - s(222, 237, f)) : 0
       const returnWave = a.confirmed & 4 ? s(244, 249, f) * (1 - s(254, 273, f)) : 0
-      light += 1.47 * crest + 1.24 * returnWave
+      light += 1.22 * crest + 1.18 * returnWave
       if (a.confirmed & 1) stress = Math.max(stress, 0.88 * (s(196, 201, f) - s(206, 208, f)))
     }
   }
@@ -135,7 +135,6 @@ export function expose(g, camera, rig, stage, lens, focus, reduced, age, incomin
       const swell = back ? 1 - s(0.024, 0.184, age) : s(0.047, 0.096, age) * (1 - s(0.107, 0.218, age))
       stress = contact ? (back ? 0.28 + 0.92 * swell : 0.31 + 1.22 * swell) * (1 - s(0.18, 0.36, age)) : 0
       if (contact) light *= 0.82 + 0.19 * swell
-      if (!back && contact) light += 0.61 * (s(222, 229, f) - s(229, 243, f))
     } else if (f >= 164) {
       if (!(a.confirmed & 1) || incoming) stress = 0
       else if (f < 184) stress += 0.78 * (1 - s(0.024, 0.16, age))

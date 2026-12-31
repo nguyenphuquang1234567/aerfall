@@ -4,6 +4,10 @@ import * as T from 'three'
 import { wash } from '../lunarch/sumi.js'
 import { s } from './moves.js'
 
+// Effect frames at 60 Hz. The last metre of foam keeps moving after R releases the player.
+export const waterEnd = 420
+const firstHit = 208
+
 const vertex = /*glsl*/ `
 uniform vec4 flood;
 uniform vec3 centre;
@@ -13,6 +17,15 @@ varying vec2 st;
 varying vec3 point;
 varying float lip;
 varying vec3 crestNormal;
+// The near end of the lip hits first. Its low ridge travels out across
+// the paving while the far end is still falling.
+float runup(vec2 q, float seconds, float chop){
+  float dt=seconds-(.71+.025*q.x);
+  float travel=max(0.,dt);
+  float d=q.y+1.34+.095*q.x+travel*(5.27-2.68*travel)+.81*chop;
+  float edge=exp(-4.9*d*d)+.56*exp(-3.7*(d-1.27)*(d-1.27));
+  return smoothstep(-.095,.08,dt)*(1.-smoothstep(.06,1.31,dt))*edge;
+}
 float swellHeight(vec2 p, out vec2 offsets, out float crest){
   float seconds=flood.x;
   vec2 pull=texture2D(atlas,p*.137-vec2(seconds*.04,.0)).ba-.5;
@@ -36,8 +49,17 @@ float swellHeight(vec2 p, out vec2 offsets, out float crest){
   float first=exp(-4.7*abs(front-.17));
   float second=exp(-3.3*abs(echo-.34))*smoothstep(.0,1.3,flood.w);
   crest=(first+second)*smoothstep(.26,.81,swell+.23*trough);
+  if(reach>.8 && seconds>.51){
+    // Align the surge with the sword. The floor reflection is offset by .09 radians.
+    vec2 cut=vec2(q.x,q.y+.09*q.x);
+    float chop=tear+.32*sin(4.3*q.x+3.*pull.y-2.59*seconds);
+    float wash=runup(cut,seconds,chop)+runup(vec2(cut.x,-cut.y),seconds-.60,chop);
+    crest*=1.-smoothstep(1.02,1.94,seconds);
+    crest+=wash*(.19+1.1*swell)*smoothstep(-1.9,.1,q.x)*(1.-smoothstep(5.8,8.5,q.x));
+  }
   float chop=.026*sin(8.*front+pull.x*5.)+.021*cos(7.*echo+pull.y*3.);
   float h=.044+crest*.33+chop*smoothstep(-.1,1.,front)+swell*.032;
+  if(reach>.8)h=mix(h,.024+.017*swell,smoothstep(2.19,3.43,seconds));
   offsets=vec2(front,echo);
   return h;
 }
@@ -55,13 +77,14 @@ void main(){
 const fragment = /*glsl*/ `
 uniform vec4 flood;
 uniform float opacity;
+uniform vec3 centre;
 uniform vec4 bearing;
 uniform sampler2D plate;
 varying vec3 point;
 varying float lip;
 varying vec3 crestNormal;
 void main(){
-  vec2 p=point.xz;
+  vec2 p=point.xz-centre.xz;
   float t=flood.x;
   vec2 current=texture2D(atlas,p*.13+vec2(-t*.06,t*.09)).ba-.5;
   vec2 seam=texture2D(atlas,vec2(p.x*.26,p.y*.53)+current*.21+t*.08).rg;
@@ -97,14 +120,41 @@ void main(){
   mask*=smoothstep(.18,.63,broken+.21*lace+.35*pull+.11*fold);
   float coverage=opacity*mask*(.51+.42*foam+.23*grazing+pull*.39);
   if(bearing.z>.8){
-    // The return draws the film into the incision. Break the outside
-    // into small pools instead of fading a single disc on the paving.
-    float drain=smoothstep(.49,1.26,t);
+    // The first bank drains earlier. Deep pockets and the return's
+    // displaced tongue remain wet after exposed paving starts to show.
+    float second=smoothstep(-1.8,1.8,axis.y+.09*axis.x);
+    float drain=smoothstep(1.47,3.31,t-.25*second);
     float channel=exp(-run*(.71+drain))*smoothstep(-5.,-1.6,axis.x);
-    float brokenEdge=smoothstep(.26,.69,broken+.16*lace+.16*lip-.31*drain);
+    // Carry clusters of foam out with the ridge. Their drift slows,
+    // then reverses as the water slides back over the paving.
+    float age=clamp(t-.71-.60*second-.025*axis.x,0.,1.37);
+    float travel=age*(5.27-2.68*age);
+    vec2 drift=vec2(.29*axis.x-.14*t,.62*(abs(axis.y+.09*axis.x)-travel));
+    vec2 eddy=texture2D(atlas,drift+.23*current).rg;
+    float pockets=.57*eddy.x+.19*fleck.y+.24*seam.y;
+    float depthMask=.47*broken+.53*eddy.y+.21*seam.x+.13*lip+.08*min(3.,fold);
+    float pool=smoothstep(.18,.52,depthMask-.45*drain);
+    float brokenEdge=smoothstep(.22,.62,pockets+.16*lace+.16*lip-.24*drain);
+    float froth=smoothstep(.12,.74,lip)*smoothstep(.34,.76,pockets+.11*lace);
+    float frothEdge=1.-smoothstep(.0,.052,abs(pockets+.23*lip-.71));
     col*=vec3(.52,.61,.87);
-    col+=vec3(.012,.83,1.34)*channel*(.36+.87*lace+.69*rift);
-    coverage*=mix(.18+.71*brokenEdge,1.,channel)*smoothstep(.022,.16,room());
+    col+=vec3(.012,.83,1.34)*channel*(.36+.87*lace+.69*rift)*(1.-smoothstep(1.05,1.82,t));
+    col+=vec3(.33,.52,.61)*froth;
+    // A broken waterline pulls back along the two original cuts.
+    // The thin film behind it still reflects the sky for a few beats.
+    float shore=fold-drain*(.87*flood.z+2.*(seam.x-.5)+1.5*(eddy.y-.5));
+    float backwash=smoothstep(-.43,.48,shore);
+    float rip=shore+.71*(fleck.g-.5)+.28*(seam.y-.5);
+    float salt=exp(-2.73*abs(rip-.2))+.28*exp(-4.6*abs(rip-1.14));
+    float suds=salt*smoothstep(.39,.71,pockets+.18*lace)*smoothstep(.01,.27,drain);
+    float thin=smoothstep(1.73,3.31,t);
+    vec3 shallows=depth*vec3(.15,.42,.67)+vec3(.009,.068,.14)*(.47+grazing);
+    shallows+=vec3(.52,.92,1.13)*(.32*spec+.16*lace+.32*froth);
+    col=mix(col,shallows,thin);
+    col+=vec3(.57,.86,1.04)*frothEdge*(.14+.56*lip+.18*drain);
+    col+=vec3(.51,.83,1.04)*suds;
+    coverage*=mix(.54+.67*brokenEdge,1.18,max(channel,froth))*pool*smoothstep(.006,.078,room());
+    coverage*=.29+.71*backwash+.58*suds;
     paint(col,coverage,.009);
   }else paint(col,coverage,.086);
 }`
@@ -126,31 +176,56 @@ export function surf(root, pipe) {
     vertex,
   )
   mesh.material.side = T.BackSide
+  const origin = new T.Vector3()
+  let start = -Infinity
   return {
-    clear() {
+    reset() {
+      start = -Infinity
       mesh.visible = false
     },
-    update(id, f, at, forward, side) {
-      const major = id === 'r'
-      const t = f - (major ? 208 : 229)
-      if (t <= 0) return
-      const max = major ? 6.37 : 4.49
-      const alpha = s(0, 5, t) * (1 - s(major ? 45 : 21, major ? 84 : 41, t))
+    update(g, f, at, forward, side) {
+      mesh.visible = false
+      const returnStroke = g.action?.id === 'f' && f >= 229
+      const major = !returnStroke
+      const field = g.field
+      let t
+      if (g.action?.id === 'r' || returnStroke) {
+        t = f - (major ? firstHit : 229)
+        start = -Infinity
+        if (!(t > 0)) return
+        const lead = major ? -0.09 : 1.34
+        bearing.value.set(
+          forward.x * Math.cos(lead) + side.x * Math.sin(lead),
+          forward.z * Math.cos(lead) + side.z * Math.sin(lead),
+          major ? 1 : 0.51,
+          major ? 1 - s(35, 87, t) : 1 - s(4, 25, t),
+        )
+        centre.value.set(at.x, at.y - 1.03, at.z)
+        if (major && f >= 244 && Number.isFinite(g.time)) {
+          start = g.time - t / 60
+          origin.set(field?.ox || 0, field?.oy || 0, field?.oz || 0).add(centre.value)
+        }
+      } else {
+        // Follow simulation time through recovery and subsequent actions.
+        // Keep the spill fixed in the world even if the target origin changes.
+        if (start === -Infinity) return
+        t = (g.time - start) * 60
+        if (!(t >= 0 && t < waterEnd - firstHit)) {
+          start = -Infinity
+          return
+        }
+        centre.value.set(field?.ox || 0, field?.oy || 0, field?.oz || 0)
+        centre.value.subVectors(origin, centre.value)
+      }
+      const max = major ? 7.34 : 4.49
+      const alpha = s(0, 5, t) * (1 - s(major ? 151 : 21, major ? waterEnd - firstHit : 41, t))
       if (alpha < 0.003) return
       flood.value.set(
         t / 60,
         max * 1.72,
-        max * (1 - (1 - Math.min(1, t / (major ? 62 : 17))) ** 2),
-        major ? max * 0.78 * s(36, 63, t) : 0,
+        max * (1 - (1 - Math.min(1, t / (major ? 83 : 17))) ** 2),
+        major ? max * (0.62 * s(36, 74, t) + 0.27 * s(78, 127, t)) : 0,
       )
-      const lead = major ? -0.09 : 1.34
-      bearing.value.set(
-        forward.x * Math.cos(lead) + side.x * Math.sin(lead),
-        forward.z * Math.cos(lead) + side.z * Math.sin(lead),
-        major ? 1 : 0.51,
-        major ? 1 - s(35, 87, t) : 1 - s(4, 25, t),
-      )
-      centre.value.set(at.x, at.y - 1.03, at.z)
       opacity.value = alpha * (major ? 1 : 0.7)
       mesh.visible = true
     },

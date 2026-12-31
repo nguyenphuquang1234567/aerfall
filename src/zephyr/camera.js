@@ -205,6 +205,13 @@ export function glassShot(g, aspect, anchor, eye, look, fov, reduced, yaw, pitch
     const spread = s(12, 54, f) - s(252, 308, f)
     d += spread * (still ? 3.87 : 2.14)
     h += 1.77 * raise + 0.34 * spread
+    if (reduced && !g.bare) {
+      // Make room above the taller crests without changing the player's bearing.
+      const water = s(168, 214, f) - s(261, 309, f)
+      d += 1.19 * water
+      h += 0.58 * water
+      k -= 0.19 * water
+    }
     if (!still && f >= 12 && f < 201) {
       const face = rig.face,
         view = a.dir
@@ -264,26 +271,26 @@ export function glassShot(g, aspect, anchor, eye, look, fov, reduced, yaw, pitch
       return fov
     }
     if (!still && f >= 201) {
-      // Cut back over the shoulder. Descend with the hand, hold the
-      // actor on the left third, then follow the return wave out.
+      // Look down the sword path so both hollows have similar depth.
+      // Keep the pullback small between the two blade contacts.
       const t = tideFrame(a, g.stop)
       const plant = s(201, 211, t)
       const sink = s(201, 206, t) - s(208, 215, t)
       const retreat = s(213, 239, t)
       const release = s(244, 266, t)
       const framing = (1 - s(258, 311, t)) * (1 - s(5.6, 9.5, g.distance))
-      const turn = a.dir + Math.PI + 0.52 - yaw
-      yaw += max(-0.87, min(0.87, Math.atan2(sin(turn), cos(turn)))) * framing
+      const turn = a.dir + Math.PI + 0.075 - yaw
+      yaw += max(-1.02, min(1.02, Math.atan2(sin(turn), cos(turn)))) * framing
       // See into the hollow and along the illuminated floor. The camera
       // rises with the retreat without turning across the blade.
-      tilt += (0.16 + 0.023 * plant + 0.065 * retreat + 0.031 * release - tilt) * framing
-      h += (2.21 - plant * 1.46 - 0.21 * sink + 0.13 * retreat + 0.12 * release - h) * framing
+      tilt += (0.16 + 0.042 * plant + 0.054 * retreat + 0.023 * release - tilt) * framing
+      h += (2.21 - plant * 0.61 - 0.21 * sink + 0.09 * retreat + 0.12 * release - h) * framing
       k += (0.497 - 0.067 * retreat - k) * framing
       const push = min(1, aspect / 1.48) * framing
       const depth = max(0, sin(yaw) * anchor.x + cos(yaw) * anchor.z)
-      const distance = 6.74 - 1.19 * plant + 1.21 * retreat + 1.18 * release
+      const distance = 6.74 + 0.93 * plant + 0.25 * retreat + 0.46 * release
       d += (distance - depth * 0.32 - d) * push
-      fov += (45.4 - 4.8 * plant + 2.4 * retreat + 3.8 * release - fov) * push
+      fov += (45.4 + 0.5 * plant + 0.15 * retreat + 0.38 * release - fov) * push
     }
   } else {
     h += 0.51 * lift
