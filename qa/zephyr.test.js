@@ -22,7 +22,7 @@ import { expose } from '../src/zephyr/sky.js'
 import { volumes } from '../src/zephyr/volume.js'
 import { glassFX } from '../src/zephyr/fx.js'
 import { waterEnd } from '../src/zephyr/surf.js'
-import { sampleBreaker, splashTime } from '../src/zephyr/breaker.js'
+import { breakerAge, sampleBreaker, splashTime } from '../src/zephyr/breaker.js'
 
 function training(distance = 4.2) {
   const hits = [],
@@ -1130,20 +1130,29 @@ test('Breaker pitches over the foot, falls faster into contact and breaks in sec
   }
 })
 
-test('Both Breakers flatten into a low sheet without curling back after impact', async () => {
+test('Each Breaker section keeps its shoulder until contact, then spreads without curling back', async () => {
   const attrs = await breakerAttributes()
   const { uv } = attrs
   const point = new Vector3(),
     delta = new Vector3()
-  for (const v of [0.25, 0.5, 0.75]) {
-    const row = []
-    for (let j = 0; j < uv.count; j++) {
-      if (uv.getY(j) === v && uv.getX(j) >= 0) row.push(j)
-    }
+  const rows = new Map()
+  for (let j = 0; j < uv.count; j++) {
+    if (uv.getX(j) < 0) continue
+    const v = uv.getY(j)
+    if (!rows.has(v)) rows.set(v, [])
+    rows.get(v).push(j)
+  }
+  assert.equal(rows.size, 61)
+  for (const [v, row] of rows) {
     row.sort((a, b) => uv.getX(a) - uv.getX(b))
     assert.ok(row.length > 10)
+    const shoulder = row.find((j) => uv.getX(j) === 0.75)
     for (const key of [0.31, 0.52]) {
-      for (const age of [0.75, 0.8, 0.85, 0.92]) {
+      // The last lip is only just landing when the first section is flat.
+      // Check every section against its own time of contact.
+      const hit = splashTime(v, key)
+      assert.ok(sampleBreaker(point, delta, attrs, shoulder, hit, key).y > 1.5, 'early collapse at ' + v)
+      for (let age = hit + 0.18; age < 1; age += 0.01) {
         let x = -Infinity
         for (const j of row) {
           sampleBreaker(point, delta, attrs, j, age, key)
@@ -1629,6 +1638,48 @@ test('R opens deep shafts and separates its rising and returning water from the 
     assert.deepEqual(sections(light, 9), stacked)
     fx.reset()
     assert.ok(!plume.visible && !light.visible && !wing.visible)
+    fx.dispose()
+  }
+})
+
+test('R keeps the return wave through frame 282, contact and the handoff to the next attack', async () => {
+  const glass = await glassRig()
+  const spearCamera = new PerspectiveCamera()
+  spearCamera.position.set(0, 2, 9)
+  const matrix = new Matrix4()
+  for (const touch of [false, true]) {
+    const parent = new Group()
+    const fx = glassFX(parent, { spearCamera, touch, reduced: touch }, { glass }, new PointLight())
+    const wave = parent.getObjectByName('Breaker')
+    const spray = parent.getObjectByName('Spindrift')
+    const r = { glass: true, id: 'r', move: zephyr.r, dir: 0.55, range: 3, confirmed: 7 }
+    const g = { glass: true, x: 0, z: -3, action: r, field: { ox: 4, oy: 0, oz: -1 } }
+    let cast
+    for (let f = 282; f <= 343; f++) {
+      if (f === 312) g.action = null
+      if (f === 315) {
+        g.action = { glass: true, id: 'q', move: zephyr.q, dir: -0.7, range: 3, confirmed: 0 }
+        g.field = { ox: -1, oy: 0, oz: 2 }
+      }
+      if (g.action) g.action.t = (g.action === r ? f : f - 315) / 60
+      g.time = 10 + f / 60
+      fx.update(g)
+      if (f > 337) continue
+      let i = wave.count - 1
+      while (i >= 0 && Math.abs(wave.instanceColor.getZ(i) - 0.52) > 1e-5) i--
+      assert.ok(wave.visible && i >= 0, 'wave cleared at frame ' + f)
+      const age = wave.instanceColor.getY(i)
+      assert.ok(Math.abs(age - breakerAge(f - 244)) < 1e-5)
+      if (f === 294) assert.ok(age < splashTime(0.5, 0.52))
+      if (f === 306) assert.ok(age < splashTime(0.25, 0.52))
+      if (f <= 317) assert.ok(wave.instanceColor.getX(i) > 0.99 && spray.visible)
+      wave.getMatrixAt(i, matrix)
+      matrix.elements[12] += g.field.ox
+      matrix.elements[14] += g.field.oz
+      if (!cast) cast = matrix.clone()
+      matrix.elements.forEach((v, j) => assert.ok(Math.abs(v - cast.elements[j]) < 1e-5))
+    }
+    assert.ok(!wave.visible && !wave.count)
     fx.dispose()
   }
 })

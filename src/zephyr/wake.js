@@ -217,8 +217,8 @@ void main(){
  float barrelWeight=smoothstep(.28,.75,bank.x);
  float rear=1.-step(0.,st.x);
  float pitch=smoothstep(.16,.54,age);
- float crash=smoothstep(.46,.68,age);
- float wash=smoothstep(.59,.97,age);
+ float crash=smoothstep(.58,.76,age);
+ float wash=smoothstep(.69,.97,age);
  // The surface current slows at the crown. After release, carry the
  // reflected light down to the floor with the falling water.
  float coast=clamp(age-.32,0.,.2);
@@ -312,6 +312,7 @@ void main(){
  foam*=.36+.64*plume;
  foam+=.43*cap*(flecks+.48*rill)+.18*wall*rill;
  float head=smoothstep(.395,.99,foam+.28*grit.x+.16*fine.r);
+ head*=1.-.41*barrelWeight*smoothstep(.46,.61,age)*smoothstep(.63,.86,u);
  col*=mix(vec3(.36,.41,.72),vec3(.84,.92,1.),smoothstep(-.16,.32,rib+.31*ridge.r+.23*grit.y));
  col+=vec3(.83,.36,.48)*wall*smoothstep(.39,.73,warm+.13*churn.r)*(.09+.87*rill+.33*flecks);
  col+=vec3(.44,.93,1.27)*(.41*rill+.13*flecks)*wall;
@@ -320,10 +321,13 @@ void main(){
  float opacity=.76+.14*rush+.09*rim+.49*foam;
  opacity*=smoothstep(.0,.23,u+.21*tide.x);
  opacity*=(1.-smoothstep(.51,.92,fringe+.24*spray))*(1.-smoothstep(.73,.99,edge));
- opacity*=1.-smoothstep(.9,1.03,cut);
- opacity*=1.-smoothstep(.94,1.,u);
+ // Keep a continuous wet underside as the lip rolls under. The thin
+ // outer fingers break away first, followed by the body at contact.
+ float sheet=barrelWeight*smoothstep(.34,.53,age)*(1.-smoothstep(.62,.75,age));
+ opacity*=1.-smoothstep(.9,1.03,cut-.049*sheet);
+ opacity*=1.-smoothstep(.94,1.,u-.021*sheet);
  // Tear the lip in the direction of travel before it hits the floor.
- float torn=.18*cap+.16*crash+.36*wash+.09*pitch*smoothstep(.58,.86,u);
+ float torn=(.18*cap+.09*pitch*smoothstep(.58,.86,u))*(1.-.42*sheet)+.16*crash+.36*wash;
  float surge=smoothstep(.28,.47,age)*(1.-smoothstep(.56,.71,age));
  float fingers=smoothstep(.37,.81,.5+chop+.27*grit.x)*cap*surge;
  opacity*=smoothstep(-.12,.074,stream+.33+.16*grit.y+.24*fingers+.21*churn.r-torn);
@@ -341,7 +345,7 @@ void main(){
  }
  // As the sheet collapses its UVs fold together. Sample the broken water
  // in metres along and across the cut so the foam keeps its size.
- float falling=smoothstep(.46,.672,.34*age+.66*bank.y);
+ float falling=smoothstep(.612,.798,age);
  vec2 bed=bank.zw*vec2(.69,1.47)-vec2(.6*bank.y,0.);
  vec2 boil=texture2D(atlas,bed+.13*grit).rg-.5;
  vec2 frothUV=bed*3.41+.33*boil+.17*churn;
@@ -352,14 +356,20 @@ void main(){
  vec3 whitewater=mix(vec3(.008,.096,.36),vec3(.041,.29,.84),.21+.79*sky);
  whitewater+=vec3(.86,1.24,1.45)*(white+.35*fizz);
  whitewater+=vec3(.29,.37,.57)*flecks;
- float churned=smoothstep(.04,.94,falling+.21*(u-.53)+.41*boil.g);
+ // Follow the impact line up the sheet. At the foot, coarser foam
+ // replaces the long reflections before the surface settles.
+ float breaker=barrelWeight*smoothstep(.581,.672,age)*(1.-smoothstep(.73,.911,age));
+ float rushFront=breaker*smoothstep(.45,.89,u+.22*boil.g);
+ float churned=smoothstep(.04,.94,falling+.21*(u-.53)+.41*boil.g+.41*rushFront);
+ whitewater+=vec3(.12,.33,.49)*rushFront*(.34+1.3*fizz+.68*white);
  col=mix(col,whitewater,churned);
  float crestMask=smoothstep(.07,.45,u)*(1.-smoothstep(.74,1.02,edge+.23*boil.g));
  float patches=smoothstep(-.21,.18,frothMask+.33*boil.g-.29*wash);
- float foamEdge=1.-smoothstep(.71,1.,u+.25*boil.r+.21*frothField.g);
- float brokenWater=crestMask*foamEdge*patches*(.35+.36*white)*(1.-rear);
+ float foamEdge=1.-smoothstep(.71,1.,u+.25*boil.r+.21*frothField.g-.14*rushFront);
+ float brokenWater=crestMask*foamEdge*max(patches,breaker*(.15+.54*white+.49*fizz))*
+                   (.35+.36*white+.29*breaker)*(1.-rear);
  brokenWater*=1.-smoothstep(.65,.97,v+.43*boil.r+.18*frothField.g);
- opacity=mix(opacity,brokenWater,churned)*(1.-smoothstep(.71,.89,bank.y));
+ opacity=mix(opacity,brokenWater,churned)*(1.-smoothstep(.79,.965,age));
  // Keep the secondary swash low and translucent.
  float broken=smoothstep(.06,.49,chop+spray+.47*stream+.2*foam);
  float low=(.13+.81*broken)*smoothstep(.04,.32,gap);
@@ -502,7 +512,8 @@ export function wake(root, pipe, rig, clock) {
   }
   function crest(at, axis, lateral, angle, age, reach, height, span, key, strength = 1) {
     if (age <= 0 || age >= 1) return
-    const alpha = s(0, 0.093, age) * (1 - s(0.54, 0.93, age)) * strength
+    const fade = height > 2 ? s(0.84, 1, age) : s(0.54, 0.93, age)
+    const alpha = s(0, 0.093, age) * (1 - fade) * strength
     x.copy(axis).multiplyScalar(cos(angle)).addScaledVector(lateral, sin(angle))
     y.set(0, 1, 0)
     // Reverse the cross section for the other slash, keeping positive

@@ -187,17 +187,20 @@ export function spray(root, pipe, wave) {
         const width = (0.009 + 0.023 * seed[k + 6] ** 2) * (0.61 + 0.13 * height)
         const alpha = strength * s(0, 0.11, t) * (1 - s(0.27, 1, t)) * (1 - s(0.81, 1, age))
         if (high && bounce) {
-          velocity.multiplyScalar(0.06)
+          // A broken fringe of water fans out at the advancing contact.
+          // Vary the splash width along the bank to avoid a line of beads.
+          const fan = seed[k + 9] < 0.43
+          velocity.multiplyScalar(fan ? 0.19 : 0.06)
           add(
             steam,
             velocity,
-            (0.12 + 0.15 * seed[k + 11]) * (1 - 0.42 * t),
-            alpha * 0.81,
-            1,
+            (0.12 + 0.21 * seed[k + 11]) * (1 - 0.42 * t),
+            alpha * (fan ? 1 : 0.81),
+            fan ? 3 : 1,
             seed[k + 8],
           )
-          velocity.multiplyScalar(0.23)
-          add(steam, velocity, width, alpha, 2, seed[k + 6])
+          velocity.multiplyScalar(fan ? 0.09 : 0.23)
+          add(steam, velocity, width * (0.48 + 0.52 * seed[k + 7]), alpha, 2, seed[k + 6])
         } else if (sheet) {
           const r = (0.056 + height * 0.018) * (0.53 + seed[k + 6]) * (1 - 0.67 * t)
           velocity.multiplyScalar(0.108)

@@ -202,12 +202,14 @@ export function glassShot(g, aspect, anchor, eye, look, fov, reduced, yaw, pitch
     }
   } else if (id === 'r') {
     const raise = s(28, 64, f) - s(190, 219, f)
-    const spread = s(12, 54, f) - s(252, 308, f)
+    // Stay wide through the return lip's descent. The view settles on
+    // the same heading and at the usual distance when control returns.
+    const spread = s(12, 54, f) - (g.bare ? s(252, 308, f) : s(272, 312, f))
     d += spread * (still ? 3.87 : 2.14)
     h += 1.77 * raise + 0.34 * spread
     if (reduced && !g.bare) {
       // Make room above the taller crests without changing the player's bearing.
-      const water = s(168, 214, f) - s(261, 309, f)
+      const water = s(168, 214, f) - s(274, 311, f)
       d += 1.19 * water
       h += 0.58 * water
       k -= 0.19 * water

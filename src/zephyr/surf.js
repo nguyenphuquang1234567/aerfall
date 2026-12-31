@@ -3,6 +3,7 @@
 import * as T from 'three'
 import { wash } from '../lunarch/sumi.js'
 import { s } from './moves.js'
+import { breakerAge } from './breaker.js'
 
 // Effect frames at 60 Hz. The last metre of foam keeps moving after R releases the player.
 export const waterEnd = 420
@@ -158,7 +159,7 @@ void main(){
     paint(col,coverage,.009);
   }else paint(col,coverage,.086);
 }`
-export function surf(root, pipe) {
+export function surf(root, pipe, crest) {
   const flood = { value: new T.Vector4() },
     centre = { value: new T.Vector3() },
     bearing = { value: new T.Vector4() },
@@ -177,6 +178,22 @@ export function surf(root, pipe) {
   )
   mesh.material.side = T.BackSide
   const origin = new T.Vector3()
+  const heading = new T.Vector3(),
+    lateral = new T.Vector3(),
+    foot = new T.Vector3()
+  // Hold the original cut in world space through recovery. Both banks
+  // follow the same roll, including when the next attack changes direction.
+  function breaker(frames, sign, key) {
+    if (frames <= 0) return
+    const age = breakerAge(frames)
+    if (age >= 1) return
+    foot
+      .copy(centre.value)
+      .addScaledVector(lateral, -2.04 * sign)
+      .addScaledVector(heading, -1.04)
+    foot.y += 1.03
+    crest(foot, heading, lateral, sign * 1.335, age, 4.72, 4.34, 10.65, key)
+  }
   let start = -Infinity
   return {
     reset() {
@@ -201,6 +218,10 @@ export function surf(root, pipe) {
           major ? 1 - s(35, 87, t) : 1 - s(4, 25, t),
         )
         centre.value.set(at.x, at.y - 1.03, at.z)
+        if (major) {
+          heading.copy(forward)
+          lateral.copy(side)
+        }
         if (major && f >= 244 && Number.isFinite(g.time)) {
           start = g.time - t / 60
           origin.set(field?.ox || 0, field?.oy || 0, field?.oz || 0).add(centre.value)
@@ -216,6 +237,10 @@ export function surf(root, pipe) {
         }
         centre.value.set(field?.ox || 0, field?.oy || 0, field?.oz || 0)
         centre.value.subVectors(origin, centre.value)
+      }
+      if (major) {
+        breaker(t, 1, 0.31)
+        breaker(t - (244 - firstHit), -1, 0.52)
       }
       const max = major ? 7.34 : 4.49
       const alpha = s(0, 5, t) * (1 - s(major ? 151 : 21, major ? waterEnd - firstHit : 41, t))

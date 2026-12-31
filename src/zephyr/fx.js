@@ -51,7 +51,7 @@ export function glassFX(parent, pipe, hero, glow) {
   )
   const keel = cleaver(root, pipe, clock)
   const mounts = bevels(root, pipe, clock)
-  const water = surf(root, pipe)
+  const water = surf(root, pipe, crest)
   const rand = rng(177451),
     seed = Float32Array.from({ length: 8192 }, rand)
   const glass = shatter(root, pipe, seed)
@@ -511,10 +511,11 @@ export function glassFX(parent, pipe, hero, glow) {
       if (active) {
         clearStroke()
         landing.reset()
-      }
+      } else art.clear()
       if (g.glass && !g.bare && rig.blade.visible) {
         glass.update(g)
         water.update(g)
+        art.draw()
       } else {
         glass.reset()
         water.reset()

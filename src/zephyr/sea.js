@@ -439,15 +439,6 @@ export function invertedSea({
     const gleam = open * (1 - 0.82 * life(f, 214, 224, 238, 248))
     broad.finish(10, swell, gleam * (quiet ? 0.54 : 1), follow, side, 0.74, 0.42)
   }
-  // Mirror the same bank about the sword path. Only the contact time
-  // and small surface ripples differ between the two strokes.
-  function breaker(f, hit, sign, key) {
-    local(root, target, -2.04 * sign, 0, -1.04)
-    const age = (f - hit) / 82
-    const lift = 0.078 * s(0, 0.15, age) * (1 - s(0.21, 0.53, age))
-    const phase = age + lift + 0.12 * s(0.572, 0.929, age)
-    wave(root, forward, side, sign * 1.335, phase, 4.72, 4.34, 10.65, key)
-  }
   function sundering(f, quiet) {
     if (f < 201) return
     const hit = life(f, 200, 208, 213, 228)
@@ -492,10 +483,8 @@ export function invertedSea({
       }
     }
     incision(f, quiet)
-    // Both strokes fit the touch budget. Keep the shallow wash below
-    // the two crests, with extra cross currents on desktop.
-    breaker(f, 208, 1, 0.31)
-    breaker(f, 244, -1, 0.52)
+    // The two main crests share the floor's clock in surf.js. These
+    // shallow cross currents end with the stroke.
     local(root, target, -1.09, 0, 0.92)
     wave(root, forward, side, 1.41, (f - 215) / 63, 2.19, 0.49, 5.89, 0.83, 0.56)
     local(root, target, -0.42, 0, -0.19)
