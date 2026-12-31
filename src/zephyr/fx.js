@@ -9,6 +9,7 @@ import { fractureFrame, s, stillFrame, tideFrame } from './moves.js'
 import { skylarkGlass } from './skylark.js'
 import { surf } from './surf.js'
 import { invertedSea } from './sea.js'
+import { reflections, whitewater } from './tidelight.js'
 import { shatter } from './shatter.js'
 import { returnStroke } from './return.js'
 import { twinReflections } from './twins.js'
@@ -24,16 +25,10 @@ export function glassFX(parent, pipe, hero, glow) {
   const clock = { value: 0 },
     mobile = pipe.touch
   const rig = hero.glass
-  const broad = volumes(
-    root,
-    pipe,
-    clock,
-    'Mirrors and light shafts',
-    16,
-    mobile ? 18 : 32,
-    mobile ? 8 : 12,
-    47,
-  )
+  const mirrors = (name, shader) =>
+    volumes(root, pipe, clock, name, 16, mobile ? 18 : 32, mobile ? 8 : 12, 47, shader)
+  const broad = mirrors('Mirrors and light shafts')
+  const seaLight = mirrors('Inverted Sea light', reflections)
   const edge = volumes(root, pipe, clock, 'Sword light', 3, mobile ? 40 : 72, mobile ? 10 : 16, 55, nacre)
   const wire = volumes(root, pipe, clock, 'Mercury threads', mobile ? 86 : 159, mobile ? 8 : 17, 5, 57)
   const ghost = phantoms(root, pipe, rig),
@@ -41,6 +36,19 @@ export function glassFX(parent, pipe, hero, glow) {
     air = fragments(root, pipe, true)
   const art = wake(root, pipe, rig, clock)
   const { ray, plume, crest } = art
+  // The water torn off the impact has a moving cross-section. The wings
+  // stay on the authored Plume instances, including their original shader.
+  const spray = volumes(
+    root,
+    pipe,
+    clock,
+    'Water plumes',
+    3,
+    mobile ? 32 : 56,
+    mobile ? 8 : 16,
+    48,
+    whitewater,
+  )
   const keel = cleaver(root, pipe, clock)
   const mounts = bevels(root, pipe, clock)
   const water = surf(root, pipe)
@@ -236,7 +244,7 @@ export function glassFX(parent, pipe, hero, glow) {
   const stroke = strokes(edge, art, pipe.spearCamera, up, target, star, flecks, seed, mobile)
   const { across, out } = stroke
   const cross = crosscut(root, pipe, clock, { target, across, out, up, ghost, star, flecks, seed })
-  const groups = [broad, edge, wire, ghost, flecks, air, art, keel, mounts, cross]
+  const groups = [broad, seaLight, edge, wire, ghost, flecks, air, art, spray, keel, mounts, cross]
   const counter = returnStroke({
     rig,
     target,
@@ -262,7 +270,8 @@ export function glassFX(parent, pipe, hero, glow) {
     front,
     base,
     target,
-    broad,
+    broad: seaLight,
+    glint: broad,
     flecks,
     air,
     ghost,
@@ -273,7 +282,8 @@ export function glassFX(parent, pipe, hero, glow) {
     burst,
     edge: keel.edge,
     crest,
-    plume: art.wing,
+    wing: art.wing,
+    spray,
     ray,
     imprint,
     mobile,

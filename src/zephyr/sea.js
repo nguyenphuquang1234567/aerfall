@@ -14,6 +14,7 @@ export function invertedSea({
   base,
   target,
   broad,
+  glint,
   flecks,
   air,
   ghost,
@@ -24,7 +25,8 @@ export function invertedSea({
   burst,
   crest: wave,
   edge,
-  plume,
+  wing,
+  spray,
   ray,
   imprint,
   mobile,
@@ -67,7 +69,9 @@ export function invertedSea({
     }
     const light = life(f, 23, 38, 59, 83)
     if (light > 0) {
-      for (let j = 0; j < 13; j++) {
+      // Five distant lights leave room for three on the gem, six sword
+      // reflections and both rising arcs in the sixteen-volume batch.
+      for (let j = 0; j < 5; j++) {
         const k = 2005 + 5 * j,
           a = TAU * seed[k]
         local(start, base, cos(a) * 4.37, -2.7, sin(a) * 3.7 - 3.1)
@@ -75,9 +79,9 @@ export function invertedSea({
         for (let m = 0; m <= broad.n; m++) {
           const t = m / broad.n
           broad.points[m].lerpVectors(start, end, t)
-          broad.width[m] = (0.34 + 0.87 * seed[k + 1]) * (1 - 0.7 * t)
+          broad.width[m] = (0.6 + 1.12 * seed[k + 1]) * (1 - 0.58 * t)
         }
-        broad.finish(4, 0, light * (quiet ? 0.1 : 0.23), seed[k + 3], side, 0.52)
+        broad.finish(4, 0, light * (quiet ? 0.09 : 0.21), seed[k + 3], side, 0.68)
       }
     }
   }
@@ -109,22 +113,22 @@ export function invertedSea({
     }
     const beam = life(f, 34, 48, 57, 71)
     if (beam) {
-      // Anchor the white column to the gem. The outer shafts diverge
-      // behind the hand and dissolve before the face close-up.
+      // The white column opens from the gem. Two much deeper blue
+      // shoulders flare behind it, clear of the face in the close-up.
       for (let j = 0; j < 3; j++) {
-        const sign = j - 1
+        const sign = j === 2 ? 0 : j ? 1 : -1
         for (let i = 0; i <= broad.n; i++) {
           const u = i / broad.n
           local(
             broad.points[i],
             rig.gem,
-            sign * 0.69 * u + 0.42 * sin(4 * u + j) * u,
+            sign * (1.36 + 0.29 * sin(4 * u + j)) * u,
             10 * u,
-            -0.29 - u * 1.73,
+            -0.12 - u * (sign ? 2.77 : 1.53),
           )
-          broad.width[i] = (j === 1 ? 0.45 : 1.4) * (0.38 + u * 1.36) * beam
+          broad.width[i] = (sign ? 2.03 : 0.89) * (0.13 + 0.54 * s(0, 0.21, u) + 1.13 * u) * beam
         }
-        broad.finish(4, j === 1 ? 1 : 0, beam * (j === 1 ? 1 : 0.67), j * 0.66, side, 0.63)
+        broad.finish(4, sign ? 0.35 : 1, beam * (sign ? 0.62 : 1), j * 0.66, side, 0.58)
       }
       star(rig.gem, 1.12, 0.03, beam, 0.16)
     }
@@ -147,7 +151,15 @@ export function invertedSea({
         ghost.sword(start, end, front, 0.27 * j, awaken, 0.73)
         star(start, size * 0.33, 0.24, awaken, 0.61)
         local(p, start, sign * 0.25, 2.67 * spread + 0.41, -0.31)
-        strand(p, start, 0.011, 0.3, awaken * 0.71, 0.09 * sign, 0.04, i)
+        // Light pools on the reflected hilts and broadens towards the sky.
+        for (let m = 0; m <= broad.n; m++) {
+          const u = m / broad.n
+          broad.points[m].lerpVectors(start, p, u)
+          broad.width[m] = (0.044 + 0.49 * u) * spread
+        }
+        const close = s(97, 111, f)
+        broad.finish(4, 0.32, awaken * (1 - close) * 0.76, i * 0.19, side, 0.68)
+        strand(p, start, 0.011, 0.3, awaken * close * 0.71, 0.09 * sign, 0.04, i)
       }
       const swell = life(f, 68, 78, 95, 113)
       for (let j = 0; j < 2; j++) {
@@ -161,9 +173,9 @@ export function invertedSea({
             -0.08 + 2.6 * u * u + 0.69 * (1 - swell),
             -1.92 + u * u * 2.6,
           )
-          broad.width[i] = (0.14 + 0.24 * u) * (0.11 + 0.89 * sin(PI * u))
+          broad.width[i] = (0.25 + 0.78 * u) * (0.28 + 0.72 * sin(PI * u)) * (0.4 + 0.6 * swell)
         }
-        broad.finish(1, 0.09, swell, 0.22 * j, up, 0.41)
+        broad.finish(8, 0.09, swell * 0.87, 0.22 * j, up, 0.56, 0.31)
       }
       star(rig.gem, 0.25, 0.26, awaken)
     }
@@ -225,7 +237,7 @@ export function invertedSea({
         fan(right, sign * dx, dy, -0.55 - 3.43 * a + 1.32 * close + 0.6 * seed[k + 2], size)
         fin.copy(up).addScaledVector(spreadAxis, -sign * 0.18)
         const width = (2.02 + 1.34 * (1 - a)) * extent * size
-        plume(
+        wing(
           left,
           right,
           fin,
@@ -343,6 +355,7 @@ export function invertedSea({
       const d = s(162 + 3 * j, 179 + 3 * j, f)
       const peel = life(f, 159 + 4 * j, 170 + 3 * j, 183 + 3 * j, 199)
       if (!peel) continue
+      const lift = s(163, 172, f)
       for (let i = 0; i <= broad.n; i++) {
         const u = i / broad.n
         const k = u * (0.52 + 0.48 * d)
@@ -355,12 +368,49 @@ export function invertedSea({
           (-2.7 + 7.23 * k * k - 0.38 * j) * scale + 0.36 * sign * curl,
           sign * reach * (0.92 - k * 1.98) + 0.32 * curl,
         )
-        broad.width[i] = scale * (0.64 - 0.21 * j) * sin(u * PI) * (0.29 + 1.12 * k)
+        broad.width[i] =
+          scale * (0.64 - 0.21 * j + lift * (0.86 - 0.09 * j)) * sin(u * PI) * (0.29 + 1.12 * k)
+        if (lift < 1) {
+          glint.points[i].copy(broad.points[i])
+          glint.width[i] = broad.width[i]
+        }
       }
-      broad.finish(1, j === 2 ? 0.43 : 0.021, peel * 0.59, j * 0.17, up, 0.49, 0.59 * sign)
+      // Keep the original glint through the last frame of the wing fold.
+      glint.finish(1, 0.021, peel * 0.59 * (1 - lift), j * 0.17, up, 0.49, 0.59 * sign)
+      broad.finish(8, j === 2 ? 0.67 : 0.06, peel * lift, j * 0.17, up, 0.54, 0.59 * sign)
     }
     star(hub, 1.26 * scale, 1.73, show, 0.09)
     burst(hub, (f - 164) / 36, 4.9 * scale, show, 1280, 80)
+  }
+  // The first two plumes rise along the cut. The return throws a third
+  // across it. Their feet stay in the water while the upper ends overtake
+  // one another, bank out and fall back into the broken wave.
+  function waterPlume(f, i, alpha) {
+    if (alpha < 0.006) return
+    const back = i === 2
+    const age = back ? (f - 237) / 24 : (f - 205 - 2 * i) / 64
+    const rush = 1 - (1 - s(0, back ? 0.55 : 0.41, age)) ** 2
+    const fall = s(0.46, 1, age)
+    const reach = 0.28 + 0.72 * rush
+    const height = (back ? 5.87 : i ? 5.63 : 2.76) * rush * (1 - 0.67 * fall)
+    const breadth = (back ? 1.63 : i ? 1.24 : 1.52) * (0.33 + 0.67 * rush)
+    for (let j = 0; j <= spray.n; j++) {
+      const u = j / spray.n
+      const curl = sin(PI * u)
+      const arc = u * (0.25 + 0.75 * u * u)
+      const along = reach * (u + (0.12 + 0.06 * fall) * curl)
+      const roll = curl * (0.39 + 0.81 * age) * (back ? -1 : 1)
+      local(
+        spray.points[j],
+        target,
+        back ? -1.1 + 6.32 * along - roll : -1.38 - (2.4 + 1.17 * i) * along + roll,
+        -1.04 + height * arc + (back ? 0.26 : i ? 0.81 : 0.14) * curl * rush,
+        back ? 1.3 - 4.7 * along + roll : -2.62 + (9.83 - 2.22 * i) * along + roll,
+      )
+      const rake = sin(16 * u + i * 2.71 - 4.2 * age)
+      spray.width[j] = breadth * curl * (0.53 + 1.1 * u + 0.18 * rake) * (1 - 0.47 * fall)
+    }
+    spray.finish(i, age, alpha, 0.391 * i, up, 0.52, back ? -0.91 : 0.87 - 1.29 * i + 0.46 * age)
   }
   function sundering(f) {
     if (f < 201) return
@@ -377,7 +427,8 @@ export function invertedSea({
       ray(far, near, 1.21, 0.05, hit * (1 - s(208, 219, f)))
     }
     if (split) {
-      // A pair of fine outlined mirror faces part in perspective.
+      // Two deep, open-centred mirrors part in perspective. Their outer
+      // bevels catch the reflection, leaving the struck target visible.
       for (let i = 0; i < 2; i++) {
         const sign = i ? 1 : -1
         local(root, target, sign * (0.39 + 0.88 * open), 0.78, 0.48 - 0.46 * open)
@@ -386,16 +437,27 @@ export function invertedSea({
           .multiplyScalar(0.86)
           .addScaledVector(forward, sign * 0.61)
           .normalize()
-        diamond(root, cross, up, (1.56 + 0.62 * open) * s(198, 211, f), i ? 0.67 : 0.03, split * 0.92, i)
+        const radius = (1.56 + 0.62 * open) * s(198, 211, f)
+        for (let j = 0; j <= broad.n; j++) {
+          const h = (2 * j) / broad.n - 1
+          broad.points[j].copy(root).addScaledVector(up, radius * h)
+          broad.width[j] = radius * (1 - abs(h))
+        }
+        broad.finish(9, i ? 0.72 : 0.03, split, open, cross, 0.12)
       }
-      for (let j = 0; j < 9; j++) {
-        const rise = f - 208 - j * 0.94
+      for (let j = 0; j < 5; j++) {
+        const rise = f - 208 - j * 1.72
         const alpha = life(rise, 0, 3, 5, 17)
         if (!alpha) continue
-        const d = (j - 4) * 0.66
+        const d = (j - 2) * 1.23
         local(left, target, d, -1.04, 0.34 + 0.35 * d)
-        local(right, left, 0.012, 1.62 + 3.1 * seed[j + 100], -0.03)
-        ray(left, right, (0.026 + 0.068 * seed[j + 98]) * alpha, 0.11, alpha, j * 0.133)
+        local(right, left, 0.23 * d, (2.4 + 3.1 * seed[j + 100]) * s(0, 7, rise), -0.36)
+        for (let m = 0; m <= broad.n; m++) {
+          const u = m / broad.n
+          broad.points[m].lerpVectors(left, right, u)
+          broad.width[m] = (0.28 + 0.54 * seed[j + 98]) * (0.28 + 0.79 * sin(PI * u)) * alpha
+        }
+        broad.finish(4, 0.55, 0.85 * alpha, j * 0.133, side, 0.67)
       }
     }
     // The stroke travels through the target away from the sword hand.
@@ -418,13 +480,8 @@ export function invertedSea({
     // wave. The trailing fragments peel off as the bank bends away.
     const wake = life(f, 205, 215, 240, 271)
     if (wake) {
-      for (let i = 0; i < 2; i++) {
-        const k = i * 0.24
-        local(left, target, -1.6 + k, -0.97, -3.1 + k)
-        local(right, target, -3.93 - k * 6, 2.62 + k * 4.9, 6.12 - k * 4)
-        plume(left, right, up, 1.31 + k, 0.72 - k, 0.24 + k * 0.67, wake * 0.39, k)
-        if (i === 1) strand(left, right, 0.016, 0.39, wake * 0.76, 0.57, -0.39, 0.49)
-      }
+      waterPlume(f, 0, wake)
+      waterPlume(f, 1, life(f, 207, 218, 239, 271))
       const shine = life(f, 211, 221, 232, 252)
       for (let j = 0; j < 3; j++) {
         local(left, target, -0.92 * j, 0.07 + 0.67 * j, -0.57 + 0.87 * j)
@@ -441,13 +498,10 @@ export function invertedSea({
           .lerpVectors(near, far, u)
           .addScaledVector(side, -2.63 * u * (1 - u))
           .addScaledVector(up, -5.7 * u * (1 - u))
-        broad.width[j] = 0.43 * sin(PI * u)
+        broad.width[j] = 1.44 * sin(PI * u) * (0.7 + 0.58 * u)
       }
-      broad.finish(1, 0.17, second, 0.29, up, 0.72, 0.51)
-      ray(near, far, 0.26, 0.18, second * 0.62)
-      local(near, target, -1.1, -1.07, 1.3)
-      local(far, target, 4.9, 5.42, -3.31)
-      plume(near, far, up, 2.36, -0.39, 0.43, second, 0.86)
+      broad.finish(8, 0.26, second, 0.29, up, 0.62, 0.51)
+      waterPlume(f, 2, second)
     }
     imprint(target, (f - 208) / 96, 6.64, 0.19)
     burst(target, (f - 209) / 56, 4.69, 0.69, 3825, mobile ? 46 : 90)

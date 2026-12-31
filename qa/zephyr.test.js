@@ -1361,6 +1361,80 @@ test('F fixes all four mirrors in the world and feeds each blade through its own
   fx.dispose()
 })
 
+test('R opens deep shafts and separates its rising and returning water from the folding wings', async () => {
+  const glass = await glassRig()
+  const spearCamera = new PerspectiveCamera()
+  spearCamera.position.set(-1, 2, 6)
+  for (const touch of [false, true]) {
+    const parent = new Group()
+    const fx = glassFX(parent, { spearCamera, touch, reduced: touch }, { glass }, new PointLight())
+    const wing = parent.getObjectByName('Plume')
+    const light = parent.getObjectByName('Inverted Sea light')
+    const plume = parent.getObjectByName('Water plumes')
+    const action = { glass: true, id: 'r', move: zephyr.r, dir: 0, range: 3, confirmed: 0 }
+    function at(f) {
+      action.t = f / 60
+      fx.update({ x: 0, z: -3, action })
+    }
+    // Opposite vertices measure the two diameters of the closed section.
+    function sections(mesh, kind) {
+      if (!mesh.visible) return []
+      const { position, style } = mesh.geometry.attributes
+      const n = mesh === light ? (touch ? 18 : 32) : touch ? 32 : 56
+      const sides = touch ? 8 : mesh === light ? 12 : 16
+      const out = []
+      const point = (i) => new Vector3().fromBufferAttribute(position, i)
+      const count = mesh.geometry.drawRange.count / (6 * n * sides)
+      for (let i = 0; i < count; i++) {
+        const start = i * (n + 1) * sides
+        if (style.getX(start) !== kind) continue
+        const mid = start + (n * sides) / 2
+        out.push({
+          foot: point(start),
+          tip: point(start + n * sides),
+          width: point(mid).distanceTo(point(mid + sides / 2)),
+          depth: point(mid + sides / 4).distanceTo(point(mid + (3 * sides) / 4)),
+        })
+      }
+      return out
+    }
+    at(50)
+    const beam = sections(light, 4).find((x) => x.foot.distanceTo(glass.gem) < 0.5)
+    assert.ok(beam.width > 1.8 && beam.depth > 1)
+    at(82)
+    const arcs = sections(light, 8)
+    assert.equal(arcs.length, 2)
+    assert.ok(arcs.every((x) => x.width > 1 && x.depth > 0.6))
+    at(138)
+    assert.equal(wing.count, touch ? 18 : 30)
+    assert.ok(!light.visible && !plume.visible)
+    at(182)
+    assert.equal(sections(light, 8).length, 3)
+    at(215)
+    const rising = sections(plume, 1)[0]
+    at(230)
+    const faces = sections(light, 9)
+    assert.equal(faces.length, 2)
+    assert.ok(faces.every((x) => x.width > 4 && x.depth > 0.45))
+    const crest = sections(plume, 1)[0]
+    assert.ok(crest.foot.distanceTo(rising.foot) < 1e-5 && Math.abs(crest.foot.y) < 0.02)
+    assert.ok(crest.tip.y > rising.tip.y + 2 && crest.tip.y > 5)
+    at(247)
+    for (const kind of [0, 1, 2]) {
+      const [body] = sections(plume, kind)
+      assert.ok(body.width > 1.7 && body.depth > 0.85)
+      assert.equal(Math.sign(body.tip.x - body.foot.x), kind === 2 ? 1 : -1)
+    }
+    at(258)
+    assert.ok(sections(plume, 1)[0].tip.y < crest.tip.y - 1.5)
+    at(230)
+    assert.deepEqual(sections(plume, 1)[0], crest)
+    fx.reset()
+    assert.ok(!plume.visible && !light.visible && !wing.visible)
+    fx.dispose()
+  }
+})
+
 test('Every stroke plays through recovery and the same effect library survives a renderer restart', async () => {
   const glass = await glassRig()
   const spearCamera = new PerspectiveCamera()
@@ -1409,11 +1483,18 @@ test('Every stroke plays through recovery and the same effect library survives a
         }
         if (id === 'b' && f === 29)
           assert.equal(trail.geometry.drawRange.count, 2 * (touch ? 40 * 10 : 72 * 16) * 6)
+        const plumes = mesh('Water plumes')
+        if (id !== 'r' || f <= 205 || f >= 271) assert.ok(!plumes.visible)
         if (id === 'r') {
           assert.equal(mesh('Quill').count, 0)
           if (f === 138) assert.equal(mesh('Plume').count, touch ? 18 : 30)
-          if (f === 230) assert.equal(mesh('Plume').count, 2)
-          if (f === 247) assert.equal(mesh('Plume').count, 3)
+          if (f >= 163) assert.equal(mesh('Plume').count, 0)
+          if (f === 230 || f === 247) {
+            const indices = (touch ? 32 * 8 : 56 * 16) * 6
+            assert.ok(plumes.visible)
+            assert.equal(plumes.geometry.drawRange.count / indices, f === 230 ? 2 : 3)
+            assert.ok(plumes.geometry.attributes.position.array.every(Number.isFinite))
+          }
         } else {
           assert.equal(mesh('Plume').count, 0)
           if (id === 'e' && f === 24) assert.equal(mesh('Quill').count, 2)

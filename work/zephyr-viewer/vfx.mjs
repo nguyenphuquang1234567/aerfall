@@ -198,7 +198,7 @@ function buildLayerToggles() {
   const seen = new Map()
   for (const child of fxRoot.children) {
     const raw = (child.name || '').trim()
-    const key = raw || (child.isGroup ? 'Group' : 'Layer')
+    const key = raw === 'Inverted Sea light' ? 'Mirrors and light shafts' : raw || (child.isGroup ? 'Group' : 'Layer')
     if (!seen.has(key)) seen.set(key, [])
     seen.get(key).push(child)
   }
@@ -216,7 +216,8 @@ function buildLayerToggles() {
       applyLayerMask()
     }
     const span = document.createElement('span')
-    span.textContent = label === 'Plume' ? 'Plume (R)' : label === 'Quill' ? 'Plume (E, F)' :
+    span.textContent = label === 'Plume' ? 'Wings (R)' : label === 'Water plumes' ? 'Plume (R)' :
+      label === 'Quill' ? 'Plume (E, F)' :
       label === 'Breaker' ? 'Breaker (R)' : label
     const cnt = document.createElement('em')
     cnt.textContent = objs.length > 1 ? `×${objs.length}` : ''
