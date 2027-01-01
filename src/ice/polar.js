@@ -9,7 +9,7 @@ export const polarClips =
   )
 export const tornadoSteps = [
   ['Left', 0, liftOff, 0],
-  ['Right', touchdown, 14.3, 13.32],
+  ['Right', touchdown, tornado.length, 13.32],
 ]
 export const solsticeSteps = [
   ['Left', 0, 2.51, 0],

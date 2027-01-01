@@ -43,122 +43,178 @@ function billows(size) {
   return map
 }
 
-// A flared, travelling column. The crown trails the contact patch, and
-// the folds turn both inside and outside the mean radius. A second skin
-// breaks into windblown streamers beyond the edge of the dense cloud.
+// Trace the snow inside a leaning, flared volume. The bounds sway with
+// the eye, but the plume inside them bends and lags more at its crown.
 const column = `
-  uniform sampler2D cloud;
-  uniform float turn, outer;
   uniform vec4 shape;
   uniform vec2 lag;
-  varying vec4 flow;
-  varying float side;
-  const float tau=6.2831853;
+  varying vec3 eye,point;
+  varying vec4 span;
   void main(){
-    float h=uv.y, a=tau*uv.x;
-    float rise=shape.x, burst=shape.w;
-    float phase=turn*(1.-.19*h);
-    vec2 v=vec2(uv.x-phase, h*3.41-uv.x+.21*turn);
-    vec3 gust=texture2D(cloud,v*vec2(2.,1.)).rgb-.5;
-    float ridge=sin(tau*(v.y+.19*gust.x));
-    float wide=sin(3.*a-16.*h-4.1*turn);
-    float flare=exp(-12.*h);
-    float radius=1.44+1.36*h+3.12*h*h*h*h+.87*flare;
-    radius*=1.+.1*ridge+.065*wide+.18*gust.z;
-    radius*=1.+outer*(.16+.066*wide+.27*gust.y);
-    radius*=shape.y*(.28+.72*rise)+burst*(.76+.45*gust.y);
-    float y=h*(10.78+.53*wide+1.14*gust.y+outer*gust.z);
-    y+=.37*h*ridge;
-    y*=.16+.84*rise;
-    y+=burst*(1.9+gust.x*2.7);
-    vec2 axis=lag*h*(.52+.48*h)+(.12+.36*h)*vec2(sin(7.*h+3.6*turn),cos(9.*h-4.*turn));
-    vec2 p=axis+radius*vec2(sin(a),cos(a));
-    vec4 view=modelViewMatrix*vec4(p.x,y,p.y,1.);
-    vec3 normal=mat3(modelViewMatrix)*vec3(sin(a),-.17-.73*h*h,cos(a));
-    side=abs(dot(normalize(view.xyz+vec3(1.e-5)),normal));
-    flow=vec4(uv, -view.z,y);
-    gl_Position=projectionMatrix*view;
+    float h=position.y+.5;
+    float rise=.19+.81*shape.x;
+    float scale=shape.y+shape.w*1.15;
+    span=vec4(3.96*scale, 9.03*scale, 13.2*rise, 1.6*shape.w);
+    vec2 p=position.xz*(2.*mix(span.x,span.y,h))+lag*h;
+    point=vec3(p.x,h*span.z+span.w,p.y);
+    eye=cameraPosition-modelMatrix[3].xyz;
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(point,1.);
   }
 `
 
-// Both materials render in the effects pass. Soften them against the
-// opaque depth and open a window in the foreground wall for both actors.
+// Keep the dense back wall visible through the centre of the storm.
+// Only thin snow between the camera and an actor can veil a silhouette.
 const veil = `
   uniform sampler2D cloud,depthMap;
   uniform vec2 size;
   uniform vec3 face,player;
   uniform mat4 projectionMatrix;
-  uniform float turn;
+  uniform float turn,play;
   float clearActor(vec3 centre,vec2 radius,vec2 uv,float z){
     vec3 p=(viewMatrix*vec4(centre,1.)).xyz;
-    if(p.z>-.05 || z > -p.z+.7)return 1.;
+    if(p.z>-.05)return 1.;
     vec2 ray=(2.*uv-1.)*(-p.z)/vec2(projectionMatrix[0][0],projectionMatrix[1][1]);
-    return smoothstep(.22,1.,length((ray-p.xy)/radius));
+    return mix(smoothstep(.18,1.,length((ray-p.xy)/radius)),1.,smoothstep(-.2,.87,z+p.z));
+  }
+  float maskActors(vec2 uv,float z){
+    float hero=clearActor(player,vec2(1.14,1.96),uv,z);
+    float queen=clearActor(face-vec3(0.,.69,0.),vec2(1.07,1.88),uv,z);
+    return (.04+.96*hero)*(.08+.92*queen);
+  }
+  float depthAt(vec2 uv){
+    return 10.8/max(.001,180.-texture2D(depthMap,uv).r*179.94);
   }
   float coverage(vec2 uv,float z){
-    float gap=10.8/max(.001,180.-texture2D(depthMap,uv).r*179.94)-z;
-    float soft=smoothstep(-.015,.46,gap)*smoothstep(.26,1.72,z);
-    float hero=clearActor(player,vec2(1.18,2.05),uv,z);
-    float queen=clearActor(face-vec3(0.,.48,0.),vec2(1.48,1.99),uv,z);
-    return soft*(.04+.96*hero)*(.11+.89*queen);
+    return smoothstep(-.015,.42,depthAt(uv)-z)*smoothstep(.26,1.72,z)*maskActors(uv,z);
   }
 `
+
 const wind =
   veil +
   `
-  uniform float outer;
+  uniform vec2 lag;
   uniform vec4 shape;
-  varying vec4 flow;
-  varying float side;
+  varying vec3 eye,point;
+  varying vec4 span;
   const float tau=6.2831853;
   void main(){
-    vec2 screen=gl_FragCoord.xy/size;
-    float fade=coverage(screen,flow.z);
-    // Feather the real silhouette of folded sections as well as the
-    // nominal cone. A fold can face sideways even when the cone faces us.
-    float slope=length(vec2(dFdx(flow.z),dFdy(flow.z)))*size.y/max(1.,flow.z);
-    fade*=1.-smoothstep(2.4,11.,slope);
-    if(fade<.003)discard;
-    float x=flow.x,h=flow.y;
-    float time=turn*(1.-.19*h);
-    float helix=h*3.41-x+.21*turn;
-    vec2 uv=vec2(2.*(x-time),helix);
-    vec4 field=texture2D(cloud,uv+outer*.57);
-    float fold=helix+.24*(field.r-.5)+.051*sin(12.56637*x-8.*h-1.31*turn);
-    vec2 dir=(field.gb-.5)*vec2(.27,.14);
-    vec2 q=vec2(x-time*.83,fold*2.-time*.21+outer);
-    float cycle=fract(.84*turn);
-    vec4 frostWind=mix(texture2D(cloud,q+dir*cycle),texture2D(cloud,q+dir*fract(cycle+.5)),abs(2.*cycle-1.));
-    vec4 fine=texture2D(cloud,vec2(3.*x-4.3*time,fold*4.+field.b*.39)+dir);
-    float high=1.-smoothstep(.69,.98,h+.16*(field.b-.5)+.09*(fine.g-.5));
-    float wisps=frostWind.r*.54+field.g*.36+fine.b*.23-.065;
-    float wave=.5+.5*cos(tau*(fold+.12*(frostWind.b-.5)+.027*(fine.r-.5)));
-    float crest=smoothstep(.37,1.14,wave+.36*(wisps-.48));
-    float plume=smoothstep(.29,.77,.56*wisps+.31*field.b+.17*fine.g+.11*crest);
-    float line=exp(-16.*abs(fract(fold+.038*fine.g-.071*field.a+.55)-.5));
-    float streak=smoothstep(.37,.84,frostWind.a*.57+fine.g*.43+.13*wave);
-    float body=.13+.48*plume+.34*crest;
-    float peel=smoothstep(.39,.79,.47*field.r+.33*frostWind.g+.18*fine.r+.21*wave);
-    float alpha=mix(.41+body*.61,peel*(.09+.58*crest+.18*streak),outer);
-    alpha*=smoothstep(.02,.52,side+.29*(field.r-.5)+.31*(fine.g-.5));
-    alpha*=mix(1.,.63,outer);
-    alpha*=smoothstep(.1,.39,shape.x+wisps*.37-h*.14);
-    alpha*=high*smoothstep(.0,.085,h)*shape.z;
-    float fracture=smoothstep(.14,.85,shape.w+.53*(fine.b-.45)+.41*(field.g-.5));
-    alpha*=1.-fracture;
-    vec3 shadow=vec3(.003,.023,.128);
-    vec3 blue=vec3(.014,.226,.701);
-    vec3 ice=vec3(.102,.493,1.12);
-    vec3 pearl=vec3(.78,1.15,1.48);
-    vec3 col=mix(shadow,blue,.38*body+.61*plume+.16*field.a);
-    col=mix(col,ice,clamp(crest*(.21+.69*plume)+.14*streak+.22*outer,0.,1.));
-    col=mix(col,pearl,.75*line*plume+.24*streak*crest+.19*outer);
-    float swash=pow(max(.0001,crest),3.)*smoothstep(.45,.86,wisps+.21*fine.r);
-    col+=pearl*swash*(.23+.34*streak)+ice*(.38*shape.w+.05*high*field.b);
-    float arc=exp(-abs(fract(fold*2.+field.a*.16+.11*fine.r)-.5)*21.);
-    col+=ice*arc*(.17+.31*streak);
-    col*=.68+.24*plume;
-    gl_FragColor=vec4(col,clamp(alpha*fade,0.,.94));
+    vec2 uv=gl_FragCoord.xy/size;
+    vec3 ray=normalize(point-eye+vec3(.000001));
+    float ratio=length(point-eye)*gl_FragCoord.w;
+    float limit=depthAt(uv)*ratio;
+    // Clip to the lids and the lake, then to the flaring circular section.
+    float idy=(ray.y<0.?-1.:1.)/max(.000001,abs(ray.y));
+    vec2 caps=(vec2(span.w-eye.y)+vec2(0.,span.z))*idy;
+    float low=max(.18,min(caps.x,caps.y)), high=min(limit,max(caps.x,caps.y));
+    float bottom=(eye.y-span.w)/span.z, slope=ray.y/span.z;
+    vec2 o=eye.xz-lag*bottom, d=ray.xz-lag*slope;
+    float r0=mix(span.x,span.y,bottom),dr=(span.y-span.x)*slope;
+    float A=dot(d,d)-dr*dr;
+    float B=dot(o,d)-r0*dr;
+    float C=dot(o,o)-r0*r0;
+    // Rays steeper than the wall itself can run through the entire
+    // height of the column. Their lid interval is already bounded.
+    if(A>.00001){
+      float delta=B*B-A*C;
+      if(delta<=0.)discard;
+      float chord=sqrt(delta);
+      low=max(low,(-B-chord)/A);
+      high=min(high,(-B+chord)/A);
+    }
+    if(high<=low)discard;
+    float scale=shape.y+shape.w*1.15;
+    float stepSize=(high-low)/float(STEPS);
+    float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+    float t=low+stepSize*(.21+.58*jitter);
+    float transmit=1., moment=0.;
+    vec3 scatter=vec3(0.);
+    float cycle=fract(turn*.59);
+    float breakup=shape.w;
+    float hero=clearActor(player,vec2(1.17,2.05),uv,0.);
+    float queen=clearActor(face-vec3(0.,.69,0.),vec2(1.07,1.88),uv,0.);
+    float queenZ=-(viewMatrix*vec4(face,1.)).z*ratio;
+    float heroZ=-(viewMatrix*vec4(player,1.)).z*ratio;
+    for(int i=0;i<STEPS;i++,t+=stepSize){
+      vec3 p=eye+ray*t;
+      float h=clamp((p.y-span.w)/span.z,0.,1.);
+      vec2 wobble=vec2(sin(h*6.1-turn*3.7),cos(h*8.3-turn*4.3));
+      vec2 q=(p.xz-lag*h*(.54+.46*h))/scale-(.08+.48*h)*wobble;
+      float r=length(q);
+      float base=exp(-h*14.);
+      float radius=1.99+.66*base+1.19*h+2.83*h*h*h;
+      float radial=r/radius;
+      if(radial>1.47)continue;
+      // Four interleaved snow fronts climb the funnel. Use integer
+      // windings in azimuth so every octave crosses the back seam.
+      float x=atan(q.x+.00001,q.y+.00001)/tau;
+      // Filter fast changes of phase at the grazing edge of the wall.
+      float across=abs(dot(q.yx*vec2(1.,-1.),d))/(scale*max(.21,r*r));
+      float blur=smoothstep(.052,.23,stepSize*across);
+      float sweep=turn*(.84-.13*h);
+      float pitch=h*(7.26-1.57*h)+.063*sin(6.*x*tau+4.4*h-4.8*turn);
+      float a=pitch-4.*x+1.18*turn+.09*sin(12.*h-3.*turn);
+      vec2 flow=vec2(2.*(x-sweep)+.076*r,a*.5+.079*r);
+      vec4 mass=textureLod(cloud,flow+vec2(.021*turn,.035*h),.8+1.5*blur);
+      float fold=a+.225*(mass.r-.5)+.15*(mass.g-.5)+.039*r;
+      vec2 drift=(mass.gb-.5)*vec2(.33,.15);
+      vec2 st=vec2(2.*(x-sweep)+.17*h,fold+.092*r);
+      vec4 curl=mix(textureLod(cloud,st+cycle*drift,1.+blur),
+                    textureLod(cloud,st+fract(cycle+.5)*drift,1.+blur),abs(2.*cycle-1.));
+      vec4 fine=textureLod(cloud,vec2(4.*(x-sweep),fold*1.75+.09*r)+curl.rg*.37+drift,.5+1.7*blur);
+      float fleck=.54*curl.g+.31*mass.a+.15*fine.r;
+      float ridge=.5+.5*cos(tau*(fold+.15*curl.b+.057*fine.b));
+      float bank=smoothstep(.12,1.04,ridge+.56*(fleck-.5));
+      float lace=1.-smoothstep(.017,.15+.12*blur,abs(fract(fold+.24*mass.a+.28*curl.g+.98)-.5));
+      float lip=(1.-.53*blur)*(1.-smoothstep(.017,.195+.108*blur,
+        abs(fract(fold+.083*curl.g+.047*fine.b+.52)-.5)));
+      float frost=smoothstep(.32,.87,.45*mass.b+.38*curl.r+.21*fine.a+.12*bank);
+      float edge=radial+.34*(.5-mass.g)+.26*(.5-curl.r)+.17*(.5-fine.g)-.114*bank-.05*lip;
+      float tail=h+.21*(.5-mass.b)+.074*(.5-curl.r)+.06*(1.-bank);
+      float cap=(1.-smoothstep(.66,.97,tail))*smoothstep(0.,.026,h);
+      float body=1.-smoothstep(.64,1.07,edge);
+      float shredded=1.-smoothstep(.86,1.24,edge);
+      float core=smoothstep(.18,.85,radial);
+      float wisps=frost*shredded*smoothstep(.35,.76,fleck+.11*ridge);
+      float density=body*(.82+1.19*bank+.61*frost)+wisps*.71+shredded*lip*.76;
+      density*=cap*(.57+.43*core)*smoothstep(.35,1.9,t)*smoothstep(0.,.49,limit-t);
+      density*=1.-smoothstep(.07,.82,breakup+.53*(.5-curl.g)+.37*(.5-mass.b));
+      density*=1.-smoothstep(1.12,1.47,radial);
+      density*=1.-smoothstep(.86,1.,h);
+      // Shape two soft sight lines, leaving the far side fully lit.
+      density*=mix(.017+.983*queen,1.,smoothstep(-.18,1.21,t-queenZ));
+      density*=mix(.003+.997*hero,1.,smoothstep(-.07,.65,t-heroZ));
+      if(density<.003)continue;
+      // Light travels up the transparent blue waist. Powder on the
+      // outward fold catches a separate, colder, grazing highlight.
+      float sky=clamp(.54+.21*wobble.x-.21*q.x/max(.25,r)+.34*(mass.r-.42),.05,1.);
+      float sun=clamp(.10+.55*frost+.26*bank+.18*sky+.23*(curl.g-.55),0.,1.);
+      vec3 c=mix(vec3(.008,.019,.069),vec3(.013,.122,.49),sun);
+      c+=vec3(.009,.174,.27)*(1.-.85*h)*(.45+.51*core);
+      float foam=smoothstep(.39,1.09,bank*.44+frost*.18+lip*.46+.52*(fleck-.47));
+      c+=vec3(.26,.31,.34)*foam*(.21+.56*sky);
+      c+=vec3(.12,.18,.24)*wisps*core;
+      c+=vec3(.49,.56,.59)*lip*lip*(.33+.75*frost)*(.53+.41*sky);
+      c+=vec3(.097,.24,.31)*lace*(.28+.72*sky)*frost;
+      c+=vec3(.007,.13,.19)*core*bank*(1.-h);
+      c*=.70+.52*fine.g+.09*curl.r;
+      c+=vec3(.21,.31,.48)*smoothstep(.45,.92,mass.b*curl.g+.36*fine.a);
+      c+=vec3(.062,.12,.16)*base+breakup*vec3(.26,.36,.73);
+      float alpha=1.-exp(-density*stepSize*1.23);
+      scatter+=c*(transmit*alpha);
+      moment+=t*transmit*alpha;
+      transmit*=1.-alpha;
+      if(transmit<.018)break;
+    }
+    float alpha=1.-transmit;
+    if(alpha<.005)discard;
+    float z=moment/(alpha*ratio);
+    // Use the weighted depth of the powder to composite with ice blades.
+    // Once the surface freezes, the remaining powder is behind
+    // the outer facets. Keep the cloud from cutting across the bevels.
+    z+=2.64*(smoothstep(10.08,10.72,play)-smoothstep(11.54,11.93,play));
+    gl_FragDepth=clamp((180.-10.8/max(.06,z))/179.94,0.,1.);
+    vec3 color=scatter/alpha;
+    gl_FragColor=vec4(color,alpha*shape.z);
   }
 `
 
@@ -168,19 +224,40 @@ const streamer =
   veil +
   `
   varying vec4 thread;
-  varying float depth;
+  varying float depth,front;
   void main(){
     vec2 uv=gl_FragCoord.xy/size;
     float alpha=coverage(uv,depth);
-    vec2 st=vec2(thread.x*.63-.48*turn,thread.y*.34)+thread.w;
+    float pickup=1.-step(0.,thread.w);
+    float u=thread.x;
+    vec2 st=vec2(u*(1.08+.19*pickup)-.76*turn,thread.y*.41+.23*u)+abs(thread.w);
     vec4 a=texture2D(cloud,st);
-    vec4 b=texture2D(cloud,st*vec2(2.1,1.8)+a.rg*.27-.14*turn);
-    float v=abs(thread.y+.31*(a.r-.5)+.2*(b.g-.5));
-    float edge=1.-smoothstep(.0,.93,v+.31*(a.b-.5));
-    float streak=exp(-v*9.)+.43*exp(-abs(v-.37-.15*b.b)*23.);
-    float lit=.24*a.b+.33*b.r+.54*edge+.41*streak;
-    vec3 c=mix(vec3(.053,.25,.55),vec3(.74,1.09,1.44),smoothstep(.32,1.21,lit));
-    gl_FragColor=vec4(c,clamp((edge*(.23+.47*b.r)+streak*.28)*thread.z*alpha,0.,.94));
+    vec4 b=texture2D(cloud,st*vec2(2.3,1.7)+a.gb*.31-vec2(.29,.09)*turn);
+    float s=thread.y+.36*(a.r-.5)+.173*(b.b-.5);
+    vec4 g=texture2D(cloud,vec2(u*2.4-turn*2.31,s*1.3+b.r*.28)+thread.w);
+    float lane=abs(s+.15*(g.r-.5));
+    float crest=exp(-lane*7.);
+    float edge=1.-smoothstep(.05,.89,lane+.36*(a.b-.5)+.27*(b.a-.5));
+    float filigree=exp(-abs(s+.37+.27*(b.g-.5))*34.)+.5*exp(-abs(s-.32-.18*g.b)*27.);
+    float ice=smoothstep(.28,.94,.42*a.b+.34*b.r+.23*g.a+.23*edge);
+    float erosion=smoothstep(.28,.82,.33*a.r+.41*b.g+.24*g.r+.24*edge);
+    float wisp=(.64*edge+.32*filigree+.24*crest)*erosion;
+    float glitter=pow(max(.0001,g.a),5.)*a.g;
+    vec3 c=mix(vec3(.026,.19,.48),vec3(.53,.75,1.08),ice);
+    c+=vec3(.36,.59,.67)*(filigree*.41+crest*.77+glitter);
+    if(pickup>.5){
+      c=mix(vec3(.019,.43,.85),vec3(.41,1.,1.36),ice*.57+crest*.46);
+      c+=vec3(.76,.91,1.23)*(crest+.28*filigree+glitter);
+      wisp=(wisp+.37*crest+.09*edge)*(.19+.92*smoothstep(.24,.82,.6*b.g+.4*g.r));
+    }else{
+      // Fade the back-facing side before each strip rolls edge-on.
+      float slope=length(vec2(dFdx(depth),dFdy(depth)))*size.y/max(1.,depth);
+      wisp*=(1.-smoothstep(1.2,5.,slope))*smoothstep(-.15,.58,front);
+      wisp*=.79+.41*smoothstep(.14,.77,a.a+b.g-.57);
+    }
+    // Dissolve all the way to zero before the four sides of the strip.
+    float fade=(1.-smoothstep(.59,1.,abs(thread.y)))*smoothstep(0.,.09,u);
+    gl_FragColor=vec4(c,clamp(wisp*thread.z*alpha*fade,0.,.91));
   }
 `
 export function vortex(ctx) {
@@ -197,23 +274,21 @@ export function vortex(ctx) {
     lag: { value: new T.Vector2() },
     shape: { value: new T.Vector4() },
   }
-  function fabric(vertexShader, fragmentShader, outer = 0) {
+  function fabric(vertexShader, fragmentShader) {
     const mat = new T.ShaderMaterial({
       vertexShader,
       fragmentShader,
-      uniforms: { ...uniforms, outer: { value: outer } },
+      uniforms,
+      defines: { STEPS: small ? 17 : 38 },
       transparent: true,
       depthWrite: false,
-      side: T.DoubleSide,
+      side: vertexShader === column ? T.BackSide : T.DoubleSide,
     })
-    mat.forceSinglePass = vertexShader !== column || outer === 1
+    mat.forceSinglePass = true
     return mat
   }
-  const skin = new T.PlaneGeometry(1, 1, small ? 48 : 92, small ? 56 : 108)
-  const wall = exhibit(ctx, 'Tornado · snow wall', skin, fabric(column, wind))
-  const spray = exhibit(ctx, 'Tornado · spindrift', skin, fabric(column, wind, 1))
+  const wall = exhibit(ctx, 'Tornado · snow wall', new T.BoxGeometry(), fabric(column, wind))
   wall.renderOrder = -4
-  spray.renderOrder = -3
   const segments = small ? 46 : 90
   const count = 22
   const geometry = new T.BufferGeometry()
@@ -235,12 +310,16 @@ export function vortex(ctx) {
     geometry,
     fabric(
       `
+    uniform vec2 lag;
     attribute vec4 strand;
     varying vec4 thread;
-    varying float depth;
+    varying float depth,front;
     void main(){
       vec4 v=modelViewMatrix*vec4(position,1.);
       depth=-v.z;
+      vec3 pos=(modelMatrix*vec4(position,1.)).xyz;
+      vec2 radial=pos.xz-lag*clamp(pos.y/13.2,0.,1.);
+      front=dot(normalize(radial+vec2(.00001)),normalize(cameraPosition.xz+vec2(.00001)));
       thread=strand;
       gl_Position=projectionMatrix*v;
     }
@@ -255,16 +334,14 @@ export function vortex(ctx) {
     segments,
     reset() {
       strips = 0
-      wall.visible = spray.visible = ribbons.visible = false
+      wall.visible = ribbons.visible = false
     },
     draw(x, z, turn, dx, dz, rise, radius, alpha, burst) {
       uniforms.turn.value = turn
       uniforms.lag.value.set(dx, dz)
       uniforms.shape.value.set(rise, radius, alpha, burst)
       wall.visible = alpha > 0.002
-      spray.visible = wall.visible && !small
       wall.position.set(x, 0, z)
-      spray.position.copy(wall.position)
     },
     point(i, u, x, y, z, dx, dy, dz, life, seed) {
       const k = 2 * (strips * (segments + 1) + i)

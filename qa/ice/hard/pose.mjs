@@ -33,7 +33,7 @@ try {
       }
       const reference = list.map(length),
         before = list.map((o) => o.quaternion.clone())
-      const report = { bones: list.length, plantedMM: [] }
+      const report = { bones: list.length, plantedMM: [], freeBootBelowMM: 0 }
       const body = root.getObjectByName('Body')
       const skin = body.geometry.attributes.skinIndex
       const indices = { Left: [], Right: [] }
@@ -105,14 +105,24 @@ try {
           const plants = id === 'solstice' ? solsticeSteps : tornadoSteps
           plants.forEach(([foot, start, end], index) => {
             const j = id === 'solstice' ? index + tornadoSteps.length : index
-            if (a.t < Math.max(0.22, start) || a.t > end) return
+            if (a.t < (id === 'palace' ? start : Math.max(0.22, start)) || a.t > end) return
             let sole = Infinity
             for (const k of indices[foot])
               sole = Math.min(sole, body.getVertexPosition(k, vertex).applyMatrix4(body.matrixWorld).y)
             soleMM = Math.max(soleMM, Math.abs(sole) * 1000)
-            const m = joint(foot + 'ToeBase').matrixWorld.elements
-            const x = f.ox + m[12],
-              z = f.oz + m[14]
+            if (id === 'palace') {
+              for (const k of indices[foot === 'Left' ? 'Right' : 'Left']) {
+                const y = body.getVertexPosition(k, vertex).applyMatrix4(body.matrixWorld).y
+                report.freeBootBelowMM = Math.max(report.freeBootBelowMM, -1000 * y)
+              }
+              // Front tread points on the fitted Body mesh. The toe joint
+              // itself swings around the point in contact with the lake.
+              const tip = foot === 'Left' ? 14202 : 9270
+              body.getVertexPosition(tip, vertex).applyMatrix4(body.matrixWorld)
+              if (Math.abs(vertex.y) > 0.004) throw Error('Boot pivot left the ground at ' + a.t)
+            } else vertex.setFromMatrixPosition(joint(foot + 'ToeBase').matrixWorld)
+            const x = f.ox + vertex.x,
+              z = f.oz + vertex.z
             boots[j] ??= [x, z]
             report.plantedMM[j] = Math.max(
               report.plantedMM[j] || 0,
@@ -144,6 +154,7 @@ try {
   console.log(result)
   assert.deepEqual(errors, [])
   assert.equal(result.bones, 14)
+  assert.ok(result.freeBootBelowMM < 1)
   assert.equal(result.plantedMM.length, solsticeSteps.length + tornadoSteps.length)
   for (const d of result.plantedMM) assert.ok(d < 1)
   fs.mkdirSync('work/record/ice-hard', { recursive: true })

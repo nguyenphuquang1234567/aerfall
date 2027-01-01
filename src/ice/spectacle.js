@@ -173,7 +173,7 @@ export function spectacle(stage, effects, pipe, boss) {
   const kit = frostwork(ctx, jet.mist)
   const silk = iceSilk(ctx)
   const acts = royalActs(ctx, kit, jet)
-  const storm = tornadoFx(ctx, kit)
+  const storm = tornadoFx(ctx, kit, jet.mist)
   const winter = solstice(ctx, kit, silk)
   const split = winterBreak(ctx, kit)
   const fall = swordfall(ctx, kit, silk)
@@ -350,7 +350,7 @@ export function spectacle(stage, effects, pipe, boss) {
 
     if (f.state === 'won') finalStrike(f, reduced)
     const clock = f.clock
-    const drift = a?.id === 'solstice' ? 0.73 : 1
+    const drift = a?.id === 'palace' ? 0.57 : a?.id === 'solstice' ? 0.73 : 1
     for (let j = 0; j < 489 * budget; j++) {
       const i = 6 * j
       const x = noise[i] * 30 - 15 + 0.65 * sin(clock * 0.58 + j),

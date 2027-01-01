@@ -324,6 +324,7 @@ export function lake(scene, touch, boss) {
  uniform float mode;
  uniform vec4 cuts[3],faults[3];
  uniform vec4 heel,sole;
+ uniform float tornado;
  uniform vec3 faultAge;
  uniform vec4 imprint[3],imprintCut[3];
 
@@ -501,6 +502,20 @@ export function lake(scene, touch, boss) {
     }
  }
  if(mode==6. && r<=13.5) {
+   // Fine branches freeze in place while she pivots, and spread
+   // again after touchdown. Keep the floor clear during every tell.
+   if(tornado>0. && sole.x<30. && dot(under,under)<5.76){
+     float dist=length(under);
+     float stamp=(polar.x<3.?polar.x:polar.x-13.1)-.28*dist;
+     float reach=smoothstep(.0,.56,stamp)*(1.-smoothstep(1.04,1.86,stamp));
+     float theta=atan(under.x+.0001,under.y)+.18;
+     float a=abs(mod(theta+.523599,1.047198)-.523599);
+     vec2 branch=vec2(sin(a),cos(a))*dist;
+     float leaf=abs(fract((branch.y-branch.x*.89)*2.57)-.5);
+     float vein=exp(-branch.x*99.)+exp(-leaf*29.)*exp(-branch.x*6.);
+     float thaw=1.-smoothstep(1.08,2.32,dist+.21*grain.g);
+     c+=vec3(.12,.49,.79)*reach*thaw*(.14+1.34*vein)*(.31+.63*powder+.46*tex.b);
+   }
    // Contact shadow under the boot, including the rising heel of a turn.
    if(sole.x<30.){
      vec2 d=p-sole.xy, axis=sole.zw-sole.xy;

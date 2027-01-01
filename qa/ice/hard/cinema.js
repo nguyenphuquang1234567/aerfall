@@ -9,6 +9,7 @@ function setupCamera() {
   const root = scene.getObjectByName('Ice Queen')
   const sea = scene.getObjectByName('Mirror Sea')
   const floor = sea.children.find((c) => c.material?.uniforms?.bounds).material.uniforms
+  const wind = window.qa.effects.getObjectByName('Tornado · snow wall')
   let player = hero.nodes.Hips
   while (player.parent && player.parent !== scene) player = player.parent
   const draw = pipe.draw.bind(pipe)
@@ -20,6 +21,8 @@ function setupCamera() {
       a = f.cast
     if (!a?.hardOnly) return draw(dt, g)
     player.visible = false
+    // The solo camera also hides the player's opening in the snow.
+    if (a.id === 'palace') wind.material.uniforms.player.value.y = -80
     floor.contacts.value.z = floor.contacts.value.w = 50
     for (const v of floor.bounds.value) v.z = 0
     const t = a.t
@@ -51,9 +54,9 @@ function setupCamera() {
         shot(
           -1.82 + 2.08 * gather,
           1.3 - 0.44 * gather + 0.62 * open,
-          3.57 - 0.44 * gather + 8.73 * open,
+          4.14 - 0.12 * gather + 7.38 * open,
           0,
-          1.18 + 0.24 * gather + 3.51 * open,
+          1.11 + 0.24 * rise(2.04, 2.32) + 3.04 * open,
           0,
           37 + 17 * open,
         )
@@ -79,19 +82,30 @@ function setupCamera() {
       } else if (t < 12.32) {
         const u = rise(9.91, 11.36)
         const shatter = rise(11.29, 11.96)
+        // Hold the last approach, in the gap between two sword pairs.
+        const angle = (a.run?.yaw ?? a.yaw) - 0.17 + 0.22 * u
+        const range = 10.4 - 2.57 * u + 4.11 * shatter
         shot(
-          -1.68 + 2.14 * u,
-          1.4 + 4.3 * shatter,
-          10.4 - 2.57 * u + 4.11 * shatter,
+          Math.sin(angle) * range,
+          1.62 + 1.68 * u + 4.44 * shatter,
+          Math.cos(angle) * range,
           0,
-          4.12 + 2.3 * u - 1.15 * shatter,
+          4.12 + 2.3 * u - 0.48 * shatter,
           0,
           53 + 5 * u,
         )
       } else {
         const u = rise(12.32, 13.53)
         const angle = a.yaw + 0.16 * (1 - u)
-        shot(5.9 * Math.sin(angle), 1.22, 5.9 * Math.cos(angle), 0, 1.35 + 0.92 * h, 0, 51 - 8 * u)
+        shot(
+          5.9 * Math.sin(angle),
+          1.22 + 0.78 * h,
+          5.9 * Math.cos(angle),
+          0,
+          1.35 + 0.94 * h,
+          0,
+          51 - 8 * u,
+        )
       }
     } else if (t < 0.26) {
       shot(chin.x - 0.065, chin.y + 0.096, chin.z + 0.412, chin.x - 0.019, chin.y + 0.065, chin.z, 24)

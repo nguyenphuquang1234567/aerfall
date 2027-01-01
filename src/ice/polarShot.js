@@ -147,13 +147,13 @@ function tornadoShot(shot, a, g, boss, cam, aspect) {
       release = s(1.74, 2.89, t)
     const pull = s(2.04, 3.16, t)
     const theta = a.yaw - 0.59 + 0.63 * gather + 0.12 * release
-    const r = 3.87 - 0.13 * gather + 2.28 * release + 5.86 * pull
+    const r = 4.24 - 0.14 * gather + 1.92 * release + 5.86 * pull
     shot(
       r * sin(theta),
       1.32 - 0.39 * gather + 0.55 * pull,
       r * cos(theta),
       0,
-      1.16 + 0.24 * gather + 1.47 * release + 1.74 * pull,
+      1.12 + 0.27 * s(1.98, 2.31, t) + 1.47 * release + 1.74 * pull,
       0,
       (narrow ? 47 : 37) + 17 * pull,
       close * s(0, 0.32, t) * (1 - s(3.14, a.tells[0], t)),

@@ -15,21 +15,23 @@ const quat = () => new T.Quaternion()
 const ice = {
   palace: [
     phrase([
-      [0, 6, 0],
-      [0.34, 6, 0],
-      [0.52, 17, 15],
-      [0.82, 91, 24],
-      [1.12, 179, 28],
-      [1.46, 280, 25],
-      [1.71, 355, 11],
-      [1.85, 370, 0],
+      [0, 0, 0],
+      [0.38, 0, 0],
+      [0.52, 6, 12],
+      [0.71, 42, 24],
+      [0.94, 115, 29],
+      [1.09, 171, 31],
+      [1.31, 266, 30],
+      [1.52, 335, 23],
+      [1.72, 368, 4],
+      [1.79, 370, 0],
       [1.95, 370, 0],
-      [2.2, 370, 29],
+      [2.2, 370, 31],
     ]),
     phrase([
-      [13.1, -8, 17],
-      [13.27, -8, 0],
-      [14.3, -8, 0],
+      [13.1, 0, 21],
+      [13.27, 0, 0],
+      [15, 0, 0],
     ]),
   ],
   solstice: [
@@ -141,13 +143,36 @@ export function fitContacts({ id, move, fps, bones, b, body, frames, position, m
       y = Math.min(y, body.getVertexPosition(j, v).applyMatrix4(body.matrixWorld).y)
     return y
   }
+  // The toe joint is behind the point of the boot. Pin the skinned
+  // forefoot itself through the turn and through the fade back to idle.
+  function support(c, point) {
+    return c.tip == null
+      ? c.joint.getWorldPosition(point)
+      : body.getVertexPosition(c.tip, point).applyMatrix4(body.matrixWorld)
+  }
   for (const c of contacts) {
-    position(c.at)
-    c.anchor = c.joint.getWorldPosition(vec())
-    if (c.first > 0) c.anchor.set(move.side(c.first / fps), 0, move.front(c.first / fps))
+    if (id === 'palace') {
+      // Sample each tread with the heel raised, then pin it to the
+      // corresponding idle position at the near end of the clip.
+      position(c.first || fps)
+      let y = Infinity
+      for (const j of shoe[c.side]) {
+        const h = body.getVertexPosition(j, v).applyMatrix4(body.matrixWorld).y
+        if (h < y) {
+          y = h
+          c.tip = j
+        }
+      }
+      position(c.first ? c.last : 0, 0, 0)
+      c.anchor = support(c, vec())
+    } else {
+      position(c.at)
+      c.anchor = c.joint.getWorldPosition(vec())
+      if (c.first > 0) c.anchor.set(move.side(c.first / fps), 0, move.front(c.first / fps))
+    }
     for (let i = c.first; i <= c.last; i++) {
       position(i)
-      const delta = c.anchor.clone().sub(c.joint.getWorldPosition(v))
+      const delta = c.anchor.clone().sub(support(c, v))
 
       delta.y = -sole(c.side)
       const free = sole(c.side === 'Left' ? 'Right' : 'Left') + delta.y
@@ -234,12 +259,12 @@ export function fitContacts({ id, move, fps, bones, b, body, frames, position, m
         if (blend > 0 && (u || blend < 1)) {
           position(i, u, blend)
           const delta = vec()
-          if (blend < 1) {
+          if (contact && (contact.tip != null || blend === 1)) {
+            delta.copy(contact.anchor).sub(support(contact, v))
+            delta.y = -sole(contact.side)
+          } else {
             // Fit the boot to the lake after the blend into the idle stance.
             delta.y = -Math.min(sole('Left'), sole('Right'))
-          } else {
-            delta.copy(contact.anchor).sub(contact.joint.getWorldPosition(v))
-            delta.y = -sole(contact.side)
           }
           p.add(
             delta.applyQuaternion(b.Root.quaternion.clone().invert()).divideScalar(queenScale * blend),
