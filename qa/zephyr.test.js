@@ -16,7 +16,7 @@ import {
   stillFrame,
   tideFrame,
 } from '../src/zephyr/moves.js'
-import { glassLift, glassRecoil } from '../src/zephyr/camera.js'
+import { glassLift, glassRecoil, glassShot } from '../src/zephyr/camera.js'
 import { cutSampler } from '../src/zephyr/rig.js'
 import { expose } from '../src/zephyr/sky.js'
 import { volumes } from '../src/zephyr/volume.js'
@@ -919,6 +919,33 @@ test('R folds, strikes down, recoils with the breaking wave and cuts back across
   }
 })
 
+test('R holds the camera bearing through both Breaker lifts and returns to the player', () => {
+  const { g } = training()
+  g.press('r')
+  const anchor = new Vector3(g.x, 0, g.z)
+  for (const yaw of [-0.72, 0.72]) {
+    const bearing = (f) => {
+      g.action.t = f / 60
+      const eye = new Vector3(0, 0, 5)
+      const look = new Vector3()
+      glassShot(g, 16 / 9, anchor, eye, look, 43, false, yaw, 0.275, 1, 0)
+      eye.sub(look)
+      return Math.atan2(eye.x, eye.z)
+    }
+    const start = bearing(208)
+    for (const f of [220, 240, 244, 259, 271, 282, 287]) {
+      assert.ok(Math.abs(bearing(f) - start) < 1e-6, 'camera panned during the curl at ' + f)
+    }
+    let last = start
+    for (let f = 288; f <= 311; f++) {
+      const angle = bearing(f)
+      assert.ok(Math.abs(angle - last) < 0.03, 'abrupt return at ' + f)
+      last = angle
+    }
+    assert.ok(Math.abs(last - yaw) < 1e-6)
+  }
+})
+
 test('R kicks on takeoff before any hit and settles before the wings open', () => {
   function view(frame) {
     const camera = new PerspectiveCamera(42, 16 / 9, 0.06, 180)
@@ -1076,6 +1103,31 @@ async function breakerAttributes() {
   }
 }
 
+test('Both Breakers lift in place and keep their feet planted until the lip lands', async () => {
+  const attrs = await breakerAttributes()
+  const p = new Vector3(),
+    delta = new Vector3()
+  let feet = 0
+  for (let j = 0; j < attrs.uv.count; j++) {
+    const u = Math.abs(attrs.uv.getX(j))
+    const v = attrs.uv.getY(j)
+    if (u === 0) feet++
+    for (const key of [0.31, 0.52]) {
+      const hit = splashTime(v, key)
+      const { x, z } = sampleBreaker(p, delta, attrs, j, 0, key)
+      for (let i = 1; i <= 20; i++) {
+        sampleBreaker(p, delta, attrs, j, hit * (i / 20), key)
+        assert.ok(Math.abs(p.z - z) < 1e-6, 'slid along the cut at ' + v)
+        // The upper face can curl over. The lower wall only closes in
+        // during the fall, while the foot stays on its original spot.
+        if (u === 0 || (u < 0.4 && i <= 14))
+          assert.ok(Math.abs(p.x - x) < 1e-6, 'slid across the cut at ' + v)
+      }
+    }
+  }
+  assert.equal(feet, 61)
+})
+
 test('Breaker curls around one open passage along the middle third of the wave', async () => {
   const attrs = await breakerAttributes()
   const rows = new Map()
@@ -1093,7 +1145,7 @@ test('Breaker curls around one open passage along the middle third of the wave',
     row.sort((a, b) => attrs.uv.getX(a) - attrs.uv.getX(b))
     for (const key of [0.31, 0.52]) {
       let previous = 0
-      for (const age of [0.4, 0.48]) {
+      for (const age of [0.33, 0.4, 0.48]) {
         // Wind around the same axis in every cross section. A moving
         // centre would also accept a stack of offset, disconnected curls.
         let turn = 0,
@@ -1101,15 +1153,15 @@ test('Breaker curls around one open passage along the middle third of the wave',
           y = 0
         for (const j of row) {
           sampleBreaker(p, delta, attrs, j, age, key)
-          p.x -= 0.5
+          p.x -= 0.97 // centre of the planted barrel
           p.y -= 1.5
-          assert.ok(Math.hypot(p.x, p.y) > 1, 'blocked barrel at ' + v)
+          assert.ok(Math.hypot(p.x, p.y) > 1.1, 'blocked barrel at ' + v)
           if (x || y) turn += Math.atan2(y * p.x - x * p.y, x * p.x + y * p.y)
           x = p.x
           y = p.y
         }
         assert.ok(turn > (200 * Math.PI) / 180, 'flat shoulder at ' + v)
-        assert.ok(turn > previous + 0.1, 'curl stopped early at ' + v)
+        assert.ok(turn > previous + 0.035, 'curl stopped early at ' + v)
         previous = turn
       }
     }
@@ -1131,16 +1183,19 @@ test('Breaker pitches over the foot, falls faster into contact and breaks in sec
     if (attrs.uv.getY(j) === 0.5) section.set(u, j)
     if (u === 1) edge.push(j)
     if (u < 0.84) continue
-    let x = -Infinity
-    for (let f = 0; f <= 120; f++) {
-      sampleBreaker(point, delta, attrs, j, f / 120)
-      assert.ok(point.x > x, 'Breaker stopped or reversed at ' + f)
-      x = point.x
+    for (const key of [0.31, 0.52]) {
+      const hit = splashTime(attrs.uv.getY(j), key)
+      let x = -Infinity
+      for (let age = hit; age <= 1; age += 1 / 120) {
+        sampleBreaker(point, delta, attrs, j, age, key)
+        assert.ok(point.x > x, 'foam stopped or reversed at ' + age)
+        x = point.x
+      }
     }
   }
   assert.equal(edge.length, 61)
   const at = (u, age) => sampleBreaker(point, delta, attrs, section.get(u), age, 0.31).clone()
-  assert.ok(at(1, 0.07).x < at(0.5, 0.07).x, 'the foot must lead during lift')
+  assert.ok(at(1, 0.07).x < at(0, 0.07).x - 2, 'the foot must lead during lift')
   const crown = at(0.75, 0.4),
     lip = at(1, 0.4)
   assert.ok(lip.x > crown.x + 0.75 && lip.y < crown.y - 0.5, 'no overhang')
@@ -1156,7 +1211,7 @@ test('Breaker pitches over the foot, falls faster into contact and breaks in sec
     }
   }
   assert.ok(at(-0.375, 0.35).x < at(0.5, 0.35).x - 0.5, 'wave lost depth at the foot')
-  assert.ok(at(0.75, 0.54).z < at(0.75, 0.24).z - 0.35, 'crest stalled along the cut')
+  assert.ok(lip.x > at(1, 0.07).x + 2 && crown.y > 3, 'crest failed to rise and roll over')
   const height = (v, age) => sampleBreaker(point, delta, attrs, crest.get(v), age, 0.31).y
   assert.ok(height(0.75, 0.16) > height(0.25, 0.16) + 0.6, 'the near shoulder must rise first')
   assert.ok(height(0.75, 0.48) < height(0.25, 0.48) - 0.6, 'the far shoulder must stay up')

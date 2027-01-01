@@ -273,24 +273,26 @@ export function glassShot(g, aspect, anchor, eye, look, fov, reduced, yaw, pitch
       return fov
     }
     if (!still && f >= 201) {
-      // Look down the sword path so both hollows have similar depth.
-      // Keep the pullback small between the two blade contacts.
+      // Frame the two crests together, with a small pullback between cuts.
       const t = tideFrame(a, g.stop)
       const plant = s(201, 211, t)
       const sink = s(201, 206, t) - s(208, 215, t)
       const retreat = s(213, 239, t)
       const release = s(244, 266, t)
-      const framing = (1 - s(258, 311, t)) * (1 - s(5.6, 9.5, g.distance))
+      const near = 1 - s(5.6, 9.5, g.distance)
+      const framing = (1 - s(258, 311, t)) * near
+      // Hold the bearing through both lifts. Shorten the arc so the later
+      // handoff to the player's view doesn't speed up the turn.
       const turn = a.dir + Math.PI + 0.075 - yaw
-      yaw += max(-1.02, min(1.02, Math.atan2(sin(turn), cos(turn)))) * framing
+      yaw += max(-0.46, min(0.46, Math.atan2(sin(turn), cos(turn)))) * near * (1 - s(287, 311, t))
       // See into the hollow and along the illuminated floor. The camera
       // rises with the retreat without turning across the blade.
       tilt += (0.16 + 0.042 * plant + 0.054 * retreat + 0.023 * release - tilt) * framing
       h += (2.21 - plant * 0.61 - 0.21 * sink + 0.09 * retreat + 0.12 * release - h) * framing
-      k += (0.497 - 0.067 * retreat - k) * framing
+      k += (0.33 - 0.067 * retreat - k) * framing
       const push = min(1, aspect / 1.48) * framing
       const depth = max(0, sin(yaw) * anchor.x + cos(yaw) * anchor.z)
-      const distance = 6.74 + 0.93 * plant + 0.25 * retreat + 0.46 * release
+      const distance = 7.03 + 0.93 * plant + 0.25 * retreat + 0.46 * release
       d += (distance - depth * 0.32 - d) * push
       fov += (45.4 + 0.5 * plant + 0.15 * retreat + 0.38 * release - fov) * push
     }

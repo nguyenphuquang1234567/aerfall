@@ -374,15 +374,14 @@ function focus() {
     return currentFocus.lerp(hipWorld, 0.42)
   }
   if (currentId === 'r') {
-    // Follow the wing tips, then frame the two opposing breakers in turn.
+    // Follow the wing tips, then hold one view of both breakers.
     const f = time * 60
     const wing = camMode === 'close' ? 0 : s(104, 131, f) - s(150, 176, f)
-    const wave = camMode === 'close' ? 0 : s(199, 227, f) - s(259, 302, f)
-    const returning = wave * s(238, 272, f)
+    const wave = camMode === 'close' ? 0 : s(188, 208, f) - s(316, 352, f)
     return currentFocus.set(
-      hipWorld.x * 0.4 - 1.3 * wave + 2.57 * returning,
-      max(1.6, hipWorld.y * 0.65 + 0.8) + 3.35 * wing + 0.78 * wave,
-      hipWorld.z * 0.4 - 1.64 * wing + 2.42 * wave - 0.97 * returning,
+      hipWorld.x * 0.4 * (1 - wave),
+      max(1.6, hipWorld.y * 0.65 + 0.8) * (1 - wave) + 3.35 * wing + 2.38 * wave,
+      hipWorld.z * 0.4 * (1 - wave) - 1.64 * wing + 1.8 * wave,
     )
   }
   if (currentId === 'f' || currentId === 'e') return currentFocus.set(hipWorld.x * 0.35, max(1.2, hipWorld.y * 0.6 + 0.55), hipWorld.z * 0.35)
