@@ -73,6 +73,7 @@ const html = `<!doctype html>
   <button data-cam="34" class="active">3/4</button>
   <button data-cam="top">Top</button>
   <button data-cam="close">Close</button>
+  <button data-cam="wide">Wide</button>
   <button id="vfx" class="active">VFX</button>
   <button id="lake" class="active">Hồ băng</button>
   <button id="bones">Xương</button>

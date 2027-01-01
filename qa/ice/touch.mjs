@@ -19,8 +19,6 @@ try {
     pipe.bloom.value = 0
     f.idle = 90
     if (polar) {
-      f.move(g, 0, 0)
-      f.resolve(g)
       qa.input.read = () => {
         const { x, z, stop } = window.evade(g),
           d = Math.hypot(x, z)
@@ -31,6 +29,10 @@ try {
     for (const name of names) {
       f.life = 18640
       f.idle = 90
+      if (polar) {
+        f.move(g, 0, 0)
+        f.resolve(g)
+      }
       f.conduct(g, name)
       const times = []
       let last = performance.now(),

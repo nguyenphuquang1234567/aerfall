@@ -43,7 +43,7 @@ try {
       await check('hard')
       await page.click('#enter-rift')
       if (!practice) await page.click('#skip-rift')
-      const spell = practice ? 'Winter Solstice' : 'Palace of Mirrors'
+      const spell = practice ? 'Winter Solstice' : 'Tornado'
       await page.waitForFunction(
         (s) => document.querySelector('#instruction.active b')?.textContent === s,
         spell,

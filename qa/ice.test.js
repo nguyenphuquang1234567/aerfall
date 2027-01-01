@@ -519,7 +519,7 @@ function stepOut(g, hz = 60) {
     d = Math.hypot(x, z)
   g.tick(1 / hz, d > stop ? x / d : 0, d > stop ? z / d : 0)
 }
-test('Hard opens with the breakable mirror spell. Normal never casts either extra spell', () => {
+test('Hard opens with the breakable Tornado. Normal never casts either extra spell', () => {
   const normal = fight()
   for (const id of ['palace', 'solstice']) {
     normal.field.conduct(normal, id)
@@ -529,6 +529,7 @@ test('Hard opens with the breakable mirror spell. Normal never casts either extr
     f = g.field
   for (let i = 0; i < 180 && !f.cast; i++) g.tick(1 / 60)
   assert.equal(f.cast.id, 'palace')
+  assert.equal(f.cast.name, 'Tornado')
   assert.ok(!f.cast.ultimate)
   while (f.cueing) g.tick(1 / 60)
   f.poise = 0
@@ -608,14 +609,14 @@ test('Every kit can read and walk out of both Hard attacks at 30, 60 and 120 Hz'
         assert.equal(cues.length, 1 + a.sounds.length + a.beats.length)
       }
 })
-test('Skyweaver can return to all four Palace diamonds with a 350 ms reaction delay', () => {
+test('Skyweaver can sidestep all four runs and the ice burst with a 350 ms reaction delay', () => {
   const g = winter('skyweaver')
   g.z = 9
   const f = g.field
   f.resolve(g)
   f.conduct(g, 'palace')
   const a = f.cast
-  assert.ok(a.beats.every((at, i) => at - a.tells[i] >= 0.979))
+  assert.equal(a.beats.length, 5)
   let steer = { x: 0, z: 0, stop: 0 }
   for (let i = 0; i <= 60 * a.length + 2 && f.cast; i++) {
     // Maintain the old input during the delay, including on a reversal.
@@ -624,61 +625,141 @@ test('Skyweaver can return to all four Palace diamonds with a 350 ms reaction de
     const { x, z, stop } = steer,
       d = Math.hypot(x, z)
     g.tick(1 / 60, d > stop ? x / d : 0, d > stop ? z / d : 0)
-    assert.equal(f.life, vitality, 'Palace beat ' + a.fired)
+    assert.equal(f.life, vitality, 'Tornado beat ' + a.fired)
   }
-  assert.equal(a.fired, 9)
+  assert.equal(a.fired, 5)
+  const runs = a.spots.filter((m) => m.launch !== undefined)
+  assert.equal(runs.length, 4)
+  assert.ok(runs.every((m) => m.launch - m.start >= 0.88))
   assert.equal(f.cast, null)
 })
 
-test('Each blue refuge reuses a locked mark. Only the interior of the rotated diamond is safe', () => {
-  for (const id of ['palace', 'solstice']) {
+test('Tornado locks once per run, passes through the old target and brakes on the fourth', () => {
+  const g = winter(),
+    f = g.field
+  f.conduct(g, 'palace')
+  const a = f.cast
+  for (let i = 0; i < 4; i++) {
+    while (a.marked === i) stepOut(g)
+    const m = a.run,
+      x = f.x,
+      z = f.z
+    assert.equal(m.i, i)
+    assert.ok(inside(m, x, z))
+    const startX = f.ox,
+      startZ = f.oz
+    while (a.t < m.launch - 1 / 60) stepOut(g)
+    assert.equal(f.ox, startX)
+    assert.equal(f.oz, startZ)
+    while (a.t < m.time) stepOut(g)
+    assert.ok(Math.abs(f.ox - x - (i === 3 ? 0 : 3.6) * m.s) < 1e-6)
+    assert.ok(Math.abs(f.oz - z - (i === 3 ? 0 : 3.6) * m.c) < 1e-6)
+    assert.ok(Math.hypot(f.x - x, f.z - z) > m.w)
+    assert.equal(f.life, vitality)
+    assert.ok(!inside(m, startX, startZ))
+  }
+  while (a.marked === 4) stepOut(g)
+  for (const m of a.spots.filter((m) => m.petal)) assert.ok(Math.hypot(m.x - f.ox, m.z - f.oz) < 1e-6)
+})
+
+test('Tornado sweeps the eye during travel and hits at most once per pass, including the rim', () => {
+  for (const range of [7, rim]) {
     const g = winter(),
       f = g.field
-    f.conduct(g, id)
+    g.x = 0
+    g.z = range
+    f.resolve(g)
+    f.conduct(g, 'palace')
     const a = f.cast
-    while (f.cast) stepOut(g)
-    const spots = a.spots.filter((m) => m.refuge)
-    assert.equal(spots.length, id === 'palace' ? 4 : 2)
-    assert.deepEqual(
-      spots.map((m) => Math.round(1000 * m.w)),
-      id === 'palace' ? [2750, 2650, 2550, 2450] : [2030, 1880],
-    )
-    for (const m of spots) {
-      assert.ok(Math.abs(m.h - m.w * 1.16) < 1e-8)
-      const p = a.spots.find((p) => p.i === m.i - (id === 'palace' ? 1 : 2))
-      assert.deepEqual([m.x, m.z, m.yaw], [p.x, p.z, p.yaw])
-      for (const [u, v, danger] of [
-        [0, 0, false],
-        [0.74, -0.25, false],
-        [0.74, -0.27, true],
-        [-0.91, 0.13, true],
-      ]) {
-        assert.equal(
-          inside(m, m.x + m.w * m.c * u + m.h * m.s * v, m.z - m.w * m.s * u + m.h * m.c * v),
-          danger,
-        )
+    let expected = vitality
+    for (let i = 0; i < 4; i++) {
+      while (a.marked === i) g.tick(1 / 60)
+      const m = a.run
+      assert.ok(m.h > 0 || i === 3)
+      while (a.t < m.launch - 1 / 60) g.tick(1 / 60)
+      assert.equal(f.life, expected)
+      expected -= Math.round(1.3 * a.power[i])
+      while (a.t < m.time) {
+        g.tick(1 / 60)
+        assert.ok(Math.hypot(f.ox, f.oz) <= rim + 1e-6)
+        assert.ok(Math.hypot(f.x, f.z - range) < 1e-5)
+        if (i === 0 && a.t > m.time - 0.09) assert.equal(f.life, expected)
       }
+      assert.equal(f.life, expected)
     }
-    if (id === 'solstice') {
-      const [one, two] = spots
-      assert.ok(Math.abs(Math.hypot(one.x - two.x, one.z - two.z) - 3.92) < 0.0001)
-      for (const m of a.spots.filter((m) => m.bend)) {
-        const y = 8,
-          x = m.bend * y * y
-        assert.ok(inside(m, m.x + m.c * x + m.s * y, m.z - m.s * x + m.c * y))
-        assert.ok(!inside(m, m.x + m.s * y, m.z + m.c * y))
-      }
+  }
+})
+
+test('A player crossing the moving eye between samples is hit. A timed dash can evade it', () => {
+  for (const dodge of [true, false]) {
+    const g = winter(),
+      f = g.field
+    g.z = 8
+    f.resolve(g)
+    f.conduct(g, 'palace')
+    const a = f.cast
+    while (!a.run) g.tick(1 / 60)
+    const m = a.run
+    while (a.t < m.launch + 0.25) g.tick(1 / 60)
+    assert.equal(f.life, vitality)
+    if (dodge) g.press('dash')
+    // The player crosses the queen from front to back in one simulation step.
+    g.z = -4
+    f.resolve(g)
+    f.step(g, 1 / 30)
+    assert.equal(a.resolved, 0)
+    assert.equal(f.life, vitality - (dodge ? 0 : Math.round(1.3 * a.power[0])))
+    while (a.t < m.time + 0.02) g.tick(1 / 60)
+    assert.equal(f.life, vitality - (dodge ? 0 : Math.round(1.3 * a.power[0])))
+  }
+})
+
+test('Each blue refuge reuses a locked mark. Only the interior of the rotated diamond is safe', () => {
+  const id = 'solstice'
+  const g = winter(),
+    f = g.field
+  f.conduct(g, id)
+  const a = f.cast
+  while (f.cast) stepOut(g)
+  const spots = a.spots.filter((m) => m.refuge)
+  assert.equal(spots.length, 2)
+  assert.deepEqual(
+    spots.map((m) => Math.round(1000 * m.w)),
+    [2030, 1880],
+  )
+  for (const m of spots) {
+    assert.ok(Math.abs(m.h - m.w * 1.16) < 1e-8)
+    const p = a.spots.find((p) => p.i === m.i - 2)
+    assert.deepEqual([m.x, m.z, m.yaw], [p.x, p.z, p.yaw])
+    for (const [u, v, danger] of [
+      [0, 0, false],
+      [0.74, -0.25, false],
+      [0.74, -0.27, true],
+      [-0.91, 0.13, true],
+    ]) {
+      assert.equal(
+        inside(m, m.x + m.w * m.c * u + m.h * m.s * v, m.z - m.w * m.s * u + m.h * m.c * v),
+        danger,
+      )
     }
+  }
+  const [one, two] = spots
+  assert.ok(Math.abs(Math.hypot(one.x - two.x, one.z - two.z) - 3.92) < 0.0001)
+  for (const m of a.spots.filter((m) => m.bend)) {
+    const y = 8,
+      x = m.bend * y * y
+    assert.ok(inside(m, m.x + m.c * x + m.s * y, m.z - m.s * x + m.c * y))
+    assert.ok(!inside(m, m.x + m.s * y, m.z + m.c * y))
   }
 })
 test('Invulnerability outside blue fails and an early exit from the final wedge deals just one hit', () => {
   for (const id of ['palace', 'solstice']) {
-    for (const blue of [true, false]) {
+    for (const blue of id === 'solstice' ? [true, false] : [false]) {
       const g = winter(),
         f = g.field
       f.conduct(g, id)
       const a = f.cast,
-        i = blue ? (id === 'palace' ? 1 : 6) : a.beats.length - 1
+        i = blue ? 6 : a.beats.length - 1
       while (a.t < a.beats[i] + (blue ? -0.062 : 0.19)) stepOut(g)
       const m = a.spots.find((m) => m.i === i)
       const d = blue ? 3.8 : 0
@@ -695,7 +776,7 @@ test('Invulnerability outside blue fails and an early exit from the final wedge 
   }
 })
 
-test('The mirror recovery gives the camera back on the frame the weapon special begins', () => {
+test('The Tornado recovery gives the camera back on the frame the weapon special begins', () => {
   const g = winter(),
     f = g.field
   f.conduct(g, 'palace')
@@ -782,7 +863,7 @@ test('Swimming dragon stays upright through the second lock and the release behi
     }
 })
 
-test('Ice Queen victory interrupts Palace and scores the fall once, even across skipped frames', () => {
+test('Ice Queen victory interrupts Tornado and scores the fall once, even across skipped frames', () => {
   for (const hard of [false, true]) {
     for (const rate of [24, 60, 120]) {
       const cues = []
@@ -810,7 +891,10 @@ test('Ice Queen victory interrupts Palace and scores the fall once, even across 
         g.tick(1 / rate)
       }
       assert.equal(f.life, life)
-      assert.deepEqual(cues, lastSounds.map(([, key]) => 'iq_' + key))
+      assert.deepEqual(
+        cues,
+        lastSounds.map(([, key]) => 'iq_' + key),
+      )
       for (const cue of cues) assert.ok(iceClips.includes(cue), cue)
     }
   }

@@ -1,4 +1,4 @@
-// Play the real result clock, with a fatal hit during a punch and a second
+// Play the real result clock, with a fatal hit during the Tornado windup and a second
 // run on Normal with touch and reduced camera motion. Retry must rejoin
 // the skin, hide every blood mesh and restore the regular defeat delay.
 import assert from 'node:assert/strict'

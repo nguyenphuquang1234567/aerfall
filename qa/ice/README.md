@@ -2,7 +2,7 @@
 
 Open [Aerfall-Ice-Queen.html](../../Aerfall-Ice-Queen.html) with the main Aerfall page and its asset scripts alongside it, or choose **Ice Queen** in Boss Rift. Normal uses the standard 110,000 boss HP, 18,640 player HP and gates at 68% and 34%. Players can interrupt ordinary casts by breaking her guard. Each ultimate locks the player's R, with free movement after the opening portrait.
 
-See the [Hard guide](hard/README.md) for Palace of Mirrors, Winter Solstice, the three health gates and the practice launcher.
+See the [Hard guide](hard/README.md) for Tornado, Winter Solstice, the three health gates and the practice launcher.
 
 ## Attack guide
 

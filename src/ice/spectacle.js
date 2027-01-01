@@ -4,7 +4,7 @@ import { frostwork } from './frostwork'
 import { breathJet } from './breath'
 import { rimeChip } from './rime'
 import { iceSilk } from './iceSilk'
-import { palace } from './palace'
+import { tornadoFx } from './tornado'
 import { solstice } from './solstice'
 import * as T from 'three'
 import { rng, TAU } from '../mesh'
@@ -173,7 +173,7 @@ export function spectacle(stage, effects, pipe, boss) {
   const kit = frostwork(ctx, jet.mist)
   const silk = iceSilk(ctx)
   const acts = royalActs(ctx, kit, jet)
-  const mirrorsAct = palace(ctx)
+  const storm = tornadoFx(ctx, kit)
   const winter = solstice(ctx, kit, silk)
   const split = winterBreak(ctx, kit)
   const fall = swordfall(ctx, kit, silk)
@@ -290,7 +290,7 @@ export function spectacle(stage, effects, pipe, boss) {
     kit.reset()
     silk.reset()
     acts(f, a, reduced, budget)
-    mirrorsAct(a, f, budget, kit, silk)
+    storm(a, f, budget, reduced)
     winter(a, f, budget, reduced)
     fall(a, budget)
     split(a, budget)
@@ -386,7 +386,7 @@ export function spectacle(stage, effects, pipe, boss) {
     root,
     update,
     dispose() {
-      mirrorsAct.dispose()
+      storm.dispose()
       kit.dispose()
     },
   }

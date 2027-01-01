@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { rng, TAU } from '../mesh'
-import { palaceSteps, solsticeSteps } from './polar'
+import { tornadoSteps, solsticeSteps } from './polar'
+import { liftOff, touchdown, travel } from './gale'
 import { firstKnee, chestDrop } from './ending'
 import { smooth } from '../combat'
 import { rim } from '../rift/duel'
@@ -75,6 +76,16 @@ vec3 sky(vec3 d){
  return col*(1.-.55*night+.41*polar.w)+flare*.095;
 }
 `
+// When the camera crosses the shore on a long charge, lower the
+// foreground peaks and their attached crystal clusters together.
+export const shoreline = `
+ uniform vec2 offset;
+ uniform float tornado;
+ float lowerShore(vec2 world){
+   float outside=smoothstep(18.,24.,length(cameraPosition.xz+offset));
+   float nearEye=1.-smoothstep(13.,19.,length(cameraPosition.xz-world));
+   return tornado*outside*nearEye;
+ }`
 const vertexShader = `varying vec3 wp,local;void main(){
  local=position;
  vec4 p=modelMatrix*vec4(position,1.);
@@ -89,6 +100,7 @@ export function lake(scene, touch, boss) {
     heel: { value: new T.Vector4() },
     sole: { value: new T.Vector4() },
     polar: { value: new T.Vector4() },
+    tornado: { value: 0 },
     night: { value: 0 },
     flare: { value: 0 },
     frost: fissures(touch),
@@ -294,10 +306,14 @@ export function lake(scene, touch, boss) {
   )
   mountains.material.vertexColors = true
   mountains.material.vertexShader =
+    shoreline +
     'uniform vec4 polar; varying vec3 col;' +
-    vertexShader
-      .replace('local=position;', 'local=position;col=color;')
-      .replace('wp=p.xyz;', 'p.y*=1.-.83*polar.w*smoothstep(18.,25.,length(position.xz));wp=p.xyz;')
+    vertexShader.replace('local=position;', 'local=position;col=color;').replace(
+      'wp=p.xyz;',
+      `p.y*=1.-.83*polar.w*smoothstep(18.,25.,length(position.xz));
+         p.y*=1.-.96*lowerShore(p.xz);
+         wp=p.xyz;`,
+    )
   layer(
     new T.CircleGeometry(79, 140).rotateX(-Math.PI / 2),
     `
@@ -540,6 +556,21 @@ export function lake(scene, touch, boss) {
    vec2 rel=mat2(w.z,w.w,-w.w,w.z)*(p-w.xy);
    vec4 cut=cuts[i];
    if(mode==6.)rel.x-=cut.x*rel.y*rel.y;
+   // A capsule from the moving eye to the end of the locked run.
+   // The arrows point along travel. Spent ice drops out of the warning.
+   if(mode==6. && cut.w<-.5) {
+     float edge=length(vec2(rel.x,max(0.,abs(rel.y)-b.y)))-b.x;
+     float aa=max(.006,fwidth(edge));
+     float load=smoothstep(.08,.98,b.z);
+     float sweep=abs(fract(.56*(rel.y+abs(rel.x)*.73)-1.8*b.z)-.5);
+     float barb=exp(-17.*sweep)*smoothstep(.47,1.68,abs(rel.x));
+     float border=exp(-14.*abs(edge));
+     float blade=exp(-39.*abs(edge+.17));
+     vec3 red=vec3(.38,.008,.042)+vec3(.53,.063,.016)*(load+.29*line+.24*seam);
+     c=mix(c,red+vec3(.87,.34,.13)*(.77*barb+.41*blade),.84*(1.-smoothstep(-aa,aa,edge)));
+     c+=vec3(1.75,.54,.14)*border*(.64+.52*load);
+     continue;
+   }
    vec2 q=rel/b.xy;
    float dist=abs(b.w)>.5?max(abs(q.x),abs(q.y)):length(q);
    float aa=max(.003,fwidth(dist));
@@ -699,10 +730,11 @@ export function lake(scene, touch, boss) {
     let j = 0
     for (const b of u.bounds.value) b.z = 0
     const a = f.cast
+    u.tornado.value = a?.id === 'palace' && !cutaway ? night : 0
     u.heel.value.w = 0
     u.sole.value.x = 50
     if (a?.hardOnly && !cutaway) {
-      const steps = a.id === 'palace' ? palaceSteps : solsticeSteps
+      const steps = a.id === 'palace' ? tornadoSteps : solsticeSteps
       for (const step of steps) {
         if (a.t < step[1] || a.t > step[2]) continue
         const foot = step[0] === 'Left' ? boss.toe : boss.rightToe
@@ -713,14 +745,9 @@ export function lake(scene, touch, boss) {
       }
     }
     if (a?.id === 'palace' && !cutaway) {
-      const at = a.t < 7.78 ? 1.93 : a.t < 13.96 ? 7.78 : 13.96
+      const at = a.t < touchdown ? liftOff : touchdown
       if (a.t >= at && a.t < at + 1.24)
-        u.heel.value.set(
-          a.x + a.front(at) * a.s,
-          a.z + a.front(at) * a.c,
-          a.t - at,
-          at === 7.78 ? 2.73 : 1.84,
-        )
+        u.heel.value.set(f.ox, f.oz, a.t - at, at === touchdown ? 3.73 : 2.34)
     }
     if (a?.id === 'solstice' && !cutaway) {
       const at = a.t < 4.04 ? 2.97 : a.t < 5.74 ? 4.04 : a.t < 6.23 ? 5.74 : 6.23
@@ -791,6 +818,20 @@ export function lake(scene, touch, boss) {
         if (dragonIce || impactIce) {
           u.scars.value[frozen].set(m.x, m.z, a.t - m.time, m.w)
           u.iceAxes.value[frozen++].set(m.c, m.s, m.h, m.sweep || 0)
+        }
+        if (m.launch !== undefined) {
+          if (a.t < m.time && j < 3) {
+            const swept = travel(m, a.t)
+            u.cuts.value[j].set(0, 0, 0, -1)
+            u.warn.value[j].set(m.x + 0.5 * m.s * swept, m.z + 0.5 * m.c * swept, m.c, m.s)
+            u.bounds.value[j++].set(
+              m.w,
+              Math.max(0, m.h - 0.5 * swept),
+              (a.t - m.start) / (m.launch - m.start) + 0.005,
+              0,
+            )
+          }
+          continue
         }
         if (a.hardOnly && a.t >= m.time && a.t < m.time + (m.brand ? 3.19 : 0.71) && frozen < 6) {
           u.scars.value[frozen].set(m.x, m.z, a.t - m.time, m.w)

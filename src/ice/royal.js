@@ -13,7 +13,10 @@ export function royalActs(ctx, kit, spray) {
       if (age < -0.096 || age > 0.62 || m.i < a.clearedBeats) continue
       let x = m.x - f.ox,
         z = m.z - f.oz
-      if (m.side) {
+      if (m.launch !== undefined) {
+        x += m.h * m.s
+        z += m.h * m.c
+      } else if (m.side) {
         // A wall spans the lake. Focus the nearest pane, never the middle
         // of a red half-plane on the opposite side of the arena.
         const across = f.x * m.c - f.z * m.s

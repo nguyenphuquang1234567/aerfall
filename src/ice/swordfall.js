@@ -1,5 +1,4 @@
 import * as T from 'three'
-import { mirrorBlades } from './mirrorBlades'
 import { smooth as s } from '../combat'
 import { rim } from '../rift/duel'
 import { gate } from './actor'
@@ -155,7 +154,6 @@ export function swordfall(ctx, kit, stream) {
   swords.instanceColor.setUsage(T.DynamicDrawUsage)
   const up = new T.Vector3(0, 1, 0),
     axis = new T.Vector3()
-  const mirrors = mirrorBlades(ctx, stream)
   const face = new T.Vector3(),
     across = new T.Vector3(),
     basis = new T.Matrix4()
@@ -333,7 +331,6 @@ export function swordfall(ctx, kit, stream) {
   return (a, budget) => {
     swords.visible = false
     swords.count = 0
-    mirrors(a, budget)
     if (a?.id !== 'solstice') return
     for (const m of a.spots) {
       const d = a.t - m.time

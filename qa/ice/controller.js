@@ -17,6 +17,11 @@ export function evade(g) {
       const y = (x - m.x) * m.s + (z - m.z) * m.c
       const u = ((x - m.x) * m.c - (z - m.z) * m.s - (m.bend || 0) * y * y) / (m.w + margin)
       const v = y / (m.h + margin)
+      if (m.launch !== undefined)
+        return (
+          ((x - m.x) * m.c - (z - m.z) * m.s) ** 2 + Math.max(0, Math.abs(y) - m.h) ** 2 <=
+          (m.w + margin) ** 2
+        )
       if (m.refuge)
         return (Math.abs(u) * (m.w + margin)) / m.w + (Math.abs(v) * (m.h + margin)) / m.h > 0.44
       return m.box ? Math.max(Math.abs(u), Math.abs(v)) <= 1 : u * u + v * v <= 1

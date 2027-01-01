@@ -10,8 +10,7 @@ import { pose } from './phrase.mjs'
 import * as poses from './polarPose.mjs'
 import { drape } from './drape.mjs'
 import { addClip, polishPose } from './bake.mjs'
-import { hardIce, mirrorSteps } from '../../../src/ice/polar.js'
-import { punches, fitPunchCostume } from './knuckles.mjs'
+import { hardIce } from '../../../src/ice/polar.js'
 import { fitContacts } from './plants.mjs'
 import { queenScale } from '../../../src/ice/ascent.js'
 
@@ -45,6 +44,10 @@ for (const [id, move] of Object.entries(hardIce)) {
     const t = i / fps
     for (const [prop, curve] of tracks) prop.fromArray(curve.evaluate((t + 0.12) % idle.duration))
     pose(b, t, poses[id])
+    if (poses[id].ribbon) {
+      const tilt = T.MathUtils.degToRad(poses[id].ribbon(t)[0])
+      b.Ribbon.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), tilt))
+    }
     frames.push(bones.map((o) => ({ q: o.quaternion.clone(), p: o.position.clone() })))
   }
   polish(frames, 2.13, (o) => o !== b.Root)
@@ -99,17 +102,17 @@ for (const [id, move] of Object.entries(hardIce)) {
     scene.position.set(traverse(t), 0, advance(t))
     scene.updateMatrixWorld(true)
   }
-  if (id === 'palace') punches(b, bones, frames, position, fps)
   const pin = fitContacts({ id, move, fps, bones, b, body, frames, position, maxTurn })
   const gust = (t) => {
     let pressure = Math.max(
       ...move.beats.map((at, i) => move.forces[i] * Math.exp(-(((at - t) * 5) ** 2))),
     )
-    if (id === 'palace')
-      for (const step of mirrorSteps) {
-        const delay = t - step.at - step.hold
-        if (delay > 0) pressure = Math.max(pressure, 1.24 * Math.exp(-((delay - 0.06) ** 2) * 106))
-      }
+    if (id === 'palace') {
+      const lift = T.MathUtils.smoothstep(t, 1.82, 2.53) - T.MathUtils.smoothstep(t, 11.53, 12.2)
+      pressure += 0.73 * lift
+      for (const end of move.beats.slice(0, -1))
+        pressure += 1.28 * Math.exp(-(((end - 0.34 - t) * 5.1) ** 2))
+    }
     return pressure
   }
   drape({
@@ -126,9 +129,15 @@ for (const [id, move] of Object.entries(hardIce)) {
     winter: id === 'solstice',
   })
   if (id === 'palace') {
-    fitPunchCostume(b, bones, frames, position, fps)
-    // Take the last vibration out of the suspended sleeve after the snap.
-    polish(frames, 1.28, (o) => o.name.endsWith('Sleeve1'), 0, true)
+    // Wind catches the side panel before the free knee changes sides.
+    // The skirt pivots in hip space, so the hem can clear the lining.
+    const panel = bones.indexOf(b.Skirt101)
+    const axis = new T.Vector3(-0.5, 0, -0.866).normalize()
+    for (const [i, row] of frames.entries()) {
+      const flare =
+        T.MathUtils.smoothstep(i / fps, 4.49, 4.81) - T.MathUtils.smoothstep(i / fps, 4.97, 5.26)
+      row[panel].q.premultiply(new T.Quaternion().setFromAxisAngle(axis, 0.125 * flare))
+    }
   }
   rollSleeves(bones, frames)
   const clip = addClip(doc, id, frames, bones, fps)
@@ -147,10 +156,7 @@ for (const [id, move] of Object.entries(hardIce)) {
     }
     return { start, fps, paths }
   }
-  if (id === 'palace') {
-    // Include the full 610 ms of history before the wake appears at 1.83 s.
-    clip.setExtras({ wake: sockets(1.2, 8.8, [b.Hips]) })
-  } else if (id === 'solstice') {
+  if (id === 'solstice') {
     clip.setExtras({ frost: sockets(1.8, 5.8, [b.RightHandIndex3, b.LeftHandIndex3, b.LeftToeBase]) })
   }
   console.log(id, frames.length, clip.listChannels().length)

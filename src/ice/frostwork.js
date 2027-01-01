@@ -9,6 +9,7 @@ import { atelier, enamel, exhibit } from './enamel'
 import { rimeMap, rimeCluster, rimeGlass, rimeCut, icePhase } from './rime'
 import { clipLane, ridgeCells } from './polarSpan'
 import { crystalShape } from './sigil'
+import { shoreline } from './lake'
 const { sin, cos, PI, pow, max, min, exp } = Math
 
 // Twelve suspended cusps and hooked filigree growing away from the
@@ -230,7 +231,14 @@ export function frostwork(ctx, mist) {
   // Instance color holds life, flash and a seed. The integer part of
   // the last channel distinguishes the arena rim (0), lanes (2/4),
   // flashing Solstice ice (5), individuals (6), opening pair (7) and high altar (8).
-  const iceMaterial = enamel(ctx, { iceTint }, '', rimeCut, rimeGlass, 'uniform sampler2D iceTint;')
+  const iceMaterial = enamel(
+    ctx,
+    { iceTint },
+    shoreline,
+    rimeCut,
+    rimeGlass,
+    'uniform sampler2D iceTint;',
+  )
   const petal = batch('Mirror Sea · crystal lotus', lotusBlade(pipe.touch), 82)
   const fan = rimeCluster(pipe.touch)
   const spine = batch('Solstice · pressure ridge', fan, pipe.touch ? 128 : 192, iceMaterial)

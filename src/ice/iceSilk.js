@@ -107,46 +107,7 @@ export function iceSilk(ctx) {
     uv.setXYZW(j, u, -1, life, seed)
     uv.setXYZW(j + 1, u, 1, life, seed)
   }
-  function wake(a, t, life) {
-    // The torso stops to load the punch while the encounter root keeps
-    // travelling. Shed frost from the baked hip path, fading as it brakes.
-    const take = ctx.boss.wake
-    if (!take) return
-    const src = take.paths[0]
-    for (let side = -1; side <= 1; side += 2) {
-      for (let i = 0; i <= N; i++) {
-        const u = i / N,
-          p = t - (1 - u) * 0.61
-        const f = T.MathUtils.clamp((p - take.start) * take.fps, 0, src.length / 3 - 1),
-          k = Math.min(Math.floor(f), src.length / 3 - 2),
-          j = 3 * k,
-          mix = f - k
-        const dx = src[j + 3] - src[j],
-          dy = src[j + 4] - src[j + 1],
-          dz = src[j + 5] - src[j + 2]
-        const speed = s(1.5, 12, 0.001 * take.fps * Math.hypot(dx, dy, dz))
-        const drift = 1 - u
-        const x = 0.001 * (src[j] + mix * dx) + side * 0.31 * sin(5.1 * p) * drift
-        const y = 0.001 * (src[j + 1] + mix * dy) + drift * (side * 0.38 * cos(7 * p) - 0.43)
-        const z = 0.001 * (src[j + 2] + mix * dz) - 0.48 * drift
-        const w = 0.26 * (1.4 - u) * (0.34 + 0.91 * sin(PI * u)) * (0.42 + 0.58 * speed)
-        point(
-          i,
-          u,
-          a.x + a.c * x + a.s * z,
-          y,
-          a.z - a.s * x + a.c * z,
-          w * sin(p * 6),
-          w,
-          w * 0.17,
-          life * u * (1 - s(0.73, 1, u)) * (0.1 + 0.65 * speed),
-          side,
-        )
-      }
-      count++
-    }
-  }
-  function cut(m, t, glass, budget) {
+  function cut(m, t, budget) {
     const d = t - m.time
     if (d < -0.62 || d > 0.8) return
     const bend = m.bend || 0
@@ -172,7 +133,7 @@ export function iceSilk(ctx) {
       const X = m.x + m.c * b + m.s * l,
         Z = m.z - m.s * b + m.c * l
       if (Math.hypot(X, Z) > 13.28) continue
-      const v = d - noise[k + 2] * 0.077 - (glass ? 0 : 0.011 * Math.abs(l))
+      const v = d - noise[k + 2] * 0.077 - 0.011 * Math.abs(l)
       if (v < 0) continue
       const h = v * (5 + noise[k + 3] * 7) - 16 * v * v
       if (h < 0) continue
@@ -434,7 +395,6 @@ export function iceSilk(ctx) {
   return {
     fissure,
     plunge,
-    wake,
     cut,
     whirl,
     trace,

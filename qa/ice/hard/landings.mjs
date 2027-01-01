@@ -30,7 +30,7 @@ for (const touch of [false, true]) {
             return d > stop ? [x / d, z / d, false] : [0, 0, false]
           }
           const mesh = effects.getObjectByName(
-            id === 'palace' ? 'Palace · looking glass' : 'Winter Solstice · crown swords',
+            id === 'palace' ? 'Solstice · rapiers' : 'Winter Solstice · crown swords',
           )
           const matrix = mesh.matrix.clone()
           const beam = effects.getObjectByName('Ice dragon · breath')
@@ -41,6 +41,42 @@ for (const touch of [false, true]) {
             return [m[12] + m[4], m[13] + m[5], m[14] + m[6]]
           }
           const data = { placements: 0, worstMM: 0, thrusts: [], jets: 0, secondary: 0 }
+          if (id === 'palace') {
+            const wind = effects.getObjectByName('Tornado · snow wall')
+            const glass = effects.getObjectByName('Tornado · frozen wind')
+            const trails = effects.getObjectByName('Tornado · wind trails')
+            const runs = new Set()
+            while (a.t < a.beats.at(-1) - 0.08) {
+              frame(1 / 60, false)
+              const m = a.run
+              if (m && a.t >= m.launch && a.t < m.time) {
+                if (!wind.visible || !trails.visible) throw Error('Missing wind during rush')
+                runs.add(m.i)
+                const error = Math.hypot(wind.position.x - f.ox, wind.position.z - f.oz)
+                data.worstMM = Math.max(data.worstMM, error * 1000)
+              }
+            }
+            data.placements = runs.size
+            if (!glass.visible || mesh.count !== 12) throw Error('Incomplete frozen shell')
+            const lanes = a.spots.filter((m) => m.petal)
+            const rays = new Map()
+            for (let j = 0; j < mesh.count; j++) {
+              const [x, y, z] = tipAt(j)
+              if (y < 3) throw Error('Low blade')
+              const lane = lanes.find((m) => Math.abs((x - m.x) * m.c - (z - m.z) * m.s) < 0.001)
+              if (!lane) throw Error('Blade missed warning')
+              const key =
+                lanes.indexOf(lane) * 2 + Number((x - lane.x) * lane.s + (z - lane.z) * lane.c > 0)
+              rays.set(key, (rays.get(key) || 0) + 1)
+            }
+            if (rays.size !== 6 || [...rays.values()].some((n) => n !== 2)) throw Error('Unpaired blades')
+            data.secondary = mesh.count
+            f.poise = 0
+            frame(1 / 60)
+            if (f.cast || wind.visible || glass.visible || trails.visible || (mesh.visible && mesh.count))
+              throw Error('Tornado survived guard break')
+            return data
+          }
           for (let i = 0; i <= 8; i++) {
             const beat = a.beats[i]
             while (a.t < beat - 0.12) frame(1 / 60, false)
@@ -87,41 +123,6 @@ for (const touch of [false, true]) {
                 data.worstMM = Math.max(data.worstMM, error * 1000)
                 data.placements++
               }
-              if (id === 'palace') {
-                // At the centre even the longest secondary has room.
-                // Sample the contact instants independently of the render
-                // score so that a shifted echo or a stacked volley fails.
-                const offsets = [
-                  [],
-                  [0.068],
-                  [0.16],
-                  [0.11, 0.277],
-                  [0.042, 0.15],
-                  [0.21],
-                  [0.08, 0.136],
-                  [0.105, 0.33],
-                  [0.053, 0.128, 0.159, 0.267, 0.311],
-                ][i]
-                const lanes = a.spots.filter((p) => p.i === i)
-                for (const lane of lanes) lane.x = lane.z = 0
-                for (const [k, at] of offsets.entries()) {
-                  show(at)
-                  if (mesh.count <= k + 1) throw Error('Missing echo ' + i)
-                  const [X, Y, Z] = tipAt(k + 1)
-                  if (Math.abs(Y) > 0.001 || Math.hypot(X, Z) > rim) throw Error('Off-beat echo ' + i)
-                  const inLane = lanes.some((lane) => {
-                    const x = Math.abs(X * lane.c - Z * lane.s)
-                    const z = Math.abs(X * lane.s + Z * lane.c)
-                    return lane.refuge ? x / lane.w + z / lane.h > 1 : x < 0.001
-                  })
-                  if (!inLane) throw Error('Echo missed its lane ' + i)
-                  data.secondary++
-                }
-                for (const lane of lanes) {
-                  lane.x = x
-                  lane.z = z
-                }
-              }
               m.x = x
               m.z = z
               show(0.05)
@@ -138,8 +139,8 @@ for (const touch of [false, true]) {
       console.log({ id, touch, ...results })
       assert.deepEqual(errors, [])
       assert.equal(results.jets, id === 'palace' ? 0 : 2)
-      assert.equal(results.placements, id === 'palace' ? 117 : 91)
-      assert.equal(results.secondary, id === 'palace' ? 16 : 0)
+      assert.equal(results.placements, id === 'palace' ? 4 : 91)
+      assert.equal(results.secondary, id === 'palace' ? 12 : 0)
       assert.ok(results.worstMM < 1)
     }
   } finally {

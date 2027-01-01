@@ -265,15 +265,19 @@ export function portrait(body, mask, palmPlane) {
         focus += 0.31 * beat(t, 2.13, 2.43, 2.98, 3.25)
         jaw += 0.15 * beat(t, 5.71, 5.9, 6.05, 6.27)
       } else {
-        const lookLeft = beat(t, 2.03, 2.24, 3.01, 3.17) + beat(t, 3.73, 3.98, 4.95, 5.22)
-        const lookRight = beat(t, 3.01, 3.17, 3.73, 3.98) + beat(t, 4.95, 5.22, 6.4, 6.58)
-        gaze = gaze * (1 - lookLeft - lookRight) + 0.76 * (lookLeft - lookRight)
-        const brace = beat(t, 3.86, 3.97, 4.1, 4.25) + beat(t, 5.16, 5.24, 5.37, 5.53)
-        const punch = beat(t, 2.84, 3.006, 3.063, 3.19) + beat(t, 6.19, 6.35, 6.43, 6.62)
-        squint += 0.18 * (lookLeft + lookRight) + 0.27 * brace + 0.33 * punch
-        frown += 0.27 * punch
-        jaw += 0.22 * punch
-        focus += 0.29 * brace + 0.41 * punch
+        const rise = beat(t, 1.76, 2.24, 2.9, 3.46)
+        const resolve = beat(t, 3.36, 3.98, 10.31, 10.96)
+        gaze *= (1 - rise) * (1 - 0.76 * resolve)
+        up += 0.66 * rise + 0.35 * beat(t, 10.17, 10.81, 11.1, 11.38)
+        focus += 0.44 * resolve
+        squint += 0.19 * resolve + 0.26 * beat(t, 11.27, 11.44, 11.57, 11.87)
+        const taunt = beat(t, 5.22, 5.64, 5.93, 6.23)
+        smirk += 0.48 * taunt
+        focus *= 1 - 0.56 * taunt
+        frown *= 1 - taunt
+        gaze -= 0.22 * taunt
+        smile += 0.47 * beat(t, 3.07, 3.41, 3.74, 4.21) + 0.22 * taunt
+        jaw += 0.18 * rise + 0.34 * beat(t, 11.38, 11.6, 11.85, 12.23)
       }
       blink += crystal
         ? beat(t, 2.23, 2.34, 2.42, 2.56) +
@@ -282,9 +286,9 @@ export function portrait(body, mask, palmPlane) {
           beat(t, 15.81, 16.06, 16.38, 16.59) +
           beat(t, 18.8, 19.14, 19.37, 19.72)
         : beat(t, 1.41, 1.52, 1.61, 1.79) +
-          beat(t, 7.7, 7.95, 8.25, 8.61) +
-          beat(t, 9.58, 9.67, 9.73, 9.87) +
-          beat(t, 11.45, 11.65, 11.89, 12.27)
+          beat(t, 7.69, 7.85, 8.08, 8.33) +
+          beat(t, 11.25, 11.38, 11.42, 11.56) +
+          beat(t, 13, 13.14, 13.26, 13.52)
       smirk += 0.46 * watch + 0.29 * beat(t, a.length - 1.65, a.length - 0.93, a.length - 0.53, a.length)
       smile += 0.43 * watch
       frown *= 1 - watch

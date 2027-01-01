@@ -1,5 +1,6 @@
 import { create, out, url } from './setup.mjs'
 import fs from 'node:fs'
+import { hardIce } from '../../src/ice/polar.js'
 import { evade } from './controller.js'
 import assert from 'node:assert/strict'
 const capture = !!process.env.VIDEO
@@ -263,7 +264,10 @@ try {
     )
     assert.equal(data.gl, 0)
     for (const id of ['palace', 'solstice'])
-      assert.ok(data.cues.filter(([key]) => key === id).length >= 36)
+      assert.ok(
+        data.cues.filter(([key]) => key === id).length >=
+          1 + hardIce[id].sounds.length + hardIce[id].beats.length,
+      )
   } else {
     assert.equal(data.state, 'won')
     if (hard) for (const id of ['palace', 'solstice']) assert.ok(data.metrics[id], id)

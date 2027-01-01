@@ -1,20 +1,19 @@
-import { mirrorSteps } from './polar'
 import { smooth as s } from '../combat'
 const { sin, cos, min, max, hypot } = Math
 // Only the pickup cuts to the queen. On returning control, hold the input
 // axis and track the middle of the stage instead of chasing the skater.
 export function polarShot(shot, a, g, boss, cam, aspect) {
+  if (a.id === 'palace') return tornadoShot(shot, a, g, boss, cam, aspect)
   const f = g.field,
-    t = a.t,
-    glass = a.id === 'palace'
+    t = a.t
   const small = aspect < 1.12,
     reduced = cam.reduced,
     start = a.tells[0]
   const finish = a.beats.at(-1),
     far = max(0, hypot(f.x - a.x, f.z - a.z) - 6)
   const up = s(finish - 1.35, finish - 0.21, t) - s(finish + 0.91, finish + 1.9, t)
-  const rise = glass ? 0 : s(8.27, 9.91, t) - s(14.47, 15.94, t)
-  const reach = (glass ? 13.26 : 12.36) + 1.25 * rise + far * 0.37 + up * 0.9
+  const rise = s(8.27, 9.91, t) - s(14.47, 15.94, t)
+  const reach = 12.36 + 1.25 * rise + far * 0.37 + up * 0.9
   // A short axial kick with a quieter counterstroke. Neither input yaw
   // nor the centre of the safe mark changes with the camera response.
   let kick = 0
@@ -29,13 +28,6 @@ export function polarShot(shot, a, g, boss, cam, aspect) {
             0.25 * (s(-0.075, -0.014, elapsed) - s(-0.014, 0.026, elapsed)))
         break
       }
-    }
-  if (glass && !reduced)
-    for (const contact of mirrorSteps) {
-      const u = t - contact.at
-      if (u < 0 || u >= 0.2) continue
-      if (contact.joint.endsWith('ToeBase')) kick += 0.37 * (s(0, 0.04, u) - s(0.04, 0.2, u))
-      else kick += 0.98 * (s(0, 0.021, u) - s(0.021, 0.135, u)) - 0.19 * Math.sin(15.7 * u)
     }
   const d = small ? max(reach, min(30, 15 / aspect)) : reach + 0.38 * kick
   const px = f.x * 0.61 + a.x * 0.39 - f.ox,
@@ -65,20 +57,8 @@ export function polarShot(shot, a, g, boss, cam, aspect) {
       k,
     )
   if (t < start) {
-    const enter = s(0, 0.24, t) * (1 - s(start - (glass ? 0.64 : 0.14), start, t))
-    if (glass) {
-      const u = s(0.29, 1.87, t)
-      front(
-        -0.43 - u * 0.85,
-        1.56 + u * 5.44,
-        3.44 + u * 10.69,
-        0,
-        1.29 + u * 1.31,
-        0,
-        36 + u * 15,
-        enter,
-      )
-    } else if (t < 2.34) {
+    const enter = s(0, 0.24, t) * (1 - s(start - 0.14, start, t))
+    if (t < 2.34) {
       const u = s(0.25, 1.59, t),
         back = s(1.67, 2.34, t)
       const x = h.x * a.c - h.z * a.s,
@@ -118,17 +98,80 @@ export function polarShot(shot, a, g, boss, cam, aspect) {
   if (f.curtainCall) {
     const w =
       s(finish + a.finalHold, finish + a.finalHold + 0.7, t) * (1 - s(a.length - 0.47, a.length, t))
-    const detail = glass ? 0 : s(19.28, 20.12, t)
+    const detail = s(19.28, 20.12, t)
     const height = boss.root.position.y
     front(
       -0.39,
-      (glass ? 4.38 : 3.12) + height - 1.37 * detail,
-      (glass ? 8.67 : 6.22) - 4.65 * detail,
+      3.12 + height - 1.37 * detail,
+      6.22 - 4.65 * detail,
       0,
       1.06 + height + 0.97 * detail,
       0,
       40 - 5 * detail,
       w,
+    )
+  }
+}
+
+// Hold the player's axis through each pass. Centre the shot predominantly
+// on the player so a reversal across the eye doesn't whip the camera round.
+function tornadoShot(shot, a, g, boss, cam, aspect) {
+  const t = a.t,
+    f = g.field,
+    narrow = aspect < 1.12
+  const take = s(0, 0.85, t) * (1 - s(13.7, 15, t))
+  const surge = s(9.6, 10.94, t) - s(12.27, 13.39, t)
+  const distance = Math.hypot(g.x, g.z)
+  const range = 14.8 + max(0, distance - 5) * 0.47 + 1.02 * surge
+  const d = narrow ? max(range, min(30, 14.2 / aspect)) : range
+  const x = g.x * 0.72,
+    z = g.z * 0.72
+  const u = t - a.beats.at(-1)
+  const kick = cam.reduced ? 0 : s(-0.025, 0.048, u) - s(0.048, 0.35, u)
+  shot(
+    x + sin(cam.yaw) * d,
+    7.77 + 0.22 * distance + 2.94 * surge,
+    z + cos(cam.yaw) * d,
+    x,
+    3.77 + 0.17 * surge,
+    z,
+    (narrow ? 67 : 56) + 2.1 * kick,
+    take,
+  )
+  // If the user has orbited behind the queen, keep their wide shot.
+  // Blending opposite camera positions would pass through the funnel.
+  const close = s(-0.12, 0.42, cos(cam.yaw - a.yaw))
+  if (cam.reduced || !close) return
+  if (t < a.tells[0]) {
+    const gather = s(0.4, 1.71, t),
+      release = s(1.74, 2.89, t)
+    const pull = s(2.04, 3.16, t)
+    const theta = a.yaw - 0.59 + 0.63 * gather + 0.12 * release
+    const r = 3.87 - 0.13 * gather + 2.28 * release + 5.86 * pull
+    shot(
+      r * sin(theta),
+      1.32 - 0.39 * gather + 0.55 * pull,
+      r * cos(theta),
+      0,
+      1.16 + 0.24 * gather + 1.47 * release + 1.74 * pull,
+      0,
+      (narrow ? 47 : 37) + 17 * pull,
+      close * s(0, 0.32, t) * (1 - s(3.14, a.tells[0], t)),
+    )
+  }
+  if (f.curtainCall) {
+    const reveal = s(12.12, 13.54, t)
+    const r = 8.4 - 3.39 * reveal + 0.95 * s(13.5, 14.57, t)
+    const angle = a.yaw + 0.09
+    shot(
+      r * sin(angle),
+      1.16 + 1.07 * (1 - reveal),
+      r * cos(angle),
+      0,
+      1.37 + 0.76 * boss.root.position.y,
+      0,
+      narrow ? 56 : 44,
+      close * s(12.09, 12.9, t) * (1 - s(14.4, 15, t)),
     )
   }
 }

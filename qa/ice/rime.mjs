@@ -141,15 +141,13 @@ for (const touch of [false, true]) {
         const bank = effects.getObjectByName('Solstice · pressure ridge')
         if (fans.geometry !== bank.geometry || fans.material !== bank.material)
           throw Error('The ridge must use the original crystal fan')
-        const palace = begin('palace')
-        for (const time of [3.51, 12.27]) {
-          advance(palace, time)
-          for (const m of palace.spots.filter((m) => m.i === (time < 4 ? 0 : 8)))
-            joined.push(checkRow(bank, m))
-        }
-        const palaceRays = checkDescent(bank)
-        advance(palace, 12.82)
-        descent.palace = palaceRays()
+        const tornado = begin('palace')
+        const eruption = tornado.beats.at(-1)
+        advance(tornado, eruption + 0.46)
+        for (const m of tornado.spots.filter((m) => m.petal)) joined.push(checkRow(bank, m))
+        const rays = checkDescent(bank)
+        advance(tornado, eruption + tornado.finalHold + 0.3)
+        descent.tornado = rays()
         // Measure the union of the planted bases, excluding both spray and
         // flying chips. A single row across the mark misses most of this area.
         const ctx = new OffscreenCanvas(1, 1).getContext('2d')
@@ -271,7 +269,7 @@ for (const touch of [false, true]) {
     assert.equal(result.tips.length, 3)
     // Transform matrices are float32. Allow 1 mm at the lake boundary.
     assert.ok(result.tips.flat().every((v) => Math.abs(v - rim) < 0.001))
-    assert.equal(result.joined.length, 9)
+    assert.equal(result.joined.length, 8)
     for (const print of result.prints) {
       assert.ok(print.coverage > 0.9)
       assert.ok(Math.abs(print.flash - (touch ? 0.27 : 1)) < 0.01)

@@ -384,6 +384,8 @@ export const rimeCut = `
     p.xz*=.951+.12*seed;
     model=p;
   }
+  // Only non-damaging scenery has a material tag below two.
+  if(albedo.b<2. && tornado>0.)p.y-=1.19*lowerShore((modelMatrix*instanceMatrix[3]).xz);
 `
 
 export const rimeGlass = `

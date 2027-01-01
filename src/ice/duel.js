@@ -3,6 +3,7 @@ import { traverse, advance, release, plunge, collapse, recovery } from './ascent
 import { smooth } from '../combat.js'
 import { hardIce, polarClips, polarMark } from './polar.js'
 import { lastSounds } from './ending.js'
+import { liftOff, touchdown, passes, lockRun, sweep, shatterAt } from './gale.js'
 import { Facing } from './facing.js'
 
 const { sin, cos, atan2, abs, hypot, max, min } = Math
@@ -172,6 +173,10 @@ export function inside(p, x, z) {
   const dx = x - p.x,
     dz = z - p.z
   const along = dx * p.s + dz * p.c
+  if (p.launch !== undefined) {
+    const behind = Math.max(0, (p.swept || 0) - p.h - along, along - p.h)
+    return (dx * p.c - dz * p.s) ** 2 + behind ** 2 <= p.w ** 2
+  }
   const u = (dx * p.c - dz * p.s - (p.bend || 0) * along * along) / p.w,
     v = along / p.h
   if (p.refuge) return abs(u) + abs(v) > 1
@@ -209,6 +214,7 @@ function mark(g, a, i) {
       start: a.tells[i],
     })
   }
+  if (id === 'palace' && i < passes) return lockRun(f, a, i, area)
   if (a.hardOnly) return polarMark(a, i, x, z, yaw, dir, speed > 1, area)
   if (id === 'needles') {
     // Stop at the locked target, including the predicted fork. Leave room
@@ -356,6 +362,7 @@ export class IceQueen extends BossRift {
   }
   tick(dt, dx, dz, auto) {
     const f = this.field
+    if (dt > 0 && f.state === 'duel' && this.hp <= 0 && f.cueing) f.end(this, true)
     if (f.state === 'won' && f.result < lastSounds.at(-1)[0])
       for (const [at, key, level, rate, pan] of lastSounds)
         if (f.result < at && f.result + dt >= at) cue(this, key, level, rate, pan)
@@ -363,7 +370,7 @@ export class IceQueen extends BossRift {
   }
   press(key) {
     super.press(key)
-    // R pauses the encounter clock during the mirror recovery. Dismiss
+    // R pauses the encounter clock during the landing. Dismiss
     // the closing portrait before that pause can hide the player cutaway.
     if (this.action && this.field.curtainCall) this.field.cast.skipBow = true
   }
@@ -398,6 +405,7 @@ export class IceCourt extends Theatre {
   }
   // A suspended queen must not push someone back into a locked breath.
   get airborne() {
+    if (this.cast?.id === 'palace') return this.cast.t >= liftOff && this.cast.t < touchdown
     if (this.cast?.hardOnly) return this.cast.t >= 1.81 && this.cast.t < this.cast.length - 0.95
     if (this.cast?.id === 'ballet') return this.cast.t >= 0.56 && this.cast.t < 14.61
     return this.cast?.id === 'wyrm' && this.cast.t >= 7.8 && this.cast.t < 21.61
@@ -430,9 +438,9 @@ export class IceCourt extends Theatre {
     if (a.hardOnly) {
       const i = a.fired
       if (a.id === 'palace') {
-        if (i === 8) return this.shelter ? 'Hold between petals' : 'Escape the six petals'
-        if (i % 2) return this.shelter ? 'Hold the diamond' : 'Return to blue · No dash rescue'
-        return this.shelter ? 'Remember the centre' : i ? 'Exit diagonally' : 'Leave red, return to blue'
+        if (i === passes) return this.shelter ? 'Hold the gap' : 'Between the six blades'
+        if (a.marked === i) return 'Watch her next turn'
+        return this.shelter ? 'Stay clear of the eye' : 'Sidestep the tornado'
       }
       if (i < 4) return i ? 'Cross between the curves' : 'Clear the skate track'
       if (i < 6) return i === 4 ? 'Dodge · Remember ice I' : 'Dodge · Remember ice II'
@@ -546,11 +554,13 @@ export class IceCourt extends Theatre {
     }
     this.yaw = this.facing.advance(
       this.yaw,
-      a?.hardOnly || a?.id === 'ballet' || (a?.id === 'wyrm' && a.t < 7.8)
-        ? a.yaw
-        : a?.spots.at(-1) && a.id === 'needles'
-          ? a.spots.at(-1).yaw
-          : atan2(g.x, g.z),
+      a?.id === 'palace' && a.run && a.t < shatterAt
+        ? a.run.yaw
+        : a?.hardOnly || a?.id === 'ballet' || (a?.id === 'wyrm' && a.t < 7.8)
+          ? a.yaw
+          : a?.spots.at(-1) && a.id === 'needles'
+            ? a.spots.at(-1).yaw
+            : atan2(g.x, g.z),
       dt,
       this.airborne ||
         (a?.id === 'bloom' && a.t > 1 && a.t < 7.15) ||
@@ -592,9 +602,14 @@ export class IceCourt extends Theatre {
     a.t += dt
     if (a.hardOnly) {
       if (this.curtainCall && (g.action || hypot(g.vx, g.vz) > 0.23 || this.locked)) a.skipBow = true
-      const u = a.side(a.t),
-        v = a.front(a.t)
-      this.move(g, a.x + a.c * u + a.s * v, a.z - a.s * u + a.c * v)
+      if (a.id === 'palace') {
+        sweep(this, g, a, before)
+        if (!this.life) return
+      } else {
+        const u = a.side(a.t),
+          v = a.front(a.t)
+        this.move(g, a.x + a.c * u + a.s * v, a.z - a.s * u + a.c * v)
+      }
     }
     if (a.id === 'ballet' && a.t >= 1.7 && before < 11.58) {
       const u = traverse(a.t),
@@ -636,7 +651,7 @@ export class IceCourt extends Theatre {
             (a.ultimate ? (i === a.beats.length - 1 ? 0.93 : 0.91 + i * 0.072) : 1 + 0.08 * (i - 1)),
         )
         g.emit('accent', { a, i })
-        if (threatened(a, i, this.x, this.z)) {
+        if (a.run?.i !== i && threatened(a, i, this.x, this.z)) {
           a.resolved = i
           this.wound(g, a.power[i], !a.spots.some((p) => p.i === i && p.refuge))
         }

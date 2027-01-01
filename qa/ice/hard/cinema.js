@@ -1,12 +1,10 @@
-import { mirrorX, mirrorZ, mirrorYaw } from '../../../src/ice/polar.js'
-
 // Alternate lens for the local showcase. All characters, cloth, VFX, contacts
 // and lights are taken straight from the running WebGL encounter.
 export function cinema(page) {
-  return page.evaluate(setupCamera, { mirrorX, mirrorZ, mirrorYaw })
+  return page.evaluate(setupCamera)
 }
 
-function setupCamera({ mirrorX, mirrorZ, mirrorYaw }) {
+function setupCamera() {
   const { scene, camera, pipe, hero } = window.qa
   const root = scene.getObjectByName('Ice Queen')
   const sea = scene.getObjectByName('Mirror Sea')
@@ -41,113 +39,59 @@ function setupCamera({ mirrorX, mirrorZ, mirrorYaw }) {
         if (t >= beat - 0.03 && t < beat + 0.27)
           hit = rise(beat - 0.02, beat + 0.035) - rise(beat + 0.035, beat + 0.26)
       }
-      if (a.id === 'palace') {
-        for (const at of [3, 6.35]) {
-          hit += 1.16 * (rise(at, at + 0.03) - rise(at + 0.03, at + 0.165))
-        }
-        for (const at of [3.96, 5.24]) {
-          hit += 0.64 * (rise(at, at + 0.04) - rise(at + 0.04, at + 0.197))
-        }
-      }
       camera.translateZ(0.29 * hit)
       camera.fov = lens + 1.24 * hit
       camera.updateProjectionMatrix()
       camera.updateMatrixWorld()
     }
-    // See the rear elbow past the torso. Settle on the pane through
-    // compression, then let the queen leave the frame on release.
-    function punch(side, at, height, release) {
-      const load = rise(at - 0.39, at - 0.22)
-      const unlock = rise(release + 0.042, release + 0.276)
-      const lock = load * (1 - unlock)
-      const depth = (side < 0 ? 1.77 : 2.3) - (side < 0 ? 0.8 : 1.32) * rise(at - 0.092, at + 0.065)
-      const x = lock * (a.x - f.ox + side * (mirrorX - Math.sin(mirrorYaw) * depth))
-      const z = lock * (a.z - f.oz + mirrorZ + Math.cos(mirrorYaw) * depth)
-      const y = h + 1.45 + lock * (height - 0.21 - h - 1.45)
-      const arc = rise(at - 0.42, release + 0.18)
-      shot(
-        x - side * (2.93 + 0.17 * arc),
-        y + 0.76 + 0.4 * (1 - arc),
-        z - 2.53,
-        x,
-        y,
-        z,
-        39,
-        side * 0.021,
-      )
-    }
     if (a.id === 'palace') {
-      if (t < 1.12) {
-        const u = rise(0, 1.12)
-        shot(-0.46 - 0.29 * u, 1.64 - 0.22 * u, 2.77 + 2.06 * u, 0, 1.46 - 0.23 * u, 0, 33 + 4 * u)
-      } else if (t < 1.79) {
-        const u = rise(1.12, 1.79)
-        shot(1.29 - 1.9 * u, 9.3 + u * 1.6, 14 - u * 3, 0, 2 + 0.84 * u, 0, 59)
-      } else if (t < 2.56) {
-        const u = rise(1.79, 2.56)
-        shot(1.44, 0.56 + 0.93 * u, 4.03 + 1.07 * u, -0.24, 1.13 + h * 0.95, 0, 41, -0.04)
-      } else if (t < 3.29) {
-        punch(-1, 3, 4.05, 3 + 8 / 60)
-      } else if (t < 3.68) {
-        const u = rise(3.29, 3.68)
-        const X = a.spots[0].x - f.ox,
-          Z = a.spots[0].z - f.oz
-        shot(X + 2.54, 2.13 + 0.64 * u, Z + 10.54, X - 2.11, 3.67 - 1.85 * u, Z - 0.81, 50, -0.054)
-      } else if (t < 5.699) {
-        // Frame the transfer against the fixed glass instead of keeping
-        // her hip at screen centre through takeoff.
-        const right = t < 4.56,
-          side = right ? 1 : -1
-        const at = right ? 3.96 : 5.24
-        const lock = rise(at - 0.18, at - 0.07) - rise(at + 0.35, at + 0.54)
-        const dx = lock * 0.68 * (a.side(at) - a.side(t))
-        const dz = lock * 0.68 * (a.front(at) - a.front(t))
-        const y = h + lock * (a.height(at) - h) * 0.64
-        const approach = rise(at - 0.36, at + 0.17)
+      if (t < 3.95) {
+        const open = rise(1.78, 3.45),
+          gather = rise(0.08, 1.71)
         shot(
-          side * (2.29 - 0.38 * approach) + dx,
-          y + 1.5,
-          3.81 + dz,
-          side * 0.07 + dx,
-          y + 1.24,
-          dz,
-          40,
-          -side * 0.023,
+          -1.82 + 2.08 * gather,
+          1.3 - 0.44 * gather + 0.62 * open,
+          3.57 - 0.44 * gather + 8.73 * open,
+          0,
+          1.18 + 0.24 * gather + 3.51 * open,
+          0,
+          37 + 17 * open,
         )
-      } else if (t < 5.915) {
-        const m = a.spots.find((m) => m.i === 2)
-        const u = rise(5.699, 5.915),
-          X = m.x - f.ox,
-          Z = m.z - f.oz
-        shot(X - 4.68, 1.34 + 2.96 * u, Z + 9.48, X, 3.89 - 2.54 * u, Z - 0.28, 54, 0.029)
-      } else if (t < 6.96) {
-        punch(1, 6.35, 4.29, 6.35 + 10 / 60)
-      } else if (t < 8.074) {
-        const u = rise(6.96, 8.074)
-        shot(3.74 - 0.28 * u, 1.32 + h * 0.92, 1.31 + 0.68 * u, 0, 1.27 + h - 0.27 * u, 0, 39)
-      } else if (t < 9.48) {
-        const u = rise(8.074, 9.48)
-        shot(-0.61 + 0.72 * u, 6.52 + 1.1 * u, 13.81 + 2 * u, 0, 2.36 + 1.37 * u, 0, 53)
-      } else if (t < 10.055) {
-        const u = rise(9.48, 10.08)
+      } else if (t >= 5.26 && t < 6.22) {
+        // Inside the eye as she spots the next pass.
+        const u = rise(5.26, 6.22)
+        const angle = f.yaw - 0.62 + 0.99 * u
+        const radius = 0.98 - 0.34 * u
         shot(
-          -0.54 + 0.22 * u,
-          h + 1.88,
-          2.17 - 0.32 * u,
-          hand.x * 0.71,
-          0.52 * chin.y + 0.48 * hand.y + 0.071,
-          hand.z * 0.63,
-          38,
+          chin.x + Math.sin(angle) * radius,
+          chin.y + 0.051 + 0.051 * u,
+          chin.z + Math.cos(angle) * radius,
+          chin.x,
+          chin.y + 0.057,
+          chin.z,
+          30 + 3 * u,
         )
-      } else if (t < 11.76) {
-        const u = rise(10.055, 11.76)
-        shot(1.61, 2.81 + 2 * u, 14.81 + 1.6 * u, 0, 2.64 + 2.74 * u, 0.83, 56)
-      } else if (t < 13.51) {
-        const u = rise(11.76, 13.51)
-        shot(8.46 - 2.61 * u, 12.03 + 3.52 * u, 10.78 - 3.41 * u, 0, 1.93, 1.35, 62 - 18 * u)
+      } else if (t < 9.91) {
+        const u = rise(3.95, 9.91)
+        const x = -0.59 * f.ox,
+          z = -0.59 * (f.oz - 4)
+        shot(x - 11.7 + 3.9 * u, 5.44 - 2.4 * u, z + 4.2 + 3.9 * u, x, 4.36, z, 53)
+      } else if (t < 12.32) {
+        const u = rise(9.91, 11.36)
+        const shatter = rise(11.29, 11.96)
+        shot(
+          -1.68 + 2.14 * u,
+          1.4 + 4.3 * shatter,
+          10.4 - 2.57 * u + 4.11 * shatter,
+          0,
+          4.12 + 2.3 * u - 1.15 * shatter,
+          0,
+          53 + 5 * u,
+        )
       } else {
-        const u = rise(13.51, 15)
-        shot(-1.12 + 0.91 * u, 4.62 - 1.39 * u, 9.58 - 3.35 * u, 0, h + 1.11, 0, 45 - 12 * u)
+        const u = rise(12.32, 13.53)
+        const angle = a.yaw + 0.16 * (1 - u)
+        shot(5.9 * Math.sin(angle), 1.22, 5.9 * Math.cos(angle), 0, 1.35 + 0.92 * h, 0, 51 - 8 * u)
       }
     } else if (t < 0.26) {
       shot(chin.x - 0.065, chin.y + 0.096, chin.z + 0.412, chin.x - 0.019, chin.y + 0.065, chin.z, 24)

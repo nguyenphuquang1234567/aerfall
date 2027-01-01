@@ -1,32 +1,15 @@
 // The paths drive encounter travel, the offline cloth simulation and the ice
 // drawn behind the dancer. Coordinates are in the cast's fixed horizontal frame.
+import { liftOff, touchdown, tornado } from './gale.js'
 import { path } from './ascent.js'
 
 export const polarClips =
   'floe gallery ricochet bevel chaff edge heel train moonpull leviathan gale supernova corolla whiteout hammerfall cleaver whistle permafrost wallop'.split(
     ' ',
   )
-// The pane axes, cast path and the off-line shoe / knuckle constraints share
-// these four contacts. X and Z are in the fixed frame of the cast.
-export const mirrorYaw = 0.71
-export const mirrorX = 5.78
-export const mirrorZ = -2.25
-// Vertical distance from the flat boot sole to the fitted toe joint.
-export const toeDepth = 0.063
-// From the middle knuckle to the outside of the closed, skinned fist.
-export const fistDepth = 0.01532
-export const mirrorSteps = [
-  { at: 3, side: -1, joint: 'RightHandMiddle1', height: 4.05, hold: 8 / 60 },
-  { at: 3.96, side: 1, joint: 'LeftToeBase', height: 3.09, hold: 0.273 },
-  { at: 5.24, side: -1, joint: 'RightToeBase', height: 2.89, hold: 0.277 },
-  { at: 6.35, side: 1, joint: 'LeftHandMiddle1', height: 4.29, hold: 10 / 60 },
-]
-// Pivot on the ball of the supporting foot. Times are ground contacts,
-// with the hip correction blended through the airborne part of each leap.
-export const palaceSteps = [
-  ['Left', 0, 1.93, 0],
-  ['Right', 7.78, 8.29, 7.93],
-  ['Left', 13.96, 14.35, 14.12],
+export const tornadoSteps = [
+  ['Left', 0, liftOff, 0],
+  ['Right', touchdown, 14.3, 13.32],
 ]
 export const solsticeSteps = [
   ['Left', 0, 2.51, 0],
@@ -36,156 +19,8 @@ export const solsticeSteps = [
   ['Left', 19.37, 20.34, 19.64],
 ]
 export const hardIce = {
-  palace: {
-    name: 'Palace of Mirrors',
-    hardOnly: true,
-    cue: 'Leave red, return to blue',
-    tells: [2.38, 3.42, 4.46, 5.56, 6.6, 7.64, 8.68, 9.72, 10.76],
-    beats: [3.36, 4.4, 5.5, 6.54, 7.58, 8.62, 9.66, 10.7, 11.89],
-    length: 15,
-    finalHold: 0.6,
-    power: [1300, 1860, 1400, 1900, 1500, 1970, 1590, 2170, 3020],
-    forces: [0.81, 0.72, 0.94, 0.74, 0.83, 0.98, 0.73, 0.96, 1.16],
-    cast: 'gallery',
-    hit: [
-      'cleaver',
-      'hammerfall',
-      'permafrost',
-      'cleaver',
-      'hammerfall',
-      'cleaver',
-      'bevel',
-      'hammerfall',
-      'supernova',
-    ],
-    rates: [0.87, 1.19, 1.14, 1.11, 0.92, 0.76, 0.83, 0.72, 0.88],
-    sounds: [
-      [0.42, 'moonpull', 0.27, 1.37],
-      [1.09, 'gallery', 0.51, 0.91],
-      [1.64, 'floe', 0.4, 1.28],
-      [1.94, 'heel', 0.42, 1.43, -0.17],
-      [2.11, 'train', 0.51, 0.83, -0.39],
-      [2.86, 'edge', 0.47, 1.48, -0.25],
-      [3, 'wallop', 1.04, 1.04, -0.32],
-      [3.028, 'hammerfall', 0.42, 0.89, -0.38],
-      [3.128, 'whistle', 0.48, 1.56, -0.29],
-      [3.96, 'heel', 0.73, 0.79, 0.46],
-      [3.98, 'bevel', 0.51, 1.24, 0.48],
-      [4.225, 'ricochet', 0.54, 1.31, 0.26],
-      [4.49, 'train', 0.45, 1.17, -0.39],
-      [5.24, 'heel', 0.79, 0.67, -0.45],
-      [5.252, 'cleaver', 0.54, 1.34, -0.57],
-      [5.488, 'whistle', 0.61, 1.18, 0.31],
-      [5.71, 'edge', 0.36, 1.38, -0.32],
-      [6.13, 'train', 0.55, 1.29, 0.28],
-      [6.35, 'wallop', 1.1, 0.86, 0.29],
-      [6.365, 'permafrost', 0.56, 1.13, 0.39],
-      [6.512, 'ricochet', 0.49, 0.93, 0.31],
-      [7.16, 'whistle', 0.56, 1.47, -0.46],
-      [7.53, 'chaff', 0.41, 1.24],
-      [7.78, 'heel', 0.55, 1.41],
-      [7.91, 'train', 0.39, 1.14, 0.43],
-      [8.39, 'hammerfall', 0.59, 1.21, -0.49],
-      [8.83, 'moonpull', 0.39, 1.21],
-      [9.24, 'cleaver', 0.64, 1.24, 0.41],
-      [9.47, 'train', 0.44, 1.44],
-      [9.72, 'whistle', 0.69, 0.98],
-      [10.105, 'bevel', 0.55, 1.38, -0.44],
-      [10.34, 'chaff', 0.42, 0.86, 0.43],
-      [11.24, 'gale', 0.53, 1.43],
-      [11.59, 'whistle', 0.61, 0.93],
-      [11.89, 'permafrost', 0.68, 0.84],
-      [12.16, 'corolla', 0.67, 0.83],
-      [12.34, 'chaff', 0.44, 0.78],
-      [13.96, 'heel', 0.39, 1.33],
-    ],
-    side: path([
-      [0, 0],
-      [1.82, 0],
-      [1.93, -0.13, -3.13],
-      [3, -5.09, -2.94],
-      [3.11, -5.22],
-      [3.2, -5.02, 5.91],
-      [3.505, -0.34, 14.75],
-      [3.96, 5.02, 6.55],
-      [4.075, 5.18],
-      [4.232, 5.01, -5.73],
-      [4.73, 0.1, -12.07],
-      [5.24, -4.97, -6.76],
-      [5.36, -5.17],
-      [5.52, -4.94, 7.38],
-      [5.935, 0.05, 14.02],
-      [6.36, 5.07, 4.49],
-      [6.47, 5.21],
-      [6.6, 5, -3.94],
-      [6.98, 1.26, -7.46],
-      [7.54, -0.26],
-      [7.78, 0],
-      [15, 0],
-    ]),
-    front: path([
-      [0, 0],
-      [1.93, 0],
-      [2.19, 0.12],
-      [2.99, -1.54, -2.8],
-      [3.11, -1.64],
-      [3.2, -1.52, 3.9],
-      [3.52, 0.56],
-      [3.96, -1.37, -4.74],
-      [4.07, -1.54],
-      [4.23, -1.34, 4.27],
-      [4.73, 0.49],
-      [5.24, -1.38, -4.83],
-      [5.36, -1.55],
-      [5.52, -1.32, 4.59],
-      [5.94, 0.46],
-      [6.35, -1.54, -4.05],
-      [6.5, -1.68],
-      [6.6, -1.48, 3.8],
-      [6.97, -2.61],
-      [7.78, -0.52],
-      [8.29, -0.52],
-      [9.27, -0.91],
-      [11.4, 0],
-      [15, 0],
-    ]),
-    height: path([
-      [0, 0],
-      [1.93, 0],
-      [2.14, 1.42, 5.73],
-      [2.64, 2.98],
-      [2.99, 2.41, -2.82],
-      [3.2, 2.45, 3.37],
-      [3.493, 3.44],
-      [3.96, 1.88, -3.36],
-      [4.12, 1.73],
-      [4.233, 1.99, 4.69],
-      [4.72, 3.28],
-      [5.24, 1.64, -4.46],
-      [5.38, 1.53],
-      [5.52, 1.91, 5.33],
-      [5.98, 3.66],
-      [6.36, 2.49, -3.11],
-      [6.6, 2.63, 3.54],
-      [6.95, 3.73],
-      [7.49, 1.72, -6.83],
-      [7.71, 0.29, -5.93],
-      [7.78, 0],
-      [8.29, 0],
-      [8.43, 0.63, 6.81],
-      [8.91, 3.22, 2.55],
-      [9.44, 3.56],
-      [10.06, 3.08],
-      [10.56, 3.65, 1.62],
-      [11.36, 4.69],
-      [11.76, 3.83, -7.7],
-      [11.99, 1.93],
-      [12.56, 2.73],
-      [13.67, 0.92, -3.61],
-      [13.96, 0],
-      [15, 0],
-    ]),
-  },
+  // Preserve the Hard deck and recorded replay slot.
+  palace: tornado,
   solstice: {
     name: 'Winter Solstice',
     ultimate: true,
@@ -355,14 +190,12 @@ export function polarMark(a, i, x, z, yaw, dir, moving, area) {
       a.spots.at(-1).petal = true
     }
   }
-  if (a.id === 'palace') {
-    if (i === 8) return star(first(7), dir + 0.12, 1.36)
-    if (i % 2) return refuge(first(i - 1), 2.8 - 0.05 * i)
-    const angle = moving ? dir : yaw + bias * (0.37 + i * 0.73)
-    area(x, z, 1.68 + 0.03 * i, 28, true, angle)
-    if (i) area(x, z, 1.16 + 0.032 * i, 28, true, angle + PI / 2 + bias * 0.18)
-    return
-  }
+  if (a.id === 'palace')
+    return star(
+      { x: a.run.x + a.run.s * a.run.h, z: a.run.z + a.run.c * a.run.h },
+      a.run.yaw + PI / 6,
+      1.37,
+    )
   if (i < 4) {
     const angle = moving ? dir : yaw + bias * [0.8, -0.48, 1.49, -0.94][i]
     area(x, z, 1.95, 19, true, angle)

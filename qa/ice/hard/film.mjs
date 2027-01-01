@@ -8,13 +8,16 @@ import { create, url } from '../setup.mjs'
 import { evade } from '../controller.js'
 import { cinema } from './cinema.js'
 const ending = process.env.DEFEAT === '1'
-const duration = ending ? 5.5 : 36
-const dir = process.env.TAKE || 'work/record/ice-hard/' + (ending ? 'defeat' : 'cinematic')
+const tornado = process.env.TORNADO === '1'
+const close = !tornado || process.env.CINEMA === '1'
+const duration = ending ? 5.5 : tornado ? 15 : 36
+const dir =
+  process.env.TAKE || 'work/record/ice-hard/' + (ending ? 'defeat' : tornado ? 'tornado' : 'cinematic')
 fs.mkdirSync(dir, { recursive: true })
 const { p, b, errors } = await create(false, 1920, 1080, url + '&difficulty=hard&style=nightbloom')
 try {
   await p.evaluate('window.evade=' + evade.toString())
-  if (!ending) await cinema(p)
+  if (!ending && close) await cinema(p)
   await p.evaluate(
     async ({ ending, duration }) => {
       const { sfx } = qa
@@ -149,7 +152,11 @@ try {
         '-movflags',
         '+faststart',
         '-shortest',
-        ending ? 'Aerfall-Ice-Queen-Defeat.mp4' : 'Aerfall-Ice-Queen-Hard-Cinematic.mp4',
+        ending
+          ? 'Aerfall-Ice-Queen-Defeat.mp4'
+          : tornado
+            ? 'Aerfall-Ice-Queen-Tornado' + (close ? '-Close' : '') + '.mp4'
+            : 'Aerfall-Ice-Queen-Hard-Cinematic.mp4',
       ],
       { stdio: 'inherit' },
     )

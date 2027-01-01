@@ -254,7 +254,7 @@ export function solstice(ctx, kit, stream) {
       const m = a.spots[i],
         d = t - m.time
       if (d > 1.64 || m.i < a.clearedBeats) continue
-      if (m.bend) stream.cut(m, t, 0, budget)
+      if (m.bend) stream.cut(m, t, budget)
       if (m.i === 8) {
         stream.fissure(a, m.x, 0.071, m.z, d, 3.23, budget, true)
         if (d > 0) ctx.shatter(m.x, 0.13, m.z, d, 1.74, 0, 2251, true)

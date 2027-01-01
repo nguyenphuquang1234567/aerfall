@@ -45,7 +45,7 @@ const MOVES = [
   { group: 'Chế độ Hard (+1 Đòn, +1 Ult)', items: Object.keys(hardIce).map((id) => ({
     id,
     label: hardIce[id].name,
-    meta: `${id}${hardIce[id].ultimate ? ' (Ult)' : ''} · ${hardIce[id].length.toFixed(2)}s · ${hardIce[id].beats.length} hits`,
+    meta: id === 'palace' ? '4 lượt lao · 1 vụ nổ · 15 s' : `${id}${hardIce[id].ultimate ? ' (Ult)' : ''} · ${hardIce[id].length.toFixed(2)}s · ${hardIce[id].beats.length} hits`,
     length: hardIce[id].length,
     beats: hardIce[id].beats,
     castDef: hardIce[id],
@@ -162,6 +162,7 @@ function buildCourtAt(m, targetT) {
 }
 
 const CAM_PRESETS = {
+  wide: { pos: [11.8, 11.1, 15.1], tgt: [0, 3.55, 0] },
   front: { pos: [0, 1.38, 4.7], tgt: [0, 1.0, 0] },
   back: { pos: [0, 1.38, -4.7], tgt: [0, 1.0, 0] },
   side: { pos: [4.7, 1.32, 0], tgt: [0, 1.0, 0] },
@@ -283,25 +284,28 @@ function stepFrame(dt) {
   }
   if (active.id === 'tracking') trackPlayer(f, t)
   if (active.castDef) {
-    if (showVfx) {
+    if (showVfx || active.id === 'palace') {
       // Seeking past the incremental step budget must still build all earlier
-      // marks. Both the mirror rows and the second breath depend on them.
-      if (!court || lastSimId !== active.id || t < lastSimT || t - lastSimT > 1) {
-        court = buildCourtAt(active, t)
+      // marks. Tornado uses the locked heading even with effects off.
+      // Scrubbing to the final tick should still display the end pose.
+      // The live court clears its cast on reaching that exact timestamp.
+      const sampleTime = Math.min(t, active.length - 1e-6)
+      if (!court || lastSimId !== active.id || sampleTime < lastSimT || sampleTime - lastSimT > 1) {
+        court = buildCourtAt(active, sampleTime)
         lastSimId = active.id
-        lastSimT = t
-      } else if (t > lastSimT) {
+        lastSimT = sampleTime
+      } else if (sampleTime > lastSimT) {
         const fg = makeFakeGame(court)
         const stepDt = 1 / 60
-        let rem = t - lastSimT
+        let rem = sampleTime - lastSimT
         let guard = 0
         while (rem > 1e-4 && guard++ < 60 && court.cast) {
           const d = Math.min(stepDt, rem)
           court.step(fg, d)
           rem -= d
         }
-        if (court.cast) court.cast.t = t
-        lastSimT = t
+        if (court.cast) court.cast.t = sampleTime
+        lastSimT = sampleTime
       }
       if (court?.cast) {
         f.cast = court.cast
@@ -340,7 +344,9 @@ function stepFrame(dt) {
   if (stage) {
     stage.root.visible = showLake
     grid.visible = !showLake
-    stage.update(f, camera, active.id === 'fallen' ? 0.86 * smooth(0, 0.59, t) : (showVfx ? night : 0), showVfx ? flash : 0, false)
+    stage.update(f, camera, active.id === 'fallen' ? 0.86 * smooth(0, 0.59, t) : (showVfx ? night : 0), showVfx ? flash : 0, !showVfx)
+    // The debris pools and their reflections live on the lake, outside fx.root.
+    if (!showVfx) for (const item of stage.root.children) if (item.isInstancedMesh) item.visible = false
   }
   if (fx) {
     fx.root.visible = showVfx
@@ -363,11 +369,13 @@ function stepFrame(dt) {
   const down = fall * smooth(2.32, 2.94, t)
   travel.set(pos.x * follow + fall*.68, pos.y - fall*.13 - down*.23, pos.z * follow + fall*.94 + down*.23).sub(focus)
   if (active.id === 'palace') {
-    // The leap off the last pane travels inside the skeleton as well as
-    // on the root. Follow the baked offset, retaining some sway on wide shots.
+    // Hold the chest in frame through the spin and landing on close shots.
     chest.getWorldPosition(torsoOffset).sub(pos)
     torsoOffset.y -= 1.70 // rest height of Spine2 in the viewer
     travel.addScaledVector(torsoOffset, 1 - .16 * room)
+    // Far enough out to see the whole column, keep the lake in frame.
+    const wide = smooth(8, 15, controls.getDistance())
+    travel.y -= wide * (travel.y + focus.y)
   }
   camera.position.add(travel)
   controls.target.add(travel)
@@ -445,7 +453,9 @@ function startViewer(gltf, polarAnims) {
     skeletonHelper = new T.SkeletonHelper(actor.root)
     skeletonHelper.visible = showBones
     scene.add(skeletonHelper)
-    selectMove(FLAT[0])
+    const tornado = location.hash === '#tornado'
+    selectMove(tornado ? FLAT.find(m => m.id === 'palace') : FLAT[0])
+    if (tornado) setCam('wide')
     stepFrame(0.016)
     window.__viewer = {
       select: (id) => { const m = FLAT.find((x) => x.id === id); if (m) selectMove(m) },
