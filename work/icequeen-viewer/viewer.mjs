@@ -1,8 +1,11 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
-import { queen } from '../../src/ice/actor.js'
-import { iceMoves } from '../../src/ice/duel.js'
+import { queen, gate } from '../../src/ice/actor.js'
+import { iceMoves, IceCourt } from '../../src/ice/duel.js'
+import { lake } from '../../src/ice/lake.js'
+import { spectacle } from '../../src/ice/spectacle.js'
+import { pipeline } from '../../src/renderer.js'
 import { sever, headDrop, firstKnee, lastKnee, chestDrop } from '../../src/ice/ending.js'
 import { hardIce } from '../../src/ice/polar.js'
 import { Facing } from '../../src/ice/facing.js'
@@ -60,13 +63,18 @@ renderer.toneMappingExposure = 1.08
 
 const scene = new T.Scene()
 scene.background = new T.Color('#0c121b')
-scene.fog = new T.Fog('#0c121b', 10, 26)
+scene.fog = new T.Fog('#0c121b', 16, 62)
 
-const camera = new T.PerspectiveCamera(42, innerWidth / innerHeight, 0.05, 60)
+const effects = new T.Scene()
+
+const camera = new T.PerspectiveCamera(42, innerWidth / innerHeight, 0.06, 140)
 const controls = new OrbitControls(camera, canvas)
 controls.enableDamping = true
 controls.dampingFactor = 0.08
 controls.target.set(0, 1.18, 0)
+
+const pipe = pipeline(renderer, scene, effects, camera, 2)
+pipe.bloom.value = 1
 
 scene.add(new T.HemisphereLight('#cfe8ff', '#1a2538', 1.35))
 const key = new T.DirectionalLight('#f2f8ff', 2.0)
@@ -91,8 +99,67 @@ let playing = true
 let speed = 1
 let hitAt = -10
 let showBones = false
+let showVfx = true
+let showLake = true
 let skeletonHelper = null
+let stage = null
+let fx = null
+let court = null
+let lastSimT = -1
+let lastSimId = ''
 const castObj = { id: '', t: 0, length: 1, beats: [], ultimate: false }
+
+function makeFakeGame(field = null) {
+  return {
+    hard: true,
+    x: 0,
+    z: 6.2,
+    vx: 0,
+    vz: 0,
+    hp: 10000,
+    maxHP: 10000,
+    gateHP: 0,
+    distance: 6.2,
+    time: clock,
+    loft: 0,
+    bare: false,
+    hitStop: 0,
+    action: null,
+    field,
+    emit() {},
+    wound() {},
+    catchWound() {},
+  }
+}
+
+function buildCourtAt(m, targetT) {
+  const c = new IceCourt()
+  c.wound = () => {}
+  const fg = makeFakeGame(c)
+  c.state = 'duel'
+  c.ox = 0
+  c.oz = 0
+  c.x = 0
+  c.z = 5.4
+  c.yaw = 0
+  c.conduct(fg, m.id)
+  const stepDt = 1 / 60
+  const steps = Math.min(2400, Math.floor(targetT / stepDt))
+  for (let i = 0; i < steps; i++) {
+    fg.time = (i + 1) * stepDt
+    c.step(fg, stepDt)
+    if (!c.cast) break
+  }
+  const rem = targetT - steps * stepDt
+  if (rem > 1e-4 && c.cast) {
+    fg.time = targetT
+    c.step(fg, rem)
+  }
+  if (c.cast) c.cast.t = targetT
+  c.clock = targetT
+  c.state = 'duel'
+  return c
+}
 
 const CAM_PRESETS = {
   front: { pos: [0, 1.38, 4.7], tgt: [0, 1.0, 0] },
@@ -151,6 +218,9 @@ function selectMove(m) {
   active = m
   t = 0
   hitAt = -10
+  court = null
+  lastSimT = -1
+  lastSimId = ''
   scrub.max = String(m.length)
   scrub.value = '0'
   titleEl.textContent = m.label
@@ -195,26 +265,85 @@ function stepFrame(dt) {
   }
   const f = {
     clock,
-    state: active.state || 'fight',
+    state: active.state || 'duel',
     intro: active.id === 'intro' ? t : 0,
     open: active.open ? t : 0,
     result: active.id === 'fallen' ? t : 0,
+    x: 0,
+    z: 6.2,
+    ox: 0,
+    oz: 0,
     yaw: 0,
     hitAt: active.id === 'fallen' ? clock - t : hitAt,
     cast: null,
     flightPlan: null,
+    cueing: false,
+    curtainCall: false,
   }
   if (active.id === 'tracking') trackPlayer(f, t)
   if (active.castDef) {
-    castObj.id = active.id
-    castObj.t = t
-    castObj.length = active.castDef.length
-    castObj.beats = active.castDef.beats
-    castObj.ultimate = !!active.castDef.ultimate
-    castObj.hardOnly = !!active.castDef.hardOnly
-    f.cast = castObj
+    if (showVfx) {
+      if (!court || lastSimId !== active.id || t < lastSimT - 0.01) {
+        court = buildCourtAt(active, t)
+        lastSimId = active.id
+        lastSimT = t
+      } else if (t > lastSimT) {
+        const fg = makeFakeGame(court)
+        const stepDt = 1 / 60
+        let rem = t - lastSimT
+        let guard = 0
+        while (rem > 1e-4 && guard++ < 60 && court.cast) {
+          const d = Math.min(stepDt, rem)
+          court.step(fg, d)
+          rem -= d
+        }
+        if (court.cast) court.cast.t = t
+        lastSimT = t
+      }
+      if (court?.cast) {
+        f.cast = court.cast
+        f.ox = court.ox
+        f.oz = court.oz
+        f.yaw = court.yaw
+      }
+    }
+    if (!f.cast) {
+      castObj.id = active.id
+      castObj.t = t
+      castObj.length = active.castDef.length
+      castObj.beats = active.castDef.beats
+      castObj.ultimate = !!active.castDef.ultimate
+      castObj.hardOnly = !!active.castDef.hardOnly
+      f.cast = castObj
+    }
   }
-  actor.pose(f, { reverseAngle: false }, Math.max(dt, 1 / 120), active.castDef?.ultimate ? 0.35 : 0, active.castDef?.ultimate ? 0.45 : 0)
+  const a = f.cast
+  const night =
+    a?.ultimate || a?.hardOnly
+      ? gate(t, 0.16, 1.89, a.length - 1.12, a.length - 0.08)
+      : a?.id === 'calve'
+        ? 0.84 * gate(t, 0.0, 0.81, 2.94, 3.47)
+        : a?.id === 'maw' || a?.id === 'bloom'
+          ? 0.74 * gate(t, 0, 0.63, a.length - 0.92, a.length)
+          : 0
+  let flash = 0
+  if (a?.forces) {
+    for (let j = 0; j < a.beats.length; j++) {
+      const d = t - a.beats[j]
+      if (d >= 0) flash = Math.max(flash, a.forces[j] * Math.exp(-d * 6.4))
+    }
+  }
+  actor.pose(f, { reverseAngle: false }, Math.max(dt, 1 / 120), showVfx ? flash : (active.castDef?.ultimate ? 0.35 : 0), showVfx ? night : (active.castDef?.ultimate ? 0.45 : 0))
+  if (stage) {
+    stage.root.visible = showLake
+    grid.visible = !showLake
+    stage.update(f, camera, active.id === 'fallen' ? 0.86 * smooth(0, 0.59, t) : (showVfx ? night : 0), showVfx ? flash : 0, false)
+  }
+  if (fx) {
+    fx.root.visible = showVfx
+    pipe.resetPulse()
+    if (showVfx) fx.update(f, false, false)
+  }
   // The game moves the lake relative to the boss. In the viewer the
   // grid is stationary, so restore that travel on the character instead.
   const move = hardIce[active.id]
@@ -253,6 +382,19 @@ document.getElementById('bones').onclick = (e) => {
   e.target.classList.toggle('active', showBones)
   if (skeletonHelper) skeletonHelper.visible = showBones
 }
+document.getElementById('vfx').onclick = (e) => {
+  showVfx = !showVfx
+  e.target.classList.toggle('active', showVfx)
+  if (fx) fx.root.visible = showVfx
+  court = null
+  lastSimT = -1
+}
+document.getElementById('lake').onclick = (e) => {
+  showLake = !showLake
+  e.target.classList.toggle('active', showLake)
+  if (stage) stage.root.visible = showLake
+  grid.visible = !showLake
+}
 document.querySelectorAll('#bar button[data-speed]').forEach((b) => {
   b.onclick = () => {
     speed = Number(b.dataset.speed)
@@ -287,10 +429,14 @@ addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight
   camera.updateProjectionMatrix()
   renderer.setSize(innerWidth, innerHeight)
+  pipe.resize?.()
 })
 
 function startViewer(gltf, polarAnims) {
-    actor = queen(scene, gltf, false, polarAnims)
+    actor = queen(scene, gltf, false, polarAnims, false)
+    stage = lake(scene, false, actor)
+    fx = spectacle(stage, effects, pipe, actor)
+    grid.visible = !showLake
     chest = actor.root.getObjectByName('mixamorigSpine2')
     document.getElementById('joint-count').textContent = actor.root.getObjectByName('Body').skeleton.bones.length
     skeletonHelper = new T.SkeletonHelper(actor.root)
@@ -302,6 +448,8 @@ function startViewer(gltf, polarAnims) {
       select: (id) => { const m = FLAT.find((x) => x.id === id); if (m) selectMove(m) },
       seek: (s) => { playing = false; t = s; clock = s; stepFrame(0.016) },
       setCam,
+      setVfx: (on) => { showVfx = !!on; document.getElementById('vfx').classList.toggle('active', showVfx); court = null; lastSimT = -1 },
+      setLake: (on) => { showLake = !!on; document.getElementById('lake').classList.toggle('active', showLake); if (stage) stage.root.visible = showLake; grid.visible = !showLake },
       moves: FLAT.map((m) => m.id),
       bones: () => { let c = 0; actor.root.traverse((o) => { if (o.isBone) c++ }); return c },
       ready: true,
@@ -313,7 +461,14 @@ function startViewer(gltf, polarAnims) {
       prev = now
       stepFrame(dt)
       controls.update()
-      renderer.render(scene, camera)
+      if (showVfx) {
+        const fg = makeFakeGame(court || { state: active.state || 'duel', cast: null, ox: 0, oz: 0, x: 0, z: 5.4, ice: true })
+        pipe.draw(dt, fg)
+      } else {
+        renderer.setRenderTarget(null)
+        renderer.clear()
+        renderer.render(scene, camera)
+      }
     }
     requestAnimationFrame(loop)
 }

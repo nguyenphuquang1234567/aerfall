@@ -26,7 +26,7 @@ const html = `<!doctype html>
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<title>Ice Queen • Anim Viewer</title>
+<title>Ice Queen • Anim & VFX Viewer</title>
 <style>
   :root { --bg:#0c121b; --panel:rgba(13,21,34,.88); --line:#273b59; --accent:#7cd4ff; --gold:#ffd37a; --text:#e8f1fb; --dim:#8ca2bf; }
   * { box-sizing:border-box; margin:0; padding:0; }
@@ -62,7 +62,7 @@ const html = `<!doctype html>
 <canvas id="c"></canvas>
 <aside id="side">
   <h1>Ice Queen</h1>
-  <div class="sub"><span id="joint-count">…</span> Bones • 4 Spells + 2 Ults • No-FX</div>
+  <div class="sub"><span id="joint-count">…</span> Bones • 4 Spells + 2 Ults + Hard • Real VFX</div>
   <div id="moves"></div>
 </aside>
 <div id="top">
@@ -72,6 +72,8 @@ const html = `<!doctype html>
   <button data-cam="34" class="active">3/4</button>
   <button data-cam="top">Top</button>
   <button data-cam="close">Close</button>
+  <button id="vfx" class="active">VFX</button>
+  <button id="lake" class="active">Hồ băng</button>
   <button id="bones">Xương</button>
 </div>
 <div id="bar">
