@@ -14,6 +14,7 @@ import { shatter } from './shatter.js'
 import { returnStroke } from './return.js'
 import { twinReflections } from './twins.js'
 import { crosscut } from './crosscut.js'
+import { swordVolley } from './volley.js'
 
 const { sin, cos, min, max, abs, sqrt, PI } = Math
 export const life = (f, a, b, c, d) => s(a, b, f) * (1 - s(c, d, f))
@@ -244,7 +245,8 @@ export function glassFX(parent, pipe, hero, glow) {
   const stroke = strokes(edge, art, pipe.spearCamera, up, target, star, flecks, seed, mobile)
   const { across, out } = stroke
   const cross = crosscut(root, pipe, clock, { target, across, out, up, ghost, star, flecks, seed })
-  const groups = [broad, seaLight, edge, wire, ghost, flecks, air, art, spray, keel, mounts, cross]
+  const barrage = swordVolley(root, pipe, clock, { target, across, out, up, rig, ghost, flecks, seed, star })
+  const groups = [broad, seaLight, edge, wire, ghost, flecks, air, art, spray, keel, mounts, cross, barrage]
   const counter = returnStroke({
     rig,
     target,
@@ -404,7 +406,8 @@ export function glassFX(parent, pipe, hero, glow) {
     }
   }
   function stillWater(a, f, field, stop) {
-    counter(a, f, field)
+    barrage.update(a, f, field)
+    counter(a, f)
     if (f >= 97) return
     cross.update(tideFrame(a, stop), a.parried)
     const size = s(1, 11, f),
@@ -554,6 +557,10 @@ export function glassFX(parent, pipe, hero, glow) {
     let light = 0
     for (let i = 0; i < a.move.hit.length; i++) {
       const d = flow - 60 * a.move.hit[i]
+      if (id === 'f' && i >= 4 && i < 8) {
+        if (a.confirmed & (1 << i) && d >= 0) light = max(light, 1.09 * (1 - s(0, 5, d)))
+        continue
+      }
       const major = id === 'r' || (i === a.move.hit.length - 1 && (id === 'f' || id === 'e'))
       const size = major ? 1.61 : id === 'a' ? 0.83 : 1.12
       if (d < 0 && d >= -14 && id !== 'r') {

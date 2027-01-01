@@ -1,4 +1,4 @@
-import { fractureFrame, s, tideFrame } from './moves.js'
+import { fractureFrame, s, tideFrame, volley } from './moves.js'
 const { sin, cos, min, max } = Math
 // Image displacement in fractions of frame height (+right, +down),
 // roll in radians, change in vertical FOV, time to settle in seconds.
@@ -51,11 +51,42 @@ export function glassLift(camera, f) {
   camera.fov += impulse * (4.8 * cos(0.73 * d) + 0.89 * sin(1.61 * d))
 }
 
+// The pressure of each passing blade and the heavier impact on the
+// enemy are separate. Use the same clock as the flying reflections so
+// the next launch never erases the previous blade's backswing.
+export function glassVolley(camera, f) {
+  if (f < 120 || f >= 179) return
+  let x = 0,
+    y = 0
+  for (let i = 0; i < volley.length; i++) {
+    const shot = volley[i]
+    const d = f - shot.at
+    if (d <= -5 || d >= 9) continue
+    const power = shot.damage ? 1.19 : 0.82 + 0.12 * (i % 3)
+    const rise = s(-5, -1, d)
+    const pulse = power * rise * Math.exp(-0.37 * max(0, d)) * (1 - s(4, 9, d))
+    const slope = shot.lane < 2 ? 1.21 : shot.lane < 4 ? 0.93 : 0.62
+    x -= shot.side * pulse * (0.0028 * cos(1.23 * d) + 0.0009 * sin(1.78 * d))
+    y += slope * pulse * (0.0026 * cos(1.55 * d) - 0.0013 * sin(0.98 * d))
+  }
+  const span = 2 * Math.tan((camera.fov * Math.PI) / 360)
+  camera.rotateX(y * span)
+  camera.rotateY(x * span)
+}
+
 // Recoil is evaluated in view space, after framing and terrain clearance.
 // Do not feed it back into the orbit. Age is render time, even on hitstop.
 export function glassRecoil(camera, action, i, age) {
   if (age >= 0.32 || !(action.confirmed & (1 << i))) return
   const amplitude = Math.tan((camera.fov * Math.PI) / 360) * 2
+  if (action.id === 'f' && i >= 4 && i < 8) {
+    const direction = i % 2 ? 1 : -1
+    const hit = (i === 7 ? 1.4 : 1) * Math.exp(-age * 26) * (1 - s(0.089, 0.15, age))
+    camera.rotateX(amplitude * 0.0037 * hit * cos(94 * age))
+    camera.rotateY(amplitude * direction * 0.0021 * hit * cos(79 * age))
+    camera.fov -= 0.19 * hit * cos(64 * age)
+    return
+  }
   if (action.id === 'e' && i === 6) {
     // Punch into the planted sword. Pull back as the glass rises at
     // the end of the hold. No orbit change, even on an early recall.
@@ -78,12 +109,11 @@ export function glassRecoil(camera, action, i, age) {
     const beat = age * (pin ? 88 : 86)
     const t = age - 0.068
     const surge = pin ? 0 : s(-0.027, 0.002, t) * Math.exp(-max(0, t) * 13) * (1 - s(0.127, 0.232, t))
-    const x = (pin ? -0.024 : 0.032) * fade * cos(beat * 0.77) - 0.038 * surge * cos(68 * t)
-    const y = (pin ? 0.083 : 0.092) * fade * cos(beat) - 0.086 * surge * cos(61 * t)
+    const x = (pin ? -0.0036 : 0.0048) * fade * cos(beat * 0.77) - 0.0057 * surge * cos(68 * t)
+    const y = (pin ? 0.012 : 0.014) * fade * cos(beat) - 0.013 * surge * cos(61 * t)
     camera.rotateX(amplitude * y)
     camera.rotateY(amplitude * x)
-    camera.rotateZ((pin ? -0.013 : 0.016) * fade * cos(beat * 0.69) - 0.017 * surge * cos(55 * t))
-    camera.fov += (pin ? -3.85 : -5.1) * fade * cos(beat * 0.66) + 4.5 * surge * cos(43 * t)
+    camera.fov += (pin ? -0.57 : -0.76) * fade * cos(beat * 0.66) + 0.67 * surge * cos(43 * t)
     return
   }
   const stroke = jolt[action.id]?.[i]
@@ -305,7 +335,7 @@ export function glassShot(g, aspect, anchor, eye, look, fov, reduced, yaw, pitch
     z = anchor.z * k
   const depth = sin(yaw) * anchor.x + cos(yaw) * anchor.z
   d += max(0, depth) * 0.32
-  // Hold the composition on the four apertures while the wielder
+  // Hold the composition on the six apertures while the wielder
   // crosses behind them. Manual orbit, zoom and confirmed kicks stay live.
   if (id === 'f' && f > 96 && f < 194) {
     const hold = (s(96, 115, f) - s(170, 194, f)) * (1 - s(5.5, 9, a.range))
@@ -313,12 +343,18 @@ export function glassShot(g, aspect, anchor, eye, look, fov, reduced, yaw, pitch
     const extra = max(0, a.range - 3.81)
     // Keep a single wide shot through the planted pair and the vault.
     // Include the heel at the rear of the cast, even if cast from range.
-    const centre = 1.76 + 0.45 * extra
+    const rush = still ? 0 : s(108, 132, f) * min(1, aspect / 1.62)
+    const centre = 1.76 + 0.45 * extra - (0.39 + 0.22 * s(142, 166, f)) * rush
     x += (-sin(bearing) * centre - x) * hold
     z += (-cos(bearing) * centre - z) * hold
     h += (1.57 - h) * hold
     d += (eye.distanceTo(look) + 3.02 + 0.83 * extra - d) * hold
-    if (!still) fov += 1.6 * (1 - s(106, 133, f)) * hold
+    if (!still) {
+      tilt -= 0.12 * rush * hold
+      h -= 0.13 * rush * hold
+      d -= (0.68 + 0.42 * s(142, 166, f)) * rush * hold
+      fov += 1.6 * (1 - s(106, 133, f)) * hold
+    }
   }
   d += max(0, 1.01 / aspect - 1) * min(6, g.distance) * 0.73
   look.x += (x - look.x) * weight
@@ -327,5 +363,5 @@ export function glassShot(g, aspect, anchor, eye, look, fov, reduced, yaw, pitch
   eye.x += (x + sin(yaw) * cos(tilt) * d - eye.x) * weight
   eye.y += (max(0.45, h + sin(tilt) * d) - eye.y) * weight
   eye.z += (z + cos(yaw) * cos(tilt) * d - eye.z) * weight
-  return fov + (still || jolt[id] ? 0 : kick * (id === 'f' ? 1.02 : 2.4))
+  return fov + (still || jolt[id] ? 0 : kick * (id === 'f' ? 0.15 : 2.4))
 }

@@ -81,6 +81,16 @@ export function expose(g, camera, rig, stage, lens, focus, reduced, age, incomin
       light = 1.26 * strike + 0.51 * lift
     }
   }
+  if (counter && f >= 109 && f < 180) {
+    stage.y = Math.max(stage.y, 0.92 * (s(109, 121, f) - s(169, 180, f)))
+  }
+  if (counter && f >= 120 && f < 180) {
+    // A brief flash per triplet leaves the crossing edges visible.
+    const i = 31 - Math.clz32(a.confirmed)
+    const hit = !incoming && i >= 4 && i < 8 && f >= a.move.hit[i] * 60
+    light = hit ? 0.72 * (1 - s(0.006, 0.073, age)) : 0
+    stress = hit ? 1.18 * (1 - s(0.016, 0.096, age)) : 0
+  }
   if (counter && f >= 180) {
     // The sword stays in the hand through hitstop. The reflection,
     // terrace light and lens pressure use the same moving clock.
@@ -345,6 +355,10 @@ vec3 underGlass(vec3 c,float z,float ink){
   }
   if(zkStage.x<0.){
     float t=-zkStage.x;
+    // Cold spill on the victim and the glass under the crossing.
+    float crossLight=smoothstep(117.,133.,t)-smoothstep(171.,185.,t);
+    cool+=vec3(.024,.14,.52)*crossLight*scatter*(.24+.74*rays)*(actor+.65*stone);
+    cool+=vec3(.11,.36,.78)*crossLight*ink*actor;
     float dip=smoothstep(182.,194.,t)-smoothstep(246.,269.,t);
     float frost=smoothstep(191.,194.,t)-smoothstep(197.,207.,t);
     float surge=smoothstep(229.,232.,t)-smoothstep(251.,270.,t);

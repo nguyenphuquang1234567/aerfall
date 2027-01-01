@@ -9,6 +9,7 @@ import { Combat } from '../src/combat.js'
 import { readActions } from '../src/skymeasure/rig.js'
 import {
   zephyr,
+  volley,
   sounds,
   contacts,
   fractureFrame,
@@ -16,7 +17,7 @@ import {
   stillFrame,
   tideFrame,
 } from '../src/zephyr/moves.js'
-import { glassLift, glassRecoil, glassShot } from '../src/zephyr/camera.js'
+import { glassLift, glassRecoil, glassShot, glassVolley } from '../src/zephyr/camera.js'
 import { cutSampler } from '../src/zephyr/rig.js'
 import { expose } from '../src/zephyr/sky.js'
 import { volumes } from '../src/zephyr/volume.js'
@@ -569,8 +570,8 @@ test('Air swings never play a contact and consecutive hits use different takes',
   assert.notEqual(contacts.f.at(-1)[0], contacts.r[1][0])
 })
 
-test('37 stereo samples are audible and leave headroom at 32 kHz', () => {
-  assert.equal(sounds.length, 37)
+test('41 stereo samples are audible and leave headroom at 32 kHz', () => {
+  assert.equal(sounds.length, 41)
   for (const key of sounds) {
     const b = readFileSync('public/sfx/' + key + '.wav')
     assert.equal(b.toString('ascii', 0, 4), 'RIFF')
@@ -827,7 +828,8 @@ test('F holds the blade while glass moves and the impact fades in real time', ()
   assert.equal(sample(0.16), 0)
   const pin = camera.clone()
   glassRecoil(pin, a, 8, 0)
-  assert.ok(pin.rotation.x > 0.07 && pin.fov < 47)
+  assert.ok(pin.rotation.x > 0.009 && pin.rotation.x < 0.014)
+  assert.ok(pin.fov > 49.3 && pin.fov < 49.6)
   const blocked = { ...a, confirmed: 0 }
   assert.equal(stillFrame(blocked, 0), a.t * 60)
   glassRecoil(camera, blocked, 8, 0)
@@ -851,7 +853,12 @@ test('F holds the blade while glass moves and the impact fades in real time', ()
     return cam
   }
   assert.ok(view(1, 0).rotation.x > pin.rotation.x && view(1, 0.04).rotation.x < 0)
-  assert.ok(view(1, 0.068).rotation.x < -0.04 && view(1, 0.068).fov > 54)
+  assert.ok(view(1, 0.068).rotation.x < -0.007 && view(1, 0.068).fov > 50.5)
+  for (let ms = 0; ms < 320; ms++) {
+    const cam = view(1, ms / 1000)
+    assert.ok(Math.hypot(cam.rotation.x, cam.rotation.y) < 0.016)
+    assert.ok(Math.abs(cam.fov - 50) < 1 && Math.abs(cam.rotation.z) < 1e-6)
+  }
   assert.equal(view(1, 0.32).rotation.x, 0)
   assert.equal(view(0, 0).fov, 50)
 })
@@ -1313,63 +1320,129 @@ test('Q sends two broad reflections from opposite sides and closes the panes on 
   fx.dispose()
 })
 
-test('F fixes all four mirrors in the world and feeds each blade through its own centre', async () => {
+test('F fires fifteen timed passes but still deals damage on the four original accents', () => {
+  const cuts = zephyr.f.cues.filter(([, key]) => key === 'zk_keel' || key === 'zk_hiss')
+  assert.equal(volley.length, 15)
+  assert.equal(cuts.length, volley.length)
+  assert.deepEqual(
+    zephyr.f.hit.slice(4, 8).map((t) => Math.round(60 * t)),
+    [137, 146, 155, 164],
+  )
+  for (const [i, shot] of volley.entries()) {
+    assert.equal(Math.round(cuts[i][0] * 60), shot.at - 5)
+    assert.equal(Math.sign(cuts[i][4]), shot.side)
+    if (i) assert.ok([3, 4].includes(shot.at - volley[i - 1].at))
+  }
+})
+
+test('F stays level with light, continuous recoil between contacts and settles before the pin', () => {
+  function kick(f, hit) {
+    const camera = new PerspectiveCamera(50, 16 / 9, 0.06, 180)
+    camera.position.z = 7
+    glassVolley(camera, f)
+    const move = zephyr.f
+    for (let i = 7; i >= 4; i--) {
+      const age = f / 60 - move.hit[i]
+      if (age < 0) continue
+      glassRecoil(camera, { id: 'f', move, confirmed: hit ? 255 : 0 }, i, age)
+      break
+    }
+    // Composing two pitch/yaw kicks produces a tiny Euler roll (<0.003°).
+    assert.ok(Math.abs(camera.rotation.z) < 0.00005)
+    camera.updateProjectionMatrix()
+    camera.updateMatrixWorld()
+    const p = new Vector3().project(camera)
+    return new Vector3((p.x * camera.aspect) / 2, p.y / 2, (camera.fov - 50) / 100)
+  }
+  for (const f of [100, 120, 179, 186]) assert.ok(kick(f, true).length() < 1e-6)
+  // Bound the shift at quarter frames too, including the confirmed kick.
+  for (let f = 120; f < 179; f += 0.25) {
+    const p = kick(f, true)
+    assert.ok(Math.hypot(p.x, p.y) < 0.012 && Math.abs(p.z) < 0.003)
+    if (Number.isInteger(f) && f >= 125 && f <= 170)
+      assert.ok(p.distanceTo(kick(f - 1, true)) > 0.001, 'idle shot ' + f)
+    assert.deepEqual(kick(f, true), p)
+  }
+  for (const { at, damage } of volley) {
+    if (damage) assert.ok(kick(at, true).distanceTo(kick(at, false)) > 0.003)
+  }
+})
+
+test('F fixes six mirrors in the world and feeds each blade through its own centre', async () => {
   const glass = await glassRig()
   const parent = new Group()
   const spearCamera = new PerspectiveCamera()
   spearCamera.position.set(-1, 2, 6)
   const fx = glassFX(parent, { spearCamera, touch: false, reduced: false }, { glass }, new PointLight())
   const action = { glass: true, id: 'f', move: zephyr.f, range: 2, dir: 0, confirmed: 0 }
-  const lenses = parent.getObjectByName('Mirrors and light shafts')
+  const lenses = parent.getObjectByName('Mirror gates (F)')
   const blades = parent.getObjectByName('Six refractions')
   const planes = blades.material.uniforms.exitPlanes.value
-  const { position, style } = lenses.geometry.attributes
+  assert.ok(lenses.isInstancedMesh)
+  assert.equal(lenses.instanceMatrix.count, 6)
+  const { position } = lenses.geometry.attributes
+  let relief = 0
+  for (let i = 0; i < position.count; i++) {
+    if (Math.hypot(position.getX(i), position.getY(i)) > 1.0001) continue
+    relief = Math.max(relief, Math.abs(position.getZ(i)))
+  }
+  assert.ok(relief > 0.03 && relief < 0.06, 'thin raised lip around the face')
   const fixed = new Map(),
     emerging = new Set(),
     clear = new Set()
   const matrix = new Matrix4()
-  for (let f = 112; f <= 181; f += 0.5) {
+  const arrivals = new Set()
+  for (let f = 109; f <= 186; f += 0.5) {
     // Follow a moving target on a slope while orbiting the camera.
     const origin = new Vector3(10 + f * 0.009, f * 0.002, 8 - f * 0.004)
     const field = { ox: origin.x, oy: origin.y, oz: origin.z }
     spearCamera.rotateY(0.008)
     action.t = f / 60
     fx.update({ x: 0, z: -2, action, field })
-    // The two poles of each closed disc are symmetric about its centre.
-    const rows = 32,
-      sides = 12
-    const hubs = new Map()
-    const count = lenses.visible ? lenses.geometry.drawRange.count / (rows * sides * 6) : 0
-    for (let j = 0; j < count; j++) {
-      const base = j * (rows + 1) * sides
-      if (style.getX(base) !== 5) continue
-      const id = style.getW(base)
-      const hub = new Vector3().fromBufferAttribute(position, base)
-      hub.lerp(new Vector3().fromBufferAttribute(position, base + rows * sides), 0.5).add(origin)
+    const hubs = new Map(),
+      normals = new Map()
+    assert.equal(lenses.visible, lenses.count !== 0)
+    for (let j = 0; j < lenses.count; j++) {
+      const id = lenses.instanceColor.getX(j)
+      lenses.getMatrixAt(j, matrix)
+      const hub = new Vector3().setFromMatrixPosition(matrix).add(origin)
+      const span = new Vector3().setFromMatrixColumn(matrix, 0)
+      const up = new Vector3().setFromMatrixColumn(matrix, 1)
+      assert.ok(Math.abs(up.length() - span.length()) < 1e-6)
+      assert.ok(Math.abs(up.dot(span)) < 1e-6)
+      normals.set(id, span.cross(up).normalize())
+      const firing = volley.some(({ at, lane }) => lane === id && at - f === 7)
+      if (firing) assert.ok(lenses.instanceColor.getY(j) > 0.9)
       if (!fixed.has(id)) fixed.set(id, hub)
       assert.ok(hub.distanceTo(fixed.get(id)) < 1e-5, 'mirror moved at ' + f)
       hubs.set(id, hub)
     }
-    if (f >= 121 && f <= 166) assert.equal(hubs.size, 4)
-    if (f === 181) assert.equal(hubs.size, 0)
+    if (f >= 123 && f <= 170) assert.equal(hubs.size, 6)
+    if (f >= 129 && f <= 170) assert.ok(blades.count >= 3, 'gap in volley at ' + f)
+    if (f === 186) assert.ok(!lenses.visible)
     for (let i = 0; i < blades.count; i++) {
       const normal = new Vector3().fromArray(planes, 4 * i)
       if (!normal.lengthSq()) continue // The large finishing sword is never clipped.
       blades.getMatrixAt(i, matrix)
       const grip = new Vector3().setFromMatrixPosition(matrix)
       const axis = new Vector3().setFromMatrixColumn(matrix, 1)
+      const tip = grip.clone().addScaledVector(axis, 1.346)
       const distance = normal.dot(grip) + planes[4 * i + 3]
       assert.ok(normal.dot(axis) > 0)
       const crossing = grip.addScaledVector(axis, -distance / normal.dot(axis)).add(origin)
       const match = [...hubs].find(([, hub]) => crossing.distanceTo(hub) < 1e-5)
       assert.ok(match, 'off-centre sword at ' + f)
+      assert.ok(Math.abs(normal.dot(normals.get(match[0]))) > 0.9999, 'wrong exit plane at ' + f)
+      const shot = volley.find((shot) => shot.at === f && shot.lane === match[0])
+      if (shot && Math.abs(tip.y - 1.03 - shot.y) < 1e-5) arrivals.add(f)
       if (distance < 0) emerging.add(match[0])
       else clear.add(match[0])
     }
   }
-  assert.equal(fixed.size, 4)
-  assert.equal(emerging.size, 4)
-  assert.equal(clear.size, 4)
+  assert.equal(fixed.size, 6)
+  assert.equal(emerging.size, 6)
+  assert.equal(clear.size, 6)
+  assert.equal(arrivals.size, 15)
   fx.dispose()
 })
 

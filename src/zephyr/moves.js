@@ -28,6 +28,33 @@ function move(end, link, power, reach, area, cool, contacts, cues) {
     cues: cues.map(([f, key, gain, rate = 1, pan = 0]) => [f / 60, 'zk_' + key, gain, rate, pan]),
   }
 }
+
+// The reflection reaches the target at 'at'. The first three blades
+// bracket it, then four triplets cut across it. Only the lead blade
+// of each triplet owns a damage marker. Lanes run from high to low,
+// even on the left, odd on the right. Offsets are in target space.
+export const volley = [
+  [125, 2, 0.38, 0.62],
+  [129, 3, -0.47, 0.03],
+  [133, 4, 0.16, -0.37],
+  [137, 1, -0.08, 0.19, 0.04],
+  [140, 2, 0.29, -0.28],
+  [143, 5, -0.34, 0.5],
+  [146, 0, 0.09, 0.06, 0.045],
+  [149, 3, -0.46, -0.38],
+  [152, 4, 0.44, 0.47],
+  [155, 5, -0.12, 0.25, 0.045],
+  [158, 0, -0.52, -0.21],
+  [161, 1, 0.47, 0.06],
+  [164, 2, 0.03, 0.14, 0.05],
+  [167, 3, -0.05, 0.35],
+  [170, 0, 0.28, -0.18],
+].map(([at, lane, x, y, damage]) => ({ at, lane, x, y, damage, side: lane % 2 ? 1 : -1 }))
+const flights = volley.map(({ at, lane, side, damage }, i) => {
+  const rate = [1.02, 1.15, 0.92, 1.08, 0.98][i % 5]
+  return [at - 5, i % 3 === 1 ? 'keel' : 'hiss', damage ? 0.49 : 0.37, rate, side * (0.3 + 0.08 * lane)]
+})
+
 export const zephyr = {
   a: move(38, 26, 523, 2.65, 1.86, 0, [[13, 1]], [[6, 'foil', 0.29, 1.11, -0.25]]),
   b: move(
@@ -132,10 +159,7 @@ export const zephyr = {
       [62, 0.18],
       [87, 0.105],
       [108, 0.095],
-      [137, 0.04],
-      [146, 0.045],
-      [155, 0.045],
-      [164, 0.05],
+      ...volley.filter((shot) => shot.damage).map(({ at, damage }) => [at, damage]),
       [194, 0.12],
       [229, 1.9],
     ],
@@ -148,11 +172,8 @@ export const zephyr = {
       [70, 'lift', 0.36, 1.23],
       [79, 'whisk', 0.33, 1.05, 0.38],
       [99, 'foil', 0.34, 0.88, -0.33],
-      [116, 'refract', 0.44, 1.34],
-      [131, 'spear', 0.46, 1.24, -0.61],
-      [140, 'spear', 0.46, 1.15, 0.54],
-      [149, 'spear', 0.48, 1.06, -0.29],
-      [158, 'spear', 0.51, 0.97, 0.26],
+      [111, 'refract', 0.98],
+      ...flights,
       // The pin, release and R use the original mix. Keep their shared
       // layers separate from the new cuts, parry and E call-down.
       [165, 'sea_mirror', 0.42, 0.96],
@@ -203,8 +224,8 @@ zephyr.q.stop = [0.004, 0.004, 0.048]
 zephyr.e.stop = [0.011, 0.01, 0.011, 0.002, 0.003, 0.003, 0.078]
 zephyr.f.stop = [0.014, 0.021, 0.016, 0.018, 0.006, 0.006, 0.006, 0.008, 0.059, 0.083]
 zephyr.r.stop = [0.009, 0.072, 0.064]
-// Signed screen impulses for the draw and volley. Pin and release use their own recoil.
-zephyr.f.kick = [-0.19, 0.26, 0.23, -0.28, -0.1, 0.11, -0.12, 0.14]
+// Signed screen impulses for the draw. The volley, pin and release have dedicated recoil.
+zephyr.f.kick = [-0.19, 0.26, 0.23, -0.28]
 // During the last hitstop the sword stays in contact, but the glass is
 // already flying. Use the time consumed by this hold, then ease the debris
 // back onto the authored timeline before recovery. Never advance on a miss.
@@ -264,10 +285,10 @@ export const contacts = {
     ['zk_scissor', 1.28, 1],
     ['zk_cleave', 0.92, 1.16],
     ['zk_sweep', 1.08, 0.95],
-    ['zk_bolt', 0.65, 1.19, -0.41],
-    ['zk_pierce', 0.72, 1.08, 0.41],
-    ['zk_bolt', 0.78, 0.95, -0.23],
-    ['zk_pierce', 0.85, 0.86, 0.23],
+    ['zk_bolt', 0.85, 1.04, 0.16],
+    ['zk_shred', 0.89, 1.08, -0.19],
+    ['zk_bolt', 0.94, 0.89, 0.32],
+    ['zk_cascade', 1.04, 1, -0.28],
     ['zk_pin', 1.48, 1],
     ['zk_rift', 1.73, 1],
   ],

@@ -1,0 +1,25 @@
+{
+  "provider": "Sound",
+  "sources": [
+    {
+      "name": "foil",
+      "seconds": 3.2,
+      "description": "A dry isolated sound effects reel of four separate very fast sword swipes through the air. Close perspective, razor thin whistling metal, sharp Doppler zing sliding quickly down, fast rip of displaced air, alternating left and right. Different lengths, clear silence between each slash. Ultra crisp modern action game foley. Only air and sword movement, no impacts, no music, no speech."
+    },
+    {
+      "name": "shear",
+      "seconds": 3.1,
+      "description": "Isolated combat sound effects. Five distinct hard and short impacts of a heavy steel sword hacking into thin plate armor. Each contact has a crunchy metallic cutting snap and a meaty low mid thwack, bright very brief blade resonance. Strong transients, very close and dry, slightly varied timbres, separated by silence. No music, no voices, no ambient sound."
+    },
+    {
+      "name": "silver",
+      "seconds": 2.3,
+      "description": "Single fantastic mirror cracking open suddenly with a very bright metallic resonant shing, followed by a shower of tiny shards of crystal scattering from left to right, a glacial airy shimmer fading into silence. Detailed stereo sound design for a game. Unpitched effect, no instruments, no music or voices."
+    },
+    {
+      "name": "rush",
+      "seconds": 2.1,
+      "description": "Fantasy action game sound effect alone. A sudden suction of air rushing in, a large razor edged crystalline blade blasts past the listener with a sharp cutting metallic screech and a deep concussive slam, the pressure dies down quickly, ringing fragments tinkle away. Detailed, dry close recording, forceful and clean. No music or speech."
+    }
+  ]
+}

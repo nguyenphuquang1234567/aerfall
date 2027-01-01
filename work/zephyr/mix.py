@@ -6,6 +6,7 @@ pour, toll or the five sea_* layers.
 """
 
 from sound import cut, mix, steel, weight
+from volley import render as render_volley
 
 # Air passes crest a few frames before contact. They must work on a miss.
 mix(
@@ -111,7 +112,7 @@ mix(
     peak=0.81, room=0.19, tail=0.48,
 )
 
-# The descending E swords split ice. F fires alternating broad projectiles.
+# The descending E swords split ice. F fires four crossing triplets after three ranging shots.
 mix(
     "splinter", 0.394,
     cut("spike", 0.136, 0.319, -3, 1.37, low=160, release=0.074),
@@ -121,16 +122,7 @@ mix(
     weight(98, 0.06, -1, rise=0.016),
     peak=0.81, room=0.19, tail=0.61,
 )
-mix(
-    "bolt", 0.39,
-    cut("split", 0.588, 0.854, -2, 1.38, low=402, release=0.097),
-    cut("snap", 0.474, 0.742, -3, 1.78, low=157, release=0.085),
-    cut("lunge", 0.104, 0.427, -1, 1.91, low=68, release=0.089),
-    cut("frost", 0.219, 0.605, -7, 1.42, 0.003, 513, release=0.11),
-    cut("draw", 0.435, 0.662, -8, 1.63, low=2930, release=0.092),
-    weight(73, 0.078, at=0.002, rise=0.009),
-    peak=0.87, room=0.26, tail=0.72,
-)
+render_volley()
 mix(
     "ascend", 0.8,
     cut("sky", 0.379, 1.097, 0, 1.24, low=64, release=0.3),
@@ -227,14 +219,6 @@ mix(
     cut("breaker", 0.611, 1.682, -2, 1.37, low=1120, attack=0.057, release=0.37),
     cut("air", 0.437, 2.24, -6, 1.93, low=1950, pan=-0.08, attack=0.17, release=0.42),
     peak=0.51, room=0.44, tail=1.5,
-)
-mix(
-    "refract", 0.91,
-    cut("surge", 0.603, 1.85, 0, 1.58, low=86, attack=0.132, release=0.33),
-    cut("draw", 0.36, 0.866, -8, -0.77, low=1325, pan=0.3, attack=0.31),
-    cut("air", 0.05, 1.615, -6, 1.96, low=610, pan=-0.32, attack=0.162, release=0.41),
-    cut("frost", 0.224, 1.06, -10, -1.42, 0.01, 1380, attack=0.4, release=0.093),
-    peak=0.79, room=0.34, tail=1.14,
 )
 mix(
     "guard", 0.99,

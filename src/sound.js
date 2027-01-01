@@ -140,7 +140,9 @@ export class Sound {
     src.playbackRate.value = rate
     p.pan.value = pan
     // Follow the leading edge across the stereo image during a moving cut.
-    if (
+    if (pan && (k === 'zk_hiss' || k === 'zk_keel'))
+      p.pan.linearRampToValueAtTime(-pan, ctx.currentTime + 0.142 / rate)
+    else if (
       (k === 'zk_foil' || k === 'zk_whisk' || k === 'zk_spear' || k === 'ut_rip' || k === 'ut_cut' || k === 'ut_air' || k === 's_flight' ||
         k === 's_brush' ||
         k === 's_peel' ||

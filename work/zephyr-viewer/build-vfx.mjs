@@ -84,7 +84,7 @@ const html = `<!doctype html>
     <label><input id="opt-confirm" type="checkbox" checked> Trúng đòn</label>
     <label><input id="opt-parry" type="checkbox"> Parry (F)</label>
     <label><input id="opt-bloom" type="checkbox" checked> Bloom</label>
-    <label><input id="opt-lift" type="checkbox"> Rung máy (E, R)</label>
+    <label><input id="opt-lift" type="checkbox"> Rung máy (E, F, R)</label>
   </div>
   <div class="sep"></div>
   <div class="sec-head">

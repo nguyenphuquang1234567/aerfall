@@ -27,97 +27,12 @@ export function returnStroke({
     c = new V(),
     p = new V(),
     q = new V()
-  const axis = new V(),
-    hub = new V(),
+  const hub = new V(),
     tip = new V(),
     end = new V(),
     foot = new V()
-  const normal = new V(),
-    contact = new V()
   function local(v, x, y, z) {
     return v.copy(target).addScaledVector(across, x).addScaledVector(up, y).addScaledVector(out, z)
-  }
-
-  // The arena is rebased onto the moving target every tick. Store the
-  // origin once as the lenses open so they remain fixed in the world.
-  const origin = new V(),
-    offset = new V(),
-    face = new V()
-  let cast
-  function volley(f, action, field) {
-    offset.set(field?.ox ?? 0, field?.oy ?? 0, field?.oz ?? 0)
-    if (cast !== action) {
-      origin.copy(offset)
-      cast = action
-    }
-    offset.subVectors(origin, offset)
-    for (let i = 0; i < 4; i++) {
-      const sign = i % 2 ? 1 : -1
-      const inner = i >= 2
-      const d = f - action.move.hit[4 + i] * 60
-      const alpha = envelope(f, 112 + i, 121 + i, 166 + i, 178 + i)
-      if (!alpha) continue
-      const flash = envelope(d, -18, -14, -10, -3)
-      const height = inner ? (i === 2 ? 2.58 : 2.34) : i === 0 ? 1.61 : 1.82
-      local(hub, sign * (inner ? 0.96 : 2.37), height, inner ? -1.21 : 0.68).add(offset)
-      // Bank the two pairs towards the impact. Neither the cast hand
-      // nor the camera changes the plane once the lens has been placed.
-      face
-        .copy(out)
-        .multiplyScalar(inner ? 1 : -1)
-        .addScaledVector(across, -sign * (inner ? 0.47 : 0.81))
-        .addScaledVector(up, -0.55)
-        .normalize()
-      axis.crossVectors(up, face).normalize()
-      normal.crossVectors(face, axis)
-      const size = (inner ? 0.444 : 0.411) * alpha
-      for (let j = 0; j <= broad.n; j++) {
-        const y = (2 * j) / broad.n - 1
-        broad.points[j].copy(hub).addScaledVector(normal, y * size)
-        broad.width[j] = size * sqrt(max(0, 1 - y * y))
-      }
-      broad.finish(5, 0.34 + flash * 1.1, alpha, i * 0.74, axis, 0.076)
-      a.copy(hub).addScaledVector(normal, size)
-      b.copy(hub).addScaledVector(normal, -size)
-      star(a, 0.29 * size, 1.89, alpha)
-      star(b, 0.25 * size, 0.07, alpha)
-      const bind = envelope(d, -21, -16, -15, -11) * alpha
-      if (bind) {
-        strand(rig.hand, hub, 0.007, 0.21, 0.42 * bind, 0.28 * sign, 0.63)
-        star(rig.hand, bind * 0.46, 1.85, bind)
-      }
-      if (d < -18 || d > 15) continue
-      star(hub, size * (0.27 + 1.17 * flash), 0.16, alpha * (0.36 + 0.64 * flash), 0.03)
-      if (d < -15) continue
-      local(contact, -sign * 0.09, 0.28 - i * 0.081, 0.59)
-      axis.subVectors(contact, hub).normalize()
-      // The very first point of steel is at the centre. Keep the
-      // blade rigid and let the guard exit last, with no rear streak.
-      const u = Math.min(1, (d + 15) / 15)
-      const past = Math.min(1, max(0, d / 5))
-      const through = u * (0.29 + 0.71 * u * u) + 0.41 * past * (2 - past)
-      const flight = envelope(d, -15, -12, 1, 7)
-      tip.lerpVectors(hub, contact, through)
-      end.copy(tip).addScaledVector(axis, -1.31)
-      // An enemy can run behind an open lens in Expedition.
-      if (face.dot(axis) < 0) face.negate()
-      ghost.sword(end, tip, out, i % 2 ? 0.27 : 0.79, flight, 0.23, hub, face)
-      star(tip, 0.21 * flight, 1.67, flight)
-      // A wake opens between the lens and the departing pommel. A
-      // tip-length streak here would obscure the guard as it comes out.
-      const trace = envelope(d, -6, -1, 2, 13)
-      if (trace && hub.distanceToSquared(tip) > 1.5 * 1.5) {
-        b.copy(tip).addScaledVector(axis, -1.5)
-        a.lerpVectors(hub, b, s(1, 13, d) * 0.95)
-        plume(b, a, across, 0.26 * trace, 0.37, 0.57, trace * 0.64, i)
-        ray(a, b, 0.12 * trace, 0.25 * i, trace * 0.67, i)
-        strand(a, b, 0.012 * trace, 0.47, trace)
-        if (d > 0) {
-          c.lerpVectors(contact, tip, 1.28)
-          plume(contact, c, up, 0.37, 0.14 * sign, 0.83, trace * 0.66, i)
-        }
-      }
-    }
   }
 
   // The reflection drops through its own image. Keep the tip and the
@@ -278,8 +193,7 @@ export function returnStroke({
     }
   }
 
-  return function score(action, f, field) {
-    if (f >= 112 && f < 183) volley(f, action, field)
+  return function score(action, f) {
     if (f >= 170) pin(f, action.parried)
     if (f >= 229) {
       const d = f - 229

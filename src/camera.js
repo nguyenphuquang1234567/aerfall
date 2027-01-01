@@ -1,4 +1,4 @@
-import { glassShot, glassRecoil, glassLift } from './zephyr/camera.js'
+import { glassShot, glassRecoil, glassLift, glassVolley } from './zephyr/camera.js'
 import { broadside } from './undertow/camera.js'
 import { spearShot } from './skymeasure/camera.js'
 import { flightHeight } from './lunarch/state.js'
@@ -777,6 +777,7 @@ export function director(camera) {
       camera.lookAt(target)
       camera.rotateZ(roll)
       if (a?.glass && id === 'r' && !g.bare && !reduced) glassLift(camera, t * 60)
+      if (a?.glass && id === 'f' && !g.bare && !reduced) glassVolley(camera, t * 60)
       if (cutAction) {
         if (cutAction !== a || g.bare || reduced || cutAge >= 0.32) cutAction = null
         else {

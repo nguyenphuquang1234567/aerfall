@@ -192,6 +192,7 @@ export function strokes(edge, art, camera, up, target, star, flecks, seed, mobil
     if (marks) for (let i = 0; i < marks.length; i++) stroke(a, f, marks[i], i)
     if (a.id === 'r') return
     for (let i = 0; i < a.move.hit.length; i++) {
+      if (a.id === 'f' && i >= 4 && i < 8) continue // The flying blades carry their own glints.
       const d = f - a.move.hit[i] * 60
       if (!(a.confirmed & (1 << i)) || d < 0 || d >= 9) continue
       const size = a.move.mult[i] < 0.8 ? 0.5 : a.move.mult[i] > 1.4 ? 1.08 : 0.78

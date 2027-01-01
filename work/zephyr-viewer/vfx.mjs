@@ -5,7 +5,7 @@ import { handSocket } from '../../src/kasane/rig.js'
 import { fitPlates, readActions } from '../../src/skymeasure/rig.js'
 import { makeGlass } from '../../src/zephyr/rig.js'
 import { glassFX } from '../../src/zephyr/fx.js'
-import { glassLift, glassRecoil } from '../../src/zephyr/camera.js'
+import { glassLift, glassRecoil, glassVolley } from '../../src/zephyr/camera.js'
 import { zephyr, begin, flight, s } from '../../src/zephyr/moves.js'
 import { pipeline } from '../../src/renderer.js'
 import { paint } from '../../src/mesh.js'
@@ -503,6 +503,7 @@ layersNoneBtn.onclick = () => {
   }
   applyLayerMask()
 }
+liftToggle.onchange = () => pipe.reduce(!liftToggle.checked)
 confirmToggle.onchange = () => {
   confirmHits = confirmToggle.checked
   syncConfirmed()
@@ -571,12 +572,15 @@ function loop(now) {
   }
   controls.update()
   // Leave the orbit and paused inspection frames untouched.
-  const kick = playing && liftToggle.checked && (currentId === 'r' || (currentId === 'e' && a.confirmed))
+  const kick =
+    playing && liftToggle.checked &&
+    (currentId === 'r' || currentId === 'f' || (currentId === 'e' && a.confirmed))
   const orbitFov = camera.fov
   if (kick) {
     orbitRotation.copy(camera.quaternion)
     if (currentId === 'r') glassLift(camera, time * 60)
-    else {
+    if (currentId === 'f') glassVolley(camera, time * 60)
+    if (currentId !== 'r' && a.confirmed) {
       const i = 31 - Math.clz32(a.confirmed)
       glassRecoil(camera, a, i, max(0, a.t - a.move.hit[i]) + landingHold)
     }
