@@ -47,17 +47,32 @@ export function portrait(body, mask, palmPlane) {
     m.toneMapped = false
     m.fog = false
     m.map.anisotropy = 8
+    const inset = o.userData.fittedWaist
+    if (inset) {
+      m.defines = { ...m.defines, FITTED_START: inset.start, FITTED_END: inset.start + inset.count }
+    }
     m.customProgramCacheKey = () =>
       'icePaint' + Number(face) + Number(mask) + Number(hands) + Number(hair)
     m.onBeforeCompile = (shader) => {
       shader.uniforms.iceHit = hit
       shader.uniforms.finalPose = finalPose
       shader.uniforms.iceAura = aura
+      const leg = inset ? 'varying vec4 legNormal;\n' : ''
       shader.vertexShader =
+        leg +
         'uniform float finalPose; varying vec3 iceView, cloth; varying float ground;\n' +
         shader.vertexShader.replace(
           '#include <project_vertex>',
           `cloth=position;
+          #ifdef FITTED_START
+            // Carry the rounded thigh normal through skinning. Keep the
+            // original faceted highlights on the skirt and ornaments.
+            legNormal=vec4(0.);
+            if(gl_VertexID>=FITTED_START && gl_VertexID<FITTED_END) {
+              float amount=smoothstep(.738,.765,position.y)*(1.-smoothstep(.952,1.045,position.y));
+              legNormal=vec4(normalize(transformedNormal),amount);
+            }
+          #endif
           if(finalPose>.4) {
             ${
               hair
@@ -90,11 +105,18 @@ export function portrait(body, mask, palmPlane) {
           iceView=mvPosition.xyz;`,
         )
       shader.fragmentShader =
+        leg +
         'uniform float iceAura, finalPose; varying vec3 iceView, cloth; varying float ground;\n' +
         shader.fragmentShader.replace(
           '#include <opaque_fragment>',
           `
         vec3 panel=normalize(cross(dFdx(iceView),dFdy(iceView))+vec3(1.e-8));
+        #ifdef FITTED_START
+          if(legNormal.w>0.) {
+            vec3 n=gl_FrontFacing ? legNormal.xyz : -legNormal.xyz;
+            panel=normalize(mix(panel,n,.94*legNormal.w));
+          }
+        #endif
         float rim=1.-clamp(abs(dot(panel,normalize(iceView+vec3(1.e-5)))),0.,1.);
         float bounce=smoothstep(-.57,.46,dot(panel,vec3(-.64,.57,.19)));
         outgoingLight*=mix(vec3(1.),vec3(.42,.52,.79)+bounce*vec3(.21,.16,.071),iceAura*2.);

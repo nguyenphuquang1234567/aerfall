@@ -1,6 +1,6 @@
 // Solve the fabric in the bent pose, then undo linear skinning. The
 // resulting sparse shape keys work on the ordinary four-weight GPU skin.
-import { Vector3, Matrix4 } from 'three'
+import { Vector3, Matrix4, MathUtils } from 'three'
 import { flexAngles } from '../../../src/ice/costume.js'
 export function hipFolds(doc, { start, points, pattern, vertices, joint, weight }) {
   const root = doc.getRoot(),
@@ -13,18 +13,27 @@ export function hipFolds(doc, { start, points, pattern, vertices, joint, weight 
   for (const face of pattern) {
     for (const k of face) for (const j of face) if (j !== k) neighbors[k].add(j)
   }
-  // Smooth both rest and posed coordinates over the same free rows. Their
-  // difference transports the hem displacement through the sewn saddle
-  // without shrinking the whole piece. Keep both bands and waist pinned.
+  // Pin through the sloped row at 889 mm. Above it, keep the fabric
+  // close to the skinned thigh, especially at the back. The front and
+  // the shared seam need more give when one knee comes up.
+  const pinned = (p) => p.y <= 892 || p.y >= 1100
+  const anchors = points.map((p) => {
+    const back = 1 - MathUtils.smoothstep(p.z, -30, 62)
+    const side = MathUtils.smoothstep(Math.abs(p.x), 8, 46)
+    const thigh = 1 - MathUtils.smoothstep(p.y, 897, 965 + 23 * back)
+    return thigh * (0.13 + 0.87 * side) * (0.56 + 0.34 * back)
+  })
+  // Subtract the relaxed rest shape from the relaxed pose so the
+  // smoothing moves the crease without shrinking the whole garment.
   const relax = (input) => {
     let current = input.map((p) => p.clone())
     let next = input.map((p) => p.clone())
     for (let j = 0; j < 45; j++) {
       for (const [i, p] of points.entries()) {
-        if (p.y <= 882 || p.y >= 1100) continue
+        if (pinned(p)) continue
         const v = next[i].set(0, 0, 0)
         for (const k of neighbors[i]) v.add(current[k])
-        v.divideScalar(neighbors[i].size).lerp(current[i], 0.13)
+        v.divideScalar(neighbors[i].size).lerp(current[i], 0.13).lerp(input[i], anchors[i])
       }
       ;[next, current] = [current, next]
     }
@@ -58,7 +67,7 @@ export function hipFolds(doc, { start, points, pattern, vertices, joint, weight 
       const smooth = relax(deformed)
       const data = new Float32Array(pos.getCount() * 3)
       points.forEach((p, i) => {
-        if (p.y <= 882 || p.y >= 1100) return
+        if (pinned(p)) return
         // Release the compressed crease only at the deep tuck.
         const ease = label === 'Fold' ? 0.9 * Math.exp(-((p.x / 60) ** 2)) : 0
         const shift = smooth[i].addScaledVector(p.clone().sub(rest[i]), 1 - ease).sub(deformed[i])

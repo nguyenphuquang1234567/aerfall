@@ -275,8 +275,10 @@ export function tailoring(doc) {
       const a = (full * i) / steps
       const taper = smooth(Y, 696, 858)
       const c = 75 + 5 * smooth(Y, 727, 808) - 3 * smooth(Y, 823, 933)
-      const rx = 44 + 22 * taper + raise
-      const rz = rx + 1.7
+      // Let the leg fill out above the trim, up to the pelvic crease.
+      const fullness = smooth(Y, 870, 915)
+      const rx = 44 + 22 * taper + raise + 2 * fullness
+      const rz = rx + 1.7 + 2.5 * fullness
       const z = 28 - 5 * smooth(Y, 742, 916)
       const edge = smooth(Y, 850, 865) * (1 - smooth(Y, 875, 904))
       return [
@@ -312,14 +314,17 @@ export function tailoring(doc) {
         const h = (PI * (i - 20)) / 8
         const A = section(i, 904, 1)
         const B = inside
-          ? [0, 966 - 22 * sin(h), 21 - 57 * cos(h)]
-          : [sign * 134 * sin(a), 966 + 9 * sin(a), 21 + cos(a) * (57 + 22 * sin(a))]
+          ? [0, 970 - 21 * sin(h), 21 - 63 * cos(h)]
+          : [sign * 134 * sin(a), 970 + 7 * sin(a), 21 + cos(a) * (63 + 26 * sin(a))]
         const point = A.map((x, k) => lerp(x, B[k], k === 1 || inside ? u : smooth(u, 0, 1)))
+        point[2] += 2.5 * sin(PI * u) * cos((full * i) / steps)
         const f = (point[1] - 904) / 150
         const w = smooth(abs(point[0]), 0, 63)
-        const middle = 1 - w
+        // Introduce the opposite leg only as the two insets meet. A
+        // distance-to-centre mask alone pulls the inner thigh sideways.
+        const middle = (1 - w) * smooth(u, 0, 1)
         const drive = (1 - smooth(f, 0.1, 0.98)) * (1 - 0.74 * middle)
-        const paint = tint(blue, (0.65 + 0.35 * w) * (0.9 + 0.1 * cos((full * i) / steps)))
+        const paint = tint(blue, (1 - 0.2 * middle) * (0.95 + 0.05 * cos((full * i) / steps)))
         const key = add(point, paint, i / steps, (184 + u * 62) / 450, [
           [thigh, drive * (1 - 0.5 * middle)],
           [sign === 1 ? right : left, drive * 0.5 * middle],
@@ -337,8 +342,8 @@ export function tailoring(doc) {
   }
   let lower = joined
   for (const [y, rx, rz, z] of [
-    [991, 130, 72, 21],
-    [1014, 122, 74, 22],
+    [996, 130, 77, 21],
+    [1016, 122, 76, 22],
     [1035, 114, 73, 24],
     [1058, 105, 66, 27],
     [1080, 96, 60, 31],

@@ -44,6 +44,34 @@ for (let k = waist.start; k < waist.start + waist.count; k++) {
 assert.equal(seams.filter(([i]) => position.getY(i) < 0.74).length, 34)
 assert.equal(seams.filter(([i]) => position.getY(i) > 1.14).length, 16)
 
+// A pinched thigh can pass every collision check. Measure the last
+// complete cross section above the trim in its own bone's bind frame.
+const thighs = ['Left', 'Right'].map((side) => {
+  const joint = bones.findIndex((b) => b.name === 'mixamorig' + side + 'UpLeg')
+  const row = []
+  for (let i = waist.start; i < waist.start + waist.count; i++) {
+    if (Math.abs(position.getY(i) - 0.904) < 1e-5 && skinIndex.getX(i) === joint) row.push(i)
+  }
+  assert.equal(row.length, 32)
+  const depth = row.map((i) => position.getZ(i))
+  const rest = Math.max(...depth) - Math.min(...depth)
+  const bind = new T.Matrix4()
+  return () => {
+    bind
+      .multiplyMatrices(bones[joint].matrixWorld, body.skeleton.boneInverses[joint])
+      .invert()
+      .multiply(body.matrixWorld)
+    let front = -Infinity,
+      back = Infinity
+    for (const i of row) {
+      const { z } = body.getVertexPosition(i, point).applyMatrix4(bind)
+      front = Math.max(front, z)
+      back = Math.min(back, z)
+    }
+    return (front - back) / rest
+  }
+})
+
 const verts = new Map()
 function slot(k) {
   if (!verts.has(k)) verts.set(k, verts.size)
@@ -81,6 +109,8 @@ try {
   const fd = fs.openSync(path.join(folder, 'positions.f32'), 'w')
   const casts = []
   let drift = 0
+  let minDepth = Infinity,
+    maxDepth = 0
   const other = new T.Vector3()
   try {
     for (const [id, move] of Object.entries({ ...hardIce, fallen: { length: 4 } })) {
@@ -107,6 +137,11 @@ try {
             .multiplyScalar(1000)
             .toArray(coordinates, 3 * m)
         assert.ok(coordinates.every(Number.isFinite))
+        for (const thickness of thighs) {
+          const fraction = thickness()
+          minDepth = Math.min(minDepth, fraction)
+          maxDepth = Math.max(maxDepth, fraction)
+        }
         for (const [a, b] of seams) {
           body.getVertexPosition(a, point).applyMatrix4(local)
           body.getVertexPosition(b, other).applyMatrix4(local)
@@ -118,8 +153,9 @@ try {
   } finally {
     fs.closeSync(fd)
   }
-  console.log({ seams: seams.length, maxSeamDriftMM: drift })
+  console.log({ seams: seams.length, maxSeamDriftMM: drift, minDepth, maxDepth })
   assert.ok(drift < 0.001)
+  assert.ok(minDepth > 0.95 && maxDepth < 1.05)
   fs.writeFileSync(
     path.join(folder, 'skin.json'),
     JSON.stringify({ casts, verts: verts.size, cloth, legs, lining, left, right }),
