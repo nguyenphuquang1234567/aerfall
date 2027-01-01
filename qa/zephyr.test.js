@@ -679,6 +679,56 @@ for (const hz of [20, 60, 144]) {
   })
 }
 
+test('Still Water takes four seconds plus confirmed holds and keeps its full parry window', () => {
+  const m = zephyr.f
+  const duration = 4
+  assert.equal(m.clock.elapsed(m.length), duration)
+  for (const t of [0, 0.1, 0.25, 0.4]) assert.equal(m.clock.sample(t), t)
+  for (const t of [...m.hit, ...m.cues.map(([at]) => at), m.cancel, m.length])
+    assert.ok(Math.abs(m.clock.sample(m.clock.elapsed(t)) - t) < 1e-9)
+
+  for (const hz of [20, 30, 60, 120, 144]) {
+    const { g, hits } = training()
+    g.chainUntil = 1
+    g.press('f')
+    assert.equal(g.chainUntil, duration + 0.42)
+    const a = g.action
+    let dodge, link, release
+    let step = 0
+    while (g.action && step < (duration + 1) * hz) {
+      step++
+      const before = hits.length
+      g.tick(1 / hz, 0, 0, false)
+      if (g.canLink('dash')) dodge ??= step / hz
+      if (g.canLink('r')) link ??= step / hz
+      if (hits.length !== before && before >= 8) {
+        assert.equal(stillFrame(a, g.stop), before === 8 ? 194 : 229)
+        if (before === 9) release = step / hz
+      }
+    }
+    assert.equal(g.action, null)
+    assert.equal(g.total, 3177)
+    assert.ok(Math.abs(g.time - duration) <= 1 / hz)
+    assert.ok(Math.abs(g.cd.f + g.time - 8) < 1e-9)
+    // A crossing is observed on the first tick at or after its due time.
+    const holds = (n) => m.stop.slice(0, n).reduce((sum, t) => sum + t, 0)
+    const onTime = (actual, due) => assert.ok(actual >= due - 1e-9 && actual <= due + 1 / hz)
+    onTime(dodge, m.clock.elapsed(81 / 60) + holds(2))
+    onTime(release, 202 / 60 + holds(9))
+    onTime(link, m.clock.elapsed(m.cancel) + holds(10))
+    onTime(step / hz, duration + holds(10))
+
+    const miss = training().g
+    miss.field = { enemies: [], aim() {}, resolve() {}, canHit: () => false }
+    miss.press('f')
+    for (let i = 1; i < duration * hz; i++) miss.tick(1 / hz, 0, 0, false)
+    assert.equal(miss.action.id, 'f')
+    miss.tick(1 / hz, 0, 0, false)
+    assert.equal(miss.action, null)
+    assert.equal(miss.total, 0)
+  }
+})
+
 test('Still Water consumes exactly one strike and only doubles the return', () => {
   const { g, hits, cues } = training()
   g.cd.q = 4
@@ -837,7 +887,8 @@ test('F holds the blade while glass moves and the impact fades in real time', ()
   run(g, 120, 229)
   const held = a.t
   const start = fractureFrame(a, g.stop)
-  assert.ok(start < 1 && sample(0.02) > 1)
+  assert.equal(start, 0)
+  assert.ok(sample(0.02) > 1)
   for (let i = 0; i < 4; i++) g.tick(1 / 60, 0, 0, false)
   assert.equal(a.t, held)
   assert.ok(Math.abs(fractureFrame(a, g.stop) - start - 4) < 1e-6)
@@ -845,7 +896,8 @@ test('F holds the blade while glass moves and the impact fades in real time', ()
   assert.equal(sample(0.02, true), 0)
   a.confirmed = 0
   assert.ok(sample(0.02) < 0.21)
-  assert.equal(fractureFrame(a, g.stop), start)
+  // A miss follows the raw clip, with neither a contact pose nor a hold.
+  assert.equal(fractureFrame(a, g.stop), (held - a.move.hit[9]) * 60)
   const view = (confirmed, age) => {
     const cam = new PerspectiveCamera(50, 1.8, 0.06, 180)
     a.confirmed = confirmed ? 1 << 9 : 0

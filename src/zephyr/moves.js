@@ -213,6 +213,34 @@ export const zephyr = {
   ),
 }
 for (const [key, title] of entries) zephyr[key].name = title
+
+// Still Water: [Blender frame, playback frame] at 60 Hz, excluding hitstop.
+// Keep the guard at real speed. Quicken the cuts and dive slightly more
+// than the volley, then let the last strike settle before linking.
+const stillTiming = [
+  [24, 24],
+  [108, 96],
+  [171, 152],
+  [229, 202],
+  [270, 240],
+].map(([clip, play]) => [clip / 60, play / 60])
+
+function stillTime(t, from, to) {
+  if (t <= stillTiming[0][from]) return t
+  let i = 1
+  while (i < stillTiming.length - 1 && t > stillTiming[i][from]) i++
+  const a = stillTiming[i - 1],
+    b = stillTiming[i]
+  // Round-off from repeated clip conversions must not cost a tick at the end.
+  if (Math.abs(t - b[from]) < 1e-10) return b[to]
+  const u = (t - a[from]) / (b[from] - a[from])
+  return a[to] + u * (b[to] - a[to])
+}
+zephyr.f.clock = {
+  elapsed: (clip) => stillTime(clip, 0, 1),
+  sample: (elapsed) => stillTime(elapsed, 1, 0),
+}
+
 // Real seconds of contact hold. Keep the mirror pair light enough to
 // pass through the apex without freezing the descent.
 zephyr.a.stop = [0.046]
@@ -226,12 +254,21 @@ zephyr.f.stop = [0.014, 0.021, 0.016, 0.018, 0.006, 0.006, 0.006, 0.008, 0.059, 
 zephyr.r.stop = [0.009, 0.072, 0.064]
 // Signed screen impulses for the draw. The volley, pin and release have dedicated recoil.
 zephyr.f.kick = [-0.19, 0.26, 0.23, -0.28]
+// A long tick can land several frames past the cut. Start both the blade
+// and its reflection at contact, then absorb the excess in the follow-through.
+export function cutTime(a, mark, at) {
+  const end = mark + (a.id === 'b' ? 3.5 : 7) / 60
+  return a.t < end ? a.t - (at - mark) * (1 - s(at, end, a.t)) : a.t
+}
+
 // During the last hitstop the sword stays in contact, but the glass is
 // already flying. Use the time consumed by this hold, then ease the debris
 // back onto the authored timeline before recovery. Never advance on a miss.
 function releasedFrame(a, remaining, i, rejoin = 26) {
-  const d = (a.t - a.move.hit[i]) * 60
-  if (!(a.confirmed & (1 << i)) || d < 0) return d
+  const mark = a.move.hit[i]
+  if (!(a.confirmed & (1 << i)) || a.t < mark) return (a.t - mark) * 60
+  const t = a.contactAt != null && i >= 8 ? cutTime(a, mark, a.contactAt) : a.t
+  const d = (t - mark) * 60
   const elapsed = max(0, a.move.stop[i] - remaining)
   return d + 60 * elapsed * (1 - s(min(6, rejoin / 4), rejoin, d))
 }

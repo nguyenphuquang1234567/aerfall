@@ -58,12 +58,13 @@ try {
         await page.screenshot({ path: out + '/ascension' + suffix + '.jpg', quality: 93 })
       }
       await page.waitForSelector('.skill.used', { state: 'detached', timeout: 7000 })
-      for (const [i, at] of m.hit.entries()) {
-        if ((i ? at - m.hit[i - 1] : recovery + at) > 3) hits = 0
+      const contacts = m.clock ? m.hit.map(m.clock.elapsed) : m.hit
+      for (const [i, at] of contacts.entries()) {
+        if ((i ? at - contacts[i - 1] : recovery + at) > 3) hits = 0
         damage += Math.round(m.power * (m.mult?.[i] ?? 1) * (1 + 0.015 * Math.min(12, hits)))
         hits++
       }
-      recovery = m.length - m.hit.at(-1)
+      recovery = (m.clock ? m.clock.elapsed(m.length) : m.length) - contacts.at(-1)
     }
     await page.keyboard.press('Escape')
     await page.waitForSelector('.menu:visible')

@@ -1,13 +1,13 @@
 import * as T from 'three'
 import { bakedPose } from '../undertow/rig.js'
-import { s } from './moves.js'
+import { cutTime, s } from './moves.js'
 import { asterMaterial } from './aster.js'
 
 // A display step can cross the entire target. Hold the exact contact pose
 // on a confirmed cut and absorb the fractional frame in the follow-through.
 // Leave the combat clock alone. B has to be back on it by toe-off.
 export function cutSampler() {
-  let held, at, delay, end
+  let held, at, mark
   return (a, stop) => {
     if (!a?.glass || !a.confirmed) return a?.t
     if (stop > 0) {
@@ -15,12 +15,10 @@ export function cutSampler() {
       if (a.id === 'b' || (a.id === 'e' && i === 6) || (a.id === 'f' && i >= 8)) {
         held = a
         at = a.t
-        const mark = a.move.hit[i]
-        delay = at - mark
-        end = mark + (a.id === 'b' ? 3.5 : 7) / 60
+        mark = a.move.hit[i]
       }
     }
-    return a === held && a.t < end ? a.t - delay * (1 - s(at, end, a.t)) : a.t
+    return a === held ? cutTime(a, mark, at) : a.t
   }
 }
 

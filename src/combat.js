@@ -402,7 +402,7 @@ export class Combat {
       this.chain = ('abc'.indexOf(id) + 1) % 3
       this.chainUntil = this.time + move.length + 0.42
     } else if ((this.glass || this.corsair || this.spear || this.twin || this.bow || this.hammer) && id !== 'r' && this.chainUntil > this.time) {
-      this.chainUntil = this.time + move.length + 0.42
+      this.chainUntil = this.time + (move.clock ? move.clock.elapsed(move.length) : move.length) + 0.42
     } else this.chain = 0
     if (this.viridia && id === 'r' && this.venom.stacks) this.venom.until = this.time + venomLife
     // A buffered exit from the bell skips the normal end-of-animation event.
@@ -499,7 +499,10 @@ export class Combat {
     if (a) {
       const m = a.hammer ? a.move : this.moves[a.id],
         before = a.t
-      a.t += dt + (a.glass && a.called ? Math.min(1.5*dt, Math.max(0, 80/60-before-dt)) : 0)
+      // Pose, travel, cues and contacts all use the same authored time.
+      // Convert across speed changes without accelerating cooldowns or hitstop.
+      if (m.clock) a.t = m.clock.sample(m.clock.elapsed(before) + dt)
+      else a.t += dt + (a.glass && a.called ? Math.min(1.5*dt, Math.max(0, 80/60-before-dt)) : 0)
       if (m.align && before < m.align[0] && a.t >= m.align[0]) this.emit('cue', ['ap_key', 0.46, 1.12])
       this.vx = this.vz = 0
       if (a.hammer) moveHammer(this, a, m, before, dt)
@@ -521,7 +524,8 @@ export class Combat {
         if ((before < mark || before === 0) && a.t >= mark) this.emit('cue', cue)
       m.hit.forEach((mark, i) => {
         if (before >= mark || a.t < mark) return
-        const at = this.time - (a.t - mark)
+        const late = m.clock ? m.clock.elapsed(a.t) - m.clock.elapsed(mark) : a.t - mark
+        const at = this.time - late
         this.venom.advance(at, this)
         // After resolving an Expedition step, canHit measures to the enemy's
         // surface. Vael's collision radius alone exceeds the basic cut range.
@@ -591,7 +595,10 @@ export class Combat {
           )
         if (spent) a.spent = spent
         const dealt = this.damage(power, a, i) ?? power
-        if ((a.glass || a.corsair) && dealt > 0) a.confirmed |= 1 << i
+        if ((a.glass || a.corsair) && dealt > 0) {
+          a.confirmed |= 1 << i
+          if (m.clock) a.contactAt = a.t
+        }
         if (a.hammer && dealt > 0) hammerContact(this, a, i)
         if (a.bow && dealt > 0) contactBow(this, a, i)
         if (a.twin && dealt > 0) contactTwin(this, a, i, closed)

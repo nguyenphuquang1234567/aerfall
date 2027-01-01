@@ -72,6 +72,8 @@ The earlier [motion comparison](../../Aerfall-Thien-Kinh-Motion-Compare.mp4) and
 
 Frames are in the action's own 60 Hz timeline. Contact pauses briefly hold the animation. The player can spend recovery time on the next action after the link frame.
 
+The [current F replay](../../Aerfall-Thien-Kinh-F-4s.mp4) plays the 270 Blender frames in 4.00 s. Both viewers show playback seconds and the original frame numbers. The guard stays at 0.10–0.40 s. All ten contacts add 237 ms of pauses, so dodge opens at about 1.25 s, the last cut lands at 3.52 s and the next skill can start at 3.93 s. The cast ends at 4.24 s if uninterrupted.
+
 | Input | Move | Contacts | Link | End |
 | --- | --- | --- | --- | --- |
 | J or left click | Draw cut | 13 | 26 | 38 |
@@ -128,7 +130,7 @@ PAIR=1 TAKE=skylark/final node qa/zephyr/replay.mjs
 node qa/zephyr/compare.mjs ../newweapon.mp4 skylark/final
 TAKE=final-reel node qa/zephyr/replay.mjs
 BARE=1 TAKE=study node qa/zephyr/replay.mjs
-COUNTER=1 TAKE=f-tempest/facets/final node qa/zephyr/replay.mjs
+COUNTER=1 TAKE=f-4s/final node qa/zephyr/replay.mjs
 SOLO=1 TAKE=r-height/splash node qa/zephyr/replay.mjs
 SOLO=1 TAKE=r-height/splash-live node qa/zephyr/live.mjs
 SOLO=1 TOUCH=1 NOFILM=1 TAKE=r-height/splash-touch node qa/zephyr/live.mjs
@@ -138,7 +140,7 @@ mkdir -p work/record/zephyr/regression
 CAPTURES=work/record/zephyr/regression/ npm run checkbuild
 ```
 
-The 328-frame F replay matched the previous hit and sound report, including ten hits for 3,177 damage. The six new mirror faces share one draw call. In the live keyboard combo, 92 cues reached Web Audio, F peaked at 11 effect draws and all effects cleared after recovery. The recoil test projects a fixed point every quarter frame. Through the volley the shake alone moves the centre less than 1.2% of the screen height.
+The 298-frame F replay includes lead-in and recovery. It recorded ten hits for 3,177 damage and 38 sounds. The six mirror faces share one draw call. In the live keyboard combo, 92 cues reached Web Audio, F peaked at 11 effect draws and all effects cleared after recovery. The recoil test projects a fixed point every quarter frame. Through the volley the shake alone moves the centre less than 1.2% of the screen height.
 
 ### Earlier R checks
 

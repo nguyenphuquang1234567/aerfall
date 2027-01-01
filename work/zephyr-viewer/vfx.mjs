@@ -9,6 +9,7 @@ import { glassLift, glassRecoil, glassVolley } from '../../src/zephyr/camera.js'
 import { zephyr, begin, flight, s } from '../../src/zephyr/moves.js'
 import { pipeline } from '../../src/renderer.js'
 import { paint } from '../../src/mesh.js'
+import { describe, elapsed, sample } from './timeline.mjs'
 
 const { min, max, PI } = Math
 const V = T.Vector3
@@ -322,7 +323,7 @@ function syncConfirmed() {
   const rapid = i < hits.length - 1
   const heavy = (a.id === 'r' && i >= 1) || (!rapid && (a.id === 'f' || a.id === 'e'))
   pipe.impact(heavy ? 0.87 : rapid ? 0.15 : 0.37, false, false)
-  pipe.advance(a.t - hits[i] + spent)
+  pipe.advance(elapsed(a.move, a.t) - elapsed(a.move, hits[i]) + spent)
 }
 
 function advanceSim(id, targetT) {
@@ -418,7 +419,7 @@ function buildMoveList() {
     b.className = 'move'
     b.dataset.id = item.id
     const m = moveInfo(item.id)
-    b.innerHTML = `<span>${item.label}</span><em>${m.length.toFixed(2)}s</em>`
+    b.innerHTML = `<span>${item.label}</span><em>${elapsed(m).toFixed(2)}s</em>`
     b.onclick = () => selectMove(item.id)
     listEl.appendChild(b)
   }
@@ -430,16 +431,15 @@ function selectMove(id) {
   document.querySelectorAll('.move').forEach((b) => b.classList.toggle('active', b.dataset.id === id))
   const m = moveInfo(id)
   titleEl.textContent = m.name ? `${id.toUpperCase()} — ${m.name}` : id.toUpperCase()
-  const hits = m.hit?.length ? m.hit.map((v) => `f${Math.round(v * 60)} (${v.toFixed(2)}s)`).join(', ') : 'none'
-  metaEl.textContent = `Len ${m.length.toFixed(2)}s (f${Math.round(m.length * 60)}) • Cancel ${m.cancel.toFixed(2)}s • Hits: ${hits}`
+  metaEl.textContent = describe(m)
   markersEl.innerHTML = ''
   for (const ht of m.hit || []) {
     const dot = document.createElement('div')
     dot.className = 'marker'
-    dot.style.left = `${(ht / m.length) * 100}%`
+    dot.style.left = `${(elapsed(m, ht) / elapsed(m)) * 100}%`
     markersEl.appendChild(dot)
   }
-  scrub.max = m.length
+  scrub.max = elapsed(m)
   scrub.step = 1 / 120
   resetSim(id)
   setCamera(camMode)
@@ -448,9 +448,10 @@ function selectMove(id) {
 
 function updateUI() {
   const m = moveInfo(currentId)
-  scrub.value = time
-  timeEl.textContent = `${time.toFixed(2)} / ${m.length.toFixed(2)}s (f${Math.round(time * 60)})`
-  const onHit = (m.hit || []).some((ht) => Math.abs(time - ht) < 0.065)
+  const seconds = elapsed(m, time)
+  scrub.value = seconds
+  timeEl.textContent = `${seconds.toFixed(2)} / ${elapsed(m).toFixed(2)}s (f${Math.round(time * 60)})`
+  const onHit = m.hit.some((ht) => Math.abs(seconds - elapsed(m, ht)) < 0.065)
   hitPill.classList.toggle('on', onHit)
   hitPill.textContent = onHit ? 'HIT!' : '—'
 }
@@ -478,7 +479,7 @@ nextBtn.onclick = () => {
 scrub.oninput = () => {
   playing = false
   playBtn.textContent = '▶ Play'
-  time = parseFloat(scrub.value)
+  time = sample(moveInfo(currentId), parseFloat(scrub.value))
   advanceSim(currentId, time)
   updateUI()
 }
@@ -554,14 +555,14 @@ function loop(now) {
   lastNow = now
   if (playing) {
     const m = moveInfo(currentId)
-    const next = time + dt * speed
+    const next = sample(m, elapsed(m, time) + dt * speed)
     if (currentId === 'e' && confirmHits && time <= m.hit[6] && next >= m.hit[6]) {
       const stop = min(m.stop[6] - landingHold, next - m.hit[6])
       landingHold += stop
       time = next - stop
     } else time = next
     if (time > m.length) {
-      time -= m.length
+      time = sample(m, elapsed(m, time) - elapsed(m))
       resetSim(currentId)
     }
     advanceSim(currentId, time)
@@ -582,7 +583,8 @@ function loop(now) {
     if (currentId === 'f') glassVolley(camera, time * 60)
     if (currentId !== 'r' && a.confirmed) {
       const i = 31 - Math.clz32(a.confirmed)
-      glassRecoil(camera, a, i, max(0, a.t - a.move.hit[i]) + landingHold)
+      const age = elapsed(a.move, a.t) - elapsed(a.move, a.move.hit[i])
+      glassRecoil(camera, a, i, max(0, age) + landingHold)
     }
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()

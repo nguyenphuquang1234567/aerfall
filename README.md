@@ -6,7 +6,7 @@
 
 Hold **J** or left click for three attacks. Steer **Q** to lunge between two mirrors. **E** launches Liora above the target. Tap **E** again at the apex to bring the three blades down early. **F** parries one incoming strike during the draw, restores Q and doubles the return hit. [**R**](Aerfall-Thien-Kinh-R.mp4) lifts Liora above the arena. She opens her free hand to spread six swords over the glass wings, then closes her fist to draw them into [Aster](qa/zephyr/aster.jpg) for the falling cut.
 
-Select **Thiên Kính** in the armory or open the shortcut. The full combo lands 29 hits. E starts at 3.75 s, F at 5.87 s and R at 10.35 s. [Training](http://127.0.0.1:5367/?style=zephyr) · [Boss Rift](http://127.0.0.1:5367/?style=zephyr&mode=rift) · [Expeditions](http://127.0.0.1:5367/?style=zephyr&mode=expeditions)
+Select **Thiên Kính** in the armory or open the shortcut. The full combo lands 29 hits. [Still Water](Aerfall-Thien-Kinh-F-4s.mp4) takes 4.00 s plus brief pauses on contact. The earlier full combo video uses the original 4.50 s cast. [Training](http://127.0.0.1:5367/?style=zephyr) · [Boss Rift](http://127.0.0.1:5367/?style=zephyr&mode=rift) · [Expeditions](http://127.0.0.1:5367/?style=zephyr&mode=expeditions)
 
 ## Hải Táng · cutlass and grappling pistol
 
