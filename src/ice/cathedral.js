@@ -2,6 +2,7 @@ import * as T from 'three'
 import { smooth as s } from '../combat'
 import { gate } from './actor'
 import { rim } from '../rift/duel'
+import { clipLane, ridgeCells } from './polarSpan'
 import { enamel, exhibit } from './enamel'
 import { cathedralStone, greatsword, shelf, lancet } from './tracery'
 import { advance, traverse, elevation, stepTimes, plunge, collapse } from './ascent'
@@ -181,7 +182,7 @@ function mantle(ctx) {
   }
 }
 
-export function cathedral(ctx) {
+export function cathedral(ctx, kit) {
   const cloak = mantle(ctx)
   const { pipe, noise, spark, gem, boss, shatter, wake } = ctx
   const small = pipe.touch
@@ -284,12 +285,78 @@ export function cathedral(ctx) {
     }
   }
 
+  // Flanking crystals answer the first lift. At heel contact the centre
+  // rises behind her, then clears before the first aisle is telegraphed.
+  function apse(a, t) {
+    if (t < 0.39 || t > 4.58) return
+    const sideAge = t - 0.39
+    for (let side = -1; side <= 1; side += 2) {
+      const u = sideAge - (side > 0 ? 0.184 : 0)
+      const life = gate(u, 0, 0.31, 1.83, 2.54)
+      if (life < 0.001) continue
+      const x = a.x + side * 1.81 * a.c + 0.59 * a.s
+      const z = a.z - side * 1.81 * a.s + 0.59 * a.c
+      kit.rime(x, z, life * 2.36, a.yaw + (side > 0 ? PI : 0), 0.581, life, exp(-u * 9), 7)
+      if (u < 0.96) shatter(x, 0.07, z, u, 0.56, 0, side > 0 ? 807 : 17, true)
+    }
+    const rise = gate(t, 1.58, 2.09, 3.6, 4.52)
+    if (rise < 0.001) return
+    const x = a.x - 2.14 * a.s,
+      z = a.z - 2.14 * a.c
+    const height = rise * (3.99 + 5.59 * s(1.78, 2.63, t))
+    kit.rime(x, z, height, a.yaw, 0.5, rise, exp(-abs(t - 1.72) * 6), 8)
+    const bank = gate(t, 1.95, 2.42, 3.54, 4.11)
+    for (let j = -3; j <= 3; j++) {
+      const along = j * 1.31,
+        forward = 1.74 - 0.079 * j * j
+      const h = bank * (0.78 + 0.91 * noise[802 + j])
+      kit.rime(
+        x + along * a.c + forward * a.s,
+        z - along * a.s + forward * a.c,
+        h,
+        a.yaw + (j > 0 ? PI : 0) + 0.19 * j,
+        noise[927 + j],
+        bank,
+        0.11,
+      )
+    }
+    if (t < 2.79) shatter(x, 0.12, z, t - 1.62, 2.13, 0, 2583, true)
+    if (t > 3.56) shatter(x, 1.28, z, t - 3.56, 1.47, 0, 3256, true)
+  }
+
   function procession(m, age, budget) {
     // Fit the glass to the chord of the lake at the actual strike.
     const axis = m.center + (m.half + 0.31) * m.side
     const reach = sqrt(max(0.01, rim * rim - axis * axis))
     const span = small ? 1.95 : 1.33
     const count = Math.ceil((reach * 2) / span)
+    // Keep the crystal roots outside the arches. Sample independently
+    // of the column spacing, which is wider than the foot of a fan.
+    const width = min(0.81, m.w - 0.27)
+    const ridgeAxis = axis + (width + 0.04) * m.side
+    const halfLength = sqrt(max(0, rim * rim - ridgeAxis * ridgeAxis))
+    if (width > 0 && halfLength > 0) {
+      const sections = Math.ceil((2 * halfLength) / (small ? 1.04 : 0.807))
+      const step = (2 * halfLength) / sections
+      for (let j = 0; j < sections; j++) {
+        const l = (j + 0.5) * step - halfLength
+        const key = 691 + j * 13 + m.i * 213 + m.side * 49
+        const u = age - 0.021 * noise[key] - 0.003 * abs(l)
+        const life = gate(u, 0, 0.089, 0.228, 0.566)
+        const crest = 0.52 + 0.48 * cos(0.986 * l + 2.1 * m.side)
+        const h = (1.48 + 0.56 * crest + 0.9 * noise[key + 1] ** 2) * (m.i === 6 ? 1.21 : 1)
+        kit.ridge(
+          ridgeAxis * m.c + l * m.s,
+          -ridgeAxis * m.s + l * m.c,
+          m.yaw + (m.side > 0 ? PI : 0),
+          step,
+          h,
+          noise[key + 2],
+          life,
+          life * exp(-max(0, u) * 9),
+        )
+      }
+    }
     for (let j = 0; j < count; j++) {
       const along = reach * ((2 * (j + 0.5)) / count - 1)
       const x = axis * m.c + along * m.s,
@@ -300,7 +367,7 @@ export function cathedral(ctx) {
       const sink = s(0.143, 0.486, q)
       const scale = launch * (1 - sink)
       if (scale > 0.001) {
-        const h = (0.64 + 0.42 * noise[i + 2]) * (m.i === 6 ? 1.53 : 1)
+        const h = (0.81 + 0.41 * noise[i + 2]) * (m.i === 6 ? 1.34 : 1)
         place(
           walls,
           x,
@@ -311,9 +378,10 @@ export function cathedral(ctx) {
           h * scale,
           (reach * 2) / (count * 1.23),
         )
-        spark(x, 0.54, z, 1.65, 2, 0.01, 0.13 * scale)
+        spark(x, 0.54, z, 1.33, 2, 0.01, 0.069 * scale)
       }
-      for (let k = 0; k < 15 * budget; k++) {
+      for (let k = 1; k < 15 * budget; k++) {
+        if (k % 3 === 0) continue
         const l = i + 87 * k
         const u = q - 0.06 * noise[l + 1]
         if (u < 0) continue
@@ -321,10 +389,7 @@ export function cathedral(ctx) {
         const X = x + m.c * d + m.s * (noise[l + 3] - 0.5) * 1.63
         const Z = z - m.s * d + m.c * (noise[l + 3] - 0.5) * 1.63
         if (X * X + Z * Z > rim * rim) continue
-        const h = (0.28 + 1.62 * noise[l + 4] ** 2) * gate(u, 0, 0.069, 0.16, 0.55)
-        if (k % 3 === 0) {
-          gem(X, 0, Z, 0.31 * h, h, 0.39 * h, noise[l + 5] - 0.5, m.yaw, -m.side * 0.61, 0x68adff)
-        } else if (k % 3 === 1) {
+        if (k % 3 === 1) {
           const w = (0.03 + noise[l + 7] * 0.073) * (1 - s(0.24, 0.65, u))
           gem(
             X,
@@ -338,65 +403,47 @@ export function cathedral(ctx) {
             u * 7.4,
             0xcceaff,
           )
-        } else spark(X, 0.37 + u, Z, 0.72 + 0.64 * u, 0, 0, 0.23 * (1 - s(0.08, 0.62, u)), l)
+        } else spark(X, 0.37 + u, Z, 0.51 + 0.59 * u, 0, 0, 0.065 * (1 - s(0.08, 0.62, u)), l)
       }
     }
   }
 
+  const swordSpan = { start: 0, end: 0 }
   function fracture(m, age, budget) {
-    // Six arms share the three analytic rectangles used by combat. The
-    // leading fracture strikes immediately and carries a second, lower crest.
-    const stride = small ? 0.81 : 0.57
-    for (let j = -Math.floor(27 / stride); j <= 27 / stride; j++) {
-      const along = j * stride
+    if (!clipLane(m, 0, swordSpan)) return
+    const steps = ridgeCells(swordSpan, small)
+    const stride = (swordSpan.end - swordSpan.start) / steps
+    for (let j = 0; j <= steps; j++) {
+      const along = swordSpan.start + j * stride
       const x = m.x + m.s * along,
         z = m.z + m.c * along
-      if (x * x + z * z > rim * rim || abs(along) < 0.44) continue
       const q = age - abs(along) * 0.009
       const i = 2971 + 71 * j + 19 * m.axis
       const fall = s(0.186, 0.72, q)
-      const height =
-        gate(q, -0.059, 0.073, 0.15, 0.69) *
-        (0.45 + 1.72 * noise[i] ** 2 + 2.81 * exp(-0.48 * abs(along)))
-      for (let k = -1; k <= 1; k++) {
-        const d = k * m.w * (0.37 + 0.14 * noise[i + 11 + k])
-        const h = height * (k === 0 ? 1 : 0.61 + 0.27 * noise[i + 16 + k])
-        const w = (0.23 + 0.38 * noise[i + 32 + k]) * (1 - fall)
-        const X = x + m.c * d,
-          Z = z - m.s * d
-        const angle = 0.29 + 0.26 * noise[i + 27 + k]
-        if (h > 0.01)
+      const life = gate(q, -0.059, 0.073, 0.19, 0.69)
+      const height = 2.09 + 1.03 * noise[i] ** 2 + 1.46 * exp(-0.48 * abs(along))
+      kit.ridge(x, z, m.yaw + (along < 0 ? PI : 0), stride, height, noise[i + 21], life, exp(-abs(q) * 9))
+      const h = height * life
+      spark(x, 0.16, z, 1.26, 0, 0.02, 0.13 * gate(q, -0.1, 0.07, 0.14, 0.68), i)
+      spark(x, 0.69 * h, z, 0.48, 1, 0.13, 0.11 * h, i + q)
+      if (q > 0 && q < 0.68)
+        for (let k = 0; k < 8 * budget; k++) {
+          const w = (0.021 + 0.067 * noise[i + 5 + k]) * (1 - fall)
+          const d = (noise[i + 28 + k] - 0.5) * (2 * m.w + q * 3.8)
+          const l = (noise[i + 36 + k] - 0.5) * stride
           gem(
-            X,
-            0.24 * h - 0.49 * fall,
-            Z,
+            x + d * m.c + l * m.s,
+            0.11 + (2 + 7 * noise[i + 44 + k]) * q - 11 * q * q,
+            z - d * m.s + l * m.c,
             w,
-            h,
-            w * 0.74,
-            Math.sign(j) * angle,
-            m.yaw,
-            -0.51 * k,
-            k === 0 ? 0x608eff : k === 1 ? 0x9edaff : 0x3f68d4,
-          )
-        if (k === 0) {
-          spark(X, 0.61, Z, 1.74, 0, 0.02, 0.38 * gate(q, -0.1, 0.07, 0.27, 0.74), i)
-          spark(X, 0.69 * h, Z, 0.68, 1, 0.13, 0.23 * h, i + q)
-        } else if (q > 0 && q < 0.68) {
-          const w = 0.085 * (1 - fall)
-          gem(
-            X + k * q * m.c,
-            0.42 + (3 + 6 * noise[i + 7 + k]) * q - 10 * q * q,
-            Z - k * q * m.s,
-            w,
-            w * 2.51,
+            w * 2.3,
             w * 0.58,
-            i + q * 7,
+            i + q * 7 + k,
             m.yaw,
-            11 * q,
+            11 * q + k,
             0xdafaff,
           )
         }
-      }
     }
   }
 
@@ -451,6 +498,7 @@ export function cathedral(ctx) {
     platforms.count = walls.count = 0
     if (a?.id !== 'ballet') return
     const t = a.t
+    apse(a, t)
     church.visible = t > 2.37 && t < 15.36
     const drift = s(4.7, 6.1, t)
     const distance = 17.11 + drift * 6.42

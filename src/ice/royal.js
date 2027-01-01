@@ -1,8 +1,8 @@
 import { cathedral } from './cathedral'
 import { wyrm } from './wyrm'
-export function royalActs(ctx, silk) {
-  const choir = cathedral(ctx)
-  const summon = wyrm(ctx, silk)
+export function royalActs(ctx, kit, spray) {
+  const choir = cathedral(ctx, kit)
+  const summon = wyrm(ctx, spray)
   return (f, a, reduced, budget) => {
     const t = a?.t || 0
     choir(a, f, budget)

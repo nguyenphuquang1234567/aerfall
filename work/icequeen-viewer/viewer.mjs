@@ -67,7 +67,7 @@ scene.fog = new T.Fog('#0c121b', 16, 62)
 
 const effects = new T.Scene()
 
-const camera = new T.PerspectiveCamera(42, innerWidth / innerHeight, 0.06, 140)
+const camera = new T.PerspectiveCamera(42, innerWidth / innerHeight, 0.06, 180)
 const controls = new OrbitControls(camera, canvas)
 controls.enableDamping = true
 controls.dampingFactor = 0.08
@@ -277,13 +277,16 @@ function stepFrame(dt) {
     hitAt: active.id === 'fallen' ? clock - t : hitAt,
     cast: null,
     flightPlan: null,
-    cueing: false,
+    // This solo view has no player to cut out of the ice or the fog.
+    cueing: true,
     curtainCall: false,
   }
   if (active.id === 'tracking') trackPlayer(f, t)
   if (active.castDef) {
     if (showVfx) {
-      if (!court || lastSimId !== active.id || t < lastSimT - 0.01) {
+      // Seeking past the incremental step budget must still build all earlier
+      // marks. Both the mirror rows and the second breath depend on them.
+      if (!court || lastSimId !== active.id || t < lastSimT || t - lastSimT > 1) {
         court = buildCourtAt(active, t)
         lastSimId = active.id
         lastSimT = t

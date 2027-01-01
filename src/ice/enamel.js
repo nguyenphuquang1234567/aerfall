@@ -100,7 +100,14 @@ export function atelier(small) {
 
 // All solid summons share the effects depth buffer. The first pass contains
 // the lake and actors only. Read it for contact, refraction and occlusion.
-export function enamel(ctx, uniforms = {}, declarations = '', deformation = '', details = '') {
+export function enamel(
+  ctx,
+  uniforms = {},
+  declarations = '',
+  deformation = '',
+  details = '',
+  fragmentUniforms = '',
+) {
   return new T.ShaderMaterial({
     side: T.DoubleSide,
     vertexColors: true,
@@ -138,6 +145,7 @@ export function enamel(ctx, uniforms = {}, declarations = '', deformation = '', 
     uniform vec3 player;
     uniform mat4 projectionMatrix;
     uniform float play;
+    ${fragmentUniforms}
     void main(){
       vec2 uv=gl_FragCoord.xy/size;
       float depth=10.8/max(.001,180.-texture2D(depthMap,uv).r*179.94);

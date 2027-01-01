@@ -71,7 +71,7 @@ const details = `
   c=mix(texture2D(sceneMap,uv).rgb,c,smoothstep(1.39,4.34,z));
 `
 
-export function winterBreak(ctx) {
+export function winterBreak(ctx, kit) {
   const { noise: n, pipe, spark } = ctx
   const capacity = pipe.touch ? 263 : 512
   const ice = exhibit(
@@ -95,16 +95,65 @@ export function winterBreak(ctx) {
     ice.setMatrixAt(ice.count, obj.matrix)
     ice.setColorAt(ice.count++, color.setRGB(life, flash, seed))
   }
-  // Heel plants, dragon prints, sword puncture and the last detonation
-  // have separate scales, tilt and hang times. Form a wide broken V with
-  // the stronger bank opposite the incoming pressure, clear in the middle.
-  function split(x, z, yaw, t, size, span, salt, budget, clearance = 0) {
+  // Both breaths and the greatsword freeze their entire marked area.
+  // Leave the blade visible and uncover the next warning as it withdraws.
+  function freezePrint(m, t, salt) {
+    const sword = !m.brand
+    const hold = sword ? 0.29 : 0.39
+    for (let layer = 0; layer < 3; layer++) {
+      const outer = layer === 2
+      const count = outer ? 15 : layer ? 6 : 1
+      for (let j = 0; j < count; j++) {
+        const k = salt + 211 * layer + 9 * j
+        const angle = (TAU * j) / count + 0.21 * (m.brand || 3) + (outer ? 0.24 : 0) + 0.15 * (n[k] - 0.5)
+        const r = outer ? 0.736 + 0.046 * n[k + 1] : layer ? 0.35 + 0.09 * n[k + 1] : 0
+        const u = t - r * (0.073 + 0.029 * n[k + 2])
+        const life = gate(u, 0, 0.112, hold - 0.12 * r, hold + 0.311 - 0.146 * r)
+        if (life < 0.003) continue
+        // The outer tips break through near the core before fanning out.
+        const reach = r * (0.55 + 0.45 * s(0, 0.098, u))
+        const x = m.w * reach * cos(angle)
+        const z = m.h * reach * sin(angle)
+        const yaw = m.yaw + Math.PI - angle + (n[k + 3] - 0.5) * 1.37
+        const height = outer
+          ? 1.23 + 0.83 * n[k + 4] + 0.48 * cos(3 * angle) ** 2
+          : 2.57 + 0.78 * n[k + 4] + (layer && j % 3 === 0 ? 0.94 : 0)
+        kit.freezeFan(
+          m.x + m.c * x + m.s * z,
+          m.z - m.s * x + m.c * z,
+          sword && !layer ? 1.53 : height,
+          yaw,
+          n[k + 5],
+          life,
+          gate(u, 0.009, 0.049, 0.077, 0.173),
+          (outer ? 0.774 : 0.925) * max(m.w, m.h),
+        )
+      }
+    }
+  }
+  // Heel plants and the last detonation leave a wide broken V.
+  // Marked strikes share the debris but fill the middle too.
+  function split(x, z, yaw, t, size, span, salt, budget, clearance = 0, mark = null) {
     if (t < -0.09 || t > span + 0.57) return
-    const hot = gate(t, -0.04, 0, 0.016, 0.19)
+    const breath = mark?.brand
+    const hot = gate(t, -0.04, 0, 0.016, 0.19) * (breath ? 0.32 : mark ? 0.48 : 1)
     const reach = 1 - exp(-max(0, t) * 10)
     spark(x, 0.16, z, size * (0.41 + reach), 1, 0.05, hot * 0.84, -0.26)
     spark(x, 0.41, z, 0.59 * size, 2, 0.017, hot * 0.61)
     if (t < 0) return
+    if (mark) freezePrint(mark, t, salt)
+    else {
+      for (let side = -1; side <= 1; side += 2) {
+        const u = t - (side < 0 ? 0 : 0.026)
+        const life = gate(u, 0, 0.14, span * 0.64, span + 0.235)
+        const dist = clearance + size * 0.205
+        const cx = x + side * cos(yaw) * dist
+        const cz = z - side * sin(yaw) * dist
+        const heading = yaw + (side === 1 ? Math.PI : 0) + side * 0.16
+        const height = size * 0.84 * (side === 1 ? 1 : 0.82) * life
+        kit.rime(cx, cz, height, heading, n[salt + 6 + side], life, hot * 0.51)
+      }
+    }
     const columns = size < 2 ? 15 : 37
     for (let j = 0; j < columns * (0.45 + 0.55 * budget); j++) {
       const k = salt + 14 * j
@@ -119,7 +168,7 @@ export function winterBreak(ctx) {
       const strength =
         (j < 2 ? 1.01 : fan ? 0.24 + n[k + 1] * 0.26 : 0.18 + n[k + 4] ** 1.21 * 0.61) *
         (side === 1 ? 1 : 0.82)
-      const l = size * strength * h * (0.74 + 0.26 * melt)
+      const l = size * strength * h * (0.74 + 0.26 * melt) * (breath ? 0.21 : 0.32)
       const tilt = 0.16 + across * 0.71 + n[k + 5] * 0.47 + (fan ? 0.41 : 0) - 0.24 * h
       const r = size * (j < 2 ? 0.31 : across) + clearance
       plate(
@@ -169,6 +218,8 @@ export function winterBreak(ctx) {
       )
       if (i % 3 === 1) spark(X, Y, Z, w * 3.72, 1, 0.014, life * 0.79, theta + age * 1.73)
     }
+    // The dragon already scatters depth-tested snow across this footprint.
+    if (breath) return
     const mist = gate(t, 0, 0.083, span * 0.31, span + 0.25)
     for (let i = 0; i < 22 * budget; i++) {
       const k = salt + 5 * i
@@ -255,8 +306,8 @@ export function winterBreak(ctx) {
       if (m.i < a.clearedBeats) continue
       const d = t - m.time
       if (m.bend) rake(m, d, budget)
-      if (m.brand) split(m.x, m.z, a.yaw + 0.18, d, 4.92, 0.48, 2361 + m.i * 189, budget)
-      if (m.i === 8) split(m.x, m.z, a.yaw - 0.12, d, 5.48, 0.39, 814, budget)
+      if (m.brand) split(m.x, m.z, a.yaw + 0.18, d, 4.92, 0.48, 2361 + m.i * 189, budget, 0, m)
+      if (m.i === 8) split(m.x, m.z, a.yaw - 0.12, d, 5.48, 0.39, 814, budget, 0, m)
     }
     if (!(a.clearedBeats > 9))
       split(a.x - 1.43 * a.s, a.z - 1.43 * a.c, a.yaw, t - a.beats[9], 8.97, 0.92, 3061, budget, 1.41)

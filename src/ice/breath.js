@@ -117,10 +117,13 @@ function groundMist(ctx, billow) {
       for (let j = 0; j < (m.echo ? 13 : 45) * budget && geo.instanceCount < limit; j++) {
         const k = 1800 + 4 * j + 391 * m.i
         const along = n[k] * 1.84 - 0.92
-        const age = d + 0.15 - 0.22 * n[k + 1] - (m.sweep || 0) * along * 0.34
+        const age = d + (m.brand ? 0.032 : 0.15) - 0.22 * n[k + 1] - (m.sweep || 0) * along * 0.34
         if (age <= 0 || age > 1.15) continue
         const side = j % 2 ? 1 : -1
-        const across = (0.38 + 0.32 * n[k + 2] + 0.51 * age) * Math.sqrt(1 - along * along)
+        const run = m.brand
+          ? 0.26 + 0.31 * n[k + 2] + age * (0.72 + n[k + 3])
+          : 0.38 + 0.32 * n[k + 2] + 0.51 * age
+        const across = run * Math.sqrt(1 - along * along)
         const x = m.w * side * across,
           z = m.h * along
         const X = m.x + m.c * x + m.s * z,
@@ -138,7 +141,7 @@ function groundMist(ctx, billow) {
         drift.setXYZW(
           i,
           age,
-          life * (m.echo ? 0.26 : 0.45),
+          life * (m.echo ? 0.26 : m.brand ? 0.37 : 0.45),
           side * (0.23 + 0.69 * n[k + 3] - 0.53 * age),
           n[k + 1],
         )
@@ -219,14 +222,15 @@ function volume({ pipe, u }, billow, branch) {
     depthTest: false,
     side: T.BackSide,
     vertexShader: `
-      uniform float reach,width;
+      uniform float reach,width,solstice;
       varying vec3 eye,point,world;
       void main(){
         vec3 base=modelMatrix[3].xyz;
         vec3 d=cameraPosition-base;
         eye=vec3(dot(d,modelMatrix[0].xyz),dot(d,modelMatrix[1].xyz),dot(d,modelMatrix[2].xyz)/reach);
-        point=vec3(position.xy*width,position.z*reach);
-        vec4 p=modelMatrix*vec4(position.xy*width,position.z,1.);
+        float z=mix(position.z,mix(-.48/reach,1.18,position.z),solstice);
+        point=vec3(position.xy*width,z*reach);
+        vec4 p=modelMatrix*vec4(position.xy*width,z,1.);
         world=p.xyz;
         gl_Position=projectionMatrix*viewMatrix*p;
       }`,
@@ -242,52 +246,103 @@ function volume({ pipe, u }, billow, branch) {
       void main(){
         vec3 ray=normalize(point-eye+vec3(.000001));
         vec3 inv=mix(vec3(-1.),vec3(1.),step(vec3(0.),ray))/max(abs(ray),vec3(.000001));
-        vec3 a=(vec3(-width,-width,0.)-eye)*inv;
-        vec3 b=(vec3(width,width,reach)-eye)*inv;
+        vec3 a=(vec3(-width,-width,-.48*solstice)-eye)*inv;
+        vec3 b=(vec3(width,width,reach*(1.+.18*solstice))-eye)*inv;
         vec3 lo=min(a,b),hi=max(a,b);
         float start=max(max(lo.x,lo.y),max(0.,lo.z));
         vec2 uv=gl_FragCoord.xy/size;
         float floorZ=10.8/max(.001,180.-179.94*texture2D(depthMap,uv).r);
-        float worldZ=floorZ*length(world-cameraPosition)*gl_FragCoord.w;
+        float toRay=length(world-cameraPosition)*gl_FragCoord.w;
+        float worldZ=floorZ*toRay;
+        gl_FragDepth=gl_FragCoord.z;
         float end=min(min(hi.x,hi.y),min(hi.z,worldZ));
         if(end<=start)discard;
         if(solstice>.5){
-          // Closest approach of the visible ray segment to the discharge.
-          // Solve in metres along the jaw/target axis, stopping at the lake
-          // or an actor. The core cannot bend as the flame coat tears off it.
-          float along=clamp(-dot(eye.xy,ray.xy)/max(.000001,dot(ray.xy,ray.xy)),start,end);
-          vec3 P=eye+along*ray;
-          float f=clamp(P.z/reach,0.,1.);
-          float lengthwise=P.z-age*26.;
-          float wave=sin(2.91*lengthwise+age*13.);
-          float swell=.266+.186*f+.184*pow(f,6.)+.014*wave;
-          vec2 rad=P.xy/swell;
-          float r=length(rad);
-          if(r>3.47)discard;
-          vec3 flow=vec3(rad*.29,lengthwise*.117);
-          float w=texture(billow,flow).r;
-          float fray=texture(billow,vec3(rad*.91+.46*w,lengthwise*.167)).r;
-          float jet=texture(billow,vec3(rad*1.83+w,lengthwise*.114)).r;
-          float hot=1.-smoothstep(.36,.79,r+.31*(w-.51));
-          float pulse=1.-smoothstep(.42,1.52,r);
-          float edge=r-(w-.5)*2.31-(fray-.5)*1.69;
-          float tongue=1.-smoothstep(.75,1.91,edge-.71*(jet-.42));
-          float strake=smoothstep(.45,.67,jet)*exp(-abs(edge-1.14)*2.23);
-          float plasma=exp(-abs(r-1.-.21*wave-.31*(fray-.5))*13.);
-          float sheath=exp(-abs(edge-1.46)*10.)*(.21+1.23*fray);
-          float bleed=exp(-r*r*.41);
-          vec3 C=vec3(.016,.14,.64)*(.32+1.45*tongue);
-          C+=vec3(.054,.74,1.76)*(.24*bleed+.49*tongue+.78*sheath);
-          C+=vec3(.66,1.64,2.84)*(.36*pulse+1.81*strake+.24*plasma);
-          C+=vec3(3.8,4.1,4.4)*hot;
-          float coverage=clamp(hot+pulse+.92*tongue+strake+sheath+.31*bleed,0.,1.);
-          coverage*=smoothstep(exhaust-.084,exhaust+.012,f)*(1.-smoothstep(front-.051,front+.012,f));
+          // Intersect four expanding planes before marching. This keeps the
+          // samples close together even at the narrow end inside the jaws.
+          float slope=(bulk-.68)/reach;
+          vec4 den=vec4(ray.xy,-ray.xy)-slope*ray.z;
+          vec4 bound=.87+slope*eye.z-vec4(eye.xy,-eye.xy);
+          vec4 entering=step(den,vec4(0.));
+          vec4 dist=bound*(1.-2.*entering)/max(abs(den),vec4(.000001));
+          vec4 nearT=mix(vec4(start),dist,entering);
+          vec4 farT=mix(dist,vec4(end),entering);
+          start=max(start,max(max(nearT.x,nearT.y),max(nearT.z,nearT.w)));
+          end=min(end,min(min(farT.x,farT.y),min(farT.z,farT.w)));
+          if(end<=start) discard;
+          const int steps=${pipe.touch ? 12 : 23};
+          float ds=(end-start)/float(steps);
+          float phase=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))));
+          vec3 P=eye+ray*(start+ds*(.37+.26*phase));
+          float trans=1., moment=0.;
+          vec3 light=vec3(0.);
+          for(int i=0;i<steps;i++,P+=ds*ray){
+            float f=P.z/reach;
+            if(f>front+.14 || f<exhaust-.16)continue;
+            float t=clamp(f,0.,1.);
+            // Wind strips the slower outside of the flow into tumbling
+            // lobes. The mouth and the landing stay on the animated rig.
+            float r=.28+(.33*bulk-.09)*t;
+            vec2 local=(P.xy-heading*P.z*(1.-t)*(1.-t)-lift*(.72*t*(1.-t)))/r;
+            float rho=dot(local,local);
+            if(rho>5.29)continue;
+            float travel=.36*f+.12*f*f+.026*min(4.,rho);
+            float wind=age-travel;
+            vec3 q=vec3(local*(.22+.12*t)+lift*(.29*wind),-wind*2.24);
+            q.xy+=.13*vec2(sin(19.*wind+local.y),cos(21.*wind+local.x));
+            float sheet=texture(billow,q).r;
+            float curlY=texture(billow,1.43*q.yzx+vec3(.41,-.27*age,.72*sheet)).r;
+            vec2 swirl=vec2(sheet,curlY)-.52;
+            vec2 w=local+swirl*2.06;
+            w+=vec2(.22*sin(23.*wind+8.*swirl.y),.16*cos(19.*wind-5.*swirl.x));
+            float rad=length(w);
+            float vein=texture(billow,vec3(.73*local+swirl*1.14,-1.75*wind+.53*sheet)).r;
+            float grit=texture(billow,q.zxy*3.73+vec3(vein,swirl)*1.21).r;
+            float pulse=.5+.5*sin(37.*wind+swirl.x*5.+vein*2.);
+            float ice=.32*sheet+.23*curlY+.28*vein+.17*grit;
+            float edge=.75+.44*pulse+5.67*(ice-.51)+1.36*(grit-.5)-rad;
+            edge+=.22*sin(17.*wind+2.7*local.x+1.6*local.y);
+            float clouds=smoothstep(-.14,.26,edge);
+            float strands=smoothstep(.36,.69,vein+.53*(grit-.49));
+            float heat=exp(-2.29*dot(w,w))*(.44+.52*strands+.31*pulse);
+            // Slower outer vapour catches light in ragged folds. They
+            // break away from the throat and cool before the next gust.
+            float fold=exp(-abs(edge-.11)*5.7)*smoothstep(.38,.69,grit)*strands;
+            float hull=1.-smoothstep(1.62,2.29,sqrt(rho));
+            float fog=(clouds*(.085+1.33*strands)*(.18+.92*pulse)+.86*fold)*hull;
+            float lip=1.-smoothstep(front-.14,front+.095,f+.28*(.5-ice));
+            lip*=smoothstep(exhaust-.145,exhaust+.016,f+.29*(sheet-.52));
+            lip*=smoothstep(-.48,.08,P.z)*(1.-smoothstep(.92,1.18,f));
+            float alpha=1.-exp(-ds*lip*(fog+heat*2.3)*1.26/r);
+            // White ice-scatter is concentrated at the throat. Blue
+            // half-tones in front of it give the billows real thickness.
+            float lit=clamp(.21+.34*strands+.25*dot(w,lift)+.87*(ice-.46)+.2*pulse,0.,1.);
+            vec3 C=mix(vec3(.022,.083,.28),vec3(.32,.72,1.28),lit*lit);
+            C+=vec3(.32,.61,.91)*(.25*strands+.34*heat);
+            C+=vec3(.52,.79,1.12)*fold*(.34+.96*pulse);
+            C+=vec3(1.12,1.43,1.69)*heat*(.51+.93*exp(-max(.0,P.z)*.84));
+            C+=vec3(.07,.18,.32)*exp(-.89*rho)*(.49+clouds);
+            C*=1.-.21*smoothstep(.32,1.,t);
+            moment+=trans*alpha*dot(P-eye,ray);
+            light+=trans*alpha*C;
+            trans*=1.-alpha;
+            if(trans<.014)break;
+          }
+          float coverage=1.-trans;
+          if(coverage<.001)discard;
+          // The banks live in the effects pass, after the opaque lake.
+          // Test the scattering centre against them, not the back wall
+          // of the proxy box. This keeps the near spires in silhouette.
+          float at=moment/max(.00001,coverage*toRay);
+          gl_FragDepth=clamp((180.-10.8/max(at,.06))/179.94,0.,1.);
           vec4 hero=viewMatrix*vec4(player,1.);
+          float visible=1.;
           if(hero.z<-.1){
             vec2 d=(uv*2.-1.)*(-hero.z)/vec2(projectionMatrix[0][0],projectionMatrix[1][1]);
-            coverage*=.11+.89*smoothstep(.24,.81,length((d-hero.xy)*vec2(1.,.56)));
+            float silhouette=1.-smoothstep(1.05,1.63,abs(floorZ+hero.z));
+            visible=1.-.88*silhouette*(1.-smoothstep(.24,.81,length((d-hero.xy)*vec2(1.,.56))));
           }
-          gl_FragColor=vec4(min(C,vec3(4.6)),coverage*power);
+          gl_FragColor=vec4(light/max(.0001,coverage),coverage*power*visible);
           return;
         }
         const int count=${pipe.touch ? 10 : 19};
@@ -376,7 +431,7 @@ export function breathJet(ctx) {
   const split = new T.Vector3(),
     tip = new T.Vector3(),
     bend = new T.Vector3()
-  // Same centre line as the shader, in physical metres inside the box.
+  // The ordinary, branching breath follows this centre line in metres.
   function center(out, jet, u) {
     const { heading, lift, curl, reach } = jet.material.uniforms
     const z = reach.value * u
@@ -390,10 +445,12 @@ export function breathJet(ctx) {
   }
   function stream(slot, source, target, aim, amount, budget, t, advance, intensity, beat, cutoff) {
     const jet = jets[slot]
-    const { heading, lift, curl, power, age, front, width, bulk, exhaust, reach } = jet.material.uniforms
+    const { heading, lift, curl, power, age, front, width, bulk, exhaust, reach, solstice } =
+      jet.material.uniforms
     dir.subVectors(target, source)
     const d = Math.max(0.01, dir.length())
     jet.visible = true
+    jet.material.depthTest = !!solstice.value
     jet.position.copy(source)
     jet.scale.set(1, 1, d)
     jet.quaternion.setFromUnitVectors(axis, dir.normalize())
@@ -407,33 +464,53 @@ export function breathJet(ctx) {
     age.value = t + 0.317 * beat + 0.163 * slot
     exhaust.value = cutoff
     const burst = 0.5 + 0.5 * Math.sin(22.3 * t + 0.61 * Math.sin(t * 11.2) + slot * 1.7)
-    power.value = amount * (0.84 + 0.16 * burst)
+    power.value = amount * (solstice.value ? 1 : 0.84 + 0.16 * burst)
     const land = smooth(0.83, 1.17, advance) * amount
     if (!slot) ctx.u.light.value.set(target.x, target.z, land * (0.39 + 0.39 * burst), 0)
-    spark(target.x, 0.4, target.z, 2.86 * intensity, 0, 0.07, 0.32 * land)
-    spark(target.x, 0.26, target.z, 1.28 * intensity, 2, 0, 0.47 * land, 0.4 + slot)
+    if (!solstice.value) {
+      spark(target.x, 0.4, target.z, 2.86 * intensity, 0, 0.07, 0.32 * land)
+      spark(target.x, 0.26, target.z, 1.28 * intensity, 2, 0, 0.47 * land, 0.4 + slot)
+    }
     reach.value = d
     front.value = advance
-    bulk.value = (2.88 + 0.053 * Math.min(10, d)) * intensity
-    if (jet.material.uniforms.solstice.value) {
-      width.value = 3.81
-      power.value = amount
-      // Incandescent lances race down the outside of the firing cylinder.
-      // No curling vapour, droplets or crosswind from the ordinary attack.
-      for (let j = 0; j < 56 * budget; j++) {
+    if (solstice.value) {
+      bulk.value = Math.min(4.12, 2.37 + 0.156 * d)
+      width.value = bulk.value * 1.24
+      heading.value.clampLength(0, 0.26)
+      // Escaping snow travels slower than the luminous gas. Let the
+      // outer lobes expand into the mist kicked up by the lake.
+      for (let j = 0; j < 104 * budget; j++) {
         const k = 814 + 5 * j
-        const u = (noise[k] + t * (3.07 + noise[k + 1] * 3.76)) % 1
-        if (u > advance || u < cutoff) continue
-        const r = (0.61 + 0.67 * noise[k + 2]) * (0.67 + u)
-        const angle = 6.28 * noise[k + 3] + 1.61 * u
+        const u = (noise[k] + t * (1.48 + noise[k + 1] * 1.24)) % 1
+        const life =
+          Math.sin(Math.PI * u) *
+          amount *
+          (1 - smooth(advance - 0.18, advance + 0.06, u)) *
+          smooth(cutoff - 0.17, cutoff + 0.01, u)
+        if (life < 0.002) continue
+        const r = (0.5 + 0.74 * noise[k + 2]) * (0.19 + bulk.value * 0.45 * u)
+        const angle = 6.28 * noise[k + 3] + 1.77 * u
+        const lead = d * u * (1 - u) ** 2,
+          rise = 0.72 * u * (1 - u)
         puff
-          .set(r * Math.cos(angle), r * Math.sin(angle), d * u)
+          .set(
+            r * Math.cos(angle) + heading.value.x * lead + lift.value.x * rise,
+            r * Math.sin(angle) + heading.value.y * lead + lift.value.y * rise,
+            d * u,
+          )
           .applyQuaternion(jet.quaternion)
           .add(source)
-        spark(puff.x, puff.y, puff.z, 0.031 + 0.14 * noise[k + 4], 1, 0, amount * 0.82, angle)
+        if (j % 3 === 0) {
+          const w = (0.23 + 0.89 * u) * (0.72 + noise[k + 4])
+          mist.shed(puff, w, u, 0.35 * life, angle - u * 3.64, noise[k])
+        } else {
+          const w = (0.007 + 0.031 * noise[k + 4] ** 2) * life
+          ctx.gem(puff.x, puff.y, puff.z, w, w * 2.2, w * 0.61, u * 7, angle, j, 0xe1faff)
+        }
       }
       return
     }
+    bulk.value = (2.88 + 0.053 * Math.min(10, d)) * intensity
     // Leave enough room for a curved stream without inflating its core.
     width.value = Math.max(bulk.value, 1.45 + 0.106 * d * heading.value.length() + curl.value.length())
     for (let i = 0; i < (slot ? 38 : 105) * budget; i++) {

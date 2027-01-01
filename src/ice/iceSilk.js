@@ -176,9 +176,20 @@ export function iceSilk(ctx) {
       if (v < 0) continue
       const h = v * (5 + noise[k + 3] * 7) - 16 * v * v
       if (h < 0) continue
-      const w = (0.03 + 0.076 * noise[k + 4]) * (1 - s(0.11, 0.67, v))
-      gem(X, h, Z, w, w * 3.8, w * 0.52, angle + 4 * v, l, v * 5, 0xbcefff)
-      spark(X, h, Z, w * 3.46, 1, 0.03, 0.61, l)
+      const w = (0.022 + 0.085 * noise[k + 4] ** 2) * (1 - s(0.11, 0.67, v))
+      gem(
+        X,
+        h,
+        Z,
+        w,
+        w * (1.55 + 1.73 * noise[k + 1]),
+        w * 0.68,
+        angle + 4 * v + j,
+        l,
+        v * 5,
+        j % 3 ? 0xbcefff : 0x659fef,
+      )
+      spark(X, h, Z, w * 2.9, 1, 0.03, 0.32, l)
     }
   }
   // The frost starts on a fingertip or the kicking toe. Read the same
@@ -311,53 +322,6 @@ export function iceSilk(ctx) {
     }
     count++
   }
-  const jet = new T.Vector3(),
-    lateral = new T.Vector3(),
-    above = new T.Vector3()
-  // Flame tongues travel along the extended jaw axis. Each widens briefly,
-  // tears away and disappears as soon as the trailing edge passes it.
-  function fire(source, target, age, front, back, power, budget) {
-    jet.subVectors(target, source)
-    lateral.set(-jet.z, 0, jet.x).normalize()
-    above.crossVectors(lateral, jet).normalize()
-    const n = pipe.touch ? 17 : 31
-    for (let j = 0; j < n * budget && count < limit; j++) {
-      const k = 742 + 8 * j
-      const speed = 2.74 + noise[k] * 1.6
-      const tip = ((noise[k + 1] + (age + 1) * speed) % 1) * 1.61
-      const length = 0.22 + 0.44 * noise[k + 2]
-      if (tip - length > front || tip < back) continue
-      for (let i = 0; i <= N; i++) {
-        const u = i / N,
-          f = tip - u * length
-        const theta = noise[k + 3] * TAU + f * 1.78 + 0.21 * sin(9 * u + j)
-        const along = Math.min(1, Math.max(0, f))
-        const A = cos(theta),
-          B = sin(theta)
-        const X = lateral.x * A + above.x * B,
-          Y = above.y * B,
-          Z = lateral.z * A + above.z * B
-        const shiver = 0.042 * cos(u * 19 + j + age * 36)
-        const radius = (0.21 + 0.54 * along) * (0.9 + 0.95 * noise[k + 4] + 0.53 * (1 - u) ** 2) + shiver
-        const w = (0.023 + 0.17 * noise[k + 5] ** 2) * sin(PI * u) * (1.16 - u)
-        const alpha =
-          power * gate(f, Math.max(-0.04, back - 0.08), back + 0.043, front - 0.057, front + 0.007)
-        point(
-          i,
-          u,
-          source.x + along * jet.x + X * radius,
-          source.y + along * jet.y + Y * radius,
-          source.z + along * jet.z + Z * radius,
-          w * X,
-          w * Y,
-          w * Z,
-          alpha * (0.21 + 0.48 * sin(PI * u)),
-          43 + (j % 6),
-        )
-      }
-      count++
-    }
-  }
   // Rift in the air. Anisotropic ice facets close towards the palm.
   // Light escapes through the centre last and throws the thin edges out
   // into the sky. Widths are world-space, independent of the camera.
@@ -468,7 +432,6 @@ export function iceSilk(ctx) {
     }
   }
   return {
-    fire,
     fissure,
     plunge,
     wake,

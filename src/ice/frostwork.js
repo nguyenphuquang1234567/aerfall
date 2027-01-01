@@ -2,10 +2,11 @@
 // six-branch crystal at fingertip and architectural scales. One batch per die.
 import * as T from 'three'
 import { TAU } from '../mesh'
+import { rim } from '../rift/duel'
 import { gate } from './actor'
 import { smooth as s } from '../combat'
 import { atelier, enamel, exhibit } from './enamel'
-import { rim } from '../rift/duel'
+import { rimeMap, rimeCluster, rimeGlass, rimeCut } from './rime'
 import { clipLane, ridgeCells } from './polarSpan'
 import { crystalShape } from './sigil'
 const { sin, cos, PI, pow, max, min, exp } = Math
@@ -80,48 +81,6 @@ function lotusBlade(small) {
   return finish()
 }
 
-// Long prism, staggered shoulders and an offset chisel point.
-function lance() {
-  const { grid, finish } = atelier(false)
-  grid(3, 6, 0x65ceff, 9, (t, a, c, b) => {
-    const w = t < 0.15 ? 0.68 : t < 0.6 ? 1 : t < 0.9 ? 0.62 : 0.001
-    const h = t < 0.15 ? 0 : t < 0.6 ? 0.23 + 0.07 * c : t < 0.9 ? 0.81 + 0.076 * b : 1
-    return [w * c + 0.29 * h * h, h, w * b * 0.83 + 0.18 * h]
-  })
-  return finish()
-}
-const splinter = `
-  vec3 N=normalize(cross(dFdx(wp),dFdy(wp))+vec3(1.e-6));
-  vec3 ref=reflect(-v,N);
-  vec3 sky=texture2D(sceneMap,clamp(uv+ref.xy*.038,.001,.999)).rgb;
-  float slope=.5+.5*dot(ref,vec3(-.63,.66,.37));
-  float y=model.y;
-  float cut=abs(fract(band.w*6.+.5)-.5);
-  float bevel=exp(-cut*42.);
-  float seam=pow(max(.001,1.-flake.r),9.);
-  float striae=abs(sin((model.x+.39*model.z-.39*y)*39.+.83*flake.g));
-  float rim=smoothstep(.72,.83,y);
-  float age=y+.66*flake.b-1.67*albedo.x;
-  if(age>0.)discard;
-  c=mix(vec3(.005,.023,.113),vec3(.078,.44,.81),slope*slope+.17*y)+sky*.12;
-  c+=vec3(.31,.84,1.33)*(.41*bevel+.29*rim+.21*seam+.11*pow(striae,8.)+.48*albedo.g+.52*exp(age*24.));
-  c+=vec3(.64,.73,1.04)*pow(max(.001,slope),16.);
-  if(albedo.z>=2.){
-    if(length(wp.xz+offset)>${(rim + 0.01).toFixed(2)})discard;
-    float inclusions=pow(max(.0001,1.-texture2D(frost,model.xy*.37+albedo.z).r),5.);
-    float blue=pow(max(.0001,1.-abs(ref.y-.28*ref.x-.31)),15.);
-    c=mix(c*vec3(.49,.58,.8),sky*vec3(.15,.21,.33),.31);
-    c+=vec3(.26,.81,1.27)*(.25*blue+.17*inclusions+.26*rim+.31*bevel+.07*seam+.21*albedo.y);
-    c+=vec3(.41,.69,.96)*(.24*exp(-abs(wp.y)*2.5)+.8*exp(-abs(y-.83)*35.)*albedo.y);
-  }
-  if(albedo.z>3.99){
-    float shaft=pow(max(.001,slope),16.);
-    c*=vec3(.39,.52,.72)*(.57+.54*fract(albedo.z));
-    c+=vec3(.41,.71,1.27)*(.23*shaft+.39*bevel+.14*rim+.32*albedo.y*rim);
-  }
-  float shoreline=smoothstep(13.55,14.33,length(wp.xz+offset));
-  c=mix(c,c*vec3(.22,.23,.3)+vec3(.044,.1,.18)*exp(-wp.y),shoreline);
-`
 function rapier(small) {
   const { grid, plume, finish } = atelier(small)
   // Positive Y runs from the ring pommel through the quillons to the point.
@@ -244,15 +203,19 @@ const flakeGlass = `
   c=mix(c,c*tilt+under*.21+vec3(.29,.61,.88)*pow(max(.0001,1.-flake.r),8.),smoothstep(.39,.77,z));
   c*=mix(vec3(.27,.44,.64),vec3(1.),smoothstep(.1,1.18,albedo.g));
 `
-export function frostwork(ctx) {
+export function frostwork(ctx, mist) {
   const { pipe, spark, noise, gem } = ctx
   const dummy = new T.Object3D(),
     color = new T.Color(),
     up = new T.Vector3(0, 1, 0),
     axis = new T.Vector3()
+  const puff = new T.Vector3()
   const pools = []
+  const iceTint = rimeMap()
   function batch(name, shape, count, style = cutGlass) {
-    const m = exhibit(ctx, name, shape, enamel(ctx, {}, '', 'albedo=instanceColor;', style), count)
+    const material =
+      typeof style === 'string' ? enamel(ctx, {}, '', 'albedo=instanceColor;', style) : style
+    const m = exhibit(ctx, name, shape, material, count)
     m.setColorAt(0, color)
     m.instanceColor.setUsage(T.DynamicDrawUsage)
     m.count = 0
@@ -264,11 +227,76 @@ export function frostwork(ctx) {
       m.setColorAt(m.count++, color.setRGB(life, light, seed))
     }
   }
+  // Instance color holds life, flash and a seed. The integer part of
+  // the last channel distinguishes the arena rim (0), lanes (2/4),
+  // flashing Solstice ice (5), individuals (6), opening pair (7) and high altar (8).
+  const iceMaterial = enamel(ctx, { iceTint }, '', rimeCut, rimeGlass, 'uniform sampler2D iceTint;')
   const petal = batch('Mirror Sea · crystal lotus', lotusBlade(pipe.touch), 82)
-  const spine = batch('Solstice · pressure ridge', lance(), pipe.touch ? 336 : 704, splinter)
+  const fan = rimeCluster(pipe.touch)
+  const spine = batch('Solstice · pressure ridge', fan, pipe.touch ? 128 : 192, iceMaterial)
+  // Six shoulders, each at most a full diameter long. Use the lighter
+  // sculpt for the low flanks, retaining the high cuts on the centre line.
+  const shoulders = batch(
+    'Solstice · ridge flanks',
+    pipe.touch ? fan : rimeCluster(true),
+    6 * (ridgeCells({ start: -rim, end: rim }, pipe.touch) + 1),
+    iceMaterial,
+  )
+  // Three complete diameters, including the intersections at both ends.
+  const cusp = batch('Rime · ice cusps', fan, pipe.touch ? 96 : 120, iceMaterial)
+  const throne = batch('Rime · high altar', rimeCluster(pipe.touch, true), 1, iceMaterial)
   const sword = batch('Solstice · rapiers', rapier(pipe.touch), 144)
   const ice = batch('Solstice · snow crystal', crystalShape(pipe.touch), 4, flakeGlass)
   const ribs = batch('Solstice · vaulted crystal', canopy(pipe.touch), 1, flakeGlass)
+  // Drive the fans through the surface tip-first, keeping enough vertical
+  // depth for their facets. Each strike already carries its own powder.
+  function freezeFan(x, z, height, yaw, seed, life, flash, width, flank = false) {
+    const buried = 0.29 * (1 - life) ** 2
+    const spread = max(width, height * (0.94 + 0.15 * seed)) * (0.28 + 0.72 * life)
+    dummy.position.set(x, -height * buried, z)
+    dummy.rotation.set(0, yaw, 0)
+    // The lower touch sampling rate leaves more distance along the strip.
+    dummy.scale.set(spread, height * (life + buried), flank && pipe.touch ? spread * 1.18 : spread)
+    const put = flank ? shoulders : cusp
+    put(life, flash * (pipe.reduced ? 0.27 : 1), 5 + seed)
+  }
+  // One instance carries a family of joined crystals. Rotate the entire
+  // fan in the lake plane, keeping every root and its snow at lake level.
+  function rime(x, z, height, yaw, seed, life, light, kind = 6, interval = 0) {
+    if (height < 0.008) return
+    // Each fan reaches about 0.26 local units either side at its narrowest.
+    // A fixed footprint of at least 2.16 intervals keeps those feet touching
+    // during the rise. Only the exposed height follows the wave.
+    const spread = max(2.16 * interval, height * (0.94 + 0.15 * seed))
+    const sink = interval ? (1 - life) ** 3 : 0
+    dummy.position.set(x, kind === 0 ? -0.27 : -height * 0.31 * sink, z)
+    dummy.rotation.set(0, yaw, 0)
+    dummy.scale.set(spread, interval ? height * (life + 0.24 * sink) : height, spread)
+    const put = kind === 8 ? throne : kind >= 6 ? cusp : spine
+    put(life, light, kind + seed)
+    // Blown snow is shared with the breath volume. It rolls in front of
+    // the buried stones and behind the blades, only while they are up.
+    if (kind === 0 || height < 0.65) return
+    const age = ctx.u.play.value
+    const crown = kind === 8
+    const count = crown ? (pipe.touch ? 12 : 31) : !interval && kind >= 6 && height > 1.56 ? 5 : 1
+    for (let j = 0; j < count; j++) {
+      const i = 6017 + 5 * j
+      const a = TAU * (noise[i] + seed) + age * 0.78
+      const r = height * (0.21 + noise[i + 1] * 0.19)
+      const y = 0.12 + noise[i + 3] * height * (crown ? 0.135 : 0.079)
+      puff.set(x + cos(a) * r, y, z + sin(a) * r)
+      const alpha = life * (crown ? 0.24 : 0.17 + 0.06 * light)
+      mist.shed(
+        puff,
+        (crown ? 0.22 : 0.36) * height * (0.61 + 0.84 * noise[i + 2]),
+        age * 0.72,
+        alpha,
+        a * 0.47,
+        noise[i + 4] + seed,
+      )
+    }
+  }
   function flake(x, y, z, yaw, roll, pitch, r, life, hot) {
     dummy.position.set(x, y, z)
     dummy.rotation.set(pitch, yaw, roll, 'YXZ')
@@ -344,90 +372,120 @@ export function frostwork(ctx) {
       spark(X, Y, Z, 0.15 * w, 1, 0.03, w * 0.85, i)
     }
   }
+  // Keep the original sculpt, snow and glass. Turn each fan along the
+  // strike so its wide side interlocks with its two neighbours.
+  function ridge(x, z, yaw, step, height, seed, life, light, kind = 6) {
+    if (life < 0.003) return
+    const key = Math.floor(7890 * seed)
+    const lean = 0.48 * sin(1.83 * x + 1.61 * z) + 1.54 * (noise[key] - 0.5)
+    const angle = yaw + lean + (noise[key + 5] < 0.18 ? -0.5 : 0.5) * PI
+    rime(x, z, height, angle, seed, life, light, kind, step)
+  }
   const span = { start: 0, end: 0 }
-  // The regular mirror cuts travel inward on two low seams. Melt
-  // before the refuge check to keep the next safe foothold open.
+  // A short pressure front opens outwards. The ice next to the lock
+  // sinks first, leaving time to return to the next blue refuge.
   function track(m, d) {
-    if (d < 0 || d > 0.53) return
-    for (let side = -1; side <= 1; side++) {
-      const dx = side * m.w * 0.68
-      if (!clipLane(m, dx, span)) continue
+    if (d < 0 || d > 0.53 || !clipLane(m, 0, span)) return
+    const steps = ridgeCells(span, pipe.touch)
+    const step = (span.end - span.start) / steps
+    for (let i = 0; i <= steps; i++) {
+      const k = 2330 + i + 117 * m.i
+      const l = span.start + i * step
+      const far = s(1.64, 4.29, Math.abs(l))
+      const age = d - Math.min(0.085, 0.006 * Math.abs(l))
+      const life = gate(age, 0, 0.055, 0.168 + far * 0.046, 0.294 + far * 0.098)
+      if (life < 0.003) continue
+      const flare = 0.5 + 0.5 * cos(l * 1.43 + 1.53 * m.i)
+      const height = (0.9 + 0.1 * far) * (1.83 + 0.49 * flare + 0.77 * noise[k] ** 2)
+      ridge(
+        m.x + m.s * l,
+        m.z + m.c * l,
+        m.yaw + (l < 0 ? PI : 0),
+        step,
+        height,
+        noise[k + 14],
+        life,
+        exp(-age * 11),
+        4,
+      )
+    }
+  }
+  // Each edge has its own intersections with the lake, especially when
+  // the strike is aimed near the rim. Stagger the two banks along the cut.
+  function freezeFlanks(line, n, a, t, life) {
+    for (let sign = -1; sign <= 1; sign += 2) {
+      const side = sign * line.w * 0.61
+      if (!clipLane(line, side, span)) continue
       const steps = ridgeCells(span, pipe.touch)
-      for (let i = 0; i <= steps; i++) {
-        const k = 2330 + (side + 1) * 61 + i + 117 * m.i
-        // Keep the two endpoints fixed. Between them a pressure front
-        // lifts clusters of different heights away from the point of entry.
-        const jitter = i === 0 || i === steps ? 0 : (noise[k + 15] - 0.5) * 0.65
-        const l = span.start + ((span.end - span.start) * (i + jitter)) / steps
-        const far = s(1.64, 4.29, Math.abs(l))
-        const age = d - Math.min(0.115, 0.0076 * Math.abs(l)) - noise[k + 40] * 0.031
-        const life = gate(age, 0, 0.047, 0.081 + far * 0.07, 0.19 + far * 0.19)
-        if (life < 0.007) continue
-        const flare = 0.54 + 0.46 * cos(l * 1.92 + 0.71 * side + 1.53 * m.i)
-        const height =
-          (side ? 0.64 : 1) * (0.69 + 0.31 * far) * (0.97 + 0.95 * flare * flare + noise[k] ** 2 * 1.51)
-        const width = (pipe.touch ? 0.66 : 0.48) * (0.71 + 0.42 * noise[k + 18])
-        const across = dx + (side ? (noise[k + 22] - 0.5) * 0.47 : 0)
-        dummy.position.set(m.x + m.s * l + m.c * across, -0.027, m.z + m.c * l - m.s * across)
-        dummy.rotation.set(
-          (0.32 + 0.58 * noise[k + 14]) * Math.tanh(l),
-          m.yaw,
-          -side * (0.11 + 0.42 * noise[k + 5]),
-          'YXZ',
+      const step = (span.end - span.start) / steps
+      for (let j = 0; j <= steps; j++) {
+        const key = 6240 + n * 389 + sign * 87 + j
+        const shift = j === 0 || j === steps ? 0 : sign * 0.19 + 0.18 * (noise[key] - 0.5)
+        const l = span.start + step * (j + shift)
+        const u = t - 0.0077 * Math.abs(l) - 0.035 - 0.023 * noise[key + 39]
+        const rise = s(-0.071, 0.135, u)
+        if (rise < 0.003) continue
+        const x = line.x + line.s * l + line.c * side
+        const z = line.z + line.c * l - line.s * side
+        const yaw = line.yaw + (sign > 0 ? PI : 0) + 1.45 * (noise[key + 51] - 0.5)
+        const clearance = 0.56 + 0.44 * s(1.6, 4.21, Math.hypot(x - a.x, z - a.z))
+        const h = 1.24 + 0.87 * noise[key + 72] ** 2 + 0.25 * cos(1.18 * l + sign)
+        freezeFan(
+          x,
+          z,
+          h * clearance,
+          yaw,
+          noise[key + 119],
+          life * rise,
+          0.73 * gate(u, -0.027, 0.024, 0.059, 0.179),
+          1.09 * line.w,
+          true,
         )
-        dummy.rotateY(2.6 * k)
-        dummy.scale.set(width, height * life, width * 0.87)
-        spine(life, exp(-Math.abs(age) * 11), 4 + noise[k])
       }
     }
   }
-  // Always read the three actual warning records. A row has stones on
-  // both intersections, even if the impact was right against the rim.
+  // Keep the six tips on the true intersections, including off-centre casts.
   function burst(a, m, t, budget) {
     const life = 1 - s(a.finalHold + 0.04, a.finalHold + 0.58, t)
     if (t < -0.105 || life <= 0) return
     const winter = a.id === 'solstice'
-    const bands = pipe.touch ? 3 : 5
     for (let n = 0; n < 3; n++) {
       const line = a.spots[a.spots.length - 3 + n]
-      for (let b = 0; b < bands; b++) {
-        const frac = b === 0 ? 0 : (b & 1 ? 1 : -1) * (pipe.touch ? 0.65 : b < 3 ? 0.44 : 0.8)
-        const side = frac * line.w
-        if (!clipLane(line, side, span)) continue
-        const steps = ridgeCells(span, pipe.touch)
-        const step = (span.end - span.start) / steps
-        for (let k = 0; k <= steps; k++) {
-          const key = 4310 + n * 613 + b * 89 + k
-          const l = span.start + step * k
-          const x = line.x + line.s * l + line.c * side
-          const z = line.z + line.c * l - line.s * side
-          const v = t - 0.0077 * Math.abs(l) - 0.037 * noise[key + 41]
-          const grow = s(-0.071, 0.135, v)
-          if (grow < 0.003) continue
-          const core = 1 - Math.abs(frac)
-          const flare = exp(-max(0, v - 0.018) * 9.7)
-          const ridge = 0.52 + 0.48 * cos(l * 1.74 + n * 3.1)
-          const size = 0.35 + core * (1.08 + 2.42 * noise[key] ** 2 + 1.28 * ridge ** 2)
-          const height = size * grow * (1 - 0.26 * s(0.21, 0.51, v)) * life
-          const width = (pipe.touch ? 0.79 : 0.58) * (0.83 + 0.3 * noise[key + 42]) * (0.68 + 0.32 * core)
-          const lean = 0.31 * Math.tanh(l) + 0.34 * (noise[key] - 0.5)
-          const bank = frac * 0.26 + 0.11 * sin(key * 12.75)
-          dummy.position.set(x, -0.081, z)
-          dummy.rotation.set(lean, line.yaw, -bank, 'YXZ')
-          dummy.rotateY(key * 1.35)
-          const clearance = winter ? 0.52 + 0.48 * s(1.6, 4.21, Math.hypot(x - a.x, z - a.z)) : 1
-          dummy.scale.set(width * Math.min(1, 3 * grow), height * clearance, width * 1.12)
-          spine(life, flare * grow, (winter ? 4 : 2) + noise[key + 39])
-          if (!b) {
-            spark(x, 0.17, z, 1.73, 0, 0.03, (0.14 + 0.38 * flare) * life, l)
-            if (v >= 0 && v < 0.64) {
-              const w = 0.027 + 0.072 * noise[key + 38]
-              const air = v * (4.91 + 4 * noise[key + 40] - 11 * v)
-              if (air > 0) {
-                gem(x + v * line.s, air, z + v * line.c, w, w * 3.4, w, n + v * 8, k, v * 7, 0xc6edff)
-                spark(x + v * line.s, air, z + v * line.c, w * 5.6, 1, 0.1, 0.76 * life, l)
-              }
-            }
+      if (winter) freezeFlanks(line, n, a, t, life)
+      if (!clipLane(line, 0, span)) continue
+      const steps = ridgeCells(span, pipe.touch)
+      const step = (span.end - span.start) / steps
+      for (let k = 0; k <= steps; k++) {
+        const key = 4310 + n * 613 + k
+        const l = span.start + step * k
+        const x = line.x + line.s * l
+        const z = line.z + line.c * l
+        const v = t - 0.0077 * Math.abs(l)
+        const grow = s(-0.071, 0.135, v)
+        if (grow < 0.003) continue
+        const flare = exp(-max(0, v - 0.018) * 9.7)
+        const crest = 0.52 + 0.48 * cos(l * 1.27 + n * 3.1)
+        const size = 2.25 + 1.11 * noise[key] ** 2 + 0.73 * crest ** 2
+        const clearance = winter ? 0.56 + 0.44 * s(1.6, 4.21, Math.hypot(x - a.x, z - a.z)) : 1
+        const h = size * clearance * (1 - 0.133 * s(0.21, 0.51, v))
+        ridge(
+          x,
+          z,
+          line.yaw + (l < 0 ? PI : 0),
+          step,
+          h,
+          noise[key + 39],
+          life * grow,
+          winter ? gate(v, -0.027, 0.024, 0.059, 0.179) * (pipe.reduced ? 0.27 : 1) : flare * grow,
+          winter ? 5 : 2,
+        )
+        spark(x, 0.17, z, 1.43, 0, 0.03, (0.047 + 0.18 * flare) * life, l)
+        if (v >= 0 && v < 0.64) {
+          const w = 0.027 + 0.072 * noise[key + 38]
+          const air = v * (4.91 + 4 * noise[key + 40] - 11 * v)
+          if (air > 0) {
+            gem(x + v * line.s, air, z + v * line.c, w, w * 3.4, w, n + v * 8, k, v * 7, 0xc6edff)
+            spark(x + v * line.s, air, z + v * line.c, w * 3.9, 1, 0.1, 0.41 * life, l)
           }
         }
       }
@@ -446,26 +504,22 @@ export function frostwork(ctx) {
       const angle = base + 0.12 * noise[j + 61]
       const size = (1.92 + 5 * noise[j + 145] ** 2) * w
       if (size < 0.015) continue
-      for (let k = 0; k < (pipe.touch ? 3 : 5); k++) {
-        const i = j * 5 + k,
-          q = 0.48 * sin(j + k * 1.81),
-          direction = angle + 0.031 * (k - 2)
-        const width = (0.71 + noise[i + 346] * 0.63) * (1 - k * 0.135)
-        dummy.position.set(r * sin(direction), -0.48, r * cos(direction))
-        dummy.rotation.set(0.09 + noise[i + 425] * 0.51, angle, q, 'YXZ')
-        dummy.rotateY(i)
-        dummy.scale.set(width, size * (1 - 0.14 * k), width * 0.89)
-        spine(1, 0, noise[i])
-      }
+      rime(r * sin(angle), r * cos(angle), size, angle + j * 1.34, noise[j], 1, 0, 0)
     }
   }
   return {
     flake,
+    rime,
+    freezeFan,
+    ridge,
     blade,
     bloom,
     track,
     burst,
     ridges,
+    dispose() {
+      iceTint.value.dispose()
+    },
     reset() {
       for (const m of pools) m.count = 0
     },

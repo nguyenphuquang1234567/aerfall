@@ -12,6 +12,7 @@ execFileSync(
     path.join(outDir, 'viewer.mjs'),
     '--bundle',
     '--format=esm',
+    '--loader:.bin=dataurl',
     '--minify',
     `--outfile=${bundlePath}`,
   ],

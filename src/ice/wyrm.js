@@ -2,7 +2,6 @@ import * as T from 'three'
 import { smooth as s } from '../combat'
 import { undertow } from './solstice'
 import { flightPath } from './flight'
-import { breathJet } from './breath'
 import { gate } from './actor'
 import { enamel, exhibit } from './enamel'
 import { dragonBody, links, length, joints } from './dragon'
@@ -125,7 +124,7 @@ const material = `
     }
   }
 `
-export function wyrm(ctx, silk) {
+export function wyrm(ctx, spray) {
   const { spark, pipe } = ctx
   const spine = Array.from({ length: count }, () => new T.Matrix4())
   const charge = { value: 0 },
@@ -180,10 +179,9 @@ export function wyrm(ctx, silk) {
       )
   if (echo) echo.material.forceSinglePass = true
   const sigil = snowCrystal(ctx)
-  const spray = breathJet(ctx)
   const banks = iceField(ctx, 'bank', 6, 'frozen breath')
   const fan = iceField(ctx, 'crown', 1, 'breath finale')
-  const swim = undertow(ctx, mesh, spine, charge, spray, banks, silk)
+  const swim = undertow(ctx, mesh, spine, charge, spray)
   const pts = Array.from({ length: 19 }, () => new T.Vector3())
   const path = new T.CatmullRomCurve3(pts, false, 'catmullrom', 0.5)
   const pose = flightPath(pts)
@@ -224,7 +222,6 @@ export function wyrm(ctx, silk) {
     sigil(a, t, budget)
     if (echo) echo.visible = false
     mesh.visible = false
-    spray.reset()
     banks.reset()
     fan.reset()
     if (a?.id === 'solstice') return swim(a, t, budget)

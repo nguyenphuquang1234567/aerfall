@@ -1,6 +1,8 @@
 import { winterBreak } from './winterBreak'
 import { swordfall } from './swordfall'
 import { frostwork } from './frostwork'
+import { breathJet } from './breath'
+import { rimeChip } from './rime'
 import { iceSilk } from './iceSilk'
 import { palace } from './palace'
 import { solstice } from './solstice'
@@ -41,10 +43,10 @@ export function spectacle(stage, effects, pipe, boss) {
     pools = [],
     temp = new T.Object3D(),
     color = new T.Color()
-  function pool(geometry, capacity, kind = 'ice') {
+  function pool(geometry, capacity, kind = 'ice', label = kind) {
     const mesh = new T.InstancedMesh(geometry, iceMaterial(u, kind), capacity)
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
-    mesh.name = 'Polar night · ' + kind
+    mesh.name = 'Polar night · ' + label
     mesh.frustumCulled = false
     mesh.count = 0
     const painted = !!geometry.attributes.color
@@ -69,7 +71,12 @@ export function spectacle(stage, effects, pipe, boss) {
       mesh.setMatrixAt(mesh.count++, temp.matrix)
     }
   }
-  const gem = pool(new T.OctahedronGeometry(1), small ? 330 : 990)
+  const crystal = pool(new T.OctahedronGeometry(1), small ? 330 : 990)
+  const chip = pool(rimeChip(), small ? 330 : 990, 'ice', 'rime debris')
+  let fragment = crystal
+  function gem(x, y, z, w, h, d, rx, ry, rz, tint) {
+    fragment(x, y, z, w, h, d, rx, ry, rz, tint)
+  }
   const spear = pool(blade(), 20, 'spear')
   const snow = spray(root, pipe, u),
     spark = snow.put
@@ -162,12 +169,13 @@ export function spectacle(stage, effects, pipe, boss) {
   const divide = tectonics(ctx)
   const clap = glacierHands(ctx)
   const rain = bulletRain(ctx)
-  const kit = frostwork(ctx)
+  const jet = breathJet(ctx)
+  const kit = frostwork(ctx, jet.mist)
   const silk = iceSilk(ctx)
-  const acts = royalActs(ctx, silk)
+  const acts = royalActs(ctx, kit, jet)
   const mirrorsAct = palace(ctx)
   const winter = solstice(ctx, kit, silk)
-  const split = winterBreak(ctx)
+  const split = winterBreak(ctx, kit)
   const fall = swordfall(ctx, kit, silk)
   const contacts = [
     [firstKnee, 0.158, 0.62, 0.72],
@@ -263,6 +271,7 @@ export function spectacle(stage, effects, pipe, boss) {
   function update(f, reduced, cutaway) {
     const a = cutaway ? null : f.cast,
       t = a?.t || 0
+    fragment = a?.id === 'ballet' || a?.id === 'palace' || a?.id === 'solstice' ? chip : crystal
     root.position.copy(stage.root.position)
     budget = (small ? 0.49 : 1) * (reduced ? 0.64 : 1)
     // Preserve the sharp seam at palm contact.
@@ -277,6 +286,7 @@ export function spectacle(stage, effects, pipe, boss) {
     clap(a, budget)
     rain(a, f, budget)
     divide(a, budget)
+    jet.reset()
     kit.reset()
     silk.reset()
     acts(f, a, reduced, budget)
@@ -372,5 +382,12 @@ export function spectacle(stage, effects, pipe, boss) {
     }
     snow.end()
   }
-  return { root, update, dispose: mirrorsAct.dispose }
+  return {
+    root,
+    update,
+    dispose() {
+      mirrorsAct.dispose()
+      kit.dispose()
+    },
+  }
 }

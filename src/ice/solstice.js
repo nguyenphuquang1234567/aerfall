@@ -8,7 +8,7 @@ const { sin, cos, PI, exp, max } = Math
 
 // The lake dragon has no grounded stance. Its ventral scales follow the
 // moving curl of a wave, then its head breaks out and aims independently.
-export function undertow(ctx, mesh, spine, charge, spray, banks, silk) {
+export function undertow(ctx, mesh, spine, charge, spray) {
   const { spark, noise } = ctx
   const pose = tideSpine(spine)
   const tip = new T.Vector3(),
@@ -41,7 +41,6 @@ export function undertow(ctx, mesh, spine, charge, spray, banks, silk) {
       focus = max(focus, u)
       if (d > -0.62 && d < 0.462) site = i
       if (d < -0.43 || d > 1.16) continue
-      banks.plant(m.x, m.z, m.yaw, 0.77, d, 0.17, m.i === 4 ? 1 : -1, m.w, m.h, 0)
       if (d < 0.83) spray.freeze(m, d, budget * (1 - s(0.34, 0.83, d)), 0.18)
     }
     focus *= 1 - s(13.12, 13.9, t)
@@ -69,8 +68,8 @@ export function undertow(ctx, mesh, spine, charge, spray, banks, silk) {
       const X = along.x,
         Z = along.z
       along.set(a.c * X + a.s * Z, along.y, a.c * Z - a.s * X)
-      // The eye contracts into the jaws, then the pressure front races
-      // to the print in six frames. A second front fires at the other mark.
+      // The jaw draws in powder before each pulse. Its leading edge reaches
+      // the locked print on the hit, even when the neck is recoiling.
       const draw = gate(d, -0.62, -0.17, -0.12, -0.04)
       const glare = gate(d, -0.16, -0.087, -0.019, 0.15)
       if (draw > 0)
@@ -90,14 +89,13 @@ export function undertow(ctx, mesh, spine, charge, spray, banks, silk) {
             phi,
           )
         }
-      spark(tip.x, tip.y, tip.z, 1.17 * draw + 2.88 * glare, 1, 0, draw + 0.94 * glare, 0.18)
+      spark(tip.x, tip.y, tip.z, 0.91 * draw + 1.34 * glare, 1, 0, 0.83 * draw + 0.61 * glare, 0.18)
       if (force > 0) {
         const front = 1.08 * s(-0.121, 0, d)
         const back = s(0.297, 0.451, d)
-        silk.fire(tip, hit, d, front, back, force, budget)
         spray.draw(a, site, tip, hit, along, force, budget, d + 0.52, front, 0.87, back)
       }
-      spark(tip.x, tip.y, tip.z, 1.83 + glare, 2, 0, 1.29 * force + 0.49 * draw)
+      spark(tip.x, tip.y, tip.z, 1.42 + 0.43 * glare, 2, 0, 0.58 * force + 0.41 * draw)
     }
     for (let j = 0; j < 158 * budget; j++) {
       const k = 542 + 3 * j,
