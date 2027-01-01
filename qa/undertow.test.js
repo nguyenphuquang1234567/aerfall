@@ -6,35 +6,28 @@ import { corsairStride } from '../src/gait.js'
 import { runSource } from '../work/undertow/run.mjs'
 import { Combat } from '../src/combat.js'
 import { readActions } from '../src/skymeasure/rig.js'
-import { history } from '../src/lunarch/sumi.js'
-import { tideKit, tideCues } from '../src/undertow/moves.js'
+import { haul, tideKit, tideCues } from '../src/undertow/moves.js'
 import { exposure, reflectedLight } from '../src/undertow/dusk.js'
 import { cutlassWake } from '../src/undertow/wake.js'
 import { broadside } from '../src/undertow/camera.js'
 
-test('Siren has a thick cross-section even on a level swing viewed edge-on', () => {
-  const edge = history(),
-    hand = history(),
-    grip = new Vector3(0, 1, 0),
-    tip = new Vector3()
-  for (let i = 0; i <= 12; i++) {
-    tip.set(1.35 * Math.cos(i * 0.5), 1, 1.35 * Math.sin(i * 0.5))
-    edge.push(i / 60, tip)
-    hand.push(i / 60, grip)
-  }
+test('Siren keeps a thick, camera-independent cross-section through a cut', () => {
+  const { g } = training()
+  g.press('attack')
+  const origin = new Vector3()
   for (const touch of [false, true]) {
     const group = new Group()
     const pipe = { touch, staffAxes: new Matrix4().makeTranslation(0, 1, 5) }
     const wake = cutlassWake(group, pipe)
     const mesh = group.children[0]
     const { position, uv, stroke } = mesh.geometry.attributes
-    const draw = () => {
-      wake.blade(edge, hand, 0.2, 0.2, 1, 0, false)
-      wake.draw()
+    const draw = (frame) => {
+      g.action.t = frame / 60
+      haul(g, g.action)
+      wake.draw(g.action, origin.set(g.x, 0, g.z))
     }
-    draw()
+    draw(12)
     assert.ok(mesh.visible)
-    assert.ok(new Vector3().fromBufferAttribute(position, 0).distanceTo(tip) < 1e-6)
     // Measure the depth perpendicular to the full width of the middle section.
     let start = 0
     while (start < uv.count && uv.getX(start) < 0.5) start++
@@ -55,13 +48,81 @@ test('Siren has a thick cross-section even on a level swing viewed edge-on', () 
     // The view can change brush coordinates, but never the shape of the sweep.
     const held = position.array.slice()
     pipe.staffAxes.makeTranslation(0, 6, 0)
-    draw()
+    draw(12)
     assert.deepEqual(position.array, held)
     assert.ok(stroke.array.every(Number.isFinite))
     assert.ok(uv.array.every(Number.isFinite))
-    wake.draw()
+    draw(24)
     assert.equal(mesh.visible, false)
     assert.equal(mesh.geometry.drawRange.count, 0)
+  }
+})
+
+test('Siren leaves the cut in place through the aerial turn and draws both E strokes separately', () => {
+  const { g } = training()
+  g.press('e')
+  const group = new Group()
+  const wake = cutlassWake(group, { staffAxes: new Matrix4() })
+  const mesh = group.children[0]
+  const { position, stroke, uv } = mesh.geometry.attributes
+  const origin = new Vector3()
+  const draw = (frame) => {
+    g.action.t = frame / 60
+    haul(g, g.action)
+    wake.draw(g.action, origin.set(g.x, 0, g.z))
+    return mesh.geometry.drawRange.count
+  }
+  // Jump directly to contact, with no prior tip or grip samples.
+  const oneCut = draw(116)
+  assert.ok(oneCut > 0)
+  let mid = 0
+  while (mid < uv.count && uv.getX(mid) < 0.5) mid++
+  assert.ok(mid > 0 && stroke.getZ(mid) > 0.5)
+  const atHit = new Vector3().fromBufferAttribute(position, mid)
+  const before = origin.clone()
+  draw(119)
+  assert.ok(origin.distanceTo(before) > 0.2)
+  assert.ok(stroke.getZ(mid) > 0.5)
+  assert.ok(new Vector3().fromBufferAttribute(position, mid).distanceTo(atHit) < 1e-5)
+  assert.equal(draw(122), 2 * oneCut)
+  assert.ok(mesh.geometry.drawRange.count <= mesh.geometry.index.count)
+  assert.ok(position.array.every(Number.isFinite))
+  assert.equal(draw(126), oneCut)
+  assert.equal(draw(87), 0)
+  assert.equal(draw(116), oneCut)
+  assert.ok(new Vector3().fromBufferAttribute(position, mid).distanceTo(atHit) < 1e-5)
+})
+
+test('Siren cuts only at sword cues and leaves no trail on a dash, shot or recovery', () => {
+  const group = new Group()
+  const wake = cutlassWake(group, { staffAxes: new Matrix4(), touch: true })
+  const mesh = group.children[0]
+  const origin = new Vector3()
+  for (const [id, move] of Object.entries(tideKit)) {
+    const { g } = training()
+    if ('abc'.includes(id)) {
+      g.chain = 'abc'.indexOf(id)
+      g.chainUntil = 1
+      g.press('attack')
+    } else g.press(id)
+    const a = g.action
+    const cuts = move.hit.filter((_, i) => ['cut', 'plunge', 'cross'].includes(move.kinds[i]))
+    if (id === 'r') cuts.push(131 / 60, 181 / 60)
+    const draw = (time) => {
+      a.t = time
+      if (id !== 'dash') haul(g, a)
+      wake.draw(a, origin.set(g.x, 0, g.z))
+      return mesh.visible
+    }
+    for (const time of cuts) {
+      assert.ok(draw(time), id + ' at ' + time * 60)
+      const v = wake.direction(a, time * 60, new Vector3())
+      assert.ok(Math.abs(v.length() - 1) < 1e-6)
+    }
+    for (const t of move.hit)
+      if (cuts.every((at) => Math.abs(t - at) > 10 / 60)) assert.equal(draw(t), false)
+    if (id === 'dash') assert.equal(draw(12 / 60), false)
+    assert.equal(draw(move.length), false)
   }
 })
 

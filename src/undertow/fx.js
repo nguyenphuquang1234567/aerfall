@@ -10,16 +10,6 @@ import { rigging } from './chain.js'
 const { sin, cos, min, max, PI } = Math
 const pulse = (f, a, b, c, d) => s(a, b, f) * (1 - s(c, d, f))
 const unit = (x) => max(0, min(1, x))
-const wakeTimes = {
-  a: [12],
-  b: [13, 32],
-  c: [35],
-  q: [33],
-  e: [54, 116, 126, 142],
-  f: [14, 72],
-  r: [131, 181],
-  dash: [],
-}
 const shots = {
   a: [19],
   b: [],
@@ -44,10 +34,8 @@ export function undertowFX(parent, pipe, hero) {
   const N = sail.n
   const rand = rng(70597),
     seeds = Float32Array.from({ length: 1536 }, rand)
-  const { muzzle, tip, grip, heart, crown } = prop
-  const edge = history(),
-    hand = history(),
-    gun = history(),
+  const { muzzle, tip, heart, crown } = prop
+  const gun = history(),
     boot = history(),
     hips = history()
   const p = new V(),
@@ -139,11 +127,10 @@ export function undertowFX(parent, pipe, hero) {
           idx = Math.floor(k),
           r = 711 + i * 10 + idx
         const bend = 0.216 * size * u * ((1 - k + idx) * seeds[r] + (k - idx) * seeds[r + 1] - 0.5)
-        p.set(
-          origin.x + cos(a) * len * u,
-          0.028 + origin.y,
-          origin.z + sin(a) * len * u,
-        ).addScaledVector(v, bend)
+        p.set(origin.x + cos(a) * len * u, 0.028 + origin.y, origin.z + sin(a) * len * u).addScaledVector(
+          v,
+          bend,
+        )
         sail.at(j, p, v, 0.026 * size * (1 - u) * (0.95 + 0.24 * cos(23 * u + i)))
       }
     }
@@ -161,8 +148,6 @@ export function undertowFX(parent, pipe, hero) {
     }
   }
   function reset() {
-    edge.reset()
-    hand.reset()
     gun.reset()
     boot.reset()
     hips.reset()
@@ -202,15 +187,9 @@ export function undertowFX(parent, pipe, hero) {
     back.set(sin(g.yaw), 0, cos(g.yaw)).multiplyScalar(-1)
     base.set(0, 0.019, 0)
     strike.set(0, 1.13, 0).addScaledVector(lens, 0.67)
-    const trail = min(edge.push(t, tip), id === 'a' ? 0.129 : 0.171)
-    hand.push(t, grip)
     gun.push(t, muzzle)
     hips.push(t, rootNow)
     const foot = min(boot.push(t, bootNow), 0.191)
-    let intensity = 0
-    const swings = wakeTimes[id]
-    for (let i = 0; i < swings.length; i++)
-      intensity = max(intensity, pulse(f, swings[i] - 10, swings[i] - 3, swings[i] + 5, swings[i] + 14))
     let swept = Q
       ? pulse(f, 12, 22, 35, 40)
       : E
@@ -224,14 +203,12 @@ export function undertowFX(parent, pipe, hero) {
               : 0
     if (a.slipStart != null) swept = max(swept, pulse(f - a.slipStart, 0, 3, 11, 21))
     bootTrail(t, foot, swept)
-    // Exclude the reversal just before the blade leaves the wind-up.
-    const span = id === 'a' || F ? min(trail, t - 4.6 / 60) : trail
-    cutlass.blade(edge, hand, t, span, intensity, swept, R || E)
+    const glint = cutlass.draw(a, hero.obj.position)
     if (Q && f < 32) gust.ignition(muzzle, f, 0.27, 0.46, pulse(f, 0, 5, 9, 14), 516)
     if (F && f >= 24 && f < 52)
       gust.ignition(muzzle, f, 0.074, 0.51, pulse(f, 24, 29, 47, 52) * 0.84, 114)
     if (E && f >= 130 && f < 146) gust.ignition(tip, f, 0.087, 0.89, pulse(f, 130, 137, 141, 146), 217)
-    flare.add(tip, 0.291, 0.23, intensity * 0.87, 0.66)
+    flare.add(tip, 0.291, 0.23, glint * 0.87, 0.66)
     const open = Q
       ? pulse(f, 7, 12, 22, 32)
       : E
@@ -288,11 +265,8 @@ export function undertowFX(parent, pipe, hero) {
             ? 0.62 - 0.12 * (i % 3)
             : (i % 2 === 0 ? 0.67 : -0.88) + 0.085 * i + (Q ? -0.48 : F ? 0.45 : id === 'b' ? 0.62 : 0)
       if (kind === 'cut' && age < 18) {
-        // Carry the incoming edge through the target during the contact hold.
-        const at = a.move.hit[i]
-        edge.at(at, p)
-        edge.at(at - 2.25 / 60, q)
-        v.subVectors(p, q)
+        // Extend the same cut through the target during the contact hold.
+        cutlass.direction(a, a.move.hit[i] * 60, v)
         const x = v.dot(right)
         const y = v.dot(vertical)
         if (v.lengthSq() > 1e-6)
@@ -377,7 +351,6 @@ export function undertowFX(parent, pipe, hero) {
     }
     if (dive >= 142 && dive < 174) foam('e', dive, heading)
     else foam(id, f, a.dir, a, lens)
-    cutlass.draw()
     sail.draw()
     flare.draw()
     spray.draw()

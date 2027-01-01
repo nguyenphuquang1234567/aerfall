@@ -302,18 +302,21 @@ export function stepSupport(a, side) {
   return (1 - ease(0.25, 0.95, distance)) * (1 - ease(release, a.id === 'a' ? 15 : 16, frame))
 }
 
-export function haul(g, a) {
-  const f = a.t * 60,
-    d = a.range,
+function approach(a, f, end, first, last) {
+  return a.range - min(a.move.chase, a.range - end) * travel(first, last, f)
+}
+
+// Sample the route without advancing the action. The cutlass stroke uses the
+// stance at contact, even while the player is still closing the distance.
+export function tidePath(a, f, out) {
+  const d = a.range,
     s = ease
   let r = d,
     angle = 0
-  const approach = (end, l, h) => d - min(a.move.chase, d - end) * travel(l, h, f)
   if (a.cutDistance != null) {
     const [, push, plant] = strides[a.id]
     r -= a.cutDistance * travel(push, plant, f)
   }
-  if (a.id === 'f') r = approach(...strides.f)
   if (a.id === 'b') {
     // Orbit on the vault. Stop the return at the usual 1.47 m or
     // the existing range if already closer than that.
@@ -322,17 +325,16 @@ export function haul(g, a) {
     angle = 0.84 * travel(17, 34, f, 0.26)
   }
   if (a.id === 'c') {
-    r = approach(1.57, 18, 33) + 1.28 * (s(7, 18, f) - s(18, 33, f))
+    r = approach(a, f, 1.57, 18, 33) + 1.28 * (s(7, 18, f) - s(18, 33, f))
     angle = -0.66 * travel(11, 33, f, 0.27)
   }
   if (a.id === 'q') {
-    r = approach(1.5, 15, 31)
+    r = approach(a, f, 1.5, 15, 31)
     angle = a.side * 0.87 * travel(16, 31, f, 0.32)
   }
   if (a.id === 'e') {
-    if (f < 14) a.side = flank(g, a)
     r =
-      approach(1.67, 27, 51) +
+      approach(a, f, 1.67, 27, 51) +
       1.51 * (s(8, 28, f) - s(28, 51, f)) +
       2.86 * (s(57, 84, f) - s(99, 118, f)) +
       0.44 * (s(118, 133, f) - s(133, 140, f))
@@ -345,10 +347,10 @@ export function haul(g, a) {
         0.48 * s(131, 140, f))
   }
   if (a.id === 'f') {
-    r += 3.35 * travel(16, 50, f, 0.15)
+    r = approach(a, f, ...strides.f) + 3.35 * travel(16, 50, f, 0.15)
     angle = -a.side * 0.59 * travel(16, 50, f, 0.23)
   }
-  if (a.id === 'r') r = approach(2.45, 40, 75) + 1.96 * travel(135, 177, f, 0.15)
+  if (a.id === 'r') r = approach(a, f, 2.45, 40, 75) + 1.96 * travel(135, 177, f, 0.15)
   if (a.slipStart != null) {
     // Keep the dodge input window. Finish lateral travel before heel strike.
     const start = a.id === 'f' ? max(16, a.slipStart) : a.slipStart,
@@ -357,14 +359,21 @@ export function haul(g, a) {
       u = (f - start) / span
     angle += a.slipSide * s(0, 15, span) * min(0.54, 1.68 / r) * (s(0, 0.39, u) - s(0.39, 1, u))
   }
-  const x = r * sin(angle),
-    z = -r * cos(angle),
-    dx = x - a.prevX,
+  out.x = r * sin(angle)
+  out.z = -r * cos(angle)
+  out.yaw = a.dir - angle
+}
+const step = {}
+export function haul(g, a) {
+  const f = a.t * 60
+  if (a.id === 'e' && f < 14) a.side = flank(g, a)
+  tidePath(a, f, step)
+  const { x, z, yaw: to } = step
+  const dx = x - a.prevX,
     dz = z - a.prevZ
   g.x += cos(a.dir) * dx + sin(a.dir) * dz
   g.z += -sin(a.dir) * dx + cos(a.dir) * dz
   a.prevX = x
   a.prevZ = z
-  const to = a.dir - angle
-  g.yaw = to + atan2(sin(a.from - to), cos(a.from - to)) * (1 - s(0, 8, f))
+  g.yaw = to + atan2(sin(a.from - to), cos(a.from - to)) * (1 - ease(0, 8, f))
 }

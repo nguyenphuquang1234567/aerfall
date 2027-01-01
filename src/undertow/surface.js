@@ -73,8 +73,7 @@ void main(){
     color+=mid*mist;
     alpha*=clamp(1.44*blade+.45*needle+.27*mist,0.,1.);
   }else if(style>5.5 && style<6.5){
-    // The leading white thread rides the exact sword tip. A second, split
-    // lick of fire peels away and dies before it reaches the hand.
+    // A continuous white thread cuts across the split violet plume.
     float thread=strokeAt(vec2(1.-u,y*1.38-.22),0.);
     float plume=strokeAt(vec2(1.-warp.x,warp.y),1.);
     float glint=.96*line(y-.16,.022)*smoothstep(.002,.36,dome)*(1.-.63*u);
