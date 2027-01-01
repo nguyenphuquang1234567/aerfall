@@ -38,6 +38,31 @@ for (const touch of [false, true]) {
         const court = begin('ballet')
         const fans = effects.getObjectByName('Rime · ice cusps')
         const crown = effects.getObjectByName('Rime · high altar')
+        // The surface should hide the lower part of the ice. A scale change
+        // would squash the facets, even if the visible tip ended at the same Y.
+        const checkDescent = (mesh) => {
+          const held = mesh.instanceMatrix.array.slice(0, 16 * mesh.count)
+          return () => {
+            const current = mesh.instanceMatrix.array
+            if (held.length !== 16 * mesh.count) throw Error(mesh.name + ' lost ice during descent')
+            let distance = 0
+            for (let i = 0; i < mesh.count; i++) {
+              if (mesh.instanceColor.getZ(i) < 2) continue // scenery
+              if (mesh.instanceColor.getX(i) !== 1) throw Error(mesh.name + ' reversed growth')
+              const k = 16 * i
+              for (let j = 0; j < 16; j++) {
+                if (j !== 13 && current[k + j] !== held[k + j])
+                  throw Error(mesh.name + ' changed more than Y during descent')
+              }
+              const dy = held[k + 13] - current[k + 13]
+              if (!(dy > 0) || (distance && distance !== dy))
+                throw Error(mesh.name + ' did not descend as one piece')
+              distance = dy
+            }
+            if (!distance) throw Error('No descending ice in ' + mesh.name)
+            return distance
+          }
+        }
         // Project the actual snow skirts onto a strike axis. A full set of
         // endpoints alone didn't catch isolated little islands in between.
         const outline = (mesh) => {
@@ -86,8 +111,11 @@ for (const touch of [false, true]) {
         }
         const start = at(0.2),
           pair = at(1.42),
-          crest = at(2.81),
-          clear = at(4.86),
+          crest = at(2.81)
+        const altar = checkDescent(crown)
+        at(4.0)
+        const descent = { cathedral: altar() }
+        const clear = at(4.86),
           wall = at(7.04)
         const joined = court.spots.filter((m) => m.i === 0).map((m) => checkRow(fans, m, m.side))
         at(12.24)
@@ -119,6 +147,9 @@ for (const touch of [false, true]) {
           for (const m of palace.spots.filter((m) => m.i === (time < 4 ? 0 : 8)))
             joined.push(checkRow(bank, m))
         }
+        const palaceRays = checkDescent(bank)
+        advance(palace, 12.82)
+        descent.palace = palaceRays()
         // Measure the union of the planted bases, excluding both spray and
         // flying chips. A single row across the mark misses most of this area.
         const ctx = new OffscreenCanvas(1, 1).getContext('2d')
@@ -172,6 +203,9 @@ for (const touch of [false, true]) {
           advance(winter, t + 0.28)
           const m = winter.spots.find((m) => m.i === i)
           const print = { beat: t, fans: fans.count, coverage: footprint(m), flash, settled: peak(fans) }
+          const printDepth = checkDescent(fans)
+          advance(winter, t + 0.45)
+          print.descent = printDepth()
           advance(winter, t + 0.75)
           if (fans.count) throw Error('Ice still obscures the next shelter')
           return print
@@ -202,10 +236,16 @@ for (const touch of [false, true]) {
           }
         }
         const finale = { edges: flanks.count, flare, settled: peak(flanks), widths }
+        const centre = checkDescent(bank)
+        const edges = checkDescent(flanks)
+        advance(winter, winter.beats[9] + winter.finalHold + 0.33)
+        descent.solstice = centre()
+        if (edges() !== descent.solstice) throw Error('The flanks separated from the ridge')
         advance(winter, winter.beats[9] + 1.7)
         if (flanks.count) throw Error('Ridge edges remained after the final thaw')
         return {
           touch,
+          descent,
           start,
           pair,
           crest,

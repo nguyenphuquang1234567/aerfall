@@ -2,6 +2,14 @@ import * as T from 'three'
 import transmission from './rime.bin?url&inline'
 import { rng } from '../mesh'
 import { rim } from '../rift/duel'
+import { smooth } from '../combat'
+
+// 0 → 1 grows through the lake, 1 holds, 1 → 2 translates the intact
+// crystal down. At the end the caller can release the instance.
+export function icePhase(t, start, full, lower, end) {
+  if (t >= end) return 0
+  return smooth(start, full, t) + smooth(lower, end, t)
+}
 
 // A tumbling fragment has a long thin leading edge, two chipped corners,
 // a thick heel and a bevel on the back. Its two sides flash at different times.

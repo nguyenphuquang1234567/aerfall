@@ -6,7 +6,7 @@ import { rim } from '../rift/duel'
 import { gate } from './actor'
 import { smooth as s } from '../combat'
 import { atelier, enamel, exhibit } from './enamel'
-import { rimeMap, rimeCluster, rimeGlass, rimeCut } from './rime'
+import { rimeMap, rimeCluster, rimeGlass, rimeCut, icePhase } from './rime'
 import { clipLane, ridgeCells } from './polarSpan'
 import { crystalShape } from './sigil'
 const { sin, cos, PI, pow, max, min, exp } = Math
@@ -248,12 +248,19 @@ export function frostwork(ctx, mist) {
   const sword = batch('Solstice · rapiers', rapier(pipe.touch), 144)
   const ice = batch('Solstice · snow crystal', crystalShape(pipe.touch), 4, flakeGlass)
   const ribs = batch('Solstice · vaulted crystal', canopy(pipe.touch), 1, flakeGlass)
+  // A whole print or six-ray strike moves as one piece. Its tallest fan
+  // is 4.29 m. Allow for the extra tip height from per-blade variation.
+  const formationHeight = 4.3
+  function drop(phase, height) {
+    return height * 1.2 * max(0, phase - 1)
+  }
   // Drive the fans through the surface tip-first, keeping enough vertical
   // depth for their facets. Each strike already carries its own powder.
-  function freezeFan(x, z, height, yaw, seed, life, flash, width, flank = false) {
+  function freezeFan(x, z, height, yaw, seed, phase, flash, width, flank = false) {
+    const life = min(phase, 1)
     const buried = 0.29 * (1 - life) ** 2
     const spread = max(width, height * (0.94 + 0.15 * seed)) * (0.28 + 0.72 * life)
-    dummy.position.set(x, -height * buried, z)
+    dummy.position.set(x, -height * buried - drop(phase, formationHeight), z)
     dummy.rotation.set(0, yaw, 0)
     // The lower touch sampling rate leaves more distance along the strip.
     dummy.scale.set(spread, height * (life + buried), flank && pipe.touch ? spread * 1.18 : spread)
@@ -262,14 +269,18 @@ export function frostwork(ctx, mist) {
   }
   // One instance carries a family of joined crystals. Rotate the entire
   // fan in the lake plane, keeping every root and its snow at lake level.
-  function rime(x, z, height, yaw, seed, life, light, kind = 6, interval = 0) {
+  function rime(x, z, height, yaw, seed, phase, light, kind = 6, interval = 0) {
+    const life = min(phase, 1)
+    if (!interval) height *= life
     if (height < 0.008) return
     // Each fan reaches about 0.26 local units either side at its narrowest.
     // A fixed footprint of at least 2.16 intervals keeps those feet touching
     // during the rise. Only the exposed height follows the wave.
     const spread = max(2.16 * interval, height * (0.94 + 0.15 * seed))
     const sink = interval ? (1 - life) ** 3 : 0
-    dummy.position.set(x, kind === 0 ? -0.27 : -height * 0.31 * sink, z)
+    const y = kind === 0 ? -0.27 : -height * 0.31 * sink
+    const depth = kind === 2 || kind === 5 ? formationHeight : height
+    dummy.position.set(x, y - drop(phase, depth), z)
     dummy.rotation.set(0, yaw, 0)
     dummy.scale.set(spread, interval ? height * (life + 0.24 * sink) : height, spread)
     const put = kind === 8 ? throne : kind >= 6 ? cusp : spine
@@ -286,7 +297,7 @@ export function frostwork(ctx, mist) {
       const r = height * (0.21 + noise[i + 1] * 0.19)
       const y = 0.12 + noise[i + 3] * height * (crown ? 0.135 : 0.079)
       puff.set(x + cos(a) * r, y, z + sin(a) * r)
-      const alpha = life * (crown ? 0.24 : 0.17 + 0.06 * light)
+      const alpha = life * (1 - max(0, phase - 1)) * (crown ? 0.24 : 0.17 + 0.06 * light)
       mist.shed(
         puff,
         (crown ? 0.22 : 0.36) * height * (0.61 + 0.84 * noise[i + 2]),
@@ -393,7 +404,7 @@ export function frostwork(ctx, mist) {
       const l = span.start + i * step
       const far = s(1.64, 4.29, Math.abs(l))
       const age = d - Math.min(0.085, 0.006 * Math.abs(l))
-      const life = gate(age, 0, 0.055, 0.168 + far * 0.046, 0.294 + far * 0.098)
+      const life = icePhase(age, 0, 0.055, 0.168 + far * 0.046, 0.294 + far * 0.098)
       if (life < 0.003) continue
       const flare = 0.5 + 0.5 * cos(l * 1.43 + 1.53 * m.i)
       const height = (0.9 + 0.1 * far) * (1.83 + 0.49 * flare + 0.77 * noise[k] ** 2)
@@ -412,7 +423,7 @@ export function frostwork(ctx, mist) {
   }
   // Each edge has its own intersections with the lake, especially when
   // the strike is aimed near the rim. Stagger the two banks along the cut.
-  function freezeFlanks(line, n, a, t, life) {
+  function freezeFlanks(line, n, a, t, lower) {
     for (let sign = -1; sign <= 1; sign += 2) {
       const side = sign * line.w * 0.61
       if (!clipLane(line, side, span)) continue
@@ -436,7 +447,7 @@ export function frostwork(ctx, mist) {
           h * clearance,
           yaw,
           noise[key + 119],
-          life * rise,
+          rise + lower,
           0.73 * gate(u, -0.027, 0.024, 0.059, 0.179),
           1.09 * line.w,
           true,
@@ -446,12 +457,13 @@ export function frostwork(ctx, mist) {
   }
   // Keep the six tips on the true intersections, including off-centre casts.
   function burst(a, m, t, budget) {
-    const life = 1 - s(a.finalHold + 0.04, a.finalHold + 0.58, t)
+    const lower = s(a.finalHold + 0.04, a.finalHold + 0.58, t)
+    const life = 1 - lower
     if (t < -0.105 || life <= 0) return
     const winter = a.id === 'solstice'
     for (let n = 0; n < 3; n++) {
       const line = a.spots[a.spots.length - 3 + n]
-      if (winter) freezeFlanks(line, n, a, t, life)
+      if (winter) freezeFlanks(line, n, a, t, lower)
       if (!clipLane(line, 0, span)) continue
       const steps = ridgeCells(span, pipe.touch)
       const step = (span.end - span.start) / steps
@@ -467,7 +479,7 @@ export function frostwork(ctx, mist) {
         const crest = 0.52 + 0.48 * cos(l * 1.27 + n * 3.1)
         const size = 2.25 + 1.11 * noise[key] ** 2 + 0.73 * crest ** 2
         const clearance = winter ? 0.56 + 0.44 * s(1.6, 4.21, Math.hypot(x - a.x, z - a.z)) : 1
-        const h = size * clearance * (1 - 0.133 * s(0.21, 0.51, v))
+        const h = size * clearance
         ridge(
           x,
           z,
@@ -475,7 +487,7 @@ export function frostwork(ctx, mist) {
           step,
           h,
           noise[key + 39],
-          life * grow,
+          grow + lower,
           winter ? gate(v, -0.027, 0.024, 0.059, 0.179) * (pipe.reduced ? 0.27 : 1) : flare * grow,
           winter ? 5 : 2,
         )
@@ -497,14 +509,14 @@ export function frostwork(ctx, mist) {
   // the rim. Keep their feet outside the playable lake on every bearing.
   function ridges(a) {
     if (!a?.hardOnly) return
-    const w = gate(a.t, 0.02, 1.24, a.length - 1.08, a.length)
+    const w = icePhase(a.t, 0.02, 1.24, a.length - 1.08, a.length)
+    if (w < 0.003) return
     for (let j = 0; j < (pipe.touch ? 19 : 33); j++) {
       const base = j * 2.4,
         r = 14.93 + noise[j + 87] * 3.91
       const angle = base + 0.12 * noise[j + 61]
-      const size = (1.92 + 5 * noise[j + 145] ** 2) * w
-      if (size < 0.015) continue
-      rime(r * sin(angle), r * cos(angle), size, angle + j * 1.34, noise[j], 1, 0, 0)
+      const size = 1.92 + 5 * noise[j + 145] ** 2
+      rime(r * sin(angle), r * cos(angle), size, angle + j * 1.34, noise[j], w, 0, 0)
     }
   }
   return {

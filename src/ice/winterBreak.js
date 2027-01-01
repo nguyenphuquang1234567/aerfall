@@ -6,6 +6,7 @@ import { smooth as s } from '../combat'
 import { gate } from './actor'
 import { rim } from '../rift/duel'
 import { TAU } from '../mesh'
+import { icePhase } from './rime'
 
 const { sin, cos, exp, abs, max, min, hypot } = Math
 
@@ -100,6 +101,8 @@ export function winterBreak(ctx, kit) {
   function freezePrint(m, t, salt) {
     const sword = !m.brand
     const hold = sword ? 0.29 : 0.39
+    const lower = s(hold, hold + 0.311, t)
+    if (lower >= 1) return
     for (let layer = 0; layer < 3; layer++) {
       const outer = layer === 2
       const count = outer ? 15 : layer ? 6 : 1
@@ -108,8 +111,8 @@ export function winterBreak(ctx, kit) {
         const angle = (TAU * j) / count + 0.21 * (m.brand || 3) + (outer ? 0.24 : 0) + 0.15 * (n[k] - 0.5)
         const r = outer ? 0.736 + 0.046 * n[k + 1] : layer ? 0.35 + 0.09 * n[k + 1] : 0
         const u = t - r * (0.073 + 0.029 * n[k + 2])
-        const life = gate(u, 0, 0.112, hold - 0.12 * r, hold + 0.311 - 0.146 * r)
-        if (life < 0.003) continue
+        const rise = s(0, 0.112, u)
+        if (rise < 0.003) continue
         // The outer tips break through near the core before fanning out.
         const reach = r * (0.55 + 0.45 * s(0, 0.098, u))
         const x = m.w * reach * cos(angle)
@@ -124,7 +127,7 @@ export function winterBreak(ctx, kit) {
           sword && !layer ? 1.53 : height,
           yaw,
           n[k + 5],
-          life,
+          rise + lower,
           gate(u, 0.009, 0.049, 0.077, 0.173),
           (outer ? 0.774 : 0.925) * max(m.w, m.h),
         )
@@ -145,12 +148,12 @@ export function winterBreak(ctx, kit) {
     else {
       for (let side = -1; side <= 1; side += 2) {
         const u = t - (side < 0 ? 0 : 0.026)
-        const life = gate(u, 0, 0.14, span * 0.64, span + 0.235)
+        const life = icePhase(u, 0, 0.14, span * 0.64, span + 0.235)
         const dist = clearance + size * 0.205
         const cx = x + side * cos(yaw) * dist
         const cz = z - side * sin(yaw) * dist
         const heading = yaw + (side === 1 ? Math.PI : 0) + side * 0.16
-        const height = size * 0.84 * (side === 1 ? 1 : 0.82) * life
+        const height = size * 0.84 * (side === 1 ? 1 : 0.82)
         kit.rime(cx, cz, height, heading, n[salt + 6 + side], life, hot * 0.51)
       }
     }
@@ -163,17 +166,18 @@ export function winterBreak(ctx, kit) {
       const across = 0.061 + 0.431 * n[k + 1] ** 1.67
       const u = t - 0.117 * across - 0.039 * n[k + 2]
       if (u < 0) continue
-      const melt = 1 - s(span * 0.52 + 0.15 * n[k], span + 0.27, u)
-      const h = (1 - exp(-u * (17 + 12 * n[k + 3]))) * (1 + 0.136 * exp(-u * 9.3) * sin(u * 46))
+      const lower = s(span * 0.52 + 0.15 * n[k], span + 0.27, u)
+      if (lower >= 1) continue
+      const h = 1 - (1 - min(1, u / (0.145 - 0.055 * n[k + 3]))) ** 3
       const strength =
         (j < 2 ? 1.01 : fan ? 0.24 + n[k + 1] * 0.26 : 0.18 + n[k + 4] ** 1.21 * 0.61) *
         (side === 1 ? 1 : 0.82)
-      const l = size * strength * h * (0.74 + 0.26 * melt) * (breath ? 0.21 : 0.32)
+      const l = size * strength * h * (breath ? 0.21 : 0.32)
       const tilt = 0.16 + across * 0.71 + n[k + 5] * 0.47 + (fan ? 0.41 : 0) - 0.24 * h
       const r = size * (j < 2 ? 0.31 : across) + clearance
       plate(
         x + sin(theta) * r,
-        -0.061,
+        -0.061 - 1.2 * l * lower,
         z + cos(theta) * r,
         theta,
         tilt,
@@ -181,7 +185,7 @@ export function winterBreak(ctx, kit) {
         l,
         (0.059 + 0.105 * n[k + 6]) * l,
         n[k + 7],
-        melt,
+        1,
         exp(-u * 10),
       )
     }
@@ -250,15 +254,16 @@ export function winterBreak(ctx, kit) {
       if (hypot(X, Z) > rim - 0.04) continue
       const u = d - 0.012 * abs(l) - 0.041 * n[k + 3]
       if (u < 0) continue
-      const fade = 1 - s(0.073, 0.36, u)
-      const q = (1 - exp(-u * 36)) * (0.47 + 0.53 * fade)
+      const lower = s(0.073, 0.36, u)
+      if (lower >= 1) continue
+      const q = 1 - (1 - min(1, u / 0.073)) ** 3
       const h =
         q * (0.47 + 1.31 * n[k] ** 2 + 0.32 * sin(l * 2) ** 2) * (1.07 - 0.47 * s(3.4, 12, abs(l)))
       const yaw =
         m.yaw + Math.atan(2 * m.bend * l) + (l > 0 ? 0 : Math.PI) + side * (0.14 + 0.54 * n[k + 2])
       plate(
         X,
-        -0.035,
+        -0.035 - 1.2 * h * lower,
         Z,
         yaw,
         0.62 + 0.55 * n[k + 4],
@@ -266,10 +271,10 @@ export function winterBreak(ctx, kit) {
         h,
         0.26 * h,
         n[k + 5],
-        fade,
+        1,
         exp(-u * 11),
       )
-      if (j % 4 === 0 && budget > 0.4) spark(X, 0.19, Z, 0.79, 0, 0.03, 0.39 * fade, j)
+      if (j % 4 === 0 && budget > 0.4) spark(X, 0.19, Z, 0.79, 0, 0.03, 0.39 * (1 - lower), j)
     }
   }
   const heelBursts = [

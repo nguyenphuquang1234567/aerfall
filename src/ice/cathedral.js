@@ -3,6 +3,7 @@ import { smooth as s } from '../combat'
 import { gate } from './actor'
 import { rim } from '../rift/duel'
 import { clipLane, ridgeCells } from './polarSpan'
+import { icePhase } from './rime'
 import { enamel, exhibit } from './enamel'
 import { cathedralStone, greatsword, shelf, lancet } from './tracery'
 import { advance, traverse, elevation, stepTimes, plunge, collapse } from './ascent'
@@ -292,24 +293,24 @@ export function cathedral(ctx, kit) {
     const sideAge = t - 0.39
     for (let side = -1; side <= 1; side += 2) {
       const u = sideAge - (side > 0 ? 0.184 : 0)
-      const life = gate(u, 0, 0.31, 1.83, 2.54)
+      const life = icePhase(u, 0, 0.31, 1.83, 2.54)
       if (life < 0.001) continue
       const x = a.x + side * 1.81 * a.c + 0.59 * a.s
       const z = a.z - side * 1.81 * a.s + 0.59 * a.c
-      kit.rime(x, z, life * 2.36, a.yaw + (side > 0 ? PI : 0), 0.581, life, exp(-u * 9), 7)
+      kit.rime(x, z, 2.36, a.yaw + (side > 0 ? PI : 0), 0.581, life, exp(-u * 9), 7)
       if (u < 0.96) shatter(x, 0.07, z, u, 0.56, 0, side > 0 ? 807 : 17, true)
     }
-    const rise = gate(t, 1.58, 2.09, 3.6, 4.52)
+    const rise = icePhase(t, 1.58, 2.09, 3.6, 4.52)
     if (rise < 0.001) return
     const x = a.x - 2.14 * a.s,
       z = a.z - 2.14 * a.c
-    const height = rise * (3.99 + 5.59 * s(1.78, 2.63, t))
+    const height = 3.99 + 5.59 * s(1.78, 2.63, t)
     kit.rime(x, z, height, a.yaw, 0.5, rise, exp(-abs(t - 1.72) * 6), 8)
-    const bank = gate(t, 1.95, 2.42, 3.54, 4.11)
+    const bank = icePhase(t, 1.95, 2.42, 3.54, 4.11)
     for (let j = -3; j <= 3; j++) {
       const along = j * 1.31,
         forward = 1.74 - 0.079 * j * j
-      const h = bank * (0.78 + 0.91 * noise[802 + j])
+      const h = 0.78 + 0.91 * noise[802 + j]
       kit.rime(
         x + along * a.c + forward * a.s,
         z - along * a.s + forward * a.c,
@@ -342,7 +343,7 @@ export function cathedral(ctx, kit) {
         const l = (j + 0.5) * step - halfLength
         const key = 691 + j * 13 + m.i * 213 + m.side * 49
         const u = age - 0.021 * noise[key] - 0.003 * abs(l)
-        const life = gate(u, 0, 0.089, 0.228, 0.566)
+        const life = icePhase(u, 0, 0.089, 0.228, 0.566)
         const crest = 0.52 + 0.48 * cos(0.986 * l + 2.1 * m.side)
         const h = (1.48 + 0.56 * crest + 0.9 * noise[key + 1] ** 2) * (m.i === 6 ? 1.21 : 1)
         kit.ridge(
@@ -353,7 +354,7 @@ export function cathedral(ctx, kit) {
           h,
           noise[key + 2],
           life,
-          life * exp(-max(0, u) * 9),
+          min(1, life) * exp(-max(0, u) * 9),
         )
       }
     }
@@ -371,11 +372,11 @@ export function cathedral(ctx, kit) {
         place(
           walls,
           x,
-          -0.11 - 1.94 * sink,
+          -0.11 - 2.86 * h * sink,
           z,
           m.yaw + (m.side < 0 ? PI : 0),
           1,
-          h * scale,
+          h * launch,
           (reach * 2) / (count * 1.23),
         )
         spark(x, 0.54, z, 1.33, 2, 0.01, 0.069 * scale)
@@ -420,10 +421,10 @@ export function cathedral(ctx, kit) {
       const q = age - abs(along) * 0.009
       const i = 2971 + 71 * j + 19 * m.axis
       const fall = s(0.186, 0.72, q)
-      const life = gate(q, -0.059, 0.073, 0.19, 0.69)
+      const life = icePhase(q, -0.059, 0.073, 0.19, 0.69)
       const height = 2.09 + 1.03 * noise[i] ** 2 + 1.46 * exp(-0.48 * abs(along))
       kit.ridge(x, z, m.yaw + (along < 0 ? PI : 0), stride, height, noise[i + 21], life, exp(-abs(q) * 9))
-      const h = height * life
+      const h = height * gate(q, -0.059, 0.073, 0.19, 0.69)
       spark(x, 0.16, z, 1.26, 0, 0.02, 0.13 * gate(q, -0.1, 0.07, 0.14, 0.68), i)
       spark(x, 0.69 * h, z, 0.48, 1, 0.13, 0.11 * h, i + q)
       if (q > 0 && q < 0.68)
