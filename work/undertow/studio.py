@@ -185,6 +185,11 @@ curl = [
     [[32, 26, 40], [55, 26, 59], [40, 27, 85], [59, 30, 73], [31.2, 17.7, 19.6]],
     [[40, 27, 39], [56, 26, 58], [41, 27, 84], [49, 30, 74], [28.2, 18.7, 19.6]],
 ]
+if not mirror_kit:
+    # The angled winding leaves less room under the index and more under
+    # the little finger. Close the last two fingers from the large knuckles.
+    curl[0] = [[20, 22, 37], [50, 26, 56], [56, 24, 47], [62, 35, 44], [33, 17, 25]]
+    fan = (-6, -4, -3, -3, -4)
 
 
 def two(start, end, bias, a, b):
@@ -229,6 +234,9 @@ def footprint(name, f, values, j):
 
 
 routes = json.loads(subprocess.check_output(["node", f"work/{style}/routes.mjs"]))
+if not mirror_kit:
+    mount, centre = socket[0]
+    socket[0] = (rot(Z, -routes["sirenCant"]) @ mount, centre)
 guard_pose = [None, None]
 # On a chained draw, solve the next sleeve from the preceding cut's
 # actual joint angles. Pinning both ends to idle undoes the raised blade.
@@ -666,15 +674,24 @@ def clip(name, end, channels, shots, cuts):
                 (count, 1),
             )
         )
-        # Aster's grip is fixed in the glove. Lead the backswing with the
-        # humerus and forearm instead of pulling the fist to a close target.
+        # Guide the sword arm in the rib cage frame. The elbow can open
+        # while the ribs turn, even with the point behind the shoulder.
         sword_arm = mirror_kit and not j
-        if sword_arm:
-            line = np.array([v.get("sword_arm", (0,) * 6) for v, *_ in states])
+        siren = not mirror_kit and not j
+        if not j:
+            channel = "sword_arm" if mirror_kit else "swing"
+            line = np.array([v.get(channel, (0,) * 6) for v, *_ in states])
             lead = line[:, :1]
             arm_angles = np.deg2rad(line[:, 1:])
             guide[:, :5] += lead * (arm_angles - guide[:, :5])
             guide[:, 5:] = 0
+        if siren:
+            # Aim the honed edge along the swing. Take the tangent in
+            # stage space so it includes the rotation of the torso.
+            local = np.array(frames)
+            tangent = np.gradient(np.einsum("nji,nj->ni", local, axes), axis=0)
+            tangent /= np.maximum(1e-5, np.linalg.norm(tangent, axis=1, keepdims=True))
+            edge_axis = np.einsum("nij,nj->ni", local, tangent)
         # Fit the entire sleeve and guard, not just a centreline through
         # the steel. The receiving arm also sees the solved sword sweep.
         vertical = np.array(vertical)
@@ -702,6 +719,9 @@ def clip(name, end, channels, shots, cuts):
         if sword_arm:
             lo[5:] = np.deg2rad(-8)
             hi[5:] = np.deg2rad(8)
+        if siren:
+            lo[5:] = np.deg2rad(-6)
+            hi[5:] = np.deg2rad(6)
 
         def loss(q):
             U, F, H = forward(q)
@@ -752,6 +772,19 @@ def clip(name, end, channels, shots, cuts):
             )
             direction_weight = w * 38 if j else (7.2 if is_run else 4.15 + 17 * w)
             contact = (centre - targets) * (0 if j else 35 if is_run else 29 + 7 * w)
+            if siren:
+                # The blade carries its weight past contact. Ease off the
+                # grip target so the hand doesn't fold back to the chest.
+                contact *= 1 - 0.81 * lead
+                direction_weight *= 1 - 0.69 * lead * (1 - w)
+                steer = np.array([10, 10, 3.8, 18, 4.6]) * (q[:, :5] - arm_angles)
+                steer[:, :2] *= 1 - 0.56 * w
+                rest[:, :5] += lead * steer
+                rest[:, 5:] = q[:, 5:] * 14
+                wrist = np.maximum(
+                    0, np.linalg.norm(q[:, 5:], axis=1) - np.deg2rad(4 + weights)
+                ) * 4
+                rest = np.column_stack((rest, (H @ weapon[:, 0] - edge_axis) * 9 * w**2))
             if sword_arm:
                 # Free the point on the windup. Bring the aim back for
                 # contact and allow a small wrist break only at release.
@@ -843,10 +876,10 @@ def clip(name, end, channels, shots, cuts):
                     n = side + "Hand" + digit + str(i + 1)
                     phi = radians([17.3, 39.94, 98][i] if k == 4 else 0)
                     bend = world[n].inverted() @ V((0, s * sin(phi), -s * cos(phi)))
-                    put(
-                        n,
-                        D[parent[n]] @ rest[n] @ rot(bend, curl[j][k][i] * squeeze),
-                    )
+                    close = rot(bend, curl[j][k][i] * squeeze)
+                    if not mirror_kit and not j and not i:
+                        close = rot(world[n].inverted() @ Y, fan[k]) @ close
+                    put(n, D[parent[n]] @ rest[n] @ close)
         size = 0.00001
         posA = V((0, 0, 0))
         orient = Q()

@@ -5,6 +5,10 @@ import { corsairStride } from '../gait.js'
 import { fitSteel } from './steel.js'
 import { support } from './support.js'
 
+// Lay the cutlass diagonally across the closed glove. The shared socket
+// stays in the centre of the fist. Blender uses this same angle for the IK.
+export const sirenCant = -16
+
 export function makeUndertow(asset, buffer, ctrl, nodes, twin, skin) {
   const { apply, scalar, rotation } = bakedPose(buffer, nodes, skin)
   const blade = asset.scene.getObjectByName('Siren')
@@ -13,6 +17,7 @@ export function makeUndertow(asset, buffer, ctrl, nodes, twin, skin) {
   const right = twin.right.socket,
     left = twin.left.socket
   right.add(blade)
+  blade.rotation.z = T.MathUtils.degToRad(sirenCant)
   left.add(gun)
   ctrl.add(anchor)
   const power = { value: 0 },

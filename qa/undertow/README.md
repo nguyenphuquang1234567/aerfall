@@ -2,7 +2,17 @@
 
 Liora carries a gold-edged cutlass in the right hand and a grappling pistol in the left. Her first shot launches the cable. The next one can light both crossing fuses. In Dead Reckoning she boards the fluke of a falling anchor and shoots its core from the ground.
 
-[Play](../../Aerfall-Hai-Tang.html) · [Play without attack effects](../../Aerfall-Hai-Tang-NoFX.html) · [Full combo](../../Aerfall-Hai-Tang-Cutlass-Live.mp4) · [Movement study](../../Aerfall-Hai-Tang-NoFX.mp4) · [Blender file](../../work/undertow/Hai-Tang.blend)
+[Play](../../Aerfall-Hai-Tang.html) · [Play without attack effects](../../Aerfall-Hai-Tang-NoFX.html) · [Full combo](../../Aerfall-Hai-Tang-Reach-Live.mp4) · [Animation viewer](../../work/undertow-viewer/Undertow-Anim-Viewer.html) · [Blender file](../../work/undertow/Hai-Tang.blend)
+
+## Sword arm and grip
+
+[Compare the swings without effects](../../Aerfall-Hai-Tang-Reach-Compare.mp4) · [Inspect the second windup](cutlass-grip.jpg)
+
+The left panel shows the previous motion. The right shows the new motion at the same animation times. The close-ups begin just after two seconds and briefly hold the labelled poses. In the animation viewer, choose **B • Slash 2**, then **Tay phải**. Step from frame 9 to frame 13 to see the elbow open into the descending cut.
+
+The cutlass sits 16° farther across the glove. Blender and the game share this offset through [rig.js](../../src/undertow/rig.js) and [routes.mjs](../../work/undertow/routes.mjs). The finger joints close around the angled handle. [The shoulder and elbow keys](../../work/undertow/score.py) let the point trail the hip turn and carry the hand past contact. The blade edge turns into the swing before the pistol comes through.
+
+At frame 13 of Slash 2, the angle between the forearm and the line from the wrist to the middle knuckle fell from 23.2° to 1.4°. Elbow flexion fell from 61.6° to 13.8°. Shoulder-to-grip distance increased from 42.7 to 50.3 cm. These are measurements on the baked pose. [Regression tests](../undertow.test.js) sample the wrist at 120 Hz across all ten actions and check elbow extension within two frames of each of the 13 cuts.
 
 ## Slash 1 and Slash 2
 
@@ -126,12 +136,12 @@ The full training chain lands 24 hits for 28,405 on the practice dummy. Playing 
 | Run, including turn from guard | 0.05 | 0.38 |
 | Run → turn → strike → run → stop | 0.09 | 0.49 |
 
-The [unpaused browser recording](../../Aerfall-Hai-Tang-Cutlass-Live.mp4) includes the game audio from the keyboard run. The desktop and emulated touch runs used Chrome on the same Mac. The reported rates measure browser animation callbacks. Touch emulation exercises the reduced geometry and touch controls, without measuring a physical phone.
+The [unpaused browser recording](../../Aerfall-Hai-Tang-Reach-Live.mp4) includes the game audio from the keyboard run. The desktop and emulated touch runs used Chrome on the same Mac. The reported rates measure browser animation callbacks. Touch emulation exercises the reduced geometry and touch controls, without measuring a physical phone.
 
 | Training run | Average fps | p95 frame time | All draws, idle → peak | FX draws, idle → peak → end | Hits | Loaded weapon sounds |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1920 × 1080, linked combo, bloom on | 59.23 | 16.8 ms | 29 → 40 | 0 → 5 → 0 | 24 | 97 / 97 |
-| 844 × 390, touch, reduced motion, bloom off | 60.00 | 16.7 ms | 28 → 33 | 0 → 5 → 0 | 18 | 78 / 78 |
+| 1920 × 1080, linked combo, bloom on | 59.85 | 16.7 ms | 29 → 40 | 0 → 5 → 0 | 24 | 97 / 97 |
+| 844 × 390, touch, reduced motion, bloom off | 59.52 | 16.8 ms | 28 → 33 | 0 → 5 → 0 | 18 | 78 / 78 |
 
 Both runs used HDR and a depth texture. The maximum measured error at the two grip sockets was zero. The recovery check paused during the drop, verified audio suspension, reset the scene and repeated all four skills and the weapon swap four times. Geometry and texture counts settled at 160 and 35 after the second pass. The dedicated light and exposure tests cover misses, resets, hit holds and reduced motion.
 
@@ -151,8 +161,8 @@ BARE=1 node qa/undertow/motion.mjs
 QUIET=1 node qa/undertow/motion.mjs
 node qa/undertow/recovery.mjs
 node qa/undertow/picker.mjs
-TAKE=carve/play LINK=1 HD=1 node qa/undertow/live.mjs
-TAKE=carve/touch TOUCH=1 QUIET=1 NOBLOOM=1 node qa/undertow/live.mjs
+TAKE=reach/game LINK=1 HD=1 node qa/undertow/live.mjs
+TAKE=reach/phone TOUCH=1 QUIET=1 NOBLOOM=1 node qa/undertow/live.mjs
 TAKE=rift MODE=rift SOLO=1 NOFILM=1 node qa/undertow/live.mjs
 TAKE=field MODE=expeditions SOLO=1 NOFILM=1 node qa/undertow/live.mjs
 node qa/undertow/replay.mjs

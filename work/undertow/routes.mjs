@@ -1,9 +1,11 @@
 import { castLine, haul, tideKit, ease } from '../../src/undertow/moves.js'
+import { sirenCant } from '../../src/undertow/rig.js'
 import { corsairStride } from '../../src/gait.js'
 import { sampleCycle } from './run.mjs'
 
 const { frames, distance } = corsairStride
 const routes = {
+  sirenCant,
   run: Array.from({ length: frames + 1 }, (_, i) => [0, 4.2 - (distance * i) / frames, 0]),
   source: await sampleCycle(frames),
 }

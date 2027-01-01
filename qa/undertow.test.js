@@ -342,6 +342,52 @@ test('Hải Táng Blender motion matches the shared Run clip before foot plantin
   }
 })
 
+test('Hải Táng keeps a straight sword wrist and carries the arm through each cut', async () => {
+  const { nodes } = await runSource()
+  const data = readFileSync('public/assets/undertow.bin')
+  const { select, rotation, bones, clips } = readActions(
+    data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength),
+  )
+  const samples = bones.map((name) => nodes[name])
+  const shoulder = new Vector3(),
+    elbow = new Vector3(),
+    wrist = new Vector3(),
+    knuckle = new Vector3()
+  for (const [id, [, end]] of Object.entries(clips)) {
+    // Dead Reckoning cuts the line and slashes on landing between damage events.
+    const cuts =
+      id === 'r'
+        ? [131, 181]
+        : (tideKit[id]?.hit
+            .filter((_, i) => ['cut', 'cross', 'plunge'].includes(tideKit[id].kinds[i]))
+            .map((t) => Math.round(t * 60)) ?? [])
+    let minX = Infinity,
+      maxX = -Infinity
+    for (let f = 0; f <= end; f += 0.5) {
+      select(id, f / 60)
+      for (const [i, node] of samples.entries()) if (node) rotation(node.quaternion, i + 1)
+      nodes.RightArm.getWorldPosition(shoulder)
+      nodes.RightForeArm.getWorldPosition(elbow)
+      nodes.RightHand.getWorldPosition(wrist)
+      nodes.RightHandMiddle1.getWorldPosition(knuckle)
+      if (id === 'a' && f >= 6 && f <= 16) {
+        minX = Math.min(minX, wrist.x)
+        maxX = Math.max(maxX, wrist.x)
+      }
+      const palm = knuckle.sub(wrist)
+      const forearm = wrist.sub(elbow)
+      const upper = elbow.sub(shoulder)
+      assert.ok(forearm.angleTo(palm) < (7 * Math.PI) / 180, id + ' wrist at frame ' + f)
+      if (cuts.some((at) => Math.abs(f - at) <= 2)) {
+        const bend = (upper.angleTo(forearm) * 180) / Math.PI
+        assert.ok(bend > 5 && bend < 26, id + ' elbow at frame ' + f + ' bent ' + bend)
+      }
+    }
+    // Relative to the pelvis, so a longer step alone cannot pass this check.
+    if (id === 'a') assert.ok(maxX - minX > 0.84, 'Opening sweep stopped short')
+  }
+})
+
 test('Hải Táng carries the raised cutlass into Slash 2 and stays over the hips on attacks', async () => {
   const { nodes } = await runSource()
   const bytes = readFileSync('public/assets/undertow.bin')
