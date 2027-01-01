@@ -6,7 +6,9 @@ import { surface, V } from '../mesh.js'
 // the contact weights. Remaining channels are normalized int16 quaternions.
 export function readActions(buffer) {
   const bytes = new DataView(buffer).getUint32(0, true)
-  const { bones, clips, plates } = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, bytes)))
+  const { bones, clips, plates, sleeve } = JSON.parse(
+    new TextDecoder().decode(new Uint8Array(buffer, 4, bytes)),
+  )
   const stride = 11 + 2 * (bones.length + 1)
   const floats = new Float32Array(buffer, 4 + bytes),
     rotations = new Int16Array(buffer, 4 + bytes)
@@ -31,7 +33,7 @@ export function readActions(buffer) {
       .normalize()
       .slerp(sample.fromArray(rotations, 2 * j + base).normalize(), mix)
   }
-  return { bones, clips, plates, select, scalar, rotation }
+  return { bones, clips, plates, sleeve, select, scalar, rotation }
 }
 
 // Use the same rigid shoulder shells as the Blender action. Keep the shared

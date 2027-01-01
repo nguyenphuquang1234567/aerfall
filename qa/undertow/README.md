@@ -6,6 +6,10 @@ Liora carries a gold-edged cutlass in the right hand and a grappling pistol in t
 
 ## Sword arm and grip
 
+[Compare the right shoulder in motion](../../Aerfall-Hai-Tang-Shoulder-Compare.mp4) · [Inspect F at frame 14](shoulder.jpg)
+
+The right pauldron follows the full shoulder swing and 20% of the upper arm's twist. Blender fits the top of the sleeve to the shell and gradually returns control to the arm toward the elbow. The game applies these weights only while Hải Táng is equipped. The cutlass path, wrist rotation and attack timing are unchanged.
+
 [Compare the swings without effects](../../Aerfall-Hai-Tang-Reach-Compare.mp4) · [Inspect the second windup](cutlass-grip.jpg)
 
 The left panel shows the previous motion. The right shows the new motion at the same animation times. The close-ups begin just after two seconds and briefly hold the labelled poses. In the animation viewer, choose **B • Slash 2**, then **Tay phải**. Step from frame 9 to frame 13 to see the elbow open into the descending cut.
@@ -120,7 +124,9 @@ npm run offline
 
 ## Verification
 
-[Clearance checks](clearance.mjs) test the deformed arm, body, cutlass and pistol triangles after the game blends poses and places the feet. They exclude the connected shoulder seams, pauldrons, the hand holding each weapon and the anchor. At 120 Hz the suite found no intersections in 4,066 samples of the ten actions, straight running, a turning attack and the linked combo. The optional `entries` check covers the first 145 ms of A, dash, Q, E, F and R starting at twelve different running phases. All 1,296 samples passed. These discrete tests do not cover every possible player input.
+[Clearance checks](clearance.mjs) test the deformed arm, body, cutlass and pistol triangles after the game blends poses and places the feet. A separate pair checks the right sleeve against the outward-facing triangles of its pauldron. The original rig identifies the sleeve so a change of skin weights cannot remove it from the test. The checks exclude the inside lining, connected armpit seams, left pauldron, the hand holding each weapon and the anchor.
+
+At 120 Hz the suite found no crossings in the tested pairs across 4,066 samples of the ten actions, straight running, a turning attack and the linked combo. The optional `entries` check covers the first 145 ms of A, dash, Q, E, F and R starting at twelve different running phases. All 1,296 samples passed. These discrete tests do not cover every possible player input.
 
 At close range, Liora pushes through the right boot for A and F and the left boot for B. A and B shorten the swing and lower the hips as the gap closes. Neither opening step pulls her back from the target. For the close-range checks, repeat the clearance and support scripts with `RANGE` set to 1.32, 1.58, 1.77, 1.90, 1.96, 2.05 and 2.24 metres.
 

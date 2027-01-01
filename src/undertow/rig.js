@@ -83,11 +83,50 @@ export function makeUndertow(asset, buffer, ctrl, nodes, twin, skin) {
   }
 }
 
+// The fitted mesh is shared by three weapons. Apply Blender's sleeve weights
+// only while the cutlass is equipped, leaving the original Run mesh untouched.
+function swordSleeve(skin, joints, sleeve) {
+  const guard = joints.find((joint) => joint.name === 'RightGuard')
+  let mesh, changes
+  let equipped = false
+  return (on) => {
+    if (on === equipped) return
+    if (!mesh) {
+      if (!skin.skeleton.bones.includes(guard)) return // Viewer showing the original run.
+      const slots = joints.map((joint) => skin.skeleton.bones.indexOf(joint))
+      mesh = skin.geometry
+      const { skinIndex, skinWeight } = mesh.attributes
+      changes = sleeve.map(([i, ...pairs]) => {
+        const index = new T.Vector4(0, 0, 0, 0)
+        const weight = new T.Vector4(0, 0, 0, 0)
+        for (let k = 0; k < pairs.length; k += 2) {
+          index.setComponent(k / 2, slots[pairs[k]])
+          weight.setComponent(k / 2, pairs[k + 1])
+        }
+        weight.divideScalar(weight.manhattanLength())
+        const baseIndex = new T.Vector4().fromBufferAttribute(skinIndex, i)
+        const baseWeight = new T.Vector4().fromBufferAttribute(skinWeight, i)
+        return { i, index, weight, baseIndex, baseWeight }
+      })
+    }
+    const { skinIndex, skinWeight } = mesh.attributes
+    for (const row of changes) {
+      const j = on ? row.index : row.baseIndex
+      const w = on ? row.weight : row.baseWeight
+      skinIndex.setXYZW(row.i, j.x, j.y, j.z, j.w)
+      skinWeight.setXYZW(row.i, w.x, w.y, w.z, w.w)
+    }
+    skinIndex.needsUpdate = skinWeight.needsUpdate = true
+    equipped = on
+  }
+}
+
 // Both fitted sword grips are baked against Liora's two rigid shoulder
 // shells and the same boot pivots. Keep a separate blend history per kit.
 export function bakedPose(buffer, nodes, skin) {
-  const { select, rotation, scalar, bones } = readActions(buffer)
+  const { select, rotation, scalar, bones, sleeve } = readActions(buffer)
   const joints = bones.map((n) => nodes[n])
+  const equipSleeve = sleeve && swordSleeve(skin, joints, sleeve)
   // The shared Run clip leads. Only the two weapon grips and their sleeves
   // come from the Blender pass while running. The armoured soles roll at
   // the ankle. Flexing the toe bones as well lifts the boot off its pivot.
@@ -114,6 +153,7 @@ export function bakedPose(buffer, nodes, skin) {
     airborneExit = false
   function apply(g, dt, run, on, poseTime = g.action?.t) {
     const a = g.action
+    equipSleeve?.(!!on)
     if (!on) {
       active = running = false
       feet.reset()

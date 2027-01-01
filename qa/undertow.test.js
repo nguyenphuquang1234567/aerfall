@@ -306,6 +306,49 @@ test('Hải Táng uses a complete Blender score, shared pauldron weights and ste
     assert.ok(wave.length > 44000)
   }
 })
+test('Hải Táng seats the sword sleeve under the rigid cap throughout every swing', () => {
+  const bytes = readFileSync('public/assets/undertow.bin')
+  const { select, rotation, bones, clips, sleeve, plates } = readActions(
+    bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
+  )
+  const arm = bones.indexOf('RightArm')
+  const guard = bones.indexOf('RightGuard')
+  const shell = new Set(plates.RightGuard)
+  const cloth = new Set()
+  for (const [i, ...pairs] of sleeve) {
+    assert.ok(!shell.has(i) && !cloth.has(i))
+    cloth.add(i)
+    assert.ok(pairs.length >= 2 && pairs.length <= 8 && pairs.length % 2 === 0)
+    let total = 0
+    for (let k = 0; k < pairs.length; k += 2) {
+      assert.ok(bones[pairs[k]] && pairs[k + 1] > 0)
+      total += pairs[k + 1]
+    }
+    assert.ok(Math.abs(total - 65535) <= 2)
+  }
+  // The projecting corner of the cuff in F and the top of the shoulder braid.
+  for (const i of [8647, 8648, 8649, 22282]) {
+    const [, joint, weight] = sleeve.find(([v]) => v === i)
+    assert.equal(joint, guard)
+    assert.ok(weight > 0.7 * 65535)
+  }
+  const a = new Quaternion(),
+    b = new Quaternion()
+  const upper = new Vector3(),
+    cap = new Vector3()
+  for (const [id, [, end]] of Object.entries(clips)) {
+    for (let f = 0; f <= end; f++) {
+      select(id, f / 60)
+      rotation(a, arm + 1)
+      rotation(b, guard + 1)
+      upper.set(0, 1, 0).applyQuaternion(a)
+      cap.set(0, 1, 0).applyQuaternion(b)
+      assert.ok(upper.distanceTo(cap) < 0.0002, id + ' cap drift at ' + f)
+      if (id === 'f' && f === 14) assert.ok(a.angleTo(b) > 1, 'cap rolled over with the sword')
+    }
+  }
+})
+
 test('Hải Táng Blender motion matches the shared Run clip before foot planting', async () => {
   const { nodes, sample } = await runSource()
   const bytes = readFileSync('public/assets/undertow.bin')

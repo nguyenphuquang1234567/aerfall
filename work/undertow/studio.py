@@ -137,6 +137,56 @@ def plate_vertices():
 
 
 plates = plate_vertices()
+
+
+def fit_sleeve():
+    """Keep the sword sleeve under its shell while the elbow rolls freely."""
+    groups = skin.vertex_groups
+    upper = groups["RightArm"].index
+    guard = groups["RightGuard"].index
+    start = pos["RightArm"]
+    axis = (pos["RightForeArm"] - start).normalized()
+    changed = {}
+    for vertex in skin.data.vertices:
+        weights = {g.group: g.weight for g in vertex.groups if g.weight}
+        if upper not in weights:
+            continue
+        point = conv.inverted() @ vertex.co * 0.01
+        distance = (point - start).dot(axis)
+        # Four small loose pieces hang from the front edge. Keep the stud
+        # rigid on the plate, releasing the braid toward the jacket below.
+        braid = (
+            -0.177 < point.x < -0.131
+            and 0.056 < point.z < 0.088
+            and 1.22 < point.y < 1.412
+        )
+        if not braid and not 0 <= distance < 0.19:
+            continue
+        # The sleeve turns with the shell at the shoulder. Fade back onto
+        # the arm before the elbow without moving the clavicle seam.
+        moved = weights[upper] * (1 - ease(0.065, 0.19, distance))
+        weights[upper] -= moved
+        weights[guard] = moved
+        if braid:
+            anchor = ease(1.33, 1.36, point.y)
+            weights = {k: w * (1 - anchor) for k, w in weights.items()}
+            weights[guard] += anchor
+        strongest = sorted(weights, key=weights.get, reverse=True)[:4]
+        keep = [k for k in strongest if weights[k] > 0.001]
+        total = sum(weights[k] for k in keep)
+        for k in weights:
+            if k not in keep:
+                groups[k].remove([vertex.index])
+        row = {}
+        for k in keep:
+            w = weights[k] / total
+            groups[k].add([vertex.index], w, "REPLACE")
+            row[groups[k].name] = w
+        changed[vertex.index] = row
+    return changed
+
+
+sleeve = {} if mirror_kit else fit_sleeve()
 bpy.context.view_layer.objects.active = rig
 bpy.ops.object.mode_set(mode="EDIT")
 for side in sides:
@@ -852,12 +902,15 @@ def clip(name, end, channels, shots, cuts):
             grip = D[hand] @ world[hand].inverted()
             loc["Matchlock" if j else "Siren"] = loc[hand] + grip @ socket[j][1]
             loc[side + "Pose"] = grip @ socket[j][0].inverted()
-            # The armour follows elevation but does not wind up with
-            # the upper arm during pronation.
             guard = side + "Guard"
             neutral = D[side + "Shoulder"] @ rest[guard]
             lifted = follow(D[side + "Arm"] @ Y, Y, neutral)
-            put(guard, neutral.slerp(lifted, 0.54))
+            if not mirror_kit and side == "Right":
+                # Carry the whole swing, but only a fifth of the axial twist.
+                # The sword wrist can turn over without tipping the cap off.
+                put(guard, lifted.slerp(D["RightArm"], 0.2))
+            else:
+                put(guard, neutral.slerp(lifted, 0.54))
             # Retain the same hilt centres. Tighten the last two fingers
             # before the cut and take up the trigger travel before ignition.
             pressure = max((1 - ease(1, 6, abs(f - t + 1)) for t in cuts), default=0)
@@ -981,7 +1034,15 @@ for name, (end, channels, shots, cuts) in pieces.items():
     assert tracks == names, f"Unexpected bone order in {name}"
     clips[name] = [len(data), end]
     data.extend(frames)
-header = json.dumps({"bones": names, "clips": clips, "plates": plates}).encode()
+metadata = {"bones": names, "clips": clips, "plates": plates}
+if sleeve:
+    # Store only the fitted vertices. Use action indices since Blender and
+    # the glTF skeleton number their joints differently.
+    metadata["sleeve"] = [
+        [i, *[v for n, w in row.items() for v in (names.index(n), round(w * 65535))]]
+        for i, row in sleeve.items()
+    ]
+header = json.dumps(metadata).encode()
 header += b" " * (-len(header) % 4)
 Path(f"public/assets/{style}.bin").write_bytes(
     struct.pack("<I", len(header)) + header + data

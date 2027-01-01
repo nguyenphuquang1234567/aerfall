@@ -1,6 +1,7 @@
 // Test the deformed triangles after both the Blender action and the in-game
 // transition / support solve. A blade-to-knee distance misses a buried elbow.
 import assert from 'node:assert/strict'
+import { NodeIO } from '@gltf-transform/core'
 import { chromium } from 'playwright'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { corsairStride, runSpeed } from '../../src/gait.js'
@@ -19,6 +20,19 @@ const cases = (MOVES || 'run,stride,idle,dash,a,b,c,q,e,f,r,links,pivot').split(
     Array.from({ length: 12 }, (_, phase) => ({ id, phase, lead: 0.18 + (phase * cycle) / 12 })),
   )
 })
+// Classify the shirt before equipping it. A sleeve vertex following RightGuard
+// must still be tested against the metal, even if they now share a joint.
+const rig = (await new NodeIO().read('public/assets/rig.glb')).getRoot()
+const joints = rig.listSkins()[0].listJoints()
+const [shirt] = rig.listMeshes()[0].listPrimitives()
+const indices = shirt.getAttribute('JOINTS_0').getArray()
+const weights = shirt.getAttribute('WEIGHTS_0').getArray()
+const upperArm = []
+for (let i = 0; i < weights.length; i += 4) {
+  let at = i
+  for (let k = i + 1; k < i + 4; k++) if (weights[k] > weights[at]) at = k
+  if (joints[indices[at]].getName() === 'RightArm') upperArm.push(i / 4)
+}
 const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal'] })
 try {
   const page = await browser.newPage()
@@ -27,7 +41,7 @@ try {
   await page.goto(BASE + '?style=undertow&qa&noFX')
   await page.waitForFunction(() => window.qa && !document.querySelector('#load'))
   const report = await page.evaluate(
-    ([hz, cases, range]) => {
+    ([hz, cases, range, arm]) => {
       qa.freeze()
       const { hero, state } = qa
       const { blade, gun, tip } = hero.undertow
@@ -149,14 +163,16 @@ try {
       const character = geometry(skin),
         sword = geometry(blade),
         pistol = geometry(gun)
+      const plate = new Set(hero.spear.actions.plates.RightGuard)
+      const sleeve = new Set(arm.filter((i) => !plate.has(i)))
       const regions = Array.from({ length: position.count }, (_, i) => {
         let at = 0
         for (let k = 1; k < 4; k++)
           if (skinWeight.getComponent(i, k) > skinWeight.getComponent(i, at)) at = k
-        const joint = skin.skeleton.bones[skinIndex.getComponent(i, at)].name
+        const joint = sleeve.has(i) ? 'RightArm' : skin.skeleton.bones[skinIndex.getComponent(i, at)].name
         character.p[i].joint = joint
         if (/Arm|Shoulder|Hand|Guard/.test(joint)) {
-          // Leave the connected armpit seam and rigid pauldron out of this test.
+          // Leave the connected armpit seam out of the arm/body check.
           if (/Hand|ForeArm/.test(joint) || (/Arm/.test(joint) && abs(position.getX(i)) > 0.257))
             return joint.startsWith('Right') ? 'right' : 'left'
           return 'shoulder'
@@ -164,11 +180,35 @@ try {
         return 'body'
       })
       const trees = { blade: sword.group(), gun: pistol.group() }
+      // The padded underside seats into the cloth. Test the exposed faces
+      // whose normals point away from the upper-arm axis in the bind pose.
+      const bind = (bone) =>
+        vec().setFromMatrixPosition(
+          skin.skeleton.boneInverses[skin.skeleton.bones.indexOf(bone)].clone().invert(),
+        )
+      const shoulder = bind(hero.nodes.RightArm)
+      const axis = bind(hero.nodes.RightForeArm).sub(shoulder).normalize()
+      trees.shell = character.group((i, j, k) => {
+        if (!plate.has(i)) return false
+        const a = character.p[i],
+          b = character.p[j],
+          c = character.p[k]
+        const radial = vec()
+          .copy(a)
+          .add(b)
+          .add(c)
+          .multiplyScalar(1 / 3)
+          .sub(shoulder)
+        radial.addScaledVector(axis, -radial.dot(axis))
+        return vec().subVectors(b, a).cross(vec().subVectors(c, a)).dot(radial) > 0
+      })
+      trees.sleeve = character.group((a, b, c) => sleeve.has(a) && sleeve.has(b) && sleeve.has(c))
       for (const key of ['right', 'left', 'body'])
         trees[key] = character.group(
           (a, b, c) => regions[a] === key && regions[b] === key && regions[c] === key,
         )
       const pairs = [
+        ['sleeve', 'shell'],
         ['right', 'body'],
         ['left', 'body'],
         ['blade', 'body'],
@@ -228,7 +268,7 @@ try {
       }
       return results
     },
-    [+HZ, cases, +RANGE],
+    [+HZ, cases, +RANGE, upperArm],
   )
   const dir = 'work/record/undertow/rework'
   mkdirSync(dir, { recursive: true })
