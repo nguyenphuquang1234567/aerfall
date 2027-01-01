@@ -29,7 +29,7 @@ function move(end, link, power, reach, area, cool, contacts, cues) {
   }
 }
 export const zephyr = {
-  a: move(38, 26, 523, 2.65, 1.86, 0, [[13, 1]], [[5, 'foil', 0.35, 1.07, -0.25]]),
+  a: move(38, 26, 523, 2.65, 1.86, 0, [[13, 1]], [[6, 'foil', 0.29, 1.11, -0.25]]),
   b: move(
     51,
     38,
@@ -42,8 +42,8 @@ export const zephyr = {
       [26, 1.2],
     ],
     [
-      [4, 'whisk', 0.67, 1.15, 0.28],
-      [17, 'foil', 0.56, 0.95, -0.36],
+      [5, 'whisk', 0.37, 1.21, 0.28],
+      [18, 'foil', 0.42, 0.97, -0.36],
     ],
   ),
   c: move(
@@ -59,10 +59,10 @@ export const zephyr = {
       [39, 1.48],
     ],
     [
-      [1, 'lift', 0.29, 1.27],
+      [1, 'lift', 0.35, 1.27],
       [13, 'spear', 0.49, 1.12, 0.35],
       [20, 'spear', 0.53, 0.97, -0.35],
-      [28, 'whisk', 0.66, 0.81, 0.27],
+      [29, 'whisk', 0.51, 0.81, 0.27],
     ],
   ),
   dash: {
@@ -82,11 +82,11 @@ export const zephyr = {
       [40, 1.61],
     ],
     [
-      [0, 'mirror', 0.51, 1.17],
+      [0, 'mirror', 0.59, 1.17],
       [15, 'spear', 0.64, 0.91, -0.55],
       [22, 'spear', 0.64, 0.79, 0.55],
-      [30, 'foil', 0.62, 0.87, -0.26],
-      [45, 'lace', 0.21, 1.32],
+      [31, 'foil', 0.45, 0.88, -0.26],
+      [45, 'lace', 0.31, 1.32],
     ],
   ),
   e: move(
@@ -107,15 +107,15 @@ export const zephyr = {
     ],
     [
       [1, 'lift', 0.42, 1.16],
-      [9, 'foil', 0.52, 1.13, -0.27],
-      [33, 'whisk', 0.67, 1, 0.38],
-      [49, 'foil', 0.58, 0.92, -0.35],
-      [60, 'mirror', 0.53, 0.95],
+      [9, 'foil', 0.39, 1.16, -0.27],
+      [33, 'whisk', 0.36, 0.97, 0.38],
+      [50, 'foil', 0.36, 0.94, -0.35],
+      [60, 'mirror', 0.42, 0.95],
       [77, 'spear', 0.47, 1.24, -0.46],
       [83, 'spear', 0.5, 1.07, 0.48],
       [89, 'spear', 0.52, 0.95],
-      [92, 'dive', 0.41, 1.11],
-      [110, 'lace', 0.19, 1.12],
+      [93, 'dive', 0.32, 1.28],
+      [110, 'lace', 0.36, 1.12],
     ],
   ),
   f: move(
@@ -140,21 +140,23 @@ export const zephyr = {
       [229, 1.9],
     ],
     [
-      [0, 'mirror', 0.56, 0.86],
-      [21, 'foil', 0.61, 0.82, 0.33],
+      [0, 'mirror', 0.38, 0.86],
+      [22, 'foil', 0.4, 0.88, 0.33],
       [37, 'lace', 0.24, 1.21],
-      [48, 'dive', 0.26, 1.01],
-      [51, 'whisk', 0.57, 0.79, -0.39],
+      [48, 'dive', 0.22, 1.04],
+      [52, 'whisk', 0.37, 0.83, -0.39],
       [70, 'lift', 0.36, 1.23],
-      [77, 'whisk', 0.6, 0.94, 0.38],
-      [98, 'foil', 0.64, 0.81, -0.33],
-      [116, 'refract', 0.52, 1.28],
+      [79, 'whisk', 0.33, 1.05, 0.38],
+      [99, 'foil', 0.34, 0.88, -0.33],
+      [116, 'refract', 0.44, 1.34],
       [131, 'spear', 0.46, 1.24, -0.61],
       [140, 'spear', 0.46, 1.15, 0.54],
       [149, 'spear', 0.48, 1.06, -0.29],
       [158, 'spear', 0.51, 0.97, 0.26],
-      [165, 'mirror', 0.42, 0.96],
-      [182, 'dive', 0.51, 1.18],
+      // The pin, release and R use the original mix. Keep their shared
+      // layers separate from the new cuts, parry and E call-down.
+      [165, 'sea_mirror', 0.42, 0.96],
+      [182, 'sea_dive', 0.51, 1.18],
       [210, 'fall', 0.092, 1.43],
       [232, 'swell', 0.18, 1.24],
     ],
@@ -176,16 +178,16 @@ export const zephyr = {
       [11, 'pour', 0.19, 1.18],
       [34, 'toll', 0.97, 1.13, -0.28],
       [62, 'toll', 1.05, 0.95, 0.28],
-      [84, 'refract', 0.45, 1.21],
-      [112, 'guard', 1.15, 0.84],
-      [124, 'refract', 0.77, 0.9],
-      [149, 'dive', 0.33, 0.92],
+      [84, 'sea_refract', 0.45, 1.21],
+      [112, 'sea_guard', 1.15, 0.84],
+      [124, 'sea_refract', 0.77, 0.9],
+      [149, 'sea_dive', 0.33, 0.92],
       // Leave a breath of quiet at the end of the drop, just before 208.
       [170, 'fall', 0.49, 1.12],
       [211, 'swell', 0.12, 1.61],
-      [231, 'mirror', 0.53, 1.47, -0.23],
+      [231, 'sea_mirror', 0.53, 1.47, -0.23],
       [248, 'swell', 0.35, 1.13],
-      [257, 'lace', 0.25, 0.94],
+      [257, 'sea_lace', 0.25, 0.94],
     ],
   ),
 }
@@ -233,39 +235,39 @@ export function tideFrame(a, remaining = 0) {
 // Key these by the resolved contact index. Wind-ups still play on a whiff.
 // Each take starts with its cutting transient, then the body and reflections.
 export const contacts = {
-  a: [['zk_touch', 1.15, 1]],
+  a: [['zk_touch', 1.07, 1]],
   b: [
-    ['zk_cleave', 1, 1.09],
-    ['zk_back', 1.19, 0.94],
+    ['zk_cleave', 0.93, 1.1],
+    ['zk_back', 1.14, 0.97],
   ],
   c: [
-    ['zk_pierce', 0.82, 1.08, 0.14],
-    ['zk_stitch', 0.88, 0.94, -0.14],
-    ['zk_crack', 1.25, 1.07],
+    ['zk_pierce', 0.69, 1.13, 0.14],
+    ['zk_stitch', 0.78, 0.95, -0.14],
+    ['zk_crack', 1.47, 1],
   ],
   q: [
-    ['zk_stitch', 0.95, 1.08, -0.28],
-    ['zk_pierce', 1.02, 0.86, 0.28],
-    ['zk_cross', 1.32, 0.91],
+    ['zk_stitch', 0.8, 1.14, -0.28],
+    ['zk_pierce', 0.88, 0.88, 0.28],
+    ['zk_cross', 1.51, 0.94],
   ],
   e: [
-    ['zk_cleave', 1.1, 1.11],
-    ['zk_touch', 1.16, 1.07],
-    ['zk_back', 1.12, 1.05],
-    ['zk_pierce', 0.76, 1.18, -0.25],
-    ['zk_stitch', 0.82, 1, 0.26],
-    ['zk_pierce', 0.89, 0.86],
-    ['zk_break', 1.41, 1.03],
+    ['zk_cleave', 0.92, 0.95],
+    ['zk_ascend', 1.15, 1.05],
+    ['zk_back', 0.93, 1.17],
+    ['zk_splinter', 0.62, 1.19, -0.25],
+    ['zk_stitch', 0.67, 1.08, 0.26],
+    ['zk_splinter', 0.75, 0.89],
+    ['zk_break', 1.67, 1],
   ],
   f: [
-    ['zk_touch', 1.12, 0.89],
-    ['zk_cross', 1.25, 1.12],
-    ['zk_cleave', 1.18, 0.92],
-    ['zk_crack', 1.12, 1.13],
-    ['zk_stitch', 0.76, 1.2, -0.41],
-    ['zk_pierce', 0.81, 1.12, 0.41],
-    ['zk_stitch', 0.87, 0.97, -0.23],
-    ['zk_pierce', 0.91, 0.84, 0.23],
+    ['zk_touch', 1.01, 0.86],
+    ['zk_scissor', 1.28, 1],
+    ['zk_cleave', 0.92, 1.16],
+    ['zk_sweep', 1.08, 0.95],
+    ['zk_bolt', 0.65, 1.19, -0.41],
+    ['zk_pierce', 0.72, 1.08, 0.41],
+    ['zk_bolt', 0.78, 0.95, -0.23],
+    ['zk_pierce', 0.85, 0.86, 0.23],
     ['zk_pin', 1.48, 1],
     ['zk_rift', 1.73, 1],
   ],
@@ -277,6 +279,7 @@ export const contacts = {
 }
 export const sounds = [
   ...new Set([
+    'zk_guard', // Triggered by guard() and callDown() outside the move timeline.
     ...Object.values(contacts)
       .flat()
       .map((c) => c[0]),

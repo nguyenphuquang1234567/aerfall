@@ -248,7 +248,7 @@ try {
   assert.equal(report.bad, 0)
   assert.equal(errors.length, 0)
   assert.ok(report.cues.some((c) => c[0] === 'zk_thunder'))
-  // The ultimate also uses zk_guard during the wing fold.
+  // The wing fold uses its own zk_sea_guard. Check the E trigger on its action.
   if (CALLDOWN)
     assert.equal(report.cues.filter(([key, , , id]) => key === 'zk_guard' && id === 'e').length, 1)
   assert.ok(report.starts.some((c) => c[0] === 'r'))
@@ -256,7 +256,11 @@ try {
     assert.equal(report.hits.length, SOLO ? 3 : TOUCH ? 23 : 29)
     // Check what reached Sound.play, including any extra impact layered
     // by the main hit handler outside the move table.
-    const impacts = new Set(Object.values(contacts).flat().map(([key]) => key))
+    const impacts = new Set(
+      Object.values(contacts)
+        .flat()
+        .map(([key]) => key),
+    )
     assert.deepEqual(
       report.cues.filter(([key]) => impacts.has(key)).map(([key, , , id]) => [id, key]),
       report.hits.map(([id, i]) => [id, contacts[id][i][0]]),

@@ -570,8 +570,8 @@ test('Air swings never play a contact and consecutive hits use different takes',
   assert.notEqual(contacts.f.at(-1)[0], contacts.r[1][0])
 })
 
-test('27 stereo samples are audible and leave headroom at 32 kHz', () => {
-  assert.equal(sounds.length, 27)
+test('37 stereo samples are audible and leave headroom at 32 kHz', () => {
+  assert.equal(sounds.length, 37)
   for (const key of sounds) {
     const b = readFileSync('public/sfx/' + key + '.wav')
     assert.equal(b.toString('ascii', 0, 4), 'RIFF')
@@ -589,6 +589,55 @@ test('27 stereo samples are audible and leave headroom at 32 kHz', () => {
     }
     assert.ok(peak > 6000 && peak < 32767 && side > 0, key)
   }
+})
+
+test('J, Q, E and F closing blows keep their weight when the two speakers are summed', () => {
+  // Measure the first 160 ms at the authored pitch and gain, before the
+  // shared compressor. R retains its original balance across all three hits.
+  function power([key, gain, rate]) {
+    const b = readFileSync('public/sfx/' + key + '.wav')
+    const start = b.indexOf('data') + 8
+    const frames = Math.round(32000 * 0.16 * rate)
+    let energy = 0
+    for (let i = start; i < start + frames * 4; i += 4) {
+      const mono = (b.readInt16LE(i) + b.readInt16LE(i + 2)) / 65536
+      energy += mono * mono
+    }
+    return (energy * gain * gain) / frames
+  }
+  for (const id of ['b', 'c', 'q', 'e', 'f']) {
+    const levels = contacts[id].map(power)
+    const lead = Math.max(...levels.slice(0, -1))
+    const finish = levels.at(-1)
+    assert.ok(10 * Math.log10(finish / lead) > 3, id)
+  }
+})
+
+test('The original F explosions and R keep their own samples and playback settings', () => {
+  assert.deepEqual(contacts.f.slice(-2), [
+    ['zk_pin', 1.48, 1],
+    ['zk_rift', 1.73, 1],
+  ])
+  assert.deepEqual(contacts.r, [
+    ['zk_fold', 1.53, 1.04],
+    ['zk_thunder', 1.66, 1],
+    ['zk_return', 1.6, 0.95],
+  ])
+  const sea = new Set(zephyr.r.cues.map(([, key]) => key))
+  for (const layer of ['mirror', 'dive', 'refract', 'lace', 'guard']) {
+    assert.ok(sounds.includes('zk_' + layer))
+    assert.ok(sea.has('zk_sea_' + layer))
+    assert.ok(!sea.has('zk_' + layer))
+  }
+  assert.deepEqual(
+    zephyr.f.cues.slice(-4).map(([t, key]) => [Math.round(t * 60), key]),
+    [
+      [165, 'zk_sea_mirror'],
+      [182, 'zk_sea_dive'],
+      [210, 'zk_fall'],
+      [232, 'zk_swell'],
+    ],
+  )
 })
 
 for (const hz of [20, 60, 144]) {

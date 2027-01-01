@@ -1,0 +1,184 @@
+{
+  "air": {
+    "caption": {
+      "description": "One immense fantasy magical shield activation. At the beginning, a strong radiant resonating crystal tone expanding in a wash of velvety rushing air, a hauntingly beautiful, deep otherworldly resonance sustained and shimmering, liquid glints trailing into long sparkly reverb. Cinematic stereo spell sound effect. Standalone sound effect, silent background. No music, no voice."
+    },
+    "seconds": 3.6,
+    "seed": 198893
+  },
+  "anvil": {
+    "caption": {
+      "description": "An enormous solid forged iron bar getting struck once, hard. A bold resonant metallic KLANG! Thick mid-range steel body with complex ringing overtones slowly beating away, weighty, crisp, and very dry, recorded in extreme closeup. Standalone sound effect, silent background. No music, no voice."
+    },
+    "seconds": 2.1,
+    "seed": 83101
+  },
+  "bite": {
+    "caption": {
+      "description": "Big brutal blade striking solid steel, one explosive metal-on-metal CLANG right at the start. Crisp hard attack with a bright, raspy, sliding screech of two sharp saber edges grinding apart and a high, clear shimmering steel resonance decaying in stereo. Close-miked live action sword fight foley. Standalone sound effect, silent background. No music, no voice."
+    },
+    "seconds": 1.4,
+    "seed": 81092
+  },
+  "breaker": {
+    "caption": {
+      "description": "A single immense ocean wave breaking against cliffs right beside the listener. Sudden deep concussive WHUMPH as the wave collapses, enormous roaring mass of water, stereo spray scattering above, falling away into bright fizzing foam. Hyper-real close cinematic sound design. Standalone sound effect, silent background. No music, no voice."
+    },
+    "seconds": 3.7,
+    "seed": 17551
+  },
+  "broad": {
+    "caption": {
+      "description": "One massive sweeping slash of a magic steel longsword cutting through solid stone in a fantasy action game. A thunderous deep WHAM fused with sharp slicing, crunching rock and a trailing metallic screaming rip. Dense, violent attack, a huge wall of bass, glinting metal shards trailing into the distance. Cinematic stereo melee sound design. Standalone sound effect, silent background. No music, no voice."
+    },
+    "seconds": 1.8,
+    "seed": 38092
+  },
+  "carve": {
+    "caption": {
+      "description": "One huge fantasy greatsword slash in an action game. A microsecond of wind before a single explosive blade impact, a harsh metallic tearing blast and an immense bass hit at once. A trail of bright sparkling energy streams away into silence. Hyper detailed, aggressive, dry up front, wide stereo aftershock. Standalone sound effect, silent background. No music, no voice."
+    },
+    "seconds": 1.9,
+    "seed": 25881
+  },
+  "crush": {
+    "caption": {
+      "description": "One devastating close-up impact, a heavy iron wrecking ball slamming into a block of solid rock with enormous force. Very fast dry percussive attack, dense crunch and a huge punch of deep bass with a brief rumbling decay. Ultra realistic film sound design, tight, dry and powerful. Standalone sound effect, silent background. No music, no voice."
+    },
+    "seconds": 1.5,
+    "seed": 81302
+  },
+  "draw": {
+    "caption": {
+      "description": "A single real sharp longsword pulled quickly out of a metal scabbard, close foley. Rising gritty scrape, then a piercing thin singing SHING as the tip leaves and the blade vibrates and resonates in open air. Sparkling steel harmonics slowly dying away. Standalone sound effect, silent background. No music, no voice."
+    },
+    "seconds": 2.1,
+    "seed": 17553
+  },
+  "edge": {
+    "caption": {
+      "description": "One very fast, visceral two-handed sword cut straight through a steel cuirass at arm's length. Premium cinematic action game melee sound effect. One tight rush of air accelerates into an instantaneous, bright shearing SCHAANG with a very solid chesty low impact underneath. A spray of tiny high steel splinters and a silky high blade ring trail off into silence. Extremely defined attack, wide clean stereo, up-close, aggressive, realistic weight. Isolated single slash, silent background, no voices, no music."
+    },
+    "seconds": 1.7,
+    "seed": 96513
+  },
+  "fault": {
+    "caption": {
+      "description": "One massive fantasy sword finishing blow hitting the earth. A sudden thunderous sharp crack as stone splits apart right beneath you, massive deep concussive sub bass shock wave, ground buckling and pebbles tumbling into a distant rolling thunder tail. Huge detailed stereo film sound design, instantaneous attack. Standalone sound effect, silent background. No music, no voice."
+    },
+    "seconds": 2.6,
+    "seed": 17552
+  },
+  "frost": {
+    "caption": {
+      "description": "The bright musical metallic twang and cracking sound made by skipping a stone on a frozen lake, very clear close and loud, skittering and shimmering from the first instant, little echoes of ice cracking ricochet into the distance. Realistic stereo sound effects library quality. Standalone sound effect, silent background. No music, no voice."
+    },
+    "seconds": 3.8,
+    "seed": 198892
+  },
+  "lunge": {
+    "caption": {
+      "description": "A lightning fast rapier thrust attack in an action game. A razor thin streak of whistling air immediately erupts into a short explosive piercing sword impact, crack of steel and a hard low punch at once. Bright sizzling afterimage quickly dies to silence. Hyper detailed, aggressive, tight, short, dry up front, sparkly stereo tail. Standalone sound effect, silent background. No music, no voice."
+    },
+    "seconds": 1.3,
+    "seed": 25881
+  },
+  "pass": {
+    "caption": {
+      "description": "Very deep aggressive whoosh of an immense curved blade passing by so close to us the air rips. Single very fast motion from one side to the other. Doppler sweep with raspy tearing wind, huge low frequency rush, very clean stereo cinematic game sound design. Standalone sound effect, silent background. No music, no voice."
+    },
+    "seconds": 1.5,
+    "seed": 83105
+  },
+  "pressure": {
+    "caption": {
+      "description": "A single massive cannon firing right next to you outdoors, extremely punchy tight initial CRACK with a huge deep bassy body, rolls away in a short powerful echo like thunder with a fading air blast, natural stereo dynamics and detail. Standalone sound effect, silent background. No music, no voice."
+    },
+    "seconds": 2.5,
+    "seed": 83104
+  },
+  "quake": {
+    "caption": {
+      "description": "A huge boulder slams down shattering the rock floor and triggering a landslide under the listener. Loud initial CRUMPH with dense crushing, gritty, grinding stone, very deep rumbling sub bass and a rolling tail of smaller fragments cascading down. Vivid, epic cinematic stereo foley. Standalone sound effect, silent background. No music, no voice."
+    },
+    "seconds": 3.3,
+    "seed": 25885
+  },
+  "rend": {
+    "caption": {
+      "description": "A powerful, razor sharp blade slices all the way through a thick sheet of steel with a sudden gritty metallic RRRRIP. One fast vicious tearing shear, screechy high detail above a full throaty rasp, short scattered sparks trailing off. Close perspective, wide stereo, cinematic fight foley. Standalone sound effect, silent background. No music, no voice."
+    },
+    "seconds": 1.2,
+    "seed": 81082
+  },
+  "shard": {
+    "caption": {
+      "description": "One large plate glass window explodes outwards into thousands of glittering shards. Instant crystalline snap, bright detailed tinkling fragments spray left and right and rain softly onto stone, trailing to silence. Isolated, hyper-real stereo, extremely clean foley. Standalone sound effect, silent background. No music, no voice."
+    },
+    "seconds": 2.5,
+    "seed": 81303
+  },
+  "shatter": {
+    "caption": {
+      "description": "Large heavy pane of glass smashed by a sledgehammer just beside us. Violent EXPLOSIVE crash, wave of glass shards and a long rain of broken glass clattering and scattering on a hard stone floor. Realistic on location stereo sound effect. Standalone sound effect, silent background. No music, no voice."
+    },
+    "seconds": 2.8,
+    "seed": 198894
+  },
+  "skate": {
+    "caption": {
+      "description": "Sharp bright metal blade sliding very rapidly across a polished metal railing under pressure. One aggressive hissing, high-pitched SHHHING scrape with ringing overtones pitching upwards as it skates away. Clean, clear close up stereo sword foley. Standalone sound effect, silent background. No music, no voice."
+    },
+    "seconds": 1.9,
+    "seed": 25883
+  },
+  "sky": {
+    "caption": {
+      "description": "One rising magical sword slash uppercut in an action game. A single explosive razor-sharp attack, bright blade cutting through solid ice with a deep visceral booming impact, a rising trail of bright glittering crackling crystalline fragments disperses into silence. Highly detailed, aggressive, dry up front, wide stereo aftershock. Standalone sound effect, silent background. No music, no voice."
+    },
+    "seconds": 1.8,
+    "seed": 25881
+  },
+  "slice": {
+    "caption": {
+      "description": "A razor sharp katana slicing very quickly through a dense bundled bamboo mat in a single swing. One short explosive and fibrous SCHRAKK, with detailed tearing, woody crunch and fast whooshing follow-through. Bass rich dry stereo, tactile closeup cinematic sword fight foley. Standalone sound effect, silent background. No music, no voice."
+    },
+    "seconds": 1.3,
+    "seed": 83102
+  },
+  "snap": {
+    "caption": {
+      "description": "The sudden explosive, thunderously sharp CRACK of a thick sheet of frozen lake ice snapping right underfoot, echoing into the distance. Full bandwidth and clear with very detailed sharp transients, heavy and brittle, authentic close up field recording. Standalone sound effect, silent background. No music, no voice."
+    },
+    "seconds": 1.4,
+    "seed": 83103
+  },
+  "spike": {
+    "caption": {
+      "description": "A powerful crossbow bolt shoots past your ear with a sudden air-splitting ZZIP and splinters a stone target. One fast and very sharp, snappy projectile impact with detailed sharp crackling debris in stereo. Isolated cinematic action sound, punchy, very short. Standalone sound effect, silent background. No music, no voice."
+    },
+    "seconds": 1.4,
+    "seed": 25884
+  },
+  "split": {
+    "caption": {
+      "description": "One powerful short and extremely fast rip of tearing metal. A vehicle door being sliced in half in one sharp stroke. Raw harsh tearing and grinding metallic scrape, a dense midrange growl and a very crisp short tail of sparks. Dry close up stereo cinematic foley. Standalone sound effect, silent background. No music, no voice."
+    },
+    "seconds": 1.9,
+    "seed": 25882
+  },
+  "surge": {
+    "caption": {
+      "description": "A powerful spiralling updraft as an enormous pair of magical wings takes flight, a deep swell of rushing wind rising upwards into a trail of delicate crystalline icy sparkles. Cinematic stereo fantasy spell charge with rich detail, huge space. Standalone sound effect, silent background. No music, no voice."
+    },
+    "seconds": 2.9,
+    "seed": 17554
+  },
+  "whip": {
+    "caption": {
+      "description": "Very fast saber swinging past the listener's face, air only, a single cutting Doppler swish with a low rushing core and a thin whistling edge. Fwiiish! No contact, very defined, close, dry stereo motion effect. Standalone sound effect, silent background. No music, no voice."
+    },
+    "seconds": 1.1,
+    "seed": 81083
+  }
+}
