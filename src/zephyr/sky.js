@@ -295,7 +295,7 @@ vec3 underGlass(vec3 c,float z,float ink){
   float glass=1.-smoothstep(.008,.085,abs(rays-.54));
   cool+=vec3(.031,.39,.63)*glass*stone*scatter*(.52+impact);
   if(f>200. && f<283.){
-    // Broken pools of light projected from the breaking wave along the
+    // Broken pools of light projected from the splash along the
     // cast bearing. World coordinates keep them fixed beneath the boots.
     float into=dot(p,zkOrigin.xz);
     float crosswise=dot(p,vec2(zkOrigin.z,-zkOrigin.x));
@@ -376,6 +376,9 @@ export const glassPrint = /*glsl*/ `
    vec2 pRay=(v-zkLens.xy)*vec2(size.x/size.y,1.);
    float dist=length(pRay);
    float gloss=zkLens.z;
+   // Keep the contact flash. As the two sheets separate the background
+   // must darken quickly enough to see the drops cross the target.
+   if(f>=208.) gloss*=1.-.68*smoothstep(3.,10.,f-(f>=244.?244.:208.));
    float fall=exp(-dist*6.2);
    float halo=exp(-dist*23.);
    float beam=exp(-abs(pRay.y)*745.-abs(pRay.x)*6.7);
@@ -399,9 +402,7 @@ export const glassPrint = /*glsl*/ `
    }
    col*=1.-.26*zkStage.y*smoothstep(.27,.81,length((v-.5)*vec2(1.23,1.)));
    if(f>=208. && gloss>.003){
-     // Scatter from the moving source inside the breaker. A fan of
-     // cool shafts runs up the hollow. A shorter warm image refracts
-     // across the lip and separates from it as the sheet rolls over.
+     // The splash scatters the moving light along the cut.
      float t=(f-208.)/60.;
      float wet=smoothstep(208.,216.,f)-smoothstep(251.,272.,f);
      float power=min(1.54,gloss)*wet;
@@ -490,7 +491,7 @@ export const glassPrint = /*glsl*/ `
      vec2 wind=texture2D(utNoiseMap,uv).ba-.5;
      float mist=texture2D(utNoiseMap,uv*1.41+.14*wind).r;
      float scatter=exp(-3.9*abs(axis.x)-8.3*abs(axis.y+.066*wind.x));
-     float wash=zkLens.w*min(gloss*2.,1.)*scatter*(.29+mist*1.49);
+     float wash=zkLens.w*min(gloss*1.26,1.)*scatter*(.19+mist*.82);
      col+=vec3(.009,.72,1.27)*wash;
      // In the trough a warm reflection splits into two cooler bands.
      float arc=axis.y+.085-.54*axis.x*axis.x+.023*wind.y;

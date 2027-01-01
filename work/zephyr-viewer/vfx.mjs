@@ -5,7 +5,6 @@ import { handSocket } from '../../src/kasane/rig.js'
 import { fitPlates, readActions } from '../../src/skymeasure/rig.js'
 import { makeGlass } from '../../src/zephyr/rig.js'
 import { glassFX } from '../../src/zephyr/fx.js'
-import { waterEnd } from '../../src/zephyr/surf.js'
 import { glassLift, glassRecoil } from '../../src/zephyr/camera.js'
 import { zephyr, begin, flight, s } from '../../src/zephyr/moves.js'
 import { pipeline } from '../../src/renderer.js'
@@ -219,7 +218,7 @@ function buildLayerToggles() {
     const span = document.createElement('span')
     span.textContent = label === 'Plume' ? 'Wings (R)' : label === 'Water plumes' ? 'Plume (R)' :
       label === 'Quill' ? 'Plume (E, F)' :
-      label === 'Breaker' ? 'Breaker (R)' : label
+      label === 'Impact splash' ? 'Splash (R)' : label
     const cnt = document.createElement('em')
     cnt.textContent = objs.length > 1 ? `×${objs.length}` : ''
     row.append(cb, span, cnt)
@@ -245,12 +244,8 @@ let time = 0
 let camMode = '34'
 let confirmHits = true
 let parryF = false
-// Include the water's retreat in the preview. The playable move still ends at 5.20 s.
-const seaPreview = { ...zephyr.r, length: waterEnd / 60 }
-
 function moveInfo(id) {
   if (id === 'idle') return { name: 'Idle', length: 2.6, cancel: 2.6, hit: [] }
-  if (id === 'r') return seaPreview
   return zephyr[id]
 }
 
@@ -334,8 +329,7 @@ function advanceSim(id, targetT) {
   if (!playing) landingHold = 0
   const m = moveInfo(id)
   const clamped = max(0, min(m.length, targetT))
-  // Selecting a different move already resets the simulation. During
-  // the water tail the character is idle and only g.time advances.
+  // Selecting a different move already resets the simulation.
   if (!g || clamped < g.time - 1e-4) resetSim(id)
   const startT = g.time
   const diff = clamped - startT
@@ -374,10 +368,10 @@ function focus() {
     return currentFocus.lerp(hipWorld, 0.42)
   }
   if (currentId === 'r') {
-    // Follow the wing tips, then hold one view of both breakers.
+    // Follow the wing tips, then hold one view of both impacts.
     const f = time * 60
     const wing = camMode === 'close' ? 0 : s(104, 131, f) - s(150, 176, f)
-    const wave = camMode === 'close' ? 0 : s(188, 208, f) - s(316, 352, f)
+    const wave = camMode === 'close' ? 0 : s(188, 208, f) - s(281, 310, f)
     return currentFocus.set(
       hipWorld.x * 0.4 * (1 - wave),
       max(1.6, hipWorld.y * 0.65 + 0.8) * (1 - wave) + 3.35 * wing + 2.38 * wave,

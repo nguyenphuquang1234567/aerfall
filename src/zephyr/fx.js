@@ -35,7 +35,7 @@ export function glassFX(parent, pipe, hero, glow) {
     flecks = fragments(root, pipe),
     air = fragments(root, pipe, true)
   const art = wake(root, pipe, rig, clock)
-  const { ray, plume, crest } = art
+  const { ray, plume, splash } = art
   // The water torn off the impact has a moving cross-section. The wings
   // stay on the authored Plume instances, including their original shader.
   const spray = volumes(
@@ -43,7 +43,7 @@ export function glassFX(parent, pipe, hero, glow) {
     pipe,
     clock,
     'Water plumes',
-    3,
+    4,
     mobile ? 32 : 56,
     mobile ? 8 : 16,
     48,
@@ -51,7 +51,7 @@ export function glassFX(parent, pipe, hero, glow) {
   )
   const keel = cleaver(root, pipe, clock)
   const mounts = bevels(root, pipe, clock)
-  const water = surf(root, pipe, crest)
+  const water = surf(root, pipe)
   const rand = rng(177451),
     seed = Float32Array.from({ length: 8192 }, rand)
   const glass = shatter(root, pipe, seed)
@@ -281,7 +281,7 @@ export function glassFX(parent, pipe, hero, glow) {
     diamond,
     burst,
     edge: keel.edge,
-    crest,
+    splash,
     wing: art.wing,
     spray,
     ray,
@@ -512,13 +512,12 @@ export function glassFX(parent, pipe, hero, glow) {
         clearStroke()
         landing.reset()
       } else art.clear()
+      water.reset()
       if (g.glass && !g.bare && rig.blade.visible) {
         glass.update(g)
-        water.update(g)
         art.draw()
       } else {
         glass.reset()
-        water.reset()
       }
       return
     }

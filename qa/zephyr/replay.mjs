@@ -26,7 +26,7 @@ const {
             : 'reel',
 } = process.env
 const expectedHits = NORMAL ? 6 : PAIR || COUNTER ? 10 : SOLO ? 3 : 29
-// Keep the entire retreat of R's water in the solo shot.
+// Match previous solo takes through the two seconds after control returns.
 const recoveryFrames = NORMAL || COUNTER || PAIR ? 30 : SOLO ? 120 : 60
 const out = 'work/record/zephyr/' + TAKE
 mkdirSync(out, { recursive: true })

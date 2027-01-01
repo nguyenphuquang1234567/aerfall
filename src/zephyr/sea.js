@@ -23,7 +23,7 @@ export function invertedSea({
   strand,
   diamond,
   burst,
-  crest: wave,
+  splash,
   edge,
   wing,
   spray,
@@ -381,9 +381,41 @@ export function invertedSea({
     star(hub, 1.26 * scale, 1.73, show, 0.09)
     burst(hub, (f - 164) / 36, 4.9 * scale, show, 1280, 80)
   }
+  // The cutting edge throws a compact jet into the chest. Feed it
+  // from the blade up to contact, then let the tail chase the head.
+  function strike(age, back, quiet) {
+    splash(target, forward, side, age, back, quiet)
+    const pressure = life(age, -7, -2, 4, 14)
+    if (!pressure) return
+    const head = s(-7, 0, age)
+    const tail = 0.91 * s(0, 15, age)
+    const release = s(-3, 1, age)
+    local(start, base, back ? 0.68 : -0.23, back ? 0.79 : 0.53, 0.86)
+    start.lerp(rig.tip, 1 - release)
+    for (let j = 0; j <= spray.n; j++) {
+      const u = j / spray.n
+      const t = tail + (head - tail) * u
+      const bulge = sin(PI * u)
+      const rake = sin(15 * t - age * 0.72)
+      const path = spray.points[j].lerpVectors(start, target, t)
+      path.addScaledVector(side, (back ? 0.47 : -0.16) * bulge * head)
+      path.y += bulge * (0.21 + 0.078 * rake) * head
+      spray.width[j] = (0.51 + 0.54 * u + 0.13 * rake) * head * bulge ** 0.62 * pressure
+    }
+    spray.finish(
+      3,
+      (age + 7) / 21,
+      pressure * (quiet ? 0.68 : 0.92),
+      back ? 0.63 : 0.21,
+      back ? side : up,
+      0.68,
+      back ? -1.21 : 0.94,
+    )
+  }
+
   // The first two plumes rise along the cut. The return throws a third
   // across it. Their feet stay in the water while the upper ends overtake
-  // one another, bank out and fall back into the broken wave.
+  // one another and fall back to the ground.
   function waterPlume(f, i, alpha) {
     if (alpha < 0.006) return
     const back = i === 2
@@ -413,9 +445,9 @@ export function invertedSea({
     spray.finish(i, age, alpha, 0.391 * i, up, 0.52, back ? -0.91 : 0.87 - 1.29 * i + 1.43 * age)
   }
 
-  // A diagonal seam of light cut through the hollow, in world space.
+  // A diagonal seam of light cuts through the splash in world space.
   // Begin just below the floor, open on the near face of the first
-  // mirror, and carry the hot edge beyond the second as the water turns.
+  // mirror, and carry the hot edge beyond the second as the water splits.
   function incision(f, quiet) {
     const open = life(f, 206, 214, 247, 271)
     if (!open) return
@@ -483,27 +515,14 @@ export function invertedSea({
       }
     }
     incision(f, quiet)
-    // The two main crests share the floor's clock in surf.js. These
-    // shallow cross currents end with the stroke.
-    local(root, target, -1.09, 0, 0.92)
-    wave(root, forward, side, 1.41, (f - 215) / 63, 2.19, 0.49, 5.89, 0.83, 0.56)
-    local(root, target, -0.42, 0, -0.19)
-    wave(root, forward, side, -1.35, (f - 210) / 48, 1.26, 0.45, 4.34, 0.46, 0.57)
-    local(root, target, 0.03, 0, 0.14)
-    wave(root, forward, side, 1.73, (f - 208) / 54, 1.66, 0.32, 4.07, 0.67, 0.4)
-    if (!mobile) {
-      local(root, target, -0.86, 0, 1.26)
-      wave(root, forward, side, -0.44, (f - 247) / 41, 2.79, 0.59, 4.62, 0.04, 0.49)
-      local(root, target, 0.74, 0, -2.31)
-      wave(root, forward, side, 0.83, (f - 250) / 32, 2.14, 0.54, 3.29, 0.91, 0.43)
-    }
-    // The release leaves a refracted furrow that travels *through* the
-    // wave. The trailing fragments peel off as the bank bends away.
+    strike(f - 208, false, quiet)
+    strike(f - 244, true, quiet)
+    // Light and the blade's water follow through the two impacts.
     const wake = life(f, 205, 215, 225, 271)
     if (wake) {
       waterPlume(f, 0, 0.22 * wake)
       waterPlume(f, 1, (0.67 - 0.55 * s(216, 229, f)) * life(f, 207, 218, 239, 271))
-      const shine = life(f, 211, 218, 222, 238)
+      const shine = 0.78 * life(f, 211, 216, 218, 232)
       for (let j = 0; j < 3; j++) {
         local(left, target, -0.92 * j, 0.07 + 0.67 * j, -0.57 + 0.87 * j)
         star(left, 1.14 - j * 0.19, j === 2 ? 1.84 : 0.04, shine, 0.09)

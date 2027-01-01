@@ -173,7 +173,7 @@ void main(){
  paint(col,alpha,.061);
 }`
 
-// Three plumes of water peeled off the strike. The large silhouette
+// The incoming jet and three plumes shed by the sword. The large silhouette
 // follows the 3D spine. Flow, foam and erosion move in its own coordinates.
 export const whitewater = /*glsl*/ `
 uniform sampler2D plate;
@@ -183,7 +183,7 @@ varying vec3 posVS;
 void main(){
   float u=st.x, v=st.y, age=type.y, seed=type.w;
   float back=step(1.5,type.x);
-  float high=1.-abs(type.x-1.);
+  float high=max(0.,1.-abs(type.x-1.));
   float fall=smoothstep(.46,1.,age);
   float drive=age*(1.29-.36*age);
   // Compress the flow coordinates at the ends with the cross-section.

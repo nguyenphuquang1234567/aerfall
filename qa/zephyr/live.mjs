@@ -189,7 +189,7 @@ try {
   await fire('r')
   await until('r', 4.1)
   await until(null)
-  // The floor keeps moving independently after control returns.
+  // Include idle frames to catch any water that survives the handoff.
   await wait(2070)
   const report = await page.evaluate(async () => {
     cancelAnimationFrame(raf)
@@ -266,7 +266,7 @@ try {
       report.hits.map(([id, i]) => [id, contacts[id][i][0]]),
     )
     assert.equal(report.final.fx, 0)
-    if (SOLO && !BARE) assert.ok(report.phases.rest.fx > 0, 'missing water during recovery')
+    if (SOLO && !BARE) assert.equal(report.phases.rest.fx, 0, 'water persisted after R')
     if (QUIET || BARE) assert.ok(report.maxBody < 1)
     const peak = Math.max(...Object.values(report.phases).map((phase) => phase.fx))
     if (BARE) assert.equal(peak, 0)

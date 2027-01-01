@@ -22,7 +22,6 @@ import { expose } from '../src/zephyr/sky.js'
 import { volumes } from '../src/zephyr/volume.js'
 import { glassFX } from '../src/zephyr/fx.js'
 import { waterEnd } from '../src/zephyr/surf.js'
-import { breakerAge, sampleBreaker, splashTime } from '../src/zephyr/breaker.js'
 
 function training(distance = 4.2) {
   const hits = [],
@@ -883,7 +882,7 @@ test('Twin Reflections can close from either flank and misses blocked strikes', 
   assert.equal(a.confirmed, 0)
 })
 
-test('R folds, strikes down, recoils with the breaking wave and cuts back across the view', () => {
+test('R folds, strikes down, recoils on impact and cuts back across the view', () => {
   const { g } = training()
   g.press('r')
   const a = g.action
@@ -919,7 +918,7 @@ test('R folds, strikes down, recoils with the breaking wave and cuts back across
   }
 })
 
-test('R holds the camera bearing through both Breaker lifts and returns to the player', () => {
+test('R holds the camera bearing through both splashes and returns to the player', () => {
   const { g } = training()
   g.press('r')
   const anchor = new Vector3(g.x, 0, g.z)
@@ -1045,7 +1044,7 @@ async function loadMesh(name) {
   return (await new GLTFLoader().parseAsync(Uint8Array.from(file).buffer, '')).scene
 }
 
-test('Blender foil has 65 path samples and the rolling crest gathers, breaks and spreads', async () => {
+test('Blender foil retains its 65 path samples and the source library keeps the archived wave poses', async () => {
   const lib = await loadMesh('zephyr.wake')
   const rows = new Set()
   const uv = lib.getObjectByName('Foil').geometry.attributes.uv
@@ -1092,214 +1091,7 @@ test('E and F use a closed, two-sided quill solid separate from the R wing', asy
   assert.equal(edges.size, 0)
 })
 
-async function breakerAttributes() {
-  const wave = (await loadMesh('zephyr.wake')).getObjectByName('Breaker')
-  const geo = wave.geometry
-  return {
-    ...geo.attributes,
-    barrel: geo.morphAttributes.position[wave.morphTargetDictionary.Barrel],
-    impact: geo.morphAttributes.position[wave.morphTargetDictionary.Impact],
-    runout: geo.morphAttributes.position[wave.morphTargetDictionary.Runout],
-  }
-}
-
-test('Both Breakers lift in place and keep their feet planted until the lip lands', async () => {
-  const attrs = await breakerAttributes()
-  const p = new Vector3(),
-    delta = new Vector3()
-  let feet = 0
-  for (let j = 0; j < attrs.uv.count; j++) {
-    const u = Math.abs(attrs.uv.getX(j))
-    const v = attrs.uv.getY(j)
-    if (u === 0) feet++
-    for (const key of [0.31, 0.52]) {
-      const hit = splashTime(v, key)
-      const { x, z } = sampleBreaker(p, delta, attrs, j, 0, key)
-      for (let i = 1; i <= 20; i++) {
-        sampleBreaker(p, delta, attrs, j, hit * (i / 20), key)
-        assert.ok(Math.abs(p.z - z) < 1e-6, 'slid along the cut at ' + v)
-        // The upper face can curl over. The lower wall only closes in
-        // during the fall, while the foot stays on its original spot.
-        if (u === 0 || (u < 0.4 && i <= 14))
-          assert.ok(Math.abs(p.x - x) < 1e-6, 'slid across the cut at ' + v)
-      }
-    }
-  }
-  assert.equal(feet, 61)
-})
-
-test('Breaker curls around one open passage along the middle third of the wave', async () => {
-  const attrs = await breakerAttributes()
-  const rows = new Map()
-  for (let j = 0; j < attrs.uv.count; j++) {
-    const u = attrs.uv.getX(j),
-      v = attrs.uv.getY(j)
-    if (u < 0.13 || v < 0.33 || v > 0.67) continue
-    if (!rows.has(v)) rows.set(v, [])
-    rows.get(v).push(j)
-  }
-  assert.equal(rows.size, 21)
-  const p = new Vector3(),
-    delta = new Vector3()
-  for (const [v, row] of rows) {
-    row.sort((a, b) => attrs.uv.getX(a) - attrs.uv.getX(b))
-    for (const key of [0.31, 0.52]) {
-      let previous = 0
-      for (const age of [0.33, 0.4, 0.48]) {
-        // Wind around the same axis in every cross section. A moving
-        // centre would also accept a stack of offset, disconnected curls.
-        let turn = 0,
-          x = 0,
-          y = 0
-        for (const j of row) {
-          sampleBreaker(p, delta, attrs, j, age, key)
-          p.x -= 0.97 // centre of the planted barrel
-          p.y -= 1.5
-          assert.ok(Math.hypot(p.x, p.y) > 1.1, 'blocked barrel at ' + v)
-          if (x || y) turn += Math.atan2(y * p.x - x * p.y, x * p.x + y * p.y)
-          x = p.x
-          y = p.y
-        }
-        assert.ok(turn > (200 * Math.PI) / 180, 'flat shoulder at ' + v)
-        assert.ok(turn > previous + 0.035, 'curl stopped early at ' + v)
-        previous = turn
-      }
-    }
-  }
-})
-
-test('Breaker pitches over the foot, falls faster into contact and breaks in sections', async () => {
-  const attrs = await breakerAttributes()
-  const point = new Vector3(),
-    delta = new Vector3()
-  const edge = []
-  const section = new Map()
-  const back = new Map(),
-    crest = new Map()
-  for (let j = 0; j < attrs.uv.count; j++) {
-    const u = attrs.uv.getX(j)
-    if (u === -0.75) back.set(attrs.uv.getY(j), j)
-    if (u === 0.75) crest.set(attrs.uv.getY(j), j)
-    if (attrs.uv.getY(j) === 0.5) section.set(u, j)
-    if (u === 1) edge.push(j)
-    if (u < 0.84) continue
-    for (const key of [0.31, 0.52]) {
-      const hit = splashTime(attrs.uv.getY(j), key)
-      let x = -Infinity
-      for (let age = hit; age <= 1; age += 1 / 120) {
-        sampleBreaker(point, delta, attrs, j, age, key)
-        assert.ok(point.x > x, 'foam stopped or reversed at ' + age)
-        x = point.x
-      }
-    }
-  }
-  assert.equal(edge.length, 61)
-  const at = (u, age) => sampleBreaker(point, delta, attrs, section.get(u), age, 0.31).clone()
-  assert.ok(at(1, 0.07).x < at(0, 0.07).x - 2, 'the foot must lead during lift')
-  const crown = at(0.75, 0.4),
-    lip = at(1, 0.4)
-  assert.ok(lip.x > crown.x + 0.75 && lip.y < crown.y - 0.5, 'no overhang')
-  // The two UV directions must meet across the entire moving shoulder.
-  assert.equal(back.size, edge.length)
-  assert.equal(crest.size, edge.length)
-  const rear = new Vector3()
-  for (const [v, j] of back) {
-    for (const age of [0, 0.25, 0.4, 0.6, 0.85, 1]) {
-      sampleBreaker(rear, delta, attrs, j, age, 0.31)
-      sampleBreaker(point, delta, attrs, crest.get(v), age, 0.31)
-      assert.ok(rear.distanceTo(point) < 1e-5, 'back separated from crown at ' + v)
-    }
-  }
-  assert.ok(at(-0.375, 0.35).x < at(0.5, 0.35).x - 0.5, 'wave lost depth at the foot')
-  assert.ok(lip.x > at(1, 0.07).x + 2 && crown.y > 3, 'crest failed to rise and roll over')
-  const height = (v, age) => sampleBreaker(point, delta, attrs, crest.get(v), age, 0.31).y
-  assert.ok(height(0.75, 0.16) > height(0.25, 0.16) + 0.6, 'the near shoulder must rise first')
-  assert.ok(height(0.75, 0.48) < height(0.25, 0.48) - 0.6, 'the far shoulder must stay up')
-  for (const key of [0.04, 0.13, 0.27, 0.31, 0.46, 0.52, 0.67, 0.76, 0.83, 0.91]) {
-    const middle = splashTime(0.5, key)
-    assert.ok(splashTime(0.75, key) + 0.06 < middle && middle + 0.06 < splashTime(0.25, key))
-    const hits = []
-    for (const j of edge) {
-      const contact = splashTime(attrs.uv.getY(j), key)
-      hits.push(contact)
-      const y = (dt) => sampleBreaker(point, delta, attrs, j, contact + dt, key).y
-      for (let i = 16; i > 0; i--) {
-        assert.ok(y(-i / 100) > y((1 - i) / 100), 'lip rose during free fall')
-      }
-      assert.ok(y(-0.08) - y(0) > y(-0.16) - y(-0.08), 'lip decelerated in midair')
-      assert.ok(y(0) >= 0 && y(0) < 0.1, 'spray must start at water level')
-      assert.ok(y(0.09) > y(0) + 0.1, 'missing splash after contact')
-    }
-    assert.ok(Math.max(...hits) - Math.min(...hits) > 0.1, 'whole crest broke in unison')
-  }
-})
-
-test('The Breaker wall chases the plunging lip instead of sinking with it', async () => {
-  const attrs = await breakerAttributes()
-  const { uv } = attrs
-  const rows = new Map()
-  for (let j = 0; j < uv.count; j++) {
-    const u = uv.getX(j),
-      v = uv.getY(j)
-    if (u !== 0.5 && u !== 1) continue
-    if (!rows.has(v)) rows.set(v, new Map())
-    rows.get(v).set(u, j)
-  }
-  assert.equal(rows.size, 61)
-  const temp = new Vector3()
-  for (const [v, row] of rows) {
-    for (const key of [0.31, 0.52]) {
-      const hit = splashTime(v, key)
-      const at = (u, dt) => sampleBreaker(new Vector3(), temp, attrs, row.get(u), hit + dt, key)
-      // Sample each wall at the instant its own lip touches down. A tall
-      // silhouette alone can hide one section squashing behind another.
-      const wall = at(0.5, 0)
-      const lip = at(1, 0)
-      assert.ok(wall.y > 0.82 * at(0.5, -0.12).y && lip.y < 0.1, 'compressed barrel at ' + v)
-      const chase = at(0.5, 0.055)
-      const splash = at(1, 0.055)
-      assert.ok(chase.x - wall.x > splash.x - lip.x + 0.39, 'wall did not catch the lip at ' + v)
-      assert.ok(chase.y > 0.72 && splash.y > 0.27, 'no rebound in the hollow at ' + v)
-    }
-  }
-})
-
-test('Each Breaker section keeps its shoulder until contact, then spreads without curling back', async () => {
-  const attrs = await breakerAttributes()
-  const { uv } = attrs
-  const point = new Vector3(),
-    delta = new Vector3()
-  const rows = new Map()
-  for (let j = 0; j < uv.count; j++) {
-    if (uv.getX(j) < 0) continue
-    const v = uv.getY(j)
-    if (!rows.has(v)) rows.set(v, [])
-    rows.get(v).push(j)
-  }
-  assert.equal(rows.size, 61)
-  for (const [v, row] of rows) {
-    row.sort((a, b) => uv.getX(a) - uv.getX(b))
-    assert.ok(row.length > 10)
-    const shoulder = row.find((j) => uv.getX(j) === 0.75)
-    for (const key of [0.31, 0.52]) {
-      // The last lip is only just landing when the first section is flat.
-      // Check every section against its own time of contact.
-      const hit = splashTime(v, key)
-      assert.ok(sampleBreaker(point, delta, attrs, shoulder, hit, key).y > 1.5, 'early collapse at ' + v)
-      for (let age = hit + 0.18; age < 1; age += 0.01) {
-        let x = -Infinity
-        for (const j of row) {
-          sampleBreaker(point, delta, attrs, j, age, key)
-          assert.ok(point.x > x, 'sheet folded over itself at ' + v)
-          assert.ok(point.y < 0.65, 'shoulder still upright at ' + v)
-          x = point.x
-        }
-      }
-    }
-  }
-})
-
-test('F reflections and R Breaker advance through impact holds while the hand stays still', () => {
+test('F reflections and R splashes advance through impact holds while the hand stays still', () => {
   for (const [id, frame] of [
     ['f', 62],
     ['f', 87],
@@ -1581,7 +1373,7 @@ test('F fixes all four mirrors in the world and feeds each blade through its own
   fx.dispose()
 })
 
-test('R keeps the lens on the moving light through the roll, return and release', async () => {
+test('R keeps the lens on the moving light through the splash, return and release', async () => {
   const glass = await glassRig()
   const camera = new PerspectiveCamera(50, 16 / 9, 0.06, 180)
   camera.position.set(0, 2, 9)
@@ -1675,6 +1467,26 @@ test('R opens deep shafts and separates its rising and returning water from the 
     assert.ok(!light.visible && !plume.visible)
     at(182)
     assert.equal(sections(light, 8).length, 3)
+    // The jet leaves the edge, meets the torso on the hit frame and
+    // detaches from the blade as its trailing end catches up.
+    const chest = new Vector3(0, 1.03, 0)
+    glass.tip.set(-0.56, 1.73, -2.31)
+    for (const frame of [208, 244]) {
+      at(frame - 4)
+      const [early] = sections(plume, 3)
+      assert.ok(early.foot.distanceTo(glass.tip) < 1e-5)
+      assert.ok(early.tip.z > early.foot.z && early.tip.z < -0.7)
+      at(frame)
+      const [jet] = sections(plume, 3)
+      assert.ok(jet.tip.distanceTo(chest) < 1e-5)
+      assert.ok(jet.width > 1.4 && jet.depth > 0.8)
+      at(frame + 9)
+      const [tail] = sections(plume, 3)
+      assert.ok(tail.foot.distanceTo(chest) < jet.foot.distanceTo(chest) * 0.6)
+      assert.ok(tail.tip.distanceTo(chest) < 1e-5)
+      at(frame + 15)
+      assert.equal(sections(plume, 3).length, 0)
+    }
     at(215)
     const rising = sections(plume, 1)[0]
     at(230)
@@ -1704,54 +1516,6 @@ test('R opens deep shafts and separates its rising and returning water from the 
     action.dir = touch ? 0.87 : 0
     const side = new Vector3(Math.cos(action.dir), 0, -Math.sin(action.dir))
     const forward = new Vector3(Math.sin(action.dir), 0, Math.cos(action.dir))
-    const waves = parent.getObjectByName('Breaker')
-    function barrels(f) {
-      at(f)
-      const banks = []
-      for (let i = 0; i < waves.count; i++) {
-        const matrix = new Matrix4()
-        waves.getMatrixAt(i, matrix)
-        if (matrix.elements[5] < 0.75) continue // Ignore the low wash.
-        const start = new Vector3().setFromMatrixPosition(matrix).dot(side)
-        const roll = new Vector3().setFromMatrixColumn(matrix, 0).normalize().dot(side)
-        const along = new Vector3().setFromMatrixColumn(matrix, 2).normalize().dot(forward)
-        assert.ok(start * roll < -0.8, 'wave rolled away from the target')
-        assert.ok(along < -0.7, 'crest broke back toward the caster')
-        banks.push([Math.sign(start), waves.instanceColor.getY(i), matrix])
-      }
-      return banks
-    }
-    assert.deepEqual(barrels(207), [])
-    for (const [f, sign] of [
-      [209, -1],
-      [245, 1],
-    ]) {
-      const banks = barrels(f)
-      assert.equal(banks.length, sign < 0 ? 1 : 2)
-      const age = banks.find(([origin]) => origin === sign)?.[1]
-      assert.ok(age > 0 && age < 0.09, 'missing fresh barrel at ' + f)
-    }
-    assert.deepEqual(
-      barrels(255)
-        .map(([sign]) => sign)
-        .sort(),
-      [-1, 1],
-    )
-    // Compare both waves at equal times after their respective cuts.
-    // Reflect all three scaled axes and the origin across the sword path.
-    for (const dt of [2, 12, 24, 38, 48, 58]) {
-      const [, firstAge, first] = barrels(208 + dt).find(([sign]) => sign < 0)
-      const [, returnAge, second] = barrels(244 + dt).find(([sign]) => sign > 0)
-      assert.ok(Math.abs(firstAge - returnAge) < 1e-5, 'unequal roll speed')
-      const size = new Vector3().setFromMatrixScale(first)
-      assert.ok(Math.abs(size.x) * 2.66 > 4.5 && size.y * 3.63 > 4.2 && size.z * 3.8 > 10)
-      for (let column = 0; column < 4; column++) {
-        const a = new Vector3().setFromMatrixColumn(first, column)
-        const b = new Vector3().setFromMatrixColumn(second, column)
-        a.addScaledVector(side, -2 * a.dot(side))
-        assert.ok(a.distanceTo(b) < 1e-5, 'asymmetric breaker at ' + dt)
-      }
-    }
     at(214)
     const stacked = sections(light, 9)
     assert.ok(stacked[0].tip.distanceTo(stacked[1].tip) < 0.03)
@@ -1776,96 +1540,136 @@ test('R opens deep shafts and separates its rising and returning water from the 
   }
 })
 
-test('R keeps the return wave through frame 282, contact and the handoff to the next attack', async () => {
+test('R water splits on the target, falls and replays in the direction of each cut', async () => {
   const glass = await glassRig()
   const spearCamera = new PerspectiveCamera()
   spearCamera.position.set(0, 2, 9)
-  const matrix = new Matrix4()
   for (const touch of [false, true]) {
     const parent = new Group()
     const fx = glassFX(parent, { spearCamera, touch, reduced: touch }, { glass }, new PointLight())
-    const wave = parent.getObjectByName('Breaker')
-    const spray = parent.getObjectByName('Spindrift')
-    const r = { glass: true, id: 'r', move: zephyr.r, dir: 0.55, range: 3, confirmed: 7 }
-    const g = { glass: true, x: 0, z: -3, action: r, field: { ox: 4, oy: 0, oz: -1 } }
-    let cast
-    for (let f = 282; f <= 343; f++) {
-      if (f === 312) g.action = null
-      if (f === 315) {
-        g.action = { glass: true, id: 'q', move: zephyr.q, dir: -0.7, range: 3, confirmed: 0 }
-        g.field = { ox: -1, oy: 0, oz: 2 }
+    assert.equal(parent.getObjectByName('Breaker'), undefined)
+    const splash = parent.getObjectByName('Impact splash')
+    const drops = parent.getObjectByName('Spindrift').geometry
+    const { position, flow, uv } = splash.geometry.attributes
+    const action = { glass: true, id: 'r', move: zephyr.r, range: 3, confirmed: 0 }
+    const point = new Vector3()
+    for (const dir of [0, 0.87, -2]) {
+      action.dir = dir
+      const side = new Vector3(Math.cos(dir), 0, -Math.sin(dir))
+      const forward = new Vector3(Math.sin(dir), 0, Math.cos(dir))
+      const g = { glass: true, x: -3 * forward.x, z: -3 * forward.z, action }
+      function at(f) {
+        action.t = f / 60
+        fx.update(g)
       }
-      if (g.action) g.action.t = (g.action === r ? f : f - 315) / 60
-      g.time = 10 + f / 60
-      fx.update(g)
-      if (f > 337) continue
-      let i = wave.count - 1
-      while (i >= 0 && Math.abs(wave.instanceColor.getZ(i) - 0.52) > 1e-5) i--
-      assert.ok(wave.visible && i >= 0, 'wave cleared at frame ' + f)
-      const age = wave.instanceColor.getY(i)
-      assert.ok(Math.abs(age - breakerAge(f - 244)) < 1e-5)
-      if (f === 294) assert.ok(age < splashTime(0.5, 0.52))
-      if (f === 306) assert.ok(age < splashTime(0.25, 0.52))
-      if (f <= 317) assert.ok(wave.instanceColor.getX(i) > 0.99 && spray.visible)
-      wave.getMatrixAt(i, matrix)
-      matrix.elements[12] += g.field.ox
-      matrix.elements[14] += g.field.oz
-      if (!cast) cast = matrix.clone()
-      matrix.elements.forEach((v, j) => assert.ok(Math.abs(v - cast.elements[j]) < 1e-5))
+      function bounds(f) {
+        at(f)
+        assert.ok(splash.visible)
+        assert.ok(flow.array.every(Number.isFinite))
+        assert.ok(position.array.every(Number.isFinite))
+        let left = 0,
+          right = 0,
+          top = 0,
+          bottom = Infinity,
+          depth = 0
+        for (let j = 0; j < position.count; j++) {
+          // Measure the flying front. Water is still being fed into the trailing edge.
+          if (uv.getX(j) < 0.55) continue
+          point.fromBufferAttribute(position, j)
+          left = Math.min(left, point.dot(side))
+          right = Math.max(right, point.dot(side))
+          top = Math.max(top, point.y)
+          bottom = Math.min(bottom, point.y)
+          depth = Math.max(depth, Math.abs(point.dot(forward)))
+        }
+        return { left, right, top, bottom, depth }
+      }
+      const peaks = []
+      for (const hit of [208, 244]) {
+        at(hit)
+        assert.ok(!splash.visible)
+        const root = bounds(hit + 1)
+        assert.ok(root.top > 1 && root.top < 1.8 && root.bottom < 0.2)
+        assert.ok(root.right - root.left < 1.8 && root.depth < 0.7)
+        const peak = bounds(hit + 12)
+        peaks.push(peak)
+        assert.ok(peak.top > 3.6 && peak.left < -2.5 && peak.right > 2.5 && peak.depth > 1.7)
+        assert.ok(peak.bottom >= 0)
+        const count = drops.instanceCount
+        assert.ok(count > 100 && count < drops.attributes.location.count)
+        const spray = drops.attributes.location.array.slice(0, 4 * count)
+        const shape = position.array.slice()
+        const fall = bounds(hit + 29)
+        assert.ok(fall.top < peak.top * 0.68 && fall.bottom >= 0)
+        assert.ok(bounds(hit + 34).top < 0.1)
+        at(hit + 35.5)
+        assert.ok(!splash.visible)
+        at(hit + 12)
+        assert.deepEqual(position.array, shape)
+        assert.equal(drops.instanceCount, count)
+        assert.deepEqual(drops.attributes.location.array.slice(0, 4 * count), spray)
+      }
+      const [down, back] = peaks
+      assert.ok(back.right - back.left > 1.2 * (down.right - down.left))
     }
-    assert.ok(!wave.visible && !wave.count)
     fx.dispose()
   }
 })
 
-test('R feeds the floor through both landings and leaves water at the impact during the next stroke', async () => {
+test('R drains before control returns and leaves no water after interruption or reset', async () => {
   const glass = await glassRig()
   const spearCamera = new PerspectiveCamera()
   spearCamera.position.set(0, 2, 9)
   for (const touch of [false, true]) {
     const parent = new Group()
     const fx = glassFX(parent, { spearCamera, touch, reduced: touch }, { glass }, new PointLight())
-    const water = parent.getObjectByName('Spill from the mirrored sky')
-    const { centre, flood, bearing, opacity } = water.material.uniforms
+    const film = parent.getObjectByName('Spill from the mirrored sky')
+    const { flood, opacity } = film.material.uniforms
+    const splash = parent.getObjectByName('Impact splash')
+    const drops = parent.getObjectByName('Spindrift')
+    const jet = parent.getObjectByName('Water plumes')
     const r = { glass: true, id: 'r', move: zephyr.r, dir: 0.42, range: 3, confirmed: 7 }
-    const g = { glass: true, x: 0, z: -3, action: r, field: { ox: 3, oy: 1, oz: -2 } }
-    const at = (f) => {
-      g.time = 8 + f / 60
-      if (g.action) g.action.t = f / 60 - (g.action === r ? 0 : zephyr.r.length)
+    const g = { glass: true, x: 0, z: -3, action: r }
+    function at(f) {
+      g.action = r
+      r.t = f / 60
       fx.update(g)
     }
-    at(252)
-    const spread = flood.value.w
-    for (const f of [292, 302, 311]) {
-      at(f)
-      assert.ok(water.visible && opacity.value > 0.95 && flood.value.w > spread)
+    function dry() {
+      assert.ok(!film.visible && !splash.visible && !jet.visible && !drops.visible)
     }
-    const direction = bearing.value.clone()
-    const spill = flood.value.clone()
-    g.action = { glass: true, id: 'a', move: zephyr.a, dir: -1, range: 3, confirmed: 0 }
-    g.field = { ox: -2, oy: 0, oz: 4 }
-    at(327)
-    assert.ok(water.visible && flood.value.x > spill.x && flood.value.w > spill.w)
-    assert.deepEqual(bearing.value, direction)
-    assert.deepEqual(centre.value.toArray(), [5, 1, -6])
-    const paused = flood.value.clone()
-    fx.update(g)
-    assert.deepEqual(flood.value, paused)
-    g.action = null
-    at(375)
-    assert.ok(water.visible && opacity.value > 0.5)
-    const wet = opacity.value
-    at(398)
-    assert.ok(water.visible && opacity.value < wet)
-    at(waterEnd + 1)
-    assert.ok(!water.visible)
-    g.action = r
-    at(303)
-    assert.ok(water.visible)
+    at(207)
+    assert.ok(!film.visible && !splash.visible)
+    at(230)
+    assert.ok(film.visible && flood.value.w === 0)
+    at(252)
+    assert.ok(film.visible && splash.visible && drops.visible && flood.value.w > 0)
+    at(272)
+    assert.ok(film.visible && opacity.value > 0.99)
+    let previous = opacity.value
+    for (const f of [280, 288, 296, 302]) {
+      at(f)
+      assert.ok(film.visible && opacity.value > 0 && opacity.value < previous)
+      previous = opacity.value
+    }
+    assert.ok(waterEnd <= 304 && waterEnd < zephyr.r.length * 60)
+    for (const f of [waterEnd, 311, 312]) {
+      at(f)
+      dry()
+    }
+    for (const action of [
+      null,
+      { glass: true, id: 'q', move: zephyr.q, dir: -1, range: 3, confirmed: 0, t: 0 },
+    ]) {
+      at(247)
+      assert.ok(film.visible && splash.visible && jet.visible && drops.visible)
+      g.action = action
+      fx.update(g)
+      dry()
+    }
+    at(247)
     fx.reset()
-    g.action = null
-    at(314)
-    assert.ok(!water.visible)
+    dry()
     fx.dispose()
   }
 })
@@ -1892,7 +1696,6 @@ test('Every stroke plays through recovery and the same effect library survives a
         parried: touch,
       })
       let swept = false
-      const banks = new Set()
       for (let f = 0; f <= Math.round(60 * move.length); f++) {
         action.t = f / 60
         for (let i = 0; i < move.hit.length; i++) if (action.t >= move.hit[i]) action.confirmed |= 1 << i
@@ -1919,7 +1722,7 @@ test('Every stroke plays through recovery and the same effect library survives a
         if (id === 'b' && f === 29)
           assert.equal(trail.geometry.drawRange.count, 2 * (touch ? 40 * 10 : 72 * 16) * 6)
         const plumes = mesh('Water plumes')
-        if (id !== 'r' || f <= 205 || f >= 271) assert.ok(!plumes.visible)
+        if (id !== 'r' || f <= 201 || f >= 271) assert.ok(!plumes.visible)
         if (id === 'r') {
           assert.equal(mesh('Quill').count, 0)
           if (f === 138) assert.equal(mesh('Plume').count, touch ? 18 : 30)
@@ -1927,7 +1730,7 @@ test('Every stroke plays through recovery and the same effect library survives a
           if (f === 230 || f === 247) {
             const indices = (touch ? 32 * 8 : 56 * 16) * 6
             assert.ok(plumes.visible)
-            assert.equal(plumes.geometry.drawRange.count / indices, f === 230 ? 2 : 3)
+            assert.equal(plumes.geometry.drawRange.count / indices, f === 230 ? 2 : 4)
             assert.ok(plumes.geometry.attributes.position.array.every(Number.isFinite))
           }
         } else {
@@ -1935,10 +1738,9 @@ test('Every stroke plays through recovery and the same effect library survives a
           if (id === 'e' && f === 24) assert.equal(mesh('Quill').count, 2)
           if (id === 'f' && f === 194) assert.equal(mesh('Quill').count, 3)
         }
-        if (id === 'r' && f === 207) assert.equal(mesh('Breaker').count, 0)
-        const waves = mesh('Breaker')
         const cross = mesh('Crossing blades (F)')
-        if (id !== 'r') assert.equal(waves.count, 0)
+        const splash = mesh('Impact splash')
+        if (id !== 'r' || f < 208 || f >= 279) assert.ok(!splash.visible)
         if (id !== 'f' || f <= 57 || f >= 88) assert.ok(!cross.visible)
         if (id === 'f') {
           if (f < 229) assert.ok(!mesh('Spill from the mirrored sky').visible)
@@ -1987,15 +1789,8 @@ test('Every stroke plays through recovery and the same effect library survives a
         }
         if (id !== 'e' || f >= 139 || f <= 98)
           assert.ok(!silver.visible && !glassBlades.visible && !refraction.visible)
-        for (let i = 0; i < waves.count; i++) {
-          const key = waves.instanceColor.getZ(i)
-          if (!banks.has(key)) {
-            assert.ok(waves.instanceColor.getY(i) < 0.09, id + ' spawned a wave mid-flight')
-            banks.add(key)
-          }
-        }
         if (id === 'r' && f === 230) {
-          assert.equal(mesh('Breaker').count, 4)
+          assert.ok(splash.visible)
           const spray = mesh('Spindrift').geometry
           assert.ok(spray.instanceCount > 0 && spray.instanceCount <= spray.attributes.location.count)
           assert.ok(spray.attributes.location.array.every(Number.isFinite))
