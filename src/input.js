@@ -254,6 +254,7 @@ export function bindInput(canvas, state, cam, sfx, pipe, hud) {
     KeyQ: 'q',
     KeyE: 'e',
     KeyF: 'f',
+    KeyG: 'g',
     KeyR: 'r',
     Digit1: 'q',
     Digit2: 'e',
@@ -291,7 +292,7 @@ export function bindInput(canvas, state, cam, sfx, pipe, hud) {
       else state.lock = !state.lock
       e.preventDefault()
     }
-    if (hotkeys[e.code]) {
+    if (hotkeys[e.code] && (e.code !== 'KeyG' || state.g.kit === 'skyweaver')) {
       e.preventDefault()
       act(hotkeys[e.code])
     }

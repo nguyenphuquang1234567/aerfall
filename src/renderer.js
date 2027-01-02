@@ -1,3 +1,4 @@
+import { stormSky } from './skyweaver/storm.js'
 import { expose, glassSky, glassPrint, prism } from './zephyr/sky.js'
 import { squall, engraving, zoomBlur, exposure, reflectedLight } from './undertow/dusk.js'
 import { rushLevel, moonfallTime } from './lunarch/rush.js'
@@ -93,6 +94,7 @@ export function pipeline(renderer, scene, effects, camera, effectSamples = 0) {
   const lunation = { value: new T.Vector3() }
   const moonPhase = { value: new T.Vector2() }
   const zkStage = {value: new T.Vector4(0,0,0,0)}, zkLens = {value: new T.Vector4(0,0,0,0)}
+  const swWeather = { value: new T.Vector4(0, 0, 0, 0) }, swTarget = { value: new V() }
   const zkOrigin = {value:new V()}, zkEye = {value:camera.position}
   const copy = screen(
     `uniform bool icePaint; uniform vec4 deck,split,passage; uniform float verdict; uniform vec3 overdrive; uniform float dawnEye,dawn,aria,night,eclipse,ocean,dusk,jungle,furnace,festival,time;uniform sampler2D depthMap; uniform vec2 size;
@@ -103,6 +105,7 @@ export function pipeline(renderer, scene, effects, camera, effectSamples = 0) {
  ${lunarSky}
  ${seaGLSL}
  ${skybellGLSL}
+ ${stormSky}
  float zAt(vec2 uv){return 10.8/max(.001,180.-texture2D(depthMap,uv).r*179.94);}
  void main(){
   vec4 baseColor=texture2D(base,v);
@@ -244,11 +247,12 @@ export function pipeline(renderer, scene, effects, camera, effectSamples = 0) {
     col=mix(col,col*vec3(.11,.48,.63)+abyss*.83,ocean*farAway);
     col*=mix(vec3(1.),mix(vec3(2.91,2.02,1.38),vec3(.68,1.,1.),portrait),ocean);
   }
+  col=stormLight(col,z);
   col=underGlass(utSky(col,z,ink),z,ink);
   col=txHeaven(lunarGrade(col,z),z);
   gl_FragColor=vec4(skybell(invertSea(witnessSky(col,z,ink),z,ink),z,ink),1.);}`,
     {
-      ...sky.uniforms, zkStage, zkOrigin, zkEye,
+      ...sky.uniforms, swWeather, swTarget, zkStage, zkOrigin, zkEye,
       tx, txPoint, utStorm, utLens, utSea, utWorld, utFoot,
       moonPhase,
       lunation,
@@ -471,6 +475,8 @@ export function pipeline(renderer, scene, effects, camera, effectSamples = 0) {
       thermal.value = fire && !touch ? 1 : 0
       impulse = power
     },
+    swWeather: swWeather.value,
+    swTarget: swTarget.value,
     vlSky,
     fuSky,
     utSea,
@@ -551,7 +557,8 @@ export function pipeline(renderer, scene, effects, camera, effectSamples = 0) {
       reflectedLight(corsair, utFoot.value, reduced)
       expose(g,camera,pipe.glass,zkStage.value,zkLens.value,view,reduced,age,incoming)
       if (zkStage.value.x > 0) zkOrigin.value.set(Math.sin(g.action.dir),0,Math.cos(g.action.dir))
-      if (zkStage.value.y || utFoot.value.x > 0 || utStorm.value.x > 0)
+      if (swWeather.value.x > 0) swWeather.value.w = -view.set(g.x, 1 + (g.field?.elevation || 0), g.z).applyMatrix4(camera.matrixWorldInverse).z
+      if (swWeather.value.x > 0 || zkStage.value.y || utFoot.value.x > 0 || utStorm.value.x > 0)
         utWorld.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse)
       const spearFrame = g.spear && !g.bare ? t*60 : 0
       tx.value.x = spearFrame

@@ -184,7 +184,7 @@ Open **Aerfall.html** in Chrome or start the dev server and play [Expeditions](h
 
 ### The Shattered Choir
 
-The island is roughly 380 metres across. Its roads form loops, and you can leave them. Press **G** or click the compass to pause and open the atlas. Click anywhere on land to pin a destination. The five waystones support instant travel outside combat. White chevrons mark paired wind currents. Press **X** near one to ride over a ridge, then press **X** again to drop early.
+The island is roughly 380 metres across. Its roads form loops, and you can leave them. Click the compass to pause and open the atlas, or press **B** with Skyweaver and **G** with any other style. Click anywhere on land to pin a destination. The five waystones support instant travel outside combat. White chevrons mark paired wind currents. Press **X** near one to ride over a ridge, then press **X** again to drop early.
 
 | Region | Field notes |
 | --- | --- |
@@ -227,6 +227,7 @@ Liora trains against an immortal clockwork fox. The combo counter shows the dama
 | Tab | Toggle target tracking |
 | Space or Shift | Dash along movement or facing direction |
 | Q, E, F, R or 1–4 | Use the active weapon's skills in the order shown below |
+| G | Cast Thunderweave with Skyweaver |
 | Esc, H or P | Pause, controls, reset, reduced camera motion |
 | M | Mute |
 
@@ -434,12 +435,15 @@ Each finger has three weighted joints. The right glove closes around a fixed pal
 
 ### Skyweaver
 
+[Play Skyweaver offline](Aerfall-Skyweaver.html). Press **G** or tap the lightning icon to call four strikes down on a target within 15 metres. Each strike also hits nearby enemies within a 3.8 metre radius. The fourth hits hardest. You can dash after the first hit to escape and give up the remaining strikes.
+
 | Move | Hits | Duration | Cooldown | Visual timing |
 |---|---|---|---|---|
 | Basic chain | 0.19 / 0.23 / 0.39 in each swing | 0.48 / 0.54 / 0.79 | — | Shift weight, sweep a banked jade crescent, scatter gold fragments, spin through the finisher |
 | Slipstream | 0.31 and 0.55 | 0.95 | 3 | Gather at wrists, rush forward, intersect two teal cuts, settle into a wide stance |
 | Frostbloom | 0.53 and 0.78 | 1.33 | 5 | Crouch, rise, bring hands down, raise blue ridged crystals and curled petals, disperse shards |
 | Sunshower | 0.615 through 1.48 | 1.86 | 6 | Leap, launch a staggered fan of gold feathers, land on the seventh impact |
+| Thunderweave (G) | 0.68 / 0.88 / 1.08 / 1.32 | 1.94 | 7 | Draw a spark between the hands, strike right then left, lift both hands and drive the last bolt down |
 | Heavenfall | 2.31 and 2.74 | 3.85 | 12 | Face close-up, 82 wing feathers unfurl, camera sweeps overhead, ground fractures and fire trails collapse |
 
 The skeleton uses the Meshy running clip. In `src/gait.js`, distance travelled advances the pose and triggers alternating sounds at the measured left and right boot contacts. Both sounds come from separate footfalls in the same Stable Audio recording. Combat uses authored pose curves, model-space two-link leg IK, torso rotation, root motion, blended transitions and two lagging scarf streamers. See `src/actor.js` and `src/combat.js`. The ultimate camera is in `src/camera.js`.
@@ -448,6 +452,7 @@ The arena draws into a color and depth target. Effects use the scene depth for o
 
 ## Asset provenance
 
+- Skyweaver's Thunderweave uses [local Stable Audio 3 Medium recordings](work/sound/skyweaver/generate.py). The [mixing script](work/sound/skyweaver/mix.py) blends fifteen stereo takes at their original pitch, with a short blast at each impact and a longer thunder tail on the last strike. See the [audio and timing checks](qa/skyweaver-thunder.md). Run `node qa/skyweaver-thunder.mjs` with the Vite server on port 5227 to capture the animation, game audio and hit timings.
 - The built-in ImageGen tool created the original character, dummy, gate and island references, plus the distant sky panorama and paving texture. The original scene prompts are in [prompts.json](work/art/prompts.json) and [environment.json](work/art/environment.json). The portrait uses the character reference.
 - Meshy generated the original four textured meshes and rig. See the original [task IDs](work/meshy/tasks.json). The character uses T2.5 and N1, with 31,236 triangles. The dummy, gate and island use T2 and N1, with 15,634, 13,648 and 9,657 triangles. Each generation cost 15 credits, plus 5 for rigging. The original exports are under `work/meshy/`. The game uses packed assets in `public/assets/`. Repack them with `node work/pack.mjs dummy gate island rig`.
 - A second [Meshy rig request](work/meshy/fingers-request.json) used 5 credits with `include_fingers=true`. The raw [66-joint rig](work/meshy/fingers.glb) includes the hands and two new toe ends. [The packing step](work/finger-rig.mjs) transfers the finger chains and skin weights onto the existing body, retaining the calibrated run and scarf. The game uses 64 joints, including 30 weighted finger joints and ten finger endpoints. Rebuild locally with `node work/pack.mjs rig`.

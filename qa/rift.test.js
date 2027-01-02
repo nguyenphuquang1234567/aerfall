@@ -29,7 +29,7 @@ test('Lobby and cinematic accept no attacks, auto-start after last shot', () => 
 })
 for (const kit of kits)
   test(kit + ' can hit Ilyra with every skill and switch freely', () => {
-    for (const key of ['q', 'e', 'f', 'r']) {
+    for (const key of kit === 'skyweaver' ? ['q', 'e', 'f', 'g', 'r'] : ['q', 'e', 'f', 'r']) {
       const { g, f } = setup(kit)
       f.idle = 12
       g.z = 2.5

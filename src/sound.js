@@ -1,3 +1,4 @@
+import { thunder } from './skyweaver/thunder.js'
 import { sounds as glassCues } from './zephyr/moves.js'
 import { tideCues } from './undertow/moves.js'
 import { iceClips } from './ice/duel.js'
@@ -108,6 +109,7 @@ export class Sound {
         .filter((k) => !k.startsWith('y_') || kits.includes('yozora'))
         .concat(
           extra,
+          thunder.cues.map(([, cue]) => cue),
           spearCues,
           tideCues,
           glassCues,
@@ -181,8 +183,11 @@ export class Sound {
       )
     if (k === this.bedName) this.windLevel = gain.gain
     if (loop) src.level = gain.gain
+    const lightning = k.startsWith('sw_')
+    if (lightning) src.thunderGain = gain.gain
     gain.gain.value = k.startsWith('zk_') ? vol * .63 : k.startsWith('ut_') ? vol * (k === 'ut_crash' || k === 'ut_broadside' ? .84 : .61) : vol
     const dry =
+      lightning ||
       k.startsWith('v_vt_') ||
       k.startsWith('ut_') || k.startsWith('zk_') ||
       k.startsWith('tx_') ||
@@ -224,6 +229,15 @@ export class Sound {
       p.disconnect()
     }
     return src
+  }
+  // Keep natural outdoor echoes after contact, but fade them across style changes.
+  fadeThunder() {
+    const now = this.ctx.currentTime
+    for (const src of this.active) {
+      if (!src.thunderGain) continue
+      src.thunderGain.setTargetAtTime(0, now, 0.025)
+      src.stop(now + 0.15)
+    }
   }
   // The orchestra follows simulated time even through player hit stops.
   // Suspend already freezes the audio clock on pause.

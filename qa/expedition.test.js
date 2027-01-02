@@ -30,8 +30,8 @@ test('Distinct wild packs roam and return across a continuous heightfield', () =
   }
 })
 for (const kit of kits)
-  test(kit + ' can fight in the field with all four skills', () => {
-    for (const key of ['q', 'e', 'f', 'r']) {
+  test(kit + ' can fight in the field with every skill', () => {
+    for (const key of kit === 'skyweaver' ? ['q', 'e', 'f', 'g', 'r'] : ['q', 'e', 'f', 'r']) {
       const { g, f } = setup(kit)
       const e = f.spawn('hydra', 0, 108.7)
       e.stagger = 100
@@ -487,4 +487,23 @@ test('Vael prowls dynamically and executes aerial storm swoops with clean touchd
     lz = b.z
   run(g, 0.8)
   assert.ok(Math.hypot(b.x - lx, b.z - lz) > 1.5, 'Vael should prowl continuously between casts')
+})
+
+test('Thunderweave damages the marked pack, keeping distant enemies and empty ground safe', () => {
+  const { g, f } = setup('skyweaver')
+  const primary = f.spawn('hydra', 0, 105)
+  const close = f.spawn('iceclaw', 2.7, 105)
+  const far = f.spawn('iceclaw', 5.5, 105)
+  primary.stagger = close.stagger = far.stagger = 50
+  f.locked = primary
+  g.press('g')
+  run(g, 2)
+  assert.ok(primary.hp < primary.max)
+  assert.ok(close.hp < close.max)
+  assert.equal(far.hp, far.max)
+  assert.equal(g.total, primary.max - primary.hp + close.max - close.hp)
+  const empty = setup('skyweaver').g
+  empty.press('g')
+  run(empty, 2)
+  assert.equal(empty.total, 0)
 })

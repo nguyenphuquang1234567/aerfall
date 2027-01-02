@@ -1,3 +1,4 @@
+import { makeThunder } from './skyweaver/fx.js'
 import { glassFX } from './zephyr/fx.js'
 import { undertowFX } from './undertow/fx.js'
 import { spearFX } from './skymeasure/fx.js'
@@ -788,6 +789,7 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
     gold,
     glow,
   })
+  const thunder = makeThunder(scene, pipe, hero, singleLight ? flashLight : glow)
   const hammerFX = fulmenFX(scene, pipe, hero, glow)
   const bowFX = velaFX(scene, pipe, hero, glow)
   const prisms = glassFX(scene,pipe,hero,glow)
@@ -903,7 +905,7 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
         prev.forEach((p) => p.copy(v))
         trail.primed = true
       }
-      if (id && (id !== 'r' || t > 1.01) && prev[0].distanceTo(prev[6]) > 0.072) {
+      if (id && id !== 'g' && (id !== 'r' || t > 1.01) && prev[0].distanceTo(prev[6]) > 0.072) {
         let attr = o.geometry.attributes.position
         for (let i = 0; i < 18; i++)
           for (let j = 0; j <= 3; j++) {
@@ -973,6 +975,7 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
     prisms.update(g)
     impactAge += dt
     flashLight.intensity = impactScale * 32 * Math.exp(-impactAge * 11)
+    thunder.update(g)
   }
   return {
     update,
@@ -986,6 +989,7 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
       if ((tide && (a.confirmed & 6)) || mirrors) prisms.update(g)
     },
     dispose() {
+      thunder.dispose()
       hammerFX.dispose()
       bowFX.dispose()
       twinFX.dispose()
@@ -1002,6 +1006,7 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
     },
     async warmup(camera, renderer) {
       sfx.forEach((o) => (o.visible = true))
+      thunder.warm()
       prisms.warm()
       tideLine.warm()
       poleFX.warm()
@@ -1015,6 +1020,7 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
         instances.forEach((o) => (o.count = 1))
         pipe.primeEffects()
       } finally {
+        thunder.reset()
         prisms.reset()
         tideLine.reset()
         poleFX.reset()
@@ -1027,7 +1033,7 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
     },
     hit(data, g) {
       const { a, big, rapid, i } = data
-      if (a.corsair || a.glass) return
+      if (a.id === 'g' || a.corsair || a.glass) return
       if (a.spear) return poleFX.hit(data)
       if (a.lunar) return moonFX.hit(data, g)
       if (a.hammer || a.twin || a.bow || a.staff) return
@@ -1056,6 +1062,7 @@ export function makeFX(scene, world, hero, pipe, singleLight = false) {
       if (big) burst(2.28, gold, 0, 0.21, 0)
     },
     reset() {
+      thunder.reset()
       hammerFX.reset()
       bowFX.reset()
       twinFX.reset()

@@ -191,7 +191,7 @@ export function expeditionHUD(state, cam, camera, input, active) {
   $('#reset').textContent = 'New expedition'
   $('.reference').insertAdjacentHTML(
     'beforeend',
-    '<br>G · World map &nbsp; / &nbsp; C · Cycle target<br>X · Ride a wind current or land early<br>Stand in a sky breach for 9s or intercept a patrol.<br>Venture north to awaken Vael at the storm court.',
+    '<br><span id="atlasKey">G</span> · World map &nbsp; / &nbsp; C · Cycle target<br>X · Ride a wind current or land early<br>Stand in a sky breach for 9s or intercept a patrol.<br>Venture north to awaken Vael at the storm court.',
   )
   root.insertAdjacentHTML(
     'beforeend',
@@ -288,7 +288,7 @@ export function expeditionHUD(state, cam, camera, input, active) {
   }
   state.closeMap = close
   state.mapKey = (k) => {
-    if (k === 'KeyG') {
+    if (k === (state.g.kit === 'skyweaver' ? 'KeyB' : 'KeyG')) {
       open()
       return true
     }
@@ -323,7 +323,7 @@ export function expeditionHUD(state, cam, camera, input, active) {
     if (
       name === 'miss' &&
       data.id.length === 1 &&
-      'qefr'.includes(data.id) &&
+      'qefrg'.includes(data.id) &&
       !state.g.field.target?.dead
     ) {
       const f = state.g.field
@@ -340,7 +340,15 @@ export function expeditionHUD(state, cam, camera, input, active) {
       el.onanimationend = () => el.remove()
     }
   }
+  let mapKey
   function update(g) {
+    const key = g.kit === 'skyweaver' ? 'B' : 'G'
+    if (key !== mapKey) {
+      mapKey = key
+      $('#atlasBtn kbd').textContent = $('#atlasKey').textContent = key
+      $('#atlasBtn').title = 'World map (' + key + ')'
+      $('#back').textContent = 'Return   ' + key
+    }
     const f = g.field
     if (previous !== f.zone) {
       previous = f.zone

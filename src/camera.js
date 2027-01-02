@@ -23,6 +23,7 @@ export function director(camera) {
     cutAge = 0,
     spearWeight = 0,
     twinWeight = 0,
+    stormWeight = 0,
     bossWeight = 0,
     rideWeight = 0,
     lunarWeight = 0,
@@ -95,7 +96,7 @@ export function director(camera) {
       lastShot = null
       cutDuration = 0
       manualUntil = -1
-      kick = shake = spearWeight = twinWeight = bossWeight = 0
+      kick = shake = spearWeight = twinWeight = stormWeight = bossWeight = 0
       cutAction = null
       rideWeight = lunarWeight = lunarHeight = holdYaw = 0
       yaw = 0
@@ -387,6 +388,16 @@ export function director(camera) {
         r += draw * 2
         fov += draw * 3
         target.y += draw * 0.64
+      }
+      // Give the descending fork headroom without taking over the player's yaw.
+      // Damp the exit as well, since a dash can cut the sequence short.
+      const storm = id === 'g' && !g.bare && !reduced
+        ? smooth(0, .42, t) * (1 - smooth(1.32, 1.81, t)) : 0
+      stormWeight = lerp(stormWeight, storm, 1 - Math.exp(-dt * 14))
+      if (stormWeight > .001) {
+        target.y += stormWeight * .55
+        r += stormWeight * .71
+        fov += stormWeight * 5
       }
       eye.copy(target)
       eye.x += dx * cos(pitch) * (r + 0.87)

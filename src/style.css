@@ -377,6 +377,17 @@ nav svg {
 .skill.r svg {
   filter: drop-shadow(0 0 0.21em #ffb53daa);
 }
+.skill.g[hidden],
+.panel .row[hidden] {
+  display: none;
+}
+.skill.g {
+  background: radial-gradient(ellipse at 50% 88%, #7e84ed, #493c94 52%, #1a2049);
+  color: #ecfcff;
+}
+.skill.g svg {
+  filter: drop-shadow(0 0 0.24em #97dcff);
+}
 .skill.r {
   width: 5.75em;
   height: 5.75em;
@@ -443,6 +454,9 @@ kbd {
   font-size: 0.82em;
   gap: 0.52em;
   white-space: nowrap;
+}
+.skyweaver .hints {
+  bottom: 0.7em;
 }
 .hints.gone {
   opacity: 0;
@@ -806,6 +820,15 @@ label {
   .stick {
     left: 2.4em;
     bottom: 8em;
+  }
+}
+@media (max-width: 440px) {
+  .skyweaver .player {
+    bottom: 23em;
+  }
+  .skyweaver .abilities {
+    left: 1.36em;
+    justify-content: space-between;
   }
 }
 #swap {

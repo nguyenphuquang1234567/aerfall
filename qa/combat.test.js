@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Combat, maxHP } from '../src/combat.js'
+import { Combat, kits, maxHP } from '../src/combat.js'
 
 const run = (g, seconds, auto = false, x = 0, z = 0, hz = 120) => {
   for (let i = 0; i < seconds * hz; i++) g.tick(1 / hz, x, z, auto)
@@ -11,6 +11,7 @@ for (let fps of [30, 60, 144]) {
       ['q', 2],
       ['e', 2],
       ['f', 7],
+      ['g', 4],
       ['r', 2],
     ]) {
       let events = []
@@ -501,3 +502,53 @@ test('Embers require confirmed hits, survive a swap and are spent once on both K
   }
 })
 
+test('Only Skyweaver gets G, and its cooldown survives a style change', () => {
+  const g = new Combat(() => {})
+  for (const kit of kits) {
+    if (kit === 'skyweaver') continue
+    g.selectKit(kit)
+    g.press('g')
+    assert.equal(g.action, null, kit)
+    g.press('q')
+    g.press('g')
+    assert.equal(g.next, null, kit)
+    run(g, 4)
+  }
+  g.selectKit('skyweaver')
+  g.press('g')
+  assert.equal(g.cd.g, 7)
+  run(g, 2.1)
+  assert.ok(g.selectKit('viridia'))
+  run(g, 2)
+  g.selectKit('skyweaver')
+  g.press('g')
+  assert.equal(g.action, null)
+  run(g, 3.5)
+  g.press('g')
+  assert.equal(g.action.id, 'g')
+})
+
+test('Thunderweave cues match damage at each stroke, with a dodge exit between them', () => {
+  for (const dodge of [false, true]) {
+    const events = []
+    const g = new Combat((name, data) => {
+      if (name === 'cue' && data[0].startsWith('sw_')) events.push([data[0], g.action.t])
+      if (name === 'hit') events.push([data.power, data.a.t])
+    })
+    g.press('g')
+    run(g, 0.77)
+    if (dodge) g.press('dash')
+    run(g, 1.4)
+    assert.deepEqual(
+      events.map(([id]) => id),
+      dodge
+        ? ['sw_draw', 'sw_bolt', 900]
+        : ['sw_draw', 'sw_bolt', 900, 'sw_echo', 761, 'sw_rip', 773, 'sw_split', 1254],
+    )
+    for (let i = 1; i < events.length; i += 2) {
+      assert.equal(events[i][1], events[i + 1][1])
+      assert.ok(Math.abs(events[i][1] - g.moves.g.hit[(i - 1) / 2]) <= 1 / 120)
+    }
+    assert.equal(g.action, null)
+  }
+})

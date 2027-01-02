@@ -1,3 +1,4 @@
+import { weaveGrip } from './skyweaver/pose.js'
 import { fingerWeight } from './lunarch/rig.js'
 import { opening } from './fulmen/rig.js'
 import { makeStaff } from './aporia/staff.js'
@@ -83,6 +84,9 @@ export function makeFingers(nodes) {
         : active
           ? 0.06
           : 0.16 + 0.16 * amount
+    const weaving = g.action?.id === 'g'
+    const rightCurl = weaving ? weaveGrip(g.action.t, true) : 0
+    const leftCurl = weaving ? weaveGrip(g.action.t, false) : 0
     const gripWeight = g.hammer ? 1 - 0.91 * opening(g) : 0
     let pluck = 0
     if (g.vesper && active) {
@@ -93,6 +97,7 @@ export function makeFingers(nodes) {
     }
     for (const { bone, name, axis, a, twin, grip, right, thumb, i } of digits) {
       const curl =
+        weaving ? (right ? rightCurl : leftCurl) * (name === 'Index' ? .7 : 1) :
         g.vesper && active && right
           ? name === 'Index'
             ? 0.037 + 0.116 * pluck

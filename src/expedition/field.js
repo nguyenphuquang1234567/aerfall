@@ -670,7 +670,7 @@ export class Field {
         this.dodge = this.clock
         this.send('cue', ['evade', 0.78])
         this.send('notice', 'Perfect evade  ·  Skills −1s')
-        for (const k of ['q', 'e', 'f', 'r']) g.cd[k] = Math.max(0, g.cd[k] - 1)
+        for (const k in g.cd) if (k !== 'dash') g.cd[k] = Math.max(0, g.cd[k] - 1)
         this.burst(this.x, this.z, 0x6affee, 1.25)
       }
       return

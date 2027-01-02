@@ -1,3 +1,4 @@
+import { thunder } from './skyweaver/thunder.js'
 import { entries as glassEntries } from './zephyr/moves.js'
 import './zephyr/hud.css'
 import { undertowEntries } from './undertow/moves.js'
@@ -35,6 +36,7 @@ const entries = [
   ['q', 'Slipstream', 'Rush in and cut across the target twice.'],
   ['e', 'Frostbloom', 'Raise a crown of glacial petals.'],
   ['f', 'Sunshower', 'Rain seven blazing plumes on the target.'],
+  ['g', thunder.name, 'Call down four lightning strikes. Dashing cancels the remaining bolts.'],
   ['r', 'Heavenfall', 'Unfurl solar wings and dive into a double eruption.'],
 ]
 const bladeEntries = [
@@ -157,6 +159,7 @@ export function makeHUD() {
   function style(g) {
     if (kit === g.kit) return
     kit = g.kit
+    $('#hud').classList.toggle('skyweaver', kit === 'skyweaver')
     $('#hud').classList.toggle('zephyr', g.glass)
     $('#hud').classList.toggle('undertow', g.corsair)
     $('#hud').classList.toggle('skymeasure', g.spear)
@@ -180,8 +183,10 @@ export function makeHUD() {
       .querySelectorAll('#armory button')
       .forEach((b) => b.setAttribute('aria-checked', String(b.dataset.kit === kit)))
     $('.menu h1').textContent = title
-    $('.callout').innerHTML = '<small>LIORA</small>' + list[3][1]
-    const rows = document.querySelectorAll('.row')
+    $('.callout').innerHTML = '<small>LIORA</small>' + list.find(([key]) => key === 'r')[1]
+    const rows = document.querySelectorAll('.panel .row')
+    $('.skill.g').hidden = kit !== 'skyweaver'
+    rows.forEach((row, i) => (row.hidden = i >= list.length))
     list.forEach(([k, n, description], i) => {
       const art = icon(prefix + k),
         el = $('.skill.' + k)
@@ -288,11 +293,13 @@ export function makeHUD() {
                           ? '#93fff4'
                           : a.sword
                             ? '#f1c6ff'
-                            : a.id === 'e'
-                              ? '#95ebff'
-                              : a.id === 'f'
-                                ? '#ffca68'
-                                : '#fff2b4',
+                            : a.id === 'g'
+                              ? '#bae4ff'
+                              : a.id === 'e'
+                                ? '#95ebff'
+                                : a.id === 'f'
+                                  ? '#ffca68'
+                                  : '#fff2b4',
           a.id === 'c' || i === 6,
         )
       hits.textContent = g.hits
@@ -500,6 +507,7 @@ export function makeHUD() {
         } else meterHint.textContent = l.flight ? 'F ↓ ' + l.flight.toFixed(1) : l.disc && !l.disc.back ? 'Q ↗ ' + Math.max(0,4-g.time+l.disc.at).toFixed(1) : 'R '+l.energy+'%'
       }
       for (let [key, el, time] of skills) {
+        if (el.hidden) continue
         const recast =
           (g.glass && key === 'e' && a?.id === 'e' && !a.called && a.t >= 58/60 && a.t < 80/60) ||
           g.lunar && ((key==='r' && !!l.rush) || (key==='dash' && l.rush?.step > g.time && !g.cd.dash && !l.flight) || (key === 'q' && l.disc && !l.disc.back) || (key === 'f' && l.flight > 0))

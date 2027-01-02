@@ -65,7 +65,7 @@ renderer.shadowMap.type = T.PCFSoftShadowMap
 const scene = new T.Scene(),
   effects = new T.Scene(),
   camera = new T.PerspectiveCamera(43, innerWidth / innerHeight, 0.06, 180)
-const pipe = pipeline(renderer, scene, effects, camera, ice ? 4 : veil || ['zephyr','undertow'].includes(params.get('style')) ? 2 : 0),
+const pipe = pipeline(renderer, scene, effects, camera, ice ? 4 : veil || ['zephyr','undertow','skyweaver'].includes(params.get('style')) ? 2 : 0),
   cam = director(camera)
 const loader = new GLTFLoader(),
   texture = new T.TextureLoader(),
@@ -305,8 +305,10 @@ function dispatch(event, data) {
   if (event === 'swap') {
     // Clear queued casts and trails when the swap actually takes effect.
     fx.reset()
+    sfx.fadeThunder()
     sfx.play(swapCue[data], 0.47, data === 'nightbloom' ? 1.17 : 1.61)
   }
+  if (event === 'end' && data.id === 'g' && data.t < g.moves.g.hit[0]) sfx.fadeThunder()
   if (event === 'miss') hud.miss(g)
   if (event === 'cue') sfx.play(...data)
   if (event === 'step') {
@@ -328,6 +330,16 @@ function dispatch(event, data) {
     angle = a.dir
     hitAt = g.time
     dye.flash.value = a.hammer ? (big ? 0.67 : 0.32) : a.twin ? (big ? 0.62 : 0.32) : 1
+    if (a.id === 'g') {
+      const final = data.i === 3
+      kick = final ? 0.82 : 0.41
+      dye.flash.value = g.bare ? 0 : final ? 0.54 : 0.29
+      if (data.power > 0 && !g.bare) {
+        cam.impact(final ? 0.31 : 0.09)
+        if (final) pipe.impact(0.37, false, false)
+      }
+      return
+    }
     if (a.glass) {
       const heavy = big || (a.id === 'r' && data.i === 1) || (!rapid && (a.id === 'e' || a.id === 'f'))
       dye.flash.value = g.bare ? 0 : heavy ? .6 : .31

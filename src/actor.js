@@ -1,3 +1,4 @@
+import { weavePose, weaveStep } from './skyweaver/pose.js'
 import { makeGlass } from './zephyr/rig.js'
 import { makeUndertow } from './undertow/rig.js'
 import { makeSpear } from './skymeasure/rig.js'
@@ -149,6 +150,7 @@ function evaluate(a, t, out, sword) {
     return
   }
   if (sword && poses[a.id]) return sampleSword(a, out)
+  if (a.id === 'g') return weavePose(a.t, out)
   const arr = frames[a.id]
   let k = 1
   while (k < arr.length - 1 && a.t > arr[k][0]) k++
@@ -299,6 +301,7 @@ export function makeHero(
   const baseScales = props.map((m) => m.scale.clone())
   const qArm = new T.Quaternion(),
     qFore = new T.Quaternion()
+  const leadFoot = {}
   let lastKit = null
   let runAmount = 0,
     plantTime = 0,
@@ -402,11 +405,17 @@ export function makeHero(
           arm(nodes, true, p)
           arm(nodes, false, p)
         }
+        const weaving = a?.id === 'g' && !down
+        if (weaving) {
+          nodes.RightHand.rotateY(p[21])
+          nodes.LeftHand.rotateY(-p[22])
+          weaveStep(a.t, leadFoot)
+        }
         const planted = (g.hammer || g.twin || g.bow || (g.lunar && g.loft < 0.04)) && !down
         if (!planted) feet.reset()
         const plants = planted ? feet.solve(g, p, dt, runAmount) : null
         if (!plants) {
-          leg(nodes, true, p)
+          leg(nodes, true, p, weaving ? leadFoot : null)
           leg(nodes, false, p)
         }
         if (!g.hammer && !clipStride && runAmount > 0.001) run(g.gait.phase, runAmount)
@@ -542,8 +551,10 @@ export function makeHero(
               ? 0.61 * (1 - smooth(0.018, 0.146, Math.abs(a.t - g.moves[a.id].hit[0])))
               : 0
           : 0
+      const windup = a?.id === 'g' && !g.bare
+        ? smooth(.08, .5, a.t) - smooth(1.32, 1.81, a.t) : 0
       const gust =
-        lunarGust +
+        lunarGust + windup * .67 +
         ((a?.glass || a?.corsair || a?.spear || a?.hammer || a?.staff || a?.twin || a?.bow) && a.id !== 'dash'
           ? smooth(0, 0.24, a.t) * (1 - smooth(g.moves[a.id].hit.at(-1), g.moves[a.id].length, a.t))
           : 0)
@@ -567,6 +578,11 @@ export function makeHero(
           : a?.id === 'e'
             ? 0.21
             : recoil * 0.26
+      if (windup) {
+        let impact = Infinity
+        for (const at of g.moves.g.hit) impact = Math.min(impact, Math.abs(a.t - at))
+        style.rim.value += windup * (.24 + .47 * (1 - smooth(.018, .12, impact)))
+      }
       if (a?.glass && !g.bare) style.rim.value += .53 * glass.charge.value
       if (a?.corsair && !g.bare && a.id === 'r') {
         const f = a.t * 60

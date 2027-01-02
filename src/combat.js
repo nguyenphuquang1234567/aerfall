@@ -1,3 +1,4 @@
+import { thunder } from './skyweaver/thunder.js'
 import { zephyr, begin as beginGlass, flight as glassFlight, contactRange, callDown, guard as glassGuard } from './zephyr/moves.js'
 import { castLine, haul, slipLine, tideKit, tideLink, tideCatch, tideReach } from './undertow/moves.js'
 import { forgeCut, breakRush } from './lunarch/rush.js'
@@ -127,6 +128,7 @@ export const moves = {
       [1.39, 'burst', 0.68, 0.8],
     ],
   },
+  g: thunder,
   r: {
     name: 'Heavenfall',
     length: 3.85,
@@ -209,6 +211,7 @@ export class Combat {
     this.action = null
     this.next = null
     this.kits = kits.map(() => ({ q: 0, e: 0, f: 0, r: 0, dash: 0 }))
+    this.kits[kits.indexOf('skyweaver')].g = 0
     this.pendingSwap = false
     this.lockWeapon = false
     this.moon = moonState()
@@ -356,6 +359,7 @@ export class Combat {
     if (this.lunar) return lunarLink(this, key)
     const a = this.action
     if (!a || a.t >= (a.hammer ? a.move : this.moves[a.id]).cancel) return true
+    if (a.id === 'g' && key === 'dash' && a.t >= thunder.hit[0]) return true
     if (a.glass && a.id === 'f' && a.t >= 81 / 60)
       return key === 'dash' || (key === 'q' && !!a.parried)
     if (a.hammer) return hammerLink(a, key)
@@ -369,7 +373,7 @@ export class Combat {
   }
   press(key) {
     if (key === 'swap') return this.switchKit()
-    if (this.pendingSwap) return
+    if (this.pendingSwap || (key === 'g' && this.kit !== 'skyweaver')) return
     if (this.lunar) return lunarPress(this, key)
     if (this.hammer && key === 'attack' && ring(this)) return
     if (this.bow && key === 'attack' && this.action?.id === 'r' && this.action.t < 3.2)
@@ -652,6 +656,7 @@ export class Combat {
                   : a.id === 'a' || a.id === 'b'
                     ? 0.043
                     : 0.063
+        if (a.id === 'g') this.stop = dealt > 0 ? (i === 3 ? 0.032 : 0.008) : 0
         if (a.glass) this.stop = dealt > 0 ? (m.stop?.[i] ?? (rapid ? .009 : .038)) : 0
         if (a.corsair) this.stop = m.kinds[i] === 'anchor' ? .065 : big ? .051 : rapid ? .008 : .032
         if (a.spear) this.stop = big ? 0.078 : rapid ? 0.018 : a.id === 'f' ? 0.061 : 0.031
